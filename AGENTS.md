@@ -20,6 +20,10 @@ changing behaviour.
 | `pnpm typecheck` | `tsc --noEmit` in every workspace package |
 | `pnpm test` | vitest, all projects |
 | `pnpm db:up` / `pnpm db:down` | start or stop the development PostgreSQL (docker, port 54329); database tests need it |
+| `pnpm docs:schema` | regenerate `docs/schema.md` (entities, fields, relations) from the migrations; `--check` fails when it is stale |
+| `pnpm api:generate` | regenerate `packages/sdk/openapi.json` and the typed client types; `--check` fails when they are stale |
+| `pnpm dev:sim` | three simulated Moonraker printers on ports 17101-17103 (API key `dev-key`) |
+| `pnpm dev:server` | the server with `.local-data/server.env` (see `CONTRIBUTING.md`) |
 
 ## Repository layout
 
@@ -40,6 +44,9 @@ changing behaviour.
 - Design every public API and hook as if you did not know who will use it. Name work by capability ("API to
   report plate state from a camera"), never by consumer ("for the AI plugin").
 - Write the failing test first.
+- Every new table and column gets a description through `describeTable` in the migration that creates
+  it. Run `pnpm docs:schema` after any migration change and commit `docs/schema.md` with it; `pnpm check`
+  and CI fail on a stale file.
 
 ## Hard rules
 

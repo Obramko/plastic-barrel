@@ -11,11 +11,15 @@
     "format": "biome check --write .",
     "typecheck": "pnpm -r typecheck",
     "test": "vitest run",
-    "check": "pnpm lint && pnpm typecheck && pnpm test",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm docs:schema --check && pnpm api:generate --check",
     "prepare": "lefthook install",
     "db:up": "docker compose -f docker-compose.dev.yml up -d --wait",
     "db:down": "docker compose -f docker-compose.dev.yml down",
-    "dev:watch": "node tools/printer-watch/watch.ts"
+    "dev:watch": "node tools/printer-watch/watch.ts",
+    "dev:sim": "node tools/dev-sim/sim.ts",
+    "dev:server": "node --env-file=.local-data/server.env packages/api/src/main.ts",
+    "docs:schema": "node tools/schema-docs/generate.ts",
+    "api:generate": "node tools/openapi/export.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.3",

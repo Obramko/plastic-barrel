@@ -11,6 +11,7 @@
 ## Checks
 
 - [ ] The PR title follows Conventional Commits (`type(scope): subject`).
+- [ ] `docs/schema.md` is regenerated (`pnpm docs:schema`) if a migration changed.
 - [ ] No real products, customers, names, handles or private infrastructure details (see `AGENTS.md`).
 
 <!--

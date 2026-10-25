@@ -6,7 +6,15 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!.local-data", "!.superpowers", "!**/*.md", "!pnpm-lock.yaml"]
+    "includes": [
+      "**",
+      "!.local-data",
+      "!.superpowers",
+      "!**/*.md",
+      "!pnpm-lock.yaml",
+      "!packages/sdk/openapi.json",
+      "!packages/sdk/src/schema.d.ts"
+    ]
   },
   "formatter": {
     "enabled": true,

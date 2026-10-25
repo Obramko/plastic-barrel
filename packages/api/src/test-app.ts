@@ -1,0 +1,97 @@
+import { randomBytes } from 'node:crypto';
+import { createMoonrakerAdapter } from '@plastic-barrel/adapter-moonraker';
+import { createFarmHooks, FakeClock, type FarmHooks, FarmRuntime } from '@plastic-barrel/core';
+import {
+  AccountRepository,
+  NotificationRepository,
+  PrinterRepository,
+  SystemStateRepository,
+  type UserRecord,
+} from '@plastic-barrel/db';
+import { createTestDatabase, type TestDatabase } from '@plastic-barrel/db/testing';
+import type { FastifyInstance } from 'fastify';
+import { buildApp } from './app.ts';
+import { hashPassword } from './auth/passwords.ts';
+import { createFarmStore } from './store.ts';
+
+export interface TestApp {
+  app: FastifyInstance;
+  database: TestDatabase;
+  accounts: AccountRepository;
+  printers: PrinterRepository;
+  notifications: NotificationRepository;
+  farm: FarmRuntime;
+  hooks: FarmHooks;
+  clock: FakeClock;
+  createUser(username: string, password: string, roles: string[]): Promise<UserRecord>;
+  /** Logs in and returns the session cookie value. */
+  login(username: string, password: string): Promise<string>;
+  close(): Promise<void>;
+}
+
+/** A full app over a throwaway database. Printers connect through the real Moonraker adapter. */
+export async function createTestApp(): Promise<TestApp> {
+  const database = await createTestDatabase();
+  const accounts = new AccountRepository(database.db);
+  const printers = new PrinterRepository(database.db, randomBytes(32));
+  const notifications = new NotificationRepository(database.db);
+  const system = new SystemStateRepository(database.db);
+  const clock = new FakeClock(new Date('2026-10-26T03:00:00Z'));
+  const hooks = createFarmHooks();
+  const farm = new FarmRuntime({
+    store: createFarmStore({ printers, notifications, system }),
+    hooks,
+    clock,
+    adapters: (printer, secret) =>
+      createMoonrakerAdapter(
+        { baseUrl: printer.baseUrl, apiKey: secret },
+        {
+          version: 'test',
+          backoffInitialMs: 20,
+          backoffMaxMs: 80,
+          pollMs: 20,
+          requestTimeoutMs: 1000,
+        },
+      ),
+  });
+  await farm.start();
+  const app = await buildApp({
+    farm,
+    hooks,
+    accounts,
+    printers,
+    notifications,
+    clock,
+    cookieSecure: false,
+    eventsRecheckMs: 50,
+  });
+  await app.ready();
+  return {
+    app,
+    database,
+    accounts,
+    printers,
+    notifications,
+    farm,
+    hooks,
+    clock,
+    async createUser(username, password, roles) {
+      return accounts.createUser(username, await hashPassword(password), roles);
+    },
+    async login(username, password) {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/api/auth/login',
+        payload: { username, password },
+      });
+      const cookie = response.cookies.find((c) => c.name === 'pb_session');
+      if (cookie === undefined) throw new Error(`Login failed for ${username}: ${response.body}`);
+      return cookie.value;
+    },
+    async close() {
+      await app.close();
+      await farm.stop();
+      await database.drop();
+    },
+  };
+}

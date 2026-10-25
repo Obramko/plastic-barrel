@@ -1,0 +1,68 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createTestApp, type TestApp } from '../test-app.ts';
+
+let t: TestApp;
+let admin: string;
+
+beforeAll(async () => {
+  t = await createTestApp();
+  await t.createUser('whiskers', 'purr-purr', ['admin']);
+  admin = await t.login('whiskers', 'purr-purr');
+});
+
+afterAll(async () => {
+  await t?.close();
+});
+
+const printer = { name: 'Mittens', baseUrl: 'http://127.0.0.1:9', apiKey: null };
+const long = (length: number) => 'm'.repeat(length);
+
+describe('input bounds', () => {
+  it.each([
+    ['a grid column past 999', { ...printer, grid: { x: 1000, y: 0 } }],
+    ['a negative grid row', { ...printer, grid: { x: 0, y: -1 } }],
+    ['a name over 100 characters', { ...printer, name: long(101) }],
+    ['more than 32 tags', { ...printer, tags: Array.from({ length: 33 }, (_, i) => `t${i}`) }],
+    ['a tag over 40 characters', { ...printer, tags: [long(41)] }],
+    ['an empty tag', { ...printer, tags: [''] }],
+    ['a base URL over 2048 characters', { ...printer, baseUrl: `http://${long(2048)}` }],
+    ['an API key over 256 characters', { ...printer, apiKey: long(257) }],
+  ])('refuses a printer with %s', async (_, payload) => {
+    const response = await t.app.inject({
+      method: 'POST',
+      url: '/api/printers',
+      cookies: { pb_session: admin },
+      payload,
+    });
+    expect(response.statusCode).toBe(400);
+  });
+
+  it('refuses a login with a password over 1024 characters before hashing it', async () => {
+    const response = await t.app.inject({
+      method: 'POST',
+      url: '/api/auth/login',
+      payload: { username: 'whiskers', password: long(1025) },
+    });
+    expect(response.statusCode).toBe(400);
+  });
+
+  it('refuses a username over 64 characters', async () => {
+    const response = await t.app.inject({
+      method: 'POST',
+      url: '/api/users',
+      cookies: { pb_session: admin },
+      payload: { username: long(65), password: 'purr-purr', roles: [] },
+    });
+    expect(response.statusCode).toBe(400);
+  });
+
+  it('refuses a token name over 100 characters', async () => {
+    const response = await t.app.inject({
+      method: 'POST',
+      url: '/api/tokens',
+      cookies: { pb_session: admin },
+      payload: { name: long(101), permissions: [] },
+    });
+    expect(response.statusCode).toBe(400);
+  });
+});

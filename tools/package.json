@@ -8,6 +8,10 @@
   },
   "dependencies": {
     "@plastic-barrel/adapter-moonraker": "workspace:*",
-    "@plastic-barrel/core": "workspace:*"
+    "@plastic-barrel/core": "workspace:*",
+    "@plastic-barrel/moonraker-sim": "workspace:*",
+    "@plastic-barrel/db": "workspace:*",
+    "kysely": "0.29.7",
+    "@plastic-barrel/api": "workspace:*"
   }
 }

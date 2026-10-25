@@ -35,6 +35,14 @@ export interface PrinterRecord {
   createdAt: Date;
 }
 
+export interface PrinterChanges {
+  name?: string;
+  baseUrl?: string;
+  apiKey?: string | null;
+  tags?: string[];
+  grid?: { x: number; y: number } | null;
+}
+
 /** Everything the printer reducer needs to resume after a restart. */
 export type StoredRuntime = PrinterRuntime;
 
@@ -122,5 +130,27 @@ export class PrinterRepository {
       })
       .where('id', '=', id)
       .execute();
+  }
+
+  async update(id: string, changes: PrinterChanges): Promise<void> {
+    const values: Record<string, unknown> = {};
+    if (changes.name !== undefined) values.name = changes.name;
+    if (changes.baseUrl !== undefined) values.base_url = changes.baseUrl;
+    if (changes.apiKey !== undefined) {
+      values.api_key_encrypted =
+        changes.apiKey === null ? null : encryptSecret(changes.apiKey, this.#key);
+    }
+    if (changes.tags !== undefined) values.tags = changes.tags;
+    if (changes.grid !== undefined) {
+      values.grid_x = changes.grid?.x ?? null;
+      values.grid_y = changes.grid?.y ?? null;
+    }
+    if (Object.keys(values).length === 0) return;
+    await this.#db.updateTable('printers').set(values).where('id', '=', id).execute();
+  }
+
+  async delete(id: string): Promise<boolean> {
+    const result = await this.#db.deleteFrom('printers').where('id', '=', id).executeTakeFirst();
+    return result.numDeletedRows > 0n;
   }
 }

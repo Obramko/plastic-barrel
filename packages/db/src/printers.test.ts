@@ -92,4 +92,30 @@ describe('PrinterRepository', () => {
         .execute(),
     ).rejects.toThrow();
   });
+
+  it('updates and deletes a printer', async () => {
+    const created = await printers.create({
+      name: 'Ginger',
+      adapter: 'moonraker',
+      baseUrl: 'http://ginger.local',
+      apiKey: 'old',
+    });
+    await printers.update(created.id, {
+      name: 'Ginger 2',
+      apiKey: 'new',
+      tags: ['big'],
+      grid: null,
+    });
+    expect(await printers.get(created.id)).toMatchObject({
+      name: 'Ginger 2',
+      tags: ['big'],
+      grid: null,
+    });
+    expect(await printers.getSecret(created.id)).toBe('new');
+    await printers.update(created.id, { apiKey: null });
+    expect(await printers.getSecret(created.id)).toBeNull();
+    expect(await printers.delete(created.id)).toBe(true);
+    expect(await printers.get(created.id)).toBeNull();
+    expect(await printers.delete(created.id)).toBe(false);
+  });
 });

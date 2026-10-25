@@ -12,6 +12,25 @@ Design documents live in `docs/superpowers/specs/`, decisions in `docs/adr/`, re
 
 Run `pnpm check` (lint, typecheck, tests) before you push. `AGENTS.md` lists the other commands.
 
+### Running the server locally
+
+1. `pnpm db:up`, then create a database for the server:
+   `docker exec plastic-barrel-db psql -U postgres -c "create database plastic_barrel"`.
+2. Create `.local-data/server.env` (gitignored):
+
+   ```
+   DATABASE_URL=postgres://postgres:postgres@127.0.0.1:54329/plastic_barrel
+   PB_SECRET_KEY=<output of: openssl rand -base64 32>
+   PORT=18080
+   HOST=127.0.0.1
+   PB_BOOTSTRAP_ADMIN=admin
+   PB_BOOTSTRAP_PASSWORD=<at least 8 characters>
+   ```
+
+3. `pnpm dev:sim` in one terminal for simulated printers, `pnpm dev:server` in another.
+4. The API is at `http://127.0.0.1:18080/api`, its OpenAPI document at `/api/openapi.json`.
+   `PB_COOKIE_SECURE=true` sets the Secure flag on the session cookie when the server is behind HTTPS.
+
 ## Commit messages
 
 We use [Conventional Commits](https://www.conventionalcommits.org/). release-please builds the changelog

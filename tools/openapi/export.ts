@@ -1,0 +1,76 @@
+/**
+ * Regenerates the public API contract: `pnpm api:generate`.
+ * Writes packages/sdk/openapi.json from the Fastify route schemas and packages/sdk/src/schema.d.ts
+ * from it with openapi-typescript. With --check it only compares (used by `pnpm check` and CI).
+ *
+ * openapi-typescript needs the TypeScript 5 compiler API, which TypeScript 7 does not have, so it runs
+ * through npx with pinned versions instead of being a dependency of this repository.
+ */
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { buildApp } from '@plastic-barrel/api';
+import { createFarmHooks, type FarmRuntime, systemClock } from '@plastic-barrel/core';
+
+const GENERATOR = [
+  '--yes',
+  '-p',
+  'typescript@5.9.3',
+  '-p',
+  'openapi-typescript@7.13.0',
+  'openapi-typescript',
+];
+const sdk = resolve(import.meta.dirname, '../../packages/sdk');
+const check = process.argv.includes('--check');
+
+// Routes only need their dependencies when they run; registering them for the schema needs none.
+const unused = {} as never;
+const app = await buildApp({
+  farm: {} as FarmRuntime,
+  hooks: createFarmHooks(),
+  accounts: unused,
+  printers: unused,
+  notifications: unused,
+  clock: systemClock,
+  cookieSecure: false,
+});
+await app.ready();
+const spec = `${JSON.stringify(app.swagger(), null, 2)}\n`;
+await app.close();
+
+const work = mkdtempSync(join(tmpdir(), 'pb-openapi-'));
+let types: string;
+try {
+  writeFileSync(join(work, 'openapi.json'), spec);
+  execFileSync('npx', [...GENERATOR, join(work, 'openapi.json'), '-o', join(work, 'schema.d.ts')], {
+    stdio: ['ignore', 'ignore', 'inherit'],
+  });
+  types = readFileSync(join(work, 'schema.d.ts'), 'utf8');
+} finally {
+  rmSync(work, { recursive: true, force: true });
+}
+
+const outputs: Array<[string, string]> = [
+  [join(sdk, 'openapi.json'), spec],
+  [join(sdk, 'src/schema.d.ts'), types],
+];
+if (check) {
+  const stale = outputs.filter(([path, content]) => {
+    try {
+      return readFileSync(path, 'utf8') !== content;
+    } catch {
+      return true;
+    }
+  });
+  if (stale.length > 0) {
+    console.error(
+      'The API contract in packages/sdk is out of date. Run `pnpm api:generate` and commit the result.',
+    );
+    process.exit(1);
+  }
+  console.log('The API contract in packages/sdk is up to date.');
+} else {
+  for (const [path, content] of outputs) writeFileSync(path, content);
+  console.log('Wrote packages/sdk/openapi.json and packages/sdk/src/schema.d.ts');
+}

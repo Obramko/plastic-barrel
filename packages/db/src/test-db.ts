@@ -33,6 +33,16 @@ export async function createTestDatabase(): Promise<TestDatabase> {
     db,
     async drop() {
       await db.destroy();
+      // The pool resolves before its sockets are gone. Dropping with FORCE right away kills those
+      // backends, and the dying client raises an uncaught FATAL error, so wait for them first.
+      for (let i = 0; i < 100; i++) {
+        const { rows } = await admin.query(
+          'select count(*)::int as n from pg_stat_activity where datname = $1',
+          [name],
+        );
+        if (rows[0]?.n === 0) break;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
       await admin.query(`drop database if exists ${name} with (force)`);
       await admin.end();
     },

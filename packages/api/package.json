@@ -1,0 +1,29 @@
+{
+  "name": "@plastic-barrel/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/test-app.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@fastify/cookie": "11.1.3",
+    "@fastify/swagger": "9.9.2",
+    "@fastify/type-provider-typebox": "6.3.0",
+    "@fastify/websocket": "11.3.4",
+    "@plastic-barrel/adapter-moonraker": "workspace:*",
+    "@plastic-barrel/core": "workspace:*",
+    "@plastic-barrel/db": "workspace:*",
+    "fastify": "5.12.7",
+    "typebox": "1.4.3"
+  },
+  "devDependencies": {
+    "@plastic-barrel/moonraker-sim": "workspace:*",
+    "@types/ws": "8.18.2",
+    "ws": "8.22.0"
+  }
+}

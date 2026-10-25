@@ -1,0 +1,116 @@
+import { describe, expect, it } from 'vitest';
+import { emptySnapshot } from './adapter.ts';
+import { callSafely, createFarmHooks, type PrinterView, runGuards } from './hooks.ts';
+
+const printer: PrinterView = {
+  id: 'p1',
+  name: 'Mittens',
+  tags: [],
+  grid: null,
+  mode: 'auto',
+  needsCheck: null,
+  state: 'idle',
+  snapshot: emptySnapshot('online'),
+  capabilities: ['status'],
+  remainingS: null,
+};
+
+describe('callSafely', () => {
+  it('keeps calling other taps when one throws', async () => {
+    const hooks = createFarmHooks();
+    const seen: string[] = [];
+    hooks.printerUpdated.tapPromise('broken', async () => {
+      throw new Error('boom');
+    });
+    hooks.printerUpdated.tap('sync-ok', (view) => {
+      seen.push(`sync:${view.id}`);
+    });
+    hooks.printerUpdated.tapPromise('async-ok', async (view) => {
+      seen.push(`async:${view.id}`);
+    });
+    const errors: string[] = [];
+    await callSafely(hooks.printerUpdated, printer, (_error, tap) => errors.push(tap));
+    expect(seen.sort()).toEqual(['async:p1', 'sync:p1']);
+    expect(errors).toEqual(['broken']);
+  });
+});
+
+describe('callSafely timeouts', () => {
+  it('gives up on a listener that never finishes', async () => {
+    const hooks = createFarmHooks();
+    hooks.printerUpdated.tapAsync('stuck', () => {});
+    const seen: string[] = [];
+    hooks.printerUpdated.tap('ok', (view) => {
+      seen.push(view.id);
+    });
+    const errors: string[] = [];
+    await callSafely(
+      hooks.printerUpdated,
+      printer,
+      (error, tap) => errors.push(`${tap}:${String(error)}`),
+      30,
+    );
+    expect(seen).toEqual(['p1']);
+    expect(errors).toEqual(['stuck:Error: Hook listener timed out after 30 ms']);
+  });
+});
+
+describe('runGuards', () => {
+  it('allows when nobody objects', async () => {
+    const hooks = createFarmHooks();
+    expect(
+      await runGuards(hooks.beforeStart, { printer }, { timeoutMs: 20, onTimeout: 'block' }),
+    ).toEqual({
+      allowed: true,
+      reason: null,
+    });
+  });
+
+  it('stops at the first veto', async () => {
+    const hooks = createFarmHooks();
+    const called: string[] = [];
+    hooks.beforeStart.tapPromise('camera', async () => {
+      called.push('camera');
+      return { allow: false, reason: 'bed not empty' };
+    });
+    hooks.beforeStart.tapPromise('later', async () => {
+      called.push('later');
+      return undefined;
+    });
+    expect(
+      await runGuards(hooks.beforeStart, { printer }, { timeoutMs: 20, onTimeout: 'block' }),
+    ).toEqual({
+      allowed: false,
+      reason: 'bed not empty',
+    });
+    expect(called).toEqual(['camera']);
+  });
+
+  it('blocks or allows a hanging guard according to policy', async () => {
+    const hooks = createFarmHooks();
+    hooks.beforeStart.tapPromise('stuck', () => new Promise(() => {}));
+    expect(
+      await runGuards(hooks.beforeStart, { printer }, { timeoutMs: 20, onTimeout: 'block' }),
+    ).toEqual({
+      allowed: false,
+      reason: 'timeout:stuck',
+    });
+    expect(
+      await runGuards(hooks.beforeStart, { printer }, { timeoutMs: 20, onTimeout: 'allow' }),
+    ).toEqual({
+      allowed: true,
+      reason: null,
+    });
+  });
+
+  it('treats a throwing guard like a timeout', async () => {
+    const hooks = createFarmHooks();
+    hooks.beforeStart.tapPromise('crashing', async () => {
+      throw new Error('boom');
+    });
+    expect(
+      (await runGuards(hooks.beforeStart, { printer }, { timeoutMs: 20, onTimeout: 'block' }))
+        .reason,
+    ).toBe('error:crashing');
+  });
+});
