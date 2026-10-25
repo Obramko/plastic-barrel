@@ -687,7 +687,7 @@ lives in `AGENTS.md`.
 hook. gitleaks runs in pre-commit and in CI.
 
 {10.4} `AGENTS.md` holds the instructions for all coding agents, and `CLAUDE.md` imports it. The project
-configures context7 and a design MCP (not chosen yet). Agents follow the humanizer, avoid-ai-writing and
+configures context7 and the Better Design MCP (ADR 0010). Agents follow the humanizer, avoid-ai-writing and
 karpathy-guidelines skills when they write prose and code.
 
 ## 11. Milestones

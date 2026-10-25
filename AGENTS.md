@@ -45,6 +45,9 @@ changing behaviour.
 - Design every public API and hook as if you did not know who will use it. Name work by capability ("API to
   report plate state from a camera"), never by consumer ("for the AI plugin").
 - Write the failing test first.
+- UI work (mockups, screens, components) goes through the `better-design` skill and its MCP (ADR 0010):
+  check the principles before building and its review rules after. Never commit its kits, component
+  code or token files; write our own tokens in the chosen direction on React Aria Components.
 - Every new table and column gets a description through `describeTable` in the migration that creates
   it. Run `pnpm docs:schema` after any migration change and commit `docs/schema.md` with it; `pnpm check`
   and CI fail on a stale file.

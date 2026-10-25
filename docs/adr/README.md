@@ -18,3 +18,4 @@ Context, Decision and Consequences. One page at most.
 | [0007](0007-single-instance-core.md) | One core instance per farm |
 | [0008](0008-agpl-licence.md) | AGPL-3.0 |
 | [0009](0009-commits-and-ai-disclosure.md) | Conventional Commits, squash merges, AI disclosure |
+| [0010](0010-better-design-as-design-mcp.md) | Better Design as the design MCP, used as a consultant only |
