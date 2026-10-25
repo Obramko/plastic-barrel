@@ -19,6 +19,19 @@ erDiagram
     timestamptz created_at
     timestamptz last_used_at
   }
+  channel_link_codes {
+    text code_hash PK
+    uuid user_id FK
+    text channel
+    timestamptz expires_at
+  }
+  channel_links {
+    text channel PK
+    text address PK
+    uuid user_id FK
+    text locale
+    timestamptz created_at
+  }
   notifications {
     uuid id PK
     text kind
@@ -69,6 +82,8 @@ erDiagram
     timestamptz created_at
   }
   users ||--o{ api_tokens : "user_id"
+  users ||--o{ channel_link_codes : "user_id"
+  users ||--o{ channel_links : "user_id"
   printers |o--o{ notifications : "printer_id"
   users ||--o{ sessions : "user_id"
   roles ||--o{ user_roles : "role"
@@ -91,6 +106,35 @@ Bearer tokens for extensions and scripts.
 
 - Primary key: `id`
 - Unique: `token_hash`
+- `user_id` → [`users`](#users)`.id` (on delete cascade)
+
+## channel_link_codes
+
+One-time codes that link a chat or space to a user.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `code_hash` | `text` | no |  | SHA-256 hash of the code; the code is shown once and never stored. |
+| `user_id` | `uuid` | no |  | The user the code links to. |
+| `channel` | `text` | no |  | Channel kind the code is for, for example `telegram`. |
+| `expires_at` | `timestamp with time zone` | no |  | When the code stops working. |
+
+- Primary key: `code_hash`
+- `user_id` → [`users`](#users)`.id` (on delete cascade)
+
+## channel_links
+
+Chats or spaces of a messaging channel linked to a user.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `channel` | `text` | no |  | Channel kind, for example `telegram`. |
+| `address` | `text` | no |  | Chat or space id within the channel. |
+| `user_id` | `uuid` | no |  | The linked user; messages follow this user’s permissions. |
+| `locale` | `text` | yes |  | Language code the chat reported when it was linked, for message texts; null if unknown. |
+| `created_at` | `timestamp with time zone` | no |  | When the link was made. |
+
+- Primary key: `channel`, `address`
 - `user_id` → [`users`](#users)`.id` (on delete cascade)
 
 ## notifications
@@ -199,4 +243,4 @@ A person who can sign in.
 
 - Primary key: `id`
 - Unique: `username`
-- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`sessions`](#sessions)`.user_id`, [`user_roles`](#user_roles)`.user_id`
+- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`sessions`](#sessions)`.user_id`, [`user_roles`](#user_roles)`.user_id`

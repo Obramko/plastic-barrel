@@ -6,6 +6,7 @@ export {
   type TokenRecord,
   type UserRecord,
 } from './accounts.ts';
+export { type ChannelLink, ChannelRepository } from './channels.ts';
 export { createDatabase, type Database } from './database.ts';
 export { migrateToLatest } from './migrations.ts';
 export { type NotificationRecord, NotificationRepository } from './notifications.ts';

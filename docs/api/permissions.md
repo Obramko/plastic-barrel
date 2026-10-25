@@ -10,6 +10,7 @@ hold. An API token has the permissions it was created with, narrowed to what its
 | `printers.manage` | Add, edit and delete printers, including their API keys. |
 | `notifications.view` | Read the notification centre. |
 | `tokens.own` | Create and revoke your own API tokens. |
+| `channels.link` | For chat extensions such as the Telegram bot: redeem link codes, list every linked chat with its user's name and current permissions, remove any link. |
 | `users.manage` | Create, edit and delete users and give them roles. **Restricted.** |
 | `roles.manage` | Create, edit and delete roles. **Restricted.** |
 
@@ -28,3 +29,9 @@ The manager refuses changes that would leave nobody able to manage users and rol
 - built-in roles (`admin`, `operator`, `viewer`) cannot be deleted.
 
 These requests answer `400` with an error message.
+
+## Linked chats
+
+A chat linked to a user (for example in Telegram) receives what that user may see, with their
+current permissions. Link codes are therefore created only from a signed-in browser session, never
+with an API token, so a narrow token cannot be turned into a chat with its owner's full rights.

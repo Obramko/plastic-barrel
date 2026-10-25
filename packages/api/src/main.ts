@@ -6,6 +6,7 @@ import { createMoonrakerAdapter } from '@plastic-barrel/adapter-moonraker';
 import { createFarmHooks, FarmRuntime, systemClock } from '@plastic-barrel/core';
 import {
   AccountRepository,
+  ChannelRepository,
   createDatabase,
   migrateToLatest,
   NotificationRepository,
@@ -24,6 +25,7 @@ const db = createDatabase(config.databaseUrl);
 await migrateToLatest(db);
 
 const accounts = new AccountRepository(db);
+const channels = new ChannelRepository(db);
 const printers = new PrinterRepository(db, config.secretKey);
 const notifications = new NotificationRepository(db);
 const system = new SystemStateRepository(db);
@@ -48,6 +50,7 @@ const app = await buildApp({
   farm,
   hooks,
   accounts,
+  channels,
   printers,
   notifications,
   clock: systemClock,

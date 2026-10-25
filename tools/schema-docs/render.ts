@@ -125,3 +125,18 @@ export function renderSchemaDoc(model: SchemaModel): string {
   for (const table of model.tables) lines.push(...tableSection(table, model));
   return `${lines.join('\n').trimEnd()}\n`;
 }
+
+/**
+ * Tables and columns (`table.column`) that have no description. Every one needs a `describeTable`
+ * entry in its migration (AGENTS.md), so the generator refuses to run while this list is not empty.
+ */
+export function undescribed(model: SchemaModel): string[] {
+  const missing: string[] = [];
+  for (const table of model.tables) {
+    if (!table.description) missing.push(table.name);
+    for (const column of table.columns) {
+      if (!column.description) missing.push(`${table.name}.${column.name}`);
+    }
+  }
+  return missing;
+}

@@ -30,6 +30,7 @@ const app = await buildApp({
   farm: {} as FarmRuntime,
   hooks: createFarmHooks(),
   accounts: unused,
+  channels: unused,
   printers: unused,
   notifications: unused,
   clock: systemClock,

@@ -3,6 +3,7 @@ import swagger from '@fastify/swagger';
 import type { Clock, FarmHooks, FarmRuntime } from '@plastic-barrel/core';
 import type {
   AccountRepository,
+  ChannelRepository,
   NotificationRepository,
   PrinterRepository,
 } from '@plastic-barrel/db';
@@ -11,6 +12,7 @@ import Type from 'typebox';
 import { registerAuth } from './auth/plugin.ts';
 import { registerEvents } from './events.ts';
 import { authRoutes } from './routes/auth.ts';
+import { channelRoutes } from './routes/channels.ts';
 import { notificationRoutes } from './routes/notifications.ts';
 import { printerRoutes } from './routes/printers.ts';
 import { roleRoutes } from './routes/roles.ts';
@@ -21,6 +23,7 @@ export interface AppDeps {
   farm: FarmRuntime;
   hooks: FarmHooks;
   accounts: AccountRepository;
+  channels: ChannelRepository;
   printers: PrinterRepository;
   notifications: NotificationRepository;
   clock: Clock;
@@ -67,6 +70,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   tokenRoutes(app, deps);
   printerRoutes(app, deps);
   notificationRoutes(app, deps);
+  channelRoutes(app, deps);
   await registerEvents(app, deps);
   return app;
 }

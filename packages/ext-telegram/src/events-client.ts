@@ -1,0 +1,164 @@
+import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
+import WebSocket from 'ws';
+
+type Client = ReturnType<typeof createPlasticBarrelClient>;
+
+/** A notification as the core's event stream and REST API carry it. */
+export interface FarmEvent {
+  id: string;
+  kind: string;
+  printerId: string | null;
+  printerName: string;
+  createdAt: string;
+}
+
+export interface EventsClientOptions {
+  /** The core's HTTP address, for example `http://127.0.0.1:18080`. */
+  baseUrl: string;
+  /** API token with `notifications.view`. */
+  token: string;
+  client: Client;
+  onNotification: (event: FarmEvent) => void;
+  onError?: (error: unknown) => void;
+  backoffInitialMs?: number;
+  backoffMaxMs?: number;
+  /** How long delivered ids are remembered to drop repeats. */
+  rememberMs?: number;
+  /**
+   * How often the connection is pinged. A connection that has not answered the previous ping is
+   * dropped and reconnected, so a silently dead link (NAT timeout, lost host) cannot stall delivery.
+   */
+  pingMs?: number;
+}
+
+const BACKFILL_LIMIT = 100;
+
+/**
+ * Follows `GET /api/events` and hands every notification to `onNotification` exactly once. On every
+ * (re)connect it also reads the latest notifications over REST and delivers those it missed while the
+ * stream was down. Notifications from before the first connection are never delivered.
+ */
+export class EventsClient {
+  readonly #options: Required<Omit<EventsClientOptions, 'onError'>> &
+    Pick<EventsClientOptions, 'onError'>;
+  readonly #seen = new Map<string, number>();
+  /** Server time of the newest notification known; null until the first REST read succeeds. */
+  #since: string | null = null;
+  #socket: WebSocket | null = null;
+  #timer: ReturnType<typeof setTimeout> | null = null;
+  #attempt = 0;
+  #stopped = false;
+
+  constructor(options: EventsClientOptions) {
+    this.#options = {
+      backoffInitialMs: 1000,
+      backoffMaxMs: 30_000,
+      rememberMs: 3_600_000,
+      pingMs: 30_000,
+      ...options,
+    };
+  }
+
+  /** Resolves once the first connection is open. */
+  async start(): Promise<void> {
+    await this.#backfill().catch((error: unknown) => this.#options.onError?.(error));
+    await new Promise<void>((resolve) => this.#connect(resolve));
+  }
+
+  async stop(): Promise<void> {
+    this.#stopped = true;
+    if (this.#timer !== null) clearTimeout(this.#timer);
+    const socket = this.#socket;
+    if (socket === null || socket.readyState === WebSocket.CLOSED) return;
+    await new Promise<void>((resolve) => {
+      socket.once('close', () => resolve());
+      socket.close();
+    });
+  }
+
+  #connect(onOpen?: () => void): void {
+    if (this.#stopped) return;
+    const url = `${this.#options.baseUrl.replace(/^http/, 'ws')}/api/events`;
+    const socket = new WebSocket(url, {
+      headers: { authorization: `Bearer ${this.#options.token}` },
+    });
+    this.#socket = socket;
+    let answered = true;
+    let heartbeat: ReturnType<typeof setInterval> | null = null;
+    socket.on('pong', () => {
+      answered = true;
+    });
+    socket.on('open', () => {
+      this.#attempt = 0;
+      heartbeat = setInterval(() => {
+        if (!answered) {
+          this.#options.onError?.(new Error('Event stream stopped answering; reconnecting'));
+          socket.terminate();
+          return;
+        }
+        answered = false;
+        socket.ping();
+      }, this.#options.pingMs);
+      void this.#backfill().catch((error: unknown) => this.#options.onError?.(error));
+      onOpen?.();
+    });
+    socket.on('message', (data) => {
+      let message: { type?: string; notification?: FarmEvent };
+      try {
+        message = JSON.parse(String(data));
+      } catch (error) {
+        this.#options.onError?.(error);
+        return;
+      }
+      if (message.type === 'notification' && message.notification !== undefined) {
+        this.#emit(message.notification);
+      }
+    });
+    socket.on('error', (error) => this.#options.onError?.(error));
+    socket.on('close', () => {
+      if (heartbeat !== null) clearInterval(heartbeat);
+      if (this.#stopped) return;
+      const delay = Math.min(
+        this.#options.backoffInitialMs * 2 ** this.#attempt,
+        this.#options.backoffMaxMs,
+      );
+      this.#attempt += 1;
+      this.#timer = setTimeout(() => this.#connect(onOpen), delay);
+    });
+  }
+
+  async #backfill(): Promise<void> {
+    const { data } = await this.#options.client.GET('/api/notifications', {
+      params: { query: { limit: BACKFILL_LIMIT } },
+    });
+    if (data === undefined) throw new Error('Could not read notifications');
+    const oldestFirst = [...data].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    if (this.#since === null) {
+      // First read: everything that exists now happened before we started.
+      for (const event of oldestFirst) this.#remember(event);
+      this.#since = oldestFirst.at(-1)?.createdAt ?? '';
+      return;
+    }
+    const since = this.#since;
+    for (const event of oldestFirst) if (event.createdAt >= since) this.#emit(event);
+  }
+
+  #remember(event: FarmEvent): void {
+    const now = performance.now();
+    this.#seen.set(event.id, now);
+    for (const [id, at] of this.#seen) {
+      if (now - at > this.#options.rememberMs) this.#seen.delete(id);
+    }
+    if (this.#since === null || event.createdAt > this.#since) this.#since = event.createdAt;
+  }
+
+  #emit(event: FarmEvent): void {
+    if (this.#seen.has(event.id)) return;
+    this.#remember(event);
+    try {
+      this.#options.onNotification(event);
+    } catch (error) {
+      this.#options.onError?.(error);
+    }
+  }
+}

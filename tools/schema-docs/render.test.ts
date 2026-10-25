@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { renderSchemaDoc, type SchemaModel } from './render.ts';
+import { renderSchemaDoc, type SchemaModel, undescribed } from './render.ts';
 
 const model: SchemaModel = {
   tables: [
@@ -70,5 +70,11 @@ describe('renderSchemaDoc', () => {
 
   it('is deterministic', () => {
     expect(renderSchemaDoc(model)).toBe(doc);
+  });
+});
+
+describe('undescribed', () => {
+  it('names every table and column without a description', () => {
+    expect(undescribed(model)).toEqual(['cats.toys', 'owners', 'owners.id']);
   });
 });

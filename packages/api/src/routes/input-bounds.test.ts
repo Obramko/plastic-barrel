@@ -65,4 +65,21 @@ describe('input bounds', () => {
     });
     expect(response.statusCode).toBe(400);
   });
+
+  it('refuses a link code over 64 characters', async () => {
+    const created = await t.app.inject({
+      method: 'POST',
+      url: '/api/tokens',
+      cookies: { pb_session: admin },
+      payload: { name: 'cat-bot', permissions: ['channels.link'] },
+    });
+    const response = await t.app.inject({
+      method: 'POST',
+      url: '/api/channel-links/redeem',
+      headers: { authorization: `Bearer ${created.json().token}` },
+      payload: { channel: 'telegram', address: '42', code: long(65) },
+    });
+    expect(response.statusCode).toBe(400);
+    expect(response.json().error).not.toMatch(/expired/);
+  });
 });

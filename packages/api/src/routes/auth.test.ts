@@ -94,6 +94,7 @@ describe('access control', () => {
       farm: t.farm,
       hooks: createFarmHooks(),
       accounts: t.accounts,
+      channels: t.channels,
       printers: t.printers,
       notifications: t.notifications,
       clock: t.clock,

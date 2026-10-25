@@ -3,6 +3,7 @@ import { createMoonrakerAdapter } from '@plastic-barrel/adapter-moonraker';
 import { createFarmHooks, FakeClock, type FarmHooks, FarmRuntime } from '@plastic-barrel/core';
 import {
   AccountRepository,
+  ChannelRepository,
   NotificationRepository,
   PrinterRepository,
   SystemStateRepository,
@@ -18,6 +19,7 @@ export interface TestApp {
   app: FastifyInstance;
   database: TestDatabase;
   accounts: AccountRepository;
+  channels: ChannelRepository;
   printers: PrinterRepository;
   notifications: NotificationRepository;
   farm: FarmRuntime;
@@ -33,6 +35,7 @@ export interface TestApp {
 export async function createTestApp(): Promise<TestApp> {
   const database = await createTestDatabase();
   const accounts = new AccountRepository(database.db);
+  const channels = new ChannelRepository(database.db);
   const printers = new PrinterRepository(database.db, randomBytes(32));
   const notifications = new NotificationRepository(database.db);
   const system = new SystemStateRepository(database.db);
@@ -59,6 +62,7 @@ export async function createTestApp(): Promise<TestApp> {
     farm,
     hooks,
     accounts,
+    channels,
     printers,
     notifications,
     clock,
@@ -70,6 +74,7 @@ export async function createTestApp(): Promise<TestApp> {
     app,
     database,
     accounts,
+    channels,
     printers,
     notifications,
     farm,

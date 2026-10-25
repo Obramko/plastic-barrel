@@ -18,6 +18,7 @@
     "dev:watch": "node tools/printer-watch/watch.ts",
     "dev:sim": "node tools/dev-sim/sim.ts",
     "dev:server": "node --env-file=.local-data/server.env packages/api/src/main.ts",
+    "dev:telegram": "node --env-file=.local-data/telegram.env packages/ext-telegram/src/main.ts",
     "docs:schema": "node tools/schema-docs/generate.ts",
     "api:generate": "node tools/openapi/export.ts"
   },

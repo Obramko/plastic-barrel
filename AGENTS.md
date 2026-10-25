@@ -24,6 +24,7 @@ changing behaviour.
 | `pnpm api:generate` | regenerate `packages/sdk/openapi.json` and the typed client types; `--check` fails when they are stale |
 | `pnpm dev:sim` | three simulated Moonraker printers on ports 17101-17103 (API key `dev-key`) |
 | `pnpm dev:server` | the server with `.local-data/server.env` (see `CONTRIBUTING.md`) |
+| `pnpm dev:telegram` | the Telegram bot extension with `.local-data/telegram.env` (see `CONTRIBUTING.md`) |
 
 ## Repository layout
 

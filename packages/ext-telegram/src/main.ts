@@ -1,0 +1,112 @@
+/**
+ * Telegram extension entry point: `node packages/ext-telegram/src/main.ts`. Configuration comes from
+ * the environment (see config.ts and CONTRIBUTING.md).
+ */
+import { createPlasticBarrelClient } from '@plastic-barrel/sdk';
+import { createBot } from './bot.ts';
+import { loadConfig, type TelegramConfig } from './config.ts';
+import { EventsClient } from './events-client.ts';
+import { LinkCache } from './links.ts';
+import { Notifier } from './notifier.ts';
+
+/** Linked chats and their permissions are re-read at least this often. */
+const LINKS_TTL_MS = 60_000;
+
+let config: TelegramConfig;
+try {
+  config = loadConfig(process.env);
+} catch (error) {
+  console.error(`[telegram] ${error instanceof Error ? error.message : String(error)}`);
+  process.exit(1);
+}
+
+/** The error's message and the messages of the errors it wraps (grammY keeps the cause in `error`). */
+function describe(error: unknown): string {
+  const parts: string[] = [];
+  let current: unknown = error;
+  for (let depth = 0; depth < 4 && current !== undefined && current !== null; depth++) {
+    parts.push(current instanceof Error ? current.message : String(current));
+    const next = current as { error?: unknown; cause?: unknown };
+    current = next.error ?? next.cause;
+  }
+  return parts.join(': ');
+}
+
+/**
+ * The only way this process writes to its output. Bot API errors quote request URLs, which contain
+ * the bot token, so every line is redacted.
+ */
+function log(message: string, error?: unknown): void {
+  const detail = error === undefined ? '' : `: ${describe(error)}`;
+  console.error(`[telegram] ${message}${detail}`.replaceAll(config.botToken, '<bot-token>'));
+}
+
+process.on('unhandledRejection', (error) => {
+  log('unexpected failure', error);
+  process.exit(1);
+});
+process.on('uncaughtException', (error) => {
+  log('unexpected failure', error);
+  process.exit(1);
+});
+
+const client = createPlasticBarrelClient(config.apiUrl, { token: config.apiToken });
+const links = new LinkCache(client, LINKS_TTL_MS);
+const bot = createBot({
+  token: config.botToken,
+  ...(config.apiRoot === null ? {} : { apiRoot: config.apiRoot }),
+  client,
+  links,
+  onError: (error) => log('command failed', error),
+});
+const notifier = new Notifier({
+  links,
+  send: (address, text) => bot.api.sendMessage(address, text),
+  groupMs: config.groupS * 1000,
+  onError: (error) => log('could not send a notification', error),
+});
+const events = new EventsClient({
+  baseUrl: config.apiUrl,
+  token: config.apiToken,
+  client,
+  onNotification: (event) => {
+    notifier.push(event).catch((error: unknown) => log('could not queue a notification', error));
+  },
+  onError: (error) => log('event stream problem', error),
+});
+
+let stopping = false;
+async function shutdown(reason: string, exitCode: number): Promise<void> {
+  if (stopping) return;
+  stopping = true;
+  log(`shutting down (${reason})`);
+  for (const [name, stop] of [
+    ['polling', () => (bot.isRunning() ? bot.stop() : Promise.resolve())],
+    ['event stream', () => events.stop()],
+    ['notifications', () => notifier.stop()],
+  ] as const) {
+    try {
+      await stop();
+    } catch (error) {
+      log(`could not stop ${name} cleanly`, error);
+    }
+  }
+  process.exit(exitCode);
+}
+process.on('SIGINT', () => void shutdown('SIGINT', 0));
+process.on('SIGTERM', () => void shutdown('SIGTERM', 0));
+
+try {
+  const me = await bot.api.getMe();
+  log(`signed in to Telegram as @${me.username}`);
+} catch (error) {
+  log('could not reach Telegram', error);
+  process.exit(1);
+}
+bot.start({ onStart: () => log('polling for messages') }).catch((error: unknown) => {
+  // grammY gives up on 401 (token revoked) and 409 (another instance polls with this token).
+  log('polling stopped', error);
+  void shutdown('polling error', 1);
+});
+await events.start();
+log(`following events from ${config.apiUrl}`);

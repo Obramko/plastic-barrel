@@ -31,6 +31,41 @@ Run `pnpm check` (lint, typecheck, tests) before you push. `AGENTS.md` lists the
 4. The API is at `http://127.0.0.1:18080/api`, its OpenAPI document at `/api/openapi.json`.
    `PB_COOKIE_SECURE=true` sets the Secure flag on the session cookie when the server is behind HTTPS.
 
+### Running the Telegram bot locally
+
+The bot is an extension: a separate process that talks to the server through the public API with an API
+token, like any other client.
+
+1. Create a bot with [@BotFather](https://t.me/BotFather) and keep its token.
+2. Sign in to the running server as an admin and create the extension's API token:
+
+   ```
+   curl -c /tmp/pb.jar -H 'content-type: application/json' \
+     -d '{"username":"admin","password":"<password>"}' http://127.0.0.1:18080/api/auth/login
+   curl -b /tmp/pb.jar -H 'content-type: application/json' \
+     -d '{"name":"telegram","permissions":["channels.link","notifications.view","printers.view"]}' \
+     http://127.0.0.1:18080/api/tokens
+   ```
+
+   The answer shows the `pb_…` token once.
+3. Create `.local-data/telegram.env` (gitignored):
+
+   ```
+   TELEGRAM_BOT_TOKEN=<token from BotFather>
+   PB_API_URL=http://127.0.0.1:18080
+   PB_API_TOKEN=<pb_… token from step 2>
+   # Optional: seconds notifications are collected before one message goes out (0-600, default 30).
+   PB_TELEGRAM_GROUP_S=30
+   ```
+
+4. `pnpm dev:telegram`. To link a chat, create a link code as the user who should get the messages
+   (`POST /api/channel-links/codes` with `{"channel":"telegram"}`) and send `/link <code>` to the bot.
+   The code is valid for 10 minutes and works once. `/status` shows printer states, `/unlink` stops
+   the messages.
+
+The bot only sends to linked chats whose user has `notifications.view`. It answers every other chat
+with a short help text and nothing about the farm.
+
 ## Commit messages
 
 We use [Conventional Commits](https://www.conventionalcommits.org/). release-please builds the changelog

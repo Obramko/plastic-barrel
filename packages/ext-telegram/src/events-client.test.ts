@@ -1,0 +1,119 @@
+import { createTestApp, type TestApp } from '@plastic-barrel/api/testing';
+import type { FarmNotification } from '@plastic-barrel/core';
+import { createPlasticBarrelClient } from '@plastic-barrel/sdk';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { EventsClient, type FarmEvent } from './events-client.ts';
+
+let t: TestApp;
+let baseUrl: string;
+let token: string;
+
+beforeAll(async () => {
+  t = await createTestApp();
+  await t.createUser('whiskers', 'purr-purr', ['admin']);
+  const admin = await t.login('whiskers', 'purr-purr');
+  const created = await t.app.inject({
+    method: 'POST',
+    url: '/api/tokens',
+    cookies: { pb_session: admin },
+    payload: { name: 'telegram', permissions: ['channels.link', 'notifications.view'] },
+  });
+  token = created.json().token;
+  baseUrl = await t.app.listen({ port: 0, host: '127.0.0.1' });
+});
+
+afterAll(async () => {
+  await t?.close();
+});
+
+/** Stores a notification the way the farm does; the caller decides whether the stream sees it. */
+async function store(printerName: string): Promise<FarmNotification> {
+  t.clock.advance(1000);
+  const record = await t.notifications.add({
+    kind: 'print_finished',
+    printerId: null,
+    printerName,
+    createdAt: t.clock.now(),
+  });
+  return { ...record, kind: 'print_finished', printerId: '' };
+}
+
+async function until(check: () => boolean): Promise<void> {
+  for (let i = 0; i < 300; i++) {
+    if (check()) return;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  throw new Error('condition never became true');
+}
+
+function connect(delivered: FarmEvent[], pingMs?: number): EventsClient {
+  return new EventsClient({
+    baseUrl,
+    token,
+    client: createPlasticBarrelClient(baseUrl, { token }),
+    onNotification: (event) => delivered.push(event),
+    backoffInitialMs: 20,
+    backoffMaxMs: 80,
+    ...(pingMs === undefined ? {} : { pingMs }),
+  });
+}
+
+describe('EventsClient', () => {
+  it('delivers notifications from the event stream', async () => {
+    const delivered: FarmEvent[] = [];
+    const events = connect(delivered);
+    await events.start();
+    const stored = await store('Mittens');
+    await t.hooks.notification.promise(stored);
+    await until(() => delivered.length === 1);
+    expect(delivered[0]).toMatchObject({
+      id: stored.id,
+      kind: 'print_finished',
+      printerName: 'Mittens',
+    });
+    await events.stop();
+  });
+
+  it('catches up after a dropped connection without repeating what it sent', async () => {
+    const delivered: FarmEvent[] = [];
+    const events = connect(delivered);
+    await events.start();
+    const first = await store('Socks');
+    await t.hooks.notification.promise(first);
+    await until(() => delivered.length === 1);
+
+    // Stored while the stream is down: the client only learns about it from the backfill.
+    const missed = await store('Tiger');
+    for (const socket of t.app.websocketServer.clients) socket.terminate();
+    await until(() => delivered.length >= 2);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    expect(delivered.map((event) => event.id)).toEqual([first.id, missed.id]);
+    await events.stop();
+  });
+
+  it('does not deliver notifications that happened before it first connected', async () => {
+    await store('Ginger');
+    const delivered: FarmEvent[] = [];
+    const events = connect(delivered);
+    await events.start();
+    for (const socket of t.app.websocketServer.clients) socket.terminate();
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(delivered).toEqual([]);
+    await events.stop();
+  });
+
+  it('notices a connection that went silent and catches up after reconnecting', async () => {
+    const delivered: FarmEvent[] = [];
+    const events = connect(delivered, 50);
+    await events.start();
+    // Stop reading on the server side: no pongs, no close, like a dead NAT entry.
+    const stalled = [...t.app.websocketServer.clients];
+    for (const socket of stalled)
+      (socket as unknown as { _socket: { pause(): void } })._socket.pause();
+    const missed = await store('Pepper');
+    await until(() => delivered.some((event) => event.id === missed.id));
+    await events.stop();
+    for (const socket of stalled) socket.terminate();
+  });
+});

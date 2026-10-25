@@ -5,6 +5,7 @@
  * other permission, so grant them only to people you would make admins. See docs/api/permissions.md.
  */
 export const PERMISSIONS = [
+  'channels.link',
   'notifications.view',
   'printers.manage',
   'printers.operate',

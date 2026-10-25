@@ -67,6 +67,21 @@ export interface SystemStateTable {
   value: unknown;
 }
 
+export interface ChannelLinkCodesTable {
+  code_hash: string;
+  user_id: string;
+  channel: string;
+  expires_at: Date;
+}
+
+export interface ChannelLinksTable {
+  channel: string;
+  address: string;
+  user_id: string;
+  locale: string | null;
+  created_at: Date;
+}
+
 export interface Database {
   printers: PrintersTable;
   users: UsersTable;
@@ -76,6 +91,8 @@ export interface Database {
   api_tokens: ApiTokensTable;
   notifications: NotificationsTable;
   system_state: SystemStateTable;
+  channel_link_codes: ChannelLinkCodesTable;
+  channel_links: ChannelLinksTable;
 }
 
 export function createDatabase(connectionString: string): Kysely<Database> {

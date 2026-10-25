@@ -8,17 +8,27 @@ import { resolve } from 'node:path';
 import { createTestDatabase } from '@plastic-barrel/db/testing';
 import type { Kysely } from 'kysely';
 import { introspect } from './introspect.ts';
-import { renderSchemaDoc } from './render.ts';
+import { renderSchemaDoc, undescribed } from './render.ts';
 
 const target = resolve(import.meta.dirname, '../../docs/schema.md');
 const check = process.argv.includes('--check');
 
 const database = await createTestDatabase();
 let doc: string;
+let missing: string[];
 try {
-  doc = renderSchemaDoc(await introspect(database.db as unknown as Kysely<unknown>));
+  const model = await introspect(database.db as unknown as Kysely<unknown>);
+  missing = undescribed(model);
+  doc = renderSchemaDoc(model);
 } finally {
   await database.drop();
+}
+
+if (missing.length > 0) {
+  console.error(
+    `These have no description; add them to describeTable in their migration:\n- ${missing.join('\n- ')}`,
+  );
+  process.exit(1);
 }
 
 if (check) {
