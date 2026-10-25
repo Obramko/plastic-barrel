@@ -1,0 +1,787 @@
+# plastic-barrel: farm manager design
+
+Draft for review, 25 October 2026.
+
+Every statement in this document has a number. Reply by number: "4.3.2 no", "C4 fine", "Q3 deadline wins".
+Items marked with a C number are calls the designer made without the owner's explicit approval; they are
+collected in section 14. Section 15 records where the owner's answers to questions Q1 to Q5 landed.
+
+Sources: the design interview (`docs/design/decisions-log.md`), protocol research
+(`docs/research/moonraker-api.md`) and competitor research (`docs/research/fdm-monster.md`,
+`docs/research/bambu-ecosystem-tools.md`, `docs/research/farm-tools-landscape.md`). Where this document
+and the interview log disagree, this document wins.
+
+## 1. Intent
+
+{1.1} plastic-barrel is a self-hosted, open-source manager for small and medium 3D-printer farms. Klipper
+printers behind Moonraker are the first target.
+
+{1.2} There is no working farm manager for Klipper. FDM Monster, the closest open-source tool, cannot
+authenticate to Moonraker, has no auto-continue and no notifications, and gets almost no maintenance.
+Mainsail and Fluidd manage one printer at a time, Bambuddy and BamDude support only Bambu printers, and
+SimplyPrint and Printago are cloud services.
+
+{1.3} The owner runs a mixed Klipper farm on inverter power with a small team. Operators do other work and
+visit the printers in rounds. They plan by hand today: they print identical parts or files of similar
+length so that several printers finish together, and they make sure long prints cover the night.
+
+{1.4} The product takes over that planning. Operators should come less often and clear everything in one
+visit, and printers should not sit idle for hours.
+
+{1.5} Much of the coordination between the owner and the operators happens in chat today. The owner waits
+until the operators clear a plate in the evening to start the next print, or interrupts their own work to
+start one. Automation should remove that back-and-forth.
+
+## 2. Goals, non-goals, anti-goals
+
+### 2.1 Goals
+
+{2.1.1} One view of the farm: what every printer is doing, when it finishes, and what it does next.
+
+{2.1.2} Queues and scheduling that account for operator availability, rounds and power limits.
+
+{2.1.3} "Plate cleared" can be sent from the web UI, a phone, a bot or the printer's own screen, and it
+starts the next plate automatically.
+
+{2.1.4} Power-aware start: only as many printers heat at once as the power source can take.
+
+{2.1.5} Spool awareness: advice on when to swap a spool, so runouts happen at convenient times.
+
+{2.1.6} Everything vendor- or channel-specific is a plugin: printer adapters, bots, bed checks, spool
+sources.
+
+{2.1.7} English and Ukrainian have equal status from the first release.
+
+{2.1.8} The overview shows when the next visit to the printers is due (the next round, 4.3.4).
+
+### 2.2 Non-goals
+
+{2.2.1} Slicing. Users slice in their own slicer and upload gcode.
+
+{2.2.2} ERP features: finished-goods inventory, assembly, shipping, invoicing, a customer portal.
+
+{2.2.3} Networking. How the manager reaches the printers (LAN, VPN, tunnel) is up to the user.
+
+{2.2.4} Replacing Mainsail or Fluidd for controlling and tuning a single printer.
+
+{2.2.5} Telemetry of any kind, including opt-in.
+
+{2.2.6} A Russian translation. There is none and there will be none.
+
+### 2.3 Anti-goals
+
+These count as failures even if every feature technically works.
+
+{2.3.1} The product looks or reads like yet another AI-generated tool: stock component-library styling,
+generic copy, bloated code.
+
+{2.3.2} Users get locked in. Printers stay usable without the manager, files also land on printers in
+paths a person can browse, and the manager adopts prints started by hand instead of fighting them.
+
+{2.3.3} A print starts on a printer that is broken, being serviced, or has something on the bed. A print
+on a printer with its hotend or bed removed can physically damage the machine.
+
+{2.3.4} Queue state is split between the manager and the printer. This split is the likely cause of
+Prusa Connect's long-standing duplicate-print bug.
+
+## 3. Domain model
+
+These names are the shared vocabulary for code, UI and documentation.
+
+{3.1} **Location.** A physical site. It owns the operator schedule, the power sources and the printers.
+
+{3.2} **Printer.** One machine, served by one adapter instance. It has tags (model, nozzle, build volume
+class, anything the user adds), a position on the location's shelf grid, a mode (4.1) and a list of
+filament slots. MVP uses one slot per printer.
+
+{3.3} **Power source.** An inverter, generator, circuit or phase. Its capacity is a number of abstract
+units, and the API can change it at runtime, for example when the farm switches from grid to generator.
+Each printer belongs to at most one power source and has a start cost in the same units. Example:
+source A has capacity 4 and six printers costing 1 each; source B has capacity 8 and three printers
+costing 1, 1 and 4.
+
+{3.4} **Queue.** A prioritised list of orders. Queues and printers are many-to-many: several printers
+serve a queue, and a printer may serve several queues. Typical queues follow a printer group or a
+customer.
+
+{3.5} **Customer.** An optional label on products and queues. (C5)
+
+{3.6} **Part.** A logical printable piece, for example "handle" or "feather clip A".
+
+{3.7} **Product.** A kit of parts with a bill of materials (BOM). Example: a cat wand toy is one handle,
+one feather clip A and one feather clip B. A BOM line may carry a spare margin, for example 110 clips per
+100 kits, so that a single reject does not need a reprint.
+
+{3.8} **Plate.** A gcode file for a printer profile (required tags, nozzle, material, colour) that yields
+a set of parts: one handle plus one of each clip, or six A clips. Slicer metadata fills in the
+requirements, and the user can adjust them. A plate maps the object names in its gcode
+(`EXCLUDE_OBJECT_DEFINE`) to parts. Several plates may produce the same part.
+
+{3.9} **Order.** N products (or N loose parts) in a queue, with a priority, an optional deadline, a
+total quantity and a batch size. Example: 100 kits per box out of several thousand. An order turns into
+demand for parts, batch by batch.
+
+{3.10} **Stock.** A per-part counter of good parts that no batch has consumed yet, plus a per-product
+counter of complete kits. Overproduction is acceptable: surplus goes to stock, and the next batch takes
+from stock before it asks for prints. Both counters can be corrected by hand ("there are 10 spare cat
+wands"). Where the items came from does not matter; the counter only tells the scheduler how much less
+to print.
+
+{3.11} **Print run.** One plate printed on one printer. It has a lifecycle (4.2), its own clear token,
+an ETA and a good/rejected count per part.
+
+{3.12} **Round.** A planned operator visit at which several printers are expected to be ready. The
+scheduler forms rounds as it goes (4.3.4).
+
+{3.13} **Operator schedule.** Weekly opening hours per location, date exceptions and quick overrides. A
+day can be flagged "avoid runouts".
+
+## 4. Behaviour
+
+### 4.1 Printer state and mode
+
+{4.1.1} A printer has two independent dimensions. The adapter reports the technical state: offline, idle,
+heating, printing, paused, awaiting clear, error. People set the mode.
+
+{4.1.2} There are three modes. In auto the scheduler may dispatch to the printer. In manual the printer
+works normally and the queue leaves it alone; this is also the per-printer auto-continue switch. Out of
+service covers both broken and under maintenance and takes an optional reason.
+
+{4.1.3} The scheduler dispatches only to a printer that is in auto, idle and cleared.
+
+{4.1.4} A safety latch, "needs check", keeps a printer out of auto until a person explicitly returns it.
+It is set by a Klipper error or shutdown, an emergency stop, a failed or cancelled print, the printer's
+first connection, leaving out of service, and an unclean shutdown of the manager. It is not set when a
+printer drops out and comes back while it was cleared or awaiting clear, by a host reboot, by a routine
+`FIRMWARE_RESTART` or `SAVE_CONFIG` while idle, or by a Moonraker-only restart: the plate still has to be
+cleared before anything starts, so these add no risk, and a blackout on inverter power does not require a
+visit to every printer.
+
+{4.1.5} Mode can be changed from the UI, from bots and from printer macros. Every change is an event. A
+maintenance log can be built on these events later, as a plugin.
+
+{4.1.6} A bulk "checked" action clears the latch on several printers at once.
+
+{4.1.7} When a printer is added, the manager probes what it supports. The printer's settings screen lists
+every feature the manager can use, each with a green check or a red cross and the reason, and a "check
+again" button that repeats the probe.
+
+### 4.2 Print run lifecycle and "plate cleared"
+
+{4.2.1} Dispatch. The scheduler picks a plate for a printer (4.3) and reserves the printer. It uploads
+the file if the printer does not have it yet, within a separate upload concurrency limit, then waits for
+a power slot (4.4).
+
+{4.2.2} Farm-side pre-heat. The manager heats the bed with non-blocking commands (a supplied macro or
+`SET_HEATER_TEMPERATURE`), waits for the temperature itself, and only then sends the print. Klipper
+cannot cancel `TEMPERATURE_WAIT`; our pre-heat can be cancelled or switched to another plate before the
+printer is committed. It also keeps the heat-up phase, which matters most for power, under our control.
+Only the bed is pre-heated: it takes longest to heat, it draws the power, and a hot nozzle would ooze.
+The nozzle stays with the printer's own `PRINT_START`. A bed may have several heaters (4.10.2); pre-heat
+drives all of them by default, and a printer can be set to pre-heat with one heater only, to spare an
+inverter or generator.
+
+{4.2.3} Start. Every command is checked against its JSON-RPC reply and the state change that should
+follow. A start that was sent is never rolled back silently. If its outcome is unclear, the printer
+stays held until reconciliation (4.7) or a person resolves it.
+
+{4.2.4} Printing. The manager tracks progress and ETA. The ETA starts from the slicer estimate and is
+corrected per printer from its history. Objects excluded with `exclude_object` count as rejects of their
+mapped parts.
+
+{4.2.5} End. A finished, cancelled or failed print moves the printer to awaiting clear, and nothing
+starts until the plate is cleared. A cancelled print rejects every part on the plate. A failed or
+cancelled print also sets "needs check".
+
+{4.2.6} Clearing from the web UI or a bot. The button carries the run's clear token, so stale buttons,
+double taps and old browser tabs get HTTP 409.
+
+{4.2.7} Clearing from the printer. A Klipper macro writes a line to the console with
+`action_respond_info`, which every Klipper macro can call without a `[respond]` section. Moonraker
+broadcasts console output to every client as `notify_gcode_response`, so the adapter sees it and the
+printer config holds no secrets. `RESPOND` is optional and used only where it exists.
+
+{4.2.8} Clearing with a service file. Optionally, the manager places a file such as
+`Plate cleared.gcode` (with a localised name) in the printer's root folder, and the operator taps it on
+the screen. Moonraker treats this as a print, so the manager recognises service-file runs, keeps them
+out of print history, and does not mistake them for an external print (4.2.12). "Spool replaced" (4.5.5)
+has a service file of its own.
+
+{4.2.9} The macro and the service file act on the printer's current awaiting-clear run. Someone standing
+at the printer needs no token.
+
+{4.2.10} Outcome. One tap marks every part good, which is the default. Rejects can be marked per part at
+clearing time or later, while the run is in history. Rejects go back into demand unless the margin
+covers them. "Repeat" prints the same plate again outside the queue, and a "clear and repeat" button does both in one tap.
+
+{4.2.11} Next plate. The reply shows what starts next and its ETA. The operator can cancel it or switch
+to another plate while it pre-heats.
+
+{4.2.12} External starts. When a print starts without the manager (from Mainsail, the printer screen or a
+slicer), the manager adopts it. The plate counts as cleared. The run is matched to a known plate by its
+marker (4.6.5), then by hash or metadata. If nothing matches, the run is recorded as an external print
+without part accounting. An external print in history can later be bound to a plate, a part or a
+product, and its parts are then counted.
+
+{4.2.13} Bulk clear. One screen lists every printer that is ready in the current round. "All good"
+takes one tap, and rejects can be marked per printer.
+
+{4.2.14} Automatic bed checks (camera, AI) will come later as guard plugins. A guard can block a start
+but can never trigger one. A simpler guard works without AI: before a remote start, the manager shows
+the camera snapshot to a person in the UI or a bot and asks whether the bed is clear.
+
+### 4.3 Scheduling
+
+{4.3.1} Candidates. When a printer becomes available, the candidates are plates that belong to an order
+with remaining demand in an open batch, come from a queue this printer serves, match the printer's tags,
+nozzle and loaded filament, and pass every guard. Batches open and close as described in 4.3.13 to
+4.3.15.
+
+{4.3.2} Idle cost. For each candidate the scheduler computes the expected idle time: from the plate's
+predicted end until the next round at which an operator can clear it.
+
+{4.3.3} Priority against idle time. Priority decides by default: queue priority first, then order
+priority. A lower-priority candidate may go first only if it saves at least N hours of idle time. N is
+set per printer group, with a default of 2 hours. An order whose forecast misses its deadline moves above
+all priorities; otherwise a low-priority queue with an urgent deadline would never run.
+
+{4.3.4} Rounds. The scheduler groups predicted finishes into rounds. Each location sets a minimum
+interval between rounds (for example 90 minutes), a tolerance (for example ±20 minutes, within which a
+finish counts towards the round) and a clearing slack. The slack is set per printer (for example
+2.5 minutes per printer) and the UI shows the total for the group; when printers are added to a group,
+the UI offers to scale the slack. The day's opening and
+closing times anchor the first and last round. There are no fixed round times.
+
+{4.3.5} One-step lookahead. A short plate now wins when it lets a long plate start before the last round
+of the day. With closing at 23:00 and opening at 08:00, a 2-hour plate at 20:00 followed by a 10-hour
+plate at 22:00 beats a 3¼-hour plate that ends at 23:15 and then idles all night.
+
+{4.3.6} Overproduction. The scheduler prefers plates whose output fits the remaining demand, and uses a
+larger plate when nothing else closes the gap. The surplus goes to stock.
+
+{4.3.7} Order of parts within a batch is a queue setting. "Balanced kits" prefers plates that move
+complete kits forward, so the farm does not print every clip before the first handle. "Part by part"
+finishes one part type first, for example several days of large parts and then half a day of small lids.
+New queues default to balanced kits. (C6)
+
+{4.3.8} Explanations. The scheduler records every decision with its reason, and the UI shows a wait
+reason on every waiting printer and order. Examples: "skipped order X (priority 1): would end at 23:15
+and idle 8 h 45 min", "waiting for a power slot in source A", "awaiting plate clear", "no loaded filament
+matches".
+
+{4.3.9} Strategy interface. The selection rule sits behind an interface, so a smarter optimiser can
+replace it later.
+
+{4.3.10} Out of scope for now: fair-share between queues and a starvation guard.
+
+{4.3.11} Operator availability comes from three things: the location's weekly schedule, date exceptions,
+and quick overrides from the UI and bots ("leaving now", "staying until 01:00", "nobody tomorrow",
+"tomorrow I'll be here 10 to 20"). Parsing such phrases from free text is welcome, and it does not need
+an LLM. There is no check-in or check-out in MVP.
+
+{4.3.12} Bots announce upcoming rounds ("round at 14:30: 5 printers") and update them when ETAs drift.
+The planner accounts for finish times shifted by staggered starts (4.4).
+
+{4.3.13} Batches are not strictly sequential. When prints in progress already cover the rest of batch k,
+the scheduler starts on batch k+1, so printers do not idle at the end of each batch.
+
+{4.3.14} A batch closes on its own when the good count of every part reaches the required quantity. The
+margin is planned surplus: it gets printed, but the batch does not wait for it to close.
+
+{4.3.15} Stock is one pool per part, shared by all orders and queues. A batch reserves stock when it
+opens.
+
+{4.3.16} Printers that finish in the same round should, where possible, print the same part, so the
+operator can drop everything into one box instead of sorting.
+
+### 4.4 Power budget
+
+{4.4.1} A printer holds its start cost against its power source from the start of pre-heat until the bed
+heaters' draw starts to fall. The signal is the `power` of every bed heater divided by its `max_power`.
+Moonraker sends this value only when it changes, so the manager keeps a time-weighted average and holds
+the last sample between updates. A timeout is the fallback.
+
+{4.4.2} Units are released only after the new job is confirmed running on that printer. BamDude learned
+this the hard way: stale "finished" states once let 11 beds heat on a farm capped at 2.
+
+{4.4.3} Printers heating outside the scheduler (manual mode, external prints, prints started from the
+screen) also count against the budget while they heat. The manager cannot stop them, but it delays its
+own starts. (C3)
+
+{4.4.4} Printers without a power source have no limit.
+
+{4.4.5} Watts measured by smart plugs are a later, optional capability. Units stay the default.
+
+### 4.5 Filament and spools
+
+{4.5.1} Loaded filament comes from the printer when it can report it. For Klipper that is Moonraker's
+Spoolman integration (the active spool). Otherwise the user sets it by hand.
+
+{4.5.2} Spool binding is a plugin point: through Moonraker for Klipper, on the farm side for other
+adapters.
+
+{4.5.3} Consumption comes from the adapter. Klipper reports extruder usage to Spoolman itself. Estimates
+from gcode metadata are a fallback for adapters that cannot report live usage.
+
+{4.5.4} Remaining weight is an estimate with an error band. Spoolman tends to over-count usage: a 3000 g
+spool typically shows 3100 to 3300 g used. When Spoolman says 0 g but the filament sensor sees filament,
+the state is "remaining unknown", not empty. The sensor decides whether filament is present. A manual
+correction factor covers the gap until density calibration exists (backlog).
+
+{4.5.5} "Spool replaced" (from the UI, a bot, a macro or a service file) binds a new, full spool of the
+same filament from Spoolman. Moonraker and Spoolman write `last_used` only when a print starts, so when
+several printers get new spools at once, the manager tracks its own reservations and never offers a
+spool it has already handed to another printer.
+
+{4.5.6} "Filament changed" binds a different spool or material.
+
+{4.5.7} Runout advice. On a runout the filament sensor pauses the print; the operator swaps the spool and
+resumes, so there is no stub, but the printer idles until someone arrives. At each round the manager
+gives advice per printer using the idle model from 4.3.2. Examples: "runs out ~23:30, you leave at 23:00,
+about 8.5 h idle: change it now" (this leaves a stub), and "runs out ~04:00, someone arrives at 08:00:
+leave it".
+
+{4.5.8} The maximum acceptable idle time after a runout is configurable. On days flagged "avoid runouts",
+the advice is to change the spool in advance. The operator decides; nothing is blocked.
+
+{4.5.9} Choosing plates on purpose to use up a spool is a later ranking plugin.
+
+{4.5.10} In practice filament sensors report only whether filament is present. The design does not
+assume motion or tangle detection; a motion sensor, where present, is an optional capability.
+
+{4.5.11} Spoolman is an external service (5.4). A farm may use several Spoolman instances, and each
+printer is bound to one of them.
+
+### 4.6 Files
+
+{4.6.1} The manager stores every uploaded file on a content-addressed volume (an S3 adapter can come
+later) and is the source of truth for plates. Queued work refers to an immutable file version.
+
+{4.6.2} Files arrive by drag-and-drop in the UI, through OctoPrint-compatible upload endpoints that let
+slicers upload straight to the farm, and through the public API. There is one slicer endpoint per printer
+profile (its own URL and key), so each slicer printer preset uploads to the right profile.
+
+{4.6.3} On upload, the manager reads slicer metadata (print time, filament weight, material,
+temperatures, nozzle, thumbnails) and object names. 3MF support comes later.
+
+{4.6.4} Files are also placed on printers, under configurable path templates such as
+`{customer}/{product}/{plate}.gcode`, so operators can browse CUSTOMER/PRODUCT/FILE.gcode on the
+printer's screen. A "distribute files to printers" action pushes plates to every printer that can print
+them. At dispatch the manager uploads a missing file with a checksum.
+
+{4.6.5} Marker. The manager adds a marker to files that pass through it. The print emits the marker to
+the console, so the manager knows which plate is running even when someone started it from the printer
+screen. The marker must not sit at the very top of the file, where it would break Moonraker's slicer and
+metadata detection, and it must be harmless on printers without our macros. The main way to recognise a
+plate is the unique file name the manager gives it plus the file hash; a console marker is used only where
+`RESPOND` or `M118` is available. The manager keeps the hashes of both the original and the modified
+file. Hiding a marker in the thumbnail was considered and dropped.
+
+{4.6.6} The manager manages files only under its configured paths and never touches anything else on
+the printer.
+
+{4.6.7} A plate shared by products of several customers goes into a configurable shared folder. (C5)
+
+{4.6.8} The manager never runs a file on a printer it was not sliced for. It checks the uploaded file
+against the target printer: the profile the file came in through, the printer model and settings the
+slicer wrote into the file, and the object bounding boxes against the bed size. A file sliced for a
+large bed is never started on a small printer.
+
+### 4.7 Reconciliation and recovery
+
+{4.7.1} The manager regularly compares what it believes with what the printers report, and the printer
+wins.
+
+{4.7.2} While the manager was down or disconnected, people may have cleared plates and started new
+prints. On reconnect the manager reads Moonraker's job history since the last state it saw, closes the
+runs that ended, and adopts whatever is printing now (4.2.12).
+
+{4.7.3} Parts from runs reconstructed this way count as good, flagged "recovered after downtime, check
+rejects". (C7)
+
+{4.7.4} After an unclean manager shutdown, new starts wait until an operator confirms recovery.
+
+{4.7.5} When Moonraker restarts during a print, its history marks the job "interrupted" while Klipper
+keeps printing. The adapter must not treat that as a failure.
+
+### 4.8 Notifications and bots
+
+{4.8.1} An in-app notification centre works before any channel is configured.
+
+{4.8.2} Channels are extensions. Telegram is in MVP, Google Chat comes after MVP, and more channels may
+follow.
+
+{4.8.3} One bot serves the whole farm and routes messages to chats or topics per printer group. It has
+quiet hours and inline actions: plate cleared, reject, repeat, schedule overrides, spool replaced.
+
+{4.8.4} A chat is linked to a user account with a one-time code from the UI. The bot ignores unknown
+chats, and bot actions run with the linked user's permissions. (C8)
+
+{4.8.5} Notifications are grouped. Events that arrive within a short window go out as one message, and
+printers finishing in the same round produce one "round ready" message instead of one per printer. A
+phone should not buzz every minute because eight printers finished one after another.
+
+### 4.9 Cameras
+
+{4.9.1} The first version embeds each printer's own MJPEG stream and snapshot, using the URLs from
+Moonraker's webcams API. If the browser cannot reach a camera URL, that is a networking matter for the
+user.
+
+{4.9.2} The manager fetches snapshots on the server to attach them to bot messages.
+
+{4.9.3} There is no WebRTC or go2rtc proxy for now.
+
+{4.9.4} The manager controls lighting, for camera snapshots and checks. Lighting is a capability that
+differs per printer: an output pin, a macro, a light per printer, or one macro that switches a shared
+light (for example a room light behind a smart switch) for several printers at once. Shared lights are
+modelled as one light used by several printers.
+
+### 4.10 Findings from a real farm
+
+A read-only survey of a real mixed farm (mainline Klipper, a vendor display fork
+and a closed vendor Klipper; Moonraker API 1.5.0 on all of them) refined the design as follows.
+
+{4.10.1} Pre-heat targets the file's first-layer bed temperature exactly, taken from Moonraker metadata.
+Every surveyed `PRINT_START` waits for the bed within a small tolerance, so a bed at the right temperature
+passes straight away, while an overshoot makes the printer wait for it to cool.
+
+{4.10.2} A bed can have several heating zones (a second zone as a `heater_generic`). Pre-heat sets every
+zone, and the power budget counts every bed heater.
+
+{4.10.3} Some slicer presets send `M140 S0` right before the start macro, which switches the pre-heat off
+and on again. Power units are released only on a sustained drop after the job has started, never on that
+short dip.
+
+{4.10.4} Several printers can share one gcodes directory (several Klipper instances on one host). The
+manager detects shared storage, treats it as one, gives uploaded files unique names, and never overwrites
+or deletes a file that any printer on that storage is printing.
+
+{4.10.5} Cancellation is read from Moonraker's job history. Some firmwares reset the file before the base
+cancel, so the live state shows standby instead of cancelled.
+
+{4.10.6} Other firmwares already print their own `// action:` lines. Our actions use a namespaced prefix
+(for example `action:plastic_barrel:plate_cleared`), and the adapter ignores everything else.
+
+{4.10.7} Some firmwares disable filament sensors outside prints, so filament presence on an idle printer may
+be unknown. The adapter verifies whether `filament_detected` is reliable while a sensor is disabled. One
+firmware calls `M600` from its sensor; the adapter treats that as a runout pause.
+
+{4.10.8} Printers behind a proxy such as Cloudflare may reject default HTTP client user agents. The adapter
+sends its own `User-Agent`.
+
+{4.10.9} The minimum supported Moonraker is v0.9.3 (API 1.5.0), which covers every surveyed printer,
+including vendor forks on Python 3.8.
+
+### 4.11 Catalog management
+
+{4.11.1} The catalog has screens for parts, products and plates. A part has a name, an optional picture
+(taken from a plate thumbnail) and its stock counter with manual correction.
+
+{4.11.2} A product has a name, an optional customer, BOM lines (part, quantity, margin) and a stock
+counter of complete kits with manual correction.
+
+{4.11.3} A plate is created by uploading a gcode file. The manager reads the object names and proposes an
+object-to-part mapping by matching names against existing parts; the user confirms it and can create new
+parts on the spot.
+
+{4.11.4} Uploading a re-sliced file creates a new version of the plate. New work uses the new version;
+queued runs keep the version they were created with (4.6.1).
+
+{4.11.5} An order is created from a product or a part, with a quantity, a batch size, a queue, a
+priority and an optional deadline.
+
+{4.11.6} Parts, products and plates referenced by history are archived, never deleted.
+
+## 5. Architecture
+
+### 5.1 Core and hooks
+
+{5.1.1} The core holds the domain model, the scheduler, the power budget, the state machines and
+reconciliation. Domain code gets time from an injected clock and never calls `Date.now()`.
+
+{5.1.2} The core runs as a single instance. The advisory lock only guards against an accidental second
+copy; there is no clustering or failover. (C1)
+
+{5.1.3} The design target is up to about 50 printers per instance, which sets how much effort goes into
+telemetry fan-out. (C2)
+
+{5.1.4} The core exposes hooks built with tapable 2.3: events as `AsyncParallelHook`, guards as
+`AsyncSeriesBailHook` (the first veto wins), and candidate filtering and ranking as waterfall hooks.
+
+{5.1.5} tapable has no timeouts, so we add them. Each guard has a timeout and a fail-closed or fail-open
+policy, so a dead extension can neither switch off a safety check without anyone noticing nor stop the
+farm.
+
+{5.1.6} Every hook and API is designed as if we did not know who will use it. Work items name a
+capability ("API to report plate state from a camera"), never a consumer ("for the AI plugin"). An API
+grows only when an implementation shows something is missing.
+
+{5.1.7} Time zones: one global setting with an optional override per location. Schedules, rounds and
+notifications use the location's zone.
+
+### 5.2 Printer adapters
+
+{5.2.1} An adapter is a TypeScript package that implements `PrinterAdapter` and runs inside the core
+process. It registers itself and ships its own config schema, credential fields included, so the UI can
+render the connection form without adapter-specific code.
+
+{5.2.2} An adapter converts vendor data into our model at its boundary; vendor types never leak into the
+core. It emits normalised events.
+
+{5.2.3} An adapter declares capabilities. It finds them by probing the printer, not from the model name,
+and refreshes them on every reconnect. Core code branches on capabilities, never on adapter type.
+
+{5.2.4} Credential strategies are pluggable from day one. For Moonraker: an API key by default (it never
+expires and can be fetched with `GET /access/api_key` during onboarding on a trusted network); a
+dedicated user with JWT login and refresh, which must not be a person's account because logging out
+kills all of that user's tokens; trusted clients with no credentials; oneshot tokens for streams the
+browser opens.
+
+{5.2.5} Printer secrets are encrypted at rest and never returned by the API.
+
+{5.2.6} The Moonraker adapter keeps one WebSocket per printer for commands and subscriptions and uses
+HTTP for file transfer. It re-subscribes after every `notify_klippy_ready`. It leaves Moonraker's
+`job_queue` unused, because the manager owns the queue.
+
+{5.2.7} We write our own Moonraker client of a few hundred lines. No maintained TypeScript client with a
+compatible licence exists.
+
+{5.2.8} Printers whose configuration cannot be edited (no root access, locked vendor firmware) still work,
+with fewer features: no clearing by macro, no `RESPOND` marker (hash matching instead), no
+`exclude_object` rejects. The UI shows which features each printer lacks and why.
+
+{5.2.9} Supported stacks are mainline Klipper and reasonable vendor forks. The minimum versions are in
+4.10.9.
+
+### 5.3 Remote API and extensions
+
+{5.3.1} A thin bridge module taps the core's hooks, translates them to the public remote API and passes
+commands back into the core. Switching off the remote API removes only the bridge; the core behaves the
+same.
+
+{5.3.2} The public API has three parts: REST described by OpenAPI 3.1 and generated from schemas in code
+(TypeBox or zod), an event stream over WebSocket described by AsyncAPI, and remote guards as
+request/response with a timeout.
+
+{5.3.3} A typed client is generated from the OpenAPI spec. Our web UI and every extension use it; the UI
+has no private shortcuts.
+
+{5.3.4} Extensions (channels, an AI bot, camera CV, a maintenance log, an inverter-state reader) use only
+the public API, with scoped API tokens. Built-in extensions run as separate processes from the same
+image. Any of them can be switched off, and the core keeps working without it.
+
+{5.3.5} Extensions and adapters declare their own permissions (6.2).
+
+### 5.4 External services
+
+{5.4.1} A settings page, "External services", lists the services the farm talks to. An admin adds
+services there; the first type is Spoolman, and later types (smart plugs, MQTT brokers, camera servers)
+are managed on the same page.
+
+{5.4.2} A service type may have several instances. Printers and locations refer to the instance they
+use.
+
+## 6. Access control
+
+{6.1} Roles work like Drupal's: every action requires a permission, a role is a named set of
+permissions, a user may have several roles, and admins can create roles.
+
+{6.2} The core, adapters and extensions declare their permissions. The bundled default roles are admin,
+operator and viewer.
+
+{6.3} MVP has local accounts with argon2 password hashes. OIDC comes later.
+
+{6.4} An API token carries a subset of its owner's permissions. Tokens are stored as hashes, shown once,
+and record when they were last used.
+
+{6.5} Permissions are global in MVP. Scoping them per location is in the backlog.
+
+## 7. Stack
+
+{7.1} TypeScript everywhere, on the current Node.js LTS, in a pnpm workspaces monorepo.
+
+{7.2} The backend uses Fastify for HTTP, WebSocket, streaming multipart uploads and schema validation.
+No NestJS: its dependency injection and decorators would duplicate what the tapable core does.
+
+{7.3} The database is PostgreSQL only, accessed through Kysely so that another dialect stays possible
+(SQLite is more likely than MySQL). The design may rely on LISTEN/NOTIFY, advisory locks, jsonb and
+timestamptz.
+
+{7.4} The frontend is a React and Vite single-page app served by Fastify, with no server-side rendering.
+TanStack Query and Router handle data and routes, and WebSocket events update the query cache.
+
+{7.5} Components are built on React Aria Components for behaviour and accessibility, styled with
+Tailwind v4 and our own design tokens. A lint rule bans Tailwind's default palette.
+
+{7.6} The operator's phone is a primary target: the app is a PWA with large clear and reject buttons.
+
+{7.7} Translations use Lingui with ICU messages, which handle the three Ukrainian plural forms. Strings
+are extracted automatically, and CI fails when a `uk` string is missing.
+
+{7.8} The visual language is designed from mockups before UI work starts. The designer produces the
+mockups with a design MCP and the owner reviews them. (C4)
+
+{7.9} Starting package layout, refined when the repository is scaffolded: `core`, `api` (bridge and
+HTTP), `adapter-moonraker`, `moonraker-sim`, `ext-telegram`, `sdk` (generated client), `web`.
+
+## 8. Testing
+
+{8.1} Unit tests with vitest cover the core logic with a fake clock, so a whole simulated day runs in
+milliseconds.
+
+{8.2} A Moonraker simulator package covers heater physics (including the `heater_bed.power` curve),
+accelerated print progress, runouts, errors, Klipper restarts, `exclude_object`, macro gcode responses
+and Spoolman-like behaviour.
+
+{8.3} Integration tests use the simulator, and so does the dev compose ("a farm of 20 virtual
+printers"). It also powers the README demo, so nobody needs a printer to try the project.
+
+{8.4} Contract tests run against recorded real Moonraker traffic. Recordings are scrubbed before they are
+committed: names become cats and keys are removed.
+
+{8.5} A scheduler quality simulation replays a typical week and measures idle hours, the number of
+rounds and the number of spool stubs. CI fails when these numbers get worse than the recorded
+thresholds.
+
+{8.6} The same simulation can replay the owner's real print history. That data stays in a gitignored
+directory and is never committed.
+
+{8.7} Playwright end-to-end tests run against the stack with the simulator. CI runs Postgres as a service
+container.
+
+{8.8} Release test runs use real Klipper and Moonraker with a simulated MCU (simulavr) in CI. Developers
+and agents may run real Klipper locally to explore the API and capture traffic.
+
+## 9. Distribution and operations
+
+{9.1} One multi-arch image (amd64 and arm64) on GHCR. Each container runs one process: the same image
+starts the core or a built-in extension depending on its command, and compose runs them as separate
+services.
+
+{9.2} The repository ships a `docker-compose.yml` with the app, Postgres and optional extensions.
+
+{9.3} Database migrations run at start under an advisory lock.
+
+{9.4} Environment variables cover only bootstrap settings: database URL, encryption secret, port.
+Everything else is configured in the UI and stored in the database.
+
+{9.5} Releases use semver and release-please over Conventional Commits, with a generated changelog and
+image tags `x.y.z`, `x.y` and `latest`.
+
+{9.6} Backups are documented: `pg_dump` plus the files volume.
+
+{9.7} The documentation describes the networking options (LAN, VPN, Cloudflare tunnel). The product does
+not implement any of them.
+
+{9.8} The licence is AGPL-3.0.
+
+## 10. Repository hygiene and privacy
+
+{10.1} The repository is public. It never contains real products, customers, people's names, account
+handles, locations or details of the owner's infrastructure. Examples use cats and cat toys. The rule
+lives in `AGENTS.md`.
+
+{10.2} Raw private data, such as real print history, lives in a gitignored directory.
+
+{10.3} A local, gitignored `.private-terms` denylist is checked against staged changes by a pre-commit
+hook. gitleaks runs in pre-commit and in CI.
+
+{10.4} `AGENTS.md` holds the instructions for all coding agents, and `CLAUDE.md` imports it. The project
+configures context7 and a design MCP (not chosen yet). Agents follow the humanizer, avoid-ai-writing and
+karpathy-guidelines skills when they write prose and code.
+
+## 11. Milestones
+
+Each milestone is usable on the real farm.
+
+{11.1} M1, "see the farm": the Moonraker adapter (API key) and simulator; the overview with live state,
+ETA and shelf grid; camera embeds; the notification centre; printer modes and the "needs check" latch;
+local accounts and RBAC; Telegram notifications; English and Ukrainian.
+
+{11.2} M1 builds the backend, adapter and simulator first. UI work starts after the owner has reviewed
+the mockups. (C4)
+
+{11.3} M2, "queue and clear": parts, products, plates and orders with batches, margins and stock; queues
+with priority; file upload, the slicer endpoint, analysis, markers and distribution; plate cleared from
+the UI, bots, macros and service files; rejects, including `exclude_object`; repeat; farm-side pre-heat;
+reconciliation and recovery.
+
+{11.4} M3, "smart scheduler": locations and schedules with overrides; rounds; the idle-versus-priority
+rule with explanations; the power budget; spools through Spoolman ("spool replaced" and runout advice);
+the scheduler simulation on real history.
+
+## 12. Backlog
+
+{12.1} Integrations: Google Chat; a camera bed-check guard; Bambu, OctoPrint and Prusa adapters; an agent
+inside Moonraker that connects out to the manager; an inverter-state sidecar that switches power
+capacity.
+
+{12.2} Energy and metrics: smart-plug watts with kWh and cost per print; MQTT and Prometheus export.
+`/metrics` may come early.
+
+{12.3} Spools: analysis of Spoolman drift and filament density calibration; plate ranking that uses up
+spools; showing spool advice (4.5.7) on the printer's own screen.
+
+{12.4} Platform: horizontal scaling beyond one instance (for farms past about 50 printers), maintenance
+log plugin, OIDC, per-location permissions, SQLite, 3MF, YAML config
+export and import, a backup button, a Helm chart, an Unraid template, a Home Assistant add-on.
+
+{12.5} Doubtful: a customer portal.
+
+## 13. Left to the builder
+
+{13.1} Exact state machine names and transitions, as long as they cover 4.2.
+
+{13.2} Details of the idle cost function and the lookahead implementation, within the rules of 4.3.
+
+{13.3} Marker format and placement, within the constraints of 4.6.5.
+
+{13.4} TypeBox or zod, exact package boundaries, directory layout.
+
+{13.5} Default values for every threshold. All thresholds must be configurable.
+
+## 14. Designer's calls
+
+The designer made these decisions on the owner's behalf. The owner approved all of them on 25 October
+2026 (C6 after a change).
+
+{C1} The core runs as a single instance; no clustering or failover (5.1.2).
+
+{C2} The design target is up to about 50 printers per instance (5.1.3).
+
+{C3} Printers heating outside the scheduler count against the power budget while they heat (4.4.3).
+
+{C4} The designer produces UI mockups with a design MCP and the owner reviews them; M1 builds backend,
+adapter and simulator first (7.8, 11.2).
+
+{C5} Customer is an optional entity on products and queues; plates shared across customers go into a
+configurable shared folder on printers (3.5, 4.6.7).
+
+{C6} The order of parts within a batch is a queue setting, "balanced kits" or "part by part"; new queues
+default to balanced kits (4.3.7).
+
+{C7} Parts from runs reconstructed after downtime count as good and carry a "check rejects" flag
+(4.7.3).
+
+{C8} Bots link chats to accounts with a one-time code, ignore unknown chats, and act with the linked
+user's permissions (4.8.4).
+
+{C9} Catalog management as described in 4.11: parts, products and plates screens, object-to-part mapping
+proposed by name, plate versions, archive instead of delete.
+
+## 15. Resolved questions
+
+The owner answered Q1 to Q5 on 25 October 2026 and accepted every recommendation. The answers are now
+part of the design.
+
+{Q1} What runs on the farm: 4.2.2 (bed-only pre-heat), 4.5.10 (presence-only filament sensors), 5.2.8
+(reduced features without config access), 5.2.9 (supported stacks), 5.4 (external services, several
+Spoolman instances), 4.10 (findings from the printer survey).
+
+{Q2} Batches: 4.3.13 to 4.3.15.
+
+{Q3} Deadlines: 4.3.3.
+
+{Q4} "Needs check" latch: 4.1.4 and 4.1.6.
+
+{Q5} Licence: 9.8.
