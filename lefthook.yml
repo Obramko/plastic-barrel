@@ -1,0 +1,22 @@
+# Git hooks. Installed by `pnpm install` through the root "prepare" script.
+pre-commit:
+  parallel: true
+  commands:
+    biome:
+      run: pnpm exec biome check --staged --no-errors-on-unmatched
+    private-terms:
+      run: node tools/private-terms/check.ts --staged
+    gitleaks:
+      run: |
+        if command -v gitleaks >/dev/null 2>&1; then
+          gitleaks git --pre-commit --staged --redact --no-banner
+        else
+          echo "gitleaks is not installed, skipping (CI runs it)."
+        fi
+
+commit-msg:
+  commands:
+    commitlint:
+      run: pnpm exec commitlint --edit {1}
+    private-terms:
+      run: node tools/private-terms/check.ts --message {1}

@@ -1,0 +1,9 @@
+packages:
+  - packages/*
+  - tools
+
+engineStrict: true
+
+# lefthook hooks are installed by the root "prepare" script instead of its postinstall
+allowBuilds:
+  lefthook: false

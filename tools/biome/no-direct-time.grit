@@ -1,0 +1,8 @@
+language js
+
+or {
+  `Date.now()`,
+  `new Date()`
+} as $call where {
+  register_diagnostic(span=$call, message="Use the injected Clock (@plastic-barrel/core) instead of reading the system time.")
+}

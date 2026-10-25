@@ -1,0 +1,20 @@
+# Architecture decision records
+
+Each file records one decision: what was decided, why, and what it costs. Records are numbered and never
+rewritten. When a decision changes, a new record replaces it and the old one gets
+`Status: Superseded by NNNN`.
+
+Format: title, `Status`, `Date`, `Spec` (sections of the design spec the decision comes from), then
+Context, Decision and Consequences. One page at most.
+
+| Record | Decision |
+|---|---|
+| [0001](0001-record-architecture-decisions.md) | Keep architecture decisions as records in `docs/adr` |
+| [0002](0002-typescript-monorepo.md) | TypeScript monorepo on Node 24, pnpm, Biome and vitest |
+| [0003](0003-postgresql-with-kysely.md) | PostgreSQL only, accessed through Kysely |
+| [0004](0004-fastify-and-public-api.md) | Fastify with a public OpenAPI and AsyncAPI contract |
+| [0005](0005-tapable-hooks-and-bridge.md) | tapable hooks in the core, a bridge to the remote API |
+| [0006](0006-react-spa.md) | React single-page app with our own design tokens |
+| [0007](0007-single-instance-core.md) | One core instance per farm |
+| [0008](0008-agpl-licence.md) | AGPL-3.0 |
+| [0009](0009-commits-and-ai-disclosure.md) | Conventional Commits, squash merges, AI disclosure |
