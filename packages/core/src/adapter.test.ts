@@ -1,0 +1,24 @@
+import { describe, expect, it } from 'vitest';
+import { emptySnapshot } from './adapter.ts';
+
+describe('emptySnapshot', () => {
+  it('starts as connecting with no data', () => {
+    expect(emptySnapshot()).toEqual({
+      connection: 'connecting',
+      klippy: null,
+      stateMessage: null,
+      job: {
+        state: 'standby',
+        filename: null,
+        progress: null,
+        printDurationS: null,
+        estimatedTotalS: null,
+      },
+      heaters: [],
+    });
+  });
+
+  it('takes a connection state', () => {
+    expect(emptySnapshot('unreachable').connection).toBe('unreachable');
+  });
+});

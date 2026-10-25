@@ -1,0 +1,250 @@
+import { describe, expect, it } from 'vitest';
+import {
+  applySnapshot,
+  canDispatch,
+  clearNeedsCheck,
+  initialRuntime,
+  type PrinterRuntime,
+  type PrinterSnapshot,
+  setMode,
+  technicalState,
+} from './printer.ts';
+
+function snapshot(overrides: Partial<PrinterSnapshot> = {}): PrinterSnapshot {
+  return {
+    connection: 'online',
+    klippy: 'ready',
+    stateMessage: null,
+    job: {
+      state: 'standby',
+      filename: null,
+      progress: null,
+      printDurationS: null,
+      estimatedTotalS: null,
+    },
+    heaters: [],
+    ...overrides,
+  };
+}
+
+function job(state: PrinterSnapshot['job']['state'], progress = 0.5): PrinterSnapshot['job'] {
+  return {
+    state,
+    filename: 'cat-wand-handle.gcode',
+    progress,
+    printDurationS: 600,
+    estimatedTotalS: 3600,
+  };
+}
+
+function apply(runtime: PrinterRuntime, ...snapshots: PrinterSnapshot[]): PrinterRuntime {
+  return snapshots.reduce(applySnapshot, runtime);
+}
+
+const connected = clearNeedsCheck(apply(initialRuntime, snapshot()));
+
+describe('needs check latch', () => {
+  it('first connection sets needs check once', () => {
+    let runtime = apply(initialRuntime, snapshot({ connection: 'unreachable', klippy: null }));
+    expect(runtime.needsCheck).toBeNull();
+    runtime = apply(runtime, snapshot());
+    expect(runtime.needsCheck).toEqual({ reason: 'first_connection' });
+    runtime = clearNeedsCheck(runtime);
+    runtime = apply(runtime, snapshot({ connection: 'unreachable', klippy: null }), snapshot());
+    expect(runtime.needsCheck).toBeNull();
+  });
+
+  it('klipper shutdown latches emergency_stop', () => {
+    expect(apply(connected, snapshot({ klippy: 'shutdown' })).needsCheck).toEqual({
+      reason: 'emergency_stop',
+    });
+  });
+
+  it('klipper error latches klipper_error', () => {
+    expect(apply(connected, snapshot({ klippy: 'error' })).needsCheck).toEqual({
+      reason: 'klipper_error',
+    });
+  });
+
+  it('moonraker or network drop does not latch', () => {
+    const printing = apply(connected, snapshot({ job: job('printing') }));
+    const after = apply(
+      printing,
+      snapshot({ connection: 'unreachable', klippy: null, job: job('printing') }),
+      snapshot({ job: job('printing') }),
+    );
+    expect(after.needsCheck).toBeNull();
+    expect(after.plateCleared).toBe(printing.plateCleared);
+  });
+
+  it('firmware restart while idle does not latch', () => {
+    const after = apply(
+      connected,
+      snapshot({ klippy: 'disconnected' }),
+      snapshot({ klippy: 'startup' }),
+      snapshot({ klippy: 'ready' }),
+    );
+    expect(after.needsCheck).toBeNull();
+  });
+
+  it('cancelled print latches and waits for clearing', () => {
+    const after = apply(
+      connected,
+      snapshot({ job: job('printing') }),
+      snapshot({ job: job('cancelled') }),
+    );
+    expect(after.needsCheck).toEqual({ reason: 'print_cancelled' });
+    expect(technicalState(snapshot({ job: job('cancelled') }), after)).toBe('awaiting_clear');
+  });
+
+  it('failed print latches', () => {
+    const after = apply(
+      connected,
+      snapshot({ job: job('printing') }),
+      snapshot({ job: job('error') }),
+    );
+    expect(after.needsCheck).toEqual({ reason: 'print_failed' });
+  });
+
+  it('a later event does not overwrite the first latch', () => {
+    const after = apply(
+      connected,
+      snapshot({ job: job('printing') }),
+      snapshot({ job: job('cancelled') }),
+      snapshot({ klippy: 'shutdown', job: job('cancelled') }),
+    );
+    expect(after.needsCheck).toEqual({ reason: 'print_cancelled' });
+  });
+
+  it('leaving out of service latches, switching auto and manual does not', () => {
+    expect(setMode(setMode(connected, 'manual'), 'auto').needsCheck).toBeNull();
+    expect(setMode(setMode(connected, 'out_of_service'), 'auto').needsCheck).toEqual({
+      reason: 'left_out_of_service',
+    });
+  });
+});
+
+describe('aborted prints', () => {
+  it('treats a Klipper restart mid-print as a failed print', () => {
+    const after = apply(
+      connected,
+      snapshot({ job: job('printing') }),
+      snapshot({ klippy: 'disconnected', job: job('printing') }),
+      snapshot({ klippy: 'startup', job: job('printing') }),
+      snapshot({ job: job('standby') }),
+    );
+    expect(after.needsCheck).toEqual({ reason: 'print_failed' });
+    expect(technicalState(snapshot(), after)).toBe('awaiting_clear');
+  });
+
+  it('treats a host reboot mid-print as a failed print', () => {
+    const after = apply(
+      connected,
+      snapshot({ job: job('printing') }),
+      snapshot({ connection: 'unreachable', klippy: null, job: job('printing') }),
+      snapshot({ job: job('standby') }),
+    );
+    expect(after.needsCheck).toEqual({ reason: 'print_failed' });
+    expect(canDispatch(snapshot(), after)).toBe(false);
+  });
+
+  it('treats a firmware that resets to standby on cancel as an aborted print', () => {
+    const after = apply(
+      connected,
+      snapshot({ job: job('paused') }),
+      snapshot({ job: job('standby') }),
+    );
+    expect(after.plateCleared).toBe(false);
+    expect(after.needsCheck).toEqual({ reason: 'print_failed' });
+  });
+
+  it('keeps the plate uncleared after an emergency stop even when the latch is cleared', () => {
+    let runtime = apply(
+      connected,
+      snapshot({ job: job('printing') }),
+      snapshot({ klippy: 'shutdown', job: job('printing') }),
+    );
+    runtime = clearNeedsCheck(runtime);
+    runtime = apply(runtime, snapshot({ job: job('standby') }));
+    expect(runtime.plateCleared).toBe(false);
+    expect(canDispatch(snapshot(), runtime)).toBe(false);
+  });
+
+  it('does not treat a reset after a finished print as an abort', () => {
+    const after = clearNeedsCheck(
+      apply(connected, snapshot({ job: job('printing') }), snapshot({ job: job('complete', 1) })),
+    );
+    expect(apply(after, snapshot({ job: job('standby') })).needsCheck).toBeNull();
+  });
+});
+
+describe('plate state', () => {
+  it('a finished print waits for clearing', () => {
+    const after = apply(
+      connected,
+      snapshot({ job: job('printing') }),
+      snapshot({ job: job('complete', 1) }),
+    );
+    expect(after.needsCheck).toBeNull();
+    expect(technicalState(snapshot({ job: job('complete', 1) }), after)).toBe('awaiting_clear');
+    expect(canDispatch(snapshot({ job: job('complete', 1) }), after)).toBe(false);
+  });
+
+  it('an external start clears the plate', () => {
+    const finished = apply(
+      connected,
+      snapshot({ job: job('printing') }),
+      snapshot({ job: job('complete', 1) }),
+    );
+    expect(apply(finished, snapshot({ job: job('printing', 0) })).plateCleared).toBe(true);
+  });
+});
+
+describe('technicalState', () => {
+  it('reports offline when not connected', () => {
+    expect(technicalState(snapshot({ connection: 'unreachable', klippy: null }), connected)).toBe(
+      'offline',
+    );
+    expect(technicalState(snapshot({ connection: 'auth_failed', klippy: null }), connected)).toBe(
+      'offline',
+    );
+  });
+
+  it('reports error on klipper shutdown', () => {
+    expect(technicalState(snapshot({ klippy: 'shutdown' }), connected)).toBe('error');
+  });
+
+  it('reports heating before a print starts moving', () => {
+    const heating = snapshot({
+      job: job('printing', 0),
+      heaters: [
+        { id: 'heater_bed', kind: 'bed', temperature: 40, target: 60, power: 1, maxPower: 1 },
+      ],
+    });
+    expect(technicalState(heating, connected)).toBe('heating');
+  });
+
+  it('reports printing, paused and idle', () => {
+    expect(technicalState(snapshot({ job: job('printing') }), connected)).toBe('printing');
+    expect(technicalState(snapshot({ job: job('paused') }), connected)).toBe('paused');
+    expect(technicalState(snapshot(), connected)).toBe('idle');
+  });
+});
+
+describe('canDispatch', () => {
+  it('allows only an idle auto printer with a cleared plate and no latch', () => {
+    expect(canDispatch(snapshot(), connected)).toBe(true);
+    expect(canDispatch(snapshot(), setMode(connected, 'manual'))).toBe(false);
+    expect(canDispatch(snapshot(), setMode(connected, 'out_of_service'))).toBe(false);
+    expect(canDispatch(snapshot(), apply(initialRuntime, snapshot()))).toBe(false);
+    expect(canDispatch(snapshot({ connection: 'unreachable', klippy: null }), connected)).toBe(
+      false,
+    );
+    const warm = snapshot({
+      heaters: [
+        { id: 'heater_bed', kind: 'bed', temperature: 30, target: 60, power: 1, maxPower: 1 },
+      ],
+    });
+    expect(canDispatch(warm, connected)).toBe(false);
+  });
+});

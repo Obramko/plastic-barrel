@@ -1,0 +1,20 @@
+{
+  "name": "@plastic-barrel/adapter-moonraker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@plastic-barrel/core": "workspace:*",
+    "ws": "8.22.0"
+  },
+  "devDependencies": {
+    "@plastic-barrel/moonraker-sim": "workspace:*",
+    "@types/ws": "8.18.2"
+  }
+}

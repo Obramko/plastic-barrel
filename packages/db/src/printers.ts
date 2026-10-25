@@ -1,0 +1,126 @@
+import type {
+  JobState,
+  KlippyState,
+  NeedsCheckReason,
+  PrinterMode,
+  PrinterRuntime,
+} from '@plastic-barrel/core';
+import type { Kysely, Selectable } from 'kysely';
+import type { Database, PrintersTable } from './database.ts';
+import { decryptSecret, encryptSecret } from './secrets.ts';
+
+export interface NewPrinter {
+  name: string;
+  adapter: 'moonraker';
+  baseUrl: string;
+  apiKey: string | null;
+  tags?: string[];
+  grid?: { x: number; y: number };
+}
+
+/** A stored printer. The API key is never part of it; use `getSecret` where the adapter needs it. */
+export interface PrinterRecord {
+  id: string;
+  name: string;
+  adapter: string;
+  baseUrl: string;
+  tags: string[];
+  grid: { x: number; y: number } | null;
+  mode: PrinterMode;
+  needsCheck: { reason: NeedsCheckReason } | null;
+  everConnected: boolean;
+  plateCleared: boolean;
+  lastJobState: JobState | null;
+  lastKlippy: KlippyState | null;
+  createdAt: Date;
+}
+
+/** Everything the printer reducer needs to resume after a restart. */
+export type StoredRuntime = PrinterRuntime;
+
+function toRecord(row: Selectable<PrintersTable>): PrinterRecord {
+  return {
+    id: row.id,
+    name: row.name,
+    adapter: row.adapter,
+    baseUrl: row.base_url,
+    tags: row.tags,
+    grid: row.grid_x === null || row.grid_y === null ? null : { x: row.grid_x, y: row.grid_y },
+    mode: row.mode as PrinterMode,
+    needsCheck:
+      row.needs_check_reason === null
+        ? null
+        : { reason: row.needs_check_reason as NeedsCheckReason },
+    everConnected: row.ever_connected,
+    plateCleared: row.plate_cleared,
+    lastJobState: row.last_job_state as JobState | null,
+    lastKlippy: row.last_klippy as KlippyState | null,
+    createdAt: row.created_at,
+  };
+}
+
+export class PrinterRepository {
+  readonly #db: Kysely<Database>;
+  readonly #key: Buffer;
+
+  constructor(db: Kysely<Database>, secretKey: Buffer) {
+    this.#db = db;
+    this.#key = secretKey;
+  }
+
+  async create(input: NewPrinter): Promise<PrinterRecord> {
+    const row = await this.#db
+      .insertInto('printers')
+      .values({
+        name: input.name,
+        adapter: input.adapter,
+        base_url: input.baseUrl,
+        api_key_encrypted: input.apiKey === null ? null : encryptSecret(input.apiKey, this.#key),
+        tags: input.tags ?? [],
+        grid_x: input.grid?.x ?? null,
+        grid_y: input.grid?.y ?? null,
+      })
+      .returningAll()
+      .executeTakeFirstOrThrow();
+    return toRecord(row);
+  }
+
+  async list(): Promise<PrinterRecord[]> {
+    const rows = await this.#db.selectFrom('printers').selectAll().orderBy('name').execute();
+    return rows.map(toRecord);
+  }
+
+  async get(id: string): Promise<PrinterRecord | null> {
+    const row = await this.#db
+      .selectFrom('printers')
+      .selectAll()
+      .where('id', '=', id)
+      .executeTakeFirst();
+    return row === undefined ? null : toRecord(row);
+  }
+
+  async getSecret(id: string): Promise<string | null> {
+    const row = await this.#db
+      .selectFrom('printers')
+      .select('api_key_encrypted')
+      .where('id', '=', id)
+      .executeTakeFirst();
+    const token = row?.api_key_encrypted ?? null;
+    return token === null ? null : decryptSecret(token, this.#key);
+  }
+
+  async updateRuntime(id: string, runtime: StoredRuntime): Promise<void> {
+    await this.#db
+      .updateTable('printers')
+      .set({
+        mode: runtime.mode,
+        needs_check_reason: runtime.needsCheck?.reason ?? null,
+        ever_connected: runtime.everConnected,
+        plate_cleared: runtime.plateCleared,
+        last_job_state: runtime.lastJobState,
+        last_klippy: runtime.lastKlippy,
+      })
+      .where('id', '=', id)
+      .execute();
+  }
+}

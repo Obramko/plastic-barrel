@@ -1,0 +1,19 @@
+# Development database. Not for production: the password is public.
+services:
+  db:
+    image: postgres:18
+    container_name: plastic-barrel-db
+    environment:
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "127.0.0.1:54329:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+    volumes:
+      - plastic-barrel-db:/var/lib/postgresql
+
+volumes:
+  plastic-barrel-db:

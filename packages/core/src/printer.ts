@@ -1,0 +1,195 @@
+/** Klipper's own state as Moonraker reports it. */
+export type KlippyState = 'ready' | 'startup' | 'shutdown' | 'error' | 'disconnected';
+
+/** Whether the manager can talk to the printer's API at all. */
+export type ConnectionState = 'connecting' | 'online' | 'unreachable' | 'auth_failed';
+
+export type JobState = 'standby' | 'printing' | 'paused' | 'complete' | 'cancelled' | 'error';
+
+export interface HeaterReading {
+  id: string;
+  kind: 'bed' | 'extruder' | 'other';
+  temperature: number;
+  target: number;
+  /** Duty cycle normalised to 0..1 of the heater's max power, when the printer reports it. */
+  power: number | null;
+  maxPower: number | null;
+}
+
+export interface JobSnapshot {
+  state: JobState;
+  filename: string | null;
+  progress: number | null;
+  printDurationS: number | null;
+  estimatedTotalS: number | null;
+}
+
+/** What an adapter knows about a printer right now, in our own terms. */
+export interface PrinterSnapshot {
+  connection: ConnectionState;
+  klippy: KlippyState | null;
+  stateMessage: string | null;
+  job: JobSnapshot;
+  heaters: HeaterReading[];
+}
+
+/** Set by people: whether the scheduler may use the printer (spec 4.1.2). */
+export type PrinterMode = 'auto' | 'manual' | 'out_of_service';
+
+export type TechnicalState =
+  | 'offline'
+  | 'idle'
+  | 'heating'
+  | 'printing'
+  | 'paused'
+  | 'awaiting_clear'
+  | 'error';
+
+export type NeedsCheckReason =
+  | 'first_connection'
+  | 'klipper_error'
+  | 'emergency_stop'
+  | 'print_failed'
+  | 'print_cancelled'
+  | 'left_out_of_service'
+  | 'unclean_shutdown';
+
+/** The farm-side state of a printer that survives restarts (spec 4.1). */
+export interface PrinterRuntime {
+  mode: PrinterMode;
+  needsCheck: { reason: NeedsCheckReason } | null;
+  everConnected: boolean;
+  plateCleared: boolean;
+  lastJobState: JobState | null;
+  lastKlippy: KlippyState | null;
+}
+
+export const initialRuntime: PrinterRuntime = {
+  mode: 'auto',
+  needsCheck: null,
+  everConnected: false,
+  plateCleared: true,
+  lastJobState: null,
+  lastKlippy: null,
+};
+
+/** A heater counts as warming up while it is more than this far below its target. */
+const HEATING_MARGIN_C = 2;
+
+function isWarmingUp(heater: HeaterReading): boolean {
+  return heater.target > 0 && heater.temperature < heater.target - HEATING_MARGIN_C;
+}
+
+export function technicalState(snapshot: PrinterSnapshot, runtime: PrinterRuntime): TechnicalState {
+  if (snapshot.connection !== 'online') {
+    return 'offline';
+  }
+  if (snapshot.klippy === 'shutdown' || snapshot.klippy === 'error') {
+    return 'error';
+  }
+  if (snapshot.klippy !== 'ready') {
+    return 'offline';
+  }
+  const { job } = snapshot;
+  if (job.state === 'printing') {
+    const notMovingYet = job.progress === null || job.progress === 0;
+    return notMovingYet && snapshot.heaters.some(isWarmingUp) ? 'heating' : 'printing';
+  }
+  if (job.state === 'paused') {
+    return 'paused';
+  }
+  if (!runtime.plateCleared) {
+    return 'awaiting_clear';
+  }
+  if (snapshot.heaters.some((heater) => heater.target > 0)) {
+    return 'heating';
+  }
+  return 'idle';
+}
+
+function latch(runtime: PrinterRuntime, reason: NeedsCheckReason): PrinterRuntime {
+  return runtime.needsCheck === null ? { ...runtime, needsCheck: { reason } } : runtime;
+}
+
+const KLIPPY_LATCHES: Partial<Record<KlippyState, NeedsCheckReason>> = {
+  shutdown: 'emergency_stop',
+  error: 'klipper_error',
+};
+
+const JOB_LATCHES: Partial<Record<JobState, NeedsCheckReason>> = {
+  cancelled: 'print_cancelled',
+  error: 'print_failed',
+};
+
+const FINISHED_JOB_STATES: ReadonlySet<JobState> = new Set(['complete', 'cancelled', 'error']);
+
+/**
+ * Folds a new adapter snapshot into the runtime state: the needs-check latch (spec 4.1.4) and whether
+ * the plate is cleared (spec 4.2.5, 4.2.12). Snapshots taken while offline carry stale data and change
+ * nothing, so a network or Moonraker drop never looks like a job transition.
+ */
+export function applySnapshot(runtime: PrinterRuntime, snapshot: PrinterSnapshot): PrinterRuntime {
+  if (snapshot.connection !== 'online') {
+    return runtime;
+  }
+  let next = runtime;
+  if (!next.everConnected) {
+    next = latch({ ...next, everConnected: true }, 'first_connection');
+  }
+
+  if (snapshot.klippy !== next.lastKlippy) {
+    const reason = snapshot.klippy === null ? undefined : KLIPPY_LATCHES[snapshot.klippy];
+    if (reason !== undefined) {
+      next = latch(next, reason);
+    }
+    next = { ...next, lastKlippy: snapshot.klippy };
+  }
+
+  // Job data is only meaningful while Klipper is ready; otherwise it is what Moonraker last cached.
+  if (snapshot.klippy !== 'ready') {
+    return next;
+  }
+
+  const jobState = snapshot.job.state;
+  const previous = next.lastJobState;
+  if (jobState !== previous) {
+    const wasActive = previous === 'printing' || previous === 'paused';
+    if (FINISHED_JOB_STATES.has(jobState)) {
+      next = { ...next, plateCleared: false };
+      const reason = JOB_LATCHES[jobState];
+      if (reason !== undefined) {
+        next = latch(next, reason);
+      }
+    } else if (jobState === 'standby' && wasActive) {
+      // A print that disappears without finishing was aborted: a Klipper restart, a host reboot, an
+      // emergency stop, or a firmware that resets the file on cancel (spec 4.10.5). The plate holds
+      // whatever was printed so far.
+      next = latch({ ...next, plateCleared: false }, 'print_failed');
+    } else if (jobState === 'printing' && previous !== 'paused') {
+      next = { ...next, plateCleared: true };
+    }
+    next = { ...next, lastJobState: jobState };
+  }
+  return next;
+}
+
+export function setMode(runtime: PrinterRuntime, mode: PrinterMode): PrinterRuntime {
+  const next = { ...runtime, mode };
+  return runtime.mode === 'out_of_service' && mode !== 'out_of_service'
+    ? latch(next, 'left_out_of_service')
+    : next;
+}
+
+export function clearNeedsCheck(runtime: PrinterRuntime): PrinterRuntime {
+  return { ...runtime, needsCheck: null };
+}
+
+/** Whether the scheduler may start something on this printer now (spec 4.1.3). */
+export function canDispatch(snapshot: PrinterSnapshot, runtime: PrinterRuntime): boolean {
+  return (
+    runtime.mode === 'auto' &&
+    runtime.needsCheck === null &&
+    runtime.plateCleared &&
+    technicalState(snapshot, runtime) === 'idle'
+  );
+}

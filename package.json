@@ -12,7 +12,10 @@
     "typecheck": "pnpm -r typecheck",
     "test": "vitest run",
     "check": "pnpm lint && pnpm typecheck && pnpm test",
-    "prepare": "lefthook install"
+    "prepare": "lefthook install",
+    "db:up": "docker compose -f docker-compose.dev.yml up -d --wait",
+    "db:down": "docker compose -f docker-compose.dev.yml down",
+    "dev:watch": "node tools/printer-watch/watch.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.3",

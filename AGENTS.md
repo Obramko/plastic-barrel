@@ -19,6 +19,7 @@ changing behaviour.
 | `pnpm format` | Biome with fixes applied |
 | `pnpm typecheck` | `tsc --noEmit` in every workspace package |
 | `pnpm test` | vitest, all projects |
+| `pnpm db:up` / `pnpm db:down` | start or stop the development PostgreSQL (docker, port 54329); database tests need it |
 
 ## Repository layout
 
