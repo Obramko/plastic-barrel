@@ -22,6 +22,7 @@ export interface PrintersTable {
   plate_cleared: Generated<boolean>;
   last_job_state: string | null;
   last_klippy: string | null;
+  finished_at: Date | null;
   profile_id: string | null;
   image_id: string | null;
   created_at: Generated<Date>;

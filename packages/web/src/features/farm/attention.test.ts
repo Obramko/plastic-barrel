@@ -104,6 +104,37 @@ describe('attentionList', () => {
     expect(list).toEqual([]);
   });
 
+  it('lists a plate that cools last, and as a plate to clear once it has cooled', () => {
+    const soon = new Date(TEST_NOW.getTime() + 12 * MIN).toISOString();
+    const list = attentionList(
+      [
+        printer({
+          id: 'k',
+          name: 'Kitty',
+          state: 'awaiting_clear',
+          waitingSince: ago(3),
+          coolingUntil: soon,
+        }),
+        overrun({ id: 'o', name: 'Oreo' }, 20),
+        printer({
+          id: 'f',
+          name: 'Felix',
+          state: 'awaiting_clear',
+          waitingSince: ago(20),
+          coolingUntil: ago(5),
+        }),
+      ],
+      TEST_NOW,
+    );
+    expect(list.map((item) => [item.printer.name, item.reason])).toEqual([
+      ['Felix', 'finished'],
+      ['Oreo', 'overrun'],
+      ['Kitty', 'cooling'],
+    ]);
+    expect(list[2]?.coolingUntil).toEqual(new Date(soon));
+    expect(list[0]?.coolingUntil).toBeNull();
+  });
+
   it('treats a print past its estimate as its own reason, not as waiting', () => {
     const [item] = attentionList([overrun({ name: 'Whiskers' }, 20)], TEST_NOW);
     expect(item?.reason).toBe('overrun');

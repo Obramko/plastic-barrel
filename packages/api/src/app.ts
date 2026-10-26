@@ -72,8 +72,11 @@ export interface AppDeps {
   webDist?: string | null;
 }
 
-/** Keeps the farm's health limits equal to the farm settings, now and after every change. */
-async function followHealthLimits(
+/**
+ * Keeps the farm's health limits and cooling time equal to the farm settings, now and after every
+ * change.
+ */
+async function followFarmSettings(
   app: FastifyInstance,
   farm: FarmRuntime,
   settings: SettingsService,
@@ -84,12 +87,13 @@ async function followHealthLimits(
       hostTemperatureC: effective.hostTemperatureLimitC,
       mcuTemperatureC: effective.mcuTemperatureLimitC,
     });
+    await farm.setCooling(effective.coolingMin * 60);
   };
   await apply();
   const stop = settings.onChange((change) => {
     if (change.userId !== null) return;
     apply().catch((error: unknown) =>
-      app.log.warn({ error }, 'Could not apply the new health limits'),
+      app.log.warn({ error }, 'Could not apply the new farm settings'),
     );
   });
   app.addHook('onClose', async () => stop());
@@ -118,7 +122,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   registerErrorHandler(app);
   registerSecurityHeaders(app);
   registerAuth(app, deps.accounts, deps.clock);
-  await followHealthLimits(app, deps.farm, settings);
+  await followFarmSettings(app, deps.farm, settings);
   registerImageParser(app);
 
   app.get(

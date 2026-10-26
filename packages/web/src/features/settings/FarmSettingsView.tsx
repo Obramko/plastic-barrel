@@ -106,6 +106,15 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
         description={texts.clearMaxHelp}
       />
       <NumberField
+        label={texts.coolingLabel}
+        value={draft.coolingMin}
+        onChange={(value) => set('coolingMin', value)}
+        {...bounds('coolingMin')}
+        incrementLabel={t`A minute more`}
+        decrementLabel={t`A minute less`}
+        description={texts.coolingHelp}
+      />
+      <NumberField
         label={texts.groupLabel}
         value={draft.telegramGroupS}
         onChange={(value) => set('telegramGroupS', value)}

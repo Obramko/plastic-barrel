@@ -109,6 +109,11 @@ export interface PrinterRuntime {
   plateCleared: boolean;
   lastJobState: JobState | null;
   lastKlippy: KlippyState | null;
+  /**
+   * When the farm saw the last print end and leave its plate to clear (spec 4.1.8), or null when no
+   * end is known. It stays until the next print ends.
+   */
+  finishedAt: Date | null;
 }
 
 export const initialRuntime: PrinterRuntime = {
@@ -118,6 +123,7 @@ export const initialRuntime: PrinterRuntime = {
   plateCleared: true,
   lastJobState: null,
   lastKlippy: null,
+  finishedAt: null,
 };
 
 /** A heater counts as warming up while it is more than this far below its target. */

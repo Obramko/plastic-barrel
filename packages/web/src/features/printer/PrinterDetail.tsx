@@ -12,7 +12,7 @@ import { can, useMe } from '../../app/session.ts';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { NoPrinterAccess } from '../farm/NoPrinterAccess.tsx';
 import { formatCell, shortCell } from '../farm/position.ts';
-import { useOfflineReason, useOutOfServiceLook, useStateLook } from '../farm/states.tsx';
+import { useOfflineReason, useOutOfServiceLook, usePrinterLook } from '../farm/states.tsx';
 import { ConfigFilesPanel } from './ConfigFiles.tsx';
 import { ActiveWarnings, HealthPanel } from './HealthPanel.tsx';
 import { HostPanel } from './HostPanel.tsx';
@@ -37,7 +37,8 @@ function placeLine(place: NonNullable<PrinterView['place']>, places: Place[]): s
 
 function StateLine({ printer, places }: { printer: PrinterView; places: Place[] }) {
   const stale = useIsStale();
-  const look = useStateLook()(printer.state);
+  const now = useNow();
+  const look = usePrinterLook()(printer, now);
   const broken = useOutOfServiceLook();
   const offlineReason = useOfflineReason()(printer);
   const detail =

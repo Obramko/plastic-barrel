@@ -237,6 +237,18 @@ export const PrinterView = Type.Object({
   remainingS: Nullable(Type.Number()),
   endsAt: Nullable(DateTime),
   waitingSince: Nullable(DateTime),
+  coolingUntil: Nullable(
+    Type.Unsafe<Date>({
+      type: 'string',
+      format: 'date-time',
+      description:
+        'When the plate of a finished print is cool enough to clear: the end of the print plus ' +
+        'the farm’s `coolingMin`. The printer cools while this is in the future; its `state` ' +
+        'stays `awaiting_clear`, and a plate cleared meanwhile is recorded as usual. Null without ' +
+        'a cooling time, when no plate waits, while a check is latched and when the end of the ' +
+        'print is unknown.',
+    }),
+  ),
   warnings: Type.Array(OpenWarning, {
     description: 'Trouble the printer reports about itself that has not cleared yet, oldest first.',
   }),

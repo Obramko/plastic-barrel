@@ -7,10 +7,13 @@ import {
   InProgress,
   MisuseOutline,
   PauseOutline,
+  TemperatureFrigid,
   TemperatureHot,
 } from '@carbon/icons-react';
 import { useLingui } from '@lingui/react/macro';
 import type { PrinterView } from '../../app/api.ts';
+import { coolingEnd } from './attention.ts';
+import { useTimeText } from './time.ts';
 
 /** How each technical state looks: a word, an icon and a colour (spec 4.1). */
 export interface StateLook {
@@ -55,6 +58,30 @@ export function useStateLook(): (state: string) => StateLook {
   // A state from a newer server still gets a name rather than a blank.
   return (state) =>
     isKnownState(state) ? looks[state] : { label: state, icon: CircleDash, tone: 'text-muted' };
+}
+
+/** "Cooling, ready to clear at 14:20": a finished plate that still cools (spec 4.1.8). */
+export function useCoolingLook(): (until: Date, now: Date) => StateLook {
+  const { t } = useLingui();
+  const time = useTimeText();
+  return (until, now) => {
+    const at = time.clock(until, now);
+    return {
+      label: t`Cooling, ready to clear at ${at}`,
+      icon: TemperatureFrigid,
+      tone: 'text-busy',
+    };
+  };
+}
+
+/** How a printer's state looks now: its technical state, or cooling while its plate cools. */
+export function usePrinterLook(): (printer: PrinterView, now: Date) => StateLook {
+  const stateLook = useStateLook();
+  const coolingLook = useCoolingLook();
+  return (printer, now) => {
+    const until = coolingEnd(printer, now);
+    return until === null ? stateLook(printer.state) : coolingLook(until, now);
+  };
 }
 
 /**

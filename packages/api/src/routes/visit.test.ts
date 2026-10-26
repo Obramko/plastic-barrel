@@ -71,6 +71,7 @@ describe('GET /api/visit', () => {
       intervalMin: 0,
       idleAllowance: 0,
       clearMinS: 15,
+      coolingMin: 0,
       idleWithinAllowance: [],
       onHold: false,
       onMyWay: null,
@@ -246,5 +247,40 @@ describe('GET /api/visit', () => {
     expect(plan.next.shouldGoAt).toBeNull();
     expect(plan.after.shouldGoAt).toBeNull();
     await t.farm.endHold(by);
+  });
+
+  it('counts a print as ready once it has cooled, by the farm’s cooling time', async () => {
+    await t.createUser('whiskers', 'purr-purr', ['admin']);
+    const admin = await t.login('whiskers', 'purr-purr');
+    const cooling = (coolingMin: number) =>
+      t.app.inject({
+        method: 'PUT',
+        url: '/api/settings/farm',
+        cookies: { pb_session: admin },
+        payload: { coolingMin },
+      });
+    const socks = async () => {
+      const response = await t.app.inject({
+        method: 'GET',
+        url: '/api/visit',
+        cookies: { pb_session: viewer },
+      });
+      const body = response.json();
+      const printers = [...(body.next?.printers ?? []), ...(body.after?.printers ?? [])];
+      return { coolingMin: body.coolingMin, socks: printers.find((p) => p.name === 'Socks') };
+    };
+    // 03:05 now: Socks ends at 03:15.
+    expect(await socks()).toMatchObject({
+      coolingMin: 0,
+      socks: { readyAt: '2026-10-26T03:15:00.000Z' },
+    });
+    expect((await cooling(15)).statusCode).toBe(200);
+    expect(await socks()).toMatchObject({
+      coolingMin: 15,
+      socks: { readyAt: '2026-10-26T03:30:00.000Z' },
+    });
+    // A print that still runs is not cooling yet.
+    expect(t.farm.view(ids.Socks as string)?.coolingUntil).toBeNull();
+    await cooling(0);
   });
 });

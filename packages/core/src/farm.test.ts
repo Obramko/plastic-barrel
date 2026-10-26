@@ -200,6 +200,7 @@ function printer(id: string, overrides: Partial<StoredPrinter> = {}): StoredPrin
     plateCleared: true,
     lastJobState: null,
     lastKlippy: null,
+    finishedAt: null,
     ...overrides,
   };
 }
@@ -520,6 +521,118 @@ describe('FarmRuntime', () => {
     adapters.get('a')?.push(online('printing'));
     await farm.whenIdle();
     expect(farm.view('a')?.waitingSince).toBeNull();
+  });
+
+  it('remembers when the last print ended, until the next one ends', async () => {
+    const { store, adapters, farm, clock } = await setup([printer('a', { everConnected: true })]);
+    const adapter = adapters.get('a');
+    adapter?.push(online('printing'));
+    await farm.whenIdle();
+    expect(store.saved.get('a')?.finishedAt).toBeNull();
+
+    clock.advance(10 * 60_000);
+    adapter?.push(online('complete'));
+    await farm.whenIdle();
+    expect(store.saved.get('a')?.finishedAt).toEqual(new Date('2026-10-26T01:10:00Z'));
+
+    clock.advance(5 * 60_000);
+    adapter?.push(online('complete'));
+    await farm.clearPlates(['a']);
+    adapter?.push(online('printing'));
+    await farm.whenIdle();
+    expect(store.saved.get('a')?.finishedAt).toEqual(new Date('2026-10-26T01:10:00Z'));
+
+    // A print that disappears mid-way ends too: its plate holds what was printed so far.
+    clock.advance(5 * 60_000);
+    adapter?.push(online('standby'));
+    await farm.whenIdle();
+    expect(store.saved.get('a')?.finishedAt).toEqual(new Date('2026-10-26T01:20:00Z'));
+  });
+
+  describe('cooling before clearing', () => {
+    const at = (time: string) => new Date(`2026-10-26T${time}Z`);
+
+    it('cools a finished plate, and still records it cleared while it cools', async () => {
+      const { adapters, farm, clock } = await setup([printer('a', { everConnected: true })]);
+      expect(farm.coolingS()).toBe(0);
+      await farm.setCooling(15 * 60);
+      const adapter = adapters.get('a');
+      adapter?.push(online('printing'));
+      await farm.whenIdle();
+      expect(farm.view('a')?.coolingUntil).toBeNull();
+
+      clock.advance(10 * 60_000);
+      adapter?.push(online('complete'));
+      await farm.whenIdle();
+      expect(farm.view('a')).toMatchObject({
+        state: 'awaiting_clear',
+        waitingSince: at('01:10:00'),
+        coolingUntil: at('01:25:00'),
+      });
+
+      clock.advance(5 * 60_000);
+      const [cleared] = await farm.clearPlates(['a']);
+      expect(cleared).toMatchObject({ state: 'idle', coolingUntil: null });
+      expect(farm.lastVisitAt()).toEqual(at('01:15:00'));
+    });
+
+    it('does not make a check wait, and cools for what is left once it is confirmed', async () => {
+      const { adapters, farm, clock } = await setup([printer('a', { everConnected: true })]);
+      await farm.setCooling(15 * 60);
+      adapters.get('a')?.push(online('printing'));
+      adapters.get('a')?.push(online('cancelled'));
+      await farm.whenIdle();
+      expect(farm.view('a')?.needsCheck).toEqual({ reason: 'print_cancelled' });
+      expect(farm.view('a')?.coolingUntil).toBeNull();
+
+      clock.advance(5 * 60_000);
+      const [checked] = await farm.clearNeedsCheck(['a']);
+      expect(checked?.coolingUntil).toEqual(at('01:15:00'));
+    });
+
+    it('keeps cooling from the stored end of the print after a restart', async () => {
+      const { adapters, farm } = await setup([
+        printer('a', {
+          everConnected: true,
+          plateCleared: false,
+          lastJobState: 'complete',
+          lastKlippy: 'ready',
+          finishedAt: at('00:50:00'),
+        }),
+        printer('b', {
+          everConnected: true,
+          plateCleared: false,
+          lastJobState: 'complete',
+          lastKlippy: 'ready',
+        }),
+      ]);
+      await farm.setCooling(15 * 60);
+      adapters.get('a')?.push(online('complete'));
+      adapters.get('b')?.push(online('complete'));
+      await farm.whenIdle();
+      expect(farm.view('a')?.coolingUntil).toEqual(at('01:05:00'));
+      // Nobody knows when this one ended, so it counts as cooled.
+      expect(farm.view('b')?.coolingUntil).toBeNull();
+    });
+
+    it('republishes every printer when the cooling time changes', async () => {
+      const { adapters, hooks, farm } = await setup([
+        printer('a', { everConnected: true }),
+        printer('b', { everConnected: true }),
+      ]);
+      adapters.get('a')?.push(online());
+      adapters.get('b')?.push(online());
+      await farm.whenIdle();
+      const published: string[] = [];
+      hooks.printerUpdated.tap('test', (view) => {
+        published.push(view.id);
+      });
+      await farm.setCooling(0);
+      expect(published).toEqual([]);
+      await farm.setCooling(10 * 60);
+      expect(published.sort()).toEqual(['a', 'b']);
+      expect(farm.coolingS()).toBe(600);
+    });
   });
 
   it('starts the wait of a stored check at startup and ends it when the check is cleared', async () => {

@@ -71,6 +71,7 @@ describe('PrinterRepository', () => {
       baseUrl: 'http://tiger.local',
       apiKey: null,
     });
+    expect((await printers.get(created.id))?.finishedAt).toBeNull();
     await printers.updateRuntime(created.id, {
       mode: 'manual',
       needsCheck: { reason: 'print_cancelled' },
@@ -78,10 +79,12 @@ describe('PrinterRepository', () => {
       plateCleared: false,
       lastJobState: 'cancelled',
       lastKlippy: 'ready',
+      finishedAt: new Date('2026-10-26T01:10:00Z'),
     });
     expect(await printers.get(created.id)).toMatchObject({
       lastJobState: 'cancelled',
       lastKlippy: 'ready',
+      finishedAt: new Date('2026-10-26T01:10:00Z'),
       mode: 'manual',
       needsCheck: { reason: 'print_cancelled' },
       everConnected: true,

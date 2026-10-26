@@ -49,6 +49,7 @@ async function waitingPrinter(name: string): Promise<void> {
     plateCleared: true,
     lastJobState: null,
     lastKlippy: null,
+    finishedAt: null,
   });
   await t.farm.reload(created.id);
 }

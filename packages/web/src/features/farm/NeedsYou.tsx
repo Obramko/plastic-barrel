@@ -25,7 +25,7 @@ import { Section } from '../../ui/Section.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import type { AttentionItem, AttentionReason } from './attention.ts';
 import { shortCell } from './position.ts';
-import { useCheckReason } from './states.tsx';
+import { useCheckReason, useCoolingLook } from './states.tsx';
 import { secondsUntil, useTimeText } from './time.ts';
 
 /** The requests that confirm something for several printers and answer with their new views. */
@@ -124,10 +124,11 @@ interface ReasonLook {
   tone: string;
 }
 
-function useReasonLook(): (item: AttentionItem) => ReasonLook {
+function useReasonLook(): (item: AttentionItem, now: Date) => ReasonLook {
   const { t } = useLingui();
   const time = useTimeText();
-  return (item) => {
+  const coolingLook = useCoolingLook();
+  return (item, now) => {
     const looks: Record<AttentionReason, () => ReasonLook> = {
       check: () => ({ label: t`Needs a check`, icon: WarningAlt, tone: 'text-check' }),
       error: () => ({ label: t`Klipper error`, icon: MisuseOutline, tone: 'text-err' }),
@@ -142,6 +143,7 @@ function useReasonLook(): (item: AttentionItem) => ReasonLook {
         icon: Time,
         tone: 'text-check',
       }),
+      cooling: () => coolingLook(item.coolingUntil ?? now, now),
     };
     return looks[item.reason]();
   };
@@ -179,7 +181,7 @@ function AttentionRow({
   const { t } = useLingui();
   const time = useTimeText();
   const checkReason = useCheckReason();
-  const look = useReasonLook()(item);
+  const look = useReasonLook()(item, now);
   const { printer } = item;
   const name = printer.name;
   const where = placeText(printer, places);
@@ -189,7 +191,9 @@ function AttentionRow({
       : item.reason === 'error'
         ? printer.snapshot.stateMessage
         : null;
-  const waited = item.since === null ? null : -secondsUntil(item.since, now);
+  // A plate that cools does not wait for anyone yet; the label says when it will.
+  const waited =
+    item.since === null || item.reason === 'cooling' ? null : -secondsUntil(item.since, now);
 
   return (
     <li className="flex flex-col gap-3 border-rule border-t py-3 desk:min-h-14 desk:flex-row desk:items-center desk:gap-4 desk:py-1.5">
@@ -225,7 +229,7 @@ function AttentionRow({
           <CheckmarkOutline size={16} aria-hidden="true" />
           <Trans>Mark as checked</Trans>
         </Button>
-      ) : item.reason === 'finished' && canOperate ? (
+      ) : (item.reason === 'finished' || item.reason === 'cooling') && canOperate ? (
         <Button
           variant="brass"
           isPending={pending}
@@ -274,7 +278,9 @@ export function NeedsYou({ items, places, now, canOperate }: NeedsYouProps) {
   const hold = useHold();
   const summary = useHoldSummary();
   const holdNoteId = useId();
-  const held = items.filter((item) => item.reason === 'finished').length;
+  const held = items.filter(
+    (item) => item.reason === 'finished' || item.reason === 'cooling',
+  ).length;
   const showHold = hold !== null && canOperate && held > 0;
   /** The printer whose plate waits for "already cleared?" during a hold. */
   const [asking, setAsking] = useState<string | null>(null);

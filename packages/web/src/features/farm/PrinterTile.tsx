@@ -7,7 +7,12 @@ import { imageUrl } from '../../app/models.ts';
 import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { overrunS } from './attention.ts';
-import { OUT_OF_SERVICE_TILE, useModeLabel, useOutOfServiceLook, useStateLook } from './states.tsx';
+import {
+  OUT_OF_SERVICE_TILE,
+  useModeLabel,
+  useOutOfServiceLook,
+  usePrinterLook,
+} from './states.tsx';
 import { useTimeText } from './time.ts';
 
 export interface PrinterTileProps {
@@ -24,7 +29,7 @@ export interface PrinterTileProps {
 export function PrinterTile({ printer, now }: PrinterTileProps) {
   const { t } = useLingui();
   const time = useTimeText();
-  const look = useStateLook()(printer.state);
+  const look = usePrinterLook()(printer, now);
   const broken = useOutOfServiceLook();
   const mode = useModeLabel()(printer.mode);
   const nameId = useId();

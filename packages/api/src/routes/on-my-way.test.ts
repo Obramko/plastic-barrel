@@ -105,6 +105,7 @@ beforeAll(async () => {
     plateCleared: true,
     lastJobState: null,
     lastKlippy: null,
+    finishedAt: null,
   });
   await t.farm.reload(tiger.id);
 });

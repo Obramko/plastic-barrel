@@ -17,6 +17,7 @@ const DEFAULTS = {
   hostTemperatureLimitC: 80,
   mcuTemperatureLimitC: 80,
   onMyWayTimeoutMin: 30,
+  coolingMin: 0,
 };
 
 beforeAll(async () => {
@@ -94,6 +95,8 @@ describe('settings API', () => {
     ['a fractional grouping window', 'farm', { telegramGroupS: 2.5 }],
     ['an on-my-way timeout under 5 minutes', 'farm', { onMyWayTimeoutMin: 4 }],
     ['an on-my-way timeout as a personal override', 'mine', { onMyWayTimeoutMin: 60 }],
+    ['a cooling time over 120 minutes', 'farm', { coolingMin: 121 }],
+    ['a cooling time as a personal override', 'mine', { coolingMin: 10 }],
     ['null for a farm value', 'farm', { language: null }],
   ] as const)('refuses %s', async (_, layer, payload) => {
     const response = await put(admin, layer, payload);

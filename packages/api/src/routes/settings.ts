@@ -93,6 +93,12 @@ const FARM_FIELDS = {
     description:
       'How long a person who said they are on their way (`POST /api/visit/on-my-way`) has to record a visit before everyone is reminded again, in minutes.',
   },
+  coolingMin: {
+    type: 'integer',
+    ...bounds('coolingMin'),
+    description:
+      'How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer).',
+  },
 } satisfies Record<SettingKey, Field>;
 
 function field<K extends SettingKey>(definition: Field) {
@@ -128,6 +134,7 @@ const AllSettings = Type.Object({
   hostTemperatureLimitC: field<'hostTemperatureLimitC'>(FARM_FIELDS.hostTemperatureLimitC),
   mcuTemperatureLimitC: field<'mcuTemperatureLimitC'>(FARM_FIELDS.mcuTemperatureLimitC),
   onMyWayTimeoutMin: field<'onMyWayTimeoutMin'>(FARM_FIELDS.onMyWayTimeoutMin),
+  coolingMin: field<'coolingMin'>(FARM_FIELDS.coolingMin),
 });
 /** Settings only the farm has; a person cannot override them. */
 const FARM_ONLY = [
@@ -135,6 +142,7 @@ const FARM_ONLY = [
   'hostTemperatureLimitC',
   'mcuTemperatureLimitC',
   'onMyWayTimeoutMin',
+  'coolingMin',
 ] as const;
 const Overrides = Type.Partial(Type.Omit(AllSettings, FARM_ONLY));
 const SettingsBody = Type.Object({
@@ -155,6 +163,7 @@ const FarmChanges = Type.Object({
   hostTemperatureLimitC: nullable<'hostTemperatureLimitC'>(FARM_FIELDS.hostTemperatureLimitC),
   mcuTemperatureLimitC: nullable<'mcuTemperatureLimitC'>(FARM_FIELDS.mcuTemperatureLimitC),
   onMyWayTimeoutMin: nullable<'onMyWayTimeoutMin'>(FARM_FIELDS.onMyWayTimeoutMin),
+  coolingMin: nullable<'coolingMin'>(FARM_FIELDS.coolingMin),
 });
 const OverrideChanges = Type.Omit(FarmChanges, FARM_ONLY);
 

@@ -62,6 +62,7 @@ export function printer(overrides: Partial<PrinterView> = {}): PrinterView {
     remainingS: null,
     endsAt: null,
     waitingSince: null,
+    coolingUntil: null,
     warnings: [],
     ...overrides,
   };
@@ -97,6 +98,7 @@ export function visitPlan(overrides: Partial<VisitPlan> = {}): VisitPlan {
     intervalMin: 0,
     idleAllowance: 0,
     clearMinS: 15,
+    coolingMin: 0,
     idleWithinAllowance: [],
     onHold: false,
     lastVisitAt: null,

@@ -1,7 +1,7 @@
 import type { PrinterView } from '../../app/api.ts';
 
 /** Why a printer is on the "Needs you" list, from the most urgent. */
-export type AttentionReason = 'check' | 'error' | 'finished' | 'paused' | 'overrun';
+export type AttentionReason = 'check' | 'error' | 'finished' | 'paused' | 'overrun' | 'cooling';
 
 const RANK: Record<AttentionReason, number> = {
   check: 0,
@@ -9,6 +9,7 @@ const RANK: Record<AttentionReason, number> = {
   finished: 2,
   paused: 3,
   overrun: 4,
+  cooling: 5,
 };
 
 export interface AttentionItem {
@@ -18,6 +19,19 @@ export interface AttentionItem {
   since: Date | null;
   /** How far a print has run past its estimate, for `overrun`; otherwise null. */
   overrunS: number | null;
+  /** When the plate is cool enough to clear, for `cooling`; otherwise null. */
+  coolingUntil: Date | null;
+}
+
+/**
+ * When a finished plate that still cools is ready to clear (spec 4.1.8), or null when it is not
+ * cooling. The end of cooling is the server's (`coolingUntil`); the app only compares it with now.
+ */
+export function coolingEnd(printer: PrinterView, now: Date): Date | null {
+  if (printer.state !== 'awaiting_clear' || printer.needsCheck !== null) return null;
+  if (printer.coolingUntil === null) return null;
+  const until = new Date(printer.coolingUntil);
+  return until.getTime() > now.getTime() ? until : null;
 }
 
 /** A print this close to its end time is still on time: clocks and estimates are rough. */
@@ -49,7 +63,9 @@ function reasonOf(printer: PrinterView, now: Date): AttentionReason | null {
   if (printer.waitingSince !== null) {
     if (printer.needsCheck !== null) return 'check';
     if (printer.state === 'error') return 'error';
-    if (printer.state === 'awaiting_clear') return 'finished';
+    if (printer.state === 'awaiting_clear') {
+      return coolingEnd(printer, now) === null ? 'finished' : 'cooling';
+    }
     if (printer.state === 'paused') return 'paused';
   }
   if (printer.state === 'error') return 'error';
@@ -58,7 +74,7 @@ function reasonOf(printer: PrinterView, now: Date): AttentionReason | null {
 
 /**
  * The printers that need a person, most urgent first, leaving out those out of service: a check, a Klipper error, a plate to clear, a
- * pause, then prints past their estimate. Within a reason whoever has waited longest comes first; a
+ * pause, prints past their estimate, then plates that still cool. Within a reason whoever has waited longest comes first; a
  * print further past its estimate comes before one that is only just over.
  */
 export function attentionList(printers: PrinterView[], now: Date): AttentionItem[] {
@@ -71,6 +87,7 @@ export function attentionList(printers: PrinterView[], now: Date): AttentionItem
       reason,
       since: printer.waitingSince === null ? null : new Date(printer.waitingSince),
       overrunS: reason === 'overrun' ? overrunS(printer, now) : null,
+      coolingUntil: reason === 'cooling' ? coolingEnd(printer, now) : null,
     });
   }
   const waited = (item: AttentionItem) => item.since?.getTime() ?? Number.POSITIVE_INFINITY;

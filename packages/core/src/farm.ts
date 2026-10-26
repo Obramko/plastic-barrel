@@ -62,6 +62,7 @@ export interface StoredPrinter {
   plateCleared: boolean;
   lastJobState: JobState | null;
   lastKlippy: KlippyState | null;
+  finishedAt: Date | null;
 }
 
 /** The whole printer runtime is stored, so a restart does not replay old jobs as new ones. */
@@ -196,7 +197,8 @@ function sameStored(a: PrinterRuntime, b: PrinterRuntime): boolean {
     a.everConnected === b.everConnected &&
     a.plateCleared === b.plateCleared &&
     a.lastJobState === b.lastJobState &&
-    a.lastKlippy === b.lastKlippy
+    a.lastKlippy === b.lastKlippy &&
+    a.finishedAt?.getTime() === b.finishedAt?.getTime()
   );
 }
 
@@ -212,6 +214,8 @@ export class FarmRuntime {
   #onHookError: ((error: unknown, tapName: string) => void) | undefined;
   #lastVisitAt: Date | null = null;
   #limits: HealthLimits = DEFAULT_HEALTH_LIMITS;
+  /** How long a finished plate cools before it is ready to clear, in seconds; 0 for none. */
+  #coolingS = 0;
   /** The hold not ended yet; it may have run out by the clock before `expireHold` records that. */
   #hold: ClearingHold | null = null;
   /** Who is on the way; their time may have run out before `expireOnMyWay` records that. */
@@ -681,6 +685,23 @@ export class FarmRuntime {
     this.#limits = limits;
   }
 
+  /** How long a finished plate cools before it is ready to clear, in seconds (spec 4.1.8). */
+  coolingS(): number {
+    return this.#coolingS;
+  }
+
+  /**
+   * Sets the cooling time, in seconds; 0 turns cooling off. A change republishes every printer, so
+   * clients and the next visit see the new end of cooling.
+   */
+  async setCooling(seconds: number): Promise<void> {
+    if (seconds === this.#coolingS) return;
+    this.#coolingS = seconds;
+    await Promise.all(
+      [...this.#entries.values()].map((entry) => this.#enqueue(entry, () => this.#publish(entry))),
+    );
+  }
+
   async #open(
     printer: StoredPrinter,
     waitingSince: Date | null = null,
@@ -700,6 +721,7 @@ export class FarmRuntime {
         plateCleared: printer.plateCleared,
         lastJobState: printer.lastJobState,
         lastKlippy: printer.lastKlippy,
+        finishedAt: printer.finishedAt,
       },
       capabilities: [],
       offlineNotified: false,
@@ -734,7 +756,11 @@ export class FarmRuntime {
   async #onSnapshot(entry: Entry, snapshot: PrinterSnapshot): Promise<void> {
     const previous = entry.runtime;
     const previousConnection = entry.snapshot.connection;
-    const next = applySnapshot(previous, snapshot);
+    let next = applySnapshot(previous, snapshot);
+    // A plate that stops being clear holds a print that has just ended (spec 4.1.8).
+    if (previous.plateCleared && !next.plateCleared) {
+      next = { ...next, finishedAt: this.#deps.clock.now() };
+    }
     entry.snapshot = snapshot;
     entry.runtime = next;
     // Readings only mean something while Klipper runs; otherwise they are what Moonraker cached.
@@ -864,6 +890,13 @@ export class FarmRuntime {
 
   #view(entry: Entry): PrinterView {
     const remainingS = estimateRemainingS(entry.snapshot.job);
+    const state = technicalState(entry.snapshot, entry.runtime);
+    const { finishedAt, needsCheck } = entry.runtime;
+    const cools =
+      this.#coolingS > 0 &&
+      state === 'awaiting_clear' &&
+      needsCheck === null &&
+      finishedAt !== null;
     return {
       id: entry.printer.id,
       name: entry.printer.name,
@@ -873,13 +906,14 @@ export class FarmRuntime {
       photo: entry.printer.photo,
       mode: entry.runtime.mode,
       needsCheck: entry.runtime.needsCheck,
-      state: technicalState(entry.snapshot, entry.runtime),
+      state,
       snapshot: entry.snapshot,
       capabilities: entry.capabilities,
       remainingS,
       endsAt:
         remainingS === null ? null : new Date(this.#deps.clock.now().getTime() + remainingS * 1000),
       waitingSince: entry.waitingSince,
+      coolingUntil: cools ? new Date(finishedAt.getTime() + this.#coolingS * 1000) : null,
       warnings: entry.warnings.list(),
     };
   }

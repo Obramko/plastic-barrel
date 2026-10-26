@@ -48,6 +48,14 @@ export interface PrinterView {
    * it does not wait. Kept in memory only: after a restart it counts from when the manager started.
    */
   waitingSince: Date | null;
+  /**
+   * When the plate of a finished print is cool enough to clear (spec 4.1.8): the end of the print
+   * plus the farm's cooling time. The printer cools while this is in the future; its state stays
+   * `awaiting_clear`. Null without a cooling time, when no plate waits, while a check is latched (a
+   * person should look now) and when the end of the print is unknown. Like `endsAt` it is a time by
+   * the server's clock, so it stays right in an old view.
+   */
+  coolingUntil: Date | null;
   /** Trouble the printer reports about itself that has not cleared yet, oldest first (spec 4.12). */
   warnings: OpenWarning[];
 }

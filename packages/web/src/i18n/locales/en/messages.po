@@ -648,6 +648,14 @@ msgstr "Connection"
 msgid "Console messages"
 msgstr "Console messages"
 
+#: src/features/settings/texts.ts
+msgid "Cooling before clearing (minutes)"
+msgstr "Cooling before clearing (minutes)"
+
+#: src/features/farm/states.tsx
+msgid "Cooling, ready to clear at {at}"
+msgstr "Cooling, ready to clear at {at}"
+
 #: src/ui/CopyButton.tsx
 msgid "Copied"
 msgstr "Copied"
@@ -1211,6 +1219,10 @@ msgstr "Host board warning temperature (°C)"
 #: src/features/printer/HostPanel.tsx
 msgid "Host name"
 msgstr "Host name"
+
+#: src/features/settings/texts.ts
+msgid "How long a print cools on the bed after it ends before it is ready to clear. The next visit and its reminders wait for it. 0 turns cooling off."
+msgstr "How long a print cools on the bed after it ends before it is ready to clear. The next visit and its reminders wait for it. 0 turns cooling off."
 
 #: src/features/settings/texts.ts
 msgid "How long a visit may wait for more printers to finish, so one trip covers them."

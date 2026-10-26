@@ -69,7 +69,8 @@ it has more, and when it never does, nobody is called. The interval and the idle
 the should-go time; they never stop anyone from going earlier. Each person sees the visit with their
 own tolerance, interval, allowance and shortest clearing time. The last visit is the last time a
 person confirmed a check or cleared a plate on a printer in service; work on an out-of-service
-printer is no visit. (ADR 0011)
+printer is no visit. With a cooling time (4.1.8) a finished plate is ready when cooling ends, and a
+running print at its end plus the cooling time. (ADR 0011)
 
 ### 2.2 Non-goals
 
@@ -206,6 +207,27 @@ maintenance log can be built on these events later, as a plugin.
 every feature the manager can use, each with a green check or a red cross and the reason, and a "check
 again" button that repeats the probe.
 
+{4.1.8} Cooling before clearing. Some prints should not come off a hot bed. The farm setting
+`coolingMin` (0 to 120 minutes; 0, the default, turns it off) is how long a plate cools after a print
+ends before it is ready to clear. While it cools, the printer reads "Cooling, ready to clear at
+14:20". Its technical state stays awaiting clear, and the API gives the end of cooling as
+`coolingUntil` on the printer.
+
+- Cooling counts from when the manager saw the print end. That time is stored, so a restart neither
+  starts cooling again nor drops it. A print that ended while the manager was down counts from when
+  the manager saw it, so it cools a little longer than needed. A plate whose end was never recorded
+  counts as cooled.
+- The next visit, its reminders (4.8.6) and, from M3, rounds and the scheduler's idle cost (4.3)
+  count a printer as ready when cooling ends: a waiting plate at the end of cooling, a running print
+  at its end plus the cooling time.
+- A latched check does not wait for cooling: the printer needs a person now. Once the check is
+  confirmed, the plate cools for whatever is left of the time.
+- A plate cleared while it cools is recorded as usual and counts as a visit, since someone may have
+  taken the print off already. The print-finished notification still goes out when the print ends.
+
+The cooling time is set for the farm only. A model or printer override comes with model and printer
+settings, which do not exist yet.
+
 ### 4.2 Print run lifecycle and "plate cleared"
 
 {4.2.1} Dispatch. The scheduler picks a plate for a printer (4.3) and reserves the printer. It uploads
@@ -231,7 +253,7 @@ mapped parts.
 
 {4.2.5} End. A finished, cancelled or failed print moves the printer to awaiting clear, and nothing
 starts until the plate is cleared. A cancelled print rejects every part on the plate. A failed or
-cancelled print also sets "needs check".
+cancelled print also sets "needs check". With a cooling time the plate cools first (4.1.8).
 
 {4.2.6} Clearing from the web UI or a bot. The button carries the run's clear token, so stale buttons,
 double taps and old browser tabs get HTTP 409.
@@ -527,7 +549,8 @@ with the farm settings. The server works out which reminders are due
 (`GET /api/channel-links/visit-reminders`); a channel extension asks for them and sends each one once.
 A reminder with the same should-go minute and any of the same printers counts as already sent.
 Reminders do not go into the notification centre. Printers a person has just left waiting bring no
-reminder until the minimum interval has passed. During a clearing hold (4.2.15) no reminder goes out.
+reminder until the minimum interval has passed. A plate that cools (4.1.8) is named only once it
+has cooled. During a clearing hold (4.2.15) no reminder goes out.
 
 {4.8.6a} "On my way". A person who gets a reminder can answer "I'm going". The farm then knows who is
 on the way, since when, and until when: the farm setting `onMyWayTimeoutMin` (30 minutes by default,
@@ -975,10 +998,9 @@ much printing as it can inside them. With a free stretch from 22:00 to 10:00, 8 
 preferred window from 00:00 to 06:00, most of the 8 hours should land in the window. The reason (cheaper
 power, for example) is the farm's business; the setting only names the hours.
 
-{12.4g} Cooling before clearing. An optional cooling time after a print ends, for people who do not
-take plates off hot. While it lasts the printer shows a cooling state between printing and ready to
-clear, and the next visit, rounds and the scheduler count readiness from the end of cooling. Set for the
-farm, with a model or printer override.
+{12.4g} Cooling before clearing: moved into the design as 4.1.8, 2.1.8 and 4.8.6
+(`docs/superpowers/plans/2026-10-27-cooling.md`). The farm setting is built; rounds and the scheduler
+use it from M3, and a model or printer override comes with model and printer settings.
 
 {12.4h} "On my way" on visit reminders: implemented, see 4.8.6a
 (`docs/superpowers/plans/2026-10-27-on-my-way.md`).

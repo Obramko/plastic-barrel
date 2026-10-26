@@ -165,6 +165,7 @@ erDiagram
     integer place_column
     uuid profile_id FK
     text image_id FK
+    timestamptz finished_at
   }
   roles {
     text name PK
@@ -513,6 +514,7 @@ A printer the farm manages, reached through one adapter.
 | `place_column` | `integer` | yes |  | Column of the printer’s cell in its place, counted from 0. |
 | `profile_id` | `uuid` | yes |  | The printer’s profile; null for none. A profile in use cannot be deleted. |
 | `image_id` | `text` | yes |  | A photo uploaded for this printer; null shows its model’s picture. |
+| `finished_at` | `timestamp with time zone` | yes |  | When the manager saw the last print end and leave its plate to clear, so cooling before clearing survives a restart; null when no end is known, as for prints that ended before it was recorded. |
 
 - Primary key: `id`
 - Unique: `place_id`, `place_row`, `place_column`

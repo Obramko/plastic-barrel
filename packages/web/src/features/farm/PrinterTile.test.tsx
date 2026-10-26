@@ -120,6 +120,34 @@ describe('PrinterTile', () => {
     expect(await tile(printer({ state }))).toHaveAccessibleDescription(label);
   });
 
+  it('says when a cooling plate is ready to clear, and only until then', async () => {
+    const cooling = printer({
+      state: 'awaiting_clear',
+      waitingSince: '2026-10-26T23:40:00.000Z',
+      coolingUntil: '2026-10-26T23:55:00.000Z',
+    });
+    expect(await tile(cooling)).toHaveAccessibleDescription('Cooling, ready to clear at 23:55');
+  });
+
+  it('says a cooled plate is ready to clear', async () => {
+    const cooled = printer({
+      state: 'awaiting_clear',
+      waitingSince: '2026-10-26T23:20:00.000Z',
+      coolingUntil: '2026-10-26T23:35:00.000Z',
+    });
+    expect(await tile(cooled)).toHaveAccessibleDescription('Finished, clear the plate');
+  });
+
+  it('says a plate cools in Ukrainian', async () => {
+    activateLocale('uk');
+    const cooling = printer({
+      state: 'awaiting_clear',
+      waitingSince: '2026-10-26T23:40:00.000Z',
+      coolingUntil: '2026-10-26T23:55:00.000Z',
+    });
+    expect(await tile(cooling)).toHaveAccessibleDescription('Остигає, можна зняти о 23:55');
+  });
+
   it('says a printer needs a check before anything else', async () => {
     const link = await tile(printer({ state: 'error', needsCheck: { reason: 'klipper_error' } }));
     expect(link).toHaveAccessibleDescription('Needs a check');

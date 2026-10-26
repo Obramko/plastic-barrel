@@ -688,6 +688,28 @@ describe('farm page: what needs you', () => {
     expect(within(list).getByText('Felix')).toBeInTheDocument();
   });
 
+  it('lists a cooling plate last with when it is ready, and still lets it be cleared', async () => {
+    const kitty = printer({
+      id: '00000000-0000-4000-8000-000000000016',
+      name: 'Kitty',
+      place: null,
+      state: 'awaiting_clear',
+      waitingSince: ago(3),
+      coolingUntil: at(12),
+    });
+    renderFarm(serve(operator, [kitty, felix]));
+    const list = await needsYou();
+    const rows = within(list).getAllByRole('listitem');
+    expect(rows.map((row) => within(row).getAllByRole('link')[0]?.textContent)).toEqual([
+      'Felix',
+      'Kitty',
+    ]);
+    expect(rows[1]).toHaveTextContent('Cooling, ready to clear at 23:55');
+    expect(rows[1]).not.toHaveTextContent('waiting');
+    // Someone may have taken the print off already: the farm records it (spec 4.1.8).
+    expect(within(list).getByRole('button', { name: 'Mark Kitty as cleared' })).toBeInTheDocument();
+  });
+
   it('says Cleared in Ukrainian', async () => {
     activateLocale('uk');
     renderInApp(<FarmOverview />, { clock, fetch: serve(operator, [felix]) });

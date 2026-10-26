@@ -27,7 +27,16 @@ describe('settings registry', () => {
       hostTemperatureLimitC: 80,
       mcuTemperatureLimitC: 80,
       onMyWayTimeoutMin: 30,
+      coolingMin: 0,
     });
+  });
+
+  it('keeps the cooling time for the farm, off by default and at most 2 hours', () => {
+    expect(SETTINGS.coolingMin.scopes).toEqual(['farm']);
+    expect(isValidSetting('coolingMin', -1)).toBe(false);
+    expect(isValidSetting('coolingMin', 0)).toBe(true);
+    expect(isValidSetting('coolingMin', 120)).toBe(true);
+    expect(isValidSetting('coolingMin', 121)).toBe(false);
   });
 
   it('keeps the on-my-way timeout for the farm, from 5 minutes to 4 hours', () => {

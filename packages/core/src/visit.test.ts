@@ -24,6 +24,7 @@ function view(name: string, state: TechnicalState, extra: Partial<PrinterView> =
     remainingS: null,
     endsAt: null,
     waitingSince: null,
+    coolingUntil: null,
     warnings: [],
     ...extra,
   };
@@ -487,6 +488,52 @@ describe('nextVisits', () => {
       const done = view('Pumpkin', 'awaiting_clear', { waitingSince: at(10) });
       const later = nextVisits([...waiting, done], at(10), oneMinute);
       expect(dueReminder(later, at(10), null)?.shouldGoAt).toEqual(at(1));
+    });
+  });
+
+  describe('with a cooling time', () => {
+    const cooling = { ...tolerance, toleranceS: 0, coolingS: 15 * MIN };
+    const at = (minutes: number) => new Date(now.getTime() + minutes * MIN * 1000);
+
+    it('counts a printer still printing as ready once its print has ended and cooled', () => {
+      const plan = nextVisits([printing('Luna', 10)], now, cooling);
+      expect(plan.next?.printers[0]?.readyAt).toEqual(at(25));
+      expect(plan.next?.canGoAt).toEqual(at(25));
+    });
+
+    it('counts a plate that cools as ready when cooling ends', () => {
+      const luna = view('Luna', 'awaiting_clear', { waitingSince: at(-5), coolingUntil: at(10) });
+      const plan = nextVisits([luna], now, cooling);
+      expect(plan.next?.printers[0]?.readyAt).toEqual(at(10));
+      expect(plan.next?.shouldGoAt).toEqual(at(10));
+      expect(plan.idleWithinAllowance).toEqual([]);
+    });
+
+    it('counts a plate that has cooled as ready since cooling ended', () => {
+      const luna = view('Luna', 'awaiting_clear', { waitingSince: at(-20), coolingUntil: at(-5) });
+      expect(nextVisits([luna], now, cooling).next?.printers[0]?.readyAt).toEqual(at(-5));
+    });
+
+    it('keeps the wait when it began after cooling would have ended, as after a restart', () => {
+      const luna = view('Luna', 'awaiting_clear', { waitingSince: at(-5), coolingUntil: at(-30) });
+      expect(nextVisits([luna], now, cooling).next?.printers[0]?.readyAt).toEqual(at(-5));
+    });
+
+    it('reminds of a cooling printer only once it has cooled', () => {
+      const views = [
+        view('Luna', 'awaiting_clear', { waitingSince: at(-5), coolingUntil: at(10) }),
+      ];
+      expect(dueReminder(nextVisits(views, at(9), cooling), at(9), null)).toBeNull();
+      expect(names(dueReminder(nextVisits(views, at(10), cooling), at(10), null))).toEqual([
+        'Luna',
+      ]);
+    });
+
+    it('plans exactly as without it when the cooling time is 0', () => {
+      const views = [view('Luna', 'awaiting_clear', { waitingSince: at(-5) }), printing('Nala', 5)];
+      expect(nextVisits(views, now, { ...cooling, coolingS: 0 })).toEqual(
+        nextVisits(views, now, { ...tolerance, toleranceS: 0 }),
+      );
     });
   });
 

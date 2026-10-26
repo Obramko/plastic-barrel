@@ -41,6 +41,7 @@ export interface PrinterRecord {
   plateCleared: boolean;
   lastJobState: JobState | null;
   lastKlippy: KlippyState | null;
+  finishedAt: Date | null;
   createdAt: Date;
 }
 
@@ -93,6 +94,7 @@ function toRecord(row: PrinterRow): PrinterRecord {
     plateCleared: row.plate_cleared,
     lastJobState: row.last_job_state as JobState | null,
     lastKlippy: row.last_klippy as KlippyState | null,
+    finishedAt: row.finished_at,
     createdAt: row.created_at,
   };
 }
@@ -192,6 +194,7 @@ export class PrinterRepository {
         plate_cleared: runtime.plateCleared,
         last_job_state: runtime.lastJobState,
         last_klippy: runtime.lastKlippy,
+        finished_at: runtime.finishedAt,
       })
       .where('id', '=', id)
       .execute();

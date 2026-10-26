@@ -648,6 +648,14 @@ msgstr "Під’єднання"
 msgid "Console messages"
 msgstr "Повідомлення консолі"
 
+#: src/features/settings/texts.ts
+msgid "Cooling before clearing (minutes)"
+msgstr "Остигання перед зняттям (хвилини)"
+
+#: src/features/farm/states.tsx
+msgid "Cooling, ready to clear at {at}"
+msgstr "Остигає, можна зняти о {at}"
+
 #: src/ui/CopyButton.tsx
 msgid "Copied"
 msgstr "Скопійовано"
@@ -1211,6 +1219,10 @@ msgstr "Температура попередження для плати хос
 #: src/features/printer/HostPanel.tsx
 msgid "Host name"
 msgstr "Ім'я хоста"
+
+#: src/features/settings/texts.ts
+msgid "How long a print cools on the bed after it ends before it is ready to clear. The next visit and its reminders wait for it. 0 turns cooling off."
+msgstr "Скільки друк остигає на столі після завершення, перш ніж його можна знімати. Наступний обхід і нагадування про нього чекають на це. 0 вимикає остигання."
 
 #: src/features/settings/texts.ts
 msgid "How long a visit may wait for more printers to finish, so one trip covers them."

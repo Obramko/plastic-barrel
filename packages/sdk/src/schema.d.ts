@@ -785,6 +785,7 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             waitingSince: string | null;
+                            coolingUntil: string | null;
                             /** @description Trouble the printer reports about itself that has not cleared yet, oldest first. */
                             warnings: {
                                 /**
@@ -911,6 +912,7 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             waitingSince: string | null;
+                            coolingUntil: string | null;
                             /** @description Trouble the printer reports about itself that has not cleared yet, oldest first. */
                             warnings: {
                                 /**
@@ -1085,6 +1087,7 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             waitingSince: string | null;
+                            coolingUntil: string | null;
                             /** @description Trouble the printer reports about itself that has not cleared yet, oldest first. */
                             warnings: {
                                 /**
@@ -1270,6 +1273,7 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             waitingSince: string | null;
+                            coolingUntil: string | null;
                             /** @description Trouble the printer reports about itself that has not cleared yet, oldest first. */
                             warnings: {
                                 /**
@@ -1922,6 +1926,7 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             waitingSince: string | null;
+                            coolingUntil: string | null;
                             /** @description Trouble the printer reports about itself that has not cleared yet, oldest first. */
                             warnings: {
                                 /**
@@ -2068,6 +2073,7 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             waitingSince: string | null;
+                            coolingUntil: string | null;
                             /** @description Trouble the printer reports about itself that has not cleared yet, oldest first. */
                             warnings: {
                                 /**
@@ -2214,6 +2220,7 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             waitingSince: string | null;
+                            coolingUntil: string | null;
                             /** @description Trouble the printer reports about itself that has not cleared yet, oldest first. */
                             warnings: {
                                 /**
@@ -2361,6 +2368,7 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             waitingSince: string | null;
+                            coolingUntil: string | null;
                             /** @description Trouble the printer reports about itself that has not cleared yet, oldest first. */
                             warnings: {
                                 /**
@@ -2508,6 +2516,7 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             waitingSince: string | null;
+                            coolingUntil: string | null;
                             /** @description Trouble the printer reports about itself that has not cleared yet, oldest first. */
                             warnings: {
                                 /**
@@ -5347,6 +5356,8 @@ export interface paths {
                                 mcuTemperatureLimitC: number;
                                 /** @description How long a person who said they are on their way (`POST /api/visit/on-my-way`) has to record a visit before everyone is reminded again, in minutes. */
                                 onMyWayTimeoutMin: number;
+                                /** @description How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer). */
+                                coolingMin: number;
                             };
                             mine: {
                                 /** @enum {string} */
@@ -5387,6 +5398,8 @@ export interface paths {
                                 mcuTemperatureLimitC: number;
                                 /** @description How long a person who said they are on their way (`POST /api/visit/on-my-way`) has to record a visit before everyone is reminded again, in minutes. */
                                 onMyWayTimeoutMin: number;
+                                /** @description How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer). */
+                                coolingMin: number;
                             };
                         };
                     };
@@ -5442,6 +5455,8 @@ export interface paths {
                         mcuTemperatureLimitC?: number | null;
                         /** @description How long a person who said they are on their way (`POST /api/visit/on-my-way`) has to record a visit before everyone is reminded again, in minutes. */
                         onMyWayTimeoutMin?: number | null;
+                        /** @description How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer). */
+                        coolingMin?: number | null;
                     };
                 };
             };
@@ -5476,6 +5491,8 @@ export interface paths {
                                 mcuTemperatureLimitC: number;
                                 /** @description How long a person who said they are on their way (`POST /api/visit/on-my-way`) has to record a visit before everyone is reminded again, in minutes. */
                                 onMyWayTimeoutMin: number;
+                                /** @description How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer). */
+                                coolingMin: number;
                             };
                             mine: {
                                 /** @enum {string} */
@@ -5516,6 +5533,8 @@ export interface paths {
                                 mcuTemperatureLimitC: number;
                                 /** @description How long a person who said they are on their way (`POST /api/visit/on-my-way`) has to record a visit before everyone is reminded again, in minutes. */
                                 onMyWayTimeoutMin: number;
+                                /** @description How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer). */
+                                coolingMin: number;
                             };
                         };
                     };
@@ -5613,6 +5632,8 @@ export interface paths {
                                 mcuTemperatureLimitC: number;
                                 /** @description How long a person who said they are on their way (`POST /api/visit/on-my-way`) has to record a visit before everyone is reminded again, in minutes. */
                                 onMyWayTimeoutMin: number;
+                                /** @description How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer). */
+                                coolingMin: number;
                             };
                             mine: {
                                 /** @enum {string} */
@@ -5653,6 +5674,8 @@ export interface paths {
                                 mcuTemperatureLimitC: number;
                                 /** @description How long a person who said they are on their way (`POST /api/visit/on-my-way`) has to record a visit before everyone is reminded again, in minutes. */
                                 onMyWayTimeoutMin: number;
+                                /** @description How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer). */
+                                coolingMin: number;
                             };
                         };
                     };
@@ -5745,7 +5768,10 @@ export interface paths {
                                 printers: {
                                     id: string;
                                     name: string;
-                                    /** Format: date-time */
+                                    /**
+                                     * Format: date-time
+                                     * @description When the printer needs a person: since when it waits, or when its print ends. With a cooling time (`coolingMin`) a finished plate is ready when cooling ends (`coolingUntil` on the printer), and a running print at its end plus the cooling time.
+                                     */
                                     readyAt: string;
                                 }[];
                             };
@@ -5785,7 +5811,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description When a person can and should next go to the printers and which printers need them then, followed by the visit after that (spec 2.1.8). Printers ready within the tolerance of the first one share a visit; a person can go (`canGoAt`) when the last of them is ready, earlier by `clearMinS` for each printer ready before the last one: the person clears those while the last print ends. The person is called (`shouldGoAt`) no earlier than the minimum interval after the previous visit; the first counts from `lastVisitAt`, the last check confirmed or plate cleared on a printer in service. A call needs more printers than the idle allowance: a smaller group counts the ones after it, and when it never has enough, `shouldGoAt` is `null` and its waiting printers are listed in `idleWithinAllowance`. The interval and the allowance never move `canGoAt`. Tolerance, interval, allowance and clearing time are the caller’s effective `visitToleranceMin`, `visitIntervalMin`, `visitIdleAllowance` and `clearMinS` settings. During a clearing hold (`onHold`) nobody is called: every `shouldGoAt` is `null`. `onMyWay` says who answered “I’m going”. */
+        /** @description When a person can and should next go to the printers and which printers need them then, followed by the visit after that (spec 2.1.8). Printers ready within the tolerance of the first one share a visit; a person can go (`canGoAt`) when the last of them is ready, earlier by `clearMinS` for each printer ready before the last one: the person clears those while the last print ends. The person is called (`shouldGoAt`) no earlier than the minimum interval after the previous visit; the first counts from `lastVisitAt`, the last check confirmed or plate cleared on a printer in service. A call needs more printers than the idle allowance: a smaller group counts the ones after it, and when it never has enough, `shouldGoAt` is `null` and its waiting printers are listed in `idleWithinAllowance`. The interval and the allowance never move `canGoAt`. Tolerance, interval, allowance and clearing time are the caller’s effective `visitToleranceMin`, `visitIntervalMin`, `visitIdleAllowance` and `clearMinS` settings. During a clearing hold (`onHold`) nobody is called: every `shouldGoAt` is `null`. `onMyWay` says who answered “I’m going”. With the farm’s cooling time (`coolingMin`) a printer is ready once its plate has cooled. */
         get: {
             parameters: {
                 query?: never;
@@ -5813,7 +5839,10 @@ export interface paths {
                                 printers: {
                                     id: string;
                                     name: string;
-                                    /** Format: date-time */
+                                    /**
+                                     * Format: date-time
+                                     * @description When the printer needs a person: since when it waits, or when its print ends. With a cooling time (`coolingMin`) a finished plate is ready when cooling ends (`coolingUntil` on the printer), and a running print at its end plus the cooling time.
+                                     */
                                     readyAt: string;
                                 }[];
                             } | null;
@@ -5828,7 +5857,10 @@ export interface paths {
                                 printers: {
                                     id: string;
                                     name: string;
-                                    /** Format: date-time */
+                                    /**
+                                     * Format: date-time
+                                     * @description When the printer needs a person: since when it waits, or when its print ends. With a cooling time (`coolingMin`) a finished plate is ready when cooling ends (`coolingUntil` on the printer), and a running print at its end plus the cooling time.
+                                     */
                                     readyAt: string;
                                 }[];
                             } | null;
@@ -5837,10 +5869,15 @@ export interface paths {
                             idleAllowance: number;
                             /** @description The shortest clearing time per printer, in seconds, the plan was made with. */
                             clearMinS: number;
+                            /** @description The farm’s cooling time after a print ends, in minutes, the plan was made with; 0 for none. */
+                            coolingMin: number;
                             idleWithinAllowance: {
                                 id: string;
                                 name: string;
-                                /** Format: date-time */
+                                /**
+                                 * Format: date-time
+                                 * @description When the printer needs a person: since when it waits, or when its print ends. With a cooling time (`coolingMin`) a finished plate is ready when cooling ends (`coolingUntil` on the printer), and a running print at its end plus the cooling time.
+                                 */
                                 readyAt: string;
                             }[];
                             /** @description A clearing hold is in force (`GET /api/hold`): nobody is called, so every `shouldGoAt` is `null`, while `canGoAt` still says when the printers are ready. */

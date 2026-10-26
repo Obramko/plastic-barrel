@@ -29,13 +29,21 @@ export interface VisitOptions {
    * so the last print ends while the person clears the others. It moves both times.
    */
   clearMinS?: number;
+  /**
+   * How long a plate cools after its print ends before it can be cleared, in seconds (spec 4.1.8);
+   * 0, the default, means none. A printer still printing is ready this long after its end. A
+   * printer that already waits brings its own end of cooling (`coolingUntil`), so pass the value
+   * its views were made with.
+   */
+  coolingS?: number;
 }
 
 export interface VisitPrinter {
   printer: PrinterView;
   /**
    * When the printer needs a person: since when it waits for a check, a plate or a pause (now when
-   * that is unknown), else its print end.
+   * that is unknown), else its print end. A plate that cools is ready when cooling ends, and a
+   * print that runs is ready at its end plus the cooling time.
    */
   readyAt: Date;
 }
@@ -92,7 +100,9 @@ export function waitsForPerson(printer: Pick<PrinterView, 'needsCheck' | 'state'
  * from `now`, so it does not slide while it waits and no printer waits longer than the tolerance
  * for a can-go time. When everyone in the group already waits, a person can go now, and every
  * printer waiting by then comes along. Printing printers without an estimate and printers out of
- * service are left out. From M3 the scheduler's rounds (spec 4.3.4) build on the same grouping.
+ * service are left out. With a cooling time (spec 4.1.8) a plate that cools is ready when cooling
+ * ends (`coolingUntil`, or since it began to wait when that is later), and a printer still
+ * printing is ready `coolingS` after its print ends. From M3 the scheduler's rounds (spec 4.3.4) build on the same grouping.
  *
  * With a shortest clearing time c (`clearMinS`) a person need not wait for the last printer: they
  * clear the others while it finishes. For the visit's printers ready at r1 <= r2 <= ... <= rk, a
@@ -111,14 +121,18 @@ export function waitsForPerson(printer: Pick<PrinterView, 'needsCheck' | 'state'
  * `idleWithinAllowance` is empty.
  */
 export function nextVisits(views: PrinterView[], now: Date, options: VisitOptions): VisitPlan {
+  const coolingMs = (options.coolingS ?? 0) * 1000;
   const ready: VisitPrinter[] = [];
   for (const printer of views) {
     // Out of service calls nobody; leaving it latches a check (spec 4.1), and then it counts again.
     if (printer.mode === 'out_of_service') continue;
     if (waitsForPerson(printer)) {
-      ready.push({ printer, readyAt: printer.waitingSince ?? now });
+      const since = (printer.waitingSince ?? now).getTime();
+      const cooled = printer.coolingUntil?.getTime() ?? since;
+      ready.push({ printer, readyAt: new Date(Math.max(since, cooled)) });
     } else if (printer.state === 'printing' && printer.remainingS !== null) {
-      ready.push({ printer, readyAt: new Date(now.getTime() + printer.remainingS * 1000) });
+      const end = now.getTime() + printer.remainingS * 1000;
+      ready.push({ printer, readyAt: new Date(end + coolingMs) });
     }
   }
   ready.sort((a, b) => a.readyAt.getTime() - b.readyAt.getTime());

@@ -27,6 +27,7 @@ const FARM = {
   telegramGroupS: 30,
   hostTemperatureLimitC: 80,
   mcuTemperatureLimitC: 80,
+  coolingMin: 0,
 };
 
 const admin = me({
@@ -278,6 +279,28 @@ describe('settings', () => {
         method: 'PUT',
         path: '/api/settings/farm',
         body: { onMyWayTimeoutMin: 45 },
+      }),
+    );
+  }, 15_000);
+
+  it('sets how long a plate cools before it is ready to clear', async () => {
+    const fetch = serve();
+    renderAt('/settings', fetch);
+    const user = userEvent.setup();
+
+    const form = await screen.findByRole('form', { name: 'Farm settings' });
+    const cooling = within(form).getByRole('textbox', {
+      name: 'Cooling before clearing (minutes)',
+    });
+    await waitFor(() => expect(cooling).toHaveValue('0'));
+    await user.clear(cooling);
+    await user.type(cooling, '15');
+    await user.click(within(form).getByRole('button', { name: 'Save farm settings' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/farm',
+        body: { coolingMin: 15 },
       }),
     );
   }, 15_000);

@@ -34,6 +34,11 @@ export interface Settings {
    * reminded again (spec 4.8.6a).
    */
   onMyWayTimeoutMin: number;
+  /**
+   * How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no
+   * cooling (spec 4.1.8).
+   */
+  coolingMin: number;
 }
 
 export type SettingKey = keyof Settings;
@@ -110,6 +115,11 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   onMyWayTimeoutMin: {
     type: { kind: 'integer', minimum: 5, maximum: 240 },
     default: 30,
+    scopes: ['farm'],
+  },
+  coolingMin: {
+    type: { kind: 'integer', minimum: 0, maximum: 120 },
+    default: 0,
     scopes: ['farm'],
   },
 };

@@ -1567,6 +1567,7 @@
                       "remainingS",
                       "endsAt",
                       "waitingSince",
+                      "coolingUntil",
                       "warnings"
                     ],
                     "properties": {
@@ -2086,6 +2087,18 @@
                           }
                         ]
                       },
+                      "coolingUntil": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "When the plate of a finished print is cool enough to clear: the end of the print plus the farm’s `coolingMin`. The printer cools while this is in the future; its `state` stays `awaiting_clear`, and a plate cleared meanwhile is recorded as usual. Null without a cooling time, when no plate waits, while a check is latched and when the end of the print is unknown."
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
                       "warnings": {
                         "type": "array",
                         "items": {
@@ -2303,6 +2316,7 @@
                     "remainingS",
                     "endsAt",
                     "waitingSince",
+                    "coolingUntil",
                     "warnings"
                   ],
                   "properties": {
@@ -2816,6 +2830,18 @@
                         {
                           "type": "string",
                           "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "coolingUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "When the plate of a finished print is cool enough to clear: the end of the print plus the farm’s `coolingMin`. The printer cools while this is in the future; its `state` stays `awaiting_clear`, and a plate cleared meanwhile is recorded as usual. Null without a cooling time, when no plate waits, while a check is latched and when the end of the print is unknown."
                         },
                         {
                           "type": "null"
@@ -3165,6 +3191,7 @@
                     "remainingS",
                     "endsAt",
                     "waitingSince",
+                    "coolingUntil",
                     "warnings"
                   ],
                   "properties": {
@@ -3678,6 +3705,18 @@
                         {
                           "type": "string",
                           "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "coolingUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "When the plate of a finished print is cool enough to clear: the end of the print plus the farm’s `coolingMin`. The printer cools while this is in the future; its `state` stays `awaiting_clear`, and a plate cleared meanwhile is recorded as usual. Null without a cooling time, when no plate waits, while a check is latched and when the end of the print is unknown."
                         },
                         {
                           "type": "null"
@@ -3974,6 +4013,7 @@
                     "remainingS",
                     "endsAt",
                     "waitingSince",
+                    "coolingUntil",
                     "warnings"
                   ],
                   "properties": {
@@ -4487,6 +4527,18 @@
                         {
                           "type": "string",
                           "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "coolingUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "When the plate of a finished print is cool enough to clear: the end of the print plus the farm’s `coolingMin`. The printer cools while this is in the future; its `state` stays `awaiting_clear`, and a plate cleared meanwhile is recorded as usual. Null without a cooling time, when no plate waits, while a check is latched and when the end of the print is unknown."
                         },
                         {
                           "type": "null"
@@ -6312,6 +6364,7 @@
                     "remainingS",
                     "endsAt",
                     "waitingSince",
+                    "coolingUntil",
                     "warnings"
                   ],
                   "properties": {
@@ -6825,6 +6878,18 @@
                         {
                           "type": "string",
                           "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "coolingUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "When the plate of a finished print is cool enough to clear: the end of the print plus the farm’s `coolingMin`. The printer cools while this is in the future; its `state` stays `awaiting_clear`, and a plate cleared meanwhile is recorded as usual. Null without a cooling time, when no plate waits, while a check is latched and when the end of the print is unknown."
                         },
                         {
                           "type": "null"
@@ -7105,6 +7170,7 @@
                     "remainingS",
                     "endsAt",
                     "waitingSince",
+                    "coolingUntil",
                     "warnings"
                   ],
                   "properties": {
@@ -7618,6 +7684,18 @@
                         {
                           "type": "string",
                           "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "coolingUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "When the plate of a finished print is cool enough to clear: the end of the print plus the farm’s `coolingMin`. The printer cools while this is in the future; its `state` stays `awaiting_clear`, and a plate cleared meanwhile is recorded as usual. Null without a cooling time, when no plate waits, while a check is latched and when the end of the print is unknown."
                         },
                         {
                           "type": "null"
@@ -7868,6 +7946,7 @@
                     "remainingS",
                     "endsAt",
                     "waitingSince",
+                    "coolingUntil",
                     "warnings"
                   ],
                   "properties": {
@@ -8387,6 +8466,18 @@
                         }
                       ]
                     },
+                    "coolingUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "When the plate of a finished print is cool enough to clear: the end of the print plus the farm’s `coolingMin`. The printer cools while this is in the future; its `state` stays `awaiting_clear`, and a plate cleared meanwhile is recorded as usual. Null without a cooling time, when no plate waits, while a check is latched and when the end of the print is unknown."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "warnings": {
                       "type": "array",
                       "items": {
@@ -8609,6 +8700,7 @@
                       "remainingS",
                       "endsAt",
                       "waitingSince",
+                      "coolingUntil",
                       "warnings"
                     ],
                     "properties": {
@@ -9122,6 +9214,18 @@
                           {
                             "type": "string",
                             "format": "date-time"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "coolingUntil": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "When the plate of a finished print is cool enough to clear: the end of the print plus the farm’s `coolingMin`. The printer cools while this is in the future; its `state` stays `awaiting_clear`, and a plate cleared meanwhile is recorded as usual. Null without a cooling time, when no plate waits, while a check is latched and when the end of the print is unknown."
                           },
                           {
                             "type": "null"
@@ -9352,6 +9456,7 @@
                       "remainingS",
                       "endsAt",
                       "waitingSince",
+                      "coolingUntil",
                       "warnings"
                     ],
                     "properties": {
@@ -9865,6 +9970,18 @@
                           {
                             "type": "string",
                             "format": "date-time"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "coolingUntil": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "When the plate of a finished print is cool enough to clear: the end of the print plus the farm’s `coolingMin`. The printer cools while this is in the future; its `state` stays `awaiting_clear`, and a plate cleared meanwhile is recorded as usual. Null without a cooling time, when no plate waits, while a check is latched and when the end of the print is unknown."
                           },
                           {
                             "type": "null"
@@ -18036,7 +18153,8 @@
                         "telegramGroupS",
                         "hostTemperatureLimitC",
                         "mcuTemperatureLimitC",
-                        "onMyWayTimeoutMin"
+                        "onMyWayTimeoutMin",
+                        "coolingMin"
                       ],
                       "properties": {
                         "language": {
@@ -18105,6 +18223,12 @@
                           "minimum": 5,
                           "maximum": 240,
                           "description": "How long a person who said they are on their way (`POST /api/visit/on-my-way`) has to record a visit before everyone is reminded again, in minutes."
+                        },
+                        "coolingMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 120,
+                          "description": "How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer)."
                         }
                       }
                     },
@@ -18169,7 +18293,8 @@
                         "telegramGroupS",
                         "hostTemperatureLimitC",
                         "mcuTemperatureLimitC",
-                        "onMyWayTimeoutMin"
+                        "onMyWayTimeoutMin",
+                        "coolingMin"
                       ],
                       "properties": {
                         "language": {
@@ -18238,6 +18363,12 @@
                           "minimum": 5,
                           "maximum": 240,
                           "description": "How long a person who said they are on their way (`POST /api/visit/on-my-way`) has to record a visit before everyone is reminded again, in minutes."
+                        },
+                        "coolingMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 120,
+                          "description": "How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer)."
                         }
                       }
                     }
@@ -18362,6 +18493,15 @@
                     "minimum": 5,
                     "maximum": 240,
                     "description": "How long a person who said they are on their way (`POST /api/visit/on-my-way`) has to record a visit before everyone is reminded again, in minutes."
+                  },
+                  "coolingMin": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 120,
+                    "description": "How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer)."
                   }
                 }
               }
@@ -18394,7 +18534,8 @@
                         "telegramGroupS",
                         "hostTemperatureLimitC",
                         "mcuTemperatureLimitC",
-                        "onMyWayTimeoutMin"
+                        "onMyWayTimeoutMin",
+                        "coolingMin"
                       ],
                       "properties": {
                         "language": {
@@ -18463,6 +18604,12 @@
                           "minimum": 5,
                           "maximum": 240,
                           "description": "How long a person who said they are on their way (`POST /api/visit/on-my-way`) has to record a visit before everyone is reminded again, in minutes."
+                        },
+                        "coolingMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 120,
+                          "description": "How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer)."
                         }
                       }
                     },
@@ -18527,7 +18674,8 @@
                         "telegramGroupS",
                         "hostTemperatureLimitC",
                         "mcuTemperatureLimitC",
-                        "onMyWayTimeoutMin"
+                        "onMyWayTimeoutMin",
+                        "coolingMin"
                       ],
                       "properties": {
                         "language": {
@@ -18596,6 +18744,12 @@
                           "minimum": 5,
                           "maximum": 240,
                           "description": "How long a person who said they are on their way (`POST /api/visit/on-my-way`) has to record a visit before everyone is reminded again, in minutes."
+                        },
+                        "coolingMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 120,
+                          "description": "How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer)."
                         }
                       }
                     }
@@ -18784,7 +18938,8 @@
                         "telegramGroupS",
                         "hostTemperatureLimitC",
                         "mcuTemperatureLimitC",
-                        "onMyWayTimeoutMin"
+                        "onMyWayTimeoutMin",
+                        "coolingMin"
                       ],
                       "properties": {
                         "language": {
@@ -18853,6 +19008,12 @@
                           "minimum": 5,
                           "maximum": 240,
                           "description": "How long a person who said they are on their way (`POST /api/visit/on-my-way`) has to record a visit before everyone is reminded again, in minutes."
+                        },
+                        "coolingMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 120,
+                          "description": "How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer)."
                         }
                       }
                     },
@@ -18917,7 +19078,8 @@
                         "telegramGroupS",
                         "hostTemperatureLimitC",
                         "mcuTemperatureLimitC",
-                        "onMyWayTimeoutMin"
+                        "onMyWayTimeoutMin",
+                        "coolingMin"
                       ],
                       "properties": {
                         "language": {
@@ -18986,6 +19148,12 @@
                           "minimum": 5,
                           "maximum": 240,
                           "description": "How long a person who said they are on their way (`POST /api/visit/on-my-way`) has to record a visit before everyone is reminded again, in minutes."
+                        },
+                        "coolingMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 120,
+                          "description": "How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer)."
                         }
                       }
                     }
@@ -19243,7 +19411,8 @@
                                 },
                                 "readyAt": {
                                   "type": "string",
-                                  "format": "date-time"
+                                  "format": "date-time",
+                                  "description": "When the printer needs a person: since when it waits, or when its print ends. With a cooling time (`coolingMin`) a finished plate is ready when cooling ends (`coolingUntil` on the printer), and a running print at its end plus the cooling time."
                                 }
                               }
                             }
@@ -19322,7 +19491,7 @@
         "tags": [
           "printers"
         ],
-        "description": "When a person can and should next go to the printers and which printers need them then, followed by the visit after that (spec 2.1.8). Printers ready within the tolerance of the first one share a visit; a person can go (`canGoAt`) when the last of them is ready, earlier by `clearMinS` for each printer ready before the last one: the person clears those while the last print ends. The person is called (`shouldGoAt`) no earlier than the minimum interval after the previous visit; the first counts from `lastVisitAt`, the last check confirmed or plate cleared on a printer in service. A call needs more printers than the idle allowance: a smaller group counts the ones after it, and when it never has enough, `shouldGoAt` is `null` and its waiting printers are listed in `idleWithinAllowance`. The interval and the allowance never move `canGoAt`. Tolerance, interval, allowance and clearing time are the caller’s effective `visitToleranceMin`, `visitIntervalMin`, `visitIdleAllowance` and `clearMinS` settings. During a clearing hold (`onHold`) nobody is called: every `shouldGoAt` is `null`. `onMyWay` says who answered “I’m going”.",
+        "description": "When a person can and should next go to the printers and which printers need them then, followed by the visit after that (spec 2.1.8). Printers ready within the tolerance of the first one share a visit; a person can go (`canGoAt`) when the last of them is ready, earlier by `clearMinS` for each printer ready before the last one: the person clears those while the last print ends. The person is called (`shouldGoAt`) no earlier than the minimum interval after the previous visit; the first counts from `lastVisitAt`, the last check confirmed or plate cleared on a printer in service. A call needs more printers than the idle allowance: a smaller group counts the ones after it, and when it never has enough, `shouldGoAt` is `null` and its waiting printers are listed in `idleWithinAllowance`. The interval and the allowance never move `canGoAt`. Tolerance, interval, allowance and clearing time are the caller’s effective `visitToleranceMin`, `visitIntervalMin`, `visitIdleAllowance` and `clearMinS` settings. During a clearing hold (`onHold`) nobody is called: every `shouldGoAt` is `null`. `onMyWay` says who answered “I’m going”. With the farm’s cooling time (`coolingMin`) a printer is ready once its plate has cooled.",
         "responses": {
           "200": {
             "description": "Default Response",
@@ -19337,6 +19506,7 @@
                     "intervalMin",
                     "idleAllowance",
                     "clearMinS",
+                    "coolingMin",
                     "idleWithinAllowance",
                     "onHold",
                     "lastVisitAt",
@@ -19388,7 +19558,8 @@
                                   },
                                   "readyAt": {
                                     "type": "string",
-                                    "format": "date-time"
+                                    "format": "date-time",
+                                    "description": "When the printer needs a person: since when it waits, or when its print ends. With a cooling time (`coolingMin`) a finished plate is ready when cooling ends (`coolingUntil` on the printer), and a running print at its end plus the cooling time."
                                   }
                                 }
                               }
@@ -19445,7 +19616,8 @@
                                   },
                                   "readyAt": {
                                     "type": "string",
-                                    "format": "date-time"
+                                    "format": "date-time",
+                                    "description": "When the printer needs a person: since when it waits, or when its print ends. With a cooling time (`coolingMin`) a finished plate is ready when cooling ends (`coolingUntil` on the printer), and a running print at its end plus the cooling time."
                                   }
                                 }
                               }
@@ -19470,6 +19642,10 @@
                       "type": "integer",
                       "description": "The shortest clearing time per printer, in seconds, the plan was made with."
                     },
+                    "coolingMin": {
+                      "type": "integer",
+                      "description": "The farm’s cooling time after a print ends, in minutes, the plan was made with; 0 for none."
+                    },
                     "idleWithinAllowance": {
                       "type": "array",
                       "items": {
@@ -19488,7 +19664,8 @@
                           },
                           "readyAt": {
                             "type": "string",
-                            "format": "date-time"
+                            "format": "date-time",
+                            "description": "When the printer needs a person: since when it waits, or when its print ends. With a cooling time (`coolingMin`) a finished plate is ready when cooling ends (`coolingUntil` on the printer), and a running print at its end plus the cooling time."
                           }
                         }
                       }
