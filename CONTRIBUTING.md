@@ -36,6 +36,8 @@ Run `pnpm check` (lint, typecheck, tests) before you push. `AGENTS.md` lists the
    and the server serves the build at `/`. `PB_WEB_DIST` points the server at a build elsewhere.
    To open it from a phone on the same network, start the server with `HOST=0.0.0.0` and open
    `http://<this computer's address>:18080`.
+   Browsers install the app on a home screen, and run its service worker, only over HTTPS or on
+   `localhost`; over plain HTTP on the network the app works the same, just not installed.
 
 ### Running the Telegram bot locally
 

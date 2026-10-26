@@ -38,6 +38,8 @@ export interface TestApp {
 export interface TestAppOptions {
   /** A built web app directory to serve, as `PB_WEB_DIST` does for the server. */
   webDist?: string;
+  /** How often event streams re-check their credentials; 50 ms by default, so tests see it quickly. */
+  eventsRecheckMs?: number;
 }
 
 /** A full app over a throwaway database. Printers connect through the real Moonraker adapter. */
@@ -80,7 +82,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     settings,
     clock,
     cookieSecure: false,
-    eventsRecheckMs: 50,
+    eventsRecheckMs: options.eventsRecheckMs ?? 50,
     webDist: options.webDist ?? null,
   });
   await app.ready();

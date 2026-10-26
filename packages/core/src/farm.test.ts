@@ -215,6 +215,20 @@ describe('FarmRuntime', () => {
     expect(farm.view('a')).toBeNull();
   });
 
+  it('announces a printer once when it is gone from storage, not when it reconnects', async () => {
+    const { store, hooks, farm } = await setup([printer('a'), printer('b')]);
+    const removed: string[] = [];
+    hooks.printerRemoved.tap('test', (printer) => {
+      removed.push(printer.id);
+    });
+    await farm.reload('a');
+    expect(removed).toEqual([]);
+    store.printers = store.printers.filter((p) => p.id !== 'a');
+    await farm.reload('a');
+    await farm.reload('a');
+    expect(removed).toEqual(['a']);
+  });
+
   it('re-reads places without restarting adapters and publishes only moved printers', async () => {
     const rack = { id: 'rack', name: 'Cat tower', row: 0, column: 1 };
     const { store, adapters, hooks, farm } = await setup([

@@ -1,0 +1,289 @@
+import { readFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { runInNewContext } from 'node:vm';
+import { beforeEach, describe, expect, it } from 'vitest';
+
+// Paths as strings: under jsdom, URL objects are not the ones node:fs accepts.
+const root = dirname(dirname(fileURLToPath(import.meta.url)));
+const read = (path: string) => readFile(join(root, path), 'utf8');
+
+/** The width and height a PNG file states in its header. */
+async function pngSize(path: string): Promise<string> {
+  const bytes = await readFile(join(root, path));
+  expect(bytes.subarray(1, 4).toString('latin1'), path).toBe('PNG');
+  return `${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}`;
+}
+
+/** A colour token's value from the design tokens. */
+async function token(name: string): Promise<string | undefined> {
+  return new RegExp(`--color-${name}:\\s*(#[0-9a-f]{6})`, 'i').exec(
+    await read('src/styles/tokens.css'),
+  )?.[1];
+}
+
+interface Icon {
+  src: string;
+  sizes: string;
+  type: string;
+  purpose?: string;
+}
+
+describe('the web app manifest', () => {
+  it('makes the app installable as a standalone app', async () => {
+    const manifest = JSON.parse(await read('public/manifest.webmanifest'));
+    expect(manifest).toMatchObject({
+      name: 'plastic-barrel',
+      short_name: 'plastic-barrel',
+      start_url: '/',
+      scope: '/',
+      display: 'standalone',
+    });
+    const icons = manifest.icons as Icon[];
+    expect(icons.map((icon) => icon.sizes)).toEqual(expect.arrayContaining(['192x192', '512x512']));
+    expect(icons.some((icon) => icon.purpose === 'maskable')).toBe(true);
+    for (const icon of icons) {
+      expect(icon.type, icon.src).toBe('image/png');
+      expect(await pngSize(`public${icon.src}`), icon.src).toBe(icon.sizes);
+    }
+  });
+
+  it('takes its colours from the design tokens', async () => {
+    const manifest = JSON.parse(await read('public/manifest.webmanifest'));
+    expect(manifest.background_color).toBe(await token('ground'));
+    expect(manifest.theme_color).toBe(await token('chrome'));
+    const html = await read('index.html');
+    expect(html).toContain(`<meta name="theme-color" content="${await token('chrome')}" />`);
+    expect(html).toContain('<link rel="manifest" href="/manifest.webmanifest" />');
+    expect(html).toContain('<link rel="apple-touch-icon" href="/apple-touch-icon.png" />');
+    expect(await pngSize('public/apple-touch-icon.png')).toBe('180x180');
+  });
+});
+
+/** A request as the worker sees it; `mode` is `navigate` for a page load. */
+interface FakeRequest {
+  url: string;
+  method: string;
+  mode: string;
+}
+
+const TYPES: Record<string, string> = {
+  '': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.webmanifest': 'application/manifest+json',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+};
+
+/** What the server sends for a path: a file with its media type, or the app page for the rest. */
+function serverAnswer(pathname: string): Response {
+  const extension = /\.[a-z]+$/.exec(pathname)?.[0] ?? '';
+  return new Response(`fresh ${pathname}`, {
+    headers: { 'content-type': TYPES[extension] ?? 'text/plain' },
+  });
+}
+
+/** Runs `public/sw.js` against fake browser parts: one origin, a cache store and a network. */
+class Worker {
+  readonly listeners = new Map<string, (event: unknown) => void>();
+  readonly store = new Map<string, Map<string, Response>>();
+  readonly fetched: string[] = [];
+  /** Answers by path that differ from the server's usual ones. */
+  readonly answers = new Map<string, () => Response>();
+  online = true;
+
+  async start(): Promise<void> {
+    const caches = {
+      open: async (name: string) => {
+        const entries = this.store.get(name) ?? new Map<string, Response>();
+        this.store.set(name, entries);
+        const key = (request: string | FakeRequest) =>
+          new URL(typeof request === 'string' ? request : request.url, 'https://farm.cats')
+            .pathname;
+        return {
+          match: async (request: string | FakeRequest) => entries.get(key(request))?.clone(),
+          put: async (request: string | FakeRequest, response: Response) => {
+            entries.delete(key(request));
+            entries.set(key(request), response);
+          },
+          // Like the browser's: fetches every path and keeps nothing unless all of them succeed.
+          addAll: async (paths: string[]) => {
+            const responses = await Promise.all(paths.map((path) => network(path)));
+            if (responses.some((response) => !response.ok)) throw new TypeError('Request failed');
+            paths.forEach((path, i) => {
+              const response = responses[i];
+              if (response !== undefined) entries.set(key(path), response);
+            });
+          },
+          keys: async () =>
+            [...entries.keys()].map((path) => ({ url: `https://farm.cats${path}` })),
+          delete: async (request: string | FakeRequest) => entries.delete(key(request)),
+        };
+      },
+      keys: async () => [...this.store.keys()],
+      delete: async (name: string) => this.store.delete(name),
+    };
+    const network = async (request: string | FakeRequest) => {
+      const url = typeof request === 'string' ? request : request.url;
+      this.fetched.push(url);
+      if (!this.online) throw new TypeError('Failed to fetch');
+      const pathname = new URL(url, 'https://farm.cats').pathname;
+      return this.answers.get(pathname)?.() ?? serverAnswer(pathname);
+    };
+    const self = {
+      location: new URL('https://farm.cats/'),
+      addEventListener: (type: string, listener: (event: unknown) => void) =>
+        this.listeners.set(type, listener),
+      skipWaiting: async () => {},
+      clients: { claim: async () => {} },
+    };
+    runInNewContext(await read('public/sw.js'), {
+      self,
+      caches,
+      fetch: network,
+      URL,
+      Response,
+      Promise,
+    });
+    let installed: Promise<unknown> = Promise.resolve();
+    this.listeners.get('install')?.({ waitUntil: (work: Promise<unknown>) => (installed = work) });
+    await installed;
+  }
+
+  /** What the worker answers, or null when it leaves the request to the browser. */
+  async fetch(url: string, init: { method?: string; mode?: string } = {}): Promise<string | null> {
+    let answer: Promise<Response> | null = null;
+    this.listeners.get('fetch')?.({
+      request: { url, method: init.method ?? 'GET', mode: init.mode ?? 'cors' },
+      respondWith: (response: Promise<Response>) => {
+        answer = response;
+      },
+    });
+    if (answer === null) return null;
+    return (await (answer as Promise<Response>)).text();
+  }
+
+  cached(): string[] {
+    return [...this.store.values()].flatMap((entries) => [...entries.keys()]);
+  }
+}
+
+describe('the service worker', () => {
+  let worker: Worker;
+
+  beforeEach(async () => {
+    worker = new Worker();
+    await worker.start();
+  });
+
+  it('keeps the app shell when it installs', () => {
+    expect(worker.cached()).toEqual(expect.arrayContaining(['/', '/manifest.webmanifest']));
+  });
+
+  it('keeps what the page loads when it installs, so the app opens offline after one visit', async () => {
+    const fresh = new Worker();
+    fresh.answers.set(
+      '/',
+      () =>
+        new Response(
+          '<!doctype html><title>plastic-barrel</title>' +
+            '<script type="module" crossorigin src="/assets/index-mittens.js"></script>' +
+            '<link rel="modulepreload" crossorigin href="/assets/vendor-socks.js">' +
+            '<link rel="stylesheet" crossorigin href="/assets/index-luna.css">',
+          { headers: { 'content-type': 'text/html; charset=utf-8' } },
+        ),
+    );
+    fresh.answers.set(
+      '/assets/index-luna.css',
+      () =>
+        new Response(
+          '@font-face{src:url(/assets/geist-latin-400-tiger.woff2) format("woff2"),' +
+            'url(/assets/geist-latin-400-tiger.woff) format("woff")}',
+          { headers: { 'content-type': 'text/css' } },
+        ),
+    );
+    await fresh.start();
+    fresh.online = false;
+    for (const path of [
+      '/assets/index-mittens.js',
+      '/assets/vendor-socks.js',
+      '/assets/geist-latin-400-tiger.woff2',
+    ]) {
+      expect(await fresh.fetch(`https://farm.cats${path}`), path).toBe(`fresh ${path}`);
+    }
+    expect(await fresh.fetch('https://farm.cats/assets/index-luna.css')).toContain('@font-face');
+    // Every browser that runs the app reads woff2, so the older font files are left out.
+    expect(fresh.cached()).not.toContain('/assets/geist-latin-400-tiger.woff');
+  });
+
+  it('never answers or stores API requests', async () => {
+    for (const url of [
+      'https://farm.cats/api/printers',
+      'https://farm.cats/api',
+      'https://farm.cats/api/auth/me',
+    ]) {
+      expect(await worker.fetch(url), url).toBeNull();
+    }
+    worker.online = false;
+    expect(await worker.fetch('https://farm.cats/api/visit', { mode: 'navigate' })).toBeNull();
+    expect(worker.cached().some((path) => path.startsWith('/api'))).toBe(false);
+  });
+
+  it('leaves percent-encoded API paths alone, as the server decodes them', async () => {
+    worker.answers.set('/%61pi/auth/me', () => Response.json({ username: 'mittens' }));
+    expect(await worker.fetch('https://farm.cats/%61pi/auth/me', { mode: 'navigate' })).toBeNull();
+    expect(await worker.fetch('https://farm.cats/%61pi/printers')).toBeNull();
+    worker.online = false;
+    expect(await worker.fetch('https://farm.cats/notifications', { mode: 'navigate' })).toBe(
+      'fresh /',
+    );
+  });
+
+  it('keeps only an HTML page as the shell', async () => {
+    worker.answers.set('/printers/1', () => Response.json({ error: 'Not found' }));
+    expect(await worker.fetch('https://farm.cats/printers/1', { mode: 'navigate' })).toBe(
+      '{"error":"Not found"}',
+    );
+    expect(await worker.fetch('https://farm.cats/manifest.webmanifest', { mode: 'navigate' })).toBe(
+      'fresh /manifest.webmanifest',
+    );
+    worker.answers.set('/printers/2', () => new Response('Bad gateway', { status: 502 }));
+    await worker.fetch('https://farm.cats/printers/2', { mode: 'navigate' });
+    worker.online = false;
+    expect(await worker.fetch('https://farm.cats/notifications', { mode: 'navigate' })).toBe(
+      'fresh /',
+    );
+  });
+
+  it('leaves other methods and other sites alone', async () => {
+    expect(await worker.fetch('https://farm.cats/assets/app.js', { method: 'POST' })).toBeNull();
+    expect(await worker.fetch('https://cat-toys.example/feather.js')).toBeNull();
+  });
+
+  it('loads pages from the network and falls back to the kept shell offline', async () => {
+    expect(await worker.fetch('https://farm.cats/printers/1', { mode: 'navigate' })).toBe(
+      'fresh /printers/1',
+    );
+    worker.online = false;
+    expect(await worker.fetch('https://farm.cats/notifications', { mode: 'navigate' })).toBe(
+      'fresh /printers/1',
+    );
+  });
+
+  it('keeps hashed assets once fetched and serves them from the cache', async () => {
+    expect(await worker.fetch('https://farm.cats/assets/index-mittens.js')).toBe(
+      'fresh /assets/index-mittens.js',
+    );
+    worker.online = false;
+    expect(await worker.fetch('https://farm.cats/assets/index-mittens.js')).toBe(
+      'fresh /assets/index-mittens.js',
+    );
+  });
+
+  it('keeps a bounded number of assets', async () => {
+    for (let i = 0; i < 150; i++) await worker.fetch(`https://farm.cats/assets/chunk-${i}.js`);
+    const assets = worker.cached().filter((path) => path.startsWith('/assets/'));
+    expect(assets.length).toBeLessThanOrEqual(100);
+    expect(assets).toContain('/assets/chunk-149.js');
+  });
+});

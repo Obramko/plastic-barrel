@@ -1,6 +1,7 @@
 import type { Clock } from '@plastic-barrel/core';
 import type { AccountRepository } from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { fail } from '../errors.ts';
 import type { Permission } from '../permissions.ts';
 import { hashToken } from './tokens.ts';
 
@@ -124,10 +125,10 @@ export function registerAuth(
       // preValidation hook: replying from onRequest leaves the upgrade socket open and blocks
       // shutdown (@fastify/websocket). Every other request is refused here.
       if (request.routeOptions.config?.websocket === true && isWebSocketUpgrade(request)) return;
-      return reply.code(401).send({ error: 'Authentication required' });
+      return reply.code(401).send(fail('authentication_required', 'Authentication required'));
     }
     if (permission !== 'authenticated' && !request.principal.permissions.has(permission)) {
-      return reply.code(403).send({ error: `Missing permission ${permission}` });
+      return reply.code(403).send(fail('missing_permission', `Missing permission ${permission}`));
     }
   });
 }

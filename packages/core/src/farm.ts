@@ -181,7 +181,8 @@ export class FarmRuntime {
   /**
    * Re-reads one printer from storage after it was created, changed or deleted. Storage is read only
    * after the old adapter has stopped and its queue has drained, so no change made meanwhile is lost.
-   * A printer that waits for a person keeps waiting since the same time.
+   * A printer that waits for a person keeps waiting since the same time; a printer gone from storage
+   * is announced through `printerRemoved`.
    */
   async reload(id: string): Promise<void> {
     await this.#runExclusive(id, async () => {
@@ -197,6 +198,10 @@ export class FarmRuntime {
       );
       if (printer !== undefined) {
         await this.#open(printer, waitingSince);
+      } else if (existing !== undefined) {
+        await callSafely(this.#deps.hooks.printerRemoved, { id }, (error, tap) =>
+          this.#hookError(error, tap),
+        );
       }
     });
   }

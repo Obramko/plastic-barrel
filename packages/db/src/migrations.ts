@@ -5,11 +5,17 @@ import * as m0001 from './migrations/0001-printers.ts';
 import * as m0002 from './migrations/0002-accounts.ts';
 import * as m0003 from './migrations/0003-channel-links.ts';
 import * as m0004 from './migrations/0004-settings.ts';
+import type { MigrationWarn } from './migrations/0005-places.ts';
 import * as m0005 from './migrations/0005-places.ts';
 import * as m0006 from './migrations/0006-channel-chat-kind.ts';
 import * as m0007 from './migrations/0007-notification-reason.ts';
 import * as m0008 from './migrations/0008-notification-reads.ts';
 import * as m0009 from './migrations/0009-notifications-manage.ts';
+
+export interface MigrateOptions {
+  /** Where migrations report data they could not carry over; ignored by default. */
+  warn?: MigrationWarn;
+}
 
 /** Migrations in order. New ones are added here; names never change once released. */
 const MIGRATIONS: Record<string, Migration> = {
@@ -24,8 +30,16 @@ const MIGRATIONS: Record<string, Migration> = {
   '0009-notifications-manage': m0009,
 };
 
-function migrator(db: Kysely<Database>): Migrator {
-  return new Migrator({ db, provider: { getMigrations: async () => MIGRATIONS } });
+function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {
+  const warn = options.warn;
+  const migrations =
+    warn === undefined
+      ? MIGRATIONS
+      : {
+          ...MIGRATIONS,
+          '0005-places': { ...m0005, up: (db: Kysely<unknown>) => m0005.up(db, warn) },
+        };
+  return new Migrator({ db, provider: { getMigrations: async () => migrations } });
 }
 
 function raise(error: unknown): void {
@@ -34,8 +48,11 @@ function raise(error: unknown): void {
   }
 }
 
-export async function migrateToLatest(db: Kysely<Database>): Promise<void> {
-  raise((await migrator(db).migrateToLatest()).error);
+export async function migrateToLatest(
+  db: Kysely<Database>,
+  options: MigrateOptions = {},
+): Promise<void> {
+  raise((await migrator(db, options).migrateToLatest()).error);
 }
 
 /** Migrates up or down to the named migration; tests use it to check how a migration moves data. */

@@ -30,7 +30,8 @@ The manager refuses changes that would leave nobody able to manage users and rol
 - the last user with the `admin` role cannot lose it or be deleted;
 - built-in roles (`admin`, `operator`, `viewer`) cannot be deleted.
 
-These requests answer `400` with an error message.
+These requests answer `400` with the codes `admin_role_permissions`, `last_admin` and `builtin_role`
+(`docs/api/errors.md`).
 
 ## Linked chats
 

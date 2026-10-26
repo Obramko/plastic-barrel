@@ -6,6 +6,7 @@ import Type from 'typebox';
 import { DUMMY_HASH, verifyPassword } from '../auth/passwords.ts';
 import { type Principal, SESSION_COOKIE } from '../auth/plugin.ts';
 import { newToken } from '../auth/tokens.ts';
+import { fail } from '../errors.ts';
 import { ErrorBody, Me, Password, Username } from '../schemas.ts';
 
 const SESSION_DAYS = 14;
@@ -40,7 +41,7 @@ export function authRoutes(
       // Verify against a dummy hash for unknown users so both failures take the same time.
       const valid = await verifyPassword(request.body.password, user?.passwordHash ?? DUMMY_HASH);
       if (user === null || !valid) {
-        return reply.code(401).send({ error: 'Invalid username or password' });
+        return reply.code(401).send(fail('invalid_credentials', 'Invalid username or password'));
       }
       const session = newToken();
       const expiresAt = new Date(deps.clock.now().getTime() + SESSION_DAYS * 24 * 3600 * 1000);
@@ -82,7 +83,7 @@ export function authRoutes(
     },
     async (request, reply) => {
       if (request.principal === null) {
-        return reply.code(401).send({ error: 'Authentication required' });
+        return reply.code(401).send(fail('authentication_required', 'Authentication required'));
       }
       return me(request.principal);
     },

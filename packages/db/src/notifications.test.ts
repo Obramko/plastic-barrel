@@ -64,6 +64,22 @@ describe('NotificationRepository', () => {
     ]);
   });
 
+  it('counts every unread notification, past the largest page', async () => {
+    await test.db
+      .insertInto('notifications')
+      .values(
+        Array.from({ length: 600 }, (_, index) => ({
+          kind: 'print_finished',
+          printer_id: null,
+          printer_name: 'Pounce',
+          reason: null,
+          created_at: new Date(Date.UTC(2026, 9, 25, 0, 0, index)),
+        })),
+      )
+      .execute();
+    expect(await notifications.countUnread(socks)).toBe(600);
+  });
+
   it('keeps read state per person', async () => {
     const tiger = await add('Tiger', '01:00');
     const luna = await add('Luna', '02:00');

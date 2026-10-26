@@ -15,6 +15,8 @@ beforeAll(async () => {
   await writeFile(join(dist, 'index.html'), INDEX);
   await writeFile(join(dist, 'assets', 'app-mittens.js'), 'console.log("meow")');
   await writeFile(join(dist, 'favicon.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
+  await writeFile(join(dist, 'manifest.webmanifest'), '{"name":"plastic-barrel"}');
+  await writeFile(join(dist, 'sw.js'), 'self.addEventListener("fetch", () => {});');
   t = await createTestApp({ webDist: dist });
 });
 
@@ -38,6 +40,16 @@ describe('web app serving', () => {
     expect(response.headers['content-type']).toMatch(/svg/);
   });
 
+  it('serves the manifest and a service worker the browser checks for updates', async () => {
+    const manifest = await t.app.inject({ method: 'GET', url: '/manifest.webmanifest' });
+    expect(manifest.statusCode).toBe(200);
+    expect(manifest.headers['content-type']).toMatch(/^application\/manifest\+json/);
+    const worker = await t.app.inject({ method: 'GET', url: '/sw.js' });
+    expect(worker.statusCode).toBe(200);
+    expect(worker.headers['content-type']).toMatch(/javascript/);
+    expect(worker.headers['cache-control']).toMatch(/max-age=0/);
+  });
+
   it('answers app paths with index.html, never cached', async () => {
     for (const url of [
       '/',
@@ -53,7 +65,13 @@ describe('web app serving', () => {
   });
 
   it('keeps unknown API paths a JSON 404', async () => {
-    for (const url of ['/api/unknown', '/api', '/api/printers/x/cat-toys']) {
+    for (const url of [
+      '/api/unknown',
+      '/api',
+      '/api/printers/x/cat-toys',
+      '/%61pi/unknown',
+      '/api%2Fcat-toys',
+    ]) {
       const response = await t.app.inject({ method: 'GET', url });
       expect(response.statusCode, url).toBe(404);
       expect(response.headers['content-type'], url).toMatch(/application\/json/);

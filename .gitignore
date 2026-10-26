@@ -24,3 +24,6 @@ coverage/
 
 # Tool configs written by MCP installers; they can hold API keys.
 opencode.json
+
+# Git worktrees that coding agents create inside the repository
+/.claude/worktrees/

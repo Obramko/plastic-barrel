@@ -2,20 +2,34 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  lazyRouteComponent,
   type RouterHistory,
 } from '@tanstack/react-router';
 import { settingsSearch } from '../features/printer/settingsOrigin.ts';
-import { AccessPage } from '../pages/AccessPage.tsx';
-import { AccountPage } from '../pages/AccountPage.tsx';
-import { FarmEditPage } from '../pages/FarmEditPage.tsx';
 import { FarmPage } from '../pages/FarmPage.tsx';
-import { FarmSettingsPage } from '../pages/FarmSettingsPage.tsx';
 import { NotFoundPage } from '../pages/NotFoundPage.tsx';
-import { NotificationsPage } from '../pages/NotificationsPage.tsx';
 import { PrinterPage } from '../pages/PrinterPage.tsx';
-import { PrinterSettingsPage } from '../pages/PrinterSettingsPage.tsx';
-import { SetupPage } from '../pages/SetupPage.tsx';
 import { Root } from './Root.tsx';
+import { RouteError, RoutePending } from './RouteStatus.tsx';
+
+// The farm and printer pages come with the app; the rest load when first opened, so a phone shows
+// the farm sooner.
+const FarmEditPage = lazyRouteComponent(() => import('../pages/FarmEditPage.tsx'), 'FarmEditPage');
+const PrinterSettingsPage = lazyRouteComponent(
+  () => import('../pages/PrinterSettingsPage.tsx'),
+  'PrinterSettingsPage',
+);
+const NotificationsPage = lazyRouteComponent(
+  () => import('../pages/NotificationsPage.tsx'),
+  'NotificationsPage',
+);
+const AccessPage = lazyRouteComponent(() => import('../pages/AccessPage.tsx'), 'AccessPage');
+const FarmSettingsPage = lazyRouteComponent(
+  () => import('../pages/FarmSettingsPage.tsx'),
+  'FarmSettingsPage',
+);
+const SetupPage = lazyRouteComponent(() => import('../pages/SetupPage.tsx'), 'SetupPage');
+const AccountPage = lazyRouteComponent(() => import('../pages/AccountPage.tsx'), 'AccountPage');
 
 const rootRoute = createRootRoute({ component: Root, notFoundComponent: NotFoundPage });
 
@@ -44,8 +58,22 @@ const routeTree = rootRoute.addChildren([
   createRoute({ getParentRoute: () => rootRoute, path: '/account', component: AccountPage }),
 ]);
 
+/**
+ * How every page loads and fails, in the app language. A page starts loading when a link to it is
+ * hovered, focused or touched, so it is usually there by the time it is opened.
+ */
+export const ROUTER_DEFAULTS = {
+  defaultPendingComponent: RoutePending,
+  defaultErrorComponent: RouteError,
+  defaultPreload: 'intent',
+} as const;
+
 export function createAppRouter(history?: RouterHistory) {
-  return createRouter({ routeTree, ...(history === undefined ? {} : { history }) });
+  return createRouter({
+    ...ROUTER_DEFAULTS,
+    routeTree,
+    ...(history === undefined ? {} : { history }),
+  });
 }
 
 declare module '@tanstack/react-router' {

@@ -20,12 +20,7 @@ import {
   unreadNotificationsQuery,
   useMarkRead,
 } from './notifications.ts';
-
-/** "3 unread", for the page summary and the badge. */
-export function useUnreadText(): (count: number) => string {
-  const { t } = useLingui();
-  return (count) => t({ message: plural(count, { one: '# unread', other: '# unread' }) });
-}
+import { useUnreadText } from './texts.ts';
 
 /** "Today", "Yesterday" or the date, by the calendar of the user's time zone. */
 function useDayTitle(): (day: DayKey, now: Date) => string {

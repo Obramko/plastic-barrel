@@ -4,6 +4,7 @@ import { type Clock, effectiveSettings, LANGUAGES, type Language } from '@plasti
 import type { AccountRepository, ChannelRepository } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
+import { fail } from '../errors.ts';
 import { DateTime, ErrorBody } from '../schemas.ts';
 import type { SettingsService } from '../settings.ts';
 
@@ -77,7 +78,9 @@ export function channelRoutes(
       // A linked chat gets its user's full permissions, while a token may carry only a few of them.
       // Codes therefore come from a signed-in browser session only (spec 4.8.4, 6.4).
       if (request.principal?.via !== 'session') {
-        return reply.code(403).send({ error: 'Create link codes from a signed-in session' });
+        return reply
+          .code(403)
+          .send(fail('session_required', 'Create link codes from a signed-in session'));
       }
       const code = newCode();
       const expiresAt = new Date(deps.clock.now().getTime() + CODE_MINUTES * 60_000);
@@ -120,7 +123,9 @@ export function channelRoutes(
         { locale: locale ?? null, ...(chatKind === undefined ? {} : { chatKind }) },
       );
       const user = linked === null ? null : await deps.accounts.getUser(linked.userId);
-      if (user === null) return reply.code(400).send({ error: 'Unknown, used or expired code' });
+      if (user === null) {
+        return reply.code(400).send(fail('invalid_link_code', 'Unknown, used or expired code'));
+      }
       return { userId: user.id, username: user.username };
     },
   );

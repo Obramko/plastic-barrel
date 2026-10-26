@@ -2,12 +2,17 @@ import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import { type AccountRepository, AccountRuleError } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
+import type { AccountChanges } from '../account-changes.ts';
+import { fail } from '../errors.ts';
 import { ErrorBody, PermissionName, Role } from '../schemas.ts';
 
 const config = { permission: 'roles.manage' as const };
 const NameParams = Type.Object({ name: Type.String({ pattern: '^[a-z][a-z0-9_-]{0,39}$' }) });
 
-export function roleRoutes(app: FastifyInstance, deps: { accounts: AccountRepository }): void {
+export function roleRoutes(
+  app: FastifyInstance,
+  deps: { accounts: AccountRepository; accountChanges: AccountChanges },
+): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
 
   api.get(
@@ -29,12 +34,14 @@ export function roleRoutes(app: FastifyInstance, deps: { accounts: AccountReposi
     },
     async (request, reply) => {
       try {
-        return await deps.accounts.upsertRole(request.params.name, [
+        const role = await deps.accounts.upsertRole(request.params.name, [
           ...new Set(request.body.permissions),
         ]);
+        deps.accountChanges.emit();
+        return role;
       } catch (error) {
         if (error instanceof AccountRuleError)
-          return reply.code(400).send({ error: error.message });
+          return reply.code(400).send(fail(error.code, error.message));
         throw error;
       }
     },
@@ -54,10 +61,11 @@ export function roleRoutes(app: FastifyInstance, deps: { accounts: AccountReposi
       try {
         await deps.accounts.deleteRole(request.params.name);
       } catch (error) {
-        return reply
-          .code(400)
-          .send({ error: error instanceof Error ? error.message : 'Cannot delete role' });
+        if (error instanceof AccountRuleError)
+          return reply.code(400).send(fail(error.code, error.message));
+        throw error;
       }
+      deps.accountChanges.emit();
       return reply.code(204).send(null);
     },
   );

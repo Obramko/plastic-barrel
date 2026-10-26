@@ -10,7 +10,10 @@ const DOT = {
   offline: 'bg-off',
 } as const;
 
-/** Whether what the page shows is live, and how fresh it is. */
+/**
+ * Whether what the page shows is live, and how fresh it is. Only the status word is a live region,
+ * so a screen reader hears "live" or "offline" when it changes, not a new time every minute.
+ */
 export function LiveIndicator() {
   const dates = useDates();
   const { status, lastMessageAt } = useLive();
@@ -22,15 +25,25 @@ export function LiveIndicator() {
     );
 
   let text: ReactNode;
-  if (status === 'live') text = time === null ? <Trans>live</Trans> : <Trans>live, {time}</Trans>;
+  if (status === 'live') text = <Trans>live</Trans>;
   else if (status === 'connecting') text = <Trans>connecting…</Trans>;
   else if (status === 'reconnecting') text = <Trans>reconnecting…</Trans>;
-  else text = time === null ? <Trans>offline</Trans> : <Trans>offline since {time}</Trans>;
+  else text = <Trans>offline</Trans>;
+
+  let since: ReactNode = null;
+  if (time !== null && status === 'live') since = time;
+  else if (time !== null && status === 'offline') since = <Trans>since {time}</Trans>;
 
   return (
-    <span role="status" className="inline-flex items-center gap-1.5 text-muted">
+    <span className="inline-flex items-center gap-1.5 text-muted">
       <span aria-hidden="true" className={`size-[7px] shrink-0 rounded-full ${DOT[status]}`} />
-      <span>{text}</span>
+      <span role="status">{text}</span>
+      {since !== null && (
+        <>
+          <span aria-hidden="true">·</span>
+          <span>{since}</span>
+        </>
+      )}
     </span>
   );
 }

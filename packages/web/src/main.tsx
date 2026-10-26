@@ -11,6 +11,14 @@ import { activateLocale, initialLocale } from './i18n/i18n.ts';
 
 activateLocale(initialLocale());
 
+// The app shell works without a network once installed (spec 7.6). Browsers offer service workers
+// only over HTTPS or on localhost; elsewhere the app simply runs without one.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
+
 const root = document.getElementById('root');
 if (root === null) throw new Error('index.html has no #root element');
 createRoot(root).render(

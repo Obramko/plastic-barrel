@@ -3,20 +3,20 @@ import { type FarmRuntime, PlateInUseError } from '@plastic-barrel/core';
 import { PlaceRuleError, type PrinterRepository } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
+import { fail } from '../errors.ts';
 import {
   ApiKey,
   BaseUrl,
   DisplayName,
   ErrorBody,
   IdParams,
-  PlaceErrorBody,
   Placement,
   PrinterView,
   Tags,
 } from '../schemas.ts';
 import { placeRuleStatus } from './places.ts';
 
-const NotFound = { error: 'No such printer' };
+const NotFound = fail('printer_not_found', 'No such printer');
 
 export function printerRoutes(
   app: FastifyInstance,
@@ -86,7 +86,7 @@ export function printerRoutes(
           tags: Type.Optional(Tags),
           placement: Type.Optional(Type.Union([Placement, Type.Null()])),
         }),
-        response: { 201: PrinterView, 400: PlaceErrorBody, 409: PlaceErrorBody, 500: ErrorBody },
+        response: { 201: PrinterView, 400: ErrorBody, 409: ErrorBody, 500: ErrorBody },
       },
     },
     async (request, reply) => {
@@ -95,15 +95,15 @@ export function printerRoutes(
         created = await deps.printers.create({ adapter: 'moonraker', ...request.body });
       } catch (error) {
         if (error instanceof PlaceRuleError)
-          return reply
-            .code(placeRuleStatus(error))
-            .send({ error: error.message, code: error.code });
+          return reply.code(placeRuleStatus(error)).send(fail(error.code, error.message));
         throw error;
       }
       await deps.farm.reload(created.id);
       const view = deps.farm.view(created.id);
       if (view === null)
-        return reply.code(500).send({ error: 'Printer was created but did not start' });
+        return reply
+          .code(500)
+          .send(fail('printer_not_started', 'Printer was created but did not start'));
       return reply.code(201).send(view);
     },
   );
@@ -122,7 +122,7 @@ export function printerRoutes(
           tags: Type.Optional(Tags),
           placement: Type.Optional(Type.Union([Placement, Type.Null()])),
         }),
-        response: { 200: PrinterView, 400: PlaceErrorBody, 404: ErrorBody, 409: PlaceErrorBody },
+        response: { 200: PrinterView, 400: ErrorBody, 404: ErrorBody, 409: ErrorBody },
       },
     },
     async (request, reply) => {
@@ -132,9 +132,7 @@ export function printerRoutes(
         await deps.printers.update(request.params.id, request.body);
       } catch (error) {
         if (error instanceof PlaceRuleError)
-          return reply
-            .code(placeRuleStatus(error))
-            .send({ error: error.message, code: error.code });
+          return reply.code(placeRuleStatus(error)).send(fail(error.code, error.message));
         throw error;
       }
       // Only a new address or key needs a new connection; a move or a rename keeps it online.
@@ -198,7 +196,9 @@ export function printerRoutes(
     async (request, reply) => {
       const unknown = request.body.ids.filter((id) => deps.farm.view(id) === null);
       if (unknown.length > 0)
-        return reply.code(404).send({ error: `No such printers: ${unknown.join(', ')}` });
+        return reply
+          .code(404)
+          .send(fail('printer_not_found', `No such printers: ${unknown.join(', ')}`));
       return deps.farm.clearNeedsCheck(request.body.ids);
     },
   );
@@ -223,16 +223,23 @@ export function printerRoutes(
     async (request, reply) => {
       const unknown = request.body.ids.filter((id) => deps.farm.view(id) === null);
       if (unknown.length > 0)
-        return reply.code(404).send({ error: `No such printers: ${unknown.join(', ')}` });
+        return reply
+          .code(404)
+          .send(fail('printer_not_found', `No such printers: ${unknown.join(', ')}`));
       try {
         return await deps.farm.clearPlates(request.body.ids);
       } catch (error) {
         if (!(error instanceof PlateInUseError)) throw error;
         const names = error.printers.map((printer) => printer.name).join(', ');
         const verb = error.printers.length === 1 ? 'is' : 'are';
-        return reply.code(409).send({
-          error: `Cannot clear the plate while a print is on it: ${names} ${verb} printing or paused.`,
-        });
+        return reply
+          .code(409)
+          .send(
+            fail(
+              'plate_in_use',
+              `Cannot clear the plate while a print is on it: ${names} ${verb} printing or paused.`,
+            ),
+          );
       }
     },
   );

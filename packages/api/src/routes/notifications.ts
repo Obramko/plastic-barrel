@@ -3,6 +3,7 @@ import type { Clock } from '@plastic-barrel/core';
 import type { NotificationRepository } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
+import { fail } from '../errors.ts';
 import type { NotificationChanges } from '../notification-changes.ts';
 import { ErrorBody, IdList, Notification } from '../schemas.ts';
 
@@ -86,7 +87,9 @@ export function notificationRoutes(
       // A narrow token (only notifications.view) must not be able to hide new notifications from
       // the person it belongs to.
       if (request.principal?.via !== 'session') {
-        return reply.code(403).send({ error: 'Mark notifications read from a signed-in session' });
+        return reply
+          .code(403)
+          .send(fail('session_required', 'Mark notifications read from a signed-in session'));
       }
       const userId = request.principal.userId;
       await deps.notifications.markRead(userId, request.body.ids, deps.clock.now());

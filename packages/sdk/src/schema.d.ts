@@ -87,7 +87,13 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
                             error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -169,7 +175,13 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
                             error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -258,7 +270,13 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
                             error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -305,7 +323,13 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
                             error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -354,7 +378,13 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
                             error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -365,7 +395,13 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
                             error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -457,7 +493,13 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
                             error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -489,7 +531,13 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
                             error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -576,7 +624,13 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
                             error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -587,7 +641,13 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
                             error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -780,12 +840,13 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
                             error: string;
                             /**
-                             * @description Which rule refused it: `unknown_place`, `outside` (the cell is outside the place), `occupied` or `shrink` (a printer would end up outside the place). Missing when the request itself was malformed.
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "unknown_place" | "outside" | "occupied" | "shrink";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -796,12 +857,13 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
                             error: string;
                             /**
-                             * @description Which rule refused it: `unknown_place`, `outside` (the cell is outside the place), `occupied` or `shrink` (a printer would end up outside the place). Missing when the request itself was malformed.
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "unknown_place" | "outside" | "occupied" | "shrink";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -812,7 +874,13 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
                             error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -897,7 +965,13 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
                             error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -930,7 +1004,13 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
                             error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -1019,12 +1099,13 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
                             error: string;
                             /**
-                             * @description Which rule refused it: `unknown_place`, `outside` (the cell is outside the place), `occupied` or `shrink` (a printer would end up outside the place). Missing when the request itself was malformed.
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "unknown_place" | "outside" | "occupied" | "shrink";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -1035,7 +1116,13 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
                             error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -1046,12 +1133,13 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
                             error: string;
                             /**
-                             * @description Which rule refused it: `unknown_place`, `outside` (the cell is outside the place), `occupied` or `shrink` (a printer would end up outside the place). Missing when the request itself was malformed.
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "unknown_place" | "outside" | "occupied" | "shrink";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -1098,7 +1186,13 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
                             error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -1192,7 +1286,13 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
                             error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -1284,7 +1384,13 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
                             error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -1376,7 +1482,13 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
                             error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -1387,7 +1499,13 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
                             error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -1474,6 +1592,23 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                        };
+                    };
+                };
             };
         };
         delete?: never;
@@ -1518,7 +1653,13 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
                             error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -1574,12 +1715,13 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
                             error: string;
                             /**
-                             * @description Which rule refused it: `unknown_place`, `outside` (the cell is outside the place), `occupied` or `shrink` (a printer would end up outside the place). Missing when the request itself was malformed.
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "unknown_place" | "outside" | "occupied" | "shrink";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -1590,7 +1732,13 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
                             error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -1744,7 +1892,13 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
                             error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -1800,7 +1954,13 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
                             error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -1860,7 +2020,13 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
                             error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -2212,7 +2378,13 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
                             error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -2315,7 +2487,13 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
                             error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -2326,7 +2504,13 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
                             error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };

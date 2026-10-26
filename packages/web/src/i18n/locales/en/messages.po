@@ -32,7 +32,7 @@ msgstr "{count, plural, one {# printer} other {# printers}}"
 msgid "{count, plural, one {# second} other {# seconds}}"
 msgstr "{count, plural, one {# second} other {# seconds}}"
 
-#: src/features/notifications/NotificationsView.tsx
+#: src/features/notifications/texts.ts
 msgid "{count, plural, one {# unread} other {# unread}}"
 msgstr "{count, plural, one {# unread} other {# unread}}"
 
@@ -139,6 +139,10 @@ msgstr "A minute less"
 msgid "A minute more"
 msgstr "A minute more"
 
+#: src/app/api.ts
+msgid "A print is still on the plate. Wait until it ends."
+msgstr "A print is still on the plate. Wait until it ends."
+
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/MySettings.tsx
 msgid "A printer less"
@@ -156,6 +160,10 @@ msgstr "A second less"
 #: src/features/settings/FarmSettingsView.tsx
 msgid "A second more"
 msgstr "A second more"
+
+#: src/app/api.ts
+msgid "A token cannot have permissions you do not have."
+msgstr "A token cannot have permissions you do not have."
 
 #: src/app/Shell.tsx
 #: src/features/access/AccessView.tsx
@@ -258,6 +266,10 @@ msgstr "Back to the farm"
 #: src/features/printer/panels.tsx
 msgid "Bed"
 msgstr "Bed"
+
+#: src/app/api.ts
+msgid "Built-in roles cannot be deleted."
+msgstr "Built-in roles cannot be deleted."
 
 #: src/features/printer/panels.tsx
 msgid "Camera in a later version"
@@ -421,6 +433,10 @@ msgstr "Could not mark the printer as checked. Try again."
 #: src/features/farm/NeedsYou.tsx
 msgid "Could not mark the printers as checked. Try again."
 msgstr "Could not mark the printers as checked. Try again."
+
+#: src/app/RouteStatus.tsx
+msgid "Could not open this page. Check the connection and reload it."
+msgstr "Could not open this page. Check the connection and reload it."
 
 #: src/app/Root.tsx
 msgid "Could not reach the server."
@@ -761,10 +777,6 @@ msgstr "live"
 msgid "Live status"
 msgstr "Live status"
 
-#: src/app/LiveIndicator.tsx
-msgid "live, {time}"
-msgstr "live, {time}"
-
 #: src/features/printer/panels.tsx
 msgid "Loading the events…"
 msgstr "Loading the events…"
@@ -812,6 +824,7 @@ msgid "Loading the users…"
 msgstr "Loading the users…"
 
 #: src/app/Root.tsx
+#: src/app/RouteStatus.tsx
 msgid "Loading…"
 msgstr "Loading…"
 
@@ -1082,9 +1095,9 @@ msgstr "offline"
 msgid "Offline"
 msgstr "Offline"
 
-#: src/app/LiveIndicator.tsx
-msgid "offline since {time}"
-msgstr "offline since {time}"
+#: src/app/api.ts
+msgid "One of the roles no longer exists. Reload the page."
+msgstr "One of the roles no longer exists. Reload the page."
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "online"
@@ -1198,6 +1211,7 @@ msgstr "Printers and places"
 msgid "Printers appear here once an administrator adds them."
 msgstr "Printers appear here once an administrator adds them."
 
+#: src/app/api.ts
 #: src/features/farm/farmChanges.ts
 msgid "Printers would stand outside the new size. Move them first."
 msgstr "Printers would stand outside the new size. Move them first."
@@ -1235,6 +1249,10 @@ msgstr "reconnecting…"
 #: src/features/printer/PrinterSettings.tsx
 msgid "refused the API key"
 msgstr "refused the API key"
+
+#: src/app/RouteStatus.tsx
+msgid "Reload"
+msgstr "Reload"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "Remove the API key"
@@ -1341,9 +1359,17 @@ msgstr "Sign out"
 msgid "Signing in…"
 msgstr "Signing in…"
 
+#: src/app/LiveIndicator.tsx
+msgid "since {time}"
+msgstr "since {time}"
+
 #: src/app/Shell.tsx
 msgid "Skip to content"
 msgstr "Skip to content"
+
+#: src/app/api.ts
+msgid "Someone must keep the admin role. Give it to another user first."
+msgstr "Someone must keep the admin role. Give it to another user first."
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "Spoolman"
@@ -1398,26 +1424,50 @@ msgstr "Telegram chat {address}"
 msgid "Telegram grouping window (seconds)"
 msgstr "Telegram grouping window (seconds)"
 
+#: src/app/api.ts
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/farm/farmChanges.ts
 msgid "That cell is already taken. Pick another one."
 msgstr "That cell is already taken. Pick another one."
 
+#: src/app/api.ts
+msgid "That cell is outside the place. Pick another one."
+msgstr "That cell is outside the place. Pick another one."
+
+#: src/app/api.ts
 #: src/features/farm/farmChanges.ts
 msgid "That place no longer exists."
 msgstr "That place no longer exists."
 
+#: src/app/api.ts
 #: src/features/farm/farmChanges.ts
 msgid "That place or cell no longer exists. Pick another one."
 msgstr "That place or cell no longer exists. Pick another one."
 
+#: src/app/api.ts
 #: src/features/farm/farmChanges.ts
 msgid "That printer is no longer on the farm."
 msgstr "That printer is no longer on the farm."
 
+#: src/app/api.ts
+msgid "That user no longer exists."
+msgstr "That user no longer exists."
+
+#: src/app/api.ts
+msgid "That username is already taken."
+msgstr "That username is already taken."
+
+#: src/app/api.ts
+msgid "The admin role must keep user and role management."
+msgstr "The admin role must keep user and role management."
+
 #: src/features/account/TelegramPanel.tsx
 msgid "The code has expired. Get a new one."
 msgstr "The code has expired. Get a new one."
+
+#: src/app/api.ts
+msgid "The code is unknown, used or expired."
+msgstr "The code is unknown, used or expired."
 
 #: src/features/settings/MySettings.tsx
 msgid "The farm’s value: {farmValue}"
@@ -1443,6 +1493,10 @@ msgstr "The printer leaves the farm and its connection settings are removed. Not
 msgid "The printer reports what it can do once it is online."
 msgstr "The printer reports what it can do once it is online."
 
+#: src/app/api.ts
+msgid "The printer was added but did not start. Check the server log."
+msgstr "The printer was added but did not start. Check the server log."
+
 #: src/features/access/UsersPanel.tsx
 msgid "The server did not accept the change."
 msgstr "The server did not accept the change."
@@ -1455,6 +1509,14 @@ msgstr "The server did not accept the place. Check the fields."
 #: src/features/printer/PrinterSettings.tsx
 msgid "The server did not accept the printer. Check the fields."
 msgstr "The server did not accept the printer. Check the fields."
+
+#: src/app/api.ts
+msgid "The server did not accept the request. Check the fields."
+msgstr "The server did not accept the request. Check the fields."
+
+#: src/app/api.ts
+msgid "The server did not accept this value. Check the field."
+msgstr "The server did not accept this value. Check the field."
 
 #: src/features/printer/ModeSwitch.tsx
 msgid "The server did not change the mode."
@@ -1512,6 +1574,18 @@ msgstr "The server did not save the settings."
 msgid "The server did not unlink the chat."
 msgstr "The server did not unlink the chat."
 
+#: src/app/api.ts
+msgid "The server does not know this address. Reload the page."
+msgstr "The server does not know this address. Reload the page."
+
+#: src/app/api.ts
+msgid "The server does not know this setting."
+msgstr "The server does not know this setting."
+
+#: src/app/api.ts
+msgid "The server refused a connection from another site."
+msgstr "The server refused a connection from another site."
+
 #: src/features/farm/states.tsx
 msgid "The server stopped unexpectedly"
 msgstr "The server stopped unexpectedly"
@@ -1556,6 +1630,14 @@ msgstr "This deletes every notification for everyone."
 #: src/features/access/RolesPanel.tsx
 msgid "This role already exists."
 msgstr "This role already exists."
+
+#: src/app/api.ts
+msgid "This setting is set for the whole farm only."
+msgstr "This setting is set for the whole farm only."
+
+#: src/app/api.ts
+msgid "This works only from a signed-in browser, not with an API token."
+msgstr "This works only from a signed-in browser, not with an API token."
 
 #: src/features/farm/NextVisit.tsx
 msgid "Time to go"
@@ -1676,6 +1758,7 @@ msgstr "What uses it, such as shelf-display."
 msgid "Whatever uses this token loses access at once."
 msgstr "Whatever uses this token loses access at once."
 
+#: src/app/api.ts
 #: src/app/SignIn.tsx
 msgid "Wrong username or password."
 msgstr "Wrong username or password."
@@ -1683,6 +1766,10 @@ msgstr "Wrong username or password."
 #: src/features/notifications/NotificationsView.tsx
 msgid "Yesterday"
 msgstr "Yesterday"
+
+#: src/app/api.ts
+msgid "You cannot delete yourself."
+msgstr "You cannot delete yourself."
 
 #: src/features/notifications/NotificationsView.tsx
 msgid "You do not have access to notifications."
@@ -1696,7 +1783,15 @@ msgstr "You do not have access to printers."
 msgid "You do not have access to users and roles."
 msgstr "You do not have access to users and roles."
 
+#: src/app/api.ts
+msgid "You do not have permission to do this."
+msgstr "You do not have permission to do this."
+
 #: src/app/Shell.tsx
 #: src/features/account/AccountView.tsx
 msgid "Your account"
 msgstr "Your account"
+
+#: src/app/api.ts
+msgid "Your session has ended. Sign in again."
+msgstr "Your session has ended. Sign in again."

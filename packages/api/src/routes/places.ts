@@ -3,17 +3,10 @@ import type { FarmRuntime } from '@plastic-barrel/core';
 import { type PlaceRepository, PlaceRuleError } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
-import {
-  DisplayName,
-  ErrorBody,
-  IdParams,
-  MAX_PLACE_SIZE,
-  Place,
-  PlaceErrorBody,
-  PlaceKind,
-} from '../schemas.ts';
+import { fail } from '../errors.ts';
+import { DisplayName, ErrorBody, IdParams, MAX_PLACE_SIZE, Place, PlaceKind } from '../schemas.ts';
 
-const NotFound = { error: 'No such place' };
+const NotFound = fail('place_not_found', 'No such place');
 
 /** An occupied cell is a conflict with another printer; every other placement problem is the request's. */
 export function placeRuleStatus(error: PlaceRuleError): 400 | 409 {
@@ -57,7 +50,7 @@ export function placeRoutes(
           columns: Size,
           sort: Type.Optional(Sort),
         }),
-        response: { 201: Place },
+        response: { 201: Place, 400: ErrorBody },
       },
     },
     async (request, reply) => reply.code(201).send(await deps.places.create(request.body)),
@@ -80,7 +73,7 @@ export function placeRoutes(
           columns: Type.Optional(Size),
           sort: Type.Optional(Sort),
         }),
-        response: { 200: Place, 400: PlaceErrorBody, 404: ErrorBody },
+        response: { 200: Place, 400: ErrorBody, 404: ErrorBody },
       },
     },
     async (request, reply) => {
@@ -92,7 +85,7 @@ export function placeRoutes(
       } catch (error) {
         // A rule refuses only a resize that would leave a printer outside the place.
         if (error instanceof PlaceRuleError) {
-          return reply.code(400).send({ error: error.message, code: error.code });
+          return reply.code(400).send(fail(error.code, error.message));
         }
         throw error;
       }

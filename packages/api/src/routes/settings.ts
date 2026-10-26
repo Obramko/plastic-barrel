@@ -12,6 +12,7 @@ import {
 } from '@plastic-barrel/core';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
+import { type ErrorCode, fail } from '../errors.ts';
 import { ErrorBody } from '../schemas.ts';
 import type { SettingsService } from '../settings.ts';
 
@@ -114,14 +115,17 @@ const OverrideChanges = Type.Omit(FarmChanges, ['telegramGroupS']);
  * refuses unknown keys (Fastify would drop them silently), keys of another scope and values the
  * schema cannot express, such as an unknown time zone.
  */
-function problem(body: Record<string, unknown>, scope: SettingScope): string | null {
+function problem(
+  body: Record<string, unknown>,
+  scope: SettingScope,
+): { error: string; code: ErrorCode } | null {
   for (const [key, value] of Object.entries(body)) {
-    if (!isSettingKey(key)) return `Unknown setting ${key}`;
+    if (!isSettingKey(key)) return fail('unknown_setting', `Unknown setting ${key}`);
     if (!SETTINGS[key].scopes.includes(scope)) {
-      return `${key} is set for the whole farm only`;
+      return fail('farm_only_setting', `${key} is set for the whole farm only`);
     }
     if (value === null && scope === 'user') continue;
-    if (!isValidSetting(key, value)) return `Invalid value for ${key}`;
+    if (!isValidSetting(key, value)) return fail('invalid_setting', `Invalid value for ${key}`);
   }
   return null;
 }
@@ -169,8 +173,8 @@ export function settingsRoutes(app: FastifyInstance, deps: { settings: SettingsS
       },
     },
     async (request, reply) => {
-      const error = problem(request.body, 'farm');
-      if (error !== null) return reply.code(400).send({ error });
+      const refused = problem(request.body, 'farm');
+      if (refused !== null) return reply.code(400).send(refused);
       // problem() refused every null above.
       await deps.settings.setFarm(request.body as Partial<Settings>);
       return answer(request.principal?.userId ?? '');
@@ -195,10 +199,12 @@ export function settingsRoutes(app: FastifyInstance, deps: { settings: SettingsS
       // A token may be narrow (only printers.view), yet personal settings decide what its owner is
       // told and when; changing them stays with the person in a browser session.
       if (request.principal?.via !== 'session') {
-        return reply.code(403).send({ error: 'Change your settings from a signed-in session' });
+        return reply
+          .code(403)
+          .send(fail('session_required', 'Change your settings from a signed-in session'));
       }
-      const error = problem(request.body, 'user');
-      if (error !== null) return reply.code(400).send({ error });
+      const refused = problem(request.body, 'user');
+      if (refused !== null) return reply.code(400).send(refused);
       const userId = request.principal?.userId ?? '';
       await deps.settings.setMine(userId, request.body);
       return answer(userId);

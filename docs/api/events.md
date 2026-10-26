@@ -8,22 +8,31 @@ its host must equal the `Host` header. Otherwise the upgrade is refused with HTT
 site cannot open a stream with the visitor's cookie. Behind a reverse proxy, pass the original
 `Host` through.
 
-The stream re-checks its session or token every 30 seconds. When the session has expired, the token
-was revoked or the user was deleted, the server closes the socket with code `4401`. When the user's
-permissions changed, the new permissions apply from that check on.
+The stream re-checks its session or token every 30 seconds, and at once whenever a user, role or
+token is changed or deleted through the API. When the session has expired, the token was revoked or
+the user was deleted, the server closes the socket with code `4401`. When the user's roles or
+permissions changed, the new permissions apply from that check on and the stream sends `me_changed`;
+printer updates and visits still held back by the throttle are dropped when `printers.view` went.
 
 The server only sends; it ignores incoming messages. Every message is one JSON object with a `type`.
 
 | `type` | Sent to | Payload |
 |---|---|---|
 | `printer` | principals with `printers.view` | `printer`: a `PrinterView`, the same shape as `GET /api/printers/{id}` |
+| `printer_removed` | principals with `printers.view` | `printerId`: the id of a printer that was deleted |
 | `visit` | principals with `printers.view` | `visit`: the next visit plan, the same shape as `GET /api/visit` |
 | `notification` | principals with `notifications.view` | `notification`: `{ id, kind, printerId, printerName, reason, createdAt }` |
 | `notifications_changed` | principals with `notifications.view` | none |
+| `me_changed` | every principal | none |
 
 On connect the server sends one `printer` message per printer, then one `visit` message. After that,
 `printer` messages for one printer are throttled to at most one per 500 ms per client; when updates
 arrive faster, the client gets the latest state at the end of each window.
+
+`printer_removed` says that a printer is gone; the client drops it from its list. No `printer` message
+for that printer follows, not even one held back by the throttle. A `visit` message follows when the
+removal changes the client's plan. A printer deleted while a client was disconnected sends nothing, so
+a client fetches `GET /api/printers` again after every reconnect.
 
 Each client gets the plan made with its user's effective settings (`visitToleranceMin`,
 `visitIntervalMin` and `visitIdleAllowance`; a token uses its owner's), so two people can see different
@@ -56,6 +65,10 @@ no `notification` message shows, so it should fetch them again. Read state is pe
 someone marks notifications read, only streams of that person (sessions and their owner's tokens)
 get the message. When notifications are deleted, every stream with `notifications.view` gets it.
 
+`me_changed` says that the roles or permissions of the user behind the stream changed. A client
+fetches `GET /api/auth/me` again and refetches whatever it shows, since what the user may see has
+changed.
+
 Notification kinds: `print_finished`, `print_failed`, `print_cancelled`, `needs_check`,
 `printer_offline`, `printer_online`.
 
@@ -75,6 +88,13 @@ channels:
           properties:
             type: { const: printer }
             printer: { $ref: '/api/openapi.json#/components/schemas/PrinterView' }
+      printerRemoved:
+        payload:
+          type: object
+          required: [type, printerId]
+          properties:
+            type: { const: printer_removed }
+            printerId: { type: string, format: uuid }
       visit:
         payload:
           type: object
@@ -107,6 +127,12 @@ channels:
           required: [type]
           properties:
             type: { const: notifications_changed }
+      meChanged:
+        payload:
+          type: object
+          required: [type]
+          properties:
+            type: { const: me_changed }
 operations:
   receiveEvents:
     action: receive

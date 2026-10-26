@@ -11,7 +11,9 @@ import type {
 } from '@plastic-barrel/db';
 import Fastify, { type FastifyInstance } from 'fastify';
 import Type from 'typebox';
+import { AccountChanges } from './account-changes.ts';
 import { registerAuth } from './auth/plugin.ts';
+import { registerErrorHandler } from './errors.ts';
 import { registerEvents } from './events.ts';
 import { NotificationChanges } from './notification-changes.ts';
 import { authRoutes } from './routes/auth.ts';
@@ -24,6 +26,7 @@ import { settingsRoutes } from './routes/settings.ts';
 import { tokenRoutes } from './routes/tokens.ts';
 import { userRoutes } from './routes/users.ts';
 import { visitRoutes } from './routes/visit.ts';
+import { registerSecurityHeaders } from './security-headers.ts';
 import { SettingsService } from './settings.ts';
 import { registerWebApp } from './static.ts';
 
@@ -50,6 +53,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const app = Fastify({ logger: deps.logger ?? false });
   const settings = new SettingsService(deps.settings, deps.clock);
   const notificationChanges = new NotificationChanges();
+  const accountChanges = new AccountChanges();
   await app.register(swagger, {
     openapi: {
       openapi: '3.1.0',
@@ -64,6 +68,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     },
   });
   await app.register(cookie);
+  registerErrorHandler(app);
+  registerSecurityHeaders(app);
   registerAuth(app, deps.accounts, deps.clock);
 
   app.get(
@@ -79,16 +85,16 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   );
 
   authRoutes(app, deps);
-  userRoutes(app, deps);
-  roleRoutes(app, deps);
-  tokenRoutes(app, deps);
+  userRoutes(app, { ...deps, accountChanges });
+  roleRoutes(app, { ...deps, accountChanges });
+  tokenRoutes(app, { ...deps, accountChanges });
   printerRoutes(app, deps);
   placeRoutes(app, deps);
   notificationRoutes(app, { ...deps, notificationChanges });
   channelRoutes(app, { ...deps, settings });
   settingsRoutes(app, { settings });
   visitRoutes(app, { ...deps, settings });
-  await registerEvents(app, { ...deps, settings, notificationChanges });
+  await registerEvents(app, { ...deps, settings, notificationChanges, accountChanges });
   if (deps.webDist != null) await registerWebApp(app, deps.webDist);
   return app;
 }

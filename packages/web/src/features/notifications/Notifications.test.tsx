@@ -362,6 +362,29 @@ describe('notifications', () => {
     expect(list.textContent).toMatch(/^Today.*Oreo.*05:11.*Yesterday.*Ginger.*23:30$/);
   });
 
+  it('groups by the day of my time zone, whatever zone the browser is in', async () => {
+    // Now is 23:43 UTC on the 26th. The process, and so the browser, runs in Pacific/Kiritimati
+    // (UTC+14), where both notifications fall on the 27th. The user's own zone is Etc/GMT-3, three
+    // hours ahead of UTC (the sign is inverted): there it is 02:43 on the 27th, Ginger came at 23:30
+    // the day before and Oreo at 00:30 today. The days must follow the user's zone.
+    vi.stubEnv('TZ', 'Pacific/Kiritimati');
+    try {
+      const lateEvening = { ...gingerRead, createdAt: '2026-10-26T20:30:00.000Z' };
+      const pastMidnight = {
+        ...oreo,
+        readAt: '2026-10-26T23:42:00.000Z',
+        createdAt: '2026-10-26T21:30:00.000Z',
+      };
+      renderNotifications(serve([pastMidnight, lateEvening], { timeZone: 'Etc/GMT-3' }));
+
+      const list = await screen.findByRole('region', { name: 'Notification list' });
+      await waitFor(() => expect(list).toHaveTextContent('23:30'));
+      expect(list.textContent).toMatch(/^Today.*Oreo.*00:30.*Yesterday.*Ginger.*23:30$/);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it.each([
     [1, '1 нове'],
     [3, '3 нові'],

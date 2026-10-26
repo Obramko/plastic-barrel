@@ -53,6 +53,11 @@ export interface FarmNotification {
   createdAt: Date;
 }
 
+/** A printer that left the farm: it was deleted, so clients drop it. */
+export interface RemovedPrinter {
+  id: string;
+}
+
 export interface GuardContext {
   printer: PrinterView;
 }
@@ -62,6 +67,8 @@ export type GuardVerdict = { allow: false; reason: string };
 /** Extension points of the core (spec 5.1.4). Events are parallel; guards run in order and the first veto wins. */
 export interface FarmHooks {
   printerUpdated: AsyncParallelHook<[PrinterView]>;
+  /** A printer the farm ran is gone from storage; no `printerUpdated` follows for it. */
+  printerRemoved: AsyncParallelHook<[RemovedPrinter]>;
   notification: AsyncParallelHook<[FarmNotification]>;
   beforeStart: AsyncSeriesBailHook<[GuardContext], GuardVerdict | undefined>;
 }
@@ -69,6 +76,7 @@ export interface FarmHooks {
 export function createFarmHooks(): FarmHooks {
   return {
     printerUpdated: new AsyncParallelHook(['printer']),
+    printerRemoved: new AsyncParallelHook(['printer']),
     notification: new AsyncParallelHook(['notification']),
     beforeStart: new AsyncSeriesBailHook(['context']),
   };

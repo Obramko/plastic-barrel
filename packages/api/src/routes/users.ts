@@ -2,12 +2,17 @@ import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import { type AccountRepository, AccountRuleError } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
+import type { AccountChanges } from '../account-changes.ts';
 import { hashPassword } from '../auth/passwords.ts';
+import { fail } from '../errors.ts';
 import { ErrorBody, IdParams, NewPassword, RoleNames, User, Username } from '../schemas.ts';
 
 const config = { permission: 'users.manage' as const };
 
-export function userRoutes(app: FastifyInstance, deps: { accounts: AccountRepository }): void {
+export function userRoutes(
+  app: FastifyInstance,
+  deps: { accounts: AccountRepository; accountChanges: AccountChanges },
+): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
 
   api.get(
@@ -34,9 +39,9 @@ export function userRoutes(app: FastifyInstance, deps: { accounts: AccountReposi
       const known = new Set((await deps.accounts.listRoles()).map((role) => role.name));
       const unknown = request.body.roles.filter((role) => !known.has(role));
       if (unknown.length > 0)
-        return reply.code(400).send({ error: `Unknown roles: ${unknown.join(', ')}` });
+        return reply.code(400).send(fail('unknown_roles', `Unknown roles: ${unknown.join(', ')}`));
       if ((await deps.accounts.findUserByUsername(request.body.username)) !== null) {
-        return reply.code(400).send({ error: 'Username already taken' });
+        return reply.code(400).send(fail('username_taken', 'Username already taken'));
       }
       const user = await deps.accounts.createUser(
         request.body.username,
@@ -63,18 +68,20 @@ export function userRoutes(app: FastifyInstance, deps: { accounts: AccountReposi
     },
     async (request, reply) => {
       if ((await deps.accounts.getUser(request.params.id)) === null) {
-        return reply.code(404).send({ error: 'No such user' });
+        return reply.code(404).send(fail('user_not_found', 'No such user'));
       }
       if (request.body.roles !== undefined) {
         const known = new Set((await deps.accounts.listRoles()).map((role) => role.name));
         const unknown = request.body.roles.filter((role) => !known.has(role));
         if (unknown.length > 0)
-          return reply.code(400).send({ error: `Unknown roles: ${unknown.join(', ')}` });
+          return reply
+            .code(400)
+            .send(fail('unknown_roles', `Unknown roles: ${unknown.join(', ')}`));
         try {
           await deps.accounts.setUserRoles(request.params.id, request.body.roles);
         } catch (error) {
           if (error instanceof AccountRuleError)
-            return reply.code(400).send({ error: error.message });
+            return reply.code(400).send(fail(error.code, error.message));
           throw error;
         }
       }
@@ -84,8 +91,9 @@ export function userRoutes(app: FastifyInstance, deps: { accounts: AccountReposi
           await hashPassword(request.body.password),
         );
       }
+      deps.accountChanges.emit();
       const updated = await deps.accounts.getUser(request.params.id);
-      if (updated === null) return reply.code(404).send({ error: 'No such user' });
+      if (updated === null) return reply.code(404).send(fail('user_not_found', 'No such user'));
       return updated;
     },
   );
@@ -98,15 +106,16 @@ export function userRoutes(app: FastifyInstance, deps: { accounts: AccountReposi
     },
     async (request, reply) => {
       if (request.principal?.userId === request.params.id) {
-        return reply.code(400).send({ error: 'You cannot delete yourself' });
+        return reply.code(400).send(fail('cannot_delete_self', 'You cannot delete yourself'));
       }
       try {
         await deps.accounts.deleteUser(request.params.id);
       } catch (error) {
         if (error instanceof AccountRuleError)
-          return reply.code(400).send({ error: error.message });
+          return reply.code(400).send(fail(error.code, error.message));
         throw error;
       }
+      deps.accountChanges.emit();
       return reply.code(204).send(null);
     },
   );

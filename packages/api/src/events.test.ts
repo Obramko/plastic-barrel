@@ -180,6 +180,51 @@ describe('event stream', () => {
     socket.close();
   });
 
+  it('tells viewers a printer was removed, and drops its update still held back', async () => {
+    const cookie = await t.login('socks', 'meow-meow');
+    const { socket, messages } = await open({ cookie: `pb_session=${cookie}` });
+    await settle();
+    messages.length = 0;
+    // The first update goes out at once; the second waits for the end of the throttle window.
+    await t.hooks.printerUpdated.promise(view('Whiskers'));
+    await t.hooks.printerUpdated.promise(view('Whiskers again'));
+    await t.hooks.printerRemoved.promise({ id: view('Whiskers').id });
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    const about = messages.filter((m) =>
+      ['printer', 'printer_removed'].includes((m as { type: string }).type),
+    );
+    expect(about).toEqual([
+      expect.objectContaining({ type: 'printer' }),
+      { type: 'printer_removed', printerId: view('Whiskers').id },
+    ]);
+    socket.close();
+  });
+
+  it('tells viewers when a printer is deleted through the API', async () => {
+    const admin = await t.createUser('pounce-admin', 'boss-boss', ['admin']);
+    const session = await t.login(admin.username, 'boss-boss');
+    const created = await t.app.inject({
+      method: 'POST',
+      url: '/api/printers',
+      cookies: { pb_session: session },
+      payload: { name: 'Pounce', baseUrl: 'http://127.0.0.1:9', apiKey: null },
+    });
+    const id = created.json().id;
+    const { socket, messages } = await open({
+      cookie: `pb_session=${await t.login('socks', 'meow-meow')}`,
+    });
+    await t.app.inject({
+      method: 'DELETE',
+      url: `/api/printers/${id}`,
+      cookies: { pb_session: session },
+    });
+    await waitFor(
+      () => messages.some((m) => (m as { printerId?: string }).printerId === id),
+      'the removal on the stream',
+    );
+    socket.close();
+  });
+
   it('closes the stream when its token is revoked', async () => {
     const cookie = await t.login('tiger', 'roar-roar');
     const created = await t.app.inject({

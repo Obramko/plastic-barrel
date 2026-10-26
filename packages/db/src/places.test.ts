@@ -29,8 +29,15 @@ describe('the places migration', () => {
     // Old positions were not unique: the first printer keeps the cell, the second loses its place.
     await insert('Tiger', 2, 2, '2026-10-04T00:00:00Z');
     await insert('Whiskers', null, null, '2026-10-05T00:00:00Z');
+    // Past the size limit of a place: it loses its place too.
+    await insert('Pounce', 25, 0, '2026-10-06T00:00:00Z');
 
-    await migrateToLatest(old.db);
+    const warnings: string[] = [];
+    await migrateToLatest(old.db, { warn: (message) => warnings.push(message) });
+    expect(warnings).toEqual([
+      'Migration 0005-places: printer "Tiger" lost its place: Socks already stands in its old cell (grid_x 2, grid_y 2). Place it again in Edit farm.',
+      'Migration 0005-places: printer "Pounce" lost its place: its old cell (grid_x 25, grid_y 0) is past the 20 × 20 limit. Place it again in Edit farm.',
+    ]);
 
     const places = await new PlaceRepository(old.db).list();
     expect(places).toEqual([
@@ -44,6 +51,7 @@ describe('the places migration', () => {
       Socks: { id: rack, name: 'Rack', row: 2, column: 2 },
       Tiger: null,
       Whiskers: null,
+      Pounce: null,
     });
     const columns = await sql<{ column_name: string }>`
       select column_name from information_schema.columns where table_name = 'printers'`.execute(

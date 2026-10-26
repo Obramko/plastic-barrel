@@ -18,5 +18,10 @@ export default defineConfig({
     // The Host header is passed through unchanged, so the event stream's same-origin check holds.
     proxy: { '/api': { target: api, ws: true } },
   },
-  build: { outDir: 'dist', emptyOutDir: true },
+  build: {
+    outDir: 'dist',
+    emptyOutDir: true,
+    // No data: URIs, so fonts and images load under the server's CSP of 'self' only.
+    assetsInlineLimit: 0,
+  },
 });

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useApi } from '../../app/api.ts';
-import { useUnreadText } from './NotificationsView.tsx';
 import { unreadCountQuery } from './notifications.ts';
+import { useUnreadText } from './texts.ts';
 
 /** Beyond this the badge says "99+"; the text for screen readers still gives the count. */
 const SHOWN_MAX = 99;

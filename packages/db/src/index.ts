@@ -14,7 +14,7 @@ export {
   type ChatKind,
 } from './channels.ts';
 export { createDatabase, type Database } from './database.ts';
-export { migrateToLatest } from './migrations.ts';
+export { type MigrateOptions, migrateToLatest } from './migrations.ts';
 export { type NotificationRecord, NotificationRepository } from './notifications.ts';
 export {
   type NewPlace,

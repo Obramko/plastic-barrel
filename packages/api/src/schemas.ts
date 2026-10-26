@@ -1,22 +1,7 @@
 import Type from 'typebox';
 import { PERMISSIONS } from './permissions.ts';
 
-export const ErrorBody = Type.Object({ error: Type.String() });
-
-/** A refusal by a placement rule, with a code a client can act on. */
-export const PlaceErrorBody = Type.Object({
-  error: Type.String(),
-  code: Type.Optional(
-    Type.Unsafe<'unknown_place' | 'outside' | 'occupied' | 'shrink'>({
-      type: 'string',
-      enum: ['unknown_place', 'outside', 'occupied', 'shrink'],
-      description:
-        'Which rule refused it: `unknown_place`, `outside` (the cell is outside the place), ' +
-        '`occupied` or `shrink` (a printer would end up outside the place). Missing when the ' +
-        'request itself was malformed.',
-    }),
-  ),
-});
+export { ErrorBody } from './errors.ts';
 
 export const PermissionName = Type.Union(PERMISSIONS.map((permission) => Type.Literal(permission)));
 

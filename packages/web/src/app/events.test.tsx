@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { printer, visitPlan } from '../test/fixtures.ts';
 import type { PrinterView } from './api.ts';
 import { backoffMs, type EventSocket, mergePrinter, useEvents } from './events.ts';
-import { PRINTERS_KEY, VISIT_KEY } from './printers.ts';
+import { connectionKey, PRINTERS_KEY, VISIT_KEY } from './printers.ts';
 
 describe('mergePrinter', () => {
   const mittens = printer();
@@ -107,6 +107,40 @@ describe('useEvents', () => {
     expect(queryClient.getQueryData<PrinterView[]>(PRINTERS_KEY)?.[0]?.state).toBe('printing');
   });
 
+  it('drops a removed printer from the list and forgets its connection', async () => {
+    const mittens = printer();
+    const socks = printer({ id: '00000000-0000-4000-8000-000000000002', name: 'Socks' });
+    queryClient.setQueryData<PrinterView[]>(PRINTERS_KEY, [mittens, socks]);
+    queryClient.setQueryData(connectionKey(mittens.id), { adapter: 'moonraker' });
+    render();
+    act(() => sockets[0]?.open());
+    act(() => sockets[0]?.send({ type: 'printer_removed', printerId: mittens.id }));
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(queryClient.getQueryData<PrinterView[]>(PRINTERS_KEY)).toEqual([socks]);
+    expect(queryClient.getQueryData(connectionKey(mittens.id))).toBeUndefined();
+  });
+
+  it('keeps a removed printer out when a list fetch under way still has it', async () => {
+    const mittens = printer();
+    const socks = printer({ id: '00000000-0000-4000-8000-000000000002', name: 'Socks' });
+    queryClient.setQueryData<PrinterView[]>(PRINTERS_KEY, [mittens, socks]);
+    render();
+    act(() => sockets[0]?.open());
+    const { promise: oldList, resolve: answer } = Promise.withResolvers<PrinterView[]>();
+    const fetching = queryClient
+      .fetchQuery({ queryKey: PRINTERS_KEY, queryFn: () => oldList })
+      .catch(() => undefined);
+    act(() => sockets[0]?.send({ type: 'printer_removed', printerId: mittens.id }));
+    answer([mittens, socks]);
+    await act(async () => {
+      await fetching;
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(queryClient.getQueryData<PrinterView[]>(PRINTERS_KEY)).toEqual([socks]);
+    // The cancelled fetch is made again, so the list does not miss other changes.
+    expect(queryClient.getQueryState(PRINTERS_KEY)?.isInvalidated).toBe(true);
+  });
+
   it('puts the visit plan from a visit message into the visit query', () => {
     queryClient.setQueryData(VISIT_KEY, visitPlan());
     render();
@@ -140,6 +174,48 @@ describe('useEvents', () => {
     expect(queryClient.getQueryState(['notifications'])?.isInvalidated).toBe(false);
     act(() => sockets[0]?.send({ type: 'notifications_changed' }));
     expect(queryClient.getQueryState(['notifications'])?.isInvalidated).toBe(true);
+  });
+
+  it('re-renders for a burst of messages at most once a minute, and keeps the exact last time', () => {
+    const start = new FakeClock(new Date('2026-10-26T23:43:00Z'));
+    let renders = 0;
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+    const { result } = renderHook(
+      () => {
+        renders += 1;
+        return useEvents({
+          clock: start,
+          connect: (url) => {
+            const socket = new FakeSocket(url);
+            sockets.push(socket);
+            return socket;
+          },
+        });
+      },
+      { wrapper },
+    );
+    act(() => sockets[0]?.open());
+    const afterOpen = renders;
+    for (let i = 0; i < 10; i++) {
+      start.advance(1000);
+      act(() => sockets[0]?.send({ type: 'notifications_changed' }));
+    }
+    expect(renders).toBe(afterOpen);
+    expect(result.current.lastMessageAt).toEqual(new Date('2026-10-26T23:43:00Z'));
+
+    start.advance(50_000);
+    act(() => sockets[0]?.send({ type: 'notifications_changed' }));
+    expect(renders).toBe(afterOpen + 1);
+    expect(result.current.lastMessageAt).toEqual(start.now());
+
+    start.advance(5000);
+    act(() => sockets[0]?.send({ type: 'notifications_changed' }));
+    const last = start.now();
+    start.advance(20_000);
+    act(() => sockets[0]?.drop());
+    expect(result.current).toEqual({ status: 'reconnecting', lastMessageAt: last });
   });
 
   it('says it reconnects only once a first attempt has failed', () => {

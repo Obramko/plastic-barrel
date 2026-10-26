@@ -1,0 +1,54 @@
+# Errors
+
+Every error answer has a JSON body with two fields:
+
+```json
+{ "error": "Username already taken", "code": "username_taken" }
+```
+
+- `code` is a stable name. Clients decide what to do and what to show from it, in their own
+  language. Codes are never renamed once released; new ones may be added, so treat an unknown code
+  like the HTTP status alone.
+- `error` is an English sentence for people reading logs or using `curl`. Its wording may change, and
+  it may name the printers, roles or settings involved.
+
+`code` is missing in two cases:
+
+- The server failed in a way it did not expect (`500` or another `5xx`). The body is then always
+  `{ "error": "Internal server error" }`; what went wrong is written to the server log, never to the
+  answer.
+- A part of the server outside the API's own routes refused the request with a `4xx` that has no
+  code in the list. The status and `error` are passed on; a code of its own, such as a database or
+  plugin code, never is.
+
+The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every error body.
+
+| Code | Status | Meaning |
+|---|---|---|
+| `invalid_request` | 400, 413, 415 | The request did not match its schema, or the body was malformed or too large. `error` says which field. |
+| `authentication_required` | 401 | No valid session cookie or API token. |
+| `invalid_credentials` | 401 | Wrong username or password at sign-in. Unknown users get the same answer. |
+| `missing_permission` | 403 | The caller lacks the route's permission (`docs/api/permissions.md`). |
+| `session_required` | 403 | The action works only from a signed-in browser session, never with an API token: changing your own settings, marking notifications read, creating chat link codes. |
+| `not_found` | 404 | No route for this method and path, such as an API path the server does not have. A missing printer, place or user has its own code, such as `printer_not_found`. |
+| `cross_origin` | 403 | A browser opened the event stream from another site. |
+| `unknown_setting` | 400 | A settings body names a key the server does not know. |
+| `farm_only_setting` | 400 | A personal override was sent for a farm-only setting, such as `telegramGroupS`. |
+| `invalid_setting` | 400 | A value the schema cannot check is wrong, such as an unknown time zone, or `null` for a farm value. |
+| `printer_not_found` | 404 | No printer with that id; for a list of ids, `error` names the unknown ones. |
+| `printer_not_started` | 500 | The printer was stored but the core could not start it. |
+| `plate_in_use` | 409 | A plate cannot be cleared while a print is on it; nothing was cleared. |
+| `place_not_found` | 404 | No place with that id. |
+| `unknown_place` | 400 | A placement names a place that does not exist. |
+| `outside` | 400 | A placement's cell lies outside its place. |
+| `occupied` | 409 | Another printer stands in that cell. |
+| `shrink` | 400 | A place cannot get smaller than the cells its printers stand in. |
+| `user_not_found` | 404 | No user with that id. |
+| `username_taken` | 400 | Another user has that username. |
+| `unknown_roles` | 400 | A user was given a role that does not exist. |
+| `cannot_delete_self` | 400 | Users cannot delete themselves. |
+| `last_admin` | 400 | The last user with the `admin` role cannot lose it or be deleted. |
+| `admin_role_permissions` | 400 | The `admin` role must keep `users.manage` and `roles.manage`. |
+| `builtin_role` | 400 | Built-in roles (`admin`, `operator`, `viewer`) cannot be deleted. |
+| `permissions_not_held` | 400 | A token was asked for permissions its owner does not have. |
+| `invalid_link_code` | 400 | A chat link code is unknown, already used or expired. |

@@ -137,6 +137,7 @@ describe('printer routes', () => {
     expect(refused.json().error).toBe(
       'Cannot clear the plate while a print is on it: Mittens is printing or paused.',
     );
+    expect(refused.json().code).toBe('plate_in_use');
 
     sim.setStatus({ print_stats: { state: 'complete' } });
     for (let i = 0; i < 200 && t.farm.view(id)?.state !== 'awaiting_clear'; i++) {

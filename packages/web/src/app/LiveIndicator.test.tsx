@@ -36,6 +36,19 @@ describe('LiveIndicator', () => {
     }
   });
 
+  it('announces only its status, with the time beside it', async () => {
+    const status = await show({ status: 'live', lastMessageAt: clock.now() });
+    expect(status).toHaveTextContent(/^live$/);
+    expect(screen.getByText('23:43')).toBeInTheDocument();
+    expect(status).not.toContainElement(screen.getByText('23:43'));
+  });
+
+  it('says since when it is offline, outside the announcement too', async () => {
+    const status = await show({ status: 'offline', lastMessageAt: clock.now() });
+    expect(status).toHaveTextContent(/^offline$/);
+    expect(screen.getByText(/since/)).toHaveTextContent('since 23:43');
+  });
+
   it('says it is reconnecting after the stream dropped', async () => {
     expect(await show({ status: 'reconnecting', lastMessageAt: clock.now() })).toHaveTextContent(
       'reconnecting…',

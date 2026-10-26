@@ -3,14 +3,16 @@ import type { Clock } from '@plastic-barrel/core';
 import type { AccountRepository } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
+import type { AccountChanges } from '../account-changes.ts';
 import { newToken } from '../auth/tokens.ts';
+import { fail } from '../errors.ts';
 import { DisplayName, ErrorBody, IdParams, PermissionName, Token } from '../schemas.ts';
 
 const config = { permission: 'tokens.own' as const };
 
 export function tokenRoutes(
   app: FastifyInstance,
-  deps: { accounts: AccountRepository; clock: Clock },
+  deps: { accounts: AccountRepository; accountChanges: AccountChanges; clock: Clock },
 ): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
 
@@ -39,10 +41,13 @@ export function tokenRoutes(
     },
     async (request, reply) => {
       const principal = request.principal;
-      if (principal === null) return reply.code(401).send({ error: 'Authentication required' });
+      if (principal === null)
+        return reply.code(401).send(fail('authentication_required', 'Authentication required'));
       const excess = request.body.permissions.filter((p) => !principal.permissions.has(p));
       if (excess.length > 0) {
-        return reply.code(400).send({ error: `You do not have: ${excess.join(', ')}` });
+        return reply
+          .code(400)
+          .send(fail('permissions_not_held', `You do not have: ${excess.join(', ')}`));
       }
       const token = newToken();
       const record = await deps.accounts.createToken(
@@ -61,6 +66,7 @@ export function tokenRoutes(
     { config, schema: { tags: ['tokens'], params: IdParams, response: { 204: Type.Null() } } },
     async (request, reply) => {
       await deps.accounts.deleteToken(request.principal?.userId ?? '', request.params.id);
+      deps.accountChanges.emit();
       return reply.code(204).send(null);
     },
   );

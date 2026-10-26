@@ -2,13 +2,10 @@ import { stat } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import fastifyStatic from '@fastify/static';
 import type { FastifyInstance } from 'fastify';
+import { isApiPath } from './api-path.ts';
 
 /** Vite puts hashed bundles here; their names change with their content. */
 const HASHED_PREFIX = '/assets/';
-
-function isApiPath(pathname: string): boolean {
-  return pathname === '/api' || pathname.startsWith('/api/');
-}
 
 /** The file under `root` that `pathname` names, or null when it escapes the root or is not a file. */
 async function fileUnder(root: string, pathname: string): Promise<string | null> {
@@ -42,8 +39,8 @@ export async function registerWebApp(app: FastifyInstance, dist: string): Promis
     '/*',
     { config: { permission: null }, schema: { hide: true } },
     async (request, reply) => {
+      if (isApiPath(request.url)) return reply.callNotFound();
       const pathname = request.url.split('?', 1)[0] ?? '/';
-      if (isApiPath(pathname)) return reply.callNotFound();
 
       const file = await fileUnder(root, pathname);
       if (file !== null) {

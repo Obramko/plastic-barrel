@@ -24,14 +24,24 @@ export interface TokenRecord {
   lastUsedAt: Date | null;
 }
 
-/** Users, roles, sessions and API tokens (spec 6). Secrets are stored as hashes only. */
 /** The role that can always manage users and roles; someone must hold it (spec 6.2). */
 export const ADMIN_ROLE = 'admin';
 const ADMIN_REQUIRED_PERMISSIONS = ['roles.manage', 'users.manage'];
 
-/** A change refused because it would lock everyone out of user and role management. */
-export class AccountRuleError extends Error {}
+/** Why a change to users or roles was refused. */
+export type AccountRuleCode = 'admin_role_permissions' | 'last_admin' | 'builtin_role';
 
+/** A change that would lock everyone out of user and role management, or delete a built-in role. */
+export class AccountRuleError extends Error {
+  readonly code: AccountRuleCode;
+
+  constructor(code: AccountRuleCode, message: string) {
+    super(message);
+    this.code = code;
+  }
+}
+
+/** Users, roles, sessions and API tokens (spec 6). Secrets are stored as hashes only. */
 export class AccountRepository {
   readonly #db: Kysely<Database>;
 
@@ -144,7 +154,10 @@ export class AccountRepository {
   async upsertRole(name: string, permissions: string[]): Promise<RoleRecord> {
     const missing = ADMIN_REQUIRED_PERMISSIONS.filter((p) => !permissions.includes(p));
     if (name === ADMIN_ROLE && missing.length > 0) {
-      throw new AccountRuleError(`The ${ADMIN_ROLE} role must keep ${missing.join(', ')}`);
+      throw new AccountRuleError(
+        'admin_role_permissions',
+        `The ${ADMIN_ROLE} role must keep ${missing.join(', ')}`,
+      );
     }
     const row = await this.#db
       .insertInto('roles')
@@ -161,7 +174,9 @@ export class AccountRepository {
       .select('builtin')
       .where('name', '=', name)
       .executeTakeFirst();
-    if (role?.builtin) throw new Error(`Role ${name} is built-in and cannot be deleted`);
+    if (role?.builtin) {
+      throw new AccountRuleError('builtin_role', `Role ${name} is built-in and cannot be deleted`);
+    }
     await this.#db.deleteFrom('roles').where('name', '=', name).execute();
   }
 
@@ -267,6 +282,9 @@ async function assertNotLastAdmin(trx: Transaction<Database>, userId: string): P
     .where('role', '=', ADMIN_ROLE)
     .execute();
   if (holders.length === 1 && holders[0]?.user_id === userId) {
-    throw new AccountRuleError(`Cannot remove the last user with the ${ADMIN_ROLE} role`);
+    throw new AccountRuleError(
+      'last_admin',
+      `Cannot remove the last user with the ${ADMIN_ROLE} role`,
+    );
   }
 }

@@ -1,5 +1,8 @@
+import type { MessageDescriptor } from '@lingui/core';
+import { msg } from '@lingui/core/macro';
 import { createPlasticBarrelClient, type paths } from '@plastic-barrel/sdk';
 import { createContext, useContext } from 'react';
+import { i18n } from '../i18n/i18n.ts';
 
 export type Api = ReturnType<typeof createPlasticBarrelClient>;
 
@@ -20,10 +23,54 @@ export type Notification =
 export type PrinterConnection =
   paths['/api/printers/{id}/connection']['get']['responses'][200]['content']['application/json'];
 
-/** The message of an API error body (`{ error }`), or null when there is none to show. */
+/** The stable name of an API error (docs/api/errors.md). */
+export type ErrorCode = NonNullable<
+  paths['/api/users']['post']['responses'][400]['content']['application/json']['code']
+>;
+
+/** What each error code means to the person who caused it, in the app language. */
+const ERROR_TEXTS: Record<ErrorCode, MessageDescriptor> = {
+  invalid_request: msg`The server did not accept the request. Check the fields.`,
+  authentication_required: msg`Your session has ended. Sign in again.`,
+  invalid_credentials: msg`Wrong username or password.`,
+  missing_permission: msg`You do not have permission to do this.`,
+  session_required: msg`This works only from a signed-in browser, not with an API token.`,
+  not_found: msg`The server does not know this address. Reload the page.`,
+  cross_origin: msg`The server refused a connection from another site.`,
+  unknown_setting: msg`The server does not know this setting.`,
+  farm_only_setting: msg`This setting is set for the whole farm only.`,
+  invalid_setting: msg`The server did not accept this value. Check the field.`,
+  printer_not_found: msg`That printer is no longer on the farm.`,
+  printer_not_started: msg`The printer was added but did not start. Check the server log.`,
+  plate_in_use: msg`A print is still on the plate. Wait until it ends.`,
+  place_not_found: msg`That place no longer exists.`,
+  unknown_place: msg`That place or cell no longer exists. Pick another one.`,
+  outside: msg`That cell is outside the place. Pick another one.`,
+  occupied: msg`That cell is already taken. Pick another one.`,
+  shrink: msg`Printers would stand outside the new size. Move them first.`,
+  user_not_found: msg`That user no longer exists.`,
+  username_taken: msg`That username is already taken.`,
+  unknown_roles: msg`One of the roles no longer exists. Reload the page.`,
+  cannot_delete_self: msg`You cannot delete yourself.`,
+  last_admin: msg`Someone must keep the admin role. Give it to another user first.`,
+  admin_role_permissions: msg`The admin role must keep user and role management.`,
+  builtin_role: msg`Built-in roles cannot be deleted.`,
+  permissions_not_held: msg`A token cannot have permissions you do not have.`,
+  invalid_link_code: msg`The code is unknown, used or expired.`,
+};
+
+function isErrorCode(code: unknown): code is ErrorCode {
+  return typeof code === 'string' && Object.hasOwn(ERROR_TEXTS, code);
+}
+
+/**
+ * What an API error body (`{ error, code }`) means, in the app language when the code is known and
+ * in the server's words otherwise; null when there is nothing to show.
+ */
 export function errorMessage(body: unknown): string | null {
   if (typeof body !== 'object' || body === null) return null;
-  const { message, error } = body as { message?: unknown; error?: unknown };
+  const { message, error, code } = body as { message?: unknown; error?: unknown; code?: unknown };
+  if (isErrorCode(code)) return i18n._(ERROR_TEXTS[code]);
   if (typeof message === 'string') return message;
   return typeof error === 'string' ? error : null;
 }
@@ -57,6 +104,8 @@ export interface ApiOptions {
   fetch?: typeof fetch;
   /** Called when the server answers 401 to anything but a sign-in attempt. */
   onUnauthorized: () => void;
+  /** Called when the server answers 403: the user's permissions may have changed. */
+  onForbidden?: () => void;
 }
 
 /**
@@ -73,6 +122,7 @@ export function createApi(options: ApiOptions): Api {
       if (response.status === 401 && new URL(request.url).pathname !== '/api/auth/login') {
         options.onUnauthorized();
       }
+      if (response.status === 403) options.onForbidden?.();
     },
   });
   return api;

@@ -1,5 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { ApiError, retryQuery } from './api.ts';
+import { activateLocale } from '../i18n/i18n.ts';
+import { ApiError, errorMessage, retryQuery } from './api.ts';
+
+describe('errorMessage', () => {
+  it('says what a known code means in the app language', () => {
+    const body = { error: 'Username already taken', code: 'username_taken' };
+    expect(errorMessage(body)).toBe('That username is already taken.');
+    activateLocale('uk');
+    expect(errorMessage(body)).toBe('Це ім’я користувача вже зайняте.');
+  });
+
+  it('shows the server text for a code it does not know', () => {
+    activateLocale('uk');
+    expect(errorMessage({ error: 'The litter box is full', code: 'litter_box_full' })).toBe(
+      'The litter box is full',
+    );
+    expect(errorMessage({ error: 'Kibble ran out' })).toBe('Kibble ran out');
+  });
+
+  it('gives nothing when the body has no message', () => {
+    expect(errorMessage(undefined)).toBeNull();
+    expect(errorMessage({ code: 42 })).toBeNull();
+  });
+});
 
 describe('retryQuery', () => {
   it('does not retry an answer the server will repeat', () => {

@@ -32,7 +32,7 @@ msgstr "{count, plural, one {# принтер} few {# принтери} many {# 
 msgid "{count, plural, one {# second} other {# seconds}}"
 msgstr "{count, plural, one {# секунда} few {# секунди} many {# секунд} other {# секунди}}"
 
-#: src/features/notifications/NotificationsView.tsx
+#: src/features/notifications/texts.ts
 msgid "{count, plural, one {# unread} other {# unread}}"
 msgstr "{count, plural, one {# непрочитане} few {# непрочитані} many {# непрочитаних} other {# непрочитаного}}"
 
@@ -139,6 +139,10 @@ msgstr "На хвилину менше"
 msgid "A minute more"
 msgstr "На хвилину більше"
 
+#: src/app/api.ts
+msgid "A print is still on the plate. Wait until it ends."
+msgstr "На столі ще є друк. Зачекайте, доки він завершиться."
+
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/MySettings.tsx
 msgid "A printer less"
@@ -156,6 +160,10 @@ msgstr "На секунду менше"
 #: src/features/settings/FarmSettingsView.tsx
 msgid "A second more"
 msgstr "На секунду більше"
+
+#: src/app/api.ts
+msgid "A token cannot have permissions you do not have."
+msgstr "Токен не може мати дозволів, яких немає у вас."
 
 #: src/app/Shell.tsx
 #: src/features/access/AccessView.tsx
@@ -258,6 +266,10 @@ msgstr "Назад до ферми"
 #: src/features/printer/panels.tsx
 msgid "Bed"
 msgstr "Стіл"
+
+#: src/app/api.ts
+msgid "Built-in roles cannot be deleted."
+msgstr "Вбудовані ролі не можна видалити."
 
 #: src/features/printer/panels.tsx
 msgid "Camera in a later version"
@@ -421,6 +433,10 @@ msgstr "Не вдалося позначити принтер перевірен
 #: src/features/farm/NeedsYou.tsx
 msgid "Could not mark the printers as checked. Try again."
 msgstr "Не вдалося позначити принтери перевіреними. Спробуйте ще раз."
+
+#: src/app/RouteStatus.tsx
+msgid "Could not open this page. Check the connection and reload it."
+msgstr "Не вдалося відкрити цю сторінку. Перевірте з’єднання й перезавантажте її."
 
 #: src/app/Root.tsx
 msgid "Could not reach the server."
@@ -761,10 +777,6 @@ msgstr "наживо"
 msgid "Live status"
 msgstr "Стан наживо"
 
-#: src/app/LiveIndicator.tsx
-msgid "live, {time}"
-msgstr "наживо, {time}"
-
 #: src/features/printer/panels.tsx
 msgid "Loading the events…"
 msgstr "Завантаження подій…"
@@ -812,6 +824,7 @@ msgid "Loading the users…"
 msgstr "Завантаження користувачів…"
 
 #: src/app/Root.tsx
+#: src/app/RouteStatus.tsx
 msgid "Loading…"
 msgstr "Завантаження…"
 
@@ -1082,9 +1095,9 @@ msgstr "офлайн"
 msgid "Offline"
 msgstr "Не на зв’язку"
 
-#: src/app/LiveIndicator.tsx
-msgid "offline since {time}"
-msgstr "офлайн з {time}"
+#: src/app/api.ts
+msgid "One of the roles no longer exists. Reload the page."
+msgstr "Однієї з ролей уже немає. Оновіть сторінку."
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "online"
@@ -1198,6 +1211,7 @@ msgstr "Принтери й місця"
 msgid "Printers appear here once an administrator adds them."
 msgstr "Принтери з’являться тут, щойно адміністратор їх додасть."
 
+#: src/app/api.ts
 #: src/features/farm/farmChanges.ts
 msgid "Printers would stand outside the new size. Move them first."
 msgstr "Деякі принтери опиняться поза новим розміром. Спершу перемістіть їх."
@@ -1235,6 +1249,10 @@ msgstr "перепідключення…"
 #: src/features/printer/PrinterSettings.tsx
 msgid "refused the API key"
 msgstr "не прийняв ключ API"
+
+#: src/app/RouteStatus.tsx
+msgid "Reload"
+msgstr "Перезавантажити"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "Remove the API key"
@@ -1341,9 +1359,17 @@ msgstr "Вийти"
 msgid "Signing in…"
 msgstr "Вхід…"
 
+#: src/app/LiveIndicator.tsx
+msgid "since {time}"
+msgstr "з {time}"
+
 #: src/app/Shell.tsx
 msgid "Skip to content"
 msgstr "Перейти до вмісту"
+
+#: src/app/api.ts
+msgid "Someone must keep the admin role. Give it to another user first."
+msgstr "Хтось має зберегти роль admin. Спершу надайте її іншому користувачеві."
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "Spoolman"
@@ -1398,26 +1424,50 @@ msgstr "Чат Telegram {address}"
 msgid "Telegram grouping window (seconds)"
 msgstr "Вікно групування в Telegram (секунди)"
 
+#: src/app/api.ts
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/farm/farmChanges.ts
 msgid "That cell is already taken. Pick another one."
 msgstr "Ця комірка вже зайнята. Виберіть іншу."
 
+#: src/app/api.ts
+msgid "That cell is outside the place. Pick another one."
+msgstr "Ця комірка поза місцем. Виберіть іншу."
+
+#: src/app/api.ts
 #: src/features/farm/farmChanges.ts
 msgid "That place no longer exists."
 msgstr "Цього місця вже немає."
 
+#: src/app/api.ts
 #: src/features/farm/farmChanges.ts
 msgid "That place or cell no longer exists. Pick another one."
 msgstr "Цього місця чи комірки вже немає. Виберіть іншу."
 
+#: src/app/api.ts
 #: src/features/farm/farmChanges.ts
 msgid "That printer is no longer on the farm."
 msgstr "Цього принтера вже немає на фермі."
 
+#: src/app/api.ts
+msgid "That user no longer exists."
+msgstr "Цього користувача вже немає."
+
+#: src/app/api.ts
+msgid "That username is already taken."
+msgstr "Це ім’я користувача вже зайняте."
+
+#: src/app/api.ts
+msgid "The admin role must keep user and role management."
+msgstr "Роль admin має зберегти керування користувачами й ролями."
+
 #: src/features/account/TelegramPanel.tsx
 msgid "The code has expired. Get a new one."
 msgstr "Термін дії коду минув. Отримайте новий."
+
+#: src/app/api.ts
+msgid "The code is unknown, used or expired."
+msgstr "Код невідомий, уже використаний або прострочений."
 
 #: src/features/settings/MySettings.tsx
 msgid "The farm’s value: {farmValue}"
@@ -1443,6 +1493,10 @@ msgstr "Принтер зникне з ферми, а його налаштув�
 msgid "The printer reports what it can do once it is online."
 msgstr "Принтер повідомить, що він уміє, коли буде на зв’язку."
 
+#: src/app/api.ts
+msgid "The printer was added but did not start. Check the server log."
+msgstr "Принтер додано, але він не запустився. Перегляньте журнал сервера."
+
 #: src/features/access/UsersPanel.tsx
 msgid "The server did not accept the change."
 msgstr "Сервер не прийняв зміну."
@@ -1455,6 +1509,14 @@ msgstr "Сервер не прийняв місце. Перевірте поля
 #: src/features/printer/PrinterSettings.tsx
 msgid "The server did not accept the printer. Check the fields."
 msgstr "Сервер не прийняв принтер. Перевірте поля."
+
+#: src/app/api.ts
+msgid "The server did not accept the request. Check the fields."
+msgstr "Сервер не прийняв запит. Перевірте поля."
+
+#: src/app/api.ts
+msgid "The server did not accept this value. Check the field."
+msgstr "Сервер не прийняв це значення. Перевірте поле."
 
 #: src/features/printer/ModeSwitch.tsx
 msgid "The server did not change the mode."
@@ -1512,6 +1574,18 @@ msgstr "Сервер не зберіг налаштування."
 msgid "The server did not unlink the chat."
 msgstr "Сервер не відв’язав чат."
 
+#: src/app/api.ts
+msgid "The server does not know this address. Reload the page."
+msgstr "Сервер не знає цієї адреси. Перезавантажте сторінку."
+
+#: src/app/api.ts
+msgid "The server does not know this setting."
+msgstr "Сервер не знає такого налаштування."
+
+#: src/app/api.ts
+msgid "The server refused a connection from another site."
+msgstr "Сервер відхилив з’єднання з іншого сайту."
+
 #: src/features/farm/states.tsx
 msgid "The server stopped unexpectedly"
 msgstr "Сервер несподівано зупинився"
@@ -1556,6 +1630,14 @@ msgstr "Це видалить усі сповіщення для всіх."
 #: src/features/access/RolesPanel.tsx
 msgid "This role already exists."
 msgstr "Така роль уже є."
+
+#: src/app/api.ts
+msgid "This setting is set for the whole farm only."
+msgstr "Це налаштування задається лише для всієї ферми."
+
+#: src/app/api.ts
+msgid "This works only from a signed-in browser, not with an API token."
+msgstr "Це працює лише з браузера, у якому ви ввійшли, а не з API-токеном."
 
 #: src/features/farm/NextVisit.tsx
 msgid "Time to go"
@@ -1676,6 +1758,7 @@ msgstr "Що ним користуватиметься, наприклад shelf
 msgid "Whatever uses this token loses access at once."
 msgstr "Усе, що користується цим токеном, одразу втратить доступ."
 
+#: src/app/api.ts
 #: src/app/SignIn.tsx
 msgid "Wrong username or password."
 msgstr "Неправильне ім’я користувача або пароль."
@@ -1683,6 +1766,10 @@ msgstr "Неправильне ім’я користувача або паро�
 #: src/features/notifications/NotificationsView.tsx
 msgid "Yesterday"
 msgstr "Учора"
+
+#: src/app/api.ts
+msgid "You cannot delete yourself."
+msgstr "Ви не можете видалити себе."
 
 #: src/features/notifications/NotificationsView.tsx
 msgid "You do not have access to notifications."
@@ -1696,7 +1783,15 @@ msgstr "У вас немає доступу до принтерів."
 msgid "You do not have access to users and roles."
 msgstr "У вас немає доступу до користувачів і ролей."
 
+#: src/app/api.ts
+msgid "You do not have permission to do this."
+msgstr "У вас немає дозволу на цю дію."
+
 #: src/app/Shell.tsx
 #: src/features/account/AccountView.tsx
 msgid "Your account"
 msgstr "Ваш акаунт"
+
+#: src/app/api.ts
+msgid "Your session has ended. Sign in again."
+msgstr "Сеанс завершився. Увійдіть знову."

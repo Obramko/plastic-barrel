@@ -1,0 +1,91 @@
+import type { FastifyError, FastifyInstance } from 'fastify';
+import Type from 'typebox';
+
+/**
+ * Every `code` an error body can carry (docs/api/errors.md). Clients act on and translate these; the
+ * `error` sentence next to a code is English for people and logs and may change. Names never change
+ * once released; new ones are added.
+ */
+export const ERROR_CODES = [
+  // Requests and credentials
+  'invalid_request',
+  'authentication_required',
+  'invalid_credentials',
+  'missing_permission',
+  'session_required',
+  'not_found',
+  'cross_origin',
+  // Settings
+  'unknown_setting',
+  'farm_only_setting',
+  'invalid_setting',
+  // Printers
+  'printer_not_found',
+  'printer_not_started',
+  'plate_in_use',
+  // Places and placement rules
+  'place_not_found',
+  'unknown_place',
+  'outside',
+  'occupied',
+  'shrink',
+  // Users, roles and tokens
+  'user_not_found',
+  'username_taken',
+  'unknown_roles',
+  'cannot_delete_self',
+  'last_admin',
+  'admin_role_permissions',
+  'builtin_role',
+  'permissions_not_held',
+  // Linked chats
+  'invalid_link_code',
+] as const;
+
+export type ErrorCode = (typeof ERROR_CODES)[number];
+
+export const ErrorCodeSchema = Type.Unsafe<ErrorCode>({
+  type: 'string',
+  enum: [...ERROR_CODES],
+  description:
+    'What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). ' +
+    'Missing only when the server failed in a way it did not expect.',
+});
+
+/** The body of every error answer. */
+export const ErrorBody = Type.Object({
+  error: Type.String({ description: 'What went wrong, in English, for people and logs.' }),
+  code: Type.Optional(ErrorCodeSchema),
+});
+
+/** An error body for `reply.send`. */
+export function fail(code: ErrorCode, error: string): { error: string; code: ErrorCode } {
+  return { error, code };
+}
+
+/** What a client hears about a failure the server did not expect; the details go to the log. */
+const INTERNAL_ERROR = 'Internal server error';
+
+/**
+ * Error answers that no route sends itself. A request Fastify refuses (schema validation, a malformed
+ * or oversized body) gets `invalid_request`, its status and the reason. A server failure (5xx) gets
+ * a fixed sentence and no code, and the original error is logged. Any other refusal keeps its status
+ * and sentence; a code from outside `ERROR_CODES` (a database's or a plugin's) is never passed on. An
+ * unknown route or method answers 404 `not_found`.
+ */
+export function registerErrorHandler(app: FastifyInstance): void {
+  app.setErrorHandler((error: FastifyError, request, reply) => {
+    const declared = error.statusCode ?? 500;
+    const status = declared >= 400 && declared < 600 ? declared : 500;
+    if (status >= 500) {
+      request.log.error({ err: error }, 'Request failed');
+      return reply.code(status).send({ error: INTERNAL_ERROR });
+    }
+    const refusedByFastify = error.validation !== undefined || error.code?.startsWith('FST_');
+    if (refusedByFastify) return reply.code(status).send(fail('invalid_request', error.message));
+    return reply.code(status).send({ error: error.message });
+  });
+  app.setNotFoundHandler((request, reply) =>
+    reply.code(404).send(fail('not_found', `Route ${request.method}:${request.url} not found`)),
+  );
+}

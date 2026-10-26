@@ -1,8 +1,8 @@
 import { type Clock, systemClock } from '@plastic-barrel/core';
 import { useQueryClient } from '@tanstack/react-query';
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { PrinterView, VisitPlan } from './api.ts';
-import { NOTIFICATIONS_KEY, PRINTERS_KEY, VISIT_KEY } from './printers.ts';
+import { connectionKey, NOTIFICATIONS_KEY, PRINTERS_KEY, VISIT_KEY } from './printers.ts';
 import { ME_KEY } from './session.ts';
 
 /**
@@ -13,7 +13,10 @@ export type LiveStatus = 'connecting' | 'live' | 'reconnecting' | 'offline';
 
 export interface LiveState {
   status: LiveStatus;
-  /** When the last message arrived; the data shown is at least this fresh. */
+  /**
+   * When the last message arrived; the data shown is at least this fresh. While live it moves in
+   * steps of a minute; once the stream drops it is the exact time of the last message.
+   */
   lastMessageAt: Date | null;
 }
 
@@ -27,16 +30,30 @@ export interface EventSocket {
 
 export type EventMessage =
   | { type: 'printer'; printer: PrinterView }
+  | { type: 'printer_removed'; printerId: string }
   | { type: 'visit'; visit: VisitPlan }
   | { type: 'notification'; notification: { id: string } }
-  | { type: 'notifications_changed' };
+  | { type: 'notifications_changed' }
+  | { type: 'me_changed' };
 
-const TYPES = new Set<unknown>(['printer', 'visit', 'notification', 'notifications_changed']);
+const TYPES = new Set<unknown>([
+  'printer',
+  'printer_removed',
+  'visit',
+  'notification',
+  'notifications_changed',
+  'me_changed',
+]);
 
 /** Failed attempts after which the stream counts as offline rather than reconnecting. */
 const OFFLINE_AFTER = 3;
 const BACKOFF_INITIAL_MS = 1000;
 const BACKOFF_MAX_MS = 30_000;
+/**
+ * While live, the time of the last message reaches the state at most this often; the screen shows
+ * minutes, and every state change re-renders the whole signed-in shell.
+ */
+const FRESHNESS_STEP_MS = 60_000;
 
 /**
  * Puts a printer update into the printer list: replaces the printer with the same id or appends a new
@@ -78,15 +95,25 @@ export interface UseEventsOptions {
 
 /**
  * Follows `GET /api/events` and keeps the query cache live: printer messages update the
- * `['printers']` list, visit messages replace `['visit']`, notification and notifications_changed
- * messages (someone read or deleted notifications) make `['notifications']` stale. Every new connection refetches the printer list, since the stream does
- * not report deleted printers. A dropped stream
- * reconnects with backoff and re-checks the session, so an expired one leads back to sign-in.
- * Mount it once, in the signed-in shell.
+ * `['printers']` list and printer_removed messages take a printer out of it, visit messages replace
+ * `['visit']`, notification and notifications_changed messages (someone read or deleted
+ * notifications) make `['notifications']` stale, and me_changed (the user's roles or permissions
+ * changed) makes everything stale. Every new connection refetches the printer list,
+ * since a printer removed while the stream was down sends nothing. A dropped stream reconnects with
+ * backoff and re-checks the session, so an expired one leads back to sign-in. Mount it once, in the
+ * signed-in shell.
  */
 export function useEvents(options: UseEventsOptions = {}): LiveState {
   const queryClient = useQueryClient();
   const [state, setState] = useState<LiveState>({ status: 'connecting', lastMessageAt: null });
+  /** What the state holds now, read without waiting for a render. */
+  const shown = useRef(state);
+  /** When the last message arrived, exactly; the state may hold an older time. */
+  const lastMessageAt = useRef<Date | null>(null);
+  const show = (next: LiveState) => {
+    shown.current = next;
+    setState(next);
+  };
   const connect = options.connect ?? ((url: string) => new WebSocket(url));
   const clock = options.clock ?? systemClock;
 
@@ -103,18 +130,34 @@ export function useEvents(options: UseEventsOptions = {}): LiveState {
       socket = current;
       current.onopen = () => {
         failures = 0;
-        setState({ status: 'live', lastMessageAt: clock.now() });
+        lastMessageAt.current = clock.now();
+        show({ status: 'live', lastMessageAt: lastMessageAt.current });
         void queryClient.invalidateQueries({ queryKey: PRINTERS_KEY });
         void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
       };
       current.onmessage = (event) => {
         const message = parse(event.data);
         if (message === null) return;
-        setState({ status: 'live', lastMessageAt: clock.now() });
+        const now = clock.now();
+        lastMessageAt.current = now;
+        const { status, lastMessageAt: shownAt } = shown.current;
+        if (
+          status !== 'live' ||
+          shownAt === null ||
+          now.getTime() - shownAt.getTime() >= FRESHNESS_STEP_MS
+        ) {
+          show({ status: 'live', lastMessageAt: now });
+        }
         if (message.type === 'printer') {
           queryClient.setQueryData<PrinterView[]>(PRINTERS_KEY, (list) =>
             mergePrinter(list, message.printer),
           );
+        } else if (message.type === 'printer_removed') {
+          queryClient.removeQueries({ queryKey: connectionKey(message.printerId) });
+          void dropPrinter(message.printerId);
+        } else if (message.type === 'me_changed') {
+          // What the user may see has changed: who they are, and every answer made for them.
+          void queryClient.invalidateQueries();
         } else if (message.type === 'visit') {
           queryClient.setQueryData<VisitPlan>(VISIT_KEY, message.visit);
         } else {
@@ -126,11 +169,26 @@ export function useEvents(options: UseEventsOptions = {}): LiveState {
         socket = null;
         failures += 1;
         const offline = failures > OFFLINE_AFTER || navigator.onLine === false;
-        setState((previous) => ({ ...previous, status: offline ? 'offline' : 'reconnecting' }));
+        show({
+          status: offline ? 'offline' : 'reconnecting',
+          lastMessageAt: lastMessageAt.current,
+        });
         // A refused upgrade looks like any other drop; asking who we are tells an expired session apart.
         void queryClient.invalidateQueries({ queryKey: ME_KEY });
         timer = setTimeout(open, backoffMs(failures));
       };
+    };
+
+    /**
+     * Takes a removed printer out of the list. A list fetch already under way may have read it before
+     * the removal, so that fetch is cancelled first and made again afterwards.
+     */
+    const dropPrinter = async (printerId: string) => {
+      await queryClient.cancelQueries({ queryKey: PRINTERS_KEY, exact: true });
+      queryClient.setQueryData<PrinterView[]>(PRINTERS_KEY, (list) =>
+        list?.filter((printer) => printer.id !== printerId),
+      );
+      void queryClient.invalidateQueries({ queryKey: PRINTERS_KEY, exact: true });
     };
 
     const retryNow = () => {

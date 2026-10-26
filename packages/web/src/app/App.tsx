@@ -7,7 +7,7 @@ import { i18n } from '../i18n/i18n.ts';
 import { ApiContext, createApi, retryQuery } from './api.ts';
 import { ClockContext } from './clock.ts';
 import { createAppRouter } from './router.tsx';
-import { signedOut } from './session.ts';
+import { ME_KEY, signedOut } from './session.ts';
 
 export interface AppProps {
   baseUrl?: string;
@@ -27,6 +27,8 @@ export function App({ baseUrl = location.origin, fetch, history, clock = systemC
       baseUrl,
       ...(fetch === undefined ? {} : { fetch }),
       onUnauthorized: () => signedOut(queryClient),
+      // A refusal may mean someone took a permission away; asking who we are hides what now fails.
+      onForbidden: () => void queryClient.invalidateQueries({ queryKey: ME_KEY }),
     });
     return { queryClient, api, router: createAppRouter(history) };
   });

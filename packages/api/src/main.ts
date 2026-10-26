@@ -27,7 +27,8 @@ const VERSION = '0.0.0';
 
 const config = loadConfig(process.env);
 const db = createDatabase(config.databaseUrl);
-await migrateToLatest(db);
+// The server's log does not exist yet; a migration's warning goes to stderr as one line.
+await migrateToLatest(db, { warn: (message) => console.warn(message) });
 
 const accounts = new AccountRepository(db);
 const channels = new ChannelRepository(db);
