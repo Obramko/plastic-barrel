@@ -26,6 +26,12 @@ export interface EventsClientOptions {
   token: string;
   client: Client;
   onNotification: (event: FarmEvent) => void;
+  /**
+   * Someone said they are on the way to the farm or stopped being on it (`on_my_way`, spec
+   * 4.8.6a). Also called once on every (re)connect, which sends the current state. Needs
+   * `printers.view`.
+   */
+  onOnMyWay?: () => void;
   onError?: (error: unknown) => void;
   backoffInitialMs?: number;
   backoffMaxMs?: number;
@@ -46,8 +52,8 @@ const BACKFILL_LIMIT = 100;
  * stream was down. Notifications from before the first connection are never delivered.
  */
 export class EventsClient {
-  readonly #options: Required<Omit<EventsClientOptions, 'onError'>> &
-    Pick<EventsClientOptions, 'onError'>;
+  readonly #options: Required<Omit<EventsClientOptions, 'onError' | 'onOnMyWay'>> &
+    Pick<EventsClientOptions, 'onError' | 'onOnMyWay'>;
   readonly #seen = new Map<string, number>();
   /** Server time of the newest notification known; null until the first REST read succeeds. */
   #since: string | null = null;
@@ -119,6 +125,12 @@ export class EventsClient {
       }
       if (message.type === 'notification' && message.notification !== undefined) {
         this.#emit(message.notification);
+      } else if (message.type === 'on_my_way') {
+        try {
+          this.#options.onOnMyWay?.();
+        } catch (error) {
+          this.#options.onError?.(error);
+        }
       }
     });
     socket.on('error', (error) => this.#options.onError?.(error));

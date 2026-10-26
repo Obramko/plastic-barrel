@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { notificationLine } from './messages.ts';
+import { notificationLine, text } from './messages.ts';
 
 describe('notificationLine', () => {
   it('says what a printer warning is about, in both languages', () => {
@@ -41,6 +41,15 @@ describe('notificationLine', () => {
     expect(notificationLine('en', 'catalog_rate_limited', '', 'token')).toMatch(/even with/);
     expect(notificationLine('uk', 'catalog_rate_limited', '', 'anonymous')).toBe(
       'База принтерів: GitHub обмежив імпорт. Токен GitHub у налаштуваннях ферми піднімає обмеження.',
+    );
+  });
+});
+
+describe('on-my-way texts', () => {
+  it('tells someone without the right to clear plates why they cannot answer', () => {
+    expect(text('en').cannotOperate).toBe('Your account cannot clear plates or confirm checks.');
+    expect(text('uk').cannotOperate).toBe(
+      'Ваш акаунт не має права знімати друк і підтверджувати перевірки.',
     );
   });
 });

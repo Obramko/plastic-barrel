@@ -140,6 +140,10 @@ msgstr "ще {minutes} хв"
 msgid "{models, plural, one {# model} other {# models}}"
 msgstr "{models, plural, one {# модель} few {# моделі} many {# моделей} other {# моделі}}"
 
+#: src/features/farm/NextVisit.tsx
+msgid "{name} is on the way since {since}"
+msgstr "{name} уже в дорозі з {since}"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "{name} settings"
 msgstr "Налаштування {name}"
@@ -801,6 +805,7 @@ msgid "Could not reach the server. Try again in a moment."
 msgstr "Не вдалося зв’язатися із сервером. Спробуйте ще раз за хвилину."
 
 #: src/features/farm/HoldDialog.tsx
+#: src/features/farm/NextVisit.tsx
 msgid "Could not reach the server. Try again."
 msgstr "Не вдалося зв’язатися із сервером. Спробуйте ще раз."
 
@@ -980,6 +985,10 @@ msgstr "Журнал помилок"
 #: src/features/farm/FarmEdit.tsx
 msgid "Every printer has a place."
 msgstr "Кожен принтер має місце."
+
+#: src/features/farm/NextVisit.tsx
+msgid "Everyone is reminded again at {until} if nobody comes by then"
+msgstr "Якщо до {until} ніхто не прийде, нагадування отримають усі знову"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "Exclude object"
@@ -1218,6 +1227,10 @@ msgstr "Як створити токен GitHub"
 #: src/features/farm/NextVisit.tsx
 msgid "I’ll remind you at {remindClock}"
 msgstr "Нагадаю о {remindClock}"
+
+#: src/features/farm/NextVisit.tsx
+msgid "I’m going"
+msgstr "Я йду"
 
 #: src/features/farm/states.tsx
 msgid "Idle"
@@ -1733,6 +1746,10 @@ msgstr "немає"
 #: src/features/printer/PrinterSettings.tsx
 msgid "not connected"
 msgstr "не під’єднаний"
+
+#: src/features/farm/NextVisit.tsx
+msgid "Not going"
+msgstr "Не йду"
 
 #: src/app/LastKnown.tsx
 msgid "Not live, may be out of date"
@@ -2326,6 +2343,10 @@ msgstr "Суцільна: температура"
 msgid "Someone must keep the admin role. Give it to another user first."
 msgstr "Хтось має зберегти роль admin. Спершу надайте її іншому користувачеві."
 
+#: src/features/settings/texts.ts
+msgid "Someone who answers “I’m going” to a visit reminder has this long to clear a plate or confirm a check. After that, everyone is reminded again."
+msgstr "Хто відповів «Я йду» на нагадування про обхід, має стільки часу, щоб зняти друк або підтвердити перевірку. Після цього нагадування отримають усі знову."
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "Spoolman"
 msgstr "Spoolman"
@@ -2404,6 +2425,10 @@ msgstr "Ця комірка вже зайнята. Виберіть іншу."
 #: src/app/api.ts
 msgid "That cell is outside the place. Pick another one."
 msgstr "Ця комірка поза місцем. Виберіть іншу."
+
+#: src/app/api.ts
+msgid "That chat is not linked."
+msgstr "Цей чат не прив’язано."
 
 #: src/app/api.ts
 msgid "That picture no longer exists."
@@ -2702,6 +2727,10 @@ msgstr "Сервер не зберіг налаштування."
 msgid "The server did not save the token."
 msgstr "Сервер не зберіг токен."
 
+#: src/features/farm/NextVisit.tsx
+msgid "The server did not take your answer."
+msgstr "Сервер не прийняв вашу відповідь."
+
 #: src/features/account/TelegramPanel.tsx
 msgid "The server did not unlink the chat."
 msgstr "Сервер не відв’язав чат."
@@ -2806,6 +2835,10 @@ msgstr "Це налаштування задається лише для всі�
 #: src/app/api.ts
 msgid "This works only from a signed-in browser, not with an API token."
 msgstr "Це працює лише з браузера, у якому ви ввійшли, а не з API-токеном."
+
+#: src/features/settings/texts.ts
+msgid "Time to arrive after “I’m going” (minutes)"
+msgstr "Час дістатися після «Я йду» (хвилини)"
 
 #: src/features/farm/NextVisit.tsx
 msgid "Time to go"
@@ -3031,6 +3064,10 @@ msgstr "Неправильне ім’я користувача або паро�
 msgid "Yesterday"
 msgstr "Учора"
 
+#: src/app/api.ts
+msgid "You are not on your way right now."
+msgstr "Зараз ви не в дорозі."
+
 #: src/features/models/CatalogStopMessage.tsx
 msgid "You can try again after {time}."
 msgstr "Спробувати знову можна після {time}."
@@ -3058,6 +3095,10 @@ msgstr "У вас немає дозволу на цю дію."
 #: src/features/settings/GitHubTokenForm.tsx
 msgid "You need one only when imports stop on the limit. A classic token with no scopes is enough: it lets the server read public data and nothing else. Leave every scope unticked when you create it."
 msgstr "Він потрібен лише тоді, коли імпорт зупиняється на обмеженні. Досить класичного токена без дозволів (scopes): він дає серверу читати лише публічні дані. Створюючи його, не позначайте жодного дозволу."
+
+#: src/features/farm/NextVisit.tsx
+msgid "You’re on your way"
+msgstr "Ви в дорозі"
 
 #: src/app/Shell.tsx
 #: src/features/account/AccountView.tsx

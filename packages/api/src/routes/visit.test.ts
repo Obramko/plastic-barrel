@@ -73,6 +73,7 @@ describe('GET /api/visit', () => {
       clearMinS: 15,
       idleWithinAllowance: [],
       onHold: false,
+      onMyWay: null,
       // Starting the prints confirmed their first checks.
       lastVisitAt: '2026-10-26T03:00:00.000Z',
       // 15 seconds before Socks ends, the default shortest time to clear Mittens.

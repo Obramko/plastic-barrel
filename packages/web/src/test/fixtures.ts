@@ -100,6 +100,7 @@ export function visitPlan(overrides: Partial<VisitPlan> = {}): VisitPlan {
     idleWithinAllowance: [],
     onHold: false,
     lastVisitAt: null,
+    onMyWay: null,
     ...overrides,
   };
 }

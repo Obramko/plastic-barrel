@@ -140,6 +140,10 @@ msgstr "{minutes} min left"
 msgid "{models, plural, one {# model} other {# models}}"
 msgstr "{models, plural, one {# model} other {# models}}"
 
+#: src/features/farm/NextVisit.tsx
+msgid "{name} is on the way since {since}"
+msgstr "{name} is on the way since {since}"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "{name} settings"
 msgstr "{name} settings"
@@ -801,6 +805,7 @@ msgid "Could not reach the server. Try again in a moment."
 msgstr "Could not reach the server. Try again in a moment."
 
 #: src/features/farm/HoldDialog.tsx
+#: src/features/farm/NextVisit.tsx
 msgid "Could not reach the server. Try again."
 msgstr "Could not reach the server. Try again."
 
@@ -980,6 +985,10 @@ msgstr "Error log"
 #: src/features/farm/FarmEdit.tsx
 msgid "Every printer has a place."
 msgstr "Every printer has a place."
+
+#: src/features/farm/NextVisit.tsx
+msgid "Everyone is reminded again at {until} if nobody comes by then"
+msgstr "Everyone is reminded again at {until} if nobody comes by then"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "Exclude object"
@@ -1218,6 +1227,10 @@ msgstr "How to create a GitHub token"
 #: src/features/farm/NextVisit.tsx
 msgid "I’ll remind you at {remindClock}"
 msgstr "I’ll remind you at {remindClock}"
+
+#: src/features/farm/NextVisit.tsx
+msgid "I’m going"
+msgstr "I’m going"
 
 #: src/features/farm/states.tsx
 msgid "Idle"
@@ -1733,6 +1746,10 @@ msgstr "none"
 #: src/features/printer/PrinterSettings.tsx
 msgid "not connected"
 msgstr "not connected"
+
+#: src/features/farm/NextVisit.tsx
+msgid "Not going"
+msgstr "Not going"
 
 #: src/app/LastKnown.tsx
 msgid "Not live, may be out of date"
@@ -2326,6 +2343,10 @@ msgstr "Solid: temperature"
 msgid "Someone must keep the admin role. Give it to another user first."
 msgstr "Someone must keep the admin role. Give it to another user first."
 
+#: src/features/settings/texts.ts
+msgid "Someone who answers “I’m going” to a visit reminder has this long to clear a plate or confirm a check. After that, everyone is reminded again."
+msgstr "Someone who answers “I’m going” to a visit reminder has this long to clear a plate or confirm a check. After that, everyone is reminded again."
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "Spoolman"
 msgstr "Spoolman"
@@ -2404,6 +2425,10 @@ msgstr "That cell is already taken. Pick another one."
 #: src/app/api.ts
 msgid "That cell is outside the place. Pick another one."
 msgstr "That cell is outside the place. Pick another one."
+
+#: src/app/api.ts
+msgid "That chat is not linked."
+msgstr "That chat is not linked."
 
 #: src/app/api.ts
 msgid "That picture no longer exists."
@@ -2702,6 +2727,10 @@ msgstr "The server did not save the settings."
 msgid "The server did not save the token."
 msgstr "The server did not save the token."
 
+#: src/features/farm/NextVisit.tsx
+msgid "The server did not take your answer."
+msgstr "The server did not take your answer."
+
 #: src/features/account/TelegramPanel.tsx
 msgid "The server did not unlink the chat."
 msgstr "The server did not unlink the chat."
@@ -2806,6 +2835,10 @@ msgstr "This setting is set for the whole farm only."
 #: src/app/api.ts
 msgid "This works only from a signed-in browser, not with an API token."
 msgstr "This works only from a signed-in browser, not with an API token."
+
+#: src/features/settings/texts.ts
+msgid "Time to arrive after “I’m going” (minutes)"
+msgstr "Time to arrive after “I’m going” (minutes)"
 
 #: src/features/farm/NextVisit.tsx
 msgid "Time to go"
@@ -3031,6 +3064,10 @@ msgstr "Wrong username or password."
 msgid "Yesterday"
 msgstr "Yesterday"
 
+#: src/app/api.ts
+msgid "You are not on your way right now."
+msgstr "You are not on your way right now."
+
 #: src/features/models/CatalogStopMessage.tsx
 msgid "You can try again after {time}."
 msgstr "You can try again after {time}."
@@ -3058,6 +3095,10 @@ msgstr "You do not have permission to do this."
 #: src/features/settings/GitHubTokenForm.tsx
 msgid "You need one only when imports stop on the limit. A classic token with no scopes is enough: it lets the server read public data and nothing else. Leave every scope unticked when you create it."
 msgstr "You need one only when imports stop on the limit. A classic token with no scopes is enough: it lets the server read public data and nothing else. Leave every scope unticked when you create it."
+
+#: src/features/farm/NextVisit.tsx
+msgid "You’re on your way"
+msgstr "You’re on your way"
 
 #: src/app/Shell.tsx
 #: src/features/account/AccountView.tsx

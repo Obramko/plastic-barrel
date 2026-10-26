@@ -1,10 +1,19 @@
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { type ReactNode, useId } from 'react';
-import { type PrinterView, useApi, type Visit } from '../../app/api.ts';
-import { visitQuery } from '../../app/printers.ts';
+import { type ReactNode, useId, useState } from 'react';
+import {
+  errorMessage,
+  type PrinterView,
+  useApi,
+  type Visit,
+  type VisitPlan,
+} from '../../app/api.ts';
+import { VISIT_KEY, visitQuery } from '../../app/printers.ts';
+import { can, useMe } from '../../app/session.ts';
+import { Alert } from '../../ui/Alert.tsx';
+import { Button } from '../../ui/Button.tsx';
 import { secondsUntil, useTimeText } from './time.ts';
 
 /** Anything due within a minute counts as now: the server and this device may disagree by seconds. */
@@ -25,6 +34,86 @@ function VisitPrinters({ visit }: { visit: Visit }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/**
+ * Who is on the way to the farm (spec 4.8.6a), and the "I'm going" button for people who may clear
+ * plates while a visit is planned. The person on the way sees when everyone is reminded again and
+ * can take it back. The answer goes into the plan at once; the event stream confirms it.
+ */
+function OnMyWay({ plan, now }: { plan: VisitPlan; now: Date }) {
+  const { t } = useLingui();
+  const time = useTimeText();
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const me = useMe().data;
+  const [pending, setPending] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const way = plan.onMyWay;
+  const mine = way !== null && me != null && way.userId === me.id;
+  // The person on the way may always take it back, even after losing printers.operate.
+  const canAnswer = mine || (me != null && can(me, 'printers.operate') && plan.next !== null);
+
+  async function answer(going: boolean) {
+    setPending(true);
+    setProblem(null);
+    try {
+      let onMyWay: VisitPlan['onMyWay'] = null;
+      if (going) {
+        const { data, error } = await api.POST('/api/visit/on-my-way');
+        if (data === undefined) {
+          setProblem(errorMessage(error) ?? t`The server did not take your answer.`);
+          return;
+        }
+        onMyWay = data.onMyWay;
+      } else {
+        const { response, error } = await api.DELETE('/api/visit/on-my-way');
+        // 404: it had already ended, as the event stream will say.
+        if (!response.ok && response.status !== 404) {
+          setProblem(errorMessage(error) ?? t`The server did not take your answer.`);
+          return;
+        }
+      }
+      queryClient.setQueryData<VisitPlan>(VISIT_KEY, (current) =>
+        current === undefined ? current : { ...current, onMyWay },
+      );
+    } catch {
+      setProblem(t`Could not reach the server. Try again.`);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  if (way === null && !canAnswer) return null;
+  const since = way === null ? '' : time.clock(new Date(way.since), now);
+  const until = way === null ? '' : time.clock(new Date(way.until), now);
+  const name = way?.username ?? '';
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        {way !== null && (
+          <p className="m-0 flex flex-col">
+            {mine ? (
+              <>
+                <span className="font-semibold">{t`You’re on your way`}</span>
+                <span className="text-meta text-muted">
+                  {t`Everyone is reminded again at ${until} if nobody comes by then`}
+                </span>
+              </>
+            ) : (
+              <span className="font-semibold">{t`${name} is on the way since ${since}`}</span>
+            )}
+          </p>
+        )}
+        {canAnswer && (
+          <Button isPending={pending} onPress={() => void answer(!mine)}>
+            {mine ? t`Not going` : t`I’m going`}
+          </Button>
+        )}
+      </div>
+      {problem !== null && <Alert tone="error">{problem}</Alert>}
+    </div>
   );
 }
 
@@ -152,6 +241,7 @@ export function NextVisit({ printers, now }: NextVisitProps) {
         <Trans>Next visit</Trans>
       </h2>
       {body}
+      {plan.data !== undefined && <OnMyWay plan={plan.data} now={now} />}
     </section>
   );
 }

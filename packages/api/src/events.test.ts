@@ -494,4 +494,33 @@ describe('event stream', () => {
     expect(messages.some((m) => (m as { type: string }).type === 'hold')).toBe(false);
     socket.close();
   });
+
+  it('sends who is on the way on connect and whenever it changes, in the visit too', async () => {
+    const tiger = await t.accounts.findUserByUsername('tiger');
+    const by = { userId: tiger?.id ?? '', username: 'tiger' };
+    const ways = (messages: unknown[]) =>
+      messages.filter((m) => (m as { type: string }).type === 'on_my_way') as Array<{
+        onMyWay: { username: string; userId: string; since: string; until: string } | null;
+      }>;
+    const { socket, messages } = await open({
+      cookie: `pb_session=${await t.login('socks', 'meow-meow')}`,
+    });
+    await waitFor(() => ways(messages).length === 1, 'on my way on connect');
+    expect(ways(messages)[0]?.onMyWay).toBeNull();
+
+    await t.farm.goOnMyWay({ by, forS: 30 * 60 });
+    await waitFor(() => ways(messages).length === 2, 'on my way being set');
+    expect(ways(messages)[1]?.onMyWay).toMatchObject({ username: 'tiger', userId: by.userId });
+    await waitFor(
+      () =>
+        (visits(messages).at(-1)?.visit as { onMyWay?: { username: string } | null } | undefined)
+          ?.onMyWay?.username === 'tiger',
+      'a visit that says who is on the way',
+    );
+
+    await t.farm.cancelOnMyWay(by.userId);
+    await waitFor(() => ways(messages).length === 3, 'on my way ending');
+    expect(ways(messages)[2]?.onMyWay).toBeNull();
+    socket.close();
+  });
 });

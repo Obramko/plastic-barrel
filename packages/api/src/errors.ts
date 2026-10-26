@@ -56,6 +56,9 @@ export const ERROR_CODES = [
   'permissions_not_held',
   // Linked chats
   'invalid_link_code',
+  'link_not_found',
+  // Visits
+  'not_on_my_way',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

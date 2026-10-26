@@ -170,7 +170,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -293,7 +295,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -495,7 +499,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -647,7 +653,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -713,7 +721,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -800,7 +810,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -1044,7 +1056,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -1131,7 +1145,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -1417,7 +1433,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -1483,7 +1501,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -2957,7 +2977,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -3023,7 +3045,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -3089,7 +3113,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -3813,7 +3839,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -4620,7 +4648,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -4686,7 +4716,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -4752,7 +4784,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -4839,7 +4873,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -5077,7 +5113,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -5297,7 +5335,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -5637,7 +5677,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -5755,7 +5797,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -5821,7 +5865,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -5942,7 +5988,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -6008,7 +6056,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -6074,7 +6124,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -6187,7 +6239,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -6932,7 +6986,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -6998,7 +7054,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -7721,7 +7779,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -8482,7 +8542,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -9222,7 +9284,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -9963,7 +10027,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -10029,7 +10095,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -10266,7 +10334,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -10343,7 +10413,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -10613,7 +10685,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -10817,7 +10891,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -10883,7 +10959,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -10971,7 +11049,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -11556,7 +11636,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -11937,7 +12019,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -12003,7 +12087,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -12091,7 +12177,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -12157,7 +12245,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -12464,7 +12554,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -12530,7 +12622,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -12815,7 +12909,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -13438,7 +13534,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -13847,7 +13945,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -13913,7 +14013,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -14001,7 +14103,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -14067,7 +14171,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -14177,7 +14283,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -14358,7 +14466,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -14423,7 +14533,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     },
@@ -14507,7 +14619,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     },
@@ -14771,7 +14885,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -14836,7 +14952,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     },
@@ -14920,7 +15038,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     },
@@ -15048,7 +15168,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -15113,7 +15235,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     },
@@ -15197,7 +15321,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     },
@@ -15741,7 +15867,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -15806,7 +15934,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     },
@@ -15890,7 +16020,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     },
@@ -16177,7 +16309,9 @@
                                 "admin_role_permissions",
                                 "builtin_role",
                                 "permissions_not_held",
-                                "invalid_link_code"
+                                "invalid_link_code",
+                                "link_not_found",
+                                "not_on_my_way"
                               ],
                               "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                             },
@@ -16269,7 +16403,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -16334,7 +16470,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     },
@@ -16418,7 +16556,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     },
@@ -16613,7 +16753,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -16912,7 +17054,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -17029,7 +17173,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -17178,7 +17324,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -17461,7 +17609,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -17731,7 +17881,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -17883,7 +18035,8 @@
                         "clearMaxS",
                         "telegramGroupS",
                         "hostTemperatureLimitC",
-                        "mcuTemperatureLimitC"
+                        "mcuTemperatureLimitC",
+                        "onMyWayTimeoutMin"
                       ],
                       "properties": {
                         "language": {
@@ -17946,6 +18099,12 @@
                           "minimum": 40,
                           "maximum": 150,
                           "description": "A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`)."
+                        },
+                        "onMyWayTimeoutMin": {
+                          "type": "integer",
+                          "minimum": 5,
+                          "maximum": 240,
+                          "description": "How long a person who said they are on their way (`POST /api/visit/on-my-way`) has to record a visit before everyone is reminded again, in minutes."
                         }
                       }
                     },
@@ -18009,7 +18168,8 @@
                         "clearMaxS",
                         "telegramGroupS",
                         "hostTemperatureLimitC",
-                        "mcuTemperatureLimitC"
+                        "mcuTemperatureLimitC",
+                        "onMyWayTimeoutMin"
                       ],
                       "properties": {
                         "language": {
@@ -18072,6 +18232,12 @@
                           "minimum": 40,
                           "maximum": 150,
                           "description": "A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`)."
+                        },
+                        "onMyWayTimeoutMin": {
+                          "type": "integer",
+                          "minimum": 5,
+                          "maximum": 240,
+                          "description": "How long a person who said they are on their way (`POST /api/visit/on-my-way`) has to record a visit before everyone is reminded again, in minutes."
                         }
                       }
                     }
@@ -18187,6 +18353,15 @@
                     "minimum": 40,
                     "maximum": 150,
                     "description": "A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`)."
+                  },
+                  "onMyWayTimeoutMin": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 5,
+                    "maximum": 240,
+                    "description": "How long a person who said they are on their way (`POST /api/visit/on-my-way`) has to record a visit before everyone is reminded again, in minutes."
                   }
                 }
               }
@@ -18218,7 +18393,8 @@
                         "clearMaxS",
                         "telegramGroupS",
                         "hostTemperatureLimitC",
-                        "mcuTemperatureLimitC"
+                        "mcuTemperatureLimitC",
+                        "onMyWayTimeoutMin"
                       ],
                       "properties": {
                         "language": {
@@ -18281,6 +18457,12 @@
                           "minimum": 40,
                           "maximum": 150,
                           "description": "A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`)."
+                        },
+                        "onMyWayTimeoutMin": {
+                          "type": "integer",
+                          "minimum": 5,
+                          "maximum": 240,
+                          "description": "How long a person who said they are on their way (`POST /api/visit/on-my-way`) has to record a visit before everyone is reminded again, in minutes."
                         }
                       }
                     },
@@ -18344,7 +18526,8 @@
                         "clearMaxS",
                         "telegramGroupS",
                         "hostTemperatureLimitC",
-                        "mcuTemperatureLimitC"
+                        "mcuTemperatureLimitC",
+                        "onMyWayTimeoutMin"
                       ],
                       "properties": {
                         "language": {
@@ -18407,6 +18590,12 @@
                           "minimum": 40,
                           "maximum": 150,
                           "description": "A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`)."
+                        },
+                        "onMyWayTimeoutMin": {
+                          "type": "integer",
+                          "minimum": 5,
+                          "maximum": 240,
+                          "description": "How long a person who said they are on their way (`POST /api/visit/on-my-way`) has to record a visit before everyone is reminded again, in minutes."
                         }
                       }
                     }
@@ -18472,7 +18661,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -18592,7 +18783,8 @@
                         "clearMaxS",
                         "telegramGroupS",
                         "hostTemperatureLimitC",
-                        "mcuTemperatureLimitC"
+                        "mcuTemperatureLimitC",
+                        "onMyWayTimeoutMin"
                       ],
                       "properties": {
                         "language": {
@@ -18655,6 +18847,12 @@
                           "minimum": 40,
                           "maximum": 150,
                           "description": "A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`)."
+                        },
+                        "onMyWayTimeoutMin": {
+                          "type": "integer",
+                          "minimum": 5,
+                          "maximum": 240,
+                          "description": "How long a person who said they are on their way (`POST /api/visit/on-my-way`) has to record a visit before everyone is reminded again, in minutes."
                         }
                       }
                     },
@@ -18718,7 +18916,8 @@
                         "clearMaxS",
                         "telegramGroupS",
                         "hostTemperatureLimitC",
-                        "mcuTemperatureLimitC"
+                        "mcuTemperatureLimitC",
+                        "onMyWayTimeoutMin"
                       ],
                       "properties": {
                         "language": {
@@ -18781,6 +18980,12 @@
                           "minimum": 40,
                           "maximum": 150,
                           "description": "A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`)."
+                        },
+                        "onMyWayTimeoutMin": {
+                          "type": "integer",
+                          "minimum": 5,
+                          "maximum": 240,
+                          "description": "How long a person who said they are on their way (`POST /api/visit/on-my-way`) has to record a visit before everyone is reminded again, in minutes."
                         }
                       }
                     }
@@ -18846,7 +19051,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -18912,7 +19119,9 @@
                         "admin_role_permissions",
                         "builtin_role",
                         "permissions_not_held",
-                        "invalid_link_code"
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -18929,7 +19138,7 @@
         "tags": [
           "channels"
         ],
-        "description": "The visit each linked chat of a channel should be reminded of now (spec 4.8.6). A private chat is planned with its user’s effective settings, a group chat with the farm settings, as `GET /api/visit` would plan it. A chat is listed once the `shouldGoAt` of its next visit has come, with the printers that wait, unless that time is the last visit itself and every printer in it already waited then. Chats whose user cannot see printers are left out. The list says what is due; the extension sends each reminder once, keyed by the chat, the should-go minute and the printers. During a clearing hold nobody is called, so the list is empty.",
+        "description": "The visit each linked chat of a channel should be reminded of now (spec 4.8.6). A private chat is planned with its user’s effective settings, a group chat with the farm settings, as `GET /api/visit` would plan it. A chat is listed once the `shouldGoAt` of its next visit has come, with the printers that wait, unless that time is the last visit itself and every printer in it already waited then. Chats whose user cannot see printers are left out. The list says what is due; the extension sends each reminder once, keyed by the chat, the should-go minute, the printers and `repeatedAt`. While someone is on the way (`onMyWay`), the other chats are `quiet` (spec 4.8.6a). During a clearing hold nobody is called, so the list is empty.",
         "parameters": [
           {
             "schema": {
@@ -18955,7 +19164,10 @@
                       "address",
                       "chatKind",
                       "language",
-                      "visit"
+                      "visit",
+                      "onMyWay",
+                      "quiet",
+                      "repeatedAt"
                     ],
                     "properties": {
                       "channel": {
@@ -19037,6 +19249,64 @@
                             }
                           }
                         }
+                      },
+                      "onMyWay": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "userId",
+                              "username",
+                              "since",
+                              "until"
+                            ],
+                            "properties": {
+                              "userId": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "The person on the way; `null` once their account is deleted."
+                              },
+                              "username": {
+                                "type": "string"
+                              },
+                              "since": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "until": {
+                                "type": "string",
+                                "format": "date-time",
+                                "description": "When everyone is reminded again if nobody has confirmed a check or cleared a plate on a printer in service by then."
+                              }
+                            },
+                            "description": "Someone answered “I’m going” to the visit (spec 4.8.6a)."
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "quiet": {
+                        "type": "boolean",
+                        "description": "Someone else is on the way: the chat was told and gets no new message for this visit. Edit what was sent instead. False for the private chats of the person on the way."
+                      },
+                      "repeatedAt": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "When the last person on the way took it back or ran out of time, if that was at or after the should-go time: everyone is reminded again, so a new `repeatedAt` makes a new reminder. Taking it back within two minutes of answering does not move it, and it moves at most once in five minutes. `null` otherwise."
                       }
                     }
                   }
@@ -19052,7 +19322,7 @@
         "tags": [
           "printers"
         ],
-        "description": "When a person can and should next go to the printers and which printers need them then, followed by the visit after that (spec 2.1.8). Printers ready within the tolerance of the first one share a visit; a person can go (`canGoAt`) when the last of them is ready, earlier by `clearMinS` for each printer ready before the last one: the person clears those while the last print ends. The person is called (`shouldGoAt`) no earlier than the minimum interval after the previous visit; the first counts from `lastVisitAt`, the last check confirmed or plate cleared on a printer in service. A call needs more printers than the idle allowance: a smaller group counts the ones after it, and when it never has enough, `shouldGoAt` is `null` and its waiting printers are listed in `idleWithinAllowance`. The interval and the allowance never move `canGoAt`. Tolerance, interval, allowance and clearing time are the caller’s effective `visitToleranceMin`, `visitIntervalMin`, `visitIdleAllowance` and `clearMinS` settings. During a clearing hold (`onHold`) nobody is called: every `shouldGoAt` is `null`.",
+        "description": "When a person can and should next go to the printers and which printers need them then, followed by the visit after that (spec 2.1.8). Printers ready within the tolerance of the first one share a visit; a person can go (`canGoAt`) when the last of them is ready, earlier by `clearMinS` for each printer ready before the last one: the person clears those while the last print ends. The person is called (`shouldGoAt`) no earlier than the minimum interval after the previous visit; the first counts from `lastVisitAt`, the last check confirmed or plate cleared on a printer in service. A call needs more printers than the idle allowance: a smaller group counts the ones after it, and when it never has enough, `shouldGoAt` is `null` and its waiting printers are listed in `idleWithinAllowance`. The interval and the allowance never move `canGoAt`. Tolerance, interval, allowance and clearing time are the caller’s effective `visitToleranceMin`, `visitIntervalMin`, `visitIdleAllowance` and `clearMinS` settings. During a clearing hold (`onHold`) nobody is called: every `shouldGoAt` is `null`. `onMyWay` says who answered “I’m going”.",
         "responses": {
           "200": {
             "description": "Default Response",
@@ -19069,7 +19339,8 @@
                     "clearMinS",
                     "idleWithinAllowance",
                     "onHold",
-                    "lastVisitAt"
+                    "lastVisitAt",
+                    "onMyWay"
                   ],
                   "properties": {
                     "next": {
@@ -19236,6 +19507,519 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "onMyWay": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "userId",
+                            "username",
+                            "since",
+                            "until"
+                          ],
+                          "properties": {
+                            "userId": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "The person on the way; `null` once their account is deleted."
+                            },
+                            "username": {
+                              "type": "string"
+                            },
+                            "since": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "until": {
+                              "type": "string",
+                              "format": "date-time",
+                              "description": "When everyone is reminded again if nobody has confirmed a check or cleared a plate on a printer in service by then."
+                            }
+                          },
+                          "description": "Someone answered “I’m going” to the visit (spec 4.8.6a)."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Who said they are on their way (`POST /api/visit/on-my-way`), or `null`. It changes no time in the plan; a client says who is coming."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/visit/on-my-way": {
+      "post": {
+        "tags": [
+          "printers"
+        ],
+        "description": "Says the caller is on the way to the farm, for the farm’s `onMyWayTimeoutMin` (spec 4.8.6a). It ends when anyone confirms a check or clears a plate on a printer in service; if nobody does by `until`, everyone is reminded again. Answering while someone else is on the way replaces them. Every screen hears it on the event stream (`on_my_way`).",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "onMyWay"
+                  ],
+                  "properties": {
+                    "onMyWay": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "userId",
+                            "username",
+                            "since",
+                            "until"
+                          ],
+                          "properties": {
+                            "userId": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "The person on the way; `null` once their account is deleted."
+                            },
+                            "username": {
+                              "type": "string"
+                            },
+                            "since": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "until": {
+                              "type": "string",
+                              "format": "date-time",
+                              "description": "When everyone is reminded again if nobody has confirmed a check or cleared a plate on a printer in service by then."
+                            }
+                          },
+                          "description": "Someone answered “I’m going” to the visit (spec 4.8.6a)."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "printers"
+        ],
+        "description": "Takes back the caller’s “I’m going”; it needs no permission, so it works even after the caller lost `printers.operate`. Everyone is reminded again. 404 when the caller is not the one on the way.",
+        "responses": {
+          "204": {
+            "description": "Default Response"
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "missing_permission",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "invalid_setting",
+                        "clearing_range_inverted",
+                        "printer_not_found",
+                        "printer_not_started",
+                        "plate_in_use",
+                        "place_not_found",
+                        "unknown_place",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "username_taken",
+                        "unknown_roles",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_permissions",
+                        "builtin_role",
+                        "permissions_not_held",
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/channel-links/{channel}/{address}/on-my-way": {
+      "post": {
+        "tags": [
+          "channels"
+        ],
+        "description": "A channel extension answers “I’m going” for a linked private chat: the chat’s user is on the way to the farm, for the farm’s `onMyWayTimeoutMin` (spec 4.8.6a). It ends when anyone confirms a check or clears a plate on a printer in service; if nobody does by `until`, everyone is reminded again. Answering while someone else is on the way replaces them. Every screen hears it on the event stream (`on_my_way`). 404 for a chat that is not a linked private chat (a group is not one person), 403 when its user lacks `printers.operate`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,31}$"
+            },
+            "in": "path",
+            "name": "channel",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "in": "path",
+            "name": "address",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "onMyWay"
+                  ],
+                  "properties": {
+                    "onMyWay": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "userId",
+                            "username",
+                            "since",
+                            "until"
+                          ],
+                          "properties": {
+                            "userId": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "The person on the way; `null` once their account is deleted."
+                            },
+                            "username": {
+                              "type": "string"
+                            },
+                            "since": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "until": {
+                              "type": "string",
+                              "format": "date-time",
+                              "description": "When everyone is reminded again if nobody has confirmed a check or cleared a plate on a printer in service by then."
+                            }
+                          },
+                          "description": "Someone answered “I’m going” to the visit (spec 4.8.6a)."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "missing_permission",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "invalid_setting",
+                        "clearing_range_inverted",
+                        "printer_not_found",
+                        "printer_not_started",
+                        "plate_in_use",
+                        "place_not_found",
+                        "unknown_place",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "username_taken",
+                        "unknown_roles",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_permissions",
+                        "builtin_role",
+                        "permissions_not_held",
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "missing_permission",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "invalid_setting",
+                        "clearing_range_inverted",
+                        "printer_not_found",
+                        "printer_not_started",
+                        "plate_in_use",
+                        "place_not_found",
+                        "unknown_place",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "username_taken",
+                        "unknown_roles",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_permissions",
+                        "builtin_role",
+                        "permissions_not_held",
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "channels"
+        ],
+        "description": "A channel extension takes back the “I’m going” of a linked chat’s user, also one who has lost `printers.operate` since. Everyone is reminded again. 404 for a chat that is not a linked private chat or whose user is not the one on the way.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,31}$"
+            },
+            "in": "path",
+            "name": "channel",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "in": "path",
+            "name": "address",
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Default Response"
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "missing_permission",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "invalid_setting",
+                        "clearing_range_inverted",
+                        "printer_not_found",
+                        "printer_not_started",
+                        "plate_in_use",
+                        "place_not_found",
+                        "unknown_place",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "username_taken",
+                        "unknown_roles",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_permissions",
+                        "builtin_role",
+                        "permissions_not_held",
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
                   }
                 }

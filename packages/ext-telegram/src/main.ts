@@ -8,7 +8,7 @@ import { loadConfig, replacedVariableWarnings, type TelegramConfig } from './con
 import { EventsClient } from './events-client.ts';
 import { LinkCache } from './links.ts';
 import { Notifier } from './notifier.ts';
-import { VisitReminders } from './reminders.ts';
+import { botOutbox, VisitReminders } from './reminders.ts';
 import { announceBot } from './report.ts';
 
 /** Linked chats, their permissions and languages, and the group window are re-read at least this often. */
@@ -63,6 +63,7 @@ const bot = createBot({
   ...(config.apiRoot === null ? {} : { apiRoot: config.apiRoot }),
   client,
   links,
+  onOnMyWayChange: () => reminders.refresh(),
   onError: (error) => log('command failed', error),
 });
 const notifier = new Notifier({
@@ -73,7 +74,7 @@ const notifier = new Notifier({
 const reminders = new VisitReminders({
   client,
   links,
-  send: (address, text) => bot.api.sendMessage(address, text),
+  ...botOutbox(bot.api),
   pollMs: REMINDERS_POLL_MS,
   onError: (error) => log('could not send a visit reminder', error),
 });
@@ -84,6 +85,8 @@ const events = new EventsClient({
   onNotification: (event) => {
     notifier.push(event).catch((error: unknown) => log('could not queue a notification', error));
   },
+  // Someone said they are on the way, maybe on the web: the reminders sent so far say so at once.
+  onOnMyWay: () => void reminders.refresh(),
   onError: (error) => log('event stream problem', error),
 });
 

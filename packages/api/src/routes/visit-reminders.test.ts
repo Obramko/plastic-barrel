@@ -115,6 +115,9 @@ describe('GET /api/channel-links/visit-reminders', () => {
           shouldGoAt: '2026-10-26T03:01:00.000Z',
           printers: [{ id: ids.Tiger, name: 'Tiger', readyAt: '2026-10-26T03:01:00.000Z' }],
         },
+        onMyWay: null,
+        quiet: false,
+        repeatedAt: null,
       },
     ]);
   });

@@ -261,6 +261,27 @@ describe('settings', () => {
     );
   }, 15_000);
 
+  it('sets how long someone on their way has before everyone is reminded again', async () => {
+    const fetch = serve();
+    renderAt('/settings', fetch);
+    const user = userEvent.setup();
+
+    const form = await screen.findByRole('form', { name: 'Farm settings' });
+    const timeout = within(form).getByRole('textbox', {
+      name: 'Time to arrive after “I’m going” (minutes)',
+    });
+    await user.clear(timeout);
+    await user.type(timeout, '45');
+    await user.click(within(form).getByRole('button', { name: 'Save farm settings' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/farm',
+        body: { onMyWayTimeoutMin: 45 },
+      }),
+    );
+  }, 15_000);
+
   it('says when the farm’s clearing time does not apply to me because of my own', async () => {
     renderAt(
       '/account',

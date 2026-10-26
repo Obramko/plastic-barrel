@@ -13,6 +13,7 @@ import { type OpenWarning, type PrinterWarning, WARNING_QUIET_S } from './health
 import { type ClearingHold, HoldRuleError } from './hold.ts';
 import { createFarmHooks, type FarmNotification, type PrinterView } from './hooks.ts';
 import { emptyHostInfo, type HostInfo, type PrinterFile, PrinterFileError } from './host.ts';
+import type { OnMyWay, OnMyWayEnd } from './on-my-way.ts';
 import type { JobState, PrinterSnapshot } from './printer.ts';
 import { nextVisits } from './visit.ts';
 
@@ -105,6 +106,43 @@ class MemoryStore implements FarmStore {
     const stored = this.holds.find((hold) => hold.id === id);
     if (stored !== undefined) Object.assign(stored, ended);
   }
+  ways: Array<
+    OnMyWay & { endedAt: Date | null; endReason: OnMyWayEnd | null; remindsAgain: boolean }
+  > = [];
+  async openOnMyWay(): Promise<OnMyWay | null> {
+    const open = this.ways.find((way) => way.endedAt === null);
+    return open === undefined ? null : wayOf(open);
+  }
+  async lastMissedOnMyWayAt(): Promise<Date | null> {
+    const missed = this.ways.flatMap((way) =>
+      way.endedAt !== null && way.remindsAgain ? [way.endedAt.getTime()] : [],
+    );
+    return missed.length === 0 ? null : new Date(Math.max(...missed));
+  }
+  async startOnMyWay(way: Omit<OnMyWay, 'id'>): Promise<OnMyWay> {
+    const stored = {
+      ...way,
+      id: `w${this.ways.length + 1}`,
+      endedAt: null,
+      endReason: null,
+      remindsAgain: false,
+    };
+    this.ways.push(stored);
+    return wayOf(stored);
+  }
+  async endOnMyWay(
+    id: string,
+    ended: { endedAt: Date; reason: OnMyWayEnd; remindsAgain: boolean },
+  ): Promise<void> {
+    const stored = this.ways.find((way) => way.id === id && way.endedAt === null);
+    if (stored !== undefined) {
+      Object.assign(stored, {
+        endedAt: ended.endedAt,
+        endReason: ended.reason,
+        remindsAgain: ended.remindsAgain,
+      });
+    }
+  }
   async addNotification(notification: Omit<FarmNotification, 'id'>): Promise<FarmNotification> {
     const stored = { ...notification, id: `n${this.notifications.length + 1}` };
     this.notifications.push(stored);
@@ -133,6 +171,16 @@ function holdOf(stored: ClearingHold): ClearingHold {
     setBy: stored.setBy,
     startedAt: stored.startedAt,
     endsAt: stored.endsAt,
+  };
+}
+
+function wayOf(stored: OnMyWay): OnMyWay {
+  return {
+    id: stored.id,
+    userId: stored.userId,
+    username: stored.username,
+    since: stored.since,
+    until: stored.until,
   };
 }
 
@@ -1246,6 +1294,227 @@ describe('clearing hold', () => {
     await farm.setHold({ note: 'visitors on site', endsAt: at('01:10:00'), by: whiskers });
     clock.set(at('01:10:00'));
     await expect.poll(() => store.holds[0]?.endedAt).toEqual(at('01:10:00'));
+    await farm.stop();
+  });
+});
+
+describe('on my way', () => {
+  const whiskers = { userId: 'u-whiskers', username: 'whiskers' };
+  const mittens = { userId: 'u-mittens', username: 'mittens' };
+  const at = (time: string) => new Date(`2026-10-26T${time}Z`);
+  const HALF_HOUR_S = 30 * 60;
+
+  function watch(hooks: ReturnType<typeof createFarmHooks>): Array<OnMyWay | null> {
+    const seen: Array<OnMyWay | null> = [];
+    hooks.onMyWayChanged.tap('test', (way) => {
+      seen.push(way);
+    });
+    return seen;
+  }
+
+  it('has nobody on the way on a new farm', async () => {
+    const { farm } = await setup([]);
+    expect(farm.onMyWay()).toBeNull();
+    expect(farm.lastMissedAt()).toBeNull();
+  });
+
+  it('records who is on the way, since when and until when, and publishes it', async () => {
+    const { store, farm, hooks } = await setup([]);
+    const seen = watch(hooks);
+    const way = await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S });
+    expect(way).toEqual({
+      id: 'w1',
+      userId: 'u-whiskers',
+      username: 'whiskers',
+      since: at('01:00:00'),
+      until: at('01:30:00'),
+    });
+    expect(farm.onMyWay()).toEqual(way);
+    expect(store.ways).toHaveLength(1);
+    expect(seen).toEqual([way]);
+  });
+
+  it('lets someone else take over, which is no miss', async () => {
+    const { store, farm, hooks, clock } = await setup([]);
+    await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S });
+    const seen = watch(hooks);
+    clock.advance(5 * 60_000);
+    const way = await farm.goOnMyWay({ by: mittens, forS: HALF_HOUR_S });
+    expect(way).toMatchObject({ id: 'w2', username: 'mittens', since: at('01:05:00') });
+    expect(store.ways[0]).toMatchObject({ endedAt: at('01:05:00'), endReason: 'replaced' });
+    expect(farm.lastMissedAt()).toBeNull();
+    expect(seen).toEqual([way]);
+  });
+
+  it('lets only the person on the way cancel, and a cancel is a miss', async () => {
+    const { store, farm, hooks, clock } = await setup([]);
+    await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S });
+    const seen = watch(hooks);
+    expect(await farm.cancelOnMyWay(mittens.userId)).toBeNull();
+    expect(farm.onMyWay()?.username).toBe('whiskers');
+
+    clock.advance(10 * 60_000);
+    const ended = await farm.cancelOnMyWay(whiskers.userId);
+    expect(ended?.id).toBe('w1');
+    expect(farm.onMyWay()).toBeNull();
+    expect(farm.lastMissedAt()).toEqual(at('01:10:00'));
+    expect(store.ways[0]).toMatchObject({
+      endedAt: at('01:10:00'),
+      endReason: 'cancelled',
+      remindsAgain: true,
+    });
+    expect(seen).toEqual([null]);
+    expect(await farm.cancelOnMyWay(whiskers.userId)).toBeNull();
+  });
+
+  it('does not count a cancel within two minutes of answering as a miss', async () => {
+    const { store, farm, clock } = await setup([]);
+    await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S });
+    clock.advance(119_000);
+    await farm.cancelOnMyWay(whiskers.userId);
+    expect(farm.lastMissedAt()).toBeNull();
+    expect(store.ways[0]).toMatchObject({ endReason: 'cancelled', remindsAgain: false });
+
+    await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S });
+    clock.advance(120_000);
+    await farm.cancelOnMyWay(whiskers.userId);
+    expect(farm.lastMissedAt()).toEqual(at('01:03:59'));
+  });
+
+  it('reminds everyone again at most once in five minutes', async () => {
+    const { store, farm, clock } = await setup([]);
+    const missAfter = async (minutes: number) => {
+      await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S });
+      clock.advance(minutes * 60_000);
+      await farm.cancelOnMyWay(whiskers.userId);
+    };
+    await missAfter(3);
+    expect(farm.lastMissedAt()).toEqual(at('01:03:00'));
+    await missAfter(3);
+    expect(farm.lastMissedAt()).toEqual(at('01:03:00'));
+    expect(store.ways[1]).toMatchObject({ endReason: 'cancelled', remindsAgain: false });
+    await missAfter(2);
+    expect(farm.lastMissedAt()).toEqual(at('01:08:00'));
+  });
+
+  it('ends when anyone records a visit on a printer in service', async () => {
+    const { store, farm, hooks, clock } = await setup([
+      printer('a', { everConnected: true, needsCheck: { reason: 'print_failed' } }),
+      printer('b', {
+        everConnected: true,
+        mode: 'out_of_service',
+        needsCheck: { reason: 'print_failed' },
+      }),
+    ]);
+    await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S });
+    const seen = watch(hooks);
+    // Work on a printer out of service is no visit.
+    await farm.clearNeedsCheck(['b']);
+    expect(farm.onMyWay()).not.toBeNull();
+
+    clock.advance(20 * 60_000);
+    await farm.clearNeedsCheck(['a']);
+    expect(farm.onMyWay()).toBeNull();
+    expect(store.ways[0]).toMatchObject({ endedAt: at('01:20:00'), endReason: 'visit' });
+    expect(farm.lastMissedAt()).toBeNull();
+    expect(seen).toEqual([null]);
+  });
+
+  it('ends only once the printers of the visit are updated', async () => {
+    const { adapters, farm, hooks } = await setup([
+      printer('a', { everConnected: true, needsCheck: { reason: 'print_failed' } }),
+      printer('b', { everConnected: true, plateCleared: false, lastJobState: 'complete' }),
+    ]);
+    adapters.get('b')?.push(online('complete'));
+    await farm.whenIdle();
+    const seen: unknown[] = [];
+    hooks.onMyWayChanged.tap('test', (way) => {
+      if (way === null) seen.push([farm.view('a')?.needsCheck, farm.view('b')?.state]);
+    });
+    await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S });
+    await farm.clearNeedsCheck(['a']);
+    await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S });
+    await farm.clearPlates(['b']);
+    expect(seen).toEqual([
+      [null, 'awaiting_clear'],
+      [null, 'idle'],
+    ]);
+  });
+
+  it('ends with a cleared plate too', async () => {
+    const { adapters, store, farm } = await setup([
+      printer('a', { everConnected: true, plateCleared: false, lastJobState: 'complete' }),
+    ]);
+    adapters.get('a')?.push(online('complete'));
+    await farm.whenIdle();
+    await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S });
+    await farm.clearPlates(['a']);
+    expect(store.ways[0]?.endReason).toBe('visit');
+  });
+
+  it('stops at its end time and records the miss once', async () => {
+    const { store, farm, hooks, clock } = await setup([]);
+    await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S });
+    const seen = watch(hooks);
+    clock.set(at('01:29:59'));
+    await farm.expireOnMyWay();
+    expect(farm.onMyWay()).not.toBeNull();
+
+    clock.set(at('01:30:00'));
+    // Nobody is on the way from the end time on, before the end is recorded.
+    expect(farm.onMyWay()).toBeNull();
+    expect(farm.lastMissedAt()).toEqual(at('01:30:00'));
+    await farm.expireOnMyWay();
+    await farm.expireOnMyWay();
+    expect(store.ways[0]).toMatchObject({ endedAt: at('01:30:00'), endReason: 'timed_out' });
+    expect(seen).toEqual([null]);
+  });
+
+  it('keeps the state across a restart and ends one that ran out while the manager was down', async () => {
+    const stored = (until: string) => ({
+      id: 'w1',
+      userId: null,
+      username: 'whiskers',
+      since: at('00:00:00'),
+      until: at(until),
+      endedAt: null,
+      endReason: null,
+      remindsAgain: false,
+    });
+    const kept = await setup([], (store) => {
+      store.ways.push(stored('01:20:00'));
+    });
+    expect(kept.farm.onMyWay()?.username).toBe('whiskers');
+
+    const ran = await setup([], (store) => {
+      store.ways.push({
+        ...stored('00:10:00'),
+        id: 'w0',
+        endedAt: at('00:05:00'),
+        endReason: 'cancelled',
+        remindsAgain: true,
+      });
+      store.ways.push(stored('00:30:00'));
+    });
+    expect(ran.farm.onMyWay()).toBeNull();
+    expect(ran.store.ways[1]).toMatchObject({ endedAt: at('00:30:00'), endReason: 'timed_out' });
+    expect(ran.farm.lastMissedAt()).toEqual(at('00:30:00'));
+  });
+
+  it('checks for one that ran out on its own', async () => {
+    const store = new MemoryStore();
+    const clock = new FakeClock(at('01:00:00'));
+    const farm = new FarmRuntime({
+      store,
+      hooks: createFarmHooks(),
+      clock,
+      adapters: () => new FakeAdapter(),
+      holdCheckMs: 5,
+    });
+    await farm.start();
+    await farm.goOnMyWay({ by: whiskers, forS: 60 });
+    clock.set(at('01:01:00'));
+    await expect.poll(() => store.ways[0]?.endReason).toBe('timed_out');
     await farm.stop();
   });
 });

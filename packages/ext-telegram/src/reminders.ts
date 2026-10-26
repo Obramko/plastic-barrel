@@ -1,41 +1,142 @@
-import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
-import type { LinkCache } from './links.ts';
-import { languageOf, text } from './messages.ts';
+import type { createPlasticBarrelClient, paths } from '@plastic-barrel/sdk';
+import { type Bot, GrammyError } from 'grammy';
+import type { LinkCache, TelegramLink } from './links.ts';
+import { endTime, type Language, languageOf, text } from './messages.ts';
 
 type Client = ReturnType<typeof createPlasticBarrelClient>;
+
+/** Callback data of the "I'm going" button under a reminder (spec 4.8.6a). */
+export const GOING = 'on_my_way';
+/** Callback data of the "Not going" button the person on the way gets. */
+export const NOT_GOING = 'on_my_way_cancel';
+
+/** An inline button: what it says and the callback data it sends. */
+export interface ReminderButton {
+  text: string;
+  data: string;
+}
 
 export interface VisitRemindersOptions {
   client: Client;
   links: LinkCache;
-  /** Sends one message to a chat; throws a Bot API error on failure. */
-  send: (address: string, text: string) => Promise<unknown>;
+  /** Sends one message to a chat and returns its message id; throws a Bot API error on failure. */
+  send: (address: string, text: string, buttons: ReminderButton[]) => Promise<number>;
+  /** Replaces the text and buttons of a message sent before; throws a Bot API error on failure. */
+  edit: (
+    address: string,
+    messageId: number,
+    text: string,
+    buttons: ReminderButton[],
+  ) => Promise<unknown>;
   /** How often the core is asked for due reminders; a reminder goes out at most this late. */
   pollMs?: number;
   onError?: (error: unknown) => void;
 }
 
-/** What a chat was last reminded of. */
+/** `send` and `edit` through a grammY bot, with the buttons as an inline keyboard. */
+export function botOutbox(api: Bot['api']): Pick<VisitRemindersOptions, 'send' | 'edit'> {
+  const markup = (buttons: ReminderButton[]) => ({
+    reply_markup: {
+      inline_keyboard: buttons.map((button) => [{ text: button.text, callback_data: button.data }]),
+    },
+  });
+  return {
+    send: async (address, message, buttons) =>
+      (await api.sendMessage(address, message, markup(buttons))).message_id,
+    edit: (address, messageId, message, buttons) =>
+      api.editMessageText(address, messageId, message, markup(buttons)),
+  };
+}
+
+type Reminder =
+  paths['/api/channel-links/visit-reminders']['get']['responses'][200]['content']['application/json'][number];
+
+/** A reminder message the bot sent and may still edit. */
+interface SentMessage {
+  id: number;
+  names: string[];
+  /** The text and buttons it shows now, so an unchanged message is not edited again. */
+  shown: string;
+}
+
+/** What a chat was last reminded of, and the message that reminded it. */
 interface Sent {
   shouldGoMinute: number;
   printerIds: Set<string>;
+  repeatedAt: string | null;
+  message: SentMessage | null;
 }
 
 const NOTIFICATIONS_VIEW = 'notifications.view';
+const PRINTERS_OPERATE = 'printers.operate';
+
+interface View {
+  text: string;
+  buttons: ReminderButton[];
+}
+
+const showKey = (view: View) => JSON.stringify(view);
+
+/** Bot API refusals that say a message will never be editable again. */
+const NOT_EDITABLE = /message to edit not found|message can't be edited|message_id_invalid/i;
+
+function cannotEdit(error: unknown): boolean {
+  return (
+    error instanceof GrammyError && error.error_code === 400 && NOT_EDITABLE.test(error.description)
+  );
+}
+
+/**
+ * What a reminder says in a chat now (spec 4.8.6a). Nobody on the way: the reminder and an "I'm
+ * going" button, in a group and for a person who may clear plates. The person on the way sees that
+ * they are, with a "Not going" button; everyone else sees who is coming and no button. A reminder
+ * no longer due (`reminder` null) keeps its text and loses its buttons.
+ */
+function viewOf(
+  names: string[],
+  language: Language,
+  link: TelegramLink,
+  reminder: Reminder | null,
+): View {
+  const texts = text(language);
+  const base = texts.visitReminder(names);
+  if (reminder === null) return { text: base, buttons: [] };
+  const way = reminder.onMyWay;
+  if (way === null) {
+    const canAnswer = link.chatKind === 'group' || link.permissions.includes(PRINTERS_OPERATE);
+    return { text: base, buttons: canAnswer ? [{ text: texts.goingButton, data: GOING }] : [] };
+  }
+  const time = (at: string) => endTime(language, link.timeZone, at, way.since);
+  if (!reminder.quiet) {
+    return {
+      text: `${base}\n\n${texts.youAreOnYourWay(time(way.until))}`,
+      buttons: [{ text: texts.notGoingButton, data: NOT_GOING }],
+    };
+  }
+  return { text: `${base}\n\n${texts.onTheWay(way.username, time(way.since))}`, buttons: [] };
+}
 
 /**
  * Reminds linked chats when it is time to go to the farm (spec 4.8.6). The core works out which
  * visits are due for which chat, with the chat's settings (`GET /api/channel-links/visit-reminders`);
- * this asks every `pollMs` and sends each reminder once. A reminder with the same should-go minute
- * and any of the same printers as the last one sent to that chat is the same visit, so printers that
- * join it later send nothing more. What is already due at the first poll counts as sent, so a restart
- * does not repeat it. Only chats whose user may see notifications get reminders.
+ * this asks every `pollMs` and sends each reminder once. A reminder with the same should-go minute,
+ * any of the same printers and the same `repeatedAt` as the last one sent to that chat is the same
+ * visit, so printers that join it later send nothing more; the reminder sent is edited to name them. What is already due at the first poll
+ * counts as sent, so a restart does not repeat it. Only chats whose user may see notifications get
+ * reminders.
+ *
+ * The reminder carries an "I'm going" button (spec 4.8.6a). While someone is on the way, a chat the
+ * core marks `quiet` gets no new reminder, and every poll edits the reminders sent so far to say who
+ * is coming; a new reminder or one no longer due loses its buttons. Message ids are kept in memory
+ * only, so after a restart older reminders are not edited.
  */
 export class VisitReminders {
   readonly #options: VisitRemindersOptions;
   readonly #sent = new Map<string, Sent>();
   #primed = false;
   #timer: ReturnType<typeof setInterval> | null = null;
-  #polling: Promise<void> | null = null;
+  #running: Promise<void> | null = null;
+  #again = false;
 
   constructor(options: VisitRemindersOptions) {
     this.#options = options;
@@ -43,17 +144,41 @@ export class VisitReminders {
 
   /** Polls once now, remembering what is already due, and then every `pollMs`. */
   async start(): Promise<void> {
-    await this.#pollSafely();
-    this.#timer = setInterval(() => void this.#pollSafely(), this.#options.pollMs ?? 30_000);
+    await this.refresh();
+    this.#timer = setInterval(() => void this.refresh(), this.#options.pollMs ?? 30_000);
   }
 
   async stop(): Promise<void> {
     if (this.#timer !== null) clearInterval(this.#timer);
     this.#timer = null;
-    await this.#polling;
+    await this.#running;
   }
 
-  /** Asks for the reminders due now and sends those not sent yet. */
+  /**
+   * Polls now, or once more right after the poll in progress, and resolves when that poll is done;
+   * errors go to `onError`. Call it when someone may have said they are on the way.
+   */
+  refresh(): Promise<void> {
+    if (this.#running !== null) {
+      this.#again = true;
+      return this.#running;
+    }
+    this.#running = (async () => {
+      do {
+        this.#again = false;
+        try {
+          await this.poll();
+        } catch (error) {
+          this.#options.onError?.(error);
+        }
+      } while (this.#again);
+    })().finally(() => {
+      this.#running = null;
+    });
+    return this.#running;
+  }
+
+  /** Asks for the reminders due now, sends those not sent yet and edits the ones sent before. */
   async poll(): Promise<void> {
     const { data } = await this.#options.client.GET('/api/channel-links/visit-reminders', {
       params: { query: { channel: 'telegram' } },
@@ -61,38 +186,88 @@ export class VisitReminders {
     if (data === undefined) throw new Error('Could not read visit reminders');
     const primed = this.#primed;
     this.#primed = true;
+    const due = new Set<string>();
     for (const reminder of data) {
       const { address, visit } = reminder;
       if (visit.shouldGoAt === null) continue;
+      due.add(address);
       const shouldGoMinute = Math.floor(Date.parse(visit.shouldGoAt) / 60_000);
       const printerIds = new Set(visit.printers.map((printer) => printer.id));
       const last = this.#sent.get(address);
       const same =
         last !== undefined &&
         last.shouldGoMinute === shouldGoMinute &&
+        last.repeatedAt === reminder.repeatedAt &&
         [...printerIds].some((id) => last.printerIds.has(id));
-      this.#sent.set(address, { shouldGoMinute, printerIds });
-      if (same || !primed) continue;
+      const entry: Sent = same
+        ? last
+        : {
+            shouldGoMinute,
+            printerIds,
+            repeatedAt: reminder.repeatedAt,
+            message: last?.message ?? null,
+          };
+      this.#sent.set(address, entry);
       const link = await this.#options.links.get(address);
       if (link === null || !link.permissions.includes(NOTIFICATIONS_VIEW)) continue;
-      const message = text(languageOf(reminder.language)).visitReminder(
-        visit.printers.map((printer) => printer.name),
-      );
-      try {
-        await this.#options.send(address, message);
-      } catch (error) {
-        this.#options.onError?.(error);
+      const language = languageOf(reminder.language);
+      if (!same && primed && !reminder.quiet) {
+        await this.#replace(entry, link, language, reminder);
+      } else if (entry.message !== null) {
+        // The message the chat has stands for the visit due now, so it names its printers.
+        entry.message.names = reminder.visit.printers.map((printer) => printer.name);
+        const view = viewOf(entry.message.names, language, link, reminder);
+        if (!(await this.#show(entry.message, link, view))) entry.message = null;
       }
+    }
+    for (const [address, entry] of this.#sent) {
+      if (due.has(address) || entry.message === null) continue;
+      const message = entry.message;
+      entry.message = null;
+      const link = await this.#options.links.get(address);
+      if (link !== null)
+        await this.#show(message, link, viewOf(message.names, link.language, link, null));
     }
   }
 
-  async #pollSafely(): Promise<void> {
-    if (this.#polling !== null) return;
-    this.#polling = this.poll()
-      .catch((error: unknown) => this.#options.onError?.(error))
-      .finally(() => {
-        this.#polling = null;
-      });
-    await this.#polling;
+  /** Sends a new reminder; the one sent before keeps its text and loses its buttons. */
+  async #replace(
+    entry: Sent,
+    link: TelegramLink,
+    language: Language,
+    reminder: Reminder,
+  ): Promise<void> {
+    const previous = entry.message;
+    entry.message = null;
+    if (previous !== null) {
+      await this.#show(previous, link, viewOf(previous.names, language, link, null));
+    }
+    const names = reminder.visit.printers.map((printer) => printer.name);
+    const view = viewOf(names, language, link, reminder);
+    try {
+      const id = await this.#options.send(link.address, view.text, view.buttons);
+      entry.message = { id, names, shown: showKey(view) };
+    } catch (error) {
+      this.#options.onError?.(error);
+    }
+  }
+
+  /** Edits a sent reminder to show `view`, unless it already does. */
+  /**
+   * Edits a sent reminder to show `view`, unless it already does. Returns false when the message
+   * is gone or can no longer be edited (someone deleted it, or it is too old), so it is forgotten;
+   * other failures are reported and tried again on the next poll.
+   */
+  async #show(message: SentMessage, link: TelegramLink, view: View): Promise<boolean> {
+    const shown = showKey(view);
+    if (message.shown === shown) return true;
+    try {
+      await this.#options.edit(link.address, message.id, view.text, view.buttons);
+      message.shown = shown;
+    } catch (error) {
+      if (cannotEdit(error)) return false;
+      this.#options.onError?.(error);
+    }
+    return true;
   }
 }

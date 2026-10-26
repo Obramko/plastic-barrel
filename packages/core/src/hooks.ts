@@ -2,6 +2,7 @@ import { AsyncParallelHook, AsyncSeriesBailHook } from 'tapable';
 import type { Capability } from './adapter.ts';
 import type { OpenWarning } from './health.ts';
 import type { ClearingHold } from './hold.ts';
+import type { OnMyWay } from './on-my-way.ts';
 import type { NeedsCheckReason, PrinterMode, PrinterSnapshot, TechnicalState } from './printer.ts';
 
 /** The cell a printer stands in (spec 3.1a); `row` and `column` count from 0. */
@@ -113,6 +114,8 @@ export interface FarmHooks {
   notification: AsyncParallelHook<[FarmNotification]>;
   /** The clearing hold was set, changed or ended; carries the hold now in force, or null. */
   holdChanged: AsyncParallelHook<[ClearingHold | null]>;
+  /** Someone said they are on their way, or stopped being on it; carries who is now, or null. */
+  onMyWayChanged: AsyncParallelHook<[OnMyWay | null]>;
   beforeStart: AsyncSeriesBailHook<[GuardContext], GuardVerdict | undefined>;
 }
 
@@ -122,6 +125,7 @@ export function createFarmHooks(): FarmHooks {
     printerRemoved: new AsyncParallelHook(['printer']),
     notification: new AsyncParallelHook(['notification']),
     holdChanged: new AsyncParallelHook(['hold']),
+    onMyWayChanged: new AsyncParallelHook(['onMyWay']),
     beforeStart: new AsyncSeriesBailHook(['context']),
   };
 }

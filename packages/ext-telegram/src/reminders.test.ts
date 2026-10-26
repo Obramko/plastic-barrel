@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FakeTelegram } from './fake-telegram.ts';
 import { LinkCache } from './links.ts';
 import { text } from './messages.ts';
-import { VisitReminders } from './reminders.ts';
+import { botOutbox, VisitReminders } from './reminders.ts';
 
 let t: TestApp;
 let telegram: FakeTelegram;
@@ -55,7 +55,7 @@ function reminders(): VisitReminders {
   return new VisitReminders({
     client,
     links: new LinkCache(client, 0),
-    send: (address, message) => api.sendMessage(address, message),
+    ...botOutbox(api),
     onError: (error) => {
       throw error;
     },

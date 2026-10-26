@@ -17,6 +17,7 @@ import * as m0012 from './migrations/0012-clearing-holds.ts';
 import * as m0013 from './migrations/0013-notification-hold.ts';
 import * as m0014 from './migrations/0014-printer-log.ts';
 import * as m0015 from './migrations/0015-notification-descriptions.ts';
+import * as m0016 from './migrations/0016-on-my-way.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -40,6 +41,7 @@ const MIGRATIONS: Record<string, Migration> = {
   '0013-notification-hold': m0013,
   '0014-printer-log': m0014,
   '0015-notification-descriptions': m0015,
+  '0016-on-my-way': m0016,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

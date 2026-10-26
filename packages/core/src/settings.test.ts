@@ -26,7 +26,16 @@ describe('settings registry', () => {
       telegramGroupS: 30,
       hostTemperatureLimitC: 80,
       mcuTemperatureLimitC: 80,
+      onMyWayTimeoutMin: 30,
     });
+  });
+
+  it('keeps the on-my-way timeout for the farm, from 5 minutes to 4 hours', () => {
+    expect(SETTINGS.onMyWayTimeoutMin.scopes).toEqual(['farm']);
+    expect(isValidSetting('onMyWayTimeoutMin', 4)).toBe(false);
+    expect(isValidSetting('onMyWayTimeoutMin', 5)).toBe(true);
+    expect(isValidSetting('onMyWayTimeoutMin', 240)).toBe(true);
+    expect(isValidSetting('onMyWayTimeoutMin', 241)).toBe(false);
   });
 
   it('keeps the health limits for the farm and within sensible temperatures', () => {

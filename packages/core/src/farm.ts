@@ -28,6 +28,7 @@ import {
   type PrinterView,
 } from './hooks.ts';
 import type { HostInfo, PrinterFile } from './host.ts';
+import { type OnMyWay, type OnMyWayEnd, onMyWayActive, remindsAgain } from './on-my-way.ts';
 import {
   applySnapshot,
   clearNeedsCheck,
@@ -88,6 +89,22 @@ export interface FarmStore {
   changeHold(id: string, changes: HoldChanges): Promise<ClearingHold>;
   /** Closes the hold; `endedBy` is null when it ran out at its end time. */
   endHold(id: string, ended: { endedAt: Date; endedBy: string | null }): Promise<void>;
+  /** The "on my way" not ended yet, even when its time has run out; null without one. */
+  openOnMyWay(): Promise<OnMyWay | null>;
+  /** When the last "on my way" ended that reminded everyone again; null for none. */
+  lastMissedOnMyWayAt(): Promise<Date | null>;
+  startOnMyWay(way: Omit<OnMyWay, 'id'>): Promise<OnMyWay>;
+  endOnMyWay(
+    id: string,
+    ended: { endedAt: Date; reason: OnMyWayEnd; remindsAgain: boolean },
+  ): Promise<void>;
+}
+
+/** What a person says when they answer "I'm going" (spec 4.8.6a). */
+export interface OnMyWayRequest {
+  by: HoldActor;
+  /** How long they have to record a visit before everyone is reminded again, in seconds. */
+  forS: number;
 }
 
 /** What changing a hold replaces; the start time stays. */
@@ -123,7 +140,7 @@ export interface FarmDeps {
   hooks: FarmHooks;
   clock: Clock;
   onHookError?: (error: unknown, tapName: string) => void;
-  /** How often a hold is checked for having run out; 15 s by default. */
+  /** How often a hold and an "on my way" are checked for having run out; 15 s by default. */
   holdCheckMs?: number;
 }
 
@@ -197,8 +214,12 @@ export class FarmRuntime {
   #limits: HealthLimits = DEFAULT_HEALTH_LIMITS;
   /** The hold not ended yet; it may have run out by the clock before `expireHold` records that. */
   #hold: ClearingHold | null = null;
-  /** Hold changes run one at a time, in call order. */
-  #holdQueue: Promise<void> = Promise.resolve();
+  /** Who is on the way; their time may have run out before `expireOnMyWay` records that. */
+  #onMyWay: OnMyWay | null = null;
+  /** When the last "on my way" ended as a miss, as stored. */
+  #lastMissedAt: Date | null = null;
+  /** Changes of the hold and of "on my way" run one at a time, in call order. */
+  #stateQueue: Promise<void> = Promise.resolve();
   #holdTimer: ReturnType<typeof setInterval> | null = null;
 
   constructor(deps: FarmDeps) {
@@ -211,6 +232,9 @@ export class FarmRuntime {
     this.#lastVisitAt = await this.#deps.store.lastVisitAt();
     this.#hold = await this.#deps.store.openHold();
     await this.expireHold();
+    this.#onMyWay = await this.#deps.store.openOnMyWay();
+    this.#lastMissedAt = await this.#deps.store.lastMissedOnMyWayAt();
+    await this.expireOnMyWay();
     const open = new Map<string, OpenWarning[]>();
     for (const { printerId, ...warning } of await this.#deps.store.openWarnings()) {
       open.set(printerId, [...(open.get(printerId) ?? []), warning]);
@@ -231,13 +255,14 @@ export class FarmRuntime {
     // Last, so a start that fails above leaves no timer behind.
     this.#holdTimer = setInterval(() => {
       this.expireHold().catch((error: unknown) => this.#hookError(error, 'farm-runtime'));
+      this.expireOnMyWay().catch((error: unknown) => this.#hookError(error, 'farm-runtime'));
     }, this.#deps.holdCheckMs ?? DEFAULT_HOLD_CHECK_MS);
   }
 
   async stop(): Promise<void> {
     if (this.#holdTimer !== null) clearInterval(this.#holdTimer);
     this.#holdTimer = null;
-    await this.#holdQueue;
+    await this.#stateQueue;
     await this.whenIdle();
     await Promise.all([...this.#entries.values()].map((entry) => this.#close(entry)));
     this.#entries.clear();
@@ -377,12 +402,14 @@ export class FarmRuntime {
    * Work on a printer out of service is no visit: it calls nobody, so nobody came for it.
    */
   async clearNeedsCheck(ids: string[]): Promise<PrinterView[]> {
-    if (this.#inService(ids).some((entry) => entry.runtime.needsCheck !== null)) {
-      this.#lastVisitAt = this.#deps.clock.now();
-      await this.#deps.store.saveLastVisitAt(this.#lastVisitAt);
-    }
+    const visit = this.#inService(ids).some((entry) => entry.runtime.needsCheck !== null);
+    if (visit) await this.#recordVisit();
     const views: PrinterView[] = [];
-    for (const id of ids) views.push(await this.#update(id, clearNeedsCheck));
+    try {
+      for (const id of ids) views.push(await this.#update(id, clearNeedsCheck));
+    } finally {
+      if (visit) await this.#cameOnMyWay();
+    }
     return views;
   }
 
@@ -402,13 +429,129 @@ export class FarmRuntime {
         : [];
     });
     if (inUse.length > 0) throw new PlateInUseError(inUse);
-    if (this.#inService(ids).some((entry) => !entry.runtime.plateCleared)) {
-      this.#lastVisitAt = this.#deps.clock.now();
-      await this.#deps.store.saveLastVisitAt(this.#lastVisitAt);
-    }
+    const visit = this.#inService(ids).some((entry) => !entry.runtime.plateCleared);
+    if (visit) await this.#recordVisit();
     const views: PrinterView[] = [];
-    for (const id of ids) views.push(await this.#update(id, clearPlate));
+    try {
+      for (const id of ids) views.push(await this.#update(id, clearPlate));
+    } finally {
+      if (visit) await this.#cameOnMyWay();
+    }
     return views;
+  }
+
+  /** Records a visit now, before the printers are published, so listeners plan from it. */
+  async #recordVisit(): Promise<void> {
+    this.#lastVisitAt = this.#deps.clock.now();
+    await this.#deps.store.saveLastVisitAt(this.#lastVisitAt);
+  }
+
+  /**
+   * Ends the "on my way" after a visit: whoever was on the way has come, or someone else came for
+   * them. It runs once the visit's printers are published, so nobody hears that nobody is on the way
+   * while those printers still seem to wait.
+   */
+  async #cameOnMyWay(): Promise<void> {
+    await this.#runState(async () => {
+      const now = this.#deps.clock.now();
+      await this.#expireOnMyWay(now);
+      await this.#endOnMyWay(now, 'visit');
+    });
+  }
+
+  /**
+   * Who is on the way to the farm now (spec 4.8.6a), or null. Their answer stops at its end time by
+   * the clock, even before `expireOnMyWay` has recorded that.
+   */
+  onMyWay(): OnMyWay | null {
+    return onMyWayActive(this.#onMyWay, this.#deps.clock.now()) ? this.#onMyWay : null;
+  }
+
+  /**
+   * When everyone was last reminded again because the person on the way did not come: they took it
+   * back (not within `CANCEL_GRACE_S` of answering) or ran out of time, counted from the end time
+   * even before that is recorded. It moves at most once in `REMIND_AGAIN_EVERY_S`. Null when no
+   * answer has reminded anyone again.
+   */
+  lastMissedAt(): Date | null {
+    const way = this.#onMyWay;
+    const ranOut = way !== null && !onMyWayActive(way, this.#deps.clock.now());
+    if (ranOut && remindsAgain(way, 'timed_out', way.until, this.#lastMissedAt)) return way.until;
+    return this.#lastMissedAt;
+  }
+
+  /**
+   * Records that a person is on their way, for `forS` seconds from now. Whoever was on the way
+   * before is replaced, which is no miss: the latest answer is the one people rely on.
+   */
+  async goOnMyWay(request: OnMyWayRequest): Promise<OnMyWay> {
+    if (!(request.forS > 0)) throw new RangeError('An "on my way" needs a time to arrive');
+    return this.#runState(async () => {
+      const now = this.#deps.clock.now();
+      await this.#expireOnMyWay(now);
+      if (this.#onMyWay !== null) {
+        await this.#deps.store.endOnMyWay(this.#onMyWay.id, {
+          endedAt: now,
+          reason: 'replaced',
+          remindsAgain: false,
+        });
+      }
+      const way = await this.#deps.store.startOnMyWay({
+        userId: request.by.userId,
+        username: request.by.username,
+        since: now,
+        until: new Date(now.getTime() + request.forS * 1000),
+      });
+      this.#onMyWay = way;
+      await this.#publishOnMyWay();
+      return way;
+    });
+  }
+
+  /**
+   * Takes back the answer of the person with `userId`, which counts as a miss. Returns what ended,
+   * or null when they are not the one on the way.
+   */
+  async cancelOnMyWay(userId: string): Promise<OnMyWay | null> {
+    return this.#runState(async () => {
+      const now = this.#deps.clock.now();
+      await this.#expireOnMyWay(now);
+      const way = this.#onMyWay;
+      if (way === null || way.userId !== userId) return null;
+      await this.#endOnMyWay(now, 'cancelled');
+      return way;
+    });
+  }
+
+  /**
+   * Records the end of an "on my way" whose time has run out and publishes it. The runtime calls
+   * this on start and every `holdCheckMs`; calling it again does nothing.
+   */
+  async expireOnMyWay(): Promise<void> {
+    await this.#runState(() => this.#expireOnMyWay(this.#deps.clock.now()));
+  }
+
+  async #expireOnMyWay(now: Date): Promise<void> {
+    const way = this.#onMyWay;
+    if (way === null || onMyWayActive(way, now)) return;
+    await this.#endOnMyWay(way.until, 'timed_out');
+  }
+
+  /** Ends the "on my way" in force, if any, at `at` and publishes that nobody is on the way. */
+  async #endOnMyWay(at: Date, reason: OnMyWayEnd): Promise<void> {
+    const way = this.#onMyWay;
+    if (way === null) return;
+    const again = remindsAgain(way, reason, at, this.#lastMissedAt);
+    await this.#deps.store.endOnMyWay(way.id, { endedAt: at, reason, remindsAgain: again });
+    this.#onMyWay = null;
+    if (again) this.#lastMissedAt = at;
+    await this.#publishOnMyWay();
+  }
+
+  async #publishOnMyWay(): Promise<void> {
+    await callSafely(this.#deps.hooks.onMyWayChanged, this.onMyWay(), (error, tap) =>
+      this.#hookError(error, tap),
+    );
   }
 
   /**
@@ -426,7 +569,7 @@ export class FarmRuntime {
    * future.
    */
   async setHold(request: HoldRequest): Promise<ClearingHold> {
-    return this.#runHold(async () => {
+    return this.#runState(async () => {
       const now = this.#deps.clock.now();
       const note = request.note.trim();
       if (note.length === 0) throw new HoldRuleError('A hold needs a note saying why');
@@ -461,7 +604,7 @@ export class FarmRuntime {
 
   /** Ends the hold in force by hand; returns the hold that ended, or null when there was none. */
   async endHold(by: HoldActor): Promise<ClearingHold | null> {
-    return this.#runHold(async () => {
+    return this.#runState(async () => {
       const now = this.#deps.clock.now();
       await this.#expire(now);
       const hold = this.#hold;
@@ -479,7 +622,7 @@ export class FarmRuntime {
    * start and every `holdCheckMs`; calling it again does nothing.
    */
   async expireHold(): Promise<void> {
-    await this.#runHold(() => this.#expire(this.#deps.clock.now()));
+    await this.#runState(() => this.#expire(this.#deps.clock.now()));
   }
 
   /** Closes a hold that ran out by `now`, publishes and announces its end. */
@@ -492,9 +635,9 @@ export class FarmRuntime {
     await this.#notifyHold('clearing_hold_ended', hold, null);
   }
 
-  #runHold<T>(task: () => Promise<T>): Promise<T> {
-    const run = this.#holdQueue.then(task);
-    this.#holdQueue = run.then(
+  #runState<T>(task: () => Promise<T>): Promise<T> {
+    const run = this.#stateQueue.then(task);
+    this.#stateQueue = run.then(
       () => {},
       () => {},
     );

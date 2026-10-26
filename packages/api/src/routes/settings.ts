@@ -87,6 +87,12 @@ const FARM_FIELDS = {
     description:
       "A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`).",
   },
+  onMyWayTimeoutMin: {
+    type: 'integer',
+    ...bounds('onMyWayTimeoutMin'),
+    description:
+      'How long a person who said they are on their way (`POST /api/visit/on-my-way`) has to record a visit before everyone is reminded again, in minutes.',
+  },
 } satisfies Record<SettingKey, Field>;
 
 function field<K extends SettingKey>(definition: Field) {
@@ -121,9 +127,15 @@ const AllSettings = Type.Object({
   telegramGroupS: field<'telegramGroupS'>(FARM_FIELDS.telegramGroupS),
   hostTemperatureLimitC: field<'hostTemperatureLimitC'>(FARM_FIELDS.hostTemperatureLimitC),
   mcuTemperatureLimitC: field<'mcuTemperatureLimitC'>(FARM_FIELDS.mcuTemperatureLimitC),
+  onMyWayTimeoutMin: field<'onMyWayTimeoutMin'>(FARM_FIELDS.onMyWayTimeoutMin),
 });
 /** Settings only the farm has; a person cannot override them. */
-const FARM_ONLY = ['telegramGroupS', 'hostTemperatureLimitC', 'mcuTemperatureLimitC'] as const;
+const FARM_ONLY = [
+  'telegramGroupS',
+  'hostTemperatureLimitC',
+  'mcuTemperatureLimitC',
+  'onMyWayTimeoutMin',
+] as const;
 const Overrides = Type.Partial(Type.Omit(AllSettings, FARM_ONLY));
 const SettingsBody = Type.Object({
   farm: AllSettings,
@@ -142,6 +154,7 @@ const FarmChanges = Type.Object({
   telegramGroupS: nullable<'telegramGroupS'>(FARM_FIELDS.telegramGroupS),
   hostTemperatureLimitC: nullable<'hostTemperatureLimitC'>(FARM_FIELDS.hostTemperatureLimitC),
   mcuTemperatureLimitC: nullable<'mcuTemperatureLimitC'>(FARM_FIELDS.mcuTemperatureLimitC),
+  onMyWayTimeoutMin: nullable<'onMyWayTimeoutMin'>(FARM_FIELDS.onMyWayTimeoutMin),
 });
 const OverrideChanges = Type.Omit(FarmChanges, FARM_ONLY);
 

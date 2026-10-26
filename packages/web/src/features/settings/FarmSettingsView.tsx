@@ -115,6 +115,15 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
         description={texts.groupHelp}
       />
       <NumberField
+        label={texts.onMyWayLabel}
+        value={draft.onMyWayTimeoutMin}
+        onChange={(value) => set('onMyWayTimeoutMin', value)}
+        {...bounds('onMyWayTimeoutMin')}
+        incrementLabel={t`A minute more`}
+        decrementLabel={t`A minute less`}
+        description={texts.onMyWayHelp}
+      />
+      <NumberField
         label={texts.hostLimitLabel}
         value={draft.hostTemperatureLimitC}
         onChange={(value) => set('hostTemperatureLimitC', value)}

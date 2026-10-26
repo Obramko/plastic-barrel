@@ -2,6 +2,7 @@ import type { FarmNotification, FarmStore, NotificationKind } from '@plastic-bar
 import type {
   HoldRepository,
   NotificationRepository,
+  OnMyWayRepository,
   PrinterLogRepository,
   PrinterRepository,
   SystemStateRepository,
@@ -14,6 +15,7 @@ export function createFarmStore(deps: {
   system: SystemStateRepository;
   printerLog: PrinterLogRepository;
   holds: HoldRepository;
+  ways: OnMyWayRepository;
 }): FarmStore {
   return {
     listPrinters: () => deps.printers.list(),
@@ -30,6 +32,10 @@ export function createFarmStore(deps: {
     startHold: (hold) => deps.holds.start(hold),
     changeHold: (id, changes) => deps.holds.change(id, changes),
     endHold: (id, ended) => deps.holds.end(id, ended),
+    openOnMyWay: () => deps.ways.open(),
+    lastMissedOnMyWayAt: () => deps.ways.lastMissedAt(),
+    startOnMyWay: (way) => deps.ways.start(way),
+    endOnMyWay: (id, ended) => deps.ways.end(id, ended),
     async addNotification(notification): Promise<FarmNotification> {
       const stored = await deps.notifications.add({
         kind: notification.kind,

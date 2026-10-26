@@ -84,6 +84,16 @@ erDiagram
     text hold_by
     timestamptz hold_ends_at
   }
+  on_my_way {
+    uuid id PK
+    uuid user_id FK
+    text username
+    timestamptz since
+    timestamptz until
+    timestamptz ended_at
+    text end_reason
+    boolean reminds_again
+  }
   places {
     uuid id PK
     text name
@@ -192,6 +202,7 @@ erDiagram
   notifications ||--o{ notification_reads : "notification_id"
   users ||--o{ notification_reads : "user_id"
   printers |o--o{ notifications : "printer_id"
+  users |o--o{ on_my_way : "user_id"
   printers ||--o{ printer_log : "printer_id"
   images |o--o{ printer_models : "image_id"
   printer_models ||--o{ printer_profiles : "model_id"
@@ -360,6 +371,25 @@ Events shown in the notification centre and sent to channels.
 - Primary key: `id`
 - `printer_id` → [`printers`](#printers)`.id` (on delete set null)
 - Referenced by: [`notification_reads`](#notification_reads)`.notification_id`
+
+## on_my_way
+
+Answers of "I'm going" to visit reminders (spec 4.8.6a): who is on the way to the farm, since when and until when. Ended ones stay as history; at most one is open.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
+| `user_id` | `uuid` | yes |  | Who is on the way; null once that account is deleted. |
+| `username` | `text` | no |  | Their username at the time. |
+| `since` | `timestamp with time zone` | no |  | When they answered. |
+| `until` | `timestamp with time zone` | no |  | When the answer runs out if nobody has recorded a visit by then. |
+| `ended_at` | `timestamp with time zone` | yes |  | When it ended; for a timeout, the time it ran out. Null while it is open. |
+| `end_reason` | `text` | yes |  | Why it ended: visit (a visit was recorded), cancelled (they took it back), timed_out (the time ran out) or replaced (someone else answered). Null while it is open. |
+| `reminds_again` | `boolean` | no | `false` | Whether its end reminded everyone again: a cancel or a timeout, but not a cancel within two minutes of answering, and at most once in five minutes. |
+
+- Primary key: `id`
+- `user_id` → [`users`](#users)`.id` (on delete set null)
+- Check: `CHECK ((end_reason = ANY (ARRAY['visit'::text, 'cancelled'::text, 'timed_out'::text, 'replaced'::text])))`
 
 ## places
 
@@ -572,4 +602,4 @@ A person who can sign in.
 
 - Primary key: `id`
 - Unique: `username`
-- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`notification_reads`](#notification_reads)`.user_id`, [`sessions`](#sessions)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`
+- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.user_id`, [`sessions`](#sessions)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`

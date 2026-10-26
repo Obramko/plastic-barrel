@@ -32,6 +32,7 @@ export {
   type NotificationRecord,
   NotificationRepository,
 } from './notifications.ts';
+export { OnMyWayRepository } from './on-my-way.ts';
 export {
   type NewPlace,
   PLACE_KINDS,

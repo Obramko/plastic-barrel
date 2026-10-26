@@ -14,6 +14,7 @@ import {
   HoldRepository,
   ImageRepository,
   NotificationRepository,
+  OnMyWayRepository,
   PlaceRepository,
   PrinterLogRepository,
   PrinterModelRepository,
@@ -73,12 +74,13 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const notifications = new NotificationRepository(database.db);
   const system = new SystemStateRepository(database.db);
   const holds = new HoldRepository(database.db);
+  const ways = new OnMyWayRepository(database.db);
   const settings = new SettingsRepository(database.db);
   const printerLog = new PrinterLogRepository(database.db);
   const clock = new FakeClock(new Date('2026-10-26T03:00:00Z'));
   const hooks = createFarmHooks();
   const farm = new FarmRuntime({
-    store: createFarmStore({ printers, notifications, system, printerLog, holds }),
+    store: createFarmStore({ printers, notifications, system, printerLog, holds, ways }),
     hooks,
     clock,
     adapters: (printer, secret) =>

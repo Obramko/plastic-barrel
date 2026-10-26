@@ -16,6 +16,7 @@ const DEFAULTS = {
   telegramGroupS: 30,
   hostTemperatureLimitC: 80,
   mcuTemperatureLimitC: 80,
+  onMyWayTimeoutMin: 30,
 };
 
 beforeAll(async () => {
@@ -91,6 +92,8 @@ describe('settings API', () => {
     ['a shortest clearing time over 600 seconds', 'mine', { clearMinS: 601 }],
     ['a longest clearing time over 1800 seconds', 'farm', { clearMaxS: 1801 }],
     ['a fractional grouping window', 'farm', { telegramGroupS: 2.5 }],
+    ['an on-my-way timeout under 5 minutes', 'farm', { onMyWayTimeoutMin: 4 }],
+    ['an on-my-way timeout as a personal override', 'mine', { onMyWayTimeoutMin: 60 }],
     ['null for a farm value', 'farm', { language: null }],
   ] as const)('refuses %s', async (_, layer, payload) => {
     const response = await put(admin, layer, payload);

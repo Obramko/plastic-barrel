@@ -975,3 +975,124 @@ describe('farm page: access and staleness', () => {
     expect(screen.getByRole('link', { name: 'Edit farm' })).toHaveAttribute('href', '/farm/edit');
   });
 });
+
+describe('farm page: on my way (spec 4.8.6a)', () => {
+  beforeEach(() => {
+    vi.stubGlobal('WebSocket', SilentSocket);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    activateLocale('en');
+  });
+
+  const due = {
+    canGoAt: ago(5),
+    shouldGoAt: ago(5),
+    printers: [{ id: felix.id, name: 'Felix', readyAt: ago(30) }],
+  };
+  const socksOnTheWay = {
+    userId: '00000000-0000-4000-8000-0000000000bb',
+    username: 'socks',
+    since: ago(3),
+    until: at(27),
+  };
+  const mine = { ...socksOnTheWay, userId: operator.id, username: operator.username };
+
+  /** The farm with a visit due, answering "I'm going" as the server would. */
+  function serveGoing(user: Me, onMyWay: VisitPlan['onMyWay']) {
+    const base = serve(user, [felix], { visit: visitPlan({ next: due, onMyWay }) });
+    return Object.assign(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const request = input instanceof Request ? input : new Request(input, init);
+        if (new URL(request.url).pathname === '/api/visit/on-my-way') {
+          base.calls.push({ method: request.method, path: '/api/visit/on-my-way', body: null });
+          if (request.method === 'POST') {
+            return Response.json({ onMyWay: { ...mine, since: at(0), until: at(30) } });
+          }
+          return new Response(null, { status: 204 });
+        }
+        return base(request);
+      },
+      { calls: base.calls },
+    );
+  }
+
+  it('says who is on the way and since when', async () => {
+    renderFarm(serveGoing(viewer, socksOnTheWay));
+    const header = await visitHeader();
+    await waitFor(() => expect(header).toHaveTextContent('socks is on the way since 23:40'));
+    expect(within(header).queryByRole('button', { name: 'I’m going' })).toBeNull();
+  });
+
+  it('lets someone who can clear plates say they are going', async () => {
+    const fetch = serveGoing(operator, null);
+    renderFarm(fetch);
+    const header = await visitHeader();
+    const user = userEvent.setup();
+    await user.click(await within(header).findByRole('button', { name: 'I’m going' }));
+    await waitFor(() => expect(header).toHaveTextContent('You’re on your way'));
+    expect(header).toHaveTextContent('Everyone is reminded again at 00:13 if nobody comes by then');
+    expect(fetch.calls).toContainEqual({
+      method: 'POST',
+      path: '/api/visit/on-my-way',
+      body: null,
+    });
+  });
+
+  it('lets the person on the way take it back', async () => {
+    const fetch = serveGoing(operator, mine);
+    renderFarm(fetch);
+    const header = await visitHeader();
+    const user = userEvent.setup();
+    await user.click(await within(header).findByRole('button', { name: 'Not going' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'DELETE',
+        path: '/api/visit/on-my-way',
+        body: null,
+      }),
+    );
+    await waitFor(() => expect(header).not.toHaveTextContent('You’re on your way'));
+    expect(within(header).getByRole('button', { name: 'I’m going' })).toBeInTheDocument();
+  });
+
+  it('lets the person on the way take it back after losing the right to clear plates', async () => {
+    const watcher = me({ roles: ['viewer'], permissions: ['printers.view'] });
+    renderFarm(serveGoing(watcher, { ...mine, userId: watcher.id }));
+    const header = await visitHeader();
+    expect(await within(header).findByRole('button', { name: 'Not going' })).toBeInTheDocument();
+  });
+
+  it('says so when the server cannot be reached, and lets them try again', async () => {
+    const base = serveGoing(operator, null);
+    const offline = Object.assign(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const request = input instanceof Request ? input : new Request(input, init);
+        if (new URL(request.url).pathname === '/api/visit/on-my-way') {
+          throw new TypeError('Failed to fetch');
+        }
+        return base(request);
+      },
+      { calls: base.calls },
+    );
+    renderFarm(offline);
+    const header = await visitHeader();
+    const user = userEvent.setup();
+    const button = await within(header).findByRole('button', { name: 'I’m going' });
+    await user.click(button);
+    expect(await within(header).findByRole('alert')).toHaveTextContent(
+      'Could not reach the server. Try again.',
+    );
+    expect(button).not.toHaveAttribute('data-pending');
+  });
+
+  it('says it in Ukrainian', async () => {
+    activateLocale('uk');
+    renderInApp(<FarmOverview />, { clock, fetch: serveGoing(operator, socksOnTheWay) });
+    await waitFor(async () =>
+      expect(await visitHeader()).toHaveTextContent('socks уже в дорозі з 23:40'),
+    );
+    expect(screen.getByRole('button', { name: 'Я йду' })).toBeInTheDocument();
+  });
+});

@@ -60,6 +60,34 @@ function connect(delivered: FarmEvent[], pingMs?: number): EventsClient {
 }
 
 describe('EventsClient', () => {
+  it('says when someone is on the way or stops being on it, and once on connect', async () => {
+    const created = await t.app.inject({
+      method: 'POST',
+      url: '/api/tokens',
+      cookies: { pb_session: await t.login('whiskers', 'purr-purr') },
+      payload: { name: 'telegram-printers', permissions: ['notifications.view', 'printers.view'] },
+    });
+    const viewing = created.json().token as string;
+    let heard = 0;
+    const events = new EventsClient({
+      baseUrl,
+      token: viewing,
+      client: createPlasticBarrelClient(baseUrl, { token: viewing }),
+      onNotification: () => {},
+      onOnMyWay: () => {
+        heard += 1;
+      },
+    });
+    await events.start();
+    await until(() => heard === 1);
+    const whiskers = await t.accounts.findUserByUsername('whiskers');
+    await t.farm.goOnMyWay({ by: { userId: whiskers?.id ?? '', username: 'whiskers' }, forS: 60 });
+    await until(() => heard === 2);
+    await t.farm.cancelOnMyWay(whiskers?.id ?? '');
+    await until(() => heard === 3);
+    await events.stop();
+  });
+
   it('delivers notifications from the event stream', async () => {
     const delivered: FarmEvent[] = [];
     const events = connect(delivered);

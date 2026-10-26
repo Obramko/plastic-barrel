@@ -8,6 +8,8 @@ import { fail } from './errors.ts';
 import type { NotificationChanges } from './notification-changes.ts';
 import { type HoldOut, holdOut } from './routes/hold.ts';
 import {
+  type OnMyWayOut,
+  onMyWayOut,
   type VisitBody,
   type VisitSettings,
   visitPlan,
@@ -28,6 +30,10 @@ type Message = { type: 'printer'; printer: PrinterView } | { type: 'visit'; visi
 function holdMessage(farm: FarmRuntime): { type: 'hold'; hold: HoldOut | null } {
   const hold = farm.hold();
   return { type: 'hold', hold: hold === null ? null : holdOut(hold) };
+}
+
+function onMyWayMessage(farm: FarmRuntime): { type: 'on_my_way'; onMyWay: OnMyWayOut | null } {
+  return { type: 'on_my_way', onMyWay: onMyWayOut(farm.onMyWay()) };
 }
 
 interface Client {
@@ -98,7 +104,7 @@ function sendThrottled(client: Client, key: string, message: Message): void {
 
 /**
  * The bridge between core hooks and remote clients (spec 5.3.1): `GET /api/events` streams printer
- * views and removals, the clearing hold, the next visit and notifications, each filtered by the
+ * views and removals, the clearing hold, who is on the way, the next visit and notifications, each filtered by the
  * client's permissions. Each client
  * gets the visit planned with its user's settings, as `GET /api/visit` would return it to them, and
  * again whenever a printer update or a settings change alters it. When someone reads notifications,
@@ -206,6 +212,14 @@ export async function registerEvents(
     }
     await offerVisits(clients);
   });
+  // Who is on the way is part of every plan.
+  deps.hooks.onMyWayChanged.tapPromise(TAP, async () => {
+    const message = onMyWayMessage(deps.farm);
+    for (const client of clients) {
+      if (client.principal.permissions.has('printers.view')) send(client, message);
+    }
+    await offerVisits(clients);
+  });
   const stopWatchingSettings = deps.settings.onChange((change) => {
     const affected = [...clients].filter(
       (client) => change.userId === null || client.principal.userId === change.userId,
@@ -280,6 +294,7 @@ export async function registerEvents(
       if (principal.permissions.has('printers.view')) {
         for (const printer of deps.farm.views()) send(client, { type: 'printer', printer });
         send(client, holdMessage(deps.farm));
+        send(client, onMyWayMessage(deps.farm));
         offerVisits([client]).catch((error: unknown) =>
           request.log.warn({ error }, 'Could not send the visit to a new event stream'),
         );

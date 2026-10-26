@@ -1,0 +1,93 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { AccountRepository } from './accounts.ts';
+import { OnMyWayRepository } from './on-my-way.ts';
+import { createTestDatabase, type TestDatabase } from './test-db.ts';
+
+let test: TestDatabase;
+let ways: OnMyWayRepository;
+let accounts: AccountRepository;
+
+beforeAll(async () => {
+  test = await createTestDatabase();
+  ways = new OnMyWayRepository(test.db);
+  accounts = new AccountRepository(test.db);
+});
+
+afterAll(async () => {
+  await test?.drop();
+});
+
+const at = (time: string) => new Date(`2026-10-26T${time}Z`);
+
+describe('OnMyWayRepository', () => {
+  it('starts and ends an "on my way", keeping the ended one as history', async () => {
+    const whiskers = await accounts.createUser('whiskers', 'hash', []);
+    expect(await ways.open()).toBeNull();
+    expect(await ways.lastMissedAt()).toBeNull();
+    const started = await ways.start({
+      userId: whiskers.id,
+      username: 'whiskers',
+      since: at('10:00:00'),
+      until: at('10:30:00'),
+    });
+    expect(await ways.open()).toEqual(started);
+
+    await ways.end(started.id, { endedAt: at('10:20:00'), reason: 'visit', remindsAgain: false });
+    await ways.end(started.id, {
+      endedAt: at('10:25:00'),
+      reason: 'cancelled',
+      remindsAgain: true,
+    });
+    expect(await ways.open()).toBeNull();
+    const rows = await test.db.selectFrom('on_my_way').selectAll().execute();
+    expect(rows).toMatchObject([
+      { ended_at: at('10:20:00'), end_reason: 'visit', reminds_again: false },
+    ]);
+    // A visit is no miss.
+    expect(await ways.lastMissedAt()).toBeNull();
+  });
+
+  it('keeps at most one open', async () => {
+    const way = { userId: null, username: 'mittens', since: at('11:00:00'), until: at('11:30:00') };
+    await ways.start(way);
+    await expect(ways.start(way)).rejects.toThrow();
+  });
+
+  it('tells when an answer last reminded everyone again', async () => {
+    const open = await ways.open();
+    if (open === null) throw new Error('expected an open one');
+    await ways.end(open.id, { endedAt: at('11:30:00'), reason: 'timed_out', remindsAgain: true });
+    const next = await ways.start({
+      userId: null,
+      username: 'socks',
+      since: at('11:40:00'),
+      until: at('12:10:00'),
+    });
+    await ways.end(next.id, { endedAt: at('11:45:00'), reason: 'cancelled', remindsAgain: true });
+    const replaced = await ways.start({
+      userId: null,
+      username: 'socks',
+      since: at('11:50:00'),
+      until: at('12:20:00'),
+    });
+    await ways.end(replaced.id, {
+      endedAt: at('11:55:00'),
+      reason: 'cancelled',
+      remindsAgain: false,
+    });
+    // A cancel that reminded nobody, such as one right after answering, does not count.
+    expect(await ways.lastMissedAt()).toEqual(at('11:45:00'));
+  });
+
+  it('keeps the name of a deleted person', async () => {
+    const tiger = await accounts.createUser('tiger', 'hash', []);
+    await ways.start({
+      userId: tiger.id,
+      username: 'tiger',
+      since: at('13:00:00'),
+      until: at('13:30:00'),
+    });
+    await accounts.deleteUser(tiger.id);
+    expect(await ways.open()).toMatchObject({ userId: null, username: 'tiger' });
+  });
+});

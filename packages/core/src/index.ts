@@ -8,6 +8,7 @@ export * from './health.ts';
 export * from './hold.ts';
 export * from './hooks.ts';
 export * from './host.ts';
+export * from './on-my-way.ts';
 export * from './printer.ts';
 export * from './settings.ts';
 export * from './temperatures.ts';

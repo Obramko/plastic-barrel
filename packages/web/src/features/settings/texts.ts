@@ -29,6 +29,7 @@ export function useSettingTexts() {
     groupLabel: t`Telegram grouping window (seconds)`,
     hostLimitLabel: t`Host board warning temperature (°C)`,
     mcuLimitLabel: t`MCU board warning temperature (°C)`,
+    onMyWayLabel: t`Time to arrive after “I’m going” (minutes)`,
     toleranceHelp: t`How long a visit may wait for more printers to finish, so one trip covers them.`,
     intervalHelp: t`Never call people more often than this. Anyone can still go earlier, once the printers are ready. 0 means no limit.`,
     idleHelp: t`How many printers may stand idle before anyone is called. Anyone can still go for them.`,
@@ -37,5 +38,6 @@ export function useSettingTexts() {
     groupHelp: t`Notifications that arrive this close together go to a chat as one message. 0 sends each one at once.`,
     hostLimitHelp: t`A printer warns once when the computer it runs on gets this hot.`,
     mcuLimitHelp: t`A printer warns once when its controller board gets this hot.`,
+    onMyWayHelp: t`Someone who answers “I’m going” to a visit reminder has this long to clear a plate or confirm a check. After that, everyone is reminded again.`,
   };
 }

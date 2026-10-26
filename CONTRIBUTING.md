@@ -95,6 +95,15 @@ reminder naming the waiting printers (spec 4.8.6). The bot asks the server every
 group chat with the farm settings, and only lists chats whose user has `printers.view`. Reminders that
 are already due when the bot starts are not sent again.
 
+The reminder has an "I'm going" button (spec 4.8.6a). Pressing it in a private chat says the chat's
+user is on the way; in a group it counts for whoever pressed it, if they have linked their own private
+chat with the bot. The bot then edits the reminders it has sent: the person on the way gets a "Not
+going" button, everyone else reads who is coming and when they set off, and nobody else gets a new
+reminder for that visit. If nobody confirms a check or clears a plate within `onMyWayTimeoutMin` (farm
+setting, 30 minutes by default), or the person takes it back, every chat is reminded again (at most
+once in five minutes; taking it back within two minutes of pressing reminds nobody). The bot
+keeps the ids of the reminders it sent in memory, so after a restart it does not edit older ones.
+
 ## Commit messages
 
 We use [Conventional Commits](https://www.conventionalcommits.org/). release-please builds the changelog

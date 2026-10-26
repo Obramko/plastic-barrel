@@ -66,6 +66,17 @@ const TEXT = {
     more: (count: number) => `…and ${count} more`,
     visitReminder: (names: string[]) =>
       `Time to go to the farm: ${names.join(', ')} (${printers('en', names.length)})`,
+    goingButton: 'I’m going',
+    notGoingButton: 'Not going',
+    onTheWay: (name: string, since: string) => `${name} is on the way (since ${since}).`,
+    youAreOnYourWay: (until: string) =>
+      `You are on your way. If nobody confirms a check or clears a plate by ${until}, everyone is reminded again.`,
+    goingAnswer: 'Everyone else now sees that you are on your way.',
+    notGoingAnswer: 'Taken back. Everyone is reminded again.',
+    notOnYourWay: 'You are not on your way right now.',
+    cannotOperate: 'Your account cannot clear plates or confirm checks.',
+    linkYourOwnChat: 'Link your own chat with this bot first, then press the button again.',
+    notLinked: 'This chat is no longer linked. Link it again in plastic-barrel.',
   },
   uk: {
     help: 'Я надсилаю сповіщення з вашої ферми plastic-barrel. Створіть у plastic-barrel код для Telegram і надішліть його сюди: /link КОД',
@@ -80,6 +91,18 @@ const TEXT = {
     more: (count: number) => `…і ще ${count}`,
     visitReminder: (names: string[]) =>
       `Пора йти на ферму: ${names.join(', ')} (${printers('uk', names.length)})`,
+    goingButton: 'Я йду',
+    notGoingButton: 'Не йду',
+    onTheWay: (name: string, since: string) => `${name} уже в дорозі (з ${since}).`,
+    youAreOnYourWay: (until: string) =>
+      `Ви в дорозі. Якщо до ${until} ніхто не підтвердить перевірку і не зніме друк, нагадування отримають усі знову.`,
+    goingAnswer: 'Усі інші тепер бачать, що ви в дорозі.',
+    notGoingAnswer: 'Скасовано. Нагадування отримають усі знову.',
+    notOnYourWay: 'Зараз ви не в дорозі.',
+    cannotOperate: 'Ваш акаунт не має права знімати друк і підтверджувати перевірки.',
+    linkYourOwnChat:
+      "Спершу прив'яжіть до цього бота свій особистий чат, потім натисніть кнопку ще раз.",
+    notLinked: "Цей чат більше не прив'язано. Прив'яжіть його знову в plastic-barrel.",
   },
 } as const;
 
@@ -184,7 +207,12 @@ export interface HoldMessage {
 const LOCALES: Record<Language, string> = { en: 'en-GB', uk: 'uk' };
 
 /** "17:00" on the day of `reference`, "27 Oct, 09:00" on another day, in `timeZone`. */
-function endTime(language: Language, timeZone: string, at: string, reference: string): string {
+export function endTime(
+  language: Language,
+  timeZone: string,
+  at: string,
+  reference: string,
+): string {
   const day = (iso: string) =>
     new Intl.DateTimeFormat('en-CA', { timeZone, dateStyle: 'short' }).format(Date.parse(iso));
   const sameDay = day(at) === day(reference);

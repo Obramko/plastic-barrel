@@ -529,6 +529,30 @@ A reminder with the same should-go minute and any of the same printers counts as
 Reminders do not go into the notification centre. Printers a person has just left waiting bring no
 reminder until the minimum interval has passed. During a clearing hold (4.2.15) no reminder goes out.
 
+{4.8.6a} "On my way". A person who gets a reminder can answer "I'm going". The farm then knows who is
+on the way, since when, and until when: the farm setting `onMyWayTimeoutMin` (30 minutes by default,
+5 to 240) from the answer. One person is on the way at a time; a later answer by anyone replaces the
+earlier one. It ends when anyone records a visit (a confirmed check or a cleared plate on a printer in
+service, as in 2.1.8), when the person takes it back, or when the time runs out. The answer is kept
+across a restart.
+
+- While someone is on the way, nobody else gets a new reminder for that visit: they were told. The
+  person on the way still gets theirs. The visit plan does not change; it says who is coming.
+- If the time runs out, or the person takes the answer back, every chat is reminded again while the
+  visit is still due. Taking it back within two minutes of answering reminds nobody, and everyone
+  is reminded again at most once in five minutes.
+- In Telegram the reminder has an "I'm going" button. In a private chat it answers for the chat's user;
+  in a group, for whoever pressed it, through their own linked private chat (a group member without
+  one is asked to link it first). The bot edits the reminders it has sent: the person on the way
+  reads that they are, with a "Not going" button and the time everyone is reminded again; every other
+  chat reads "<name> is on the way (since 14:20)" in its own language, with no button. When a
+  reminder is no longer due, or a newer one replaces it, its buttons go. Chats that are not linked
+  get no answer from the button.
+- On the web, the next visit says who is on the way and since when. People with `printers.operate`
+  get an "I'm going" button while a visit is planned, and the person on the way gets "Not going".
+- Answering needs `printers.operate`, from the web (`POST`/`DELETE /api/visit/on-my-way`) or through
+  a channel extension for a linked chat's user. Every screen hears changes on the event stream.
+
 ### 4.9 Cameras
 
 {4.9.1} The first version embeds each printer's own MJPEG stream and snapshot, using the URLs from
@@ -956,9 +980,8 @@ take plates off hot. While it lasts the printer shows a cooling state between pr
 clear, and the next visit, rounds and the scheduler count readiness from the end of cooling. Set for the
 farm, with a model or printer override.
 
-{12.4h} "On my way" on visit reminders. A person who gets a reminder can answer "I'm going". The
-reminder in everyone else's chats then says who is on the way, and the others are not called. If no
-plate is cleared within a set time after the answer, everyone is reminded again.
+{12.4h} "On my way" on visit reminders: implemented, see 4.8.6a
+(`docs/superpowers/plans/2026-10-27-on-my-way.md`).
 
 {12.4i} Bed level check. A limit for the bed's deviation (the highest minus the lowest probed point),
 set for the farm, a model or a printer. The farm reads the mesh a printer probed for its current print

@@ -29,6 +29,11 @@ export interface Settings {
   hostTemperatureLimitC: number;
   /** A printer's MCU board counts as overheating from this temperature (spec 4.13). */
   mcuTemperatureLimitC: number;
+  /**
+   * How long a person who said they are on their way has to record a visit before everyone is
+   * reminded again (spec 4.8.6a).
+   */
+  onMyWayTimeoutMin: number;
 }
 
 export type SettingKey = keyof Settings;
@@ -100,6 +105,11 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   mcuTemperatureLimitC: {
     type: { kind: 'integer', minimum: 40, maximum: 150 },
     default: 80,
+    scopes: ['farm'],
+  },
+  onMyWayTimeoutMin: {
+    type: { kind: 'integer', minimum: 5, maximum: 240 },
+    default: 30,
     scopes: ['farm'],
   },
 };

@@ -21,17 +21,23 @@ The server only sends; it ignores incoming messages. Every message is one JSON o
 | `printer` | principals with `printers.view` | `printer`: a `PrinterView`, the same shape as `GET /api/printers/{id}` |
 | `printer_removed` | principals with `printers.view` | `printerId`: the id of a printer that was deleted |
 | `hold` | principals with `printers.view` | `hold`: the clearing hold in force or `null`, the same shape as `GET /api/hold` |
+| `on_my_way` | principals with `printers.view` | `onMyWay`: who answered "I'm going" or `null`, the same shape as `onMyWay` in `GET /api/visit` |
 | `visit` | principals with `printers.view` | `visit`: the next visit plan, the same shape as `GET /api/visit` |
 | `notification` | principals with `notifications.view` | `notification`: `{ id, kind, printerId, printerName, reason, hold, createdAt }` |
 | `notifications_changed` | principals with `notifications.view` | none |
 | `me_changed` | every principal | none |
 
-On connect the server sends one `printer` message per printer, one `hold` message, then one `visit`
-message. After that, `printer` messages for one printer are throttled to at most one per 500 ms per
+On connect the server sends one `printer` message per printer, one `hold` message, one `on_my_way`
+message, then one `visit` message. After that, `printer` messages for one printer are throttled to at most one per 500 ms per
 client; when updates arrive faster, the client gets the latest state at the end of each window.
 
 A `hold` message follows every time a clearing hold is set, changed or ended, by hand or at its end
 time; `hold: null` means the hold is over. Hold messages are not throttled.
+
+An `on_my_way` message follows every time someone answers "I'm going" (spec 4.8.6a) and every time
+that ends: a visit was recorded, they took it back, their time ran out or someone else answered.
+`onMyWay` is `{ userId, username, since, until }`, or `null` when nobody is on the way. These
+messages are not throttled, and each one is followed by a new `visit`.
 
 `printer_removed` says that a printer is gone; the client drops it from its list. No `printer` message
 for that printer follows, not even one held back by the throttle. A `visit` message follows when the
@@ -45,7 +51,7 @@ a printer joins or leaves a visit, is renamed, a can-go, should-go or ready time
 minute, a check is confirmed, a plate is cleared, or the tolerance, interval or idle allowance changes.
 An estimate that drifts by seconds does not send one. `visit` messages are throttled the same way, to
 one per 500 ms per client. The plan is
-`{ next, after, toleranceMin, intervalMin, idleAllowance, idleWithinAllowance, onHold, lastVisitAt }`, where
+`{ next, after, toleranceMin, intervalMin, idleAllowance, idleWithinAllowance, onHold, lastVisitAt, onMyWay }`, where
 `next` and `after` are each `null` or `{ canGoAt, shouldGoAt, printers: [{ id, name, readyAt }] }`.
 
 - `canGoAt` is when a person can go: the last ready time among the printers ready within the tolerance
@@ -132,6 +138,13 @@ channels:
           properties:
             type: { const: hold }
             hold: { $ref: '/api/openapi.json#/paths/~1api~1hold/get/responses/200/content/application~1json/schema/properties/hold' }
+      onMyWay:
+        payload:
+          type: object
+          required: [type, onMyWay]
+          properties:
+            type: { const: on_my_way }
+            onMyWay: { $ref: '/api/openapi.json#/paths/~1api~1visit/get/responses/200/content/application~1json/schema/properties/onMyWay' }
       visit:
         payload:
           type: object

@@ -202,6 +202,17 @@ export interface ClearingHoldsTable {
   ended_by_name: string | null;
 }
 
+export interface OnMyWayTable {
+  id: Generated<string>;
+  user_id: string | null;
+  username: string;
+  since: Date;
+  until: Date;
+  ended_at: Date | null;
+  end_reason: 'visit' | 'cancelled' | 'timed_out' | 'replaced' | null;
+  reminds_again: Generated<boolean>;
+}
+
 export interface Database {
   printers: PrintersTable;
   places: PlacesTable;
@@ -224,6 +235,7 @@ export interface Database {
   printer_profiles: PrinterProfilesTable;
   farm_secrets: FarmSecretsTable;
   clearing_holds: ClearingHoldsTable;
+  on_my_way: OnMyWayTable;
 }
 
 export function createDatabase(connectionString: string): Kysely<Database> {

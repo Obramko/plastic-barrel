@@ -2,6 +2,7 @@ import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import { Bot, type Context } from 'grammy';
 import type { LinkCache } from './links.ts';
 import { languageOf, stateLabel, text } from './messages.ts';
+import { GOING, NOT_GOING } from './reminders.ts';
 
 type Client = ReturnType<typeof createPlasticBarrelClient>;
 
@@ -11,7 +12,22 @@ export interface BotDeps {
   apiRoot?: string;
   client: Client;
   links: LinkCache;
+  /** Called after someone said they are on the way or took it back, so reminders are edited. */
+  onOnMyWayChange?: () => Promise<void> | void;
   onError?: (error: unknown) => void;
+}
+
+/** What the bot says to a press of "I'm going" or "Not going", by how the core answered. */
+function answerText(
+  texts: ReturnType<typeof text>,
+  going: boolean,
+  result: { ok: boolean; status: number; code: string | undefined },
+): string {
+  if (result.ok) return going ? texts.goingAnswer : texts.notGoingAnswer;
+  if (result.status === 403) return texts.cannotOperate;
+  if (result.code === 'link_not_found') return texts.notLinked;
+  if (result.code === 'not_on_my_way') return texts.notOnYourWay;
+  return texts.apiDown;
 }
 
 const STATE_ORDER = ['printing', 'heating', 'paused', 'awaiting_clear', 'idle', 'error', 'offline'];
@@ -21,6 +37,11 @@ const STATE_ORDER = ['printing', 'heating', 'paused', 'awaiting_clear', 'idle', 
  * linked only ever get the help text, never anything about the farm. Messages without text, edited
  * messages and channel posts with media get no answer at all. A chat links as `private` or `group`
  * from its Telegram chat type.
+ *
+ * The "I'm going" and "Not going" buttons under visit reminders (spec 4.8.6a) answer for the chat's
+ * user in a private chat and for the person who pressed in a group, found by their own private chat
+ * with the bot (a private chat's id is the Telegram user id). Presses in chats that are not linked
+ * get an empty answer and change nothing.
  */
 export function createBot(deps: BotDeps): Bot {
   const bot = new Bot(
@@ -86,6 +107,38 @@ export function createBot(deps: BotDeps): Bot {
     const needsCheck = data.filter((printer) => printer.needsCheck !== null).length;
     if (needsCheck > 0) parts.push(text(language).needsCheck(needsCheck));
     return ctx.reply(text(language).status(parts));
+  });
+
+  bot.callbackQuery([GOING, NOT_GOING], async (ctx) => {
+    const chat = await deps.links.get(address(ctx));
+    if (chat === null) return ctx.answerCallbackQuery();
+    const sender = ctx.chat?.type === 'private' ? chat : await deps.links.get(String(ctx.from.id));
+    if (sender === null || sender.chatKind !== 'private') {
+      return ctx.answerCallbackQuery({
+        text: text(chat.language).linkYourOwnChat,
+        show_alert: true,
+      });
+    }
+    const texts = text(sender.language);
+    const path = { channel: 'telegram', address: sender.address };
+    const going = ctx.callbackQuery.data === GOING;
+    let result: { ok: boolean; status: number; code: string | undefined };
+    try {
+      const { response, error } = going
+        ? await deps.client.POST('/api/channel-links/{channel}/{address}/on-my-way', {
+            params: { path },
+          })
+        : await deps.client.DELETE('/api/channel-links/{channel}/{address}/on-my-way', {
+            params: { path },
+          });
+      result = { ok: response.ok, status: response.status, code: error?.code };
+    } catch (error) {
+      // plastic-barrel cannot be reached; the person still gets an answer, not a spinner.
+      deps.onError?.(error);
+      result = { ok: false, status: 0, code: undefined };
+    }
+    await ctx.answerCallbackQuery({ text: answerText(texts, going, result) });
+    if (result.ok) await deps.onOnMyWayChange?.();
   });
 
   // Any other text gets the help text. Photos, stickers, voice, video and documents get nothing,

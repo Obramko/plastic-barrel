@@ -83,6 +83,8 @@ const ERROR_TEXTS: Record<ErrorCode, MessageDescriptor> = {
   builtin_role: msg`Built-in roles cannot be deleted.`,
   permissions_not_held: msg`A token cannot have permissions you do not have.`,
   invalid_link_code: msg`The code is unknown, used or expired.`,
+  link_not_found: msg`That chat is not linked.`,
+  not_on_my_way: msg`You are not on your way right now.`,
 };
 
 function isErrorCode(code: unknown): code is ErrorCode {

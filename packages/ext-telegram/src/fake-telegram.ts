@@ -7,17 +7,54 @@ export type MediaKind = 'photo' | 'sticker' | 'voice' | 'video' | 'document';
 /** Where a queued message comes from; a channel's messages arrive as channel posts. */
 export type ChatType = 'private' | 'group' | 'channel';
 
+/** An inline button under a message, as the bot sent it. */
+export interface SentButton {
+  text: string;
+  data: string;
+}
+
 interface SentMessage {
   chatId: number;
+  messageId: number;
   text: string;
+  buttons: SentButton[];
+}
+
+interface EditedMessage {
+  chatId: number;
+  messageId: number;
+  text: string;
+  buttons: SentButton[];
+}
+
+interface CallbackAnswer {
+  id: string;
+  text: string | null;
+  alert: boolean;
+}
+
+/** The buttons of an `inline_keyboard` reply markup, row after row. */
+function buttonsOf(markup: unknown): SentButton[] {
+  const rows = (markup as { inline_keyboard?: unknown[][] } | undefined)?.inline_keyboard ?? [];
+  return rows.flat().map((button) => {
+    const { text, callback_data } = button as { text: string; callback_data: string };
+    return { text, data: callback_data };
+  });
 }
 
 /**
- * A minimal Telegram Bot API for tests: long polling with queued updates, `sendMessage` recorded,
- * and switches for blocked chats and rate limits. Point grammY at it with `client.apiRoot`.
+ * A minimal Telegram Bot API for tests: long polling with queued updates, `sendMessage`,
+ * `editMessageText` and `answerCallbackQuery` recorded, button presses, and switches for blocked
+ * chats and rate limits. Point grammY at it with `client.apiRoot`.
  */
 export class FakeTelegram {
   readonly sent: SentMessage[] = [];
+  readonly edits: EditedMessage[] = [];
+  readonly answers: CallbackAnswer[] = [];
+  /** Messages that cannot be edited, by message id, with the Bot API's description of why. */
+  readonly uneditable = new Map<number, string>();
+  /** Edits refused because the message was in `uneditable`. */
+  readonly failedEdits: Array<{ chatId: number; messageId: number }> = [];
   readonly blocked = new Set<number>();
   /** When set, polling answers 409 as if another instance polled with the same token. */
   pollConflict = false;
@@ -159,6 +196,36 @@ export class FakeTelegram {
     });
   }
 
+  /**
+   * Queues a press of an inline button under message `messageId` in a chat. In a group, `fromId` is
+   * the person who pressed; in a private chat it is the chat itself. Returns the callback id, which
+   * `answers` refers to.
+   */
+  press(
+    chatId: number,
+    messageId: number,
+    data: string,
+    options: { chatType?: 'private' | 'group'; fromId?: number; languageCode?: string } = {},
+  ): string {
+    const { chatType = 'private', fromId = chatId, languageCode = 'en' } = options;
+    const id = `callback-${this.#nextUpdate}`;
+    const chat =
+      chatType === 'private'
+        ? { id: chatId, type: 'private' }
+        : { id: chatId, type: 'group', title: 'Cat café' };
+    this.#updates.push({
+      update_id: this.#nextUpdate++,
+      callback_query: {
+        id,
+        from: { id: fromId, is_bot: false, first_name: 'Cat', language_code: languageCode },
+        message: { message_id: messageId, date: 1_790_000_000, chat, text: 'reminder' },
+        chat_instance: `instance-${chatId}`,
+        data,
+      },
+    });
+    return id;
+  }
+
   rateLimitOnce(chatId: number): void {
     this.#rateLimitOnce.add(chatId);
   }
@@ -212,16 +279,53 @@ export class FakeTelegram {
             parameters: { retry_after: 1 },
           };
         }
-        this.sent.push({ chatId, text: String(params.text) });
+        const messageId = this.sent.length + 1;
+        this.sent.push({
+          chatId,
+          messageId,
+          text: String(params.text),
+          buttons: buttonsOf(params.reply_markup),
+        });
         return {
           ok: true,
           result: {
-            message_id: this.sent.length,
+            message_id: messageId,
             date: 1_790_000_000,
             chat: { id: chatId, type: 'private' },
           },
         };
       }
+      case 'editMessageText': {
+        const chatId = Number(params.chat_id);
+        const messageId = Number(params.message_id);
+        const refusal = this.uneditable.get(messageId);
+        if (refusal !== undefined) {
+          this.failedEdits.push({ chatId, messageId });
+          return { ok: false, error_code: 400, description: refusal };
+        }
+        this.edits.push({
+          chatId,
+          messageId,
+          text: String(params.text),
+          buttons: buttonsOf(params.reply_markup),
+        });
+        return {
+          ok: true,
+          result: {
+            message_id: messageId,
+            date: 1_790_000_000,
+            chat: { id: chatId, type: 'private' },
+            text: String(params.text),
+          },
+        };
+      }
+      case 'answerCallbackQuery':
+        this.answers.push({
+          id: String(params.callback_query_id),
+          text: params.text === undefined ? null : String(params.text),
+          alert: params.show_alert === true,
+        });
+        return { ok: true, result: true };
       default:
         return { ok: true, result: true };
     }

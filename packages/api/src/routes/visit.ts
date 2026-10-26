@@ -7,14 +7,16 @@ import {
   LANGUAGES,
   type Language,
   nextVisits,
+  type OnMyWay,
   type Settings,
   type Visit,
   type VisitPrinter,
 } from '@plastic-barrel/core';
 import type { AccountRepository, ChannelRepository } from '@plastic-barrel/db';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyReply } from 'fastify';
 import Type from 'typebox';
-import { DateTime } from '../schemas.ts';
+import { fail } from '../errors.ts';
+import { DateTime, ErrorBody } from '../schemas.ts';
 import type { SettingsService } from '../settings.ts';
 
 const VisitPrinterSchema = Type.Object({
@@ -42,6 +44,40 @@ const VisitSchema = Type.Object({
   printers: Type.Array(VisitPrinterSchema),
 });
 
+/** Who is on the way to the farm (spec 4.8.6a), as the API sends it. */
+export const OnMyWaySchema = Type.Object(
+  {
+    userId: Type.Union([Type.String(), Type.Null()], {
+      description: 'The person on the way; `null` once their account is deleted.',
+    }),
+    username: Type.String(),
+    since: DateTime,
+    until: Type.Unsafe<Date>({
+      type: 'string',
+      format: 'date-time',
+      description:
+        'When everyone is reminded again if nobody has confirmed a check or cleared a plate on a ' +
+        'printer in service by then.',
+    }),
+  },
+  { description: 'Someone answered “I’m going” to the visit (spec 4.8.6a).' },
+);
+
+export interface OnMyWayOut {
+  userId: string | null;
+  username: string;
+  since: Date;
+  until: Date;
+}
+
+export function onMyWayOut(way: OnMyWay | null): OnMyWayOut | null {
+  return way === null
+    ? null
+    : { userId: way.userId, username: way.username, since: way.since, until: way.until };
+}
+
+const OnMyWayBody = Type.Object({ onMyWay: Type.Union([OnMyWaySchema, Type.Null()]) });
+
 export const VisitPlanSchema = Type.Object({
   next: Type.Union([VisitSchema, Type.Null()]),
   after: Type.Union([VisitSchema, Type.Null()]),
@@ -58,6 +94,11 @@ export const VisitPlanSchema = Type.Object({
       '`null`, while `canGoAt` still says when the printers are ready.',
   }),
   lastVisitAt: Type.Union([DateTime, Type.Null()]),
+  onMyWay: Type.Union([OnMyWaySchema, Type.Null()], {
+    description:
+      'Who said they are on their way (`POST /api/visit/on-my-way`), or `null`. It changes no ' +
+      'time in the plan; a client says who is coming.',
+  }),
 });
 
 export interface VisitBody {
@@ -70,6 +111,7 @@ export interface VisitBody {
   idleWithinAllowance: VisitPrinterOut[];
   onHold: boolean;
   lastVisitAt: Date | null;
+  onMyWay: OnMyWayOut | null;
 }
 
 /** The settings a visit plan depends on. */
@@ -112,7 +154,7 @@ function visitOut(visit: Visit): VisitOut {
   };
 }
 
-type PlannedFarm = Pick<FarmRuntime, 'views' | 'lastVisitAt' | 'hold'>;
+type PlannedFarm = Pick<FarmRuntime, 'views' | 'lastVisitAt' | 'hold' | 'onMyWay'>;
 
 function planFor(farm: PlannedFarm, now: Date, settings: VisitSettings) {
   return nextVisits(farm.views(), now, {
@@ -142,6 +184,7 @@ export function visitPlan(farm: PlannedFarm, clock: Clock, settings: VisitSettin
     idleWithinAllowance: printersOut(plan.idleWithinAllowance),
     onHold: farm.hold() !== null,
     lastVisitAt,
+    onMyWay: onMyWayOut(farm.onMyWay()),
   };
 }
 
@@ -170,6 +213,9 @@ export function visitPlanKey(body: VisitBody): string {
     body.clearMinS,
     body.onHold,
     body.lastVisitAt?.getTime() ?? null,
+    body.onMyWay === null
+      ? null
+      : [body.onMyWay.userId, body.onMyWay.username, body.onMyWay.since.getTime()],
   ]);
 }
 
@@ -183,7 +229,25 @@ const ReminderSchema = Type.Object({
     description: 'The language to write the reminder in, as `GET /api/channel-links` gives it.',
   }),
   visit: VisitSchema,
+  onMyWay: Type.Union([OnMyWaySchema, Type.Null()]),
+  quiet: Type.Boolean({
+    description:
+      'Someone else is on the way: the chat was told and gets no new message for this visit. ' +
+      'Edit what was sent instead. False for the private chats of the person on the way.',
+  }),
+  repeatedAt: Type.Union([DateTime, Type.Null()], {
+    description:
+      'When the last person on the way took it back or ran out of time, if that was at or after ' +
+      'the should-go time: everyone is reminded again, so a new `repeatedAt` makes a new reminder. ' +
+      'Taking it back within two minutes of answering does not move it, and it moves at most once ' +
+      'in five minutes. `null` otherwise.',
+  }),
 });
+
+/** Whether the chat stays quiet because someone else is on the way (spec 4.8.6a). */
+function quietFor(link: { userId: string; chatKind: string }, way: OnMyWay | null): boolean {
+  return way !== null && !(link.chatKind === 'private' && link.userId === way.userId);
+}
 
 export function visitRoutes(
   app: FastifyInstance,
@@ -208,8 +272,9 @@ export function visitRoutes(
           'its next visit has come, with the printers that wait, unless that time is the last ' +
           'visit itself and every printer in it already waited then. Chats whose user cannot see ' +
           'printers are left out. The list says what is due; the extension sends each reminder ' +
-          'once, keyed by the chat, the should-go minute and the printers. During a clearing hold ' +
-          'nobody is called, so the list is empty.',
+          'once, keyed by the chat, the should-go minute, the printers and `repeatedAt`. While ' +
+          'someone is on the way (`onMyWay`), the other chats are `quiet` (spec 4.8.6a). During a ' +
+          'clearing hold nobody is called, so the list is empty.',
         querystring: Type.Object({ channel: Type.String({ pattern: '^[a-z][a-z0-9-]{0,31}$' }) }),
         response: { 200: Type.Array(ReminderSchema) },
       },
@@ -217,6 +282,8 @@ export function visitRoutes(
     async (request) => {
       const now = deps.clock.now();
       const lastVisitAt = deps.farm.lastVisitAt();
+      const way = deps.farm.onMyWay();
+      const missedAt = deps.farm.lastMissedAt();
       const farmSettings = effectiveSettings(await deps.settings.farm(), {});
       const due = [];
       for (const link of await deps.channels.listLinks(request.query.channel)) {
@@ -232,6 +299,14 @@ export function visitRoutes(
           chatKind: link.chatKind,
           language: settings.language,
           visit: visitOut(visit),
+          onMyWay: onMyWayOut(way),
+          quiet: quietFor(link, way),
+          repeatedAt:
+            missedAt !== null &&
+            visit.shouldGoAt !== null &&
+            missedAt.getTime() >= visit.shouldGoAt.getTime()
+              ? missedAt
+              : null,
         });
       }
       return due;
@@ -257,14 +332,144 @@ export function visitRoutes(
           'printers are listed in `idleWithinAllowance`. The interval and the allowance never move ' +
           '`canGoAt`. Tolerance, interval, allowance and clearing time are the caller’s effective ' +
           '`visitToleranceMin`, `visitIntervalMin`, `visitIdleAllowance` and `clearMinS` ' +
-          'settings. During a ' +
-          'clearing hold (`onHold`) nobody is called: every `shouldGoAt` is `null`.',
+          'settings. During a clearing hold (`onHold`) nobody is called: every `shouldGoAt` is ' +
+          '`null`. `onMyWay` says who answered “I’m going”.',
         response: { 200: VisitPlanSchema },
       },
     },
     async (request) => {
       const settings = await deps.settings.effective(request.principal?.userId ?? '');
       return visitPlan(deps.farm, deps.clock, settings);
+    },
+  );
+
+  const onMyWayFor = async (user: { userId: string; username: string }) => {
+    const settings = effectiveSettings(await deps.settings.farm(), {});
+    return deps.farm.goOnMyWay({ by: user, forS: settings.onMyWayTimeoutMin * 60 });
+  };
+  const notOnMyWay = fail('not_on_my_way', 'Not the one on the way');
+  const goingDescription =
+    'for the farm’s `onMyWayTimeoutMin` (spec 4.8.6a). It ends when anyone confirms a check or ' +
+    'clears a plate on a printer in service; if nobody does by `until`, everyone is reminded ' +
+    'again. Answering while someone else is on the way replaces them. Every screen hears it on ' +
+    'the event stream (`on_my_way`).';
+
+  app.withTypeProvider<TypeBoxTypeProvider>().post(
+    '/api/visit/on-my-way',
+    {
+      config: { permission: 'printers.operate' },
+      schema: {
+        tags: ['printers'],
+        description: `Says the caller is on the way to the farm, ${goingDescription}`,
+        response: { 200: OnMyWayBody },
+      },
+    },
+    async (request) => {
+      const principal = request.principal;
+      const way = await onMyWayFor({
+        userId: principal?.userId ?? '',
+        username: principal?.username ?? '',
+      });
+      return { onMyWay: onMyWayOut(way) };
+    },
+  );
+
+  app.withTypeProvider<TypeBoxTypeProvider>().delete(
+    '/api/visit/on-my-way',
+    {
+      // Anyone signed in: the person on the way may take it back even after losing printers.operate.
+      config: { permission: 'authenticated' },
+      schema: {
+        tags: ['printers'],
+        description:
+          'Takes back the caller’s “I’m going”; it needs no permission, so it works even after the ' +
+          'caller lost `printers.operate`. Everyone is reminded again. 404 when the caller is not ' +
+          'the one on the way.',
+        response: { 204: Type.Null(), 404: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const ended = await deps.farm.cancelOnMyWay(request.principal?.userId ?? '');
+      if (ended === null) return reply.code(404).send(notOnMyWay);
+      return reply.code(204).send(null);
+    },
+  );
+
+  const ChatParams = Type.Object({
+    channel: Type.String({ pattern: '^[a-z][a-z0-9-]{0,31}$' }),
+    address: Type.String({ minLength: 1, maxLength: 200 }),
+  });
+
+  /**
+   * The user of a linked private chat, who must be allowed to operate printers when `operate`;
+   * otherwise the refusal is sent. A group is refused: it is not one person, and acting as whoever
+   * linked it would answer for someone who did not.
+   */
+  async function chatUser(
+    params: { channel: string; address: string },
+    reply: FastifyReply,
+    operate: boolean,
+  ): Promise<{ userId: string; username: string } | null> {
+    const link = (await deps.channels.listLinks(params.channel)).find(
+      (candidate) => candidate.address === params.address && candidate.chatKind === 'private',
+    );
+    const user = link === undefined ? null : await deps.accounts.getUser(link.userId);
+    if (user === null) {
+      await reply
+        .code(404)
+        .send(fail('link_not_found', 'No private chat is linked at that address'));
+      return null;
+    }
+    if (operate && !user.permissions.includes('printers.operate')) {
+      await reply
+        .code(403)
+        .send(fail('missing_permission', 'The chat’s user lacks printers.operate'));
+      return null;
+    }
+    return { userId: user.id, username: user.username };
+  }
+
+  app.withTypeProvider<TypeBoxTypeProvider>().post(
+    '/api/channel-links/:channel/:address/on-my-way',
+    {
+      config: { permission: 'channels.link' },
+      schema: {
+        tags: ['channels'],
+        description:
+          'A channel extension answers “I’m going” for a linked private chat: the chat’s user is ' +
+          `on the way to the farm, ${goingDescription} 404 for a chat that is not a linked ` +
+          'private chat (a group is not one person), 403 when its user lacks `printers.operate`.',
+        params: ChatParams,
+        response: { 200: OnMyWayBody, 403: ErrorBody, 404: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const user = await chatUser(request.params, reply, true);
+      if (user === null) return reply;
+      return { onMyWay: onMyWayOut(await onMyWayFor(user)) };
+    },
+  );
+
+  app.withTypeProvider<TypeBoxTypeProvider>().delete(
+    '/api/channel-links/:channel/:address/on-my-way',
+    {
+      config: { permission: 'channels.link' },
+      schema: {
+        tags: ['channels'],
+        description:
+          'A channel extension takes back the “I’m going” of a linked chat’s user, also one who ' +
+          'has lost `printers.operate` since. Everyone is reminded again. 404 for a chat that is ' +
+          'not a linked private chat or whose user is not the one on the way.',
+        params: ChatParams,
+        response: { 204: Type.Null(), 404: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const user = await chatUser(request.params, reply, false);
+      if (user === null) return reply;
+      const ended = await deps.farm.cancelOnMyWay(user.userId);
+      if (ended === null) return reply.code(404).send(notOnMyWay);
+      return reply.code(204).send(null);
     },
   );
 }

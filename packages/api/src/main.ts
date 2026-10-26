@@ -17,6 +17,7 @@ import {
   ImageRepository,
   migrateToLatest,
   NotificationRepository,
+  OnMyWayRepository,
   PlaceRepository,
   PrinterLogRepository,
   PrinterModelRepository,
@@ -50,6 +51,7 @@ const orca = new OrcaCatalogSource(
     : folderTransport(config.orcaProfilesDir, { clock: systemClock }),
 );
 const holds = new HoldRepository(db);
+const ways = new OnMyWayRepository(db);
 
 if (config.bootstrapAdmin !== null && (await accounts.countUsers()) === 0) {
   await accounts.createUser(
@@ -68,7 +70,7 @@ if (config.webDist !== null && !webBuilt) {
 
 const hooks = createFarmHooks();
 const farm = new FarmRuntime({
-  store: createFarmStore({ printers, notifications, system, printerLog, holds }),
+  store: createFarmStore({ printers, notifications, system, printerLog, holds, ways }),
   hooks,
   clock: systemClock,
   adapters: (printer, secret) =>

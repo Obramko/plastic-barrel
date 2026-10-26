@@ -1,0 +1,227 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createTestApp, type TestApp } from '../test-app.ts';
+
+let t: TestApp;
+let extensionToken: string;
+const sessions: Record<string, string> = {};
+const userIds: Record<string, string> = {};
+const MIN = 60_000;
+
+const at = (time: string) => `2026-10-26T${time}.000Z`;
+
+async function link(username: string, address: string, chatKind: 'private' | 'group') {
+  const created = await t.app.inject({
+    method: 'POST',
+    url: '/api/channel-links/codes',
+    cookies: { pb_session: sessions[username] as string },
+    payload: { channel: 'telegram' },
+  });
+  const redeemed = await t.app.inject({
+    method: 'POST',
+    url: '/api/channel-links/redeem',
+    headers: { authorization: `Bearer ${extensionToken}` },
+    payload: { channel: 'telegram', address, code: created.json().code, chatKind },
+  });
+  expect(redeemed.statusCode).toBe(200);
+}
+
+const asUser = (username: string, method: 'POST' | 'DELETE', url = '/api/visit/on-my-way') =>
+  t.app.inject({ method, url, cookies: { pb_session: sessions[username] as string } });
+
+const forChat = (address: string, method: 'POST' | 'DELETE') =>
+  t.app.inject({
+    method,
+    url: `/api/channel-links/telegram/${address}/on-my-way`,
+    headers: { authorization: `Bearer ${extensionToken}` },
+  });
+
+const visit = async (username = 'pumpkin') =>
+  (
+    await t.app.inject({
+      method: 'GET',
+      url: '/api/visit',
+      cookies: { pb_session: sessions[username] as string },
+    })
+  ).json();
+
+type Reminder = {
+  address: string;
+  quiet: boolean;
+  onMyWay: { username: string } | null;
+  repeatedAt: string | null;
+};
+
+async function reminders(): Promise<Reminder[]> {
+  const response = await t.app.inject({
+    method: 'GET',
+    url: '/api/channel-links/visit-reminders?channel=telegram',
+    headers: { authorization: `Bearer ${extensionToken}` },
+  });
+  expect(response.statusCode).toBe(200);
+  return (response.json() as Reminder[]).sort((a, b) => a.address.localeCompare(b.address));
+}
+
+beforeAll(async () => {
+  t = await createTestApp();
+  for (const [username, password, role] of [
+    ['whiskers', 'purr-purr', 'admin'],
+    ['socks', 'meow-meow', 'operator'],
+    ['mittens', 'mrrp-mrrp', 'operator'],
+    ['pumpkin', 'prrr-prrr', 'viewer'],
+  ] as const) {
+    const user = await t.createUser(username, password, [role]);
+    userIds[username] = user.id;
+    sessions[username] = await t.login(username, password);
+  }
+  const token = await t.app.inject({
+    method: 'POST',
+    url: '/api/tokens',
+    cookies: { pb_session: sessions.whiskers as string },
+    payload: { name: 'telegram', permissions: ['channels.link'] },
+  });
+  extensionToken = token.json().token;
+  await t.app.inject({
+    method: 'PUT',
+    url: '/api/settings/farm',
+    cookies: { pb_session: sessions.whiskers as string },
+    payload: { onMyWayTimeoutMin: 45 },
+  });
+  await link('socks', '5001', 'private');
+  await link('mittens', '5002', 'private');
+  await link('socks', '-5003', 'group');
+  await link('pumpkin', '5004', 'private');
+
+  // Tiger points nowhere and waits for a check from 03:00, so every chat is reminded at once.
+  const tiger = await t.printers.create({
+    adapter: 'moonraker',
+    name: 'Tiger',
+    baseUrl: 'http://127.0.0.1:9',
+    apiKey: 'cat-key',
+  });
+  await t.printers.updateRuntime(tiger.id, {
+    mode: 'auto',
+    needsCheck: { reason: 'print_failed' },
+    everConnected: true,
+    plateCleared: true,
+    lastJobState: null,
+    lastKlippy: null,
+  });
+  await t.farm.reload(tiger.id);
+});
+
+afterAll(async () => {
+  await t?.close();
+});
+
+describe('POST and DELETE /api/visit/on-my-way', () => {
+  it('records the signed-in person as on the way for the farm’s timeout', async () => {
+    const response = await asUser('socks', 'POST');
+    expect(response.statusCode).toBe(200);
+    const onMyWay = {
+      userId: userIds.socks,
+      username: 'socks',
+      since: at('03:00:00'),
+      until: at('03:45:00'),
+    };
+    expect(response.json()).toEqual({ onMyWay });
+    expect((await visit()).onMyWay).toEqual(onMyWay);
+  });
+
+  it('needs printers.operate to answer, but taking it back needs none', async () => {
+    expect((await asUser('pumpkin', 'POST')).statusCode).toBe(403);
+    // Pumpkin is not on the way, so there is nothing to take back.
+    expect((await asUser('pumpkin', 'DELETE')).statusCode).toBe(404);
+  });
+
+  it('lets only the person on the way take it back', async () => {
+    expect((await asUser('mittens', 'DELETE')).statusCode).toBe(404);
+    expect((await visit()).onMyWay?.username).toBe('socks');
+    expect((await asUser('socks', 'DELETE')).statusCode).toBe(204);
+    expect((await visit()).onMyWay).toBeNull();
+    expect((await asUser('socks', 'DELETE')).statusCode).toBe(404);
+  });
+});
+
+describe('POST and DELETE /api/channel-links/{channel}/{address}/on-my-way', () => {
+  it('answers for the linked chat’s user', async () => {
+    t.clock.advance(5 * MIN);
+    const response = await forChat('5002', 'POST');
+    expect(response.statusCode).toBe(200);
+    expect(response.json().onMyWay).toMatchObject({
+      userId: userIds.mittens,
+      username: 'mittens',
+      since: at('03:05:00'),
+      until: at('03:50:00'),
+    });
+  });
+
+  it('refuses a chat whose user cannot operate printers, an unknown chat and a group', async () => {
+    expect((await forChat('5004', 'POST')).statusCode).toBe(403);
+    expect((await forChat('5999', 'POST')).statusCode).toBe(404);
+    // A group is not one person: it would answer for whoever linked it.
+    const group = await forChat('-5003', 'POST');
+    expect(group.statusCode).toBe(404);
+    expect(group.json().code).toBe('link_not_found');
+    expect((await forChat('-5003', 'DELETE')).statusCode).toBe(404);
+    expect((await visit()).onMyWay?.username).toBe('mittens');
+  });
+
+  it('is only for channel extensions', async () => {
+    const response = await asUser('socks', 'POST', '/api/channel-links/telegram/5001/on-my-way');
+    expect(response.statusCode).toBe(403);
+  });
+
+  it('keeps the others quiet while someone is on the way, but not that person', async () => {
+    const due = await reminders();
+    // Socks took theirs back at once, which reminds nobody again.
+    const missed = null;
+    expect(due.map((r) => [r.address, r.quiet, r.onMyWay?.username, r.repeatedAt])).toEqual([
+      ['-5003', true, 'mittens', missed],
+      ['5001', true, 'mittens', missed],
+      ['5002', false, 'mittens', missed],
+      ['5004', true, 'mittens', missed],
+    ]);
+  });
+
+  it('cancels only for the person on the way, and then reminds everyone again', async () => {
+    t.clock.advance(5 * MIN);
+    expect((await forChat('5001', 'DELETE')).statusCode).toBe(404);
+    expect((await forChat('5002', 'DELETE')).statusCode).toBe(204);
+    const due = await reminders();
+    expect(due.map((r) => [r.address, r.quiet, r.onMyWay, r.repeatedAt])).toEqual([
+      ['-5003', false, null, at('03:10:00')],
+      ['5001', false, null, at('03:10:00')],
+      ['5002', false, null, at('03:10:00')],
+      ['5004', false, null, at('03:10:00')],
+    ]);
+  });
+
+  it('reminds everyone again when the person on the way does not come in time', async () => {
+    t.clock.advance(5 * MIN);
+    await forChat('5001', 'POST');
+    t.clock.advance(44 * MIN);
+    expect((await reminders()).map((r) => r.repeatedAt)).toEqual(Array(4).fill(at('03:10:00')));
+    t.clock.advance(MIN);
+    expect((await reminders()).map((r) => [r.quiet, r.onMyWay, r.repeatedAt])).toEqual(
+      Array(4).fill([false, null, at('04:00:00')]),
+    );
+  });
+});
+
+describe('taking it back after losing printers.operate', () => {
+  it('lets the person on the way take back their answer from the web and from a chat', async () => {
+    const socks = userIds.socks as string;
+    await asUser('socks', 'POST');
+    await t.accounts.setUserRoles(socks, ['viewer']);
+    expect((await asUser('socks', 'DELETE')).statusCode).toBe(204);
+
+    await t.accounts.setUserRoles(socks, ['operator']);
+    await forChat('5001', 'POST');
+    await t.accounts.setUserRoles(socks, ['viewer']);
+    expect((await forChat('5001', 'DELETE')).statusCode).toBe(204);
+    expect((await visit()).onMyWay).toBeNull();
+    // Answering still needs the permission.
+    expect((await forChat('5001', 'POST')).statusCode).toBe(403);
+    await t.accounts.setUserRoles(socks, ['operator']);
+  });
+});
