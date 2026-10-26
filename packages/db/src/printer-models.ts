@@ -370,29 +370,17 @@ export class PrinterModelRepository {
         ...sourceValues(model.source),
         ...(input.imageId === undefined ? {} : { image_id: input.imageId }),
       };
-      const existing = await trx
-        .selectFrom('printer_models')
-        .select('id')
-        .where('source', '=', model.source.id)
-        .where('source_key', '=', model.source.key)
-        .forUpdate()
-        .executeTakeFirst();
-      let modelId: string;
-      if (existing === undefined) {
-        const row = await trx
-          .insertInto('printer_models')
-          .values(values as never)
-          .returning('id')
-          .executeTakeFirstOrThrow();
-        modelId = row.id;
-      } else {
-        modelId = existing.id;
-        await trx
-          .updateTable('printer_models')
-          .set({ ...values, updated_at: now })
-          .where('id', '=', modelId)
-          .execute();
-      }
+      // An upsert, so imports of the same model running at once update one row instead of failing
+      // on the unique source key. `xmax = 0` holds only for a row this statement inserted.
+      const stored = await trx
+        .insertInto('printer_models')
+        .values(values as never)
+        .onConflict((oc) =>
+          oc.columns(['source', 'source_key']).doUpdateSet({ ...values, updated_at: now }),
+        )
+        .returning(['id', sql<boolean>`xmax = 0`.as('created')])
+        .executeTakeFirstOrThrow();
+      const modelId = stored.id;
 
       const profiles: ImportResult['profiles'] = [];
       for (const profile of input.profiles) {
@@ -401,29 +389,15 @@ export class PrinterModelRepository {
           ...sourceValues(profile.source),
           model_id: modelId,
         };
-        const found = await trx
-          .selectFrom('printer_profiles')
-          .select('id')
-          .where('source', '=', profile.source.id)
-          .where('source_key', '=', profile.source.key)
-          .executeTakeFirst();
-        if (found === undefined) {
-          const row = await trx
-            .insertInto('printer_profiles')
-            .values(profileRow as never)
-            .returning('id')
-            .executeTakeFirstOrThrow();
-          profiles.push({ id: row.id, key: profile.source.key, created: true });
-        } else {
-          await trx
-            .updateTable('printer_profiles')
-            .set(profileRow)
-            .where('id', '=', found.id)
-            .execute();
-          profiles.push({ id: found.id, key: profile.source.key, created: false });
-        }
+        const row = await trx
+          .insertInto('printer_profiles')
+          .values(profileRow as never)
+          .onConflict((oc) => oc.columns(['source', 'source_key']).doUpdateSet(profileRow))
+          .returning(['id', sql<boolean>`xmax = 0`.as('created')])
+          .executeTakeFirstOrThrow();
+        profiles.push({ id: row.id, key: profile.source.key, created: row.created });
       }
-      return { modelId, created: existing === undefined, profiles };
+      return { modelId, created: stored.created, profiles };
     });
   }
 

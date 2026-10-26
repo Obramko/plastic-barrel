@@ -103,11 +103,14 @@ export function errorMessage(body: unknown): string | null {
 /** A request the server answered with an error status. */
 export class ApiError extends Error {
   readonly status: number;
+  /** The error code of the body, when the caller read one. */
+  readonly code: string | null;
 
-  constructor(request: string, status: number) {
+  constructor(request: string, status: number, code: string | null = null) {
     super(`${request} answered ${status}`);
     this.name = 'ApiError';
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -115,11 +118,19 @@ export class ApiError extends Error {
 const QUERY_RETRIES = 3;
 
 /**
+ * 5xx answers that come back the same on a retry. A printer database that refused the token or did
+ * not answer is asked again by every retry, which only spends its rate limit.
+ */
+const FINAL_CODES: ReadonlySet<string> = new Set(['catalog_token_rejected', 'catalog_unavailable']);
+
+/**
  * Whether a failed query is worth another try. A 4xx answer, such as a missing permission, comes
- * back the same, so it is shown at once; network failures and 5xx answers are retried.
+ * back the same, so it is shown at once, and so is a 5xx answer whose code says it will; other
+ * network failures and 5xx answers are retried.
  */
 export function retryQuery(failureCount: number, error: unknown): boolean {
   if (error instanceof ApiError && error.status >= 400 && error.status < 500) return false;
+  if (error instanceof ApiError && error.code !== null && FINAL_CODES.has(error.code)) return false;
   return failureCount < QUERY_RETRIES;
 }
 

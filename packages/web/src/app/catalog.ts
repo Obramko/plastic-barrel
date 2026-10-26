@@ -26,9 +26,9 @@ export class CatalogError extends ApiError {
   readonly stop: CatalogStop | null;
 
   constructor(request: string, status: number, body: unknown) {
-    super(request, status);
-    this.name = 'CatalogError';
     const code = (body as { code?: unknown } | undefined)?.code;
+    super(request, status, typeof code === 'string' ? code : null);
+    this.name = 'CatalogError';
     this.stop =
       code === 'catalog_rate_limited' ||
       code === 'catalog_token_rejected' ||

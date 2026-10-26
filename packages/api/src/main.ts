@@ -47,7 +47,7 @@ const secrets = new FarmSecretRepository(db, config.secretKey);
 const orca = new OrcaCatalogSource(
   config.orcaProfilesDir === null
     ? githubTransport({ clock: systemClock, token: () => secrets.get('github_token') })
-    : folderTransport(config.orcaProfilesDir),
+    : folderTransport(config.orcaProfilesDir, { clock: systemClock }),
 );
 const holds = new HoldRepository(db);
 

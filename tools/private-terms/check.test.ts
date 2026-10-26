@@ -114,4 +114,9 @@ describe('CLI --staged', () => {
   it('passes clean staged changes', () => {
     expect(runStaged(repoWithStagedFile('notes.md', 'a cat wand toy\n'))).toBe(0);
   });
+
+  it('reads a staged diff larger than the default 1 MB output buffer', () => {
+    const big = 'a cat wand toy with feather clips\n'.repeat(64 * 1024);
+    expect(runStaged(repoWithStagedFile('notes.md', big))).toBe(0);
+  });
 });

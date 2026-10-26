@@ -216,6 +216,22 @@ describe('catalog routes', () => {
     expect(await t.images.get(picture)).not.toBeNull();
   });
 
+  it('does not promise a new picture for a cover that is not really a PNG', async () => {
+    const path = `${MITTENS}_cover.png`;
+    const cover = transport.files.get(path) as Uint8Array;
+    const before = (await t.models.listModels()).find((m) => m.source?.key === MITTENS);
+    transport.files.set(path, new TextEncoder().encode('<svg onload="alert(1)"/>'));
+    try {
+      const picks = { models: [{ key: MITTENS, variants: ['0.4'] }] };
+      const preview = await call('POST', '/api/catalog/orca/import/preview', picks);
+      expect(preview.json().models[0]).toMatchObject({ action: 'unchanged', changes: [] });
+      await call('POST', '/api/catalog/orca/import', picks);
+      expect((await t.models.getModel(before?.id ?? ''))?.imageId).toBe(before?.imageId);
+    } finally {
+      transport.files.set(path, cover);
+    }
+  });
+
   it('answers a rate limit with when to retry, and tells the farm once', async () => {
     orca.state.limited = true;
     try {

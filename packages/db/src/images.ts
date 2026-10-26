@@ -28,6 +28,9 @@ export function detectImageType(bytes: Uint8Array): ImageMediaType | null {
   return null;
 }
 
+/** How long a picture nobody shows yet is kept after it was stored. */
+const PRUNE_GRACE = '5 minutes';
+
 /** Pictures stored once per content and addressed by their SHA-256 (ADR 0012). */
 export class ImageRepository {
   readonly #db: Kysely<Database>;
@@ -36,7 +39,10 @@ export class ImageRepository {
     this.#db = db;
   }
 
-  /** Stores the picture unless it is there already; returns its id. Throws for bytes that are no picture. */
+  /**
+   * Stores the picture unless it is there already; returns its id. Throws for bytes that are no
+   * picture. A picture stored again counts as fresh, so `prune` spares it while it is being set.
+   */
   async put(bytes: Uint8Array): Promise<string> {
     const mediaType = detectImageType(bytes);
     if (mediaType === null) throw new TypeError('Not a PNG, JPEG or WebP picture');
@@ -44,7 +50,7 @@ export class ImageRepository {
     await this.#db
       .insertInto('images')
       .values({ id, media_type: mediaType, bytes: Buffer.from(bytes) })
-      .onConflict((oc) => oc.column('id').doNothing())
+      .onConflict((oc) => oc.column('id').doUpdateSet({ created_at: sql`now()` }))
       .execute();
     return id;
   }
@@ -60,11 +66,16 @@ export class ImageRepository {
       : { id: row.id, mediaType: row.media_type as ImageMediaType, bytes: row.bytes };
   }
 
-  /** Deletes every picture that no model and no printer shows any more; returns how many. */
+  /**
+   * Deletes every picture that no model and no printer shows any more; returns how many. A picture
+   * stored in the last few minutes stays: `put` and pointing a row at the picture are two steps, and
+   * a prune running between them must not take the picture away.
+   */
   async prune(): Promise<number> {
     const result = await sql`
       delete from images
-      where not exists (select 1 from printer_models where printer_models.image_id = images.id)
+      where images.created_at < now() - ${sql.lit(PRUNE_GRACE)}::interval
+        and not exists (select 1 from printer_models where printer_models.image_id = images.id)
         and not exists (select 1 from printers where printers.image_id = images.id)
     `.execute(this.#db);
     return Number(result.numAffectedRows ?? 0n);

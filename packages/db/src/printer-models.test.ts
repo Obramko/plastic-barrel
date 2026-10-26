@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { rectangleBed } from '@plastic-barrel/core';
+import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ImageRepository } from './images.ts';
 import { ModelRuleError, PrinterModelRepository } from './printer-models.ts';
@@ -163,5 +164,25 @@ describe('PrinterModelRepository', () => {
     const imported = await models.imported('orca');
     expect(imported.models).toHaveLength(1);
     expect(imported.profiles.map((profile) => profile.source?.key).sort()).toEqual(['P4', 'P6']);
+  });
+
+  it('stores one row when first imports of a model run at once', async () => {
+    const source = (key: string) => ({ id: 'orca', key, ref: { commit: 'abc123' } });
+    const input = {
+      model: { vendor: 'Whiskers Works', name: 'Zoomies 300', bed, source: source('Zoomies') },
+      profiles: [
+        { name: 'Zoomies 0.4', variant: '0.4', nozzleDiameters: [0.4], source: source('Z4') },
+      ],
+    };
+    // Open the connections first, so the imports' transactions overlap instead of queueing.
+    await Promise.all([1, 2, 3, 4].map(() => sql`select pg_sleep(0.05)`.execute(test.db)));
+    const results = await Promise.all(
+      [1, 2, 3, 4].map(() => models.importModel(structuredClone(input), NOW)),
+    );
+    const modelIds = new Set(results.map((result) => result.modelId));
+    expect(modelIds.size).toBe(1);
+    expect(results.filter((result) => result.created)).toHaveLength(1);
+    expect(new Set(results.flatMap((result) => result.profiles.map((p) => p.id))).size).toBe(1);
+    expect(results.flatMap((result) => result.profiles).filter((p) => p.created)).toHaveLength(1);
   });
 });

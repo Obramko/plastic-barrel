@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { rectangleBed } from '@plastic-barrel/core';
+import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { detectImageType, ImageRepository } from './images.ts';
 import { PrinterModelRepository } from './printer-models.ts';
@@ -26,6 +27,13 @@ beforeAll(async () => {
 afterAll(async () => {
   await test?.drop();
 });
+
+/** Makes a picture look stored an hour ago, past the time pruning spares it. */
+async function age(id: string): Promise<void> {
+  await sql`update images set created_at = now() - interval '1 hour' where id = ${id}`.execute(
+    test.db,
+  );
+}
 
 describe('detectImageType', () => {
   it('reads the type from the signature', () => {
@@ -73,10 +81,25 @@ describe('ImageRepository', () => {
       apiKey: null,
     });
     await printers.setPhoto(printer.id, photo);
+    for (const id of [modelPicture, photo, orphan]) await age(id);
 
     await images.prune();
     expect(await images.get(orphan)).toBeNull();
     expect(await images.get(modelPicture)).not.toBeNull();
     expect(await images.get(photo)).not.toBeNull();
+  });
+
+  it('keeps a picture stored in the last few minutes, so one being set is not pruned', async () => {
+    const fresh = await images.put(Buffer.concat([PNG, Buffer.from('fresh')]));
+    await images.prune();
+    expect(await images.get(fresh)).not.toBeNull();
+  });
+
+  it('counts a picture stored again as fresh', async () => {
+    const again = await images.put(Buffer.concat([PNG, Buffer.from('again')]));
+    await age(again);
+    expect(await images.put(Buffer.concat([PNG, Buffer.from('again')]))).toBe(again);
+    await images.prune();
+    expect(await images.get(again)).not.toBeNull();
   });
 });

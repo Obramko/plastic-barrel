@@ -223,6 +223,28 @@ describe('githubTransport', () => {
     expect(raw()).toBe(5);
   });
 
+  it('does not ask for the latest release again while the rate limit lasts', async () => {
+    const reset = Math.floor(START.getTime() / 1000) + 1800;
+    const github = fakeGitHub((url) =>
+      url === `${API}/releases/latest`
+        ? {
+            status: 403,
+            headers: { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(reset) },
+          }
+        : undefined,
+    );
+    const { transport: orca, clock } = transport(github);
+    const releases = () => github.calls.filter((call) => call.url === `${API}/releases/latest`);
+    await expect(orca.snapshot()).rejects.toBeInstanceOf(CatalogRateLimitError);
+    clock.advance(60_000);
+    await expect(orca.snapshot()).rejects.toBeInstanceOf(CatalogRateLimitError);
+    expect(releases()).toHaveLength(1);
+
+    clock.advance(1800_000);
+    await orca.snapshot().catch(() => {});
+    expect(releases()).toHaveLength(2);
+  });
+
   it('sends the token to GitHub and never to a mirror', async () => {
     const github = fakeGitHub();
     const { transport: orca } = transport(github, { token: async () => 'ghp_catnip' });

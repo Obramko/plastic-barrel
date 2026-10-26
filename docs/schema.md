@@ -320,7 +320,7 @@ Pictures the manager serves itself: model pictures and printer photos, stored on
 | `id` | `text` | no |  | SHA-256 of the bytes, in lower-case hex; the image’s address. |
 | `media_type` | `text` | no |  | `image/png`, `image/jpeg` or `image/webp`, checked against the bytes. |
 | `bytes` | `bytea` | no |  | The picture as it was imported or uploaded, never re-encoded. |
-| `created_at` | `timestamp with time zone` | no | `now()` | When the picture was first stored. |
+| `created_at` | `timestamp with time zone` | no | `now()` | When the picture was last stored; pruning keeps a picture nobody shows for five minutes after that. |
 
 - Primary key: `id`
 - Check: `CHECK ((id ~ '^[0-9a-f]{64}$'::text))`
@@ -349,10 +349,10 @@ Events shown in the notification centre and sent to channels.
 |---|---|---|---|---|
 | `id` | `uuid` | no | `gen_random_uuid()` | Notification id. |
 | `kind` | `text` | no |  | What happened, for example `print_finished` or `needs_check`. |
-| `printer_id` | `uuid` | yes |  | The printer it is about; null after the printer is deleted. |
+| `printer_id` | `uuid` | yes |  | The printer it is about; null after the printer is deleted and for notifications about the whole farm, such as `catalog_rate_limited` and the clearing hold kinds. |
 | `printer_name` | `text` | no |  | Printer name at the time, kept when the printer is deleted; empty for notifications about the whole farm, such as a clearing hold. |
 | `created_at` | `timestamp with time zone` | no |  | When it happened. |
-| `reason` | `text` | yes |  | Why: for `needs_check` the reason for the check (such as `first_connection`), for `printer_warning` the condition (such as `driver_overheated`); null for other kinds and for notifications stored before it was recorded. |
+| `reason` | `text` | yes |  | Why: for `needs_check` the reason for the check (such as `first_connection`), for `printer_warning` the condition (such as `driver_overheated`), for `catalog_rate_limited` `token` when the refused requests carried a token and `anonymous` when not; null for other kinds and for notifications stored before it was recorded. |
 | `hold_note` | `text` | yes |  | For `clearing_hold_set`, `clearing_hold_changed` and `clearing_hold_ended`: the hold’s note; null for other kinds. |
 | `hold_by` | `text` | yes |  | For the clearing hold kinds: who set, changed or ended the hold; null for other kinds and when the hold ran out at its end time. |
 | `hold_ends_at` | `timestamp with time zone` | yes |  | For the clearing hold kinds: when the hold ends or ended by itself; null for other kinds and for a hold without an end time. |

@@ -216,3 +216,18 @@ describe('SystemStateRepository', () => {
     expect(await system.markRunning()).toBe(false);
   });
 });
+
+describe('notifications table descriptions', () => {
+  async function described(column: string): Promise<string> {
+    const { rows } = await sql<{ text: string }>`
+      select col_description('notifications'::regclass, attnum) as text
+      from pg_attribute
+      where attrelid = 'notifications'::regclass and attname = ${column}`.execute(test.db);
+    return rows[0]?.text ?? '';
+  }
+
+  it('says which notifications are about the whole farm', async () => {
+    expect(await described('printer_id')).toMatch(/farm/);
+    expect(await described('reason')).toMatch(/catalog_rate_limited/);
+  });
+});

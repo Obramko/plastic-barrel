@@ -194,6 +194,12 @@ describe('printer model routes', () => {
     const anonymous = await t.app.inject({ method: 'GET', url: `/api/images/${imageId}` });
     expect(anonymous.statusCode).toBe(401);
 
+    // Pruning spares a picture stored in the last few minutes; this one is older.
+    await t.database.db
+      .updateTable('images')
+      .set({ created_at: new Date('2026-01-01T00:00:00Z') })
+      .where('id', '=', imageId)
+      .execute();
     const removed = await t.app.inject({
       method: 'DELETE',
       url: `/api/printer-models/${model.id}/image`,

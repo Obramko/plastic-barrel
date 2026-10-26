@@ -100,7 +100,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const settings = new SettingsService(deps.settings, deps.clock);
   const notificationChanges = new NotificationChanges();
   const accountChanges = new AccountChanges();
-  const catalog = new CatalogService({ ...deps, sources: deps.catalogs ?? [] });
+  const catalog = new CatalogService({ ...deps, sources: deps.catalogs ?? [], log: app.log });
   await app.register(swagger, {
     openapi: {
       openapi: '3.1.0',

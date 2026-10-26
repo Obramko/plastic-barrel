@@ -68,7 +68,8 @@ export function commitMessageText(raw: string, commentChar: string): string {
 }
 
 function git(...args: string[]): string {
-  return execFileSync('git', args, { encoding: 'utf8' });
+  // The default 1 MB buffer fails with ENOBUFS on a large staged diff.
+  return execFileSync('git', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 }
 
 function commentChar(): string {

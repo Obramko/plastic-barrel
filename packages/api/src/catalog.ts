@@ -12,11 +12,12 @@ import {
   type Clock,
   type FarmRuntime,
 } from '@plastic-barrel/core';
-import type {
-  ImageRepository,
-  PrinterModelRecord,
-  PrinterModelRepository,
-  PrinterProfileRecord,
+import {
+  detectImageType,
+  type ImageRepository,
+  type PrinterModelRecord,
+  type PrinterModelRepository,
+  type PrinterProfileRecord,
 } from '@plastic-barrel/db';
 
 /** A model to import and the nozzle variants wanted with it. */
@@ -122,6 +123,11 @@ function withRelease(ref: Record<string, string | null>, release: CatalogRelease
   return { ...ref, sourceName: release.name, license: release.license };
 }
 
+/** Where the service reports what the API answers leave out. */
+export interface CatalogLog {
+  warn(details: object, message: string): void;
+}
+
 /**
  * The import of printer models from catalog sources (spec 4.12): what a source lists, what an import
  * would change, and the import itself. A source's rate limit stops the request and is announced to
@@ -133,6 +139,7 @@ export class CatalogService {
   readonly #images: ImageRepository;
   readonly #farm: FarmRuntime;
   readonly #clock: Clock;
+  readonly #log: CatalogLog | null;
   readonly #announcedUntil = new Map<string, number>();
 
   constructor(deps: {
@@ -141,12 +148,14 @@ export class CatalogService {
     images: ImageRepository;
     farm: FarmRuntime;
     clock: Clock;
+    log?: CatalogLog;
   }) {
     this.#sources = new Map(deps.sources.map((source) => [source.id, source]));
     this.#models = deps.models;
     this.#images = deps.images;
     this.#farm = deps.farm;
     this.#clock = deps.clock;
+    this.#log = deps.log ?? null;
   }
 
   has(sourceId: string): boolean {
@@ -166,6 +175,11 @@ export class CatalogService {
     } catch (error) {
       const stop = stopOf(error);
       if (stop === null) throw error;
+      // The answer says only that the source did not answer; the details, such as a local path, go
+      // to the log.
+      if (stop.code === 'catalog_unavailable') {
+        this.#log?.warn({ err: error, source: sourceId }, 'Catalog source did not answer');
+      }
       await this.#announce(sourceId, stop);
       throw new CatalogStopError(stop);
     }
@@ -270,7 +284,9 @@ export class CatalogService {
       if (stored.technology !== model.technology) changes.push('technology');
       if (!sameList(stored.variants, model.variants)) changes.push('variants');
       if (!sameBed(stored.bed, model.bed)) changes.push('bed');
-      if (picture !== null && stored.imageId !== sha256(picture.bytes)) changes.push('picture');
+      // The import stores only a real picture and keeps the old one otherwise; so does the preview.
+      const storable = picture !== null && detectImageType(picture.bytes) !== null;
+      if (storable && stored.imageId !== sha256(picture.bytes)) changes.push('picture');
     }
     return {
       key: model.key,
