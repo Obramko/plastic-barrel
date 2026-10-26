@@ -1,0 +1,72 @@
+import type { Clock } from '@plastic-barrel/core';
+import { effectiveSettings, type Settings, type UserSettings } from '@plastic-barrel/core';
+import type { SettingsRepository, UserSettingChanges } from '@plastic-barrel/db';
+
+/** Who a settings change affects: one person, or everyone when the farm value changed. */
+export type SettingsChange = { userId: string } | { userId: null };
+
+/**
+ * Settings as the server uses them. The server is the only writer, so it keeps both layers in memory
+ * after the first read: computing a visit for every client on every printer update needs no query.
+ */
+export class SettingsService {
+  readonly #repository: SettingsRepository;
+  readonly #clock: Clock;
+  #farm: Partial<Settings> | null = null;
+  readonly #users = new Map<string, Partial<UserSettings>>();
+  /** Counts changes, so a read that started before one is not cached. */
+  #farmGeneration = 0;
+  #usersGeneration = 0;
+  readonly #listeners = new Set<(change: SettingsChange) => void>();
+
+  constructor(repository: SettingsRepository, clock: Clock) {
+    this.#repository = repository;
+    this.#clock = clock;
+  }
+
+  async farm(): Promise<Partial<Settings>> {
+    if (this.#farm !== null) return this.#farm;
+    const generation = this.#farmGeneration;
+    const stored = await this.#repository.farm();
+    // A change made while this read was on its way makes it stale: answer it, but do not keep it.
+    if (generation === this.#farmGeneration) this.#farm = stored;
+    return stored;
+  }
+
+  async mine(userId: string): Promise<Partial<UserSettings>> {
+    const cached = this.#users.get(userId);
+    if (cached !== undefined) return cached;
+    const generation = this.#usersGeneration;
+    const stored = await this.#repository.user(userId);
+    if (generation === this.#usersGeneration) this.#users.set(userId, stored);
+    return stored;
+  }
+
+  async effective(userId: string): Promise<Settings> {
+    return effectiveSettings(await this.farm(), await this.mine(userId));
+  }
+
+  async setFarm(changes: Partial<Settings>): Promise<void> {
+    await this.#repository.setFarm(changes, this.#clock.now());
+    this.#farmGeneration += 1;
+    this.#farm = null;
+    this.#emit({ userId: null });
+  }
+
+  async setMine(userId: string, changes: UserSettingChanges): Promise<void> {
+    await this.#repository.setUser(userId, changes);
+    this.#usersGeneration += 1;
+    this.#users.delete(userId);
+    this.#emit({ userId });
+  }
+
+  /** Calls `listener` after every change; returns a function that stops it. */
+  onChange(listener: (change: SettingsChange) => void): () => void {
+    this.#listeners.add(listener);
+    return () => this.#listeners.delete(listener);
+  }
+
+  #emit(change: SettingsChange): void {
+    for (const listener of this.#listeners) listener(change);
+  }
+}

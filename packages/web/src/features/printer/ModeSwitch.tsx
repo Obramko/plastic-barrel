@@ -2,19 +2,16 @@ import { Construction, Flash, Tools } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Label, Radio, RadioGroup } from 'react-aria-components';
 import { type PrinterView, useApi } from '../../app/api.ts';
 import { mergePrinter } from '../../app/events.ts';
 import { PRINTERS_KEY, VISIT_KEY } from '../../app/printers.ts';
+import { Alert } from '../../ui/Alert.tsx';
+import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 
 type Mode = PrinterView['mode'];
 
 const MODES: Mode[] = ['auto', 'manual', 'out_of_service'];
 const ICONS = { auto: Flash, manual: Tools, out_of_service: Construction } as const;
-
-function isMode(value: string): value is Mode {
-  return MODES.some((mode) => mode === value);
-}
 
 export function useModeNames(): Record<Mode, string> {
   const { t } = useLingui();
@@ -76,44 +73,21 @@ export function ModeSwitch({ printer, canOperate }: ModeSwitchProps) {
   const shown = pending ?? printer.mode;
   return (
     <div className="flex flex-col items-start gap-1.5 desk:items-end">
-      <RadioGroup
+      <SegmentedControl
+        label={t`Mode`}
         value={shown}
         onChange={(value) => {
-          if (isMode(value) && value !== printer.mode) void change(value);
+          if (value !== printer.mode) void change(value);
         }}
         isDisabled={pending !== null}
-        orientation="horizontal"
-        className="flex flex-wrap items-center gap-2.5"
-      >
-        <Label className="font-medium text-cap text-muted">
-          <Trans>Mode</Trans>
-        </Label>
-        <div className="well inline-flex gap-0.5 rounded-[9px] p-[3px]">
-          {MODES.map((mode) => {
-            const Icon = ICONS[mode];
-            return (
-              <Radio
-                key={mode}
-                value={mode}
-                className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-well px-3 font-medium text-muted outline-brass-hi data-[disabled]:cursor-progress data-[selected]:bg-nested data-[selected]:text-text data-[selected]:shadow-raised data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-1 desk:min-h-[34px]"
-              >
-                <Icon size={16} aria-hidden="true" />
-                {names[mode]}
-              </Radio>
-            );
-          })}
-        </div>
-      </RadioGroup>
+        options={MODES.map((mode) => ({ id: mode, label: names[mode], icon: ICONS[mode] }))}
+      />
       {printer.mode === 'out_of_service' && (
-        <p className="m-0 text-cap text-muted">
+        <p className="m-0 text-meta text-muted">
           <Trans>Back in service, the printer needs a check before it runs again.</Trans>
         </p>
       )}
-      {error !== null && (
-        <p role="alert" className="m-0 rounded-nested bg-check-tint px-3 py-2 text-check">
-          {error}
-        </p>
-      )}
+      {error !== null && <Alert tone="error">{error}</Alert>}
     </div>
   );
 }

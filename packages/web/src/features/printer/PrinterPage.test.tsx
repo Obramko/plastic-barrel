@@ -4,8 +4,18 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App.tsx';
-import type { Me, PrinterView } from '../../app/api.ts';
-import { fakeFetch, me, printer, printing, visitPlan } from '../../test/fixtures.ts';
+import type { Me, Notification, PrinterView } from '../../app/api.ts';
+import { activateLocale } from '../../i18n/i18n.ts';
+import {
+  cell,
+  fakeFetch,
+  me,
+  notification,
+  place,
+  printer,
+  printing,
+  visitPlan,
+} from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
 import { PrinterDetail } from './PrinterDetail.tsx';
 
@@ -28,18 +38,27 @@ const manager = me({
 const luna = printer({
   id: '00000000-0000-4000-8000-000000000021',
   name: 'Luna',
-  grid: { x: 1, y: 1 },
+  place: cell(1, 1),
   tags: ['big-bed'],
 });
 
+const DOORWAY_ID = '00000000-0000-4000-8000-0000000000c5';
+const doorway = place({ id: DOORWAY_ID, name: 'By the door', kind: 'floor', rows: 1, columns: 1 });
+
 /** A fake server holding one printer that changes as the requests say. */
-function serve(user: Me, start: PrinterView) {
+function serve(
+  user: Me,
+  start: PrinterView,
+  notifications: Notification[] = [],
+  options: { clearFails?: boolean } = {},
+) {
   let current = start;
   const fetch = fakeFetch((method, path, body) => {
     if (path === '/api/auth/me') return { status: 200, body: user };
     if (path === '/api/printers' && method === 'GET') return { status: 200, body: [current] };
     if (path === '/api/visit') return { status: 200, body: visitPlan() };
-    if (path === '/api/notifications') return { status: 200, body: [] };
+    if (path === '/api/places') return { status: 200, body: [place(), doorway] };
+    if (path === '/api/notifications') return { status: 200, body: notifications };
     if (path === `/api/printers/${current.id}/connection`) {
       return {
         status: 200,
@@ -58,6 +77,17 @@ function serve(user: Me, start: PrinterView) {
     }
     if (path === '/api/printers/needs-check/clear') {
       current = { ...current, needsCheck: null };
+      return { status: 200, body: [current] };
+    }
+    if (path === '/api/printers/plate-cleared') {
+      if (options.clearFails === true) {
+        return { status: 409, body: { error: 'Cannot clear the plate while a print is on it' } };
+      }
+      current = {
+        ...current,
+        state: 'idle',
+        waitingSince: current.needsCheck === null ? null : current.waitingSince,
+      };
       return { status: 200, body: [current] };
     }
     if (method === 'PATCH' && path === `/api/printers/${current.id}`) {
@@ -127,59 +157,166 @@ describe('printer page', () => {
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Needs a check' })).toBeNull());
   });
 
-  it('shows the job, the heaters and the camera placeholder', async () => {
-    const base = printing({ id: luna.id, name: luna.name, grid: luna.grid }, 72 * 60);
+  it('puts the state, the place and the mode in the header', async () => {
+    renderPrinter(serve(operator, luna));
+    const header = (await screen.findByRole('heading', { level: 1, name: 'Luna' })).closest(
+      'header',
+    );
+    expect(header).toHaveTextContent('Idle');
+    expect(header).toHaveTextContent('Cat tower · B2');
+    expect(
+      within(header as HTMLElement).getByRole('radiogroup', { name: 'Mode' }),
+    ).toBeInTheDocument();
+  });
+
+  it('says out of service in red at the top of the header, before the state', async () => {
+    renderPrinter(serve(operator, { ...luna, mode: 'out_of_service' }));
+    const header = (await screen.findByRole('heading', { level: 1, name: 'Luna' })).closest(
+      'header',
+    ) as HTMLElement;
+    const marks = within(header)
+      .getAllByText('Out of service')
+      .filter((element) => element.closest('[role="radiogroup"]') === null);
+    expect(marks).toHaveLength(1);
+    const mark = marks[0] as HTMLElement;
+    expect(mark.closest('.text-err')).not.toBeNull();
+    const state = within(header).getByText('Idle');
+    expect(mark.compareDocumentPosition(state) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('names only the place where it has a single cell', async () => {
+    renderPrinter(
+      serve(operator, {
+        ...luna,
+        place: { id: DOORWAY_ID, name: 'By the door', row: 0, column: 0 },
+      }),
+    );
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Luna' });
+    await waitFor(() => expect(heading.closest('header')).toHaveTextContent('By the door'));
+    expect(heading.closest('header')).not.toHaveTextContent('By the door ·');
+  });
+
+  it('leads with the current print: progress, end time, file and print time', async () => {
+    const base = printing({ id: luna.id, name: luna.name, place: luna.place }, 72 * 60);
+    renderPrinter(serve(operator, base));
+
+    const print = await screen.findByRole('region', { name: 'Current print' });
+    expect(print).toHaveTextContent('laser-mouse_x6.gcode');
+    expect(print).toHaveTextContent('62%');
+    expect(print).toHaveTextContent('00:55');
+    expect(print).toHaveTextContent('1 h 12 min left');
+    expect(print).toHaveTextContent('1 h 00 min of 2 h 12 min');
+    expect(within(print).getByRole('progressbar')).toHaveAttribute('data-size', 'large');
+    // The print comes before everything else on the page.
+    const heaters = screen.getByRole('region', { name: 'Heaters' });
+    expect(print.compareDocumentPosition(heaters) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('says how far a print is past its estimate instead of an end time (review S8)', async () => {
+    const base = printing({ id: luna.id, name: luna.name, place: luna.place }, 0);
     renderPrinter(
       serve(operator, {
         ...base,
         snapshot: {
           ...base.snapshot,
-          heaters: [
-            {
-              id: 'heater_bed',
-              kind: 'bed',
-              temperature: 59.6,
-              target: 60,
-              power: 0.42,
-              maxPower: 1,
-            },
-            { id: 'extruder', kind: 'extruder', temperature: 31, target: 0, power: 0, maxPower: 1 },
-          ],
+          job: { ...base.snapshot.job, progress: 1, printDurationS: 4800, estimatedTotalS: 3600 },
         },
       }),
     );
+    const print = await screen.findByRole('region', { name: 'Current print' });
+    expect(print).toHaveTextContent('Past estimate by 20 min');
+    expect(print).not.toHaveTextContent('min left');
+    expect(print).toHaveTextContent('1 h 20 min of 1 h 00 min');
+    expect(within(print).getByRole('progressbar')).toHaveAttribute('data-overrun', 'true');
+  });
 
-    const job = await screen.findByRole('region', { name: 'Current job' });
-    expect(job).toHaveTextContent('laser-mouse_x6.gcode');
-    expect(job).toHaveTextContent('62%');
-    expect(job).toHaveTextContent('00:55');
-    expect(job).toHaveTextContent('1 h 12 min left');
-    const heaters = screen.getByRole('region', { name: 'Heaters' });
+  it('shows the last print and its result when nothing runs', async () => {
+    const base = printing({ id: luna.id, name: luna.name, place: luna.place }, 0);
+    renderPrinter(
+      serve(operator, {
+        ...base,
+        state: 'idle',
+        endsAt: null,
+        remainingS: null,
+        snapshot: {
+          ...base.snapshot,
+          job: { ...base.snapshot.job, state: 'complete', progress: 1 },
+        },
+      }),
+    );
+    const print = await screen.findByRole('region', { name: 'Last print' });
+    expect(print).toHaveTextContent('Finished');
+    expect(print).toHaveTextContent('laser-mouse_x6.gcode');
+  });
+
+  it('says so when the printer has not printed yet', async () => {
+    renderPrinter(serve(operator, luna));
+    expect(await screen.findByRole('region', { name: 'Last print' })).toHaveTextContent(
+      'No print since the printer connected.',
+    );
+  });
+
+  it('shows the heaters, the recent events and a one-line camera stub', async () => {
+    const base = printer({ id: luna.id, name: luna.name, place: luna.place });
+    renderPrinter(
+      serve(
+        operator,
+        {
+          ...base,
+          snapshot: {
+            ...base.snapshot,
+            heaters: [
+              {
+                id: 'heater_bed',
+                kind: 'bed',
+                temperature: 59.6,
+                target: 60,
+                power: 0.42,
+                maxPower: 1,
+              },
+              {
+                id: 'extruder',
+                kind: 'extruder',
+                temperature: 31,
+                target: 0,
+                power: 0,
+                maxPower: 1,
+              },
+            ],
+          },
+        },
+        [notification({ printerId: luna.id, printerName: 'Luna' })],
+      ),
+    );
+
+    const heaters = await screen.findByRole('region', { name: 'Heaters' });
     expect(heaters).toHaveTextContent('Bed');
     expect(heaters).toHaveTextContent('59.6 °C');
     expect(heaters).toHaveTextContent('target 60 °C');
     expect(heaters).toHaveTextContent('power 42%');
     expect(heaters).toHaveTextContent('Nozzle');
     expect(heaters).toHaveTextContent('off');
-    expect(screen.getByRole('region', { name: 'Camera' })).toHaveTextContent(
-      'Camera in a later version',
-    );
+    const events = screen.getByRole('region', { name: 'Recent events' });
+    await waitFor(() => expect(events).toHaveTextContent('23:10'));
+    expect(screen.getByText('Camera in a later version')).toBeInTheDocument();
+    // A stub, not a block of its own (owner's note on the camera).
+    expect(screen.queryByRole('region', { name: 'Camera' })).toBeNull();
   });
 
   it('dims the printer and says how old it is while the event stream is down', async () => {
-    const base = printing({ id: luna.id, name: luna.name, grid: luna.grid }, 72 * 60);
+    const base = printing({ id: luna.id, name: luna.name, place: luna.place }, 72 * 60);
     renderInApp(<PrinterDetail printerId={luna.id} />, {
       clock,
       fetch: serve(operator, { ...base, needsCheck: { reason: 'print_cancelled' } }),
       live: { status: 'offline', lastMessageAt: new Date('2026-10-26T23:40:00Z') },
     });
-    const job = await screen.findByRole('region', { name: 'Current job' });
+    const job = await screen.findByRole('region', { name: 'Current print' });
     for (const region of [job, screen.getByRole('region', { name: 'Needs a check' })]) {
       const wrapper = region.closest('[data-stale]');
       expect(wrapper).toHaveAttribute('data-stale', 'true');
       expect(wrapper).toHaveTextContent('Last known at 23:40');
     }
-    // The state in the header and the job state in the panel.
+    // The state in the header and the state of the print.
     for (const state of screen.getAllByText('Printing')) {
       expect(state.closest('[data-stale]')).toHaveAttribute('data-stale', 'true');
     }
@@ -202,73 +339,25 @@ describe('printer page', () => {
     expect(fetch.calls.some((call) => call.path.endsWith('/connection'))).toBe(false);
   });
 
-  it('lets a manager change the address without resending the key', async () => {
+  it('leads a manager to the printer settings instead of showing setup here (review C4)', async () => {
     const fetch = serve(manager, luna);
     renderPrinter(fetch);
-    const user = userEvent.setup();
 
-    expect(await screen.findByText('http://luna.local:7125')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Edit' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Edit Luna' });
-    const url = within(dialog).getByLabelText('Moonraker URL');
-    expect(url).toHaveValue('http://luna.local:7125');
-    await user.clear(url);
-    await user.type(url, 'http://luna.local:7126');
-    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
-
-    await waitFor(() =>
-      expect(fetch.calls).toContainEqual({
-        method: 'PATCH',
-        path: `/api/printers/${luna.id}`,
-        body: {
-          name: 'Luna',
-          tags: ['big-bed'],
-          grid: { x: 1, y: 1 },
-          baseUrl: 'http://luna.local:7126',
-        },
-      }),
-    );
+    const settings = await screen.findByRole('link', { name: 'Printer settings' });
+    expect(settings).toHaveAttribute('href', `/printers/${luna.id}/settings?from=printer`);
+    // A finger-sized target on a phone.
+    expect(settings).toHaveClass('min-h-11');
+    expect(screen.queryByRole('region', { name: 'Connection' })).toBeNull();
+    expect(screen.queryByText('What it can do')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
+    expect(fetch.calls.some((call) => call.path.endsWith('/connection'))).toBe(false);
   });
 
-  it('replaces or removes the API key only when asked', async () => {
-    const fetch = serve(manager, luna);
-    renderPrinter(fetch);
-    const user = userEvent.setup();
-
-    await screen.findByText('http://luna.local:7125');
-    await user.click(screen.getByRole('button', { name: 'Edit' }));
-    let dialog = await screen.findByRole('dialog', { name: 'Edit Luna' });
-    await user.type(within(dialog).getByLabelText('New API key'), 'tuna-key');
-    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
-    const lastPatch = () => fetch.calls.filter((call) => call.method === 'PATCH').at(-1)?.body;
-    await waitFor(() => expect(lastPatch()).toMatchObject({ apiKey: 'tuna-key' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-
-    await user.click(screen.getByRole('button', { name: 'Edit' }));
-    dialog = await screen.findByRole('dialog', { name: 'Edit Luna' });
-    await user.click(within(dialog).getByRole('checkbox', { name: 'Remove the API key' }));
-    expect(within(dialog).queryByLabelText('New API key')).toBeNull();
-    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(lastPatch()).toMatchObject({ apiKey: null }));
-  });
-
-  it('deletes the printer after asking and goes back to the farm', async () => {
-    const fetch = serve(manager, luna);
-    const history = renderPrinter(fetch);
-    const user = userEvent.setup();
-
-    await user.click(await screen.findByRole('button', { name: 'Delete' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Delete Luna?' });
-    await user.click(within(dialog).getByRole('button', { name: 'Delete printer' }));
-
-    await waitFor(() =>
-      expect(fetch.calls).toContainEqual({
-        method: 'DELETE',
-        path: `/api/printers/${luna.id}`,
-        body: undefined,
-      }),
-    );
-    await waitFor(() => expect(history.location.pathname).toBe('/'));
+  it('offers the printer settings only to a manager', async () => {
+    renderPrinter(serve(operator, luna));
+    await screen.findByRole('radiogroup', { name: 'Mode' });
+    expect(screen.queryByRole('link', { name: 'Printer settings' })).toBeNull();
   });
 
   it('tells a user without printers.view that they have no access', async () => {
@@ -281,5 +370,70 @@ describe('printer page', () => {
   it('says so when there is no such printer', async () => {
     renderPrinter(serve(operator, luna), '00000000-0000-4000-8000-000000000099');
     expect(await screen.findByText('There is no such printer.')).toBeInTheDocument();
+  });
+  describe('a plate to clear', () => {
+    const finished = {
+      ...luna,
+      state: 'awaiting_clear' as const,
+      waitingSince: '2026-10-26T23:30:00.000Z',
+    };
+
+    it('offers Cleared once the print is done and clears the plate through the API', async () => {
+      const fetch = serve(operator, finished);
+      renderPrinter(fetch);
+      const user = userEvent.setup();
+
+      const plate = await screen.findByRole('region', { name: 'Plate to clear' });
+      await user.click(within(plate).getByRole('button', { name: 'Cleared' }));
+
+      await waitFor(() =>
+        expect(fetch.calls).toContainEqual({
+          method: 'POST',
+          path: '/api/printers/plate-cleared',
+          body: { ids: [luna.id] },
+        }),
+      );
+      await waitFor(() =>
+        expect(screen.queryByRole('region', { name: 'Plate to clear' })).toBeNull(),
+      );
+    });
+
+    it('offers no Cleared while the printer has no plate to clear', async () => {
+      renderPrinter(serve(operator, printing({ id: luna.id, name: luna.name, place: luna.place })));
+      await screen.findByRole('heading', { level: 1, name: 'Luna' });
+      expect(screen.queryByRole('region', { name: 'Plate to clear' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Cleared' })).toBeNull();
+    });
+
+    it('shows a viewer the plate to clear without the button', async () => {
+      renderPrinter(serve(viewer, finished));
+      expect(await screen.findByRole('region', { name: 'Plate to clear' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Cleared' })).toBeNull();
+    });
+
+    it('puts the check before the plate when the printer waits for both', async () => {
+      renderPrinter(serve(operator, { ...finished, needsCheck: { reason: 'print_cancelled' } }));
+      const plate = await screen.findByRole('region', { name: 'Plate to clear' });
+      const check = screen.getByRole('region', { name: 'Needs a check' });
+      expect(check.compareDocumentPosition(plate) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(within(plate).getByRole('button', { name: 'Cleared' })).toBeInTheDocument();
+    });
+
+    it('says so when the server does not take it', async () => {
+      renderPrinter(serve(operator, finished, [], { clearFails: true }));
+      const user = userEvent.setup();
+      const plate = await screen.findByRole('region', { name: 'Plate to clear' });
+      await user.click(within(plate).getByRole('button', { name: 'Cleared' }));
+      expect(await within(plate).findByRole('alert')).toHaveTextContent(
+        'Could not mark the plate as cleared. Try again.',
+      );
+      expect(within(plate).getByRole('button', { name: 'Cleared' })).toBeInTheDocument();
+    });
+
+    it('says Cleared in Ukrainian', async () => {
+      activateLocale('uk');
+      renderPrinter(serve(operator, finished));
+      expect(await screen.findByRole('button', { name: 'Знято' })).toBeInTheDocument();
+    });
   });
 });

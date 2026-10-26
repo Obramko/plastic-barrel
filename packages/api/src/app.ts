@@ -5,20 +5,26 @@ import type {
   AccountRepository,
   ChannelRepository,
   NotificationRepository,
+  PlaceRepository,
   PrinterRepository,
+  SettingsRepository,
 } from '@plastic-barrel/db';
 import Fastify, { type FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { registerAuth } from './auth/plugin.ts';
 import { registerEvents } from './events.ts';
+import { NotificationChanges } from './notification-changes.ts';
 import { authRoutes } from './routes/auth.ts';
 import { channelRoutes } from './routes/channels.ts';
 import { notificationRoutes } from './routes/notifications.ts';
+import { placeRoutes } from './routes/places.ts';
 import { printerRoutes } from './routes/printers.ts';
 import { roleRoutes } from './routes/roles.ts';
+import { settingsRoutes } from './routes/settings.ts';
 import { tokenRoutes } from './routes/tokens.ts';
 import { userRoutes } from './routes/users.ts';
 import { visitRoutes } from './routes/visit.ts';
+import { SettingsService } from './settings.ts';
 import { registerWebApp } from './static.ts';
 
 export interface AppDeps {
@@ -27,7 +33,9 @@ export interface AppDeps {
   accounts: AccountRepository;
   channels: ChannelRepository;
   printers: PrinterRepository;
+  places: PlaceRepository;
   notifications: NotificationRepository;
+  settings: SettingsRepository;
   clock: Clock;
   /** Set the Secure flag on the session cookie (behind HTTPS). */
   cookieSecure: boolean;
@@ -36,12 +44,12 @@ export interface AppDeps {
   eventsRecheckMs?: number;
   /** A built web app to serve at `/`, or null to serve only the API. */
   webDist?: string | null;
-  /** How long a visit may wait for more printers to finish; 20 minutes by default (spec 4.3.4). */
-  visitToleranceMin?: number;
 }
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const app = Fastify({ logger: deps.logger ?? false });
+  const settings = new SettingsService(deps.settings, deps.clock);
+  const notificationChanges = new NotificationChanges();
   await app.register(swagger, {
     openapi: {
       openapi: '3.1.0',
@@ -75,10 +83,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   roleRoutes(app, deps);
   tokenRoutes(app, deps);
   printerRoutes(app, deps);
-  notificationRoutes(app, deps);
-  channelRoutes(app, deps);
-  visitRoutes(app, deps);
-  await registerEvents(app, deps);
+  placeRoutes(app, deps);
+  notificationRoutes(app, { ...deps, notificationChanges });
+  channelRoutes(app, { ...deps, settings });
+  settingsRoutes(app, { settings });
+  visitRoutes(app, { ...deps, settings });
+  await registerEvents(app, { ...deps, settings, notificationChanges });
   if (deps.webDist != null) await registerWebApp(app, deps.webDist);
   return app;
 }

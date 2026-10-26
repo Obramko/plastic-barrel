@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { loadConfig } from './config.ts';
+import { loadConfig, replacedVariableWarnings } from './config.ts';
 
 const key = randomBytes(32).toString('base64');
 const base = { DATABASE_URL: 'postgres://cats@localhost/farm', PB_SECRET_KEY: key };
@@ -14,7 +14,6 @@ describe('loadConfig', () => {
       cookieSecure: false,
       bootstrapAdmin: null,
       webDist: null,
-      visitToleranceMin: 20,
     });
   });
 
@@ -41,21 +40,15 @@ describe('loadConfig', () => {
     expect(loadConfig({ ...base, PB_WEB_DIST: '/srv/cat-tree' }).webDist).toBe('/srv/cat-tree');
   });
 
-  it('reads the visit tolerance and keeps it within 0-240 minutes', () => {
-    expect(loadConfig({ ...base, PB_VISIT_TOLERANCE_MIN: '0' }).visitToleranceMin).toBe(0);
-    expect(loadConfig({ ...base, PB_VISIT_TOLERANCE_MIN: '45' }).visitToleranceMin).toBe(45);
-    for (const value of ['241', '-1', '7.5', 'nap']) {
-      expect(() => loadConfig({ ...base, PB_VISIT_TOLERANCE_MIN: value })).toThrow(
-        /PB_VISIT_TOLERANCE_MIN/,
-      );
-    }
-  });
-
-  it('takes an empty visit tolerance as unset', () => {
-    expect(loadConfig({ ...base, PB_VISIT_TOLERANCE_MIN: '' }).visitToleranceMin).toBe(20);
-  });
-
   it('reads the secure cookie flag', () => {
     expect(loadConfig({ ...base, PB_COOKIE_SECURE: 'true' }).cookieSecure).toBe(true);
+  });
+
+  it('warns about a variable that a setting replaced, naming the setting', () => {
+    expect(replacedVariableWarnings(base)).toEqual([]);
+    expect(replacedVariableWarnings({ ...base, PB_VISIT_TOLERANCE_MIN: '25' })).toEqual([
+      'PB_VISIT_TOLERANCE_MIN is no longer read: set the visit tolerance (visitToleranceMin) in ' +
+        'Farm settings instead',
+    ]);
   });
 });

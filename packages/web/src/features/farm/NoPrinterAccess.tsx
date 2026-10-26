@@ -4,8 +4,8 @@ import { Trans } from '@lingui/react/macro';
 /** Shown instead of printer data to a user without `printers.view`. */
 export function NoPrinterAccess() {
   return (
-    <section className="panel flex flex-col items-start gap-2 p-6">
-      <p className="m-0 inline-flex items-center gap-2 font-semibold text-[16px]">
+    <section className="flex flex-col items-start gap-1">
+      <p className="m-0 inline-flex items-center gap-2 font-semibold text-label">
         <Locked size={16} aria-hidden="true" className="shrink-0 text-muted" />
         <Trans>You do not have access to printers.</Trans>
       </p>

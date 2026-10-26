@@ -11,7 +11,7 @@ export interface CheckboxProps extends Omit<AriaCheckboxProps, 'className' | 'ch
   className?: string;
 }
 
-/** A checkbox on React Aria with a 44 px hit area around an 18 px box. */
+/** A checkbox on React Aria with a 44 px hit area around an 18 px box with a 3:1 edge. */
 export function Checkbox({ children, className = '', ...props }: CheckboxProps) {
   return (
     <AriaCheckbox
@@ -22,7 +22,7 @@ export function Checkbox({ children, className = '', ...props }: CheckboxProps) 
         <>
           <span
             aria-hidden="true"
-            className="well inline-flex size-[18px] shrink-0 items-center justify-center rounded-[5px] text-on-brass group-data-[selected]:bg-brass group-data-[indeterminate]:bg-brass group-data-[focus-visible]:outline-2 group-data-[focus-visible]:outline-brass-hi group-data-[focus-visible]:outline-offset-2"
+            className="field inline-flex size-[1.125rem] shrink-0 items-center justify-center rounded-[0.25rem] text-on-brass group-data-[selected]:border-brass group-data-[indeterminate]:border-brass group-data-[selected]:bg-brass group-data-[indeterminate]:bg-brass group-data-[focus-visible]:outline-2 group-data-[focus-visible]:outline-brass-hi group-data-[focus-visible]:outline-offset-2"
           >
             {isIndeterminate ? <Subtract size={14} /> : isSelected ? <Checkmark size={14} /> : null}
           </span>

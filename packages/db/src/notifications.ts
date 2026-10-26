@@ -1,4 +1,4 @@
-import type { Kysely } from 'kysely';
+import { type Kysely, sql } from 'kysely';
 import type { Database } from './database.ts';
 
 export interface NotificationRecord {
@@ -6,10 +6,27 @@ export interface NotificationRecord {
   kind: string;
   printerId: string | null;
   printerName: string;
+  /** Why the printer needs a check, for `needs_check`. */
+  reason: string | null;
   createdAt: Date;
+  /** When the person the list was read for marked it read; null while it is unread for them. */
   readAt: Date | null;
 }
 
+export interface NotificationListOptions {
+  /** Whose read state the list carries. */
+  userId: string;
+  limit: number;
+  /** Only those this person has not read. */
+  unreadOnly: boolean;
+  /** Only those listed after this notification, newest first: the next page. */
+  before?: string | undefined;
+}
+
+/**
+ * The notification centre's store. Notifications belong to the farm; read state belongs to each
+ * person, so one person reading a notification leaves it new for everyone else.
+ */
 export class NotificationRepository {
   readonly #db: Kysely<Database>;
 
@@ -24,30 +41,77 @@ export class NotificationRepository {
         kind: input.kind,
         printer_id: input.printerId,
         printer_name: input.printerName,
+        reason: input.reason,
         created_at: input.createdAt,
       })
       .returningAll()
       .executeTakeFirstOrThrow();
-    return toRecord(row);
+    return toRecord({ ...row, read_at: null });
   }
 
-  async list(options: { limit: number; unreadOnly: boolean }): Promise<NotificationRecord[]> {
+  /** Newest first (ties by id), with the read state of `userId`. */
+  async list(options: NotificationListOptions): Promise<NotificationRecord[]> {
     let query = this.#db
       .selectFrom('notifications')
-      .selectAll()
-      .orderBy('created_at', 'desc')
+      .leftJoin('notification_reads', (join) =>
+        join
+          .onRef('notification_reads.notification_id', '=', 'notifications.id')
+          .on('notification_reads.user_id', '=', options.userId),
+      )
+      .selectAll('notifications')
+      .select('notification_reads.read_at')
+      .orderBy('notifications.created_at', 'desc')
+      .orderBy('notifications.id', 'desc')
       .limit(options.limit);
-    if (options.unreadOnly) query = query.where('read_at', 'is', null);
+    if (options.unreadOnly) query = query.where('notification_reads.read_at', 'is', null);
+    if (options.before !== undefined) {
+      // A cursor that no longer exists (everything was deleted) compares with null: an empty page.
+      query = query.where(
+        sql<boolean>`(notifications.created_at, notifications.id) < (select created_at, id from notifications where id = ${options.before})`,
+      );
+    }
     return (await query.execute()).map(toRecord);
   }
 
-  async markRead(ids: string[], now: Date): Promise<void> {
+  /** How many notifications `userId` has not read. */
+  async countUnread(userId: string): Promise<number> {
+    const row = await this.#db
+      .selectFrom('notifications')
+      .where(({ not, exists, selectFrom }) =>
+        not(
+          exists(
+            selectFrom('notification_reads')
+              .select('notification_reads.notification_id')
+              .whereRef('notification_reads.notification_id', '=', 'notifications.id')
+              .where('notification_reads.user_id', '=', userId),
+          ),
+        ),
+      )
+      .select((eb) => eb.fn.countAll<string>().as('count'))
+      .executeTakeFirstOrThrow();
+    return Number(row.count);
+  }
+
+  /** Marks notifications read for `userId` only. Already read ones keep their time; unknown ids are skipped. */
+  async markRead(userId: string, ids: string[], now: Date): Promise<void> {
     if (ids.length === 0) return;
     await this.#db
-      .updateTable('notifications')
-      .set({ read_at: now })
-      .where('id', 'in', ids)
+      .insertInto('notification_reads')
+      .columns(['user_id', 'notification_id', 'read_at'])
+      .expression((eb) =>
+        eb
+          .selectFrom('notifications')
+          .select([eb.val(userId).as('user_id'), 'notifications.id', eb.val(now).as('read_at')])
+          .where('notifications.id', 'in', ids),
+      )
+      .onConflict((oc) => oc.columns(['user_id', 'notification_id']).doNothing())
       .execute();
+  }
+
+  /** Deletes every notification, and with them everyone's read state. Returns how many. */
+  async deleteAll(): Promise<number> {
+    const result = await this.#db.deleteFrom('notifications').executeTakeFirst();
+    return Number(result.numDeletedRows);
   }
 }
 
@@ -56,6 +120,7 @@ function toRecord(row: {
   kind: string;
   printer_id: string | null;
   printer_name: string;
+  reason: string | null;
   created_at: Date;
   read_at: Date | null;
 }): NotificationRecord {
@@ -64,6 +129,7 @@ function toRecord(row: {
     kind: row.kind,
     printerId: row.printer_id,
     printerName: row.printer_name,
+    reason: row.reason,
     createdAt: row.created_at,
     readAt: row.read_at,
   };

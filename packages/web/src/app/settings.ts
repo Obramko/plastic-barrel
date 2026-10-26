@@ -1,0 +1,68 @@
+import { useLingui } from '@lingui/react';
+import type { paths } from '@plastic-barrel/sdk';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
+import { activateLocale } from '../i18n/i18n.ts';
+import { ApiError, errorMessage, type SettingsBody, useApi } from './api.ts';
+
+export const SETTINGS_KEY = ['settings'] as const;
+
+export type FarmSettingsChanges = NonNullable<
+  paths['/api/settings/farm']['put']['requestBody']
+>['content']['application/json'];
+export type MySettingsChanges = NonNullable<
+  paths['/api/settings/mine']['put']['requestBody']
+>['content']['application/json'];
+
+/** The farm values, the user's overrides and what applies to them (`GET /api/settings`). */
+export function useSettings() {
+  const api = useApi();
+  return useQuery({
+    queryKey: SETTINGS_KEY,
+    queryFn: async (): Promise<SettingsBody> => {
+      const { data, response } = await api.GET('/api/settings');
+      if (data === undefined) throw new ApiError('GET /api/settings', response.status);
+      return data;
+    },
+  });
+}
+
+/** Keeps the app in the user's effective language; the browser language only applies before sign-in. */
+export function useEffectiveLanguage(): void {
+  const { i18n } = useLingui();
+  const language = useSettings().data?.effective.language;
+  useEffect(() => {
+    if (language !== undefined && language !== i18n.locale) activateLocale(language, true);
+  }, [language, i18n]);
+}
+
+/** The zone the user sees times in; undefined (the browser's zone) until the settings arrive. */
+export function useTimeZone(): string | undefined {
+  return useSettings().data?.effective.timeZone;
+}
+
+export type SaveResult = { ok: true } | { ok: false; error: string | null };
+
+/**
+ * Saves part of the farm settings (`settings.manage`) or of the user's own; `null` in the user's
+ * layer clears an override. The answer replaces the cached settings, so every screen follows at once.
+ */
+export function useSaveSettings(): {
+  farm: (changes: FarmSettingsChanges) => Promise<SaveResult>;
+  mine: (changes: MySettingsChanges) => Promise<SaveResult>;
+} {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  async function done(
+    request: Promise<{ data?: SettingsBody; error?: unknown }>,
+  ): Promise<SaveResult> {
+    const { data, error } = await request;
+    if (data === undefined) return { ok: false, error: errorMessage(error) };
+    queryClient.setQueryData(SETTINGS_KEY, data);
+    return { ok: true };
+  }
+  return {
+    farm: (changes) => done(api.PUT('/api/settings/farm', { body: changes })),
+    mine: (changes) => done(api.PUT('/api/settings/mine', { body: changes })),
+  };
+}

@@ -9,8 +9,6 @@ export interface ServerConfig {
   bootstrapAdmin: { username: string; password: string } | null;
   /** The built web app to serve (`PB_WEB_DIST`), or null for the default location. */
   webDist: string | null;
-  /** How long a visit may wait for more printers to finish (`PB_VISIT_TOLERANCE_MIN`, spec 4.3.4). */
-  visitToleranceMin: number;
 }
 
 /**
@@ -41,14 +39,6 @@ export function loadConfig(env: NodeJS.ProcessEnv): ServerConfig {
     problems.push('PB_BOOTSTRAP_PASSWORD must have at least 8 characters');
   }
 
-  // An empty value means unset, as for PB_WEB_DIST; Number('') would be 0.
-  const toleranceText = env.PB_VISIT_TOLERANCE_MIN ?? '';
-  const visitToleranceMin = toleranceText === '' ? 20 : Number(toleranceText);
-  if (!Number.isInteger(visitToleranceMin) || visitToleranceMin < 0 || visitToleranceMin > 240)
-    problems.push(
-      `PB_VISIT_TOLERANCE_MIN must be 0-240 minutes, got ${env.PB_VISIT_TOLERANCE_MIN}`,
-    );
-
   if (problems.length > 0) {
     throw new Error(`Invalid configuration:\n- ${problems.join('\n- ')}`);
   }
@@ -60,6 +50,20 @@ export function loadConfig(env: NodeJS.ProcessEnv): ServerConfig {
     cookieSecure: env.PB_COOKIE_SECURE === 'true',
     bootstrapAdmin: admin === '' ? null : { username: admin, password },
     webDist: env.PB_WEB_DIST === undefined || env.PB_WEB_DIST === '' ? null : env.PB_WEB_DIST,
-    visitToleranceMin,
   };
+}
+
+/** Variables earlier versions read that a setting has replaced (ADR 0011), with that setting. */
+const REPLACED: Record<string, string> = {
+  PB_VISIT_TOLERANCE_MIN: 'the visit tolerance (visitToleranceMin)',
+};
+
+/**
+ * One warning for each replaced variable that is still set, so an upgraded deployment learns why
+ * its value no longer applies. The server logs them once at startup.
+ */
+export function replacedVariableWarnings(env: NodeJS.ProcessEnv): string[] {
+  return Object.entries(REPLACED)
+    .filter(([name]) => env[name] !== undefined)
+    .map(([name, setting]) => `${name} is no longer read: set ${setting} in Farm settings instead`);
 }

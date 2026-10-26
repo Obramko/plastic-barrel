@@ -1,0 +1,129 @@
+import { Trans, useLingui } from '@lingui/react/macro';
+import { useState } from 'react';
+import type { SettingsBody } from '../../app/api.ts';
+import { useNow } from '../../app/clock.ts';
+import { LanguageSwitch } from '../../app/LanguageSwitch.tsx';
+import { PageHeader } from '../../app/PageHeader.tsx';
+import { can, useMe } from '../../app/session.ts';
+import { type FarmSettingsChanges, useSaveSettings, useSettings } from '../../app/settings.ts';
+import { NumberField } from '../../ui/NumberField.tsx';
+import { TimeZoneField } from '../../ui/TimeZoneField.tsx';
+import { runSave, type SaveState, SettingsForm } from './SettingsForm.tsx';
+import { bounds, useSettingTexts } from './texts.ts';
+
+type FarmSettings = SettingsBody['farm'];
+
+/** The farm's own values that differ from what is stored, as a partial update. */
+function changed(draft: FarmSettings, stored: FarmSettings): FarmSettingsChanges {
+  const changes: Record<string, unknown> = {};
+  for (const key of Object.keys(draft) as (keyof FarmSettings)[]) {
+    if (draft[key] !== stored[key]) changes[key] = draft[key];
+  }
+  return changes as FarmSettingsChanges;
+}
+
+function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
+  const { t } = useLingui();
+  const texts = useSettingTexts();
+  const save = useSaveSettings();
+  const now = useNow(60 * 60 * 1000);
+  const [draft, setDraft] = useState(farm);
+  const [state, setState] = useState<SaveState>('idle');
+
+  function set<K extends keyof FarmSettings>(key: K, value: FarmSettings[K]) {
+    setDraft((previous) => ({ ...previous, [key]: value }));
+    setState('idle');
+  }
+
+  async function submit() {
+    setState('pending');
+    setState(await runSave(() => save.farm(changed(draft, farm))));
+  }
+
+  return (
+    <SettingsForm
+      label={t`Farm settings`}
+      submitLabel={t`Save farm settings`}
+      state={state}
+      onSubmit={() => void submit()}
+    >
+      <LanguageSwitch
+        value={draft.language}
+        onChange={(language) => set('language', language)}
+        description={t`For everyone who has not chosen their own, and for group chats.`}
+      />
+      <TimeZoneField
+        label={texts.timeZoneLabel}
+        value={draft.timeZone}
+        onChange={(zone) => set('timeZone', zone)}
+        now={now}
+        description={t`Times are shown in this zone to everyone who has not chosen their own.`}
+      />
+      <NumberField
+        label={texts.toleranceLabel}
+        value={draft.visitToleranceMin}
+        onChange={(value) => set('visitToleranceMin', value)}
+        {...bounds('visitToleranceMin')}
+        incrementLabel={t`A minute more`}
+        decrementLabel={t`A minute less`}
+        description={texts.toleranceHelp}
+      />
+      <NumberField
+        label={texts.intervalLabel}
+        value={draft.visitIntervalMin}
+        onChange={(value) => set('visitIntervalMin', value)}
+        {...bounds('visitIntervalMin')}
+        incrementLabel={t`A minute more`}
+        decrementLabel={t`A minute less`}
+        description={texts.intervalHelp}
+      />
+      <NumberField
+        label={texts.idleLabel}
+        value={draft.visitIdleAllowance}
+        onChange={(value) => set('visitIdleAllowance', value)}
+        {...bounds('visitIdleAllowance')}
+        incrementLabel={t`A printer more`}
+        decrementLabel={t`A printer less`}
+        description={texts.idleHelp}
+      />
+      <NumberField
+        label={texts.groupLabel}
+        value={draft.telegramGroupS}
+        onChange={(value) => set('telegramGroupS', value)}
+        {...bounds('telegramGroupS')}
+        incrementLabel={t`A second more`}
+        decrementLabel={t`A second less`}
+        description={texts.groupHelp}
+      />
+    </SettingsForm>
+  );
+}
+
+/** The farm-wide defaults (`settings.manage`); each person may override some on their account page. */
+export function FarmSettingsView() {
+  const { t } = useLingui();
+  const me = useMe().data;
+  const allowed = me != null && can(me, 'settings.manage');
+  const settings = useSettings();
+
+  return (
+    <>
+      <PageHeader title={t`Farm settings`} />
+      {!allowed ? (
+        <p className="m-0 text-muted">
+          <Trans>Farm settings need the settings.manage permission.</Trans>
+        </p>
+      ) : settings.data === undefined ? (
+        <p role={settings.isError ? 'alert' : 'status'} className="m-0 text-muted">
+          {settings.isError ? (
+            <Trans>Could not load the settings.</Trans>
+          ) : (
+            <Trans>Loading the settings…</Trans>
+          )}
+        </p>
+      ) : (
+        <FarmSettingsForm farm={settings.data.farm} />
+      )}
+    </>
+  );
+}

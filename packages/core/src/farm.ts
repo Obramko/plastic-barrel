@@ -6,17 +6,20 @@ import {
   type FarmHooks,
   type FarmNotification,
   type NotificationKind,
+  type PrinterPlace,
   type PrinterView,
 } from './hooks.ts';
 import {
   applySnapshot,
   clearNeedsCheck,
+  clearPlate,
   type JobState,
   type KlippyState,
   type NeedsCheckReason,
   type PrinterMode,
   type PrinterRuntime,
   type PrinterSnapshot,
+  plateInUse,
   setMode,
   technicalState,
 } from './printer.ts';
@@ -29,7 +32,7 @@ export interface StoredPrinter {
   adapter: string;
   baseUrl: string;
   tags: string[];
-  grid: { x: number; y: number } | null;
+  place: PrinterPlace | null;
   mode: PrinterMode;
   needsCheck: { reason: NeedsCheckReason } | null;
   everConnected: boolean;
@@ -48,7 +51,21 @@ export interface FarmStore {
   /** Records that the manager is running; true when the previous run never stopped cleanly. */
   markRunning(): Promise<boolean>;
   markStopped(): Promise<void>;
+  /** The last time a person acted on the farm, kept across restarts. */
+  lastVisitAt(): Promise<Date | null>;
+  saveLastVisitAt(at: Date): Promise<void>;
   addNotification(notification: Omit<FarmNotification, 'id'>): Promise<FarmNotification>;
+}
+
+/** Refuses to clear plates that hold a running or paused print; nothing was cleared. */
+export class PlateInUseError extends Error {
+  readonly printers: Array<{ id: string; name: string }>;
+
+  constructor(printers: Array<{ id: string; name: string }>) {
+    super(`Printing or paused: ${printers.map((printer) => printer.name).join(', ')}`);
+    this.name = 'PlateInUseError';
+    this.printers = printers;
+  }
 }
 
 export type AdapterFactory = (printer: StoredPrinter, secret: string | null) => PrinterAdapter;
@@ -72,6 +89,21 @@ interface Entry {
   /** Since when the printer waits for a person; see `PrinterView.waitingSince`. */
   waitingSince: Date | null;
   queue: Promise<void>;
+}
+
+function samePlace(a: PrinterPlace | null, b: PrinterPlace | null): boolean {
+  if (a === null || b === null) return a === b;
+  return a.id === b.id && a.name === b.name && a.row === b.row && a.column === b.column;
+}
+
+/** Whether two records agree on what `refresh` re-reads: the name, tags and place. */
+function sameDescription(a: StoredPrinter, b: StoredPrinter): boolean {
+  return (
+    a.name === b.name &&
+    a.tags.length === b.tags.length &&
+    a.tags.every((tag, index) => tag === b.tags[index]) &&
+    samePlace(a.place, b.place)
+  );
 }
 
 const FINISH_NOTIFICATIONS: Partial<Record<JobState, NotificationKind>> = {
@@ -105,6 +137,7 @@ export class FarmRuntime {
   /** Reloads and runtime changes of one printer run one at a time, in call order. */
   readonly #exclusive = new Map<string, Promise<void>>();
   #onHookError: ((error: unknown, tapName: string) => void) | undefined;
+  #lastVisitAt: Date | null = null;
 
   constructor(deps: FarmDeps) {
     this.#deps = deps;
@@ -113,6 +146,7 @@ export class FarmRuntime {
 
   async start(): Promise<void> {
     const previousRunUnclean = await this.#deps.store.markRunning();
+    this.#lastVisitAt = await this.#deps.store.lastVisitAt();
     for (const printer of await this.#deps.store.listPrinters()) {
       const entry = await this.#open(printer);
       if (previousRunUnclean && entry.runtime.needsCheck === null) {
@@ -167,14 +201,101 @@ export class FarmRuntime {
     });
   }
 
+  /**
+   * Re-reads a printer's name, tags and place after they changed in storage. The adapter keeps
+   * running, so the printer stays connected; a change of address or key needs `reload` instead.
+   */
+  async refresh(id: string): Promise<void> {
+    const stored = (await this.#deps.store.listPrinters()).find((printer) => printer.id === id);
+    if (stored !== undefined) await this.#refreshEntry(id, stored);
+  }
+
+  /**
+   * Re-reads where every printer stands after a place was renamed, resized or deleted. Adapters keep
+   * running; only printers whose place changed are published again.
+   */
+  async refreshPlaces(): Promise<void> {
+    const stored = new Map(
+      (await this.#deps.store.listPrinters()).map((printer) => [printer.id, printer]),
+    );
+    for (const [id, printer] of stored) await this.#refreshEntry(id, printer);
+  }
+
+  async #refreshEntry(id: string, stored: StoredPrinter): Promise<void> {
+    const entry = this.#entries.get(id);
+    if (entry === undefined) return;
+    await this.#runExclusive(id, async () => {
+      // A reload since the read has replaced the entry and read a newer printer itself.
+      if (this.#entries.get(id) !== entry || sameDescription(stored, entry.printer)) return;
+      await this.#enqueue(entry, async () => {
+        entry.printer = {
+          ...entry.printer,
+          name: stored.name,
+          tags: stored.tags,
+          place: stored.place,
+        };
+        await this.#publish(entry);
+      });
+    });
+  }
+
   async setMode(id: string, mode: PrinterMode): Promise<PrinterView> {
     return this.#update(id, (runtime) => setMode(runtime, mode));
   }
 
+  /**
+   * The last time a person acted on the farm: confirmed a check or cleared a plate on a printer in
+   * service (spec 2.1.8, ADR 0011). The next visit's should-go time keeps the minimum interval from
+   * here.
+   */
+  lastVisitAt(): Date | null {
+    return this.#lastVisitAt;
+  }
+
+  /**
+   * Confirms the checks of these printers. Confirming at least one real check on a printer in service
+   * records a visit, before the printers are published, so listeners plan the next visit from it.
+   * Work on a printer out of service is no visit: it calls nobody, so nobody came for it.
+   */
   async clearNeedsCheck(ids: string[]): Promise<PrinterView[]> {
+    if (this.#inService(ids).some((entry) => entry.runtime.needsCheck !== null)) {
+      this.#lastVisitAt = this.#deps.clock.now();
+      await this.#deps.store.saveLastVisitAt(this.#lastVisitAt);
+    }
     const views: PrinterView[] = [];
     for (const id of ids) views.push(await this.#update(id, clearNeedsCheck));
     return views;
+  }
+
+  /**
+   * Marks the plates of these printers as cleared (spec 4.2.5); a check they wait for stays. When any
+   * of them is printing or paused, nothing changes and `PlateInUseError` names those printers.
+   * Clearing at least one plate that waited, on a printer in service, records a visit before the
+   * printers are published.
+   */
+  async clearPlates(ids: string[]): Promise<PrinterView[]> {
+    const inUse = ids.flatMap((id) => {
+      const entry = this.#entries.get(id);
+      return entry !== undefined && plateInUse(entry.snapshot)
+        ? [{ id, name: entry.printer.name }]
+        : [];
+    });
+    if (inUse.length > 0) throw new PlateInUseError(inUse);
+    if (this.#inService(ids).some((entry) => !entry.runtime.plateCleared)) {
+      this.#lastVisitAt = this.#deps.clock.now();
+      await this.#deps.store.saveLastVisitAt(this.#lastVisitAt);
+    }
+    const views: PrinterView[] = [];
+    for (const id of ids) views.push(await this.#update(id, clearPlate));
+    return views;
+  }
+
+  /** The known printers among `ids` that are not out of service. */
+  #inService(ids: string[]): Entry[] {
+    return ids.flatMap((id) => {
+      const entry = this.#entries.get(id);
+      return entry !== undefined && entry.runtime.mode !== 'out_of_service' ? [entry] : [];
+    });
   }
 
   async #open(printer: StoredPrinter, waitingSince: Date | null = null): Promise<Entry> {
@@ -314,7 +435,7 @@ export class FarmRuntime {
       id: entry.printer.id,
       name: entry.printer.name,
       tags: entry.printer.tags,
-      grid: entry.printer.grid,
+      place: entry.printer.place,
       mode: entry.runtime.mode,
       needsCheck: entry.runtime.needsCheck,
       state: technicalState(entry.snapshot, entry.runtime),
@@ -339,6 +460,7 @@ export class FarmRuntime {
       kind,
       printerId: entry.printer.id,
       printerName: entry.printer.name,
+      reason: kind === 'needs_check' ? (entry.runtime.needsCheck?.reason ?? null) : null,
       createdAt: this.#deps.clock.now(),
     });
     await callSafely(this.#deps.hooks.notification, notification, (error, tap) =>

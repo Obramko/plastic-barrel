@@ -18,8 +18,8 @@ export function UnreadBadge({ placement }: UnreadBadgeProps) {
   if (count === 0) return null;
   const position =
     placement === 'side'
-      ? 'h-5 min-w-[22px] px-1.5 text-[12px]'
-      : 'absolute top-1.5 left-[calc(50%+6px)] h-[18px] min-w-[18px] px-[5px] text-[11px]';
+      ? 'h-5 min-w-[22px] px-1.5 text-meta'
+      : 'absolute top-1.5 left-[calc(50%+6px)] h-[18px] min-w-[18px] px-[5px] text-meta';
   return (
     <>
       <span

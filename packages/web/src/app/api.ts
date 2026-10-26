@@ -6,9 +6,14 @@ export type Api = ReturnType<typeof createPlasticBarrelClient>;
 export type Me = paths['/api/auth/me']['get']['responses'][200]['content']['application/json'];
 export type PrinterView =
   paths['/api/printers']['get']['responses'][200]['content']['application/json'][number];
+/** A named spot where printers stand: a rack, a table or the floor, with a grid of cells. */
+export type Place =
+  paths['/api/places']['get']['responses'][200]['content']['application/json'][number];
 /** The server's plan for the next visits (`GET /api/visit`); the app shows it and never computes one. */
 export type VisitPlan = paths['/api/visit']['get']['responses'][200]['content']['application/json'];
 export type Visit = NonNullable<VisitPlan['next']>;
+export type SettingsBody =
+  paths['/api/settings']['get']['responses'][200]['content']['application/json'];
 export type Notification =
   paths['/api/notifications']['get']['responses'][200]['content']['application/json'][number];
 /** Where the core reaches a printer (`printers.manage`); the API key itself never leaves the server. */

@@ -4,13 +4,16 @@
  */
 import { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import { createBot } from './bot.ts';
-import { loadConfig, type TelegramConfig } from './config.ts';
+import { loadConfig, replacedVariableWarnings, type TelegramConfig } from './config.ts';
 import { EventsClient } from './events-client.ts';
 import { LinkCache } from './links.ts';
 import { Notifier } from './notifier.ts';
+import { VisitReminders } from './reminders.ts';
 
-/** Linked chats and their permissions are re-read at least this often. */
+/** Linked chats, their permissions and languages, and the group window are re-read at least this often. */
 const LINKS_TTL_MS = 60_000;
+/** How often the core is asked which visit reminders are due; a reminder is at most this late. */
+const REMINDERS_POLL_MS = 30_000;
 
 let config: TelegramConfig;
 try {
@@ -41,6 +44,8 @@ function log(message: string, error?: unknown): void {
   console.error(`[telegram] ${message}${detail}`.replaceAll(config.botToken, '<bot-token>'));
 }
 
+for (const warning of replacedVariableWarnings(process.env)) log(warning);
+
 process.on('unhandledRejection', (error) => {
   log('unexpected failure', error);
   process.exit(1);
@@ -62,8 +67,14 @@ const bot = createBot({
 const notifier = new Notifier({
   links,
   send: (address, text) => bot.api.sendMessage(address, text),
-  groupMs: config.groupS * 1000,
   onError: (error) => log('could not send a notification', error),
+});
+const reminders = new VisitReminders({
+  client,
+  links,
+  send: (address, text) => bot.api.sendMessage(address, text),
+  pollMs: REMINDERS_POLL_MS,
+  onError: (error) => log('could not send a visit reminder', error),
 });
 const events = new EventsClient({
   baseUrl: config.apiUrl,
@@ -83,6 +94,7 @@ async function shutdown(reason: string, exitCode: number): Promise<void> {
   for (const [name, stop] of [
     ['polling', () => (bot.isRunning() ? bot.stop() : Promise.resolve())],
     ['event stream', () => events.stop()],
+    ['visit reminders', () => reminders.stop()],
     ['notifications', () => notifier.stop()],
   ] as const) {
     try {
@@ -110,3 +122,4 @@ bot.start({ onStart: () => log('polling for messages') }).catch((error: unknown)
 });
 await events.start();
 log(`following events from ${config.apiUrl}`);
+await reminders.start();

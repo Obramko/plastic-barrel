@@ -8,14 +8,25 @@ export interface PrintersTable {
   base_url: string;
   api_key_encrypted: string | null;
   tags: Generated<string[]>;
-  grid_x: number | null;
-  grid_y: number | null;
+  place_id: string | null;
+  place_row: number | null;
+  place_column: number | null;
   mode: Generated<string>;
   needs_check_reason: string | null;
   ever_connected: Generated<boolean>;
   plate_cleared: Generated<boolean>;
   last_job_state: string | null;
   last_klippy: string | null;
+  created_at: Generated<Date>;
+}
+
+export interface PlacesTable {
+  id: Generated<string>;
+  name: string;
+  kind: string;
+  rows: number;
+  columns: number;
+  sort: Generated<number>;
   created_at: Generated<Date>;
 }
 
@@ -58,8 +69,14 @@ export interface NotificationsTable {
   kind: string;
   printer_id: string | null;
   printer_name: string;
+  reason: string | null;
   created_at: Date;
-  read_at: Date | null;
+}
+
+export interface NotificationReadsTable {
+  user_id: string;
+  notification_id: string;
+  read_at: Date;
 }
 
 export interface SystemStateTable {
@@ -79,20 +96,37 @@ export interface ChannelLinksTable {
   address: string;
   user_id: string;
   locale: string | null;
+  chat_kind: Generated<string>;
   created_at: Date;
+}
+
+export interface FarmSettingsTable {
+  key: string;
+  value: unknown;
+  updated_at: Date;
+}
+
+export interface UserSettingsTable {
+  user_id: string;
+  key: string;
+  value: unknown;
 }
 
 export interface Database {
   printers: PrintersTable;
+  places: PlacesTable;
   users: UsersTable;
   roles: RolesTable;
   user_roles: UserRolesTable;
   sessions: SessionsTable;
   api_tokens: ApiTokensTable;
   notifications: NotificationsTable;
+  notification_reads: NotificationReadsTable;
   system_state: SystemStateTable;
   channel_link_codes: ChannelLinkCodesTable;
   channel_links: ChannelLinksTable;
+  farm_settings: FarmSettingsTable;
+  user_settings: UserSettingsTable;
 }
 
 export function createDatabase(connectionString: string): Kysely<Database> {

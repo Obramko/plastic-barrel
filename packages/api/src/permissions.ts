@@ -6,11 +6,13 @@
  */
 export const PERMISSIONS = [
   'channels.link',
+  'notifications.manage',
   'notifications.view',
   'printers.manage',
   'printers.operate',
   'printers.view',
   'roles.manage',
+  'settings.manage',
   'tokens.own',
   'users.manage',
 ] as const;

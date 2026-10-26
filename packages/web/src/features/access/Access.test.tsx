@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App.tsx';
 import type { Me } from '../../app/api.ts';
+import { activateLocale } from '../../i18n/i18n.ts';
 import { fakeFetch, me } from '../../test/fixtures.ts';
 
 const clock = new FakeClock(new Date('2026-10-26T23:43:00Z'));
@@ -18,6 +19,7 @@ class SilentSocket {
 
 const ALL = [
   'channels.link',
+  'notifications.manage',
   'notifications.view',
   'printers.manage',
   'printers.operate',
@@ -203,6 +205,15 @@ describe('access', () => {
       expect(screen.getByRole('checkbox', { name: 'operator: tokens.own' })).toBeChecked(),
     );
     expect(screen.getByRole('checkbox', { name: 'operator: printers.manage' })).toBeChecked();
+  });
+
+  it('says in Ukrainian what notifications.manage allows', async () => {
+    activateLocale('uk');
+    renderAccess(serve(admin));
+
+    expect(
+      await screen.findByRole('rowheader', { name: /^notifications\.manage/ }),
+    ).toHaveTextContent('notifications.manage (видалення всіх сповіщень)');
   });
 
   it('locks the permissions the admin role must keep', async () => {

@@ -6,6 +6,7 @@ describe('TextField', () => {
   it('uses 16 px text on a phone, so iOS Safari does not zoom in on focus', () => {
     render(<TextField label="Name" />);
     const input = screen.getByLabelText('Name');
-    expect(input).toHaveClass('text-[16px]', 'desk:text-body');
+    // `text-label` is 1rem, 16 px.
+    expect(input).toHaveClass('text-label', 'desk:text-body');
   });
 });

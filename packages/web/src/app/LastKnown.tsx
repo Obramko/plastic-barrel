@@ -1,6 +1,7 @@
 import { Time } from '@carbon/icons-react';
-import { Trans, useLingui } from '@lingui/react/macro';
+import { Trans } from '@lingui/react/macro';
 import type { ReactNode } from 'react';
+import { useDates } from './dates.ts';
 import { useLive } from './events.ts';
 
 /** Whether the event stream is down, so what the page shows may be out of date. */
@@ -9,8 +10,11 @@ export function useIsStale(): boolean {
   return status === 'reconnecting' || status === 'offline';
 }
 
-/** Dims what the page shows of the farm while it may be out of date. */
-export const STALE_LOOK = 'opacity-55 saturate-50';
+/**
+ * Greys the state colours of what the page shows while it may be out of date. Text keeps its
+ * contrast; the line above the data says how old it is.
+ */
+export const STALE_LOOK = 'grayscale';
 
 export interface LastKnownProps {
   children: ReactNode;
@@ -20,24 +24,24 @@ export interface LastKnownProps {
 }
 
 /**
- * Wraps live farm data. While the event stream is down it dims the data and says when it was last
+ * Wraps live farm data. While the event stream is down it greys the data and says when it was last
  * known, so an old state or end time does not pass for a live one. The data stays usable.
  */
 export function LastKnown({ children, className = '', innerClassName = '' }: LastKnownProps) {
-  const { i18n } = useLingui();
+  const dates = useDates();
   const { lastMessageAt } = useLive();
   const stale = useIsStale();
   const time =
     lastMessageAt === null ? null : (
       <time className="mono" dateTime={lastMessageAt.toISOString()}>
-        {i18n.date(lastMessageAt, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}
+        {dates.time(lastMessageAt)}
       </time>
     );
 
   return (
     <div data-stale={stale} className={`flex min-w-0 flex-col gap-1.5 ${className}`}>
       {stale && (
-        <p className="m-0 inline-flex items-center gap-1.5 px-0.5 font-medium text-cap text-check">
+        <p className="m-0 inline-flex items-center gap-1.5 font-medium text-check text-meta">
           <Time size={14} aria-hidden="true" className="shrink-0" />
           {time === null ? (
             <Trans>Not live, may be out of date</Trans>

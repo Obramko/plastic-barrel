@@ -4,12 +4,23 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App.tsx';
-import type { Me, PrinterView } from '../../app/api.ts';
-import { fakeFetch, me, printer, printing, visitPlan } from '../../test/fixtures.ts';
+import type { Me, Place, PrinterView, VisitPlan } from '../../app/api.ts';
+import { activateLocale } from '../../i18n/i18n.ts';
+import {
+  cell,
+  fakeFetch,
+  me,
+  place,
+  printer,
+  printing,
+  TEST_NOW,
+  visitPlan,
+} from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
 import { FarmOverview } from './FarmOverview.tsx';
 
-const clock = new FakeClock(new Date('2026-10-26T23:43:00Z'));
+const clock = new FakeClock(TEST_NOW);
+const MIN = 60_000;
 
 class SilentSocket {
   onopen = null;
@@ -18,57 +29,126 @@ class SilentSocket {
   close() {}
 }
 
+function ago(minutes: number): string {
+  return new Date(TEST_NOW.getTime() - minutes * MIN).toISOString();
+}
+
+function at(minutes: number): string {
+  return new Date(TEST_NOW.getTime() + minutes * MIN).toISOString();
+}
+
+const SUNNY_ID = '00000000-0000-4000-8000-0000000000c2';
+const DOOR_ID = '00000000-0000-4000-8000-0000000000c3';
+const SHELF_ID = '00000000-0000-4000-8000-0000000000c4';
+
+const tower = place();
+const sunnyTable = place({ id: SUNNY_ID, name: 'Sunny table', kind: 'table', rows: 2, columns: 2 });
+const byTheDoor = place({ id: DOOR_ID, name: 'By the door', kind: 'floor', rows: 1, columns: 1 });
+const lowShelf = place({ id: SHELF_ID, name: 'Low shelf', kind: 'rack', rows: 1, columns: 3 });
+
+function on(target: Place, row: number, column: number): PrinterView['place'] {
+  return { id: target.id, name: target.name, row, column };
+}
+
 const luna = printer({
   id: '00000000-0000-4000-8000-000000000011',
   name: 'Luna',
-  grid: { x: 1, y: 1 },
+  place: cell(1, 1),
   needsCheck: { reason: 'print_cancelled' },
+  waitingSince: ago(12),
 });
 const oreo = printer({
   id: '00000000-0000-4000-8000-000000000012',
   name: 'Oreo',
-  grid: null,
+  place: null,
   needsCheck: { reason: 'first_connection' },
+  waitingSince: ago(3),
 });
-const ginger = printer({
+const felix = printer({
   id: '00000000-0000-4000-8000-000000000013',
-  name: 'Ginger',
-  grid: null,
-  needsCheck: { reason: 'first_connection' },
+  name: 'Felix',
+  place: on(sunnyTable, 0, 1),
+  state: 'awaiting_clear',
+  waitingSince: ago(30),
 });
 const patches = printing({
   id: '00000000-0000-4000-8000-000000000014',
   name: 'Patches',
-  grid: { x: 0, y: 0 },
+  place: cell(0, 0),
+});
+/** Ran 20 minutes past its slicer estimate: progress 100 %, nothing left, still printing. */
+const whiskers = (() => {
+  const base = printing(
+    { id: '00000000-0000-4000-8000-000000000015', name: 'Whiskers', place: on(byTheDoor, 0, 0) },
+    0,
+  );
+  return {
+    ...base,
+    snapshot: {
+      ...base.snapshot,
+      job: { ...base.snapshot.job, progress: 1, printDurationS: 4800, estimatedTotalS: 3600 },
+    },
+  };
+})();
+
+const operator = me();
+const viewer = me({ roles: ['viewer'], permissions: ['printers.view'] });
+const manager = me({
+  roles: ['admin'],
+  permissions: ['printers.view', 'printers.operate', 'printers.manage'],
 });
 
-function serve(user: Me, printers: PrinterView[]) {
+function serve(
+  user: Me,
+  printers: PrinterView[],
+  options: { places?: Place[]; visit?: VisitPlan; clearFails?: boolean } = {},
+) {
   return fakeFetch((method, path, body) => {
     if (path === '/api/auth/me') return { status: 200, body: user };
     if (path === '/api/printers' && method === 'GET') return { status: 200, body: printers };
-    if (path === '/api/visit') return { status: 200, body: visitPlan() };
+    if (path === '/api/visit') return { status: 200, body: options.visit ?? visitPlan() };
+    if (path === '/api/places') {
+      return { status: 200, body: options.places ?? [tower, sunnyTable, byTheDoor] };
+    }
     if (path === '/api/printers/needs-check/clear') {
+      if (options.clearFails === true) return { status: 500, body: { error: 'Boom' } };
       const ids = (body as { ids: string[] }).ids;
       return {
         status: 200,
-        body: printers.filter((p) => ids.includes(p.id)).map((p) => ({ ...p, needsCheck: null })),
+        body: printers
+          .filter((p) => ids.includes(p.id))
+          .map((p) => ({ ...p, needsCheck: null, waitingSince: null })),
       };
     }
-    if (method === 'PATCH' && path.startsWith('/api/printers/')) {
-      const current = printers.find((p) => path.endsWith(p.id)) as PrinterView;
-      return { status: 200, body: { ...current, ...(body as object) } };
+    if (path === '/api/printers/plate-cleared') {
+      if (options.clearFails === true) return { status: 409, body: { error: 'Boom' } };
+      const ids = (body as { ids: string[] }).ids;
+      return {
+        status: 200,
+        body: printers
+          .filter((p) => ids.includes(p.id))
+          .map((p) => ({ ...p, state: 'idle', waitingSince: null })),
+      };
     }
     return { status: 404, body: { error: 'Not found' } };
   });
 }
 
-function renderFarm(fetch: typeof globalThis.fetch) {
+function renderFarm(fetch: typeof globalThis.fetch, path = '/') {
   return render(
-    <App fetch={fetch} clock={clock} history={createMemoryHistory({ initialEntries: ['/'] })} />,
+    <App fetch={fetch} clock={clock} history={createMemoryHistory({ initialEntries: [path] })} />,
   );
 }
 
-describe('farm overview', () => {
+async function needsYou() {
+  return screen.findByRole('region', { name: /Needs you|Потребують вас/ });
+}
+
+async function visitHeader() {
+  return screen.findByRole('region', { name: /Next visit|Наступний обхід/ });
+}
+
+describe('farm page: when to go to the printers (spec 2.1.8)', () => {
   beforeEach(() => {
     vi.stubGlobal('WebSocket', SilentSocket);
   });
@@ -77,31 +157,374 @@ describe('farm overview', () => {
     vi.unstubAllGlobals();
   });
 
-  it('confirms the checks of the selected printers in one request', async () => {
-    const fetch = serve(me(), [luna, oreo, ginger, patches]);
-    renderFarm(fetch);
-    const user = userEvent.setup();
-
-    const waiting = await screen.findByRole('region', { name: /Waiting for you/ });
-    await user.click(within(waiting).getByRole('checkbox', { name: 'Select Luna' }));
-    await user.click(within(waiting).getByRole('checkbox', { name: 'Select Ginger' }));
-    await user.click(within(waiting).getByRole('button', { name: 'Mark 2 as checked' }));
-
-    await waitFor(() =>
-      expect(fetch.calls).toContainEqual({
-        method: 'POST',
-        path: '/api/printers/needs-check/clear',
-        body: { ids: [ginger.id, luna.id] },
+  it('says Go now when a person can go, naming the waiting printers', async () => {
+    renderFarm(
+      serve(operator, [luna, felix], {
+        visit: visitPlan({
+          next: {
+            canGoAt: at(0),
+            shouldGoAt: at(30),
+            printers: [
+              { id: felix.id, name: 'Felix', readyAt: ago(30) },
+              { id: luna.id, name: 'Luna', readyAt: ago(12) },
+            ],
+          },
+        }),
       }),
     );
-    await waitFor(() =>
-      expect(within(waiting).queryByRole('checkbox', { name: 'Select Luna' })).toBeNull(),
+    const header = await visitHeader();
+    await waitFor(() => expect(header).toHaveTextContent('Go now'));
+    expect(within(header).getByRole('link', { name: 'Felix' })).toHaveAttribute(
+      'href',
+      `/printers/${felix.id}`,
     );
-    expect(within(waiting).getByRole('checkbox', { name: 'Select Oreo' })).not.toBeChecked();
+    expect(within(header).getByRole('link', { name: 'Luna' })).toHaveAttribute(
+      'href',
+      `/printers/${luna.id}`,
+    );
+    expect(header).not.toHaveTextContent(/in \d+ min/);
   });
 
-  it('confirms one printer on a phone without blocking the others, and refreshes the visit', async () => {
-    const server = serve(me(), [luna, oreo, patches]);
+  it('counts a visit due within a minute as now', async () => {
+    renderFarm(
+      serve(operator, [patches], {
+        visit: visitPlan({
+          next: {
+            canGoAt: new Date(TEST_NOW.getTime() + 30_000).toISOString(),
+            shouldGoAt: at(30),
+            printers: [{ id: patches.id, name: 'Patches', readyAt: at(0) }],
+          },
+        }),
+      }),
+    );
+    await waitFor(async () => expect(await visitHeader()).toHaveTextContent('Go now'));
+  });
+
+  it('gives a later visit as a large clock time and how long until it', async () => {
+    renderFarm(
+      serve(operator, [patches], {
+        visit: visitPlan({
+          next: {
+            canGoAt: at(25),
+            shouldGoAt: at(25),
+            printers: [{ id: patches.id, name: 'Patches', readyAt: at(25) }],
+          },
+        }),
+      }),
+    );
+    const header = await visitHeader();
+    await waitFor(() => expect(header).toHaveTextContent('00:08'));
+    expect(header).toHaveTextContent('in 25 min');
+    expect(header).not.toHaveTextContent('Go now');
+    expect(header).not.toHaveTextContent('remind');
+    expect(within(header).getByText('00:08')).toHaveClass('mono', 'text-clock');
+    expect(within(header).getByRole('link', { name: 'Patches' })).toHaveAttribute(
+      'href',
+      `/printers/${patches.id}`,
+    );
+  });
+
+  it.each([
+    [1, 'за 1 хвилину'],
+    [2, 'за 2 хвилини'],
+    [5, 'за 5 хвилин'],
+    [21, 'за 21 хвилину'],
+  ])('says how long until a visit %i min away with the Ukrainian plural', async (minutes, text) => {
+    activateLocale('uk');
+    renderInApp(<FarmOverview />, {
+      clock,
+      fetch: serve(operator, [patches], {
+        visit: visitPlan({
+          next: {
+            canGoAt: at(minutes),
+            shouldGoAt: at(minutes),
+            printers: [{ id: patches.id, name: 'Patches', readyAt: at(minutes) }],
+          },
+        }),
+      }),
+    });
+    await waitFor(async () => expect(await visitHeader()).toHaveTextContent(text));
+  });
+
+  it('says Go now in Ukrainian', async () => {
+    activateLocale('uk');
+    renderInApp(<FarmOverview />, {
+      clock,
+      fetch: serve(operator, [felix], {
+        visit: visitPlan({
+          next: {
+            canGoAt: at(0),
+            shouldGoAt: at(30),
+            printers: [{ id: felix.id, name: 'Felix', readyAt: ago(30) }],
+          },
+        }),
+      }),
+    });
+    await waitFor(async () => expect(await visitHeader()).toHaveTextContent('Йти зараз'));
+  });
+
+  it('says when it will call you when that is later than you can go', async () => {
+    renderFarm(
+      serve(operator, [patches], {
+        visit: visitPlan({
+          intervalMin: 15,
+          next: {
+            canGoAt: at(9),
+            shouldGoAt: at(20),
+            printers: [{ id: patches.id, name: 'Patches', readyAt: at(9) }],
+          },
+        }),
+      }),
+    );
+    const header = await visitHeader();
+    await waitFor(() => expect(header).toHaveTextContent('23:52'));
+    expect(within(header).getByText('23:52')).toHaveClass('text-clock');
+    expect(within(header).getByText(/remind/)).toHaveTextContent('I’ll remind you at 00:03');
+    expect(within(header).getByText(/remind/)).toHaveClass('text-meta');
+  });
+
+  it('says when it will call you in Ukrainian', async () => {
+    activateLocale('uk');
+    renderInApp(<FarmOverview />, {
+      clock,
+      fetch: serve(operator, [patches], {
+        visit: visitPlan({
+          next: {
+            canGoAt: at(9),
+            shouldGoAt: at(20),
+            printers: [{ id: patches.id, name: 'Patches', readyAt: at(9) }],
+          },
+        }),
+      }),
+    });
+    await waitFor(async () => expect(await visitHeader()).toHaveTextContent('Нагадаю о 00:03'));
+  });
+
+  it('says Time to go once the should-go time has passed, still naming the printers', async () => {
+    renderFarm(
+      serve(operator, [luna, felix], {
+        visit: visitPlan({
+          next: {
+            canGoAt: at(0),
+            shouldGoAt: ago(5),
+            printers: [
+              { id: felix.id, name: 'Felix', readyAt: ago(30) },
+              { id: luna.id, name: 'Luna', readyAt: ago(12) },
+            ],
+          },
+        }),
+      }),
+    );
+    const header = await visitHeader();
+    await waitFor(() => expect(header).toHaveTextContent('Time to go'));
+    expect(within(header).getByText('Time to go')).toHaveClass('text-clock', 'text-brass');
+    expect(within(header).getByRole('link', { name: 'Felix' })).toBeInTheDocument();
+    expect(within(header).getByRole('link', { name: 'Luna' })).toBeInTheDocument();
+    expect(header).not.toHaveTextContent('Go now');
+    expect(header).not.toHaveTextContent('remind');
+  });
+
+  it('says Time to go in Ukrainian', async () => {
+    activateLocale('uk');
+    renderInApp(<FarmOverview />, {
+      clock,
+      fetch: serve(operator, [felix], {
+        visit: visitPlan({
+          next: {
+            canGoAt: at(0),
+            shouldGoAt: at(0),
+            printers: [{ id: felix.id, name: 'Felix', readyAt: ago(30) }],
+          },
+        }),
+      }),
+    });
+    await waitFor(async () => expect(await visitHeader()).toHaveTextContent('Пора йти'));
+  });
+
+  it('names the visit after it, smaller', async () => {
+    renderFarm(
+      serve(operator, [patches], {
+        visit: visitPlan({
+          next: {
+            canGoAt: at(9),
+            shouldGoAt: at(9),
+            printers: [{ id: patches.id, name: 'Patches', readyAt: at(9) }],
+          },
+          after: {
+            canGoAt: at(52),
+            shouldGoAt: at(52),
+            printers: [
+              { id: 'a', name: 'Socks', readyAt: at(40) },
+              { id: 'b', name: 'Tiger', readyAt: at(52) },
+            ],
+          },
+        }),
+      }),
+    );
+    const header = await visitHeader();
+    await waitFor(() => expect(header).toHaveTextContent('Then 00:35: Socks and Tiger'));
+    expect(within(header).getByText(/^Then/)).toHaveClass('text-meta');
+  });
+
+  it('says there is nothing to collect, with the earliest print end', async () => {
+    const tiger = printing({ id: 't', name: 'Tiger', place: cell(0, 1) }, 3600);
+    renderFarm(serve(operator, [tiger, patches], { visit: visitPlan() }));
+    const header = await visitHeader();
+    await waitFor(() => expect(header).toHaveTextContent('Nothing to collect'));
+    expect(header).toHaveTextContent('The first print ends at 23:52');
+    expect(header).not.toHaveTextContent('Go now');
+  });
+
+  it('says only that there is nothing to collect when nothing prints', async () => {
+    renderFarm(serve(operator, [printer()], { visit: visitPlan() }));
+    const header = await visitHeader();
+    await waitFor(() => expect(header).toHaveTextContent('Nothing to collect'));
+    expect(header).not.toHaveTextContent('print ends');
+  });
+
+  it('lets you go but calls nobody while the printers are within the idle allowance', async () => {
+    const idle = [
+      { id: felix.id, name: 'Felix', readyAt: ago(30) },
+      { id: luna.id, name: 'Luna', readyAt: ago(12) },
+    ];
+    renderFarm(
+      serve(operator, [felix, luna], {
+        visit: visitPlan({
+          idleAllowance: 2,
+          next: { canGoAt: at(0), shouldGoAt: null, printers: idle },
+          idleWithinAllowance: idle,
+        }),
+      }),
+    );
+    const header = await visitHeader();
+    await waitFor(() => expect(header).toHaveTextContent('Go now'));
+    expect(within(header).getByRole('link', { name: 'Felix' })).toBeInTheDocument();
+    expect(header).toHaveTextContent('Nobody is called: 2 printers idle, within the allowance');
+    expect(header).not.toHaveTextContent('Time to go');
+    expect(header).not.toHaveTextContent('remind');
+  });
+
+  it('calls nobody for printers within the allowance that are not ready yet', async () => {
+    renderFarm(
+      serve(operator, [patches], {
+        visit: visitPlan({
+          idleAllowance: 2,
+          next: {
+            canGoAt: at(9),
+            shouldGoAt: null,
+            printers: [{ id: patches.id, name: 'Patches', readyAt: at(9) }],
+          },
+        }),
+      }),
+    );
+    const header = await visitHeader();
+    await waitFor(() => expect(header).toHaveTextContent('23:52'));
+    expect(header).toHaveTextContent('Nobody is called, within the idle allowance');
+  });
+
+  it.each([
+    [1, 'Нікого не кличемо: 1 принтер простоює, у межах дозволеного'],
+    [2, 'Нікого не кличемо: 2 принтери простоюють, у межах дозволеного'],
+    [5, 'Нікого не кличемо: 5 принтерів простоюють, у межах дозволеного'],
+  ])('counts %i idle printers with the Ukrainian plural', async (count, text) => {
+    activateLocale('uk');
+    const idle = Array.from({ length: count }, (_, i) => ({
+      id: `kitten-${i}`,
+      name: `Kitten ${i + 1}`,
+      readyAt: ago(5),
+    }));
+    renderInApp(<FarmOverview />, {
+      clock,
+      fetch: serve(operator, [patches], {
+        visit: visitPlan({
+          idleAllowance: count,
+          next: { canGoAt: at(0), shouldGoAt: null, printers: idle },
+          idleWithinAllowance: idle,
+        }),
+      }),
+    });
+    await waitFor(async () => expect(await visitHeader()).toHaveTextContent(text));
+  });
+
+  it('says so when the visit cannot be loaded', async () => {
+    const server = serve(operator, [patches]);
+    const fetch = Object.assign(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const request = input instanceof Request ? input : new Request(input, init);
+        if (new URL(request.url).pathname === '/api/visit') {
+          return new Response('{}', { status: 500 });
+        }
+        return server(request);
+      },
+      { calls: server.calls },
+    );
+    renderInApp(<FarmOverview />, { clock, fetch });
+    const header = await visitHeader();
+    await waitFor(() => expect(header).toHaveTextContent('Could not load the next visit.'));
+  });
+
+  it('shows the last known visit while the event stream is down', async () => {
+    renderInApp(<FarmOverview />, {
+      clock,
+      fetch: serve(operator, [patches], {
+        visit: visitPlan({
+          next: {
+            canGoAt: at(9),
+            shouldGoAt: at(9),
+            printers: [{ id: patches.id, name: 'Patches', readyAt: at(9) }],
+          },
+        }),
+      }),
+      live: { status: 'offline', lastMessageAt: new Date('2026-10-26T23:40:00Z') },
+    });
+    const header = await visitHeader();
+    await waitFor(() => expect(header).toHaveTextContent('23:52'));
+    const wrapper = header.closest('[data-stale]');
+    expect(wrapper).toHaveAttribute('data-stale', 'true');
+    expect(wrapper).toHaveTextContent('Last known at 23:40');
+  });
+
+  it('comes first, before Needs you and the places, so a phone opens on it', async () => {
+    renderFarm(serve(operator, [luna, patches]));
+    const header = await visitHeader();
+    const list = await needsYou();
+    const places = screen.getByRole('region', { name: 'Places' });
+    expect(header.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(list.compareDocumentPosition(places) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe('farm page: what needs you', () => {
+  beforeEach(() => {
+    vi.stubGlobal('WebSocket', SilentSocket);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('lists what needs you, most urgent first, each with its reason', async () => {
+    renderFarm(serve(operator, [whiskers, patches, felix, oreo, luna]));
+    const list = await needsYou();
+    const rows = within(list).getAllByRole('listitem');
+    expect(rows.map((row) => within(row).getAllByRole('link')[0]?.textContent)).toEqual([
+      'Luna',
+      'Oreo',
+      'Felix',
+      'Whiskers',
+    ]);
+    expect(rows[0]).toHaveTextContent('Needs a check');
+    expect(rows[0]).toHaveTextContent('Print cancelled');
+    expect(rows[0]).toHaveTextContent('Cat tower');
+    expect(rows[0]).toHaveTextContent('waiting 12 min');
+    expect(rows[2]).toHaveTextContent('Finished, clear the plate');
+    expect(rows[3]).toHaveTextContent('Past estimate by 20 min');
+    // A print still on time is not something that needs you.
+    expect(within(list).queryByText('Patches')).toBeNull();
+  });
+
+  it('marks one printer as checked from its row and refreshes the visit', async () => {
+    const server = serve(operator, [luna, oreo]);
     let release = () => {};
     const gate = new Promise<void>((resolve) => {
       release = resolve;
@@ -117,119 +540,413 @@ describe('farm overview', () => {
     renderFarm(fetch);
     const user = userEvent.setup();
 
-    const waiting = await screen.findByRole('region', { name: /Waiting for you/ });
+    const list = await needsYou();
     const visits = () => fetch.calls.filter((call) => call.path === '/api/visit').length;
     await waitFor(() => expect(visits()).toBe(1));
-    const lunaButton = within(waiting).getByRole('button', { name: 'Checked Luna, ready to run' });
+    const lunaButton = within(list).getByRole('button', { name: 'Mark Luna as checked' });
     await user.click(lunaButton);
     expect(lunaButton).toHaveAttribute('data-pending', 'true');
-    expect(
-      within(waiting).getByRole('button', { name: 'Checked Oreo, ready to run' }),
-    ).not.toHaveAttribute('data-pending');
+    // The other row stays usable while the first confirmation is on its way.
+    expect(within(list).getByRole('button', { name: 'Mark Oreo as checked' })).not.toHaveAttribute(
+      'data-pending',
+    );
 
     release();
     await waitFor(() =>
-      expect(
-        within(waiting).queryByRole('button', { name: 'Checked Luna, ready to run' }),
-      ).toBeNull(),
+      expect(within(list).queryByRole('button', { name: 'Mark Luna as checked' })).toBeNull(),
     );
+    expect(fetch.calls).toContainEqual({
+      method: 'POST',
+      path: '/api/printers/needs-check/clear',
+      body: { ids: [luna.id] },
+    });
     await waitFor(() => expect(visits()).toBe(2));
   });
 
-  it('selects every printer that needs a check at once', async () => {
-    const fetch = serve(me(), [luna, oreo, ginger, patches]);
+  it('marks every waiting check at once after asking, in one request (spec 4.2.13)', async () => {
+    const fetch = serve(operator, [luna, oreo, felix]);
     renderFarm(fetch);
     const user = userEvent.setup();
 
-    const waiting = await screen.findByRole('region', { name: /Waiting for you/ });
-    await user.click(within(waiting).getByRole('checkbox', { name: 'Select all' }));
-    expect(within(waiting).getByRole('button', { name: 'Mark 3 as checked' })).toBeEnabled();
+    const list = await needsYou();
+    await user.click(within(list).getByRole('button', { name: 'Mark all 2 as checked' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Mark 2 printers as checked?' });
+    expect(dialog).toHaveTextContent('Luna and Oreo');
+    expect(fetch.calls.some((call) => call.method === 'POST')).toBe(false);
+    await user.click(within(dialog).getByRole('button', { name: 'Mark as checked' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(fetch.calls.filter((call) => call.method === 'POST')).toEqual([
+      {
+        method: 'POST',
+        path: '/api/printers/needs-check/clear',
+        body: { ids: [luna.id, oreo.id] },
+      },
+    ]);
+    await waitFor(() =>
+      expect(within(list).queryByRole('button', { name: /as checked/ })).toBeNull(),
+    );
   });
 
-  it('hides the controls a viewer cannot use', async () => {
-    renderFarm(
-      serve(me({ roles: ['viewer'], permissions: ['printers.view'] }), [luna, oreo, patches]),
-    );
+  it('keeps the dialog open with the error when marking all fails', async () => {
+    renderFarm(serve(operator, [luna, oreo], { clearFails: true }));
+    const user = userEvent.setup();
 
-    const waiting = await screen.findByRole('region', { name: /Waiting for you/ });
-    expect(within(waiting).getByText('Luna')).toBeInTheDocument();
-    expect(screen.queryByRole('checkbox')).toBeNull();
+    await user.click(
+      within(await needsYou()).getByRole('button', { name: 'Mark all 2 as checked' }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Mark 2 printers as checked?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Mark as checked' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'Could not mark the printers as checked. Try again.',
+    );
+  });
+
+  it('offers marking all only for two checks or more, and only to an operator', async () => {
+    const { unmount } = renderFarm(serve(operator, [luna, felix]));
+    await needsYou();
+    expect(screen.getByRole('button', { name: 'Mark Luna as checked' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Mark all/ })).toBeNull();
+    unmount();
+
+    renderFarm(serve(viewer, [luna, oreo]));
+    await needsYou();
+    expect(screen.queryByRole('button', { name: /Mark all/ })).toBeNull();
+  });
+
+  it.each([
+    [2, 'Позначити всі 2 принтери як перевірені'],
+    [5, 'Позначити всі 5 принтерів як перевірені'],
+  ])('names %i checks with the Ukrainian plural', async (count, label) => {
+    activateLocale('uk');
+    const list = Array.from({ length: count }, (_, i) =>
+      printer({
+        id: `00000000-0000-4000-8000-00000000009${i}`,
+        name: `Kitten ${i + 1}`,
+        place: null,
+        needsCheck: { reason: 'first_connection' },
+        waitingSince: ago(5),
+      }),
+    );
+    renderInApp(<FarmOverview />, { clock, fetch: serve(operator, list) });
+    expect(await screen.findByRole('button', { name: label })).toBeInTheDocument();
+  });
+
+  it('gives a row with nothing to confirm a way into the printer', async () => {
+    const paused = printer({
+      id: '00000000-0000-4000-8000-000000000017',
+      name: 'Tiger',
+      place: null,
+      state: 'paused',
+      waitingSince: ago(2),
+    });
+    renderFarm(serve(operator, [paused]));
+    const list = await needsYou();
+    expect(within(list).getByRole('link', { name: 'Open Tiger' })).toHaveAttribute(
+      'href',
+      `/printers/${paused.id}`,
+    );
+    expect(within(list).queryByRole('button')).toBeNull();
+  });
+
+  it('marks a plate as cleared from its row, and the row leaves Needs you', async () => {
+    const fetch = serve(operator, [felix, oreo]);
+    renderFarm(fetch);
+    const user = userEvent.setup();
+
+    const list = await needsYou();
+    const visits = () => fetch.calls.filter((call) => call.path === '/api/visit').length;
+    await waitFor(() => expect(visits()).toBe(1));
+    const button = within(list).getByRole('button', { name: 'Mark Felix as cleared' });
+    expect(button).toHaveTextContent('Cleared');
+    await user.click(button);
+
+    await waitFor(() => expect(within(list).queryByText('Felix')).toBeNull());
+    expect(fetch.calls).toContainEqual({
+      method: 'POST',
+      path: '/api/printers/plate-cleared',
+      body: { ids: [felix.id] },
+    });
+    await waitFor(() => expect(visits()).toBe(2));
+  });
+
+  it('asks for the check first when a printer also has a plate to clear', async () => {
+    renderFarm(serve(operator, [{ ...felix, needsCheck: { reason: 'print_failed' } }]));
+    const list = await needsYou();
+    expect(within(list).getByRole('button', { name: 'Mark Felix as checked' })).toBeInTheDocument();
+    expect(within(list).queryByRole('button', { name: 'Mark Felix as cleared' })).toBeNull();
+  });
+
+  it('says so when clearing a plate fails, and keeps the row', async () => {
+    renderFarm(serve(operator, [felix], { clearFails: true }));
+    const user = userEvent.setup();
+    const list = await needsYou();
+    await user.click(within(list).getByRole('button', { name: 'Mark Felix as cleared' }));
+    expect(await within(list).findByRole('alert')).toHaveTextContent(
+      'Could not mark the plate as cleared. Try again.',
+    );
+    expect(within(list).getByText('Felix')).toBeInTheDocument();
+  });
+
+  it('says Cleared in Ukrainian', async () => {
+    activateLocale('uk');
+    renderInApp(<FarmOverview />, { clock, fetch: serve(operator, [felix]) });
+    expect(await screen.findByRole('button', { name: /Felix/ })).toHaveTextContent('Знято');
+  });
+
+  it('says so when nothing needs you', async () => {
+    renderFarm(serve(operator, [patches]));
+    expect(await needsYou()).toHaveTextContent('No printer needs you right now.');
+  });
+
+  it('leaves the visit to the header and repeats none of it under the list', async () => {
+    renderFarm(
+      serve(operator, [whiskers, patches], {
+        visit: visitPlan({
+          next: {
+            canGoAt: at(0),
+            shouldGoAt: at(5),
+            printers: [{ id: whiskers.id, name: 'Whiskers', readyAt: at(0) }],
+          },
+          after: {
+            canGoAt: at(9),
+            shouldGoAt: at(9),
+            printers: [{ id: patches.id, name: 'Patches', readyAt: at(9) }],
+          },
+        }),
+      }),
+    );
+    const header = await visitHeader();
+    await waitFor(() => expect(header).toHaveTextContent('Go now'));
+    const list = await needsYou();
+    expect(list).not.toHaveTextContent('Next');
+    expect(list).not.toHaveTextContent('23:52');
+    const [row] = within(list).getAllByRole('listitem');
+    expect(row).toHaveTextContent('Whiskers');
+    expect(row).toHaveTextContent('Past estimate by 20 min');
+  });
+
+  it('keeps every printer in Needs you while a tag narrows the places', async () => {
+    const tagged = { ...luna, tags: ['cat-wand'] };
+    renderFarm(serve(operator, [tagged, oreo, patches]));
+    const user = userEvent.setup();
+
+    const list = await needsYou();
+    await user.click(await screen.findByRole('button', { name: /Tag/ }));
+    await user.click(await screen.findByRole('option', { name: 'cat-wand' }));
+
+    const places = screen.getByRole('region', { name: 'Places' });
+    await waitFor(() => expect(within(places).queryByText('Patches')).toBeNull());
+    expect(within(list).getByText('Luna')).toBeInTheDocument();
+    expect(within(list).getByText('Oreo')).toBeInTheDocument();
+    expect(within(list).getByRole('button', { name: 'Mark all 2 as checked' })).toBeInTheDocument();
+  });
+
+  it('leaves an out-of-service printer out of Needs you and Mark all, but keeps it in its place', async () => {
+    const away = { ...felix, mode: 'out_of_service' as const };
+    const cleo = printer({
+      id: '00000000-0000-4000-8000-000000000016',
+      name: 'Cleo',
+      place: cell(2, 2),
+      needsCheck: { reason: 'print_failed' },
+      waitingSince: ago(4),
+      mode: 'out_of_service',
+    });
+    renderFarm(serve(operator, [luna, oreo, cleo, away]));
+    const list = await needsYou();
+    expect(within(list).getByRole('button', { name: 'Mark all 2 as checked' })).toBeInTheDocument();
+    expect(within(list).queryByText('Felix')).toBeNull();
+    expect(within(list).queryByText('Cleo')).toBeNull();
+    const table = screen.getByRole('region', { name: 'Sunny table' });
+    expect(within(table).getByRole('link', { name: 'Felix' })).toHaveTextContent('Out of service');
+  });
+
+  it('shows a viewer the reasons without buttons', async () => {
+    renderFarm(serve(viewer, [luna, felix]));
+    const list = await needsYou();
+    expect(within(list).getByText('Luna')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /checked/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /cleared/ })).toBeNull();
+    expect(within(list).getByRole('link', { name: 'Open Felix' })).toBeInTheDocument();
+  });
+
+  it('comes first, before the places, so a phone opens on it', async () => {
+    renderFarm(serve(operator, [luna, patches]));
+    const list = await needsYou();
+    const places = screen.getByRole('region', { name: 'Places' });
+    expect(list.compareDocumentPosition(places) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe('farm page: places', () => {
+  beforeEach(() => {
+    vi.stubGlobal('WebSocket', SilentSocket);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('draws one block per place by its kind, under the owner’s names', async () => {
+    renderFarm(serve(operator, [luna, patches, felix, whiskers]));
+    const places = await screen.findByRole('region', { name: 'Places' });
+    const rack = within(places).getByRole('region', { name: 'Cat tower' });
+    const table = within(places).getByRole('region', { name: 'Sunny table' });
+    const floor = within(places).getByRole('region', { name: 'By the door' });
+    expect(rack.querySelector('[data-kind="rack"]')).not.toBeNull();
+    expect(table.querySelector('[data-kind="table"]')).not.toBeNull();
+    expect(floor.querySelector('[data-kind="floor"]')).not.toBeNull();
+    expect(within(rack).getByRole('link', { name: 'Luna' })).toBeInTheDocument();
+    expect(within(table).getByRole('link', { name: 'Felix' })).toBeInTheDocument();
+    expect(within(floor).getByRole('link', { name: 'Whiskers' })).toBeInTheDocument();
+  });
+
+  it('puts each printer in its cell, with empty cells kept', async () => {
+    renderFarm(serve(operator, [luna, patches]));
+    const rack = await screen.findByRole('region', { name: 'Cat tower' });
+    const cellOf = (name: string) =>
+      within(rack).getByRole('link', { name }).closest('[data-cell]') as HTMLElement;
+    expect(cellOf('Patches')).toHaveAttribute('data-cell', '0:0');
+    expect(cellOf('Luna')).toHaveAttribute('data-cell', '1:1');
+    expect(rack.querySelectorAll('[data-cell]')).toHaveLength(12);
+  });
+
+  it('labels the rows only when a place has more than one', async () => {
+    const pip = printer({ id: 'pip', name: 'Pip', place: on(lowShelf, 0, 1) });
+    renderFarm(serve(operator, [luna, pip], { places: [tower, lowShelf] }));
+    const tall = await screen.findByRole('region', { name: 'Cat tower' });
+    const low = screen.getByRole('region', { name: 'Low shelf' });
+    expect([...tall.querySelectorAll('[data-row-label]')].map((el) => el.textContent)).toEqual([
+      'A',
+      'B',
+      'C',
+    ]);
+    expect(low.querySelectorAll('[data-row-label]')).toHaveLength(0);
+  });
+
+  it('makes the whole tile the way into the printer, with two lines of state', async () => {
+    renderFarm(serve(operator, [patches, luna]));
+    const rack = await screen.findByRole('region', { name: 'Cat tower' });
+    const tile = within(rack).getByRole('link', { name: 'Patches' });
+    expect(tile).toHaveAttribute('href', `/printers/${patches.id}`);
+    expect(tile).toHaveTextContent('62%');
+    expect(tile).toHaveTextContent('23:52');
+    expect(within(rack).getByRole('link', { name: 'Luna' })).toHaveAccessibleDescription(
+      'Needs a check',
+    );
+  });
+
+  it('lists printers without a place under Unplaced, without buttons', async () => {
+    renderFarm(serve(manager, [luna, oreo]));
+    const unplaced = await screen.findByRole('region', { name: 'Unplaced' });
+    expect(within(unplaced).getByRole('link', { name: 'Oreo' })).toBeInTheDocument();
+    expect(within(unplaced).queryByRole('link', { name: 'Luna' })).toBeNull();
+    // The only button is the phone's collapse toggle.
+    const buttons = within(unplaced).getAllByRole('button');
+    expect(buttons.every((button) => button.hasAttribute('aria-expanded'))).toBe(true);
+  });
+
+  it('collapses each place on a phone with how many printers it holds and how many need you', async () => {
+    const mittens = printer({ id: 'm', name: 'Mittens', place: on(sunnyTable, 1, 0) });
+    renderFarm(serve(operator, [felix, mittens, luna]));
+    const table = await screen.findByRole('region', { name: 'Sunny table' });
+    const toggle = within(table).getByRole('button', {
+      name: 'Sunny table · 2 printers, 1 needs you',
+    });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    // Collapsed on a phone only: the sidebar layout always shows the place.
+    const body = document.getElementById(toggle.getAttribute('aria-controls') as string);
+    expect(body).toHaveClass('hidden', 'desk:block');
+    await userEvent.setup().click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(body).not.toHaveClass('hidden');
+    expect(toggle).toHaveClass('desk:hidden', 'min-h-11');
+  });
+
+  it('keeps setup off the page: no Add printer, no Set position', async () => {
+    renderFarm(serve(manager, [luna, oreo]));
+    await needsYou();
     expect(screen.queryByRole('button', { name: 'Add printer' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Set position/ })).toBeNull();
   });
 
-  it('lists printers without a shelf position and lets a manager place one', async () => {
-    const fetch = serve(
-      me({
-        roles: ['admin'],
-        permissions: ['printers.view', 'printers.operate', 'printers.manage'],
-      }),
-      [luna, oreo, ginger, patches],
-    );
-    renderFarm(fetch);
+  it('gives a manager a quiet Edit farm entry in the page menu', async () => {
+    renderFarm(serve(manager, [luna]));
     const user = userEvent.setup();
-
-    const unplaced = await screen.findByRole('region', { name: /Not on the shelf yet/ });
-    expect(within(unplaced).getByRole('article', { name: 'Oreo' })).toBeInTheDocument();
-    expect(within(unplaced).queryByRole('article', { name: 'Luna' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Add printer' })).toBeInTheDocument();
-
-    await user.click(within(unplaced).getByRole('button', { name: 'Set position for Oreo' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Edit Oreo' });
-    await user.type(within(dialog).getByLabelText('Shelf position'), 'b3');
-    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
-
-    await waitFor(() =>
-      expect(fetch.calls).toContainEqual({
-        method: 'PATCH',
-        path: `/api/printers/${oreo.id}`,
-        body: { name: 'Oreo', tags: ['small-bed'], grid: { x: 2, y: 1 } },
-      }),
-    );
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await user.click(await screen.findByRole('button', { name: 'Farm menu' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit farm' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Edit farm' })).toBeInTheDocument();
   });
 
-  it('refuses a shelf position it cannot read', async () => {
-    const fetch = serve(
-      me({ roles: ['admin'], permissions: ['printers.view', 'printers.manage'] }),
-      [oreo],
-    );
-    renderFarm(fetch);
-    const user = userEvent.setup();
-
-    await user.click(await screen.findByRole('button', { name: 'Set position for Oreo' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Edit Oreo' });
-    await user.type(within(dialog).getByLabelText('Shelf position'), 'top shelf');
-    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
-
-    expect(await within(dialog).findByText(/like B3/)).toBeInTheDocument();
-    expect(fetch.calls.some((call) => call.method === 'PATCH')).toBe(false);
+  it('offers no farm menu to whoever cannot manage printers', async () => {
+    renderFarm(serve(operator, [luna]));
+    await needsYou();
+    expect(screen.queryByRole('button', { name: 'Farm menu' })).toBeNull();
   });
 
-  it('dims the farm and says how old it is while the event stream is down', async () => {
+  it.each([
+    [1, 0, 'Sunny table · 1 принтер'],
+    [3, 2, 'Sunny table · 3 принтери, 2 потребують вас'],
+    [4, 1, 'Sunny table · 4 принтери, 1 потребує вас'],
+  ])('counts %i printers and %i that need you in Ukrainian', async (count, waiting, label) => {
+    activateLocale('uk');
+    const big = place({ id: SUNNY_ID, name: 'Sunny table', kind: 'table', rows: 2, columns: 3 });
+    const list = Array.from({ length: count }, (_, i) =>
+      printer({
+        id: `p${i}`,
+        name: `Kitten ${i + 1}`,
+        place: on(big, Math.floor(i / 3), i % 3),
+        ...(i < waiting ? { state: 'awaiting_clear', waitingSince: ago(5) } : {}),
+      }),
+    );
+    renderInApp(<FarmOverview />, { clock, fetch: serve(operator, list, { places: [big] }) });
+    expect(await screen.findByRole('button', { name: label })).toBeInTheDocument();
+  });
+
+  it('counts five and more printers with the Ukrainian many form', async () => {
+    activateLocale('uk');
+    const big = place({ id: SUNNY_ID, name: 'Sunny table', kind: 'table', rows: 2, columns: 3 });
+    const list = Array.from({ length: 5 }, (_, i) =>
+      printer({
+        id: `p${i}`,
+        name: `Kitten ${i + 1}`,
+        place: on(big, Math.floor(i / 3), i % 3),
+        state: 'awaiting_clear',
+        waitingSince: ago(5),
+      }),
+    );
+    renderInApp(<FarmOverview />, { clock, fetch: serve(operator, list, { places: [big] }) });
+    expect(
+      await screen.findByRole('button', { name: 'Sunny table · 5 принтерів, 5 потребують вас' }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe('farm page: access and staleness', () => {
+  beforeEach(() => {
+    vi.stubGlobal('WebSocket', SilentSocket);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('marks the farm as last known while the event stream is down', async () => {
     renderInApp(<FarmOverview />, {
       clock,
-      fetch: serve(me(), [luna, patches]),
+      fetch: serve(operator, [luna, patches]),
       live: { status: 'reconnecting', lastMessageAt: new Date('2026-10-26T23:40:00Z') },
     });
-    const waiting = await screen.findByRole('region', { name: /Waiting for you/ });
-    const regions = [
-      await screen.findByRole('region', { name: 'Next visit' }),
-      waiting,
-      screen.getByRole('region', { name: /Printing now/ }),
-      screen.getByRole('region', { name: /Shelf/ }),
-    ];
-    for (const region of regions) {
+    for (const region of [await needsYou(), screen.getByRole('region', { name: 'Places' })]) {
       const wrapper = region.closest('[data-stale]');
       expect(wrapper).toHaveAttribute('data-stale', 'true');
       expect(wrapper).toHaveTextContent('Last known at 23:40');
     }
   });
 
-  it('shows the farm undimmed while the stream is live', async () => {
-    renderInApp(<FarmOverview />, { clock, fetch: serve(me(), [luna, patches]) });
-    await screen.findByRole('region', { name: /Waiting for you/ });
+  it('shows the farm as live while the stream is live', async () => {
+    renderInApp(<FarmOverview />, { clock, fetch: serve(operator, [luna, patches]) });
+    await needsYou();
     expect(screen.queryByText(/Last known/)).toBeNull();
   });
 
@@ -252,40 +969,9 @@ describe('farm overview', () => {
     expect(refusing.calls.filter((call) => call.path === '/api/printers')).toHaveLength(1);
   });
 
-  it('adds a printer through the dialog', async () => {
-    const fetch = fakeFetch((method, path, body) => {
-      if (path === '/api/auth/me')
-        return { status: 200, body: me({ permissions: ['printers.view', 'printers.manage'] }) };
-      if (path === '/api/printers' && method === 'GET') return { status: 200, body: [] };
-      if (path === '/api/visit') return { status: 200, body: visitPlan() };
-      if (path === '/api/printers' && method === 'POST')
-        return { status: 201, body: printer({ name: (body as { name: string }).name }) };
-      return { status: 404, body: { error: 'Not found' } };
-    });
-    renderFarm(fetch);
-    const user = userEvent.setup();
-
+  it('points a manager of an empty farm to Edit farm', async () => {
+    renderFarm(serve(manager, []));
     expect(await screen.findByText('No printers yet')).toBeInTheDocument();
-    await user.click(screen.getAllByRole('button', { name: 'Add printer' })[0] as HTMLElement);
-    const dialog = await screen.findByRole('dialog', { name: 'Add printer' });
-    await user.type(within(dialog).getByLabelText('Name'), 'Whiskers');
-    await user.type(within(dialog).getByLabelText('Moonraker URL'), 'http://whiskers.local:7125');
-    await user.type(within(dialog).getByLabelText('Tags'), 'big-bed, 0.6-nozzle');
-    await user.type(within(dialog).getByLabelText('Shelf position'), 'A2');
-    await user.click(within(dialog).getByRole('button', { name: 'Add printer' }));
-
-    await waitFor(() =>
-      expect(fetch.calls).toContainEqual({
-        method: 'POST',
-        path: '/api/printers',
-        body: {
-          name: 'Whiskers',
-          baseUrl: 'http://whiskers.local:7125',
-          apiKey: null,
-          tags: ['big-bed', '0.6-nozzle'],
-          grid: { x: 1, y: 0 },
-        },
-      }),
-    );
+    expect(screen.getByRole('link', { name: 'Edit farm' })).toHaveAttribute('href', '/farm/edit');
   });
 });

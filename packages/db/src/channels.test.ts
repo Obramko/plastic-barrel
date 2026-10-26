@@ -1,6 +1,8 @@
+import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AccountRepository } from './accounts.ts';
 import { ChannelRepository } from './channels.ts';
+import { migrateToLatest } from './migrations.ts';
 import { createTestDatabase, type TestDatabase } from './test-db.ts';
 
 let test: TestDatabase;
@@ -23,7 +25,9 @@ afterAll(async () => {
 describe('ChannelRepository', () => {
   it('redeems a code exactly once', async () => {
     await channels.createCode(userId, 'telegram', 'code-1', expires);
-    expect(await channels.redeemCode('code-1', 'telegram', 'chat-1', later, 'uk')).toEqual({
+    expect(
+      await channels.redeemCode('code-1', 'telegram', 'chat-1', later, { locale: 'uk' }),
+    ).toEqual({
       userId,
     });
     expect((await channels.listLinks('telegram'))[0]?.locale).toBe('uk');
@@ -51,5 +55,40 @@ describe('ChannelRepository', () => {
     expect(await channels.listLinks('telegram')).toHaveLength(1);
     await channels.deleteLink('telegram', 'chat-1');
     expect(await channels.listLinks('telegram')).toEqual([]);
+  });
+
+  it('remembers whether the chat is private or a group', async () => {
+    await channels.createCode(userId, 'telegram', 'code-4', expires);
+    await channels.redeemCode('code-4', 'telegram', 'chat-4', later, { chatKind: 'group' });
+    await channels.createCode(userId, 'telegram', 'code-5', expires);
+    await channels.redeemCode('code-5', 'telegram', 'chat-5', later);
+    const kinds = Object.fromEntries(
+      (await channels.listLinks('telegram')).map((link) => [link.address, link.chatKind]),
+    );
+    expect(kinds).toMatchObject({ 'chat-4': 'group', 'chat-5': 'private' });
+    expect((await channels.listLinksForUser(userId)).map((link) => link.chatKind)).toContain(
+      'group',
+    );
+  });
+});
+
+describe('the chat kind migration', () => {
+  it('marks old Telegram links with a negative chat id as groups', async () => {
+    const old = await createTestDatabase({ migrateTo: '0005-places' });
+    try {
+      const user = await new AccountRepository(old.db).createUser('mittens', 'hash', ['viewer']);
+      for (const address of ['4242', '-1004242']) {
+        await sql`insert into channel_links (channel, address, user_id, created_at)
+                  values ('telegram', ${address}, ${user.id}, ${now})`.execute(old.db);
+      }
+      await migrateToLatest(old.db);
+      const links = await new ChannelRepository(old.db).listLinks('telegram');
+      expect(links.map((link) => [link.address, link.chatKind])).toEqual([
+        ['-1004242', 'group'],
+        ['4242', 'private'],
+      ]);
+    } finally {
+      await old.drop();
+    }
   });
 });

@@ -2,12 +2,21 @@ import { AsyncParallelHook, AsyncSeriesBailHook } from 'tapable';
 import type { Capability } from './adapter.ts';
 import type { NeedsCheckReason, PrinterMode, PrinterSnapshot, TechnicalState } from './printer.ts';
 
+/** The cell a printer stands in (spec 3.1a); `row` and `column` count from 0. */
+export interface PrinterPlace {
+  id: string;
+  /** The place's name, so a client can show it without another request. */
+  name: string;
+  row: number;
+  column: number;
+}
+
 /** Everything a client needs to show one printer. Contains no secrets. */
 export interface PrinterView {
   id: string;
   name: string;
   tags: string[];
-  grid: { x: number; y: number } | null;
+  place: PrinterPlace | null;
   mode: PrinterMode;
   needsCheck: { reason: NeedsCheckReason } | null;
   state: TechnicalState;
@@ -39,6 +48,8 @@ export interface FarmNotification {
   kind: NotificationKind;
   printerId: string;
   printerName: string;
+  /** Why the printer needs a check, for `needs_check`; null for every other kind. */
+  reason: NeedsCheckReason | null;
   createdAt: Date;
 }
 

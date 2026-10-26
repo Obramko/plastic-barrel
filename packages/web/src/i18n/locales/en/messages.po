@@ -7,53 +7,54 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
-#: src/features/farm/StateSummary.tsx
-msgid "{count, plural, one {# finished} other {# finished}}"
-msgstr "{count, plural, one {# finished} other {# finished}}"
+#: src/features/farm/farmChanges.ts
+msgid "{count, plural, one {{names} would stand outside {placeName}. Move it first.} other {{names} would stand outside {placeName}. Move them first.}}"
+msgstr "{count, plural, one {{names} would stand outside {placeName}. Move it first.} other {{names} would stand outside {placeName}. Move them first.}}"
 
-#: src/features/farm/StateSummary.tsx
-msgid "{count, plural, one {# heating} other {# heating}}"
-msgstr "{count, plural, one {# heating} other {# heating}}"
+#: src/features/settings/texts.ts
+msgid "{count, plural, one {# minute} other {# minutes}}"
+msgstr "{count, plural, one {# minute} other {# minutes}}"
 
-#: src/features/farm/StateSummary.tsx
-msgid "{count, plural, one {# idle} other {# idle}}"
-msgstr "{count, plural, one {# idle} other {# idle}}"
+#: src/features/notifications/NotificationsView.tsx
+msgid "{count, plural, one {# new} other {# new}}"
+msgstr "{count, plural, one {# new} other {# new}}"
 
-#: src/features/farm/StateSummary.tsx
-msgid "{count, plural, one {# offline} other {# offline}}"
-msgstr "{count, plural, one {# offline} other {# offline}}"
+#: src/features/farm/FarmEdit.tsx
+msgid "{count, plural, one {# printer stays on the farm without a place.} other {# printers stay on the farm without a place.}}"
+msgstr "{count, plural, one {# printer stays on the farm without a place.} other {# printers stay on the farm without a place.}}"
 
-#: src/features/farm/StateSummary.tsx
-msgid "{count, plural, one {# paused} other {# paused}}"
-msgstr "{count, plural, one {# paused} other {# paused}}"
+#: src/features/farm/Places.tsx
+#: src/features/settings/texts.ts
+msgid "{count, plural, one {# printer} other {# printers}}"
+msgstr "{count, plural, one {# printer} other {# printers}}"
 
-#: src/features/farm/NextVisitPanel.tsx
-msgid "{count, plural, one {# printer is waiting for you} other {# printers are waiting for you}}"
-msgstr "{count, plural, one {# printer is waiting for you} other {# printers are waiting for you}}"
-
-#: src/features/farm/NextVisitPanel.tsx
-msgid "{count, plural, one {# printer will need you} other {# printers will need you}}"
-msgstr "{count, plural, one {# printer will need you} other {# printers will need you}}"
-
-#: src/features/farm/StateSummary.tsx
-msgid "{count, plural, one {# printing} other {# printing}}"
-msgstr "{count, plural, one {# printing} other {# printing}}"
+#: src/features/settings/texts.ts
+msgid "{count, plural, one {# second} other {# seconds}}"
+msgstr "{count, plural, one {# second} other {# seconds}}"
 
 #: src/features/notifications/NotificationsView.tsx
 msgid "{count, plural, one {# unread} other {# unread}}"
 msgstr "{count, plural, one {# unread} other {# unread}}"
 
-#: src/features/farm/StateSummary.tsx
-msgid "{count, plural, one {# with an error} other {# with an error}}"
-msgstr "{count, plural, one {# with an error} other {# with an error}}"
+#: src/features/farm/NeedsYou.tsx
+msgid "{count, plural, one {Mark # printer as checked?} other {Mark # printers as checked?}}"
+msgstr "{count, plural, one {Mark # printer as checked?} other {Mark # printers as checked?}}"
 
-#: src/features/farm/WaitingPanel.tsx
-msgid "{count, plural, one {Mark # as checked} other {Mark # as checked}}"
-msgstr "{count, plural, one {Mark # as checked} other {Mark # as checked}}"
+#: src/features/farm/NeedsYou.tsx
+msgid "{count, plural, one {Mark all # as checked} other {Mark all # as checked}}"
+msgstr "{count, plural, one {Mark all # as checked} other {Mark all # as checked}}"
 
-#: src/features/farm/NextVisitPanel.tsx
-msgid "{count, plural, one {Then {names} finishes at {clock}, {relative}} other {Then {names} finish at {clock}, {relative}}}"
-msgstr "{count, plural, one {Then {names} finishes at {clock}, {relative}} other {Then {names} finish at {clock}, {relative}}}"
+#: src/features/notifications/NotificationsView.tsx
+msgid "{day}, {time}"
+msgstr "{day}, {time}"
+
+#: src/app/ConnectionBanner.tsx
+msgid "{hours, plural, one {# h ago} other {# h ago}}"
+msgstr "{hours, plural, one {# h ago} other {# h ago}}"
+
+#: src/app/ConnectionBanner.tsx
+msgid "{hours} h {minutes} min ago"
+msgstr "{hours} h {minutes} min ago"
 
 #: src/features/farm/time.ts
 msgid "{hours} h {padded} min"
@@ -63,9 +64,21 @@ msgstr "{hours} h {padded} min"
 msgid "{hours} h {padded} min left"
 msgstr "{hours} h {padded} min left"
 
+#: src/features/farm/NextVisit.tsx
+msgid "{idle, plural, one {Nobody is called: # printer idle, within the allowance} other {Nobody is called: # printers idle, within the allowance}}"
+msgstr "{idle, plural, one {Nobody is called: # printer idle, within the allowance} other {Nobody is called: # printers idle, within the allowance}}"
+
 #: src/features/account/TelegramPanel.tsx
 msgid "{language}, linked on {date}"
 msgstr "{language}, linked on {date}"
+
+#: src/app/ConnectionBanner.tsx
+msgid "{minutes, plural, one {# min ago} other {# min ago}}"
+msgstr "{minutes, plural, one {# min ago} other {# min ago}}"
+
+#: src/features/farm/time.ts
+msgid "{minutes, plural, one {in # min} other {in # min}}"
+msgstr "{minutes, plural, one {in # min} other {in # min}}"
 
 #: src/features/farm/time.ts
 msgid "{minutes} min"
@@ -75,9 +88,22 @@ msgstr "{minutes} min"
 msgid "{minutes} min left"
 msgstr "{minutes} min left"
 
-#: src/features/farm/states.tsx
-msgid "{name} {temperature} / {target} °C"
-msgstr "{name} {temperature} / {target} °C"
+#: src/features/printer/PrinterSettings.tsx
+msgid "{name} settings"
+msgstr "{name} settings"
+
+#: src/features/farm/FarmEdit.tsx
+msgid "{only} stays on the farm without a place."
+msgstr "{only} stays on the farm without a place."
+
+#: src/features/farm/AddPrinterDialog.tsx
+#: src/features/farm/MoveDialog.tsx
+msgid "{placeName} has no free cell. Pick another place."
+msgstr "{placeName} has no free cell. Pick another place."
+
+#: src/features/printer/panels.tsx
+msgid "{printed} of {estimate}"
+msgstr "{printed} of {estimate}"
 
 #: src/features/printer/panels.tsx
 msgid "{reason}. It stays out of auto until someone has looked at it."
@@ -87,13 +113,49 @@ msgstr "{reason}. It stays out of auto until someone has looked at it."
 msgid "{temperature} °C"
 msgstr "{temperature} °C"
 
+#: src/features/farm/Places.tsx
+msgid "{title} · {printersText}"
+msgstr "{title} · {printersText}"
+
+#: src/features/farm/Places.tsx
+msgid "{title} · {printersText}, {needsText}"
+msgstr "{title} · {printersText}, {needsText}"
+
 #: src/features/farm/FarmOverview.tsx
 msgid "{total, plural, one {# printer, {online} online} other {# printers, {online} online}}"
 msgstr "{total, plural, one {# printer, {online} online} other {# printers, {online} online}}"
 
-#: src/features/farm/NextVisitPanel.tsx
-msgid "{waitingNow, plural, one {# is already waiting} other {# are already waiting}}"
-msgstr "{waitingNow, plural, one {# is already waiting} other {# are already waiting}}"
+#: src/features/farm/Places.tsx
+msgid "{waiting, plural, one {# needs you} other {# need you}}"
+msgstr "{waiting, plural, one {# needs you} other {# need you}}"
+
+#: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/MySettings.tsx
+msgid "A minute less"
+msgstr "A minute less"
+
+#: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/MySettings.tsx
+msgid "A minute more"
+msgstr "A minute more"
+
+#: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/MySettings.tsx
+msgid "A printer less"
+msgstr "A printer less"
+
+#: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/MySettings.tsx
+msgid "A printer more"
+msgstr "A printer more"
+
+#: src/features/settings/FarmSettingsView.tsx
+msgid "A second less"
+msgstr "A second less"
+
+#: src/features/settings/FarmSettingsView.tsx
+msgid "A second more"
+msgstr "A second more"
 
 #: src/app/Shell.tsx
 #: src/features/access/AccessView.tsx
@@ -113,11 +175,16 @@ msgid "Actions"
 msgstr "Actions"
 
 #: src/features/farm/FarmOverview.tsx
-msgid "Add a Klipper printer by its Moonraker URL to see it here."
-msgstr "Add a Klipper printer by its Moonraker URL to see it here."
+msgid "Add a Klipper printer in <0>Edit farm</0>."
+msgstr "Add a Klipper printer in <0>Edit farm</0>."
 
-#: src/features/farm/FarmOverview.tsx
-#: src/features/farm/PrinterDialog.tsx
+#: src/features/farm/FarmEdit.tsx
+#: src/features/farm/PlaceDialog.tsx
+msgid "Add place"
+msgstr "Add place"
+
+#: src/features/farm/AddPrinterDialog.tsx
+#: src/features/farm/FarmEdit.tsx
 msgid "Add printer"
 msgstr "Add printer"
 
@@ -137,10 +204,6 @@ msgstr "add, edit, printer keys"
 msgid "Added"
 msgstr "Added"
 
-#: src/features/printer/panels.tsx
-msgid "Address"
-msgstr "Address"
-
 #: src/features/farm/FarmOverview.tsx
 msgid "All printers"
 msgstr "All printers"
@@ -149,9 +212,14 @@ msgstr "All printers"
 msgid "An administrator can give you a role with the printers.view permission."
 msgstr "An administrator can give you a role with the printers.view permission."
 
-#: src/features/farm/PrinterDialog.tsx
+#: src/features/farm/AddPrinterDialog.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "API key"
 msgstr "API key"
+
+#: src/features/farm/PlaceDialog.tsx
+msgid "As you call it on the farm, such as \"Window sill\"."
+msgstr "As you call it on the farm, such as \"Window sill\"."
 
 #: src/features/access/UsersPanel.tsx
 msgid "At least 8 characters."
@@ -173,21 +241,23 @@ msgstr "Back in service, the printer needs a check before it runs again."
 msgid "Back online"
 msgstr "Back online"
 
+#: src/features/printer/PrinterSettings.tsx
+msgid "Back to {name}"
+msgstr "Back to {name}"
+
+#: src/features/printer/PrinterSettings.tsx
+msgid "Back to editing the farm"
+msgstr "Back to editing the farm"
+
+#: src/features/farm/FarmEdit.tsx
+#: src/features/printer/PrinterDetail.tsx
+#: src/features/printer/PrinterSettings.tsx
+msgid "Back to the farm"
+msgstr "Back to the farm"
+
 #: src/features/printer/panels.tsx
 msgid "Bed"
 msgstr "Bed"
-
-#: src/features/farm/states.tsx
-msgid "Bed {temperature} / {target} °C"
-msgstr "Bed {temperature} / {target} °C"
-
-#: src/features/printer/PrinterDetail.tsx
-msgid "Breadcrumb"
-msgstr "Breadcrumb"
-
-#: src/features/printer/panels.tsx
-msgid "Camera"
-msgstr "Camera"
 
 #: src/features/printer/panels.tsx
 msgid "Camera in a later version"
@@ -196,8 +266,10 @@ msgstr "Camera in a later version"
 #: src/features/access/RolesPanel.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/TokensPanel.tsx
-#: src/features/farm/PrinterDialog.tsx
-#: src/features/printer/PrinterDetail.tsx
+#: src/features/farm/AddPrinterDialog.tsx
+#: src/features/farm/MoveDialog.tsx
+#: src/features/farm/PlaceDialog.tsx
+#: src/ui/ConfirmDialog.tsx
 msgid "Cancel"
 msgstr "Cancel"
 
@@ -205,15 +277,22 @@ msgstr "Cancel"
 msgid "Cancelled"
 msgstr "Cancelled"
 
+#: src/features/farm/CellPicker.tsx
+msgid "Cell"
+msgstr "Cell"
+
+#: src/features/printer/PrinterSettings.tsx
+msgid "Changing a printer needs the printers.manage permission."
+msgstr "Changing a printer needs the printers.manage permission."
+
+#: src/features/farm/FarmEdit.tsx
+msgid "Changing the farm needs the printers.manage permission."
+msgstr "Changing the farm needs the printers.manage permission."
+
 #: src/features/access/permissions.ts
 msgid "chat bots"
 msgstr "chat bots"
 
-#: src/features/farm/WaitingPanel.tsx
-msgid "Checked {name}, ready to run"
-msgstr "Checked {name}, ready to run"
-
-#: src/features/farm/WaitingPanel.tsx
 #: src/features/printer/panels.tsx
 msgid "Checked, ready to run"
 msgstr "Checked, ready to run"
@@ -222,11 +301,20 @@ msgstr "Checked, ready to run"
 msgid "Choose at least one permission."
 msgstr "Choose at least one permission."
 
+#: src/features/farm/NeedsYou.tsx
+#: src/features/printer/panels.tsx
+msgid "Cleared"
+msgstr "Cleared"
+
 #: src/ui/Modal.tsx
 msgid "Close"
 msgstr "Close"
 
-#: src/features/printer/panels.tsx
+#: src/features/farm/PlaceDialog.tsx
+msgid "Columns"
+msgstr "Columns"
+
+#: src/features/printer/PrinterSettings.tsx
 msgid "connecting"
 msgstr "connecting"
 
@@ -238,11 +326,11 @@ msgstr "connecting…"
 msgid "Connecting…"
 msgstr "Connecting…"
 
-#: src/features/printer/panels.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Connection"
 msgstr "Connection"
 
-#: src/features/printer/panels.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Console messages"
 msgstr "Console messages"
 
@@ -274,11 +362,19 @@ msgstr "Copy your new token now"
 msgid "Could not load the events."
 msgstr "Could not load the events."
 
+#: src/features/farm/FarmEdit.tsx
+msgid "Could not load the farm. Try again in a moment."
+msgstr "Could not load the farm. Try again in a moment."
+
 #: src/features/account/TelegramPanel.tsx
 msgid "Could not load the linked chats."
 msgstr "Could not load the linked chats."
 
-#: src/features/farm/NextVisitPanel.tsx
+#: src/features/printer/PrinterSettings.tsx
+msgid "Could not load the Moonraker address. The name and tags can still change."
+msgstr "Could not load the Moonraker address. The name and tags can still change."
+
+#: src/features/farm/NextVisit.tsx
 msgid "Could not load the next visit."
 msgstr "Could not load the next visit."
 
@@ -288,12 +384,18 @@ msgstr "Could not load the notifications."
 
 #: src/features/farm/FarmOverview.tsx
 #: src/features/printer/PrinterDetail.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Could not load the printers."
 msgstr "Could not load the printers."
 
 #: src/features/access/RolesPanel.tsx
 msgid "Could not load the roles."
 msgstr "Could not load the roles."
+
+#: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/MySettings.tsx
+msgid "Could not load the settings."
+msgstr "Could not load the settings."
 
 #: src/features/account/TokensPanel.tsx
 msgid "Could not load the tokens."
@@ -304,14 +406,19 @@ msgid "Could not load the users."
 msgstr "Could not load the users."
 
 #: src/features/notifications/NotificationsView.tsx
-msgid "Could not mark the notifications as read. Try again."
-msgstr "Could not mark the notifications as read. Try again."
+msgid "Could not mark the notifications as read."
+msgstr "Could not mark the notifications as read."
+
+#: src/features/farm/NeedsYou.tsx
+#: src/features/printer/panels.tsx
+msgid "Could not mark the plate as cleared. Try again."
+msgstr "Could not mark the plate as cleared. Try again."
 
 #: src/features/printer/panels.tsx
 msgid "Could not mark the printer as checked. Try again."
 msgstr "Could not mark the printer as checked. Try again."
 
-#: src/features/farm/WaitingPanel.tsx
+#: src/features/farm/NeedsYou.tsx
 msgid "Could not mark the printers as checked. Try again."
 msgstr "Could not mark the printers as checked. Try again."
 
@@ -324,9 +431,12 @@ msgstr "Could not reach the server."
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/TelegramPanel.tsx
 #: src/features/account/TokensPanel.tsx
-#: src/features/farm/PrinterDialog.tsx
+#: src/features/farm/AddPrinterDialog.tsx
+#: src/features/farm/farmChanges.ts
 #: src/features/printer/ModeSwitch.tsx
-#: src/features/printer/PrinterDetail.tsx
+#: src/features/printer/PrinterSettings.tsx
+#: src/features/settings/SettingsForm.tsx
+#: src/ui/ConfirmDialog.tsx
 msgid "Could not reach the server. Try again in a moment."
 msgstr "Could not reach the server. Try again in a moment."
 
@@ -335,23 +445,41 @@ msgid "Create token"
 msgstr "Create token"
 
 #: src/features/printer/panels.tsx
-msgid "Current job"
-msgstr "Current job"
+msgid "Current print"
+msgstr "Current print"
 
-#: src/features/printer/PrinterDetail.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Delete"
 msgstr "Delete"
 
 #: src/features/access/UsersPanel.tsx
+#: src/features/farm/FarmEdit.tsx
 msgid "Delete {name}"
 msgstr "Delete {name}"
 
 #: src/features/access/UsersPanel.tsx
-#: src/features/printer/PrinterDetail.tsx
+#: src/features/farm/FarmEdit.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Delete {name}?"
 msgstr "Delete {name}?"
 
-#: src/features/printer/PrinterDetail.tsx
+#: src/features/notifications/NotificationsView.tsx
+msgid "Delete all"
+msgstr "Delete all"
+
+#: src/features/access/permissions.ts
+msgid "delete all notifications"
+msgstr "delete all notifications"
+
+#: src/features/notifications/NotificationsView.tsx
+msgid "Delete all notifications?"
+msgstr "Delete all notifications?"
+
+#: src/features/farm/FarmEdit.tsx
+msgid "Delete place"
+msgstr "Delete place"
+
+#: src/features/printer/PrinterSettings.tsx
 msgid "Delete printer"
 msgstr "Delete printer"
 
@@ -371,7 +499,7 @@ msgstr "Delete role {roleName}?"
 msgid "Delete user"
 msgstr "Delete user"
 
-#: src/features/printer/panels.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "does not answer"
 msgstr "does not answer"
 
@@ -379,22 +507,32 @@ msgstr "does not answer"
 msgid "Done"
 msgstr "Done"
 
-#: src/features/printer/PrinterDetail.tsx
+#: src/features/farm/FarmEdit.tsx
+msgid "Drag a printer to a free cell, or use its Move button. Printers keep running while you move them here."
+msgstr "Drag a printer to a free cell, or use its Move button. Printers keep running while you move them here."
+
+#: src/features/notifications/NotificationsView.tsx
+msgid "Earlier"
+msgstr "Earlier"
+
+#: src/features/farm/FarmEdit.tsx
 msgid "Edit"
 msgstr "Edit"
 
 #: src/features/access/UsersPanel.tsx
-#: src/features/farm/PrinterDialog.tsx
+#: src/features/farm/FarmEdit.tsx
+#: src/features/farm/PlaceDialog.tsx
 msgid "Edit {name}"
 msgstr "Edit {name}"
+
+#: src/features/farm/FarmEdit.tsx
+#: src/features/farm/FarmOverview.tsx
+msgid "Edit farm"
+msgstr "Edit farm"
 
 #: src/features/farm/states.tsx
 msgid "Emergency stop"
 msgstr "Emergency stop"
-
-#: src/features/farm/Shelf.tsx
-msgid "Empty slot"
-msgstr "Empty slot"
 
 #: src/features/access/UsersPanel.tsx
 msgid "Enter a username."
@@ -408,11 +546,15 @@ msgstr "Enter your password."
 msgid "Enter your username."
 msgstr "Enter your username."
 
-#: src/features/printer/panels.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "error"
 msgstr "error"
 
-#: src/features/printer/panels.tsx
+#: src/features/farm/FarmEdit.tsx
+msgid "Every printer has a place."
+msgstr "Every printer has a place."
+
+#: src/features/printer/PrinterSettings.tsx
 msgid "Exclude object"
 msgstr "Exclude object"
 
@@ -422,22 +564,51 @@ msgstr "Failed"
 
 #: src/app/Shell.tsx
 #: src/features/farm/FarmOverview.tsx
-#: src/features/printer/PrinterDetail.tsx
 msgid "Farm"
 msgstr "Farm"
 
-#: src/features/printer/panels.tsx
+#: src/features/farm/FarmOverview.tsx
+msgid "Farm menu"
+msgstr "Farm menu"
+
+#: src/features/access/permissions.ts
+msgid "farm settings"
+msgstr "farm settings"
+
+#: src/app/Shell.tsx
+#: src/features/settings/FarmSettingsView.tsx
+msgid "Farm settings"
+msgstr "Farm settings"
+
+#: src/features/settings/FarmSettingsView.tsx
+msgid "Farm settings need the settings.manage permission."
+msgstr "Farm settings need the settings.manage permission."
+
+#: src/features/farm/PlaceDialog.tsx
+msgid "Fewer columns"
+msgstr "Fewer columns"
+
+#: src/features/farm/PlaceDialog.tsx
+msgid "Fewer rows"
+msgstr "Fewer rows"
+
+#: src/features/printer/PrinterSettings.tsx
 msgid "Filament motion sensor"
 msgstr "Filament motion sensor"
 
-#: src/features/printer/panels.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Filament sensor"
 msgstr "Filament sensor"
+
+#: src/features/printer/panels.tsx
+msgid "File"
+msgstr "File"
 
 #: src/features/printer/panels.tsx
 msgid "Finished"
 msgstr "Finished"
 
+#: src/features/farm/NeedsYou.tsx
 #: src/features/farm/states.tsx
 msgid "Finished, clear the plate"
 msgstr "Finished, clear the plate"
@@ -445,6 +616,22 @@ msgstr "Finished, clear the plate"
 #: src/features/farm/states.tsx
 msgid "First connection"
 msgstr "First connection"
+
+#: src/features/farm/PlaceDialog.tsx
+msgid "Floor"
+msgstr "Floor"
+
+#: src/features/settings/MySettings.tsx
+msgid "Follows the farm: {farmValue}"
+msgstr "Follows the farm: {farmValue}"
+
+#: src/features/settings/FarmSettingsView.tsx
+msgid "For everyone who has not chosen their own, and for group chats."
+msgstr "For everyone who has not chosen their own, and for group chats."
+
+#: src/ui/TimeZoneField.tsx
+msgid "formerly {former}"
+msgstr "formerly {former}"
 
 #: src/features/account/TelegramPanel.tsx
 msgid "Get a link code"
@@ -454,7 +641,12 @@ msgstr "Get a link code"
 msgid "Get a one-time code and send it to the farm’s bot. The chat then receives what you may see."
 msgstr "Get a one-time code and send it to the farm’s bot. The chat then receives what you may see."
 
-#: src/features/farm/PrinterDialog.tsx
+#: src/features/farm/PlaceDialog.tsx
+msgid "Give the place a name."
+msgstr "Give the place a name."
+
+#: src/features/farm/AddPrinterDialog.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Give the printer a name."
 msgstr "Give the printer a name."
 
@@ -462,7 +654,11 @@ msgstr "Give the printer a name."
 msgid "Give the token a name."
 msgstr "Give the token a name."
 
-#: src/features/printer/panels.tsx
+#: src/features/farm/NextVisit.tsx
+msgid "Go now"
+msgstr "Go now"
+
+#: src/features/printer/PrinterSettings.tsx
 msgid "Heater power"
 msgstr "Heater power"
 
@@ -470,13 +666,21 @@ msgstr "Heater power"
 msgid "Heaters"
 msgstr "Heaters"
 
-#: src/features/farm/PrintingList.tsx
-msgid "heating"
-msgstr "heating"
-
 #: src/features/farm/states.tsx
 msgid "Heating"
 msgstr "Heating"
+
+#: src/features/settings/texts.ts
+msgid "How long a visit may wait for more printers to finish, so one trip covers them."
+msgstr "How long a visit may wait for more printers to finish, so one trip covers them."
+
+#: src/features/settings/texts.ts
+msgid "How many printers may stand idle before anyone is called. Anyone can still go for them."
+msgstr "How many printers may stand idle before anyone is called. Anyone can still go for them."
+
+#: src/features/farm/NextVisit.tsx
+msgid "I’ll remind you at {remindClock}"
+msgstr "I’ll remind you at {remindClock}"
 
 #: src/features/farm/states.tsx
 msgid "Idle"
@@ -486,14 +690,15 @@ msgstr "Idle"
 msgid "in {hours} h {padded} min"
 msgstr "in {hours} h {padded} min"
 
-#: src/features/farm/time.ts
-msgid "in {minutes} min"
-msgstr "in {minutes} min"
+#: src/features/farm/PlaceDialog.tsx
+msgid "Kind"
+msgstr "Kind"
 
-#: src/features/printer/panels.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Klipper"
 msgstr "Klipper"
 
+#: src/features/farm/NeedsYou.tsx
 #: src/features/farm/states.tsx
 msgid "Klipper error"
 msgstr "Klipper error"
@@ -506,33 +711,39 @@ msgstr "Klipper is not connected to Moonraker"
 msgid "Klipper is starting"
 msgstr "Klipper is starting"
 
-#: src/features/farm/Shelf.tsx
-msgid "Laid out as on the rack"
-msgstr "Laid out as on the rack"
-
 #: src/app/LanguageSwitch.tsx
+#: src/features/settings/texts.ts
 msgid "Language"
 msgstr "Language"
 
-#: src/features/printer/panels.tsx
-msgid "Last job"
-msgstr "Last job"
+#: src/app/ConnectionBanner.tsx
+msgid "Last data at {time}"
+msgstr "Last data at {time}"
 
 #: src/app/LastKnown.tsx
 msgid "Last known at {time}"
 msgstr "Last known at {time}"
 
-#: src/features/farm/PrinterDialog.tsx
+#: src/features/printer/panels.tsx
+msgid "Last print"
+msgstr "Last print"
+
+#: src/features/farm/AddPrinterDialog.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Leave empty if Moonraker does not ask for one."
 msgstr "Leave empty if Moonraker does not ask for one."
 
-#: src/features/farm/PrinterDialog.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Leave empty to keep the current key."
 msgstr "Leave empty to keep the current key."
 
 #: src/features/access/UsersPanel.tsx
 msgid "Leave empty to keep the current password. At least 8 characters."
 msgstr "Leave empty to keep the current password. At least 8 characters."
+
+#: src/app/ConnectionBanner.tsx
+msgid "less than a minute ago"
+msgstr "less than a minute ago"
 
 #: src/features/account/TelegramPanel.tsx
 msgid "Linked chats"
@@ -546,7 +757,7 @@ msgstr "Linked on {date}"
 msgid "live"
 msgstr "live"
 
-#: src/features/printer/panels.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Live status"
 msgstr "Live status"
 
@@ -558,11 +769,15 @@ msgstr "live, {time}"
 msgid "Loading the events…"
 msgstr "Loading the events…"
 
+#: src/features/farm/FarmEdit.tsx
+msgid "Loading the farm…"
+msgstr "Loading the farm…"
+
 #: src/features/account/TelegramPanel.tsx
 msgid "Loading the linked chats…"
 msgstr "Loading the linked chats…"
 
-#: src/features/farm/NextVisitPanel.tsx
+#: src/features/farm/NextVisit.tsx
 msgid "Loading the next visit…"
 msgstr "Loading the next visit…"
 
@@ -571,6 +786,7 @@ msgid "Loading the notifications…"
 msgstr "Loading the notifications…"
 
 #: src/features/printer/PrinterDetail.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Loading the printer…"
 msgstr "Loading the printer…"
 
@@ -581,6 +797,11 @@ msgstr "Loading the printers…"
 #: src/features/access/RolesPanel.tsx
 msgid "Loading the roles…"
 msgstr "Loading the roles…"
+
+#: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/MySettings.tsx
+msgid "Loading the settings…"
+msgstr "Loading the settings…"
 
 #: src/features/account/TokensPanel.tsx
 msgid "Loading the tokens…"
@@ -607,17 +828,21 @@ msgstr "Main menu"
 msgid "Manual"
 msgstr "Manual"
 
-#: src/features/notifications/NotificationsView.tsx
-msgid "Mark {name} as read"
-msgstr "Mark {name} as read"
+#: src/features/farm/NeedsYou.tsx
+msgid "Mark {name} as checked"
+msgstr "Mark {name} as checked"
 
-#: src/features/notifications/NotificationsView.tsx
-msgid "Mark all as read"
-msgstr "Mark all as read"
+#: src/features/farm/NeedsYou.tsx
+msgid "Mark {name} as cleared"
+msgstr "Mark {name} as cleared"
 
-#: src/features/farm/WaitingPanel.tsx
+#: src/features/farm/NeedsYou.tsx
 msgid "Mark as checked"
 msgstr "Mark as checked"
+
+#: src/features/settings/texts.ts
+msgid "Minimum time between visits (minutes)"
+msgstr "Minimum time between visits (minutes)"
 
 #: src/features/printer/ModeSwitch.tsx
 msgid "Mode"
@@ -627,7 +852,7 @@ msgstr "Mode"
 msgid "modes, checks"
 msgstr "modes, checks"
 
-#: src/features/printer/panels.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Moonraker"
 msgstr "Moonraker"
 
@@ -639,28 +864,104 @@ msgstr "Moonraker does not answer"
 msgid "Moonraker refused the API key"
 msgstr "Moonraker refused the API key"
 
-#: src/features/farm/PrinterDialog.tsx
+#: src/features/farm/AddPrinterDialog.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Moonraker URL"
 msgstr "Moonraker URL"
 
+#: src/features/farm/PlaceDialog.tsx
+msgid "More columns"
+msgstr "More columns"
+
+#: src/features/farm/PlaceDialog.tsx
+msgid "More rows"
+msgstr "More rows"
+
+#: src/features/farm/MoveDialog.tsx
+msgid "Move"
+msgstr "Move"
+
+#: src/features/farm/FarmEdit.tsx
+#: src/features/farm/MoveDialog.tsx
+msgid "Move {name}"
+msgstr "Move {name}"
+
+#: src/features/farm/FarmEdit.tsx
+msgid "Move {name} down"
+msgstr "Move {name} down"
+
+#: src/features/farm/FarmEdit.tsx
+msgid "Move {name} up"
+msgstr "Move {name} up"
+
+#: src/features/settings/MySettings.tsx
+msgid "My settings"
+msgstr "My settings"
+
 #: src/features/access/RolesPanel.tsx
 #: src/features/account/TokensPanel.tsx
-#: src/features/farm/PrinterDialog.tsx
+#: src/features/farm/AddPrinterDialog.tsx
+#: src/features/farm/PlaceDialog.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Name"
 msgstr "Name"
 
+#: src/features/farm/NeedsYou.tsx
 #: src/features/farm/PrinterTile.tsx
-#: src/features/farm/WaitingPanel.tsx
 #: src/features/notifications/kinds.tsx
 #: src/features/printer/panels.tsx
 msgid "Needs a check"
 msgstr "Needs a check"
 
+#: src/features/notifications/kinds.tsx
+msgid "Needs a check after a cancelled print"
+msgstr "Needs a check after a cancelled print"
+
+#: src/features/notifications/kinds.tsx
+msgid "Needs a check after a failed print"
+msgstr "Needs a check after a failed print"
+
+#: src/features/notifications/kinds.tsx
+msgid "Needs a check after a Klipper error"
+msgstr "Needs a check after a Klipper error"
+
+#: src/features/notifications/kinds.tsx
+msgid "Needs a check after an emergency stop"
+msgstr "Needs a check after an emergency stop"
+
+#: src/features/notifications/kinds.tsx
+msgid "Needs a check: back from out of service"
+msgstr "Needs a check: back from out of service"
+
+#: src/features/notifications/kinds.tsx
+msgid "Needs a check: connected for the first time"
+msgstr "Needs a check: connected for the first time"
+
+#: src/features/notifications/kinds.tsx
+msgid "Needs a check: the server stopped unexpectedly"
+msgstr "Needs a check: the server stopped unexpectedly"
+
+#: src/features/farm/NeedsYou.tsx
+msgid "Needs you"
+msgstr "Needs you"
+
+#: src/features/settings/texts.ts
+msgid "Never call people more often than this. Anyone can still go earlier, once the printers are ready. 0 means no limit."
+msgstr "Never call people more often than this. Anyone can still go earlier, once the printers are ready. 0 means no limit."
+
 #: src/features/account/TokensPanel.tsx
 msgid "Never used"
 msgstr "Never used"
 
-#: src/features/farm/PrinterDialog.tsx
+#: src/features/notifications/NotificationsView.tsx
+msgid "new"
+msgstr "new"
+
+#: src/features/notifications/NotificationsView.tsx
+msgid "New"
+msgstr "New"
+
+#: src/features/printer/PrinterSettings.tsx
 msgid "New API key"
 msgstr "New API key"
 
@@ -668,7 +969,7 @@ msgstr "New API key"
 msgid "New password"
 msgstr "New password"
 
-#: src/features/farm/NextVisitPanel.tsx
+#: src/features/farm/NextVisit.tsx
 msgid "Next visit"
 msgstr "Next visit"
 
@@ -676,8 +977,11 @@ msgstr "Next visit"
 msgid "No chat is linked yet."
 msgstr "No chat is linked yet."
 
-#: src/features/farm/PrinterTile.tsx
-#: src/features/farm/PrintingList.tsx
+#: src/app/ConnectionBanner.tsx
+msgid "No connection to the farm."
+msgstr "No connection to the farm."
+
+#: src/features/printer/panels.tsx
 msgid "No end time yet"
 msgstr "No end time yet"
 
@@ -689,25 +993,25 @@ msgstr "No heaters reported yet."
 msgid "No notifications yet."
 msgstr "No notifications yet."
 
+#: src/features/farm/CellPicker.tsx
+msgid "No place"
+msgstr "No place"
+
+#: src/features/farm/FarmEdit.tsx
+msgid "No places yet. Add the racks, tables and floor spots of the farm."
+msgstr "No places yet. Add the racks, tables and floor spots of the farm."
+
 #: src/features/printer/panels.tsx
 msgid "No print since the printer connected."
 msgstr "No print since the printer connected."
 
-#: src/features/farm/Shelf.tsx
-msgid "No printer has a place on the shelf yet."
-msgstr "No printer has a place on the shelf yet."
-
-#: src/features/farm/Shelf.tsx
-msgid "No printer has a place on the shelf yet. Set a position, such as B3 for row B, column 3, and the printer appears here."
-msgstr "No printer has a place on the shelf yet. Set a position, such as B3 for row B, column 3, and the printer appears here."
-
-#: src/features/farm/NextVisitPanel.tsx
-msgid "No printer is waiting and no print has an end time yet."
-msgstr "No printer is waiting and no print has an end time yet."
-
-#: src/features/farm/WaitingPanel.tsx
+#: src/features/farm/NeedsYou.tsx
 msgid "No printer needs you right now."
 msgstr "No printer needs you right now."
+
+#: src/features/farm/FarmEdit.tsx
+msgid "No printer stands there."
+msgstr "No printer stands there."
 
 #: src/features/farm/FarmOverview.tsx
 msgid "No printers yet"
@@ -717,11 +1021,15 @@ msgstr "No printers yet"
 msgid "No tokens yet. Scripts and extensions such as a chat bot use them."
 msgstr "No tokens yet. Scripts and extensions such as a chat bot use them."
 
+#: src/features/farm/NextVisit.tsx
+msgid "Nobody is called, within the idle allowance"
+msgstr "Nobody is called, within the idle allowance"
+
 #: src/features/access/UsersPanel.tsx
 msgid "none"
 msgstr "none"
 
-#: src/features/printer/panels.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "not connected"
 msgstr "not connected"
 
@@ -729,15 +1037,11 @@ msgstr "not connected"
 msgid "Not live, may be out of date"
 msgstr "Not live, may be out of date"
 
-#: src/features/farm/Shelf.tsx
-msgid "Not on the shelf yet"
-msgstr "Not on the shelf yet"
-
 #: src/features/printer/panels.tsx
 msgid "Not started"
 msgstr "Not started"
 
-#: src/features/printer/panels.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "not supported"
 msgstr "not supported"
 
@@ -745,13 +1049,9 @@ msgstr "not supported"
 msgid "Nothing has happened yet."
 msgstr "Nothing has happened yet."
 
-#: src/features/farm/NextVisitPanel.tsx
-msgid "Nothing to do"
-msgstr "Nothing to do"
-
-#: src/features/notifications/NotificationsView.tsx
-msgid "Nothing unread."
-msgstr "Nothing unread."
+#: src/features/farm/NextVisit.tsx
+msgid "Nothing to collect"
+msgstr "Nothing to collect"
 
 #: src/features/notifications/NotificationsView.tsx
 msgid "Notification list"
@@ -762,21 +1062,13 @@ msgstr "Notification list"
 msgid "Notifications"
 msgstr "Notifications"
 
-#: src/features/farm/NextVisitPanel.tsx
-msgid "now"
-msgstr "now"
-
-#: src/features/farm/NextVisitPanel.tsx
-msgid "Now"
-msgstr "Now"
+#: src/features/settings/texts.ts
+msgid "Notifications that arrive this close together go to a chat as one message. 0 sends each one at once."
+msgstr "Notifications that arrive this close together go to a chat as one message. 0 sends each one at once."
 
 #: src/features/printer/panels.tsx
 msgid "Nozzle"
 msgstr "Nozzle"
-
-#: src/features/farm/states.tsx
-msgid "Nozzle {temperature} / {target} °C"
-msgstr "Nozzle {temperature} / {target} °C"
 
 #: src/features/printer/panels.tsx
 msgid "off"
@@ -794,13 +1086,21 @@ msgstr "Offline"
 msgid "offline since {time}"
 msgstr "offline since {time}"
 
-#: src/features/printer/panels.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "online"
 msgstr "online"
 
 #: src/features/account/TokensPanel.tsx
 msgid "Only your own permissions can be given to a token."
 msgstr "Only your own permissions can be given to a token."
+
+#: src/features/farm/NeedsYou.tsx
+msgid "Open"
+msgstr "Open"
+
+#: src/features/farm/NeedsYou.tsx
+msgid "Open {name}"
+msgstr "Open {name}"
 
 #: src/features/farm/states.tsx
 #: src/features/printer/ModeSwitch.tsx
@@ -820,6 +1120,15 @@ msgstr "Page not found"
 msgid "Password"
 msgstr "Password"
 
+#: src/features/farm/time.ts
+msgid "Past estimate by {hours} h {padded} min"
+msgstr "Past estimate by {hours} h {padded} min"
+
+#: src/features/farm/time.ts
+msgid "Past estimate by {minutes} min"
+msgstr "Past estimate by {minutes} min"
+
+#: src/features/farm/NeedsYou.tsx
 #: src/features/farm/states.tsx
 #: src/features/printer/panels.tsx
 msgid "Paused"
@@ -832,6 +1141,19 @@ msgstr "Permission"
 #: src/features/account/TokensPanel.tsx
 msgid "Permissions"
 msgstr "Permissions"
+
+#: src/features/farm/CellPicker.tsx
+msgid "Place"
+msgstr "Place"
+
+#: src/features/farm/FarmEdit.tsx
+#: src/features/farm/Places.tsx
+msgid "Places"
+msgstr "Places"
+
+#: src/features/printer/panels.tsx
+msgid "Plate to clear"
+msgstr "Plate to clear"
 
 #: src/features/printer/panels.tsx
 msgid "power {percent}%"
@@ -852,41 +1174,53 @@ msgid "Print finished, clear the plate"
 msgstr "Print finished, clear the plate"
 
 #: src/features/printer/panels.tsx
-msgid "Printed for"
-msgstr "Printed for"
+msgid "Print time"
+msgstr "Print time"
 
 #: src/features/printer/PrinterDetail.tsx
 msgid "Printer"
 msgstr "Printer"
 
+#: src/features/printer/PrinterDetail.tsx
+#: src/features/printer/PrinterSettings.tsx
+msgid "Printer settings"
+msgstr "Printer settings"
+
+#: src/features/settings/texts.ts
+msgid "Printers allowed to stand idle"
+msgstr "Printers allowed to stand idle"
+
+#: src/app/Shell.tsx
+msgid "Printers and places"
+msgstr "Printers and places"
+
 #: src/features/farm/FarmOverview.tsx
 msgid "Printers appear here once an administrator adds them."
 msgstr "Printers appear here once an administrator adds them."
 
-#: src/features/farm/Shelf.tsx
-msgid "Printers without a shelf position"
-msgstr "Printers without a shelf position"
+#: src/features/farm/farmChanges.ts
+msgid "Printers would stand outside the new size. Move them first."
+msgstr "Printers would stand outside the new size. Move them first."
 
 #: src/features/farm/states.tsx
 #: src/features/printer/panels.tsx
 msgid "Printing"
 msgstr "Printing"
 
-#: src/features/farm/PrintingList.tsx
-msgid "Printing now"
-msgstr "Printing now"
-
 #: src/features/farm/PrinterTile.tsx
-#: src/features/farm/PrintingList.tsx
 #: src/features/printer/panels.tsx
 msgid "Progress"
 msgstr "Progress"
+
+#: src/features/farm/PlaceDialog.tsx
+msgid "Rack"
+msgstr "Rack"
 
 #: src/features/access/permissions.ts
 msgid "read notifications"
 msgstr "read notifications"
 
-#: src/features/printer/panels.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "ready"
 msgstr "ready"
 
@@ -898,11 +1232,11 @@ msgstr "Recent events"
 msgid "reconnecting…"
 msgstr "reconnecting…"
 
-#: src/features/printer/panels.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "refused the API key"
 msgstr "refused the API key"
 
-#: src/features/farm/PrinterDialog.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Remove the API key"
 msgstr "Remove the API key"
 
@@ -942,14 +1276,28 @@ msgstr "roles and permissions"
 msgid "Roles and permissions"
 msgstr "Roles and permissions"
 
-#: src/features/farm/PrinterDialog.tsx
-msgid "Row letter and column number, such as B3. Leave empty if it is not on the shelf."
-msgstr "Row letter and column number, such as B3. Leave empty if it is not on the shelf."
+#: src/features/farm/PlaceDialog.tsx
+msgid "Rows"
+msgstr "Rows"
 
 #: src/features/access/UsersPanel.tsx
-#: src/features/farm/PrinterDialog.tsx
+#: src/features/farm/PlaceDialog.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Save"
 msgstr "Save"
+
+#: src/features/settings/FarmSettingsView.tsx
+msgid "Save farm settings"
+msgstr "Save farm settings"
+
+#: src/features/settings/MySettings.tsx
+msgid "Save my settings"
+msgstr "Save my settings"
+
+#: src/features/printer/PrinterSettings.tsx
+#: src/features/settings/SettingsForm.tsx
+msgid "Saved."
+msgstr "Saved."
 
 #: src/app/Shell.tsx
 msgid "Sections"
@@ -959,43 +1307,25 @@ msgstr "Sections"
 msgid "see printers"
 msgstr "see printers"
 
-#: src/features/farm/WaitingPanel.tsx
-msgid "Select {name}"
-msgstr "Select {name}"
-
-#: src/features/farm/WaitingPanel.tsx
-msgid "Select all"
-msgstr "Select all"
-
 #: src/features/account/TelegramPanel.tsx
 msgid "Send <0>{command}</0> to the farm’s bot by <1>{until}</1>."
 msgstr "Send <0>{command}</0> to the farm’s bot by <1>{until}</1>."
 
-#: src/features/farm/PrinterDialog.tsx
+#: src/features/farm/AddPrinterDialog.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Separate tags with commas, such as big-bed, 0.6-nozzle."
 msgstr "Separate tags with commas, such as big-bed, 0.6-nozzle."
 
-#: src/features/farm/PrinterTile.tsx
-msgid "Set position"
-msgstr "Set position"
+#: src/features/farm/FarmEdit.tsx
+msgid "Settings of {name}"
+msgstr "Settings of {name}"
 
-#: src/features/farm/PrinterTile.tsx
-msgid "Set position for {name}"
-msgstr "Set position for {name}"
+#: src/app/Shell.tsx
+#: src/features/settings/SetupView.tsx
+msgid "Setup"
+msgstr "Setup"
 
-#: src/features/farm/Shelf.tsx
-msgid "Shelf"
-msgstr "Shelf"
-
-#: src/features/printer/PrinterDetail.tsx
-msgid "Shelf <0>{position}</0>"
-msgstr "Shelf <0>{position}</0>"
-
-#: src/features/farm/PrinterDialog.tsx
-msgid "Shelf position"
-msgstr "Shelf position"
-
-#: src/features/printer/panels.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "shut down"
 msgstr "shut down"
 
@@ -1015,15 +1345,11 @@ msgstr "Signing in…"
 msgid "Skip to content"
 msgstr "Skip to content"
 
-#: src/features/printer/panels.tsx
-msgid "Slicer estimate"
-msgstr "Slicer estimate"
-
-#: src/features/printer/panels.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Spoolman"
 msgstr "Spoolman"
 
-#: src/features/farm/PrinterDialog.tsx
+#: src/features/farm/AddPrinterDialog.tsx
 msgid "Start the URL with http:// or https://."
 msgstr "Start the URL with http:// or https://."
 
@@ -1031,7 +1357,7 @@ msgstr "Start the URL with http:// or https://."
 msgid "Start with a letter; use a-z, 0-9, - and _."
 msgstr "Start with a letter; use a-z, 0-9, - and _."
 
-#: src/features/printer/panels.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "starting"
 msgstr "starting"
 
@@ -1039,15 +1365,24 @@ msgstr "starting"
 msgid "State"
 msgstr "State"
 
-#: src/features/printer/panels.tsx
+#: src/features/farm/AddPrinterDialog.tsx
+msgid "Such as http://mittens.local:7125."
+msgstr "Such as http://mittens.local:7125."
+
+#: src/features/printer/PrinterSettings.tsx
 msgid "supported"
 msgstr "supported"
+
+#: src/features/farm/PlaceDialog.tsx
+msgid "Table"
+msgstr "Table"
 
 #: src/features/farm/FarmOverview.tsx
 msgid "Tag"
 msgstr "Tag"
 
-#: src/features/farm/PrinterDialog.tsx
+#: src/features/farm/AddPrinterDialog.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Tags"
 msgstr "Tags"
 
@@ -1059,15 +1394,52 @@ msgstr "target {target} °C"
 msgid "Telegram chat {address}"
 msgstr "Telegram chat {address}"
 
+#: src/features/settings/texts.ts
+msgid "Telegram grouping window (seconds)"
+msgstr "Telegram grouping window (seconds)"
+
+#: src/features/farm/AddPrinterDialog.tsx
+#: src/features/farm/farmChanges.ts
+msgid "That cell is already taken. Pick another one."
+msgstr "That cell is already taken. Pick another one."
+
+#: src/features/farm/farmChanges.ts
+msgid "That place no longer exists."
+msgstr "That place no longer exists."
+
+#: src/features/farm/farmChanges.ts
+msgid "That place or cell no longer exists. Pick another one."
+msgstr "That place or cell no longer exists. Pick another one."
+
+#: src/features/farm/farmChanges.ts
+msgid "That printer is no longer on the farm."
+msgstr "That printer is no longer on the farm."
+
 #: src/features/account/TelegramPanel.tsx
 msgid "The code has expired. Get a new one."
 msgstr "The code has expired. Get a new one."
 
-#: src/features/printer/PrinterDetail.tsx
+#: src/features/settings/MySettings.tsx
+msgid "The farm’s value: {farmValue}"
+msgstr "The farm’s value: {farmValue}"
+
+#: src/features/farm/NextVisit.tsx
+msgid "The first print ends at <0>{clock}</0>"
+msgstr "The first print ends at <0>{clock}</0>"
+
+#: src/features/printer/panels.tsx
+msgid "The print is done. Nothing starts here until the plate is cleared."
+msgstr "The print is done. Nothing starts here until the plate is cleared."
+
+#: src/features/printer/PrinterSettings.tsx
+msgid "The printer leaves the farm and its connection settings are removed. Notifications about it stay."
+msgstr "The printer leaves the farm and its connection settings are removed. Notifications about it stay."
+
+#: src/features/printer/PrinterSettings.tsx
 msgid "The printer leaves the farm and its connection settings are removed. Notifications about it stay. This cannot be undone."
 msgstr "The printer leaves the farm and its connection settings are removed. Notifications about it stay. This cannot be undone."
 
-#: src/features/printer/panels.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "The printer reports what it can do once it is online."
 msgstr "The printer reports what it can do once it is online."
 
@@ -1075,7 +1447,12 @@ msgstr "The printer reports what it can do once it is online."
 msgid "The server did not accept the change."
 msgstr "The server did not accept the change."
 
-#: src/features/farm/PrinterDialog.tsx
+#: src/features/farm/farmChanges.ts
+msgid "The server did not accept the place. Check the fields."
+msgstr "The server did not accept the place. Check the fields."
+
+#: src/features/farm/AddPrinterDialog.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "The server did not accept the printer. Check the fields."
 msgstr "The server did not accept the printer. Check the fields."
 
@@ -1083,11 +1460,23 @@ msgstr "The server did not accept the printer. Check the fields."
 msgid "The server did not change the mode."
 msgstr "The server did not change the mode."
 
+#: src/features/farm/farmChanges.ts
+msgid "The server did not change the order. Try again."
+msgstr "The server did not change the order. Try again."
+
 #: src/features/account/TokensPanel.tsx
 msgid "The server did not create the token."
 msgstr "The server did not create the token."
 
-#: src/features/printer/PrinterDetail.tsx
+#: src/features/notifications/NotificationsView.tsx
+msgid "The server did not delete the notifications."
+msgstr "The server did not delete the notifications."
+
+#: src/features/farm/farmChanges.ts
+msgid "The server did not delete the place."
+msgstr "The server did not delete the place."
+
+#: src/features/printer/PrinterSettings.tsx
 msgid "The server did not delete the printer."
 msgstr "The server did not delete the printer."
 
@@ -1103,6 +1492,10 @@ msgstr "The server did not delete the user."
 msgid "The server did not give a code."
 msgstr "The server did not give a code."
 
+#: src/features/farm/farmChanges.ts
+msgid "The server did not move the printer."
+msgstr "The server did not move the printer."
+
 #: src/features/account/TokensPanel.tsx
 msgid "The server did not revoke the token."
 msgstr "The server did not revoke the token."
@@ -1110,6 +1503,10 @@ msgstr "The server did not revoke the token."
 #: src/features/access/RolesPanel.tsx
 msgid "The server did not save the role."
 msgstr "The server did not save the role."
+
+#: src/features/settings/SettingsForm.tsx
+msgid "The server did not save the settings."
+msgstr "The server did not save the settings."
 
 #: src/features/account/TelegramPanel.tsx
 msgid "The server did not unlink the chat."
@@ -1123,7 +1520,12 @@ msgstr "The server stopped unexpectedly"
 msgid "The token for {createdName} is shown only once. After you close this, nobody can see it again."
 msgstr "The token for {createdName} is shown only once. After you close this, nobody can see it again."
 
+#: src/features/farm/NextVisit.tsx
+msgid "Then {thenClock}: {thenNames}"
+msgstr "Then {thenClock}: {thenNames}"
+
 #: src/features/printer/PrinterDetail.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "There is no such printer."
 msgstr "There is no such printer."
 
@@ -1131,23 +1533,48 @@ msgstr "There is no such printer."
 msgid "There is nothing at this address. <0>Back to the farm</0>"
 msgstr "There is nothing at this address. <0>Back to the farm</0>"
 
+#: src/features/settings/SetupView.tsx
+msgid "There is nothing here you may set up."
+msgstr "There is nothing here you may set up."
+
 #: src/features/access/UsersPanel.tsx
 msgid "They can no longer sign in, and their access tokens and linked chats stop working."
 msgstr "They can no longer sign in, and their access tokens and linked chats stop working."
 
-#: src/features/account/AccountView.tsx
-msgid "This device"
-msgstr "This device"
+#: src/ui/TimeZoneField.tsx
+msgid "This browser does not know the time zone {unknown}."
+msgstr "This browser does not know the time zone {unknown}."
+
+#: src/features/farm/NeedsYou.tsx
+msgid "This confirms that you have looked at {names}."
+msgstr "This confirms that you have looked at {names}."
+
+#: src/features/notifications/NotificationsView.tsx
+msgid "This deletes every notification for everyone."
+msgstr "This deletes every notification for everyone."
 
 #: src/features/access/RolesPanel.tsx
 msgid "This role already exists."
 msgstr "This role already exists."
+
+#: src/features/farm/NextVisit.tsx
+msgid "Time to go"
+msgstr "Time to go"
+
+#: src/features/settings/texts.ts
+msgid "Time zone"
+msgstr "Time zone"
+
+#: src/features/settings/FarmSettingsView.tsx
+msgid "Times are shown in this zone to everyone who has not chosen their own."
+msgstr "Times are shown in this zone to everyone who has not chosen their own."
 
 #: src/features/notifications/NotificationsView.tsx
 msgid "Today"
 msgstr "Today"
 
 #: src/app/Root.tsx
+#: src/features/notifications/NotificationsView.tsx
 msgid "Try again"
 msgstr "Try again"
 
@@ -1159,13 +1586,34 @@ msgstr "Unlink"
 msgid "Unlink {name}"
 msgstr "Unlink {name}"
 
-#: src/features/notifications/NotificationsView.tsx
-msgid "Unread only"
-msgstr "Unread only"
+#: src/features/farm/FarmEdit.tsx
+#: src/features/farm/Places.tsx
+msgid "Unplaced"
+msgstr "Unplaced"
 
 #: src/features/access/UsersPanel.tsx
 msgid "Use at least 8 characters."
 msgstr "Use at least 8 characters."
+
+#: src/features/settings/MySettings.tsx
+msgid "Use the farm’s idle allowance"
+msgstr "Use the farm’s idle allowance"
+
+#: src/features/settings/MySettings.tsx
+msgid "Use the farm’s language"
+msgstr "Use the farm’s language"
+
+#: src/features/settings/MySettings.tsx
+msgid "Use the farm’s minimum interval"
+msgstr "Use the farm’s minimum interval"
+
+#: src/features/settings/MySettings.tsx
+msgid "Use the farm’s time zone"
+msgstr "Use the farm’s time zone"
+
+#: src/features/settings/MySettings.tsx
+msgid "Use the farm’s visit tolerance"
+msgstr "Use the farm’s visit tolerance"
 
 #: src/features/account/TokensPanel.tsx
 msgid "Used {duration} ago"
@@ -1196,11 +1644,19 @@ msgstr "users and their roles"
 msgid "Users who hold this role lose the permissions it gives them."
 msgstr "Users who hold this role lose the permissions it gives them."
 
-#: src/features/farm/WaitingPanel.tsx
-msgid "Waiting for you"
-msgstr "Waiting for you"
+#: src/features/settings/texts.ts
+msgid "Visit tolerance (minutes)"
+msgstr "Visit tolerance (minutes)"
 
-#: src/features/printer/panels.tsx
+#: src/features/farm/time.ts
+msgid "waiting {hours} h {padded} min"
+msgstr "waiting {hours} h {padded} min"
+
+#: src/features/farm/time.ts
+msgid "waiting {minutes} min"
+msgstr "waiting {minutes} min"
+
+#: src/features/printer/PrinterSettings.tsx
 msgid "Webcam"
 msgstr "Webcam"
 
@@ -1208,7 +1664,7 @@ msgstr "Webcam"
 msgid "Went offline"
 msgstr "Went offline"
 
-#: src/features/printer/panels.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "What it can do"
 msgstr "What it can do"
 
@@ -1219,10 +1675,6 @@ msgstr "What uses it, such as shelf-display."
 #: src/features/account/TokensPanel.tsx
 msgid "Whatever uses this token loses access at once."
 msgstr "Whatever uses this token loses access at once."
-
-#: src/features/farm/PrinterDialog.tsx
-msgid "Write the position like B3: a row letter and a column number."
-msgstr "Write the position like B3: a row letter and a column number."
 
 #: src/app/SignIn.tsx
 msgid "Wrong username or password."

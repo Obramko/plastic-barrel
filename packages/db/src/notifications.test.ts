@@ -1,4 +1,7 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { sql } from 'kysely';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { AccountRepository } from './accounts.ts';
+import { migrateToLatest } from './migrations.ts';
 import { NotificationRepository } from './notifications.ts';
 import { SystemStateRepository } from './system.ts';
 import { createTestDatabase, type TestDatabase } from './test-db.ts';
@@ -13,28 +16,148 @@ afterAll(async () => {
   await test?.drop();
 });
 
+const at = (time: string) => new Date(`2026-10-26T${time}:00Z`);
+
 describe('NotificationRepository', () => {
-  it('lists newest first and filters unread', async () => {
-    const notifications = new NotificationRepository(test.db);
-    const first = await notifications.add({
+  let notifications: NotificationRepository;
+  let mittens: string;
+  let socks: string;
+
+  beforeAll(async () => {
+    const accounts = new AccountRepository(test.db);
+    mittens = (await accounts.createUser('mittens', 'hash', ['viewer'])).id;
+    socks = (await accounts.createUser('socks', 'hash', ['viewer'])).id;
+    notifications = new NotificationRepository(test.db);
+  });
+
+  beforeEach(async () => {
+    await notifications.deleteAll();
+  });
+
+  async function add(printerName: string, time: string) {
+    return notifications.add({
       kind: 'print_finished',
       printerId: null,
-      printerName: 'Mittens',
-      createdAt: new Date('2026-10-26T01:00:00Z'),
+      printerName,
+      reason: null,
+      createdAt: at(time),
     });
+  }
+
+  it('lists newest first with the reason', async () => {
+    await add('Mittens', '01:00');
     await notifications.add({
       kind: 'needs_check',
       printerId: null,
       printerName: 'Socks',
-      createdAt: new Date('2026-10-26T02:00:00Z'),
+      reason: 'first_connection',
+      createdAt: at('02:00'),
     });
     expect(
-      (await notifications.list({ limit: 10, unreadOnly: false })).map((n) => n.printerName),
-    ).toEqual(['Socks', 'Mittens']);
-    await notifications.markRead([first.id], new Date('2026-10-26T03:00:00Z'));
+      (await notifications.list({ userId: mittens, limit: 10, unreadOnly: false })).map((n) => [
+        n.printerName,
+        n.reason,
+      ]),
+    ).toEqual([
+      ['Socks', 'first_connection'],
+      ['Mittens', null],
+    ]);
+  });
+
+  it('keeps read state per person', async () => {
+    const tiger = await add('Tiger', '01:00');
+    const luna = await add('Luna', '02:00');
+    await notifications.markRead(mittens, [tiger.id], at('03:00'));
+
+    const names = async (userId: string) =>
+      (await notifications.list({ userId, limit: 10, unreadOnly: true })).map((n) => n.printerName);
+    expect(await names(mittens)).toEqual(['Luna']);
+    expect(await names(socks)).toEqual(['Luna', 'Tiger']);
+    expect(await notifications.countUnread(mittens)).toBe(1);
+    expect(await notifications.countUnread(socks)).toBe(2);
+
+    const forMittens = await notifications.list({ userId: mittens, limit: 10, unreadOnly: false });
+    expect(forMittens.map((n) => [n.id, n.readAt])).toEqual([
+      [luna.id, null],
+      [tiger.id, at('03:00')],
+    ]);
+  });
+
+  it('keeps the first read time and ignores ids it does not know', async () => {
+    const tiger = await add('Tiger', '01:00');
+    await notifications.markRead(mittens, [tiger.id], at('03:00'));
+    await notifications.markRead(
+      mittens,
+      [tiger.id, '00000000-0000-4000-8000-0000000000ff'],
+      at('04:00'),
+    );
+    const [read] = await notifications.list({ userId: mittens, limit: 10, unreadOnly: false });
+    expect(read?.readAt).toEqual(at('03:00'));
+  });
+
+  it('pages back from a notification, so no unread one is left out', async () => {
+    const times = ['01:00', '02:00', '02:00', '03:00', '04:00'];
+    const added = [];
+    for (const [index, time] of times.entries()) added.push(await add(`Cat ${index}`, time));
+    const seen: string[] = [];
+    let before: string | undefined;
+    for (;;) {
+      const page = await notifications.list({ userId: socks, limit: 2, unreadOnly: true, before });
+      seen.push(...page.map((n) => n.id));
+      if (page.length < 2) break;
+      before = page.at(-1)?.id;
+    }
+    expect(new Set(seen)).toEqual(new Set(added.map((n) => n.id)));
+    expect(seen).toHaveLength(added.length);
+  });
+
+  it('deletes every notification with everyone’s read state', async () => {
+    const tiger = await add('Tiger', '01:00');
+    await notifications.markRead(mittens, [tiger.id], at('03:00'));
+    await add('Luna', '02:00');
+    expect(await notifications.deleteAll()).toBe(2);
+    expect(await notifications.list({ userId: mittens, limit: 10, unreadOnly: false })).toEqual([]);
+    expect(await notifications.countUnread(socks)).toBe(0);
+  });
+});
+
+describe('the notification management migration', () => {
+  it('grants notifications.manage to the admin role only', async () => {
+    const roles = await new AccountRepository(test.db).listRoles();
     expect(
-      (await notifications.list({ limit: 10, unreadOnly: true })).map((n) => n.printerName),
-    ).toEqual(['Socks']);
+      roles.filter((role) => role.permissions.includes('notifications.manage')).map((r) => r.name),
+    ).toEqual(['admin']);
+  });
+});
+
+describe('the notification reads migration', () => {
+  it('keeps read notifications read for every existing person', async () => {
+    const old = await createTestDatabase({ migrateTo: '0007-notification-reason' });
+    try {
+      const accounts = new AccountRepository(old.db);
+      const ginger = (await accounts.createUser('ginger', 'hash', ['viewer'])).id;
+      const oreo = (await accounts.createUser('oreo', 'hash', ['viewer'])).id;
+      for (const [name, readAt] of [
+        ['Read', at('02:00')],
+        ['Unread', null],
+      ] as const) {
+        await sql`insert into notifications (kind, printer_name, created_at, read_at)
+                  values ('print_finished', ${name}, ${at('01:00')}, ${readAt})`.execute(old.db);
+      }
+      await migrateToLatest(old.db);
+      const notifications = new NotificationRepository(old.db);
+      for (const userId of [ginger, oreo]) {
+        const list = await notifications.list({ userId, limit: 10, unreadOnly: false });
+        expect(list.map((n) => [n.printerName, n.readAt])).toEqual(
+          expect.arrayContaining([
+            ['Read', at('02:00')],
+            ['Unread', null],
+          ]),
+        );
+      }
+    } finally {
+      await old.drop();
+    }
   });
 });
 

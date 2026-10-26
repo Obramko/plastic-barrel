@@ -6,10 +6,13 @@ import { useId, useState } from 'react';
 import { Form } from 'react-aria-components';
 import { type Api, ApiError, errorMessage, useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
+import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
+import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { CopyButton } from '../../ui/CopyButton.tsx';
 import { Modal } from '../../ui/Modal.tsx';
+import { Section } from '../../ui/Section.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { allPermissions, usePermissionHint } from '../access/permissions.ts';
 import type { PermissionName } from '../access/queries.ts';
@@ -100,10 +103,10 @@ function CreateToken({
         validate={(value) => (value.trim() === '' ? t`Give the token a name.` : null)}
       />
       <fieldset className="m-0 flex min-w-0 flex-col border-0 p-0">
-        <legend className="p-0 font-medium text-cap text-muted">
+        <legend className="p-0 font-medium text-meta text-muted">
           <Trans>Permissions</Trans>
         </legend>
-        <p className="m-0 mb-1 text-cap text-faint">
+        <p className="m-0 mb-1 text-meta text-faint">
           <Trans>Only your own permissions can be given to a token.</Trans>
         </p>
         {[...offered, ...extra].map((permission) => {
@@ -126,11 +129,7 @@ function CreateToken({
           );
         })}
       </fieldset>
-      {error !== null && (
-        <p role="alert" className="m-0 rounded-nested bg-check-tint px-3 py-2.5 text-check">
-          {error}
-        </p>
-      )}
+      {error !== null && <Alert tone="error">{error}</Alert>}
       <div className="flex flex-wrap justify-end gap-2">
         <Button onPress={onCancel}>
           <Trans>Cancel</Trans>
@@ -143,54 +142,19 @@ function CreateToken({
   );
 }
 
-function RevokeToken({ token, onDone }: { token: Token; onDone: () => void }) {
+/** Revokes a token; resolves to the server's refusal, or null once the list is fresh. */
+function useRevokeToken(): (token: Token) => Promise<string | null> {
   const { t } = useLingui();
   const api = useApi();
   const queryClient = useQueryClient();
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function revoke() {
-    setPending(true);
-    setError(null);
-    try {
-      const { response, error: failure } = await api.DELETE('/api/tokens/{id}', {
-        params: { path: { id: token.id } },
-      });
-      if (!response.ok) {
-        setError(errorMessage(failure) ?? t`The server did not revoke the token.`);
-        return;
-      }
-      await queryClient.invalidateQueries({ queryKey: TOKENS_KEY });
-      onDone();
-    } catch {
-      setError(t`Could not reach the server. Try again in a moment.`);
-    } finally {
-      setPending(false);
-    }
-  }
-
-  return (
-    <>
-      <p className="m-0 text-muted">
-        <Trans>Whatever uses this token loses access at once.</Trans>
-      </p>
-      {error !== null && (
-        <p role="alert" className="m-0 rounded-nested bg-check-tint px-3 py-2.5 text-check">
-          {error}
-        </p>
-      )}
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button onPress={onDone}>
-          <Trans>Cancel</Trans>
-        </Button>
-        <Button variant="danger" isPending={pending} onPress={() => void revoke()}>
-          <TrashCan size={16} aria-hidden="true" />
-          <Trans>Revoke token</Trans>
-        </Button>
-      </div>
-    </>
-  );
+  return async (token) => {
+    const { response, error: failure } = await api.DELETE('/api/tokens/{id}', {
+      params: { path: { id: token.id } },
+    });
+    if (!response.ok) return errorMessage(failure) ?? t`The server did not revoke the token.`;
+    await queryClient.invalidateQueries({ queryKey: TOKENS_KEY });
+    return null;
+  };
 }
 
 function useLastUsed(): (token: Token, now: Date) => string {
@@ -216,42 +180,34 @@ export function TokensPanel({ owned }: { owned: string[] }) {
   const tokens = useQuery(tokensQuery(useApi()));
   const now = useNow(60_000);
   const lastUsed = useLastUsed();
-  const titleId = useId();
   const fresh = useId();
   const [creating, setCreating] = useState(false);
   const [revoking, setRevoking] = useState<Token | null>(null);
   // Held only here: once this panel forgets it, nobody can see the token again.
   const [created, setCreated] = useState<NewToken | null>(null);
   const list = tokens.data ?? [];
+  const revokeToken = useRevokeToken();
   const revokeName = revoking?.name ?? '';
   const createdName = created?.name ?? '';
 
   return (
-    <section
-      aria-labelledby={titleId}
-      className="panel flex flex-col gap-3 px-4 pt-4 pb-[18px] desk:px-5"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id={titleId} className="m-0 font-semibold text-[16px]">
-          <Trans>Access tokens</Trans>
-        </h2>
+    <Section
+      title={<Trans>Access tokens</Trans>}
+      aside={
         <Button onPress={() => setCreating(true)}>
           <Add size={16} aria-hidden="true" />
           <Trans>Create token</Trans>
         </Button>
-      </div>
-
+      }
+    >
       {created !== null && (
-        <section
-          aria-labelledby={fresh}
-          className="nested flex flex-col gap-2 px-3.5 py-3 shadow-[inset_0_0_0_1px_rgb(242_148_82/0.35),var(--shadow-nested)]"
-        >
+        <section aria-labelledby={fresh} className="surface flex flex-col gap-2 p-4">
           <h3 id={fresh} className="m-0 flex items-center gap-1.5 font-semibold text-body">
             <WarningAlt size={16} aria-hidden="true" className="text-check" />
             <Trans>Copy your new token now</Trans>
           </h3>
-          <div className="well mono break-all px-3 py-2.5 text-cap">{created.token}</div>
-          <p className="m-0 text-cap text-check">
+          <div className="field mono break-all px-3 py-2.5 text-meta">{created.token}</div>
+          <p className="m-0 text-meta text-muted">
             <Trans>
               The token for {createdName} is shown only once. After you close this, nobody can see
               it again.
@@ -290,20 +246,19 @@ export function TokensPanel({ owned }: { owned: string[] }) {
             return (
               <li
                 key={token.id}
-                className="flex items-center justify-between gap-3 border-line border-t py-2"
+                className="flex items-center justify-between gap-3 border-rule border-t py-2"
               >
                 <span className="flex min-w-0 flex-col gap-0.5">
                   <span className="font-medium">{name}</span>
-                  <span className="mono break-words text-[12px] text-muted">
+                  <span className="mono break-words text-meta text-muted">
                     {token.permissions.join(', ')}
                   </span>
-                  <span className="text-[12px] text-muted">{lastUsed(token, now)}</span>
+                  <span className="text-meta text-muted">{lastUsed(token, now)}</span>
                 </span>
                 <Button
-                  variant="quiet"
+                  variant="quietDanger"
                   aria-label={t`Revoke ${name}`}
                   onPress={() => setRevoking(token)}
-                  className="hover:text-err"
                 >
                   <Trans>Revoke</Trans>
                 </Button>
@@ -314,27 +269,31 @@ export function TokensPanel({ owned }: { owned: string[] }) {
       )}
 
       <Modal
-        title={revoking === null ? t`Create token` : t`Revoke ${revokeName}?`}
-        isOpen={creating || revoking !== null}
+        title={t`Create token`}
+        isOpen={creating}
         onOpenChange={(open) => {
-          if (open) return;
-          setCreating(false);
-          setRevoking(null);
+          if (!open) setCreating(false);
         }}
       >
-        {revoking !== null ? (
-          <RevokeToken token={revoking} onDone={() => setRevoking(null)} />
-        ) : (
-          <CreateToken
-            owned={owned}
-            onCancel={() => setCreating(false)}
-            onCreated={(token) => {
-              setCreated(token);
-              setCreating(false);
-            }}
-          />
-        )}
+        <CreateToken
+          owned={owned}
+          onCancel={() => setCreating(false)}
+          onCreated={(token) => {
+            setCreated(token);
+            setCreating(false);
+          }}
+        />
       </Modal>
-    </section>
+      <ConfirmDialog
+        title={t`Revoke ${revokeName}?`}
+        isOpen={revoking !== null}
+        onClose={() => setRevoking(null)}
+        confirmLabel={t`Revoke token`}
+        confirmIcon={TrashCan}
+        onConfirm={() => (revoking === null ? Promise.resolve(null) : revokeToken(revoking))}
+      >
+        <Trans>Whatever uses this token loses access at once.</Trans>
+      </ConfirmDialog>
+    </Section>
   );
 }

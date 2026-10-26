@@ -4,8 +4,9 @@ export * from './eta.ts';
 export * from './farm.ts';
 export * from './hooks.ts';
 export * from './printer.ts';
+export * from './settings.ts';
 export {
-  DEFAULT_VISIT_TOLERANCE_S,
+  dueReminder,
   nextVisits,
   type Visit,
   type VisitOptions,

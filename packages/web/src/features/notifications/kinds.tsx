@@ -34,3 +34,26 @@ export function useKindLook(): (kind: string) => KindLook {
   };
   return (kind) => looks[kind] ?? { text: kind, icon: NotificationIcon, tone: 'text-muted' };
 }
+
+/**
+ * What happened, in plain words: the kind's text, and for a check also why ("Needs a check after an
+ * emergency stop"). A reason from a newer server falls back to the plain kind text.
+ */
+export function useNotificationText(): (notification: {
+  kind: string;
+  reason: string | null;
+}) => string {
+  const { t } = useLingui();
+  const look = useKindLook();
+  const checks: Record<string, string> = {
+    first_connection: t`Needs a check: connected for the first time`,
+    klipper_error: t`Needs a check after a Klipper error`,
+    emergency_stop: t`Needs a check after an emergency stop`,
+    print_failed: t`Needs a check after a failed print`,
+    print_cancelled: t`Needs a check after a cancelled print`,
+    left_out_of_service: t`Needs a check: back from out of service`,
+    unclean_shutdown: t`Needs a check: the server stopped unexpectedly`,
+  };
+  return ({ kind, reason }) =>
+    (kind === 'needs_check' && reason !== null ? checks[reason] : undefined) ?? look(kind).text;
+}

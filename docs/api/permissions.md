@@ -5,12 +5,14 @@ hold. An API token has the permissions it was created with, narrowed to what its
 
 | Permission | Allows |
 |---|---|
-| `printers.view` | See printers and their live state, including the event stream. |
-| `printers.operate` | Change a printer's mode and confirm checks ("plate cleared", "checked"). |
-| `printers.manage` | Add, edit and delete printers, including their API keys. |
-| `notifications.view` | Read the notification centre. |
+| `printers.view` | See printers, their places and their live state, including the event stream. |
+| `printers.operate` | Change a printer's mode, confirm checks ("checked") and mark plates cleared. |
+| `printers.manage` | Add, edit and delete printers, including their API keys, and the places they stand in. |
+| `notifications.view` | Read the notification centre. Read state is per person: marking notifications read applies to you only. An API token reads its owner's read state but cannot mark anything read. |
+| `notifications.manage` | Delete every notification for everyone (`DELETE /api/notifications`). Granted to `admin`. |
 | `tokens.own` | Create and revoke your own API tokens. |
-| `channels.link` | For chat extensions such as the Telegram bot: redeem link codes, list every linked chat with its user's name and current permissions, remove any link. |
+| `channels.link` | For chat extensions such as the Telegram bot: redeem link codes, list every linked chat with its user's name and current permissions, list the visit reminders due for linked chats, remove any link. |
+| `settings.manage` | Change the farm-wide settings (`PUT /api/settings/farm`). Everyone signed in reads the settings and changes their own overrides; an API token reads its owner's settings but cannot change them. |
 | `users.manage` | Create, edit and delete users and give them roles. **Restricted.** |
 | `roles.manage` | Create, edit and delete roles. **Restricted.** |
 

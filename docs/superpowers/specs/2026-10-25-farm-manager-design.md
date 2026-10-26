@@ -52,7 +52,17 @@ sources.
 
 {2.1.7} English and Ukrainian have equal status from the first release.
 
-{2.1.8} The overview shows when the next visit to the printers is due (the next round, 4.3.4).
+{2.1.8} The overview shows the next visit to the printers (the next round, 4.3.4) with two times. A
+person *can go* once the visit's printers are ready: the first printer to need a person and every
+printer ready within the tolerance after it make a visit, and the can-go time is when the last of them
+is ready, or now when all of them already wait. A person *should go* when they are called and reminded
+(4.8.6): never before the can-go time and never earlier than the minimum interval after the last visit.
+An idle allowance says how many printers may stand idle before anyone is called: a visit with that many
+or fewer counts the visits after it until it has more, and when it never does, nobody is called. The
+interval and the idle allowance only move the should-go time; they never stop anyone from going earlier.
+Each person sees the visit with their own tolerance, interval and allowance. The last visit is the last
+time a person confirmed a check or cleared a plate on a printer in service; work on an out-of-service
+printer is no visit. (ADR 0011)
 
 ### 2.2 Non-goals
 
@@ -90,9 +100,14 @@ These names are the shared vocabulary for code, UI and documentation.
 
 {3.1} **Location.** A physical site. It owns the operator schedule, the power sources and the printers.
 
+{3.1a} **Place.** A named spot inside a location where printers stand: a rack, a table or the floor
+("central table", "left rack", "floor by the window"). It has a kind, which sets how it is drawn, and a
+grid of rows and columns (a rack 3x4, a table 2x2, the floor 1x1). Rows are labelled only when a place
+has more than one. (ADR 0011)
+
 {3.2} **Printer.** One machine, served by one adapter instance. It has tags (model, nozzle, build volume
-class, anything the user adds), a position on the location's shelf grid, a mode (4.1) and a list of
-filament slots. MVP uses one slot per printer.
+class, anything the user adds), a cell in a place (3.1a) or none, a mode (4.1) and a list of filament
+slots. MVP uses one slot per printer.
 
 {3.3} **Power source.** An inverter, generator, circuit or phase. Its capacity is a number of abstract
 units, and the API can change it at runtime, for example when the farm switches from grid to generator.
@@ -408,6 +423,11 @@ keeps printing. The adapter must not treat that as a failure.
 
 {4.8.1} An in-app notification centre works before any channel is configured.
 
+{4.8.1a} Read state belongs to each person, as in a messenger: one person reading a notification leaves
+it new for everyone else, and the badge counts the caller's own unread ones. The centre lists every
+unread notification first, whatever its age, then the history by day. Someone with
+`notifications.manage` can delete every notification for everyone.
+
 {4.8.2} Channels are extensions. Telegram is in MVP, Google Chat comes after MVP, and more channels may
 follow.
 
@@ -417,9 +437,21 @@ quiet hours and inline actions: plate cleared, reject, repeat, schedule override
 {4.8.4} A chat is linked to a user account with a one-time code from the UI. The bot ignores unknown
 chats, and bot actions run with the linked user's permissions. (C8)
 
+{4.8.4a} Language of bot messages: a private chat uses its linked user's language; a group chat uses
+the farm's default language. The bot records the chat kind when the chat is linked.
+
 {4.8.5} Notifications are grouped. Events that arrive within a short window go out as one message, and
 printers finishing in the same round produce one "round ready" message instead of one per printer. A
 phone should not buzz every minute because eight printers finished one after another.
+
+{4.8.6} Visit reminders. When the should-go time of the next visit comes (2.1.8) and its printers
+still wait, each linked chat gets one reminder naming them, for example "Time to go to the farm:
+Mittens, Socks, Tiger (3 printers)". A private chat is planned with its user's settings, a group chat
+with the farm settings. The server works out which reminders are due
+(`GET /api/channel-links/visit-reminders`); a channel extension asks for them and sends each one once.
+A reminder with the same should-go minute and any of the same printers counts as already sent.
+Reminders do not go into the notification centre. Printers a person has just left waiting bring no
+reminder until the minimum interval has passed.
 
 ### 4.9 Cameras
 
@@ -517,7 +549,8 @@ capability ("API to report plate state from a camera"), never a consumer ("for t
 grows only when an implementation shows something is missing.
 
 {5.1.7} Time zones: one global setting with an optional override per location. Schedules, rounds and
-notifications use the location's zone.
+notifications use the location's zone. Separately, each person can set the zone in which the UI shows
+times to them; it does not change when schedules apply.
 
 ### 5.2 Printer adapters
 
@@ -662,8 +695,13 @@ services.
 
 {9.3} Database migrations run at start under an advisory lock.
 
-{9.4} Environment variables cover only bootstrap settings: database URL, encryption secret, port.
+{9.4} Environment variables cover only infrastructure and the first start: database URL, encryption
+secret, host and port, secure cookies behind HTTPS, the first admin, where the web build lives.
 Everything else is configured in the UI and stored in the database.
+
+{9.4a} Settings that a person may want differently have a farm-wide default and a per-person override:
+language, time zone, the next-visit tolerance, minimum interval and idle allowance, and later schedules
+and working hours where that makes sense. An empty override means "use the farm's value". (ADR 0011)
 
 {9.5} Releases use semver and release-please over Conventional Commits, with a generated changelog and
 image tags `x.y.z`, `x.y` and `latest`.
@@ -725,6 +763,25 @@ spools; showing spool advice (4.5.7) on the printer's own screen.
 {12.4} Platform: horizontal scaling beyond one instance (for farms past about 50 printers), maintenance
 log plugin, OIDC, per-location permissions, SQLite, 3MF, YAML config
 export and import, a backup button, a Helm chart, an Unraid template, a Home Assistant add-on.
+
+{12.4a} Printer health: temperature charts per printer (heaters and sensors over time, in the spirit of
+Fluidd's graphs); catching the critical warnings Moonraker reports (overheating host board, MCU or
+stepper drivers, throttled host, low voltage and similar), raising a notification for them and writing
+them to a per-printer error log.
+
+{12.4b} Clearing hold, candidate for M2 next to "plate cleared": a person with a dedicated permission
+puts the farm (or chosen printers) on hold, for example while visitors or journalists are shown around.
+While the hold lasts, finished prints stay on the bed: "plate cleared" is refused from every source,
+the next plate does not start, and nobody is called to collect. The hold shows on every screen, names
+who set it and ends at a set time or by hand. Setting, changing and ending a hold is announced on every
+notification channel (web, Telegram and any other) to every operator who may work that day: those on
+today's schedule once schedules exist (M3), until then everyone with permission to clear plates.
+
+{12.4c} Printer models and profiles, for M2: a printer model (vendor, name, bed shape and size, maximum
+height, picture) is referenced by printer profiles (nozzle diameter and other per-setup values), and a
+printer has a profile. A printer shows a photo, inherited from its model or a custom one. Models can be
+imported from Orca Slicer's printer database on GitHub with a settings button, choosing vendors and
+models the way Orca's setup wizard does, without pulling the whole database. (Research pending.)
 
 {12.5} Doubtful: a customer portal.
 

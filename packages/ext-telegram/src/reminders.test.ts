@@ -1,0 +1,178 @@
+import { createTestApp, type TestApp } from '@plastic-barrel/api/testing';
+import { createPlasticBarrelClient } from '@plastic-barrel/sdk';
+import { Bot } from 'grammy';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { FakeTelegram } from './fake-telegram.ts';
+import { LinkCache } from './links.ts';
+import { text } from './messages.ts';
+import { VisitReminders } from './reminders.ts';
+
+let t: TestApp;
+let telegram: FakeTelegram;
+let client: ReturnType<typeof createPlasticBarrelClient>;
+let api: Bot['api'];
+const ids: Record<string, string> = {};
+const PRIVATE = 801;
+const GROUP = -802;
+const MIN = 60_000;
+
+/**
+ * Adds a printer that needs a check from now on. It points nowhere, so it stays offline and keeps
+ * waiting for a person until someone confirms the check.
+ */
+async function waitingPrinter(name: string): Promise<void> {
+  const created = await t.printers.create({
+    adapter: 'moonraker',
+    name,
+    baseUrl: 'http://127.0.0.1:9',
+    apiKey: 'cat-key',
+  });
+  ids[name] = created.id;
+  await t.printers.updateRuntime(created.id, {
+    mode: 'auto',
+    needsCheck: { reason: 'print_failed' },
+    everConnected: true,
+    plateCleared: true,
+    lastJobState: null,
+    lastKlippy: null,
+  });
+  await t.farm.reload(created.id);
+}
+
+async function link(cookie: string, chatId: number, chatKind: 'private' | 'group'): Promise<void> {
+  const code = await t.app.inject({
+    method: 'POST',
+    url: '/api/channel-links/codes',
+    cookies: { pb_session: cookie },
+    payload: { channel: 'telegram' },
+  });
+  await client.POST('/api/channel-links/redeem', {
+    body: { channel: 'telegram', address: String(chatId), code: code.json().code, chatKind },
+  });
+}
+
+function reminders(): VisitReminders {
+  return new VisitReminders({
+    client,
+    links: new LinkCache(client, 0),
+    send: (address, message) => api.sendMessage(address, message),
+    onError: (error) => {
+      throw error;
+    },
+  });
+}
+
+const sentTo = (chatId: number) => telegram.sent.filter((m) => m.chatId === chatId);
+
+beforeAll(async () => {
+  t = await createTestApp();
+  await t.createUser('whiskers', 'purr-purr', ['admin']);
+  const admin = await t.login('whiskers', 'purr-purr');
+  const token = await t.app.inject({
+    method: 'POST',
+    url: '/api/tokens',
+    cookies: { pb_session: admin },
+    payload: { name: 'telegram', permissions: ['channels.link', 'notifications.view'] },
+  });
+  const baseUrl = await t.app.listen({ port: 0, host: '127.0.0.1' });
+  client = createPlasticBarrelClient(baseUrl, { token: token.json().token });
+  telegram = await FakeTelegram.start();
+  api = new Bot('123:test', { client: { apiRoot: telegram.apiRoot } }).api;
+
+  // Socks reads Ukrainian and wants to be called at most every 30 minutes; the farm calls at once.
+  await t.createUser('socks', 'meow-meow', ['operator']);
+  const socks = await t.login('socks', 'meow-meow');
+  await t.app.inject({
+    method: 'PUT',
+    url: '/api/settings/mine',
+    cookies: { pb_session: socks },
+    payload: { language: 'uk', visitIntervalMin: 30 },
+  });
+  await link(socks, PRIVATE, 'private');
+  await link(socks, GROUP, 'group');
+
+  // The last visit: a check confirmed at 03:00.
+  await waitingPrinter('Mittens');
+  await t.farm.clearNeedsCheck([ids.Mittens as string]);
+});
+
+afterAll(async () => {
+  await telegram?.stop();
+  await t?.close();
+});
+
+describe('VisitReminders', () => {
+  let sender: VisitReminders;
+  beforeAll(() => {
+    sender = reminders();
+  });
+
+  it('reminds each chat once at its should-go time, with its own settings', async () => {
+    await sender.poll();
+    t.clock.advance(MIN);
+    for (const name of ['Tiger', 'Luna', 'Nala']) await waitingPrinter(name);
+
+    // 03:01: the farm calls at once, so the group hears; Socks waits for the interval.
+    await sender.poll();
+    await sender.poll();
+    expect(sentTo(GROUP).map((m) => m.text)).toEqual([
+      'Time to go to the farm: Tiger, Luna, Nala (3 printers)',
+    ]);
+    expect(sentTo(PRIVATE)).toEqual([]);
+
+    t.clock.advance(28 * MIN);
+    await sender.poll();
+    expect(sentTo(PRIVATE)).toEqual([]);
+
+    // 03:30, half an hour after the last visit.
+    t.clock.advance(MIN);
+    await sender.poll();
+    await sender.poll();
+    expect(sentTo(PRIVATE).map((m) => m.text)).toEqual([
+      'Пора йти на ферму: Tiger, Luna, Nala (3 принтери)',
+    ]);
+    expect(sentTo(GROUP)).toHaveLength(1);
+  });
+
+  it('sends nothing for printers seen to before the should-go time', async () => {
+    // 03:30: Socks confirms the three checks, then Oreo needs one from 03:31.
+    await t.farm.clearNeedsCheck(['Tiger', 'Luna', 'Nala'].map((name) => ids[name] as string));
+    t.clock.advance(MIN);
+    await waitingPrinter('Oreo');
+    await sender.poll();
+    expect(sentTo(GROUP).at(-1)?.text).toBe('Time to go to the farm: Oreo (1 printer)');
+
+    // Socks is called at 04:00, but Oreo is checked at 03:45.
+    t.clock.advance(14 * MIN);
+    await t.farm.clearNeedsCheck([ids.Oreo as string]);
+    t.clock.advance(15 * MIN);
+    await sender.poll();
+    expect(sentTo(PRIVATE)).toHaveLength(1);
+  });
+
+  it('does not repeat a reminder that was due before it started', async () => {
+    await waitingPrinter('Ginger');
+    const before = telegram.sent.length;
+    await reminders().poll();
+    expect(telegram.sent).toHaveLength(before);
+    // The one that was running sends it.
+    await sender.poll();
+    expect(sentTo(GROUP).at(-1)?.text).toBe('Time to go to the farm: Ginger (1 printer)');
+  });
+});
+
+describe('the reminder text', () => {
+  it.each([
+    [1, '1 принтер'],
+    [2, '2 принтери'],
+    [5, '5 принтерів'],
+    [11, '11 принтерів'],
+    [21, '21 принтер'],
+    [24, '24 принтери'],
+  ])('counts %i printers with the Ukrainian plural', (count, printers) => {
+    const names = Array.from({ length: count }, (_, i) => `Kitten ${i + 1}`);
+    expect(text('uk').visitReminder(names)).toBe(
+      `Пора йти на ферму: ${names.join(', ')} (${printers})`,
+    );
+  });
+});

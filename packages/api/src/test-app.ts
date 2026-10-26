@@ -5,7 +5,9 @@ import {
   AccountRepository,
   ChannelRepository,
   NotificationRepository,
+  PlaceRepository,
   PrinterRepository,
+  SettingsRepository,
   SystemStateRepository,
   type UserRecord,
 } from '@plastic-barrel/db';
@@ -21,7 +23,9 @@ export interface TestApp {
   accounts: AccountRepository;
   channels: ChannelRepository;
   printers: PrinterRepository;
+  places: PlaceRepository;
   notifications: NotificationRepository;
+  settings: SettingsRepository;
   farm: FarmRuntime;
   hooks: FarmHooks;
   clock: FakeClock;
@@ -42,8 +46,10 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const accounts = new AccountRepository(database.db);
   const channels = new ChannelRepository(database.db);
   const printers = new PrinterRepository(database.db, randomBytes(32));
+  const places = new PlaceRepository(database.db);
   const notifications = new NotificationRepository(database.db);
   const system = new SystemStateRepository(database.db);
+  const settings = new SettingsRepository(database.db);
   const clock = new FakeClock(new Date('2026-10-26T03:00:00Z'));
   const hooks = createFarmHooks();
   const farm = new FarmRuntime({
@@ -69,7 +75,9 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     accounts,
     channels,
     printers,
+    places,
     notifications,
+    settings,
     clock,
     cookieSecure: false,
     eventsRecheckMs: 50,
@@ -82,7 +90,9 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     accounts,
     channels,
     printers,
+    places,
     notifications,
+    settings,
     farm,
     hooks,
     clock,

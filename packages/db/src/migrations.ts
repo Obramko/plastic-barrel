@@ -4,21 +4,42 @@ import type { Database } from './database.ts';
 import * as m0001 from './migrations/0001-printers.ts';
 import * as m0002 from './migrations/0002-accounts.ts';
 import * as m0003 from './migrations/0003-channel-links.ts';
+import * as m0004 from './migrations/0004-settings.ts';
+import * as m0005 from './migrations/0005-places.ts';
+import * as m0006 from './migrations/0006-channel-chat-kind.ts';
+import * as m0007 from './migrations/0007-notification-reason.ts';
+import * as m0008 from './migrations/0008-notification-reads.ts';
+import * as m0009 from './migrations/0009-notifications-manage.ts';
 
 /** Migrations in order. New ones are added here; names never change once released. */
 const MIGRATIONS: Record<string, Migration> = {
   '0001-printers': m0001,
   '0002-accounts': m0002,
   '0003-channel-links': m0003,
+  '0004-settings': m0004,
+  '0005-places': m0005,
+  '0006-channel-chat-kind': m0006,
+  '0007-notification-reason': m0007,
+  '0008-notification-reads': m0008,
+  '0009-notifications-manage': m0009,
 };
 
-export async function migrateToLatest(db: Kysely<Database>): Promise<void> {
-  const migrator = new Migrator({
-    db,
-    provider: { getMigrations: async () => MIGRATIONS },
-  });
-  const { error } = await migrator.migrateToLatest();
+function migrator(db: Kysely<Database>): Migrator {
+  return new Migrator({ db, provider: { getMigrations: async () => MIGRATIONS } });
+}
+
+function raise(error: unknown): void {
   if (error !== undefined) {
     throw error instanceof Error ? error : new Error(String(error));
   }
+}
+
+export async function migrateToLatest(db: Kysely<Database>): Promise<void> {
+  raise((await migrator(db).migrateToLatest()).error);
+}
+
+/** Migrates up or down to the named migration; tests use it to check how a migration moves data. */
+export async function migrateTo(db: Kysely<Database>, name: string): Promise<void> {
+  if (!Object.hasOwn(MIGRATIONS, name)) throw new Error(`Unknown migration ${name}`);
+  raise((await migrator(db).migrateTo(name)).error);
 }

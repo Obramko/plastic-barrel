@@ -15,5 +15,7 @@ export default defineConfig({
     name: 'web',
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    // Whole-app tests click through dialogs; with every worker busy some pass 5 s.
+    testTimeout: 15_000,
   },
 });

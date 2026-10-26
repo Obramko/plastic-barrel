@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import type { Kysely } from 'kysely';
 import pg from 'pg';
 import { createDatabase, type Database } from './database.ts';
-import { migrateToLatest } from './migrations.ts';
+import { migrateTo, migrateToLatest } from './migrations.ts';
 
 const DEFAULT_URL = 'postgres://postgres:postgres@127.0.0.1:54329/postgres';
 
@@ -11,8 +11,13 @@ export interface TestDatabase {
   drop(): Promise<void>;
 }
 
+export interface TestDatabaseOptions {
+  /** Stop at this migration instead of the latest, to fill old tables before migrating further. */
+  migrateTo?: string;
+}
+
 /** A throwaway, migrated database for one test file. Needs the development database (`pnpm db:up`). */
-export async function createTestDatabase(): Promise<TestDatabase> {
+export async function createTestDatabase(options: TestDatabaseOptions = {}): Promise<TestDatabase> {
   const adminUrl = process.env.TEST_DATABASE_URL ?? DEFAULT_URL;
   const admin = new pg.Client({ connectionString: adminUrl });
   try {
@@ -28,7 +33,8 @@ export async function createTestDatabase(): Promise<TestDatabase> {
   const url = new URL(adminUrl);
   url.pathname = `/${name}`;
   const db = createDatabase(url.toString());
-  await migrateToLatest(db);
+  if (options.migrateTo === undefined) await migrateToLatest(db);
+  else await migrateTo(db, options.migrateTo);
   return {
     db,
     async drop() {

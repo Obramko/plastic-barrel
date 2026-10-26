@@ -1,14 +1,35 @@
-import type { Me, Notification, PrinterView, VisitPlan } from '../app/api.ts';
+import type { Me, Notification, Place, PrinterView, VisitPlan } from '../app/api.ts';
 
 /** The time the web tests run at; views built here are as the server sent them at this moment. */
 export const TEST_NOW = new Date('2026-10-26T23:43:00Z');
+
+export const CAT_TOWER_ID = '00000000-0000-4000-8000-0000000000c1';
+
+/** A rack of three rows and four columns, where the default printer stands at A1. */
+export function place(overrides: Partial<Place> = {}): Place {
+  return {
+    id: CAT_TOWER_ID,
+    name: 'Cat tower',
+    kind: 'rack',
+    rows: 3,
+    columns: 4,
+    sort: 0,
+    createdAt: '2026-10-01T00:00:00.000Z',
+    ...overrides,
+  };
+}
+
+/** A printer's place: a cell of the cat tower. */
+export function cell(row: number, column: number): PrinterView['place'] {
+  return { id: CAT_TOWER_ID, name: 'Cat tower', row, column };
+}
 
 export function printer(overrides: Partial<PrinterView> = {}): PrinterView {
   return {
     id: '00000000-0000-4000-8000-000000000001',
     name: 'Mittens',
     tags: ['small-bed'],
-    grid: { x: 0, y: 0 },
+    place: cell(0, 0),
     mode: 'auto',
     needsCheck: null,
     state: 'idle',
@@ -56,7 +77,16 @@ export function printing(overrides: Partial<PrinterView> = {}, remainingS = 540)
 }
 
 export function visitPlan(overrides: Partial<VisitPlan> = {}): VisitPlan {
-  return { next: null, after: null, toleranceMin: 20, ...overrides };
+  return {
+    next: null,
+    after: null,
+    toleranceMin: 20,
+    intervalMin: 0,
+    idleAllowance: 0,
+    idleWithinAllowance: [],
+    lastVisitAt: null,
+    ...overrides,
+  };
 }
 
 export function me(overrides: Partial<Me> = {}): Me {
@@ -75,6 +105,7 @@ export function notification(overrides: Partial<Notification> = {}): Notificatio
     kind: 'print_finished',
     printerId: '00000000-0000-4000-8000-000000000001',
     printerName: 'Mittens',
+    reason: null,
     createdAt: '2026-10-26T23:10:00.000Z',
     readAt: null,
     ...overrides,

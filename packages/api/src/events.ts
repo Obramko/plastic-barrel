@@ -3,12 +3,15 @@ import type { Clock, FarmHooks, FarmRuntime, PrinterView } from '@plastic-barrel
 import type { FastifyInstance } from 'fastify';
 import type { WebSocket } from 'ws';
 import type { Principal } from './auth/plugin.ts';
+import type { NotificationChanges } from './notification-changes.ts';
 import {
-  DEFAULT_VISIT_TOLERANCE_MIN,
   type VisitBody,
+  type VisitSettings,
   visitPlan,
   visitPlanKey,
+  visitSettingsKey,
 } from './routes/visit.ts';
+import type { SettingsService } from './settings.ts';
 
 /** At most one message per printer (and one visit) and client in this window; the latest wins. */
 const THROTTLE_MS = 500;
@@ -24,6 +27,8 @@ interface Client {
   principal: Principal;
   /** Throttle slots: one per printer id and one for the visit. */
   pending: Map<string, { timer: ReturnType<typeof setTimeout> | null; latest: Message | null }>;
+  /** The key of the last visit plan sent, so an unchanged plan is not sent again. */
+  visitKey: string | null;
 }
 
 /** Whether a browser's Origin header names this server, so another site cannot ride the cookie. */
@@ -62,8 +67,10 @@ function sendThrottled(client: Client, key: string, message: Message): void {
 
 /**
  * The bridge between core hooks and remote clients (spec 5.3.1): `GET /api/events` streams printer
- * views, the next visit and notifications, each filtered by the client's permissions. The visit is
- * sent when a printer update changes it, as `GET /api/visit` would return it. A browser connection must come
+ * views, the next visit and notifications, each filtered by the client's permissions. Each client
+ * gets the visit planned with its user's settings, as `GET /api/visit` would return it to them, and
+ * again whenever a printer update or a settings change alters it. When someone reads notifications,
+ * their own streams hear `notifications_changed`; when notifications are deleted, everyone does. A browser connection must come
  * from this server's own origin. Every `recheckMs` the stream checks its credentials again: revoked
  * access closes it with code 4401, and changed permissions apply from then on. Messages are
  * documented in docs/api/events.md.
@@ -75,25 +82,61 @@ export async function registerEvents(
     hooks: FarmHooks;
     clock: Clock;
     eventsRecheckMs?: number;
-    visitToleranceMin?: number;
+    settings: SettingsService;
+    notificationChanges: NotificationChanges;
   },
 ): Promise<void> {
   const recheckMs = deps.eventsRecheckMs ?? DEFAULT_RECHECK_MS;
-  const toleranceMin = deps.visitToleranceMin ?? DEFAULT_VISIT_TOLERANCE_MIN;
   await app.register(websocket);
   const clients = new Set<Client>();
-  let lastVisitKey: string | null = null;
+
+  /**
+   * Plans the visit with each client's settings and sends it to those whose plan changed. Clients
+   * with the same visit settings share one plan.
+   */
+  async function offerVisits(targets: Iterable<Client>): Promise<void> {
+    const plans = new Map<string, VisitBody>();
+    for (const client of targets) {
+      if (!client.principal.permissions.has('printers.view')) continue;
+      const settings: VisitSettings = await deps.settings.effective(client.principal.userId);
+      const cacheKey = visitSettingsKey(settings);
+      let visit = plans.get(cacheKey);
+      if (visit === undefined) {
+        visit = visitPlan(deps.farm, deps.clock, settings);
+        plans.set(cacheKey, visit);
+      }
+      const key = visitPlanKey(visit);
+      if (key === client.visitKey) continue;
+      client.visitKey = key;
+      sendThrottled(client, VISIT_SLOT, { type: 'visit', visit });
+    }
+  }
 
   deps.hooks.printerUpdated.tapPromise(TAP, async (printer) => {
-    const visit = visitPlan(deps.farm, deps.clock, toleranceMin);
-    const key = visitPlanKey(visit);
-    const visitChanged = key !== lastVisitKey;
-    lastVisitKey = key;
     for (const client of clients) {
       if (!client.principal.permissions.has('printers.view')) continue;
       sendThrottled(client, `printer:${printer.id}`, { type: 'printer', printer });
-      if (visitChanged) sendThrottled(client, VISIT_SLOT, { type: 'visit', visit });
     }
+    await offerVisits(clients);
+  });
+  const stopWatchingSettings = deps.settings.onChange((change) => {
+    const affected = [...clients].filter(
+      (client) => change.userId === null || client.principal.userId === change.userId,
+    );
+    offerVisits(affected).catch((error: unknown) =>
+      app.log.warn({ error }, 'Could not send the visit after a settings change'),
+    );
+  });
+  const stopWatchingNotifications = deps.notificationChanges.onChange((change) => {
+    for (const client of clients) {
+      if (!client.principal.permissions.has('notifications.view')) continue;
+      if (change.userId !== null && client.principal.userId !== change.userId) continue;
+      send(client, { type: 'notifications_changed' });
+    }
+  });
+  app.addHook('onClose', async () => {
+    stopWatchingSettings();
+    stopWatchingNotifications();
   });
   deps.hooks.notification.tapPromise(TAP, async (notification) => {
     for (const client of clients) {
@@ -126,7 +169,7 @@ export async function registerEvents(
         socket.close(4401, 'Authentication required');
         return;
       }
-      const client: Client = { socket, principal, pending: new Map() };
+      const client: Client = { socket, principal, pending: new Map(), visitKey: null };
       clients.add(client);
       const recheck = setInterval(() => {
         app.authenticate(request).then(
@@ -145,7 +188,9 @@ export async function registerEvents(
       });
       if (principal.permissions.has('printers.view')) {
         for (const printer of deps.farm.views()) send(client, { type: 'printer', printer });
-        send(client, { type: 'visit', visit: visitPlan(deps.farm, deps.clock, toleranceMin) });
+        offerVisits([client]).catch((error: unknown) =>
+          request.log.warn({ error }, 'Could not send the visit to a new event stream'),
+        );
       }
     },
   );

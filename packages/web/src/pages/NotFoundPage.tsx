@@ -11,7 +11,10 @@ export function NotFoundPage() {
       <Placeholder>
         <Trans>
           There is nothing at this address.{' '}
-          <Link to="/" className="text-brass-hi">
+          <Link
+            to="/"
+            className="text-text underline decoration-control-edge underline-offset-4 hover:decoration-text"
+          >
             Back to the farm
           </Link>
         </Trans>

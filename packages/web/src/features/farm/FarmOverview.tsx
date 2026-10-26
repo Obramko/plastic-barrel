@@ -1,21 +1,23 @@
-import { Add } from '@carbon/icons-react';
+import { Edit, OverflowMenuVertical } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
+import { Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components';
 import { type PrinterView, useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
+import { LastKnown } from '../../app/LastKnown.tsx';
 import { PageHeader } from '../../app/PageHeader.tsx';
-import { isForbidden, printersQuery } from '../../app/printers.ts';
+import { isForbidden, placesQuery, printersQuery } from '../../app/printers.ts';
 import { can, useMe } from '../../app/session.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Select } from '../../ui/Select.tsx';
-import { NextVisitPanel } from './NextVisitPanel.tsx';
+import { attentionList } from './attention.ts';
+import { NeedsYou } from './NeedsYou.tsx';
+import { NextVisit } from './NextVisit.tsx';
 import { NoPrinterAccess } from './NoPrinterAccess.tsx';
-import { PrinterDialog, type PrinterDialogTarget } from './PrinterDialog.tsx';
-import { PrintingList } from './PrintingList.tsx';
-import { Shelf } from './Shelf.tsx';
-import { WaitingPanel } from './WaitingPanel.tsx';
+import { Places } from './Places.tsx';
 
 const ALL = '';
 
@@ -35,15 +37,49 @@ function Summary({ printers }: { printers: PrinterView[] }) {
   );
 }
 
-/** The farm at a glance (spec 7.4): the next visit, who waits for you, and the shelf. */
+/** The page menu: setup is used rarely, so it waits here rather than on the page (review C5). */
+function FarmMenu() {
+  const { t } = useLingui();
+  const navigate = useNavigate();
+  return (
+    <MenuTrigger>
+      <Button variant="quiet" size="icon" aria-label={t`Farm menu`}>
+        <OverflowMenuVertical size={20} aria-hidden="true" />
+      </Button>
+      <Popover placement="bottom end" className="surface min-w-48 p-1 shadow-surface">
+        <Menu
+          className="outline-none"
+          onAction={(key) => {
+            if (key === 'edit') void navigate({ to: '/farm/edit' });
+          }}
+        >
+          <MenuItem
+            id="edit"
+            textValue={t`Edit farm`}
+            className="flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-3 text-text outline-none data-[focused]:bg-surface-hover"
+          >
+            <Edit size={16} aria-hidden="true" className="text-muted" />
+            <Trans>Edit farm</Trans>
+          </MenuItem>
+        </Menu>
+      </Popover>
+    </MenuTrigger>
+  );
+}
+
+/**
+ * The farm at a glance (spec 7.4): first when to go to the printers next, then what needs you, then
+ * the places with every printer where it stands. Nothing here sets the farm up; that lives behind "Edit farm".
+ */
 export function FarmOverview() {
   const { t } = useLingui();
   const me = useMe().data;
   const canView = me != null && can(me, 'printers.view');
-  const printers = useQuery({ ...printersQuery(useApi()), enabled: canView });
+  const api = useApi();
+  const printers = useQuery({ ...printersQuery(api), enabled: canView });
+  const places = useQuery({ ...placesQuery(api), enabled: canView });
   const now = useNow();
   const [tag, setTag] = useState(ALL);
-  const [dialog, setDialog] = useState<PrinterDialogTarget | null>(null);
   const canOperate = me != null && can(me, 'printers.operate');
   const canManage = me != null && can(me, 'printers.manage');
 
@@ -60,12 +96,9 @@ export function FarmOverview() {
     );
   }
 
-  const addButton = canManage && (
-    <Button onPress={() => setDialog({ kind: 'add' })}>
-      <Add size={16} aria-hidden="true" />
-      <Trans>Add printer</Trans>
-    </Button>
-  );
+  // The tag narrows the places only: what needs you is never hidden behind a filter.
+  const attention = attentionList(all, now);
+  const placeList = places.data ?? [];
 
   return (
     <>
@@ -86,59 +119,56 @@ export function FarmOverview() {
                   ]}
                 />
               )}
-              {all.length > 0 && addButton}
+              {canManage && <FarmMenu />}
             </div>
           )
         }
       />
 
       {printers.data === undefined ? (
-        <section className="panel p-6 text-muted">
-          {printers.isError ? (
-            <p role="alert" className="m-0">
-              <Trans>Could not load the printers.</Trans>
-            </p>
-          ) : (
-            <p role="status" className="m-0">
-              <Trans>Loading the printers…</Trans>
-            </p>
-          )}
-        </section>
+        printers.isError ? (
+          <p role="alert" className="m-0 text-muted">
+            <Trans>Could not load the printers.</Trans>
+          </p>
+        ) : (
+          <p role="status" className="m-0 text-muted">
+            <Trans>Loading the printers…</Trans>
+          </p>
+        )
       ) : all.length === 0 ? (
-        <section className="panel flex flex-col items-start gap-3 p-6">
-          <h2 className="m-0 font-semibold text-[16px]">
+        <section className="flex flex-col items-start gap-1">
+          <h2 className="m-0 font-semibold text-label">
             <Trans>No printers yet</Trans>
           </h2>
           <p className="m-0 text-muted">
             {canManage ? (
-              <Trans>Add a Klipper printer by its Moonraker URL to see it here.</Trans>
+              <Trans>
+                Add a Klipper printer in{' '}
+                <Link
+                  to="/farm/edit"
+                  className="text-text underline decoration-control-edge underline-offset-4 hover:decoration-text"
+                >
+                  Edit farm
+                </Link>
+                .
+              </Trans>
             ) : (
               <Trans>Printers appear here once an administrator adds them.</Trans>
             )}
           </p>
-          {addButton}
         </section>
       ) : (
-        <>
-          <div className="grid items-start gap-3.5 min-[1101px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] desk:gap-4">
-            <NextVisitPanel />
-            <WaitingPanel printers={shown} canOperate={canOperate} />
-          </div>
-          <PrintingList printers={shown} now={now} />
-          <Shelf
+        <LastKnown innerClassName="flex flex-col gap-6">
+          <NextVisit printers={all} now={now} />
+          <NeedsYou items={attention} places={placeList} now={now} canOperate={canOperate} />
+          <Places
             printers={shown}
+            places={placeList}
             now={now}
-            {...(canManage
-              ? {
-                  onSetPosition: (printer: PrinterView) =>
-                    setDialog({ kind: 'edit', printer, focus: 'position' }),
-                }
-              : {})}
+            needsYou={new Set(attention.map((item) => item.printer.id))}
           />
-        </>
+        </LastKnown>
       )}
-
-      <PrinterDialog target={dialog} onClose={() => setDialog(null)} />
     </>
   );
 }

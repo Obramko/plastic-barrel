@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadConfig } from './config.ts';
+import { loadConfig, replacedVariableWarnings } from './config.ts';
 
 const base = {
   TELEGRAM_BOT_TOKEN: '123456:cat-wand-toy',
@@ -14,19 +14,11 @@ describe('loadConfig', () => {
       apiRoot: null,
       apiUrl: 'http://127.0.0.1:18080',
       apiToken: 'pb_laser-mouse',
-      groupS: 30,
     });
   });
 
   it('lists every missing variable at once', () => {
     expect(() => loadConfig({})).toThrow(/TELEGRAM_BOT_TOKEN[\s\S]*PB_API_URL[\s\S]*PB_API_TOKEN/);
-  });
-
-  it('reads the group window within bounds', () => {
-    expect(loadConfig({ ...base, PB_TELEGRAM_GROUP_S: '0' }).groupS).toBe(0);
-    expect(loadConfig({ ...base, PB_TELEGRAM_GROUP_S: '600' }).groupS).toBe(600);
-    expect(() => loadConfig({ ...base, PB_TELEGRAM_GROUP_S: '601' })).toThrow(/0-600/);
-    expect(() => loadConfig({ ...base, PB_TELEGRAM_GROUP_S: 'soon' })).toThrow(/0-600/);
   });
 
   it('rejects malformed values without echoing the bot token', () => {
@@ -38,5 +30,13 @@ describe('loadConfig', () => {
       });
     expect(run).toThrow(/TELEGRAM_BOT_TOKEN[\s\S]*PB_API_URL[\s\S]*PB_API_TOKEN/);
     expect(run).not.toThrow(/scratching-post/);
+  });
+
+  it('warns about a variable that a setting replaced, naming the setting', () => {
+    expect(replacedVariableWarnings(base)).toEqual([]);
+    expect(replacedVariableWarnings({ ...base, PB_TELEGRAM_GROUP_S: '30' })).toEqual([
+      'PB_TELEGRAM_GROUP_S is no longer read: set the Telegram grouping window (telegramGroupS) ' +
+        'in Farm settings instead',
+    ]);
   });
 });

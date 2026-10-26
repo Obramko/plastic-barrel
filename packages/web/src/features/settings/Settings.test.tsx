@@ -1,0 +1,344 @@
+import { FakeClock } from '@plastic-barrel/core';
+import { createMemoryHistory } from '@tanstack/react-router';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../../app/App.tsx';
+import type { Me } from '../../app/api.ts';
+import { fakeFetch, me, TEST_NOW } from '../../test/fixtures.ts';
+
+const clock = new FakeClock(TEST_NOW);
+
+class SilentSocket {
+  onopen = null;
+  onmessage = null;
+  onclose = null;
+  close() {}
+}
+
+const FARM = {
+  language: 'en',
+  timeZone: 'UTC',
+  visitToleranceMin: 20,
+  visitIntervalMin: 0,
+  visitIdleAllowance: 0,
+  telegramGroupS: 30,
+};
+
+const admin = me({
+  username: 'tom',
+  roles: ['admin'],
+  permissions: [
+    'notifications.view',
+    'printers.manage',
+    'printers.operate',
+    'printers.view',
+    'roles.manage',
+    'settings.manage',
+    'users.manage',
+  ],
+});
+
+interface Options {
+  user?: Me;
+  farm?: Record<string, unknown>;
+  mine?: Record<string, unknown>;
+  /** Answers every settings change with this error. */
+  refuse?: { status: number; error: string };
+}
+
+function serve({
+  user = admin,
+  farm: farmChanges = {},
+  mine: initialMine = {},
+  refuse,
+}: Options = {}) {
+  let farm: Record<string, unknown> = { ...FARM, ...farmChanges };
+  let mine: Record<string, unknown> = { ...initialMine };
+  const settings = () => ({ farm, mine, effective: { ...farm, ...mine } });
+  return fakeFetch((method, path, body) => {
+    if (path === '/api/auth/me') return { status: 200, body: user };
+    if (path === '/api/settings') return { status: 200, body: settings() };
+    if (method === 'PUT' && path.startsWith('/api/settings/')) {
+      if (refuse !== undefined) return { status: refuse.status, body: { error: refuse.error } };
+      const changes = body as Record<string, unknown>;
+      if (path === '/api/settings/farm') farm = { ...farm, ...changes };
+      else {
+        mine = { ...mine, ...changes };
+        for (const [key, value] of Object.entries(changes)) if (value === null) delete mine[key];
+      }
+      return { status: 200, body: settings() };
+    }
+    if (path === '/api/notifications') return { status: 200, body: [] };
+    if (path === '/api/tokens') return { status: 200, body: [] };
+    if (path === '/api/channel-links/mine') return { status: 200, body: [] };
+    if (path === '/api/printers' || path === '/api/places') return { status: 200, body: [] };
+    return { status: 404, body: { error: 'Not found' } };
+  });
+}
+
+function renderAt(path: string, fetch: typeof globalThis.fetch) {
+  render(
+    <App fetch={fetch} clock={clock} history={createMemoryHistory({ initialEntries: [path] })} />,
+  );
+}
+
+describe('settings', () => {
+  beforeEach(() => {
+    vi.stubGlobal('WebSocket', SilentSocket);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('groups setup in the sidebar and keeps the account at the bottom', async () => {
+    renderAt('/', serve());
+    const menu = await screen.findByRole('complementary', { name: 'Main menu' });
+    const setup = await within(menu).findByRole('navigation', { name: 'Setup' });
+    expect(
+      within(setup)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['Printers and places', 'Access', 'Farm settings']);
+    expect(within(setup).getByRole('link', { name: 'Printers and places' })).toHaveAttribute(
+      'href',
+      '/farm/edit',
+    );
+    expect(within(menu).getByRole('link', { name: /tom/ })).toHaveAttribute('href', '/account');
+    // The language lives on the account page now, not in the sidebar.
+    expect(within(menu).queryByRole('radiogroup', { name: 'Language' })).toBeNull();
+  });
+
+  it('gives every sidebar link a 44 px tap target', async () => {
+    renderAt('/', serve());
+    const menu = await screen.findByRole('complementary', { name: 'Main menu' });
+    await within(menu).findByRole('navigation', { name: 'Setup' });
+    for (const nav of within(menu).getAllByRole('navigation')) {
+      for (const link of within(nav).getAllByRole('link')) expect(link).toHaveClass('min-h-11');
+    }
+  });
+
+  it('calls the setup group «Керування» in Ukrainian, apart from the settings pages', async () => {
+    renderAt('/settings', serve({ farm: { language: 'uk' } }));
+    const menu = await screen.findByRole('complementary', { name: 'Головне меню' });
+    const setup = await within(menu).findByRole('navigation', { name: 'Керування' });
+    expect(within(setup).getByRole('link', { name: 'Налаштування ферми' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Налаштування ферми' }),
+    ).toBeInTheDocument();
+  });
+
+  it('hides farm settings from a viewer without settings.manage', async () => {
+    renderAt('/settings', serve({ user: me() }));
+    expect(await screen.findByRole('heading', { name: 'Farm settings' })).toBeInTheDocument();
+    expect(await screen.findByText(/the settings\.manage permission/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save farm settings' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Farm settings' })).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Setup' })).toBeNull();
+  });
+
+  // Typing into the time zone list is slow in jsdom when every worker is busy.
+  it('saves the farm settings and says so', async () => {
+    const fetch = serve();
+    renderAt('/settings', fetch);
+    const user = userEvent.setup();
+
+    const form = await screen.findByRole('form', { name: 'Farm settings' });
+    expect(
+      within(form).getByText(/how long a visit may wait for more printers/i),
+    ).toBeInTheDocument();
+    expect(within(form).getByText(/never call people more often than this/i)).toBeInTheDocument();
+
+    const tolerance = within(form).getByRole('textbox', { name: 'Visit tolerance (minutes)' });
+    await user.clear(tolerance);
+    await user.type(tolerance, '35');
+    const interval = within(form).getByRole('textbox', {
+      name: 'Minimum time between visits (minutes)',
+    });
+    await user.clear(interval);
+    await user.type(interval, '60');
+    const zone = within(form).getByRole('combobox', { name: 'Time zone' });
+    await user.clear(zone);
+    await user.type(zone, 'kolk');
+    await user.click(await screen.findByRole('option', { name: /Asia\/Kolkata/ }));
+    await user.click(within(form).getByRole('radio', { name: 'Українська' }));
+    await user.click(within(form).getByRole('button', { name: 'Save farm settings' }));
+
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/farm',
+        body: {
+          language: 'uk',
+          timeZone: 'Asia/Kolkata',
+          visitToleranceMin: 35,
+          visitIntervalMin: 60,
+        },
+      }),
+    );
+    expect(await within(form).findByRole('status')).toHaveTextContent('Збережено');
+  }, 15_000);
+
+  it('sets how many printers may stand idle for the farm', async () => {
+    const fetch = serve();
+    renderAt('/settings', fetch);
+    const user = userEvent.setup();
+
+    const form = await screen.findByRole('form', { name: 'Farm settings' });
+    expect(form).toHaveTextContent(
+      'How many printers may stand idle before anyone is called. Anyone can still go for them.',
+    );
+    const idle = within(form).getByRole('textbox', { name: 'Printers allowed to stand idle' });
+    await user.clear(idle);
+    await user.type(idle, '2');
+    await user.click(within(form).getByRole('button', { name: 'Save farm settings' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/farm',
+        body: { visitIdleAllowance: 2 },
+      }),
+    );
+  });
+
+  it('lets me allow my own number of idle printers and go back to the farm’s', async () => {
+    const fetch = serve({ farm: { visitIdleAllowance: 1 }, mine: { visitIdleAllowance: 3 } });
+    renderAt('/account', fetch);
+    const user = userEvent.setup();
+
+    const form = await screen.findByRole('form', { name: 'My settings' });
+    const idle = within(form).getByRole('textbox', { name: 'Printers allowed to stand idle' });
+    await waitFor(() => expect(idle).toHaveValue('3'));
+    expect(form).toHaveTextContent('The farm’s value: 1 printer');
+    await user.click(within(form).getByRole('button', { name: 'Use the farm’s idle allowance' }));
+    expect(idle).toHaveValue('1');
+    await user.click(within(form).getByRole('button', { name: 'Save my settings' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/mine',
+        body: { visitIdleAllowance: null },
+      }),
+    );
+  });
+
+  it('explains the idle allowance in Ukrainian', async () => {
+    renderAt('/account', serve({ mine: { language: 'uk' }, farm: { visitIdleAllowance: 5 } }));
+    const form = await screen.findByRole('form', { name: 'Мої налаштування' });
+    await waitFor(() => expect(form).toHaveTextContent('Як на фермі: 5 принтерів'));
+    expect(
+      within(form).getByRole('textbox', { name: 'Скільки принтерів може простоювати' }),
+    ).toBeInTheDocument();
+    expect(form).toHaveTextContent(
+      'Скільки принтерів може простоювати, перш ніж когось покличуть. Піти до них може будь-хто.',
+    );
+  });
+
+  it('shows why the server refused the farm settings', async () => {
+    renderAt(
+      '/settings',
+      serve({ refuse: { status: 400, error: 'visitToleranceMin is too big' } }),
+    );
+    const user = userEvent.setup();
+
+    const form = await screen.findByRole('form', { name: 'Farm settings' });
+    const window = within(form).getByRole('textbox', {
+      name: 'Telegram grouping window (seconds)',
+    });
+    await user.clear(window);
+    await user.type(window, '45');
+    await user.click(within(form).getByRole('button', { name: 'Save farm settings' }));
+    expect(await within(form).findByRole('alert')).toHaveTextContent(
+      'visitToleranceMin is too big',
+    );
+  });
+
+  it('shows the farm value next to mine and clears my override on request', async () => {
+    const fetch = serve({ mine: { visitToleranceMin: 45 } });
+    renderAt('/account', fetch);
+    const user = userEvent.setup();
+
+    const form = await screen.findByRole('form', { name: 'My settings' });
+    const tolerance = within(form).getByRole('textbox', { name: 'Visit tolerance (minutes)' });
+    await waitFor(() => expect(tolerance).toHaveValue('45'));
+    expect(form).toHaveTextContent('The farm’s value: 20 minutes');
+    expect(form).toHaveTextContent('Follows the farm: 0 minutes');
+
+    const reset = within(form).getByRole('button', { name: 'Use the farm’s visit tolerance' });
+    // Speech input users say what they see, so the name holds the visible text (WCAG 2.5.3).
+    expect(reset).toHaveTextContent('Use the farm’s visit tolerance');
+    await user.click(reset);
+    expect(tolerance).toHaveValue('20');
+    await user.click(within(form).getByRole('button', { name: 'Save my settings' }));
+
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/mine',
+        body: { visitToleranceMin: null },
+      }),
+    );
+    expect(await within(form).findByRole('status')).toHaveTextContent('Saved');
+    expect(
+      within(form).queryByRole('button', { name: 'Use the farm’s visit tolerance' }),
+    ).toBeNull();
+  });
+
+  it('names languages in full and switches the app after saving mine', async () => {
+    const fetch = serve();
+    renderAt('/account', fetch);
+    const user = userEvent.setup();
+
+    const form = await screen.findByRole('form', { name: 'My settings' });
+    expect(
+      within(form)
+        .getAllByRole('radio')
+        .map((radio) => radio.closest('label')?.textContent),
+    ).toEqual(['English', 'Українська']);
+    await user.click(within(form).getByRole('radio', { name: 'Українська' }));
+    await user.click(within(form).getByRole('button', { name: 'Save my settings' }));
+
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/mine',
+        body: { language: 'uk' },
+      }),
+    );
+    await waitFor(() => expect(document.documentElement.lang).toBe('uk'));
+    expect(await screen.findByRole('form', { name: 'Мої налаштування' })).toHaveTextContent(
+      'Як на фермі: 0 хвилин',
+    );
+  });
+
+  it('counts minutes with Ukrainian plurals', async () => {
+    renderAt(
+      '/account',
+      serve({
+        farm: { visitToleranceMin: 21, visitIntervalMin: 22 },
+        mine: { language: 'uk', visitIntervalMin: 5 },
+      }),
+    );
+    const form = await screen.findByRole('form', { name: 'Мої налаштування' });
+    await waitFor(() => expect(form).toHaveTextContent('Як на фермі: 21 хвилина'));
+    expect(form).toHaveTextContent('Значення ферми: 22 хвилини');
+  });
+
+  it('lists the setup pages for the phone', async () => {
+    renderAt('/setup', serve());
+    expect(await screen.findByRole('heading', { level: 1, name: 'Setup' })).toBeInTheDocument();
+    const main = screen.getByRole('main');
+    expect(
+      within(main)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href')),
+    ).toEqual(['/farm/edit', '/access', '/settings']);
+    const sections = screen.getAllByRole('navigation', { name: 'Sections' });
+    const bottom = sections.at(-1) as HTMLElement;
+    expect(within(bottom).getByRole('link', { name: 'Setup' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+  });
+});

@@ -26,6 +26,30 @@ const STATES: Record<Language, Record<string, string>> = {
   },
 };
 
+const PRINTERS: Record<Language, Record<Intl.LDMLPluralRule, string>> = {
+  en: {
+    zero: 'printers',
+    one: 'printer',
+    two: 'printers',
+    few: 'printers',
+    many: 'printers',
+    other: 'printers',
+  },
+  uk: {
+    zero: 'принтерів',
+    one: 'принтер',
+    two: 'принтери',
+    few: 'принтери',
+    many: 'принтерів',
+    other: 'принтера',
+  },
+};
+
+/** "3 printers", "21 принтер": a count of printers with the language's plural. */
+function printers(language: Language, count: number): string {
+  return `${count} ${PRINTERS[language][new Intl.PluralRules(language).select(count)]}`;
+}
+
 const TEXT = {
   en: {
     help: 'I send notifications from your plastic-barrel farm. Create a Telegram link code in plastic-barrel and send it here: /link CODE',
@@ -38,6 +62,8 @@ const TEXT = {
     needsCheck: (count: number) => `${count} need a check`,
     group: (count: number) => `${count} notifications:`,
     more: (count: number) => `…and ${count} more`,
+    visitReminder: (names: string[]) =>
+      `Time to go to the farm: ${names.join(', ')} (${printers('en', names.length)})`,
   },
   uk: {
     help: 'Я надсилаю сповіщення з вашої ферми plastic-barrel. Створіть у plastic-barrel код для Telegram і надішліть його сюди: /link КОД',
@@ -50,6 +76,8 @@ const TEXT = {
     needsCheck: (count: number) => `потребують перевірки: ${count}`,
     group: (count: number) => `Сповіщень: ${count}`,
     more: (count: number) => `…і ще ${count}`,
+    visitReminder: (names: string[]) =>
+      `Пора йти на ферму: ${names.join(', ')} (${printers('uk', names.length)})`,
   },
 } as const;
 

@@ -1,6 +1,6 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import type { FarmRuntime } from '@plastic-barrel/core';
-import type { PrinterRepository } from '@plastic-barrel/db';
+import { type FarmRuntime, PlateInUseError } from '@plastic-barrel/core';
+import { PlaceRuleError, type PrinterRepository } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import {
@@ -8,11 +8,13 @@ import {
   BaseUrl,
   DisplayName,
   ErrorBody,
-  Grid,
   IdParams,
+  PlaceErrorBody,
+  Placement,
   PrinterView,
   Tags,
 } from '../schemas.ts';
+import { placeRuleStatus } from './places.ts';
 
 const NotFound = { error: 'No such printer' };
 
@@ -82,13 +84,22 @@ export function printerRoutes(
           baseUrl: BaseUrl,
           apiKey: Type.Union([ApiKey, Type.Null()]),
           tags: Type.Optional(Tags),
-          grid: Type.Optional(Grid),
+          placement: Type.Optional(Type.Union([Placement, Type.Null()])),
         }),
-        response: { 201: PrinterView, 500: ErrorBody },
+        response: { 201: PrinterView, 400: PlaceErrorBody, 409: PlaceErrorBody, 500: ErrorBody },
       },
     },
     async (request, reply) => {
-      const created = await deps.printers.create({ adapter: 'moonraker', ...request.body });
+      let created: Awaited<ReturnType<PrinterRepository['create']>>;
+      try {
+        created = await deps.printers.create({ adapter: 'moonraker', ...request.body });
+      } catch (error) {
+        if (error instanceof PlaceRuleError)
+          return reply
+            .code(placeRuleStatus(error))
+            .send({ error: error.message, code: error.code });
+        throw error;
+      }
       await deps.farm.reload(created.id);
       const view = deps.farm.view(created.id);
       if (view === null)
@@ -109,16 +120,29 @@ export function printerRoutes(
           baseUrl: Type.Optional(BaseUrl),
           apiKey: Type.Optional(Type.Union([ApiKey, Type.Null()])),
           tags: Type.Optional(Tags),
-          grid: Type.Optional(Type.Union([Grid, Type.Null()])),
+          placement: Type.Optional(Type.Union([Placement, Type.Null()])),
         }),
-        response: { 200: PrinterView, 404: ErrorBody },
+        response: { 200: PrinterView, 400: PlaceErrorBody, 404: ErrorBody, 409: PlaceErrorBody },
       },
     },
     async (request, reply) => {
-      if ((await deps.printers.get(request.params.id)) === null)
-        return reply.code(404).send(NotFound);
-      await deps.printers.update(request.params.id, request.body);
-      await deps.farm.reload(request.params.id);
+      const existing = await deps.printers.get(request.params.id);
+      if (existing === null) return reply.code(404).send(NotFound);
+      try {
+        await deps.printers.update(request.params.id, request.body);
+      } catch (error) {
+        if (error instanceof PlaceRuleError)
+          return reply
+            .code(placeRuleStatus(error))
+            .send({ error: error.message, code: error.code });
+        throw error;
+      }
+      // Only a new address or key needs a new connection; a move or a rename keeps it online.
+      const reconnect =
+        request.body.apiKey !== undefined ||
+        (request.body.baseUrl !== undefined && request.body.baseUrl !== existing.baseUrl);
+      if (reconnect) await deps.farm.reload(request.params.id);
+      else await deps.farm.refresh(request.params.id);
       return deps.farm.view(request.params.id) ?? reply.code(404).send(NotFound);
     },
   );
@@ -176,6 +200,40 @@ export function printerRoutes(
       if (unknown.length > 0)
         return reply.code(404).send({ error: `No such printers: ${unknown.join(', ')}` });
       return deps.farm.clearNeedsCheck(request.body.ids);
+    },
+  );
+
+  api.post(
+    '/api/printers/plate-cleared',
+    {
+      config: { permission: 'printers.operate' },
+      schema: {
+        tags,
+        description:
+          'Says that a person took the prints off these printers, so their plates are clear (spec ' +
+          '4.2.5); a check a printer waits for stays. It counts as a visit (`lastVisitAt` of ' +
+          '`GET /api/visit`) when at least one plate waited to be cleared. When any printer is ' +
+          'printing or paused, nothing is cleared and the answer is 409 naming those printers.',
+        body: Type.Object({
+          ids: Type.Array(Type.String({ format: 'uuid' }), { minItems: 1, maxItems: 500 }),
+        }),
+        response: { 200: Type.Array(PrinterView), 404: ErrorBody, 409: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const unknown = request.body.ids.filter((id) => deps.farm.view(id) === null);
+      if (unknown.length > 0)
+        return reply.code(404).send({ error: `No such printers: ${unknown.join(', ')}` });
+      try {
+        return await deps.farm.clearPlates(request.body.ids);
+      } catch (error) {
+        if (!(error instanceof PlateInUseError)) throw error;
+        const names = error.printers.map((printer) => printer.name).join(', ');
+        const verb = error.printers.length === 1 ? 'is' : 'are';
+        return reply.code(409).send({
+          error: `Cannot clear the plate while a print is on it: ${names} ${verb} printing or paused.`,
+        });
+      }
     },
   );
 }

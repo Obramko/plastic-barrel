@@ -31,6 +31,17 @@ erDiagram
     uuid user_id FK
     text locale
     timestamptz created_at
+    text chat_kind
+  }
+  farm_settings {
+    text key PK
+    jsonb value
+    timestamptz updated_at
+  }
+  notification_reads {
+    uuid user_id PK,FK
+    uuid notification_id PK,FK
+    timestamptz read_at
   }
   notifications {
     uuid id PK
@@ -38,7 +49,16 @@ erDiagram
     uuid printer_id FK
     text printer_name
     timestamptz created_at
-    timestamptz read_at
+    text reason
+  }
+  places {
+    uuid id PK
+    text name
+    text kind
+    integer rows
+    integer columns
+    integer sort
+    timestamptz created_at
   }
   printers {
     uuid id PK
@@ -47,8 +67,6 @@ erDiagram
     text base_url
     text api_key_encrypted
     text_array tags
-    integer grid_x
-    integer grid_y
     text mode
     text needs_check_reason
     boolean ever_connected
@@ -56,6 +74,9 @@ erDiagram
     text last_job_state
     text last_klippy
     timestamptz created_at
+    uuid place_id FK
+    integer place_row
+    integer place_column
   }
   roles {
     text name PK
@@ -75,6 +96,11 @@ erDiagram
     uuid user_id PK,FK
     text role PK,FK
   }
+  user_settings {
+    uuid user_id PK,FK
+    text key PK
+    jsonb value
+  }
   users {
     uuid id PK
     text username
@@ -84,10 +110,14 @@ erDiagram
   users ||--o{ api_tokens : "user_id"
   users ||--o{ channel_link_codes : "user_id"
   users ||--o{ channel_links : "user_id"
+  notifications ||--o{ notification_reads : "notification_id"
+  users ||--o{ notification_reads : "user_id"
   printers |o--o{ notifications : "printer_id"
+  places |o--o{ printers : "place_id"
   users ||--o{ sessions : "user_id"
   roles ||--o{ user_roles : "role"
   users ||--o{ user_roles : "user_id"
+  users ||--o{ user_settings : "user_id"
 ```
 
 ## api_tokens
@@ -133,8 +163,36 @@ Chats or spaces of a messaging channel linked to a user.
 | `user_id` | `uuid` | no |  | The linked user; messages follow this user’s permissions. |
 | `locale` | `text` | yes |  | Language code the chat reported when it was linked, for message texts; null if unknown. |
 | `created_at` | `timestamp with time zone` | no |  | When the link was made. |
+| `chat_kind` | `text` | no | `'private'::text` | Whether the chat is `private` (one person) or a `group`; a group gets the farm language, a private chat its user’s. |
 
 - Primary key: `channel`, `address`
+- `user_id` → [`users`](#users)`.id` (on delete cascade)
+- Check: `CHECK ((chat_kind = ANY (ARRAY['private'::text, 'group'::text])))`
+
+## farm_settings
+
+Farm-wide setting values; a missing key means the default from code.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `key` | `text` | no |  | Setting name, for example `visitToleranceMin`. |
+| `value` | `jsonb` | no |  | JSON value; ignored when it is no longer valid for the setting. |
+| `updated_at` | `timestamp with time zone` | no |  | When the value was last changed. |
+
+- Primary key: `key`
+
+## notification_reads
+
+Which notifications each person has read; a notification without a row is unread for them.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `user_id` | `uuid` | no |  | The person who read it. |
+| `notification_id` | `uuid` | no |  | The notification. |
+| `read_at` | `timestamp with time zone` | no |  | When they first marked it read. |
+
+- Primary key: `user_id`, `notification_id`
+- `notification_id` → [`notifications`](#notifications)`.id` (on delete cascade)
 - `user_id` → [`users`](#users)`.id` (on delete cascade)
 
 ## notifications
@@ -148,10 +206,31 @@ Events shown in the notification centre and sent to channels.
 | `printer_id` | `uuid` | yes |  | The printer it is about; null after the printer is deleted. |
 | `printer_name` | `text` | no |  | Printer name at the time, kept when the printer is deleted. |
 | `created_at` | `timestamp with time zone` | no |  | When it happened. |
-| `read_at` | `timestamp with time zone` | yes |  | When it was marked read; null while unread. |
+| `reason` | `text` | yes |  | Why the printer needs a check, for `needs_check` (such as `first_connection`); null for other kinds and for notifications stored before it was recorded. |
 
 - Primary key: `id`
 - `printer_id` → [`printers`](#printers)`.id` (on delete set null)
+- Referenced by: [`notification_reads`](#notification_reads)`.notification_id`
+
+## places
+
+A named spot where printers stand: a rack, a table or the floor, with a grid of cells.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Place id. |
+| `name` | `text` | no |  | Display name, for example `Central table`. |
+| `kind` | `text` | no |  | How the place is drawn: `rack`, `table` or `floor`. |
+| `rows` | `integer` | no |  | Number of rows in the grid, 1 to 20. |
+| `columns` | `integer` | no |  | Number of columns in the grid, 1 to 20. |
+| `sort` | `integer` | no | `0` | Order of the place in lists; lower comes first. |
+| `created_at` | `timestamp with time zone` | no | `now()` | When the place was added. |
+
+- Primary key: `id`
+- Check: `CHECK (((columns >= 1) AND (columns <= 20)))`
+- Check: `CHECK ((kind = ANY (ARRAY['rack'::text, 'table'::text, 'floor'::text])))`
+- Check: `CHECK (((rows >= 1) AND (rows <= 20)))`
+- Referenced by: [`printers`](#printers)`.place_id`
 
 ## printers
 
@@ -165,8 +244,6 @@ A printer the farm manages, reached through one adapter.
 | `base_url` | `text` | no |  | Address of the printer API, for example the Moonraker URL. |
 | `api_key_encrypted` | `text` | yes |  | Printer API key encrypted with AES-256-GCM (`PB_SECRET_KEY`); never returned by the API. |
 | `tags` | `text[]` | no | `'{}'::text[]` | Free-form tags used to match plates and queues to printers. |
-| `grid_x` | `integer` | yes |  | Column on the location shelf grid. |
-| `grid_y` | `integer` | yes |  | Row on the location shelf grid. |
 | `mode` | `text` | no | `'auto'::text` | Set by people: `auto` (the scheduler may use it), `manual`, `out_of_service`. |
 | `needs_check_reason` | `text` | yes |  | Why the printer needs a check by a person before it may run again; null when it does not. |
 | `ever_connected` | `boolean` | no | `false` | Whether the manager has ever reached the printer; the first connection sets a check. |
@@ -174,10 +251,18 @@ A printer the farm manages, reached through one adapter.
 | `last_job_state` | `text` | yes |  | Last job state seen, so a restart does not replay an old job as a new transition. |
 | `last_klippy` | `text` | yes |  | Last Klipper state seen, for the same reason. |
 | `created_at` | `timestamp with time zone` | no | `now()` | When the printer was added. |
+| `place_id` | `uuid` | yes |  | The place the printer stands in; null when it has none. |
+| `place_row` | `integer` | yes |  | Row of the printer’s cell in its place, counted from 0. |
+| `place_column` | `integer` | yes |  | Column of the printer’s cell in its place, counted from 0. |
 
 - Primary key: `id`
+- Unique: `place_id`, `place_row`, `place_column`
+- `place_id` → [`places`](#places)`.id` (on delete set null)
 - Check: `CHECK ((mode = ANY (ARRAY['auto'::text, 'manual'::text, 'out_of_service'::text])))`
 - Check: `CHECK (((needs_check_reason IS NULL) OR (needs_check_reason = ANY (ARRAY['first_connection'::text, 'klipper_error'::text, 'emergency_stop'::text, 'print_failed'::text, 'print_cancelled'::text, 'left_out_of_service'::text, 'unclean_shutdown'::text]))))`
+- Check: `CHECK ((place_column >= 0))`
+- Check: `CHECK ((place_row >= 0))`
+- Check: `CHECK ((((place_row IS NULL) = (place_column IS NULL)) AND ((place_id IS NULL) OR (place_row IS NOT NULL))))`
 - Referenced by: [`notifications`](#notifications)`.printer_id`
 
 ## roles
@@ -230,6 +315,19 @@ Which roles each user has.
 - `role` → [`roles`](#roles)`.name` (on delete cascade)
 - `user_id` → [`users`](#users)`.id` (on delete cascade)
 
+## user_settings
+
+A person’s own overrides of farm settings; a missing key means the farm value.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `user_id` | `uuid` | no |  | The person. |
+| `key` | `text` | no |  | Setting name, for example `language`. |
+| `value` | `jsonb` | no |  | JSON value; ignored when it is no longer valid for the setting. |
+
+- Primary key: `user_id`, `key`
+- `user_id` → [`users`](#users)`.id` (on delete cascade)
+
 ## users
 
 A person who can sign in.
@@ -243,4 +341,4 @@ A person who can sign in.
 
 - Primary key: `id`
 - Unique: `username`
-- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`sessions`](#sessions)`.user_id`, [`user_roles`](#user_roles)`.user_id`
+- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`notification_reads`](#notification_reads)`.user_id`, [`sessions`](#sessions)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`

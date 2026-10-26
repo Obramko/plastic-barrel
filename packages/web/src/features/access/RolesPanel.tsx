@@ -1,13 +1,16 @@
 import { Add, Locked, TrashCan } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useId, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Form } from 'react-aria-components';
 import { errorMessage, useApi } from '../../app/api.ts';
 import { ME_KEY } from '../../app/session.ts';
+import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
+import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Modal } from '../../ui/Modal.tsx';
+import { Section } from '../../ui/Section.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import {
   ADMIN_KEEPS,
@@ -91,11 +94,7 @@ function AddRole({ existing, onDone }: { existing: string[]; onDone: () => void 
           return existing.includes(trimmed) ? t`This role already exists.` : null;
         }}
       />
-      {error !== null && (
-        <p role="alert" className="m-0 rounded-nested bg-check-tint px-3 py-2.5 text-check">
-          {error}
-        </p>
-      )}
+      {error !== null && <Alert tone="error">{error}</Alert>}
       <div className="flex flex-wrap justify-end gap-2">
         <Button onPress={onDone}>
           <Trans>Cancel</Trans>
@@ -108,58 +107,23 @@ function AddRole({ existing, onDone }: { existing: string[]; onDone: () => void 
   );
 }
 
-function DeleteRole({ role, onDone }: { role: Role; onDone: () => void }) {
+/** Deletes a role; resolves to the server's refusal, or null once roles and users are fresh. */
+function useDeleteRole(): (role: Role) => Promise<string | null> {
   const { t } = useLingui();
   const api = useApi();
   const queryClient = useQueryClient();
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function remove() {
-    setPending(true);
-    setError(null);
-    try {
-      const { response, error: failure } = await api.DELETE('/api/roles/{name}', {
-        params: { path: { name: role.name } },
-      });
-      if (!response.ok) {
-        setError(errorMessage(failure) ?? t`The server did not delete the role.`);
-        return;
-      }
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ROLES_KEY }),
-        queryClient.invalidateQueries({ queryKey: USERS_KEY }),
-        queryClient.invalidateQueries({ queryKey: ME_KEY }),
-      ]);
-      onDone();
-    } catch {
-      setError(t`Could not reach the server. Try again in a moment.`);
-    } finally {
-      setPending(false);
-    }
-  }
-
-  return (
-    <>
-      <p className="m-0 text-muted">
-        <Trans>Users who hold this role lose the permissions it gives them.</Trans>
-      </p>
-      {error !== null && (
-        <p role="alert" className="m-0 rounded-nested bg-check-tint px-3 py-2.5 text-check">
-          {error}
-        </p>
-      )}
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button onPress={onDone}>
-          <Trans>Cancel</Trans>
-        </Button>
-        <Button variant="danger" isPending={pending} onPress={() => void remove()}>
-          <TrashCan size={16} aria-hidden="true" />
-          <Trans>Delete role</Trans>
-        </Button>
-      </div>
-    </>
-  );
+  return async (role) => {
+    const { response, error: failure } = await api.DELETE('/api/roles/{name}', {
+      params: { path: { name: role.name } },
+    });
+    if (!response.ok) return errorMessage(failure) ?? t`The server did not delete the role.`;
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ROLES_KEY }),
+      queryClient.invalidateQueries({ queryKey: USERS_KEY }),
+      queryClient.invalidateQueries({ queryKey: ME_KEY }),
+    ]);
+    return null;
+  };
 }
 
 /**
@@ -174,7 +138,6 @@ export function RolesPanel() {
   /** The last save queued for each role; the next one for that role waits for it. */
   const queues = useRef(new Map<string, Promise<void>>());
   const hint = usePermissionHint();
-  const titleId = useId();
   const [target, setTarget] = useState<Target | null>(null);
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
@@ -209,27 +172,20 @@ export function RolesPanel() {
     });
   }
 
+  const deleteRole = useDeleteRole();
   const roleName = target?.kind === 'delete' ? target.role.name : '';
 
   return (
-    <section
-      aria-labelledby={titleId}
-      className="panel flex flex-col gap-3 px-4 pt-4 pb-4 desk:px-5"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id={titleId} className="m-0 font-semibold text-[16px]">
-          <Trans>Roles and permissions</Trans>
-        </h2>
+    <Section
+      title={<Trans>Roles and permissions</Trans>}
+      aside={
         <Button onPress={() => setTarget({ kind: 'add' })}>
           <Add size={16} aria-hidden="true" />
           <Trans>Add role</Trans>
         </Button>
-      </div>
-      {error !== null && (
-        <p role="alert" className="m-0 rounded-nested bg-check-tint px-3 py-2.5 text-check">
-          {error}
-        </p>
-      )}
+      }
+    >
+      {error !== null && <Alert tone="error">{error}</Alert>}
       {roles.data === undefined ? (
         <p role={roles.isError ? 'alert' : 'status'} className="m-0 text-muted">
           {roles.isError ? (
@@ -242,8 +198,8 @@ export function RolesPanel() {
         <div className="overflow-x-auto">
           <table className="w-full border-collapse">
             <thead>
-              <tr className="text-left text-cap text-muted">
-                <th className="border-line border-b px-3 py-2.5 font-medium">
+              <tr className="text-left text-meta text-muted">
+                <th className="border-rule border-b px-3 py-2.5 font-medium">
                   <Trans>Permission</Trans>
                 </th>
                 {list.map((role) => {
@@ -251,18 +207,18 @@ export function RolesPanel() {
                   return (
                     <th
                       key={name}
-                      className="border-line border-b px-1 py-1 text-center font-medium"
+                      className="border-rule border-b px-1 py-1 text-center font-medium"
                     >
                       <span className="inline-flex items-center gap-0.5">
                         <span className="mono">{name}</span>
                         {!role.builtin && (
                           <Button
-                            variant="quiet"
+                            variant="quietDanger"
+                            size="icon"
                             aria-label={t`Delete role ${name}`}
                             onPress={() => setTarget({ kind: 'delete', role })}
-                            className="px-1.5 hover:text-err"
                           >
-                            <TrashCan size={14} aria-hidden="true" />
+                            <TrashCan size={16} aria-hidden="true" />
                           </Button>
                         )}
                       </span>
@@ -278,13 +234,13 @@ export function RolesPanel() {
                 return (
                   <tr
                     key={permission}
-                    className="[&:not(:last-child)>*]:border-line [&:not(:last-child)>*]:border-b"
+                    className="[&:not(:last-child)>*]:border-rule [&:not(:last-child)>*]:border-b"
                   >
                     <th scope="row" className="px-3 py-1 text-left font-normal">
                       <span className="mono">{permission}</span>
                       {about !== null && <span className="text-muted"> ({about})</span>}
                       {restricted && (
-                        <span className="ml-2 inline-flex items-center gap-1 text-[12px] text-check">
+                        <span className="ml-2 inline-flex items-center gap-1 text-meta text-check">
                           <Locked size={12} aria-hidden="true" />
                           <Trans>restricted</Trans>
                         </span>
@@ -312,27 +268,35 @@ export function RolesPanel() {
           </table>
         </div>
       )}
-      <p className="m-0 text-cap text-muted">
+      <p className="m-0 text-meta text-muted">
         <Trans>
           Restricted permissions are as strong as the admin role: whoever holds one can give
           themselves every other permission. The admin role always keeps them.
         </Trans>
       </p>
       <Modal
-        title={target?.kind === 'delete' ? t`Delete role ${roleName}?` : t`Add role`}
-        isOpen={target !== null}
+        title={t`Add role`}
+        isOpen={target?.kind === 'add'}
         onOpenChange={(open) => {
           if (!open) setTarget(null);
         }}
       >
-        {target?.kind === 'delete' ? (
-          <DeleteRole role={target.role} onDone={() => setTarget(null)} />
-        ) : (
-          target !== null && (
-            <AddRole existing={list.map((role) => role.name)} onDone={() => setTarget(null)} />
-          )
+        {target?.kind === 'add' && (
+          <AddRole existing={list.map((role) => role.name)} onDone={() => setTarget(null)} />
         )}
       </Modal>
-    </section>
+      <ConfirmDialog
+        title={t`Delete role ${roleName}?`}
+        isOpen={target?.kind === 'delete'}
+        onClose={() => setTarget(null)}
+        confirmLabel={t`Delete role`}
+        confirmIcon={TrashCan}
+        onConfirm={() =>
+          target?.kind === 'delete' ? deleteRole(target.role) : Promise.resolve(null)
+        }
+      >
+        <Trans>Users who hold this role lose the permissions it gives them.</Trans>
+      </ConfirmDialog>
+    </Section>
   );
 }

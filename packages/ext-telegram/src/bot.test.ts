@@ -21,9 +21,14 @@ async function codeFor(cookie: string): Promise<string> {
   return response.json().code;
 }
 
-async function reply(chatId: number, text: string, languageCode?: string): Promise<string> {
+async function reply(
+  chatId: number,
+  text: string,
+  languageCode?: string,
+  chatType: 'private' | 'group' = 'private',
+): Promise<string> {
   const before = telegram.sent.length;
-  telegram.say(chatId, text, languageCode);
+  telegram.say(chatId, text, languageCode, chatType);
   for (let i = 0; i < 300; i++) {
     const message = telegram.sent.slice(before).find((m) => m.chatId === chatId);
     if (message !== undefined) return message.text;
@@ -72,9 +77,18 @@ describe('bot commands', () => {
     expect(text).not.toMatch(/printing|idle/i);
   });
 
-  it('links a chat with a code', async () => {
+  it('links a chat with a code and records that it is private', async () => {
     const code = await codeFor(viewerCookie);
     expect(await reply(502, `/link ${code}`)).toMatch(/socks/);
+    const links = await t.channels.listLinks('telegram');
+    expect(links.find((link) => link.address === '502')?.chatKind).toBe('private');
+  });
+
+  it('records a group chat as a group when it links', async () => {
+    const code = await codeFor(viewerCookie);
+    expect(await reply(-507, `/link ${code}`, 'en', 'group')).toMatch(/socks/);
+    const links = await t.channels.listLinks('telegram');
+    expect(links.find((link) => link.address === '-507')?.chatKind).toBe('group');
   });
 
   it('rejects a wrong code', async () => {
@@ -105,6 +119,20 @@ describe('bot commands', () => {
     const answer = await reply(506, '/status');
     expect(answer).toMatch(/cannot see printers/);
     expect(answer).not.toMatch(/Printers:/);
+  });
+
+  it('answers a linked chat in the language of its link, not of the sender’s app', async () => {
+    await t.createUser('pumpkin', 'purr-purr-purr', ['viewer']);
+    const cookie = await t.login('pumpkin', 'purr-purr-purr');
+    await t.app.inject({
+      method: 'PUT',
+      url: '/api/settings/mine',
+      cookies: { pb_session: cookie },
+      payload: { language: 'uk' },
+    });
+    const code = await codeFor(cookie);
+    await reply(508, `/link ${code}`, 'en');
+    expect(await reply(508, '/status', 'en')).toMatch(/^Принтери: /);
   });
 
   it('unlinks a chat', async () => {

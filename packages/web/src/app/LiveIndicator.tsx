@@ -1,5 +1,6 @@
-import { Trans, useLingui } from '@lingui/react/macro';
+import { Trans } from '@lingui/react/macro';
 import type { ReactNode } from 'react';
+import { useDates } from './dates.ts';
 import { useLive } from './events.ts';
 
 const DOT = {
@@ -11,12 +12,12 @@ const DOT = {
 
 /** Whether what the page shows is live, and how fresh it is. */
 export function LiveIndicator() {
-  const { i18n } = useLingui();
+  const dates = useDates();
   const { status, lastMessageAt } = useLive();
   const time =
     lastMessageAt === null ? null : (
       <time className="mono" dateTime={lastMessageAt.toISOString()}>
-        {i18n.date(lastMessageAt, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}
+        {dates.time(lastMessageAt)}
       </time>
     );
 

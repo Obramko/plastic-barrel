@@ -1,13 +1,17 @@
 import { Add, Edit, TrashCan } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { Form } from 'react-aria-components';
 import { errorMessage, useApi } from '../../app/api.ts';
+import { useDates } from '../../app/dates.ts';
 import { ME_KEY } from '../../app/session.ts';
+import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
+import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Modal } from '../../ui/Modal.tsx';
+import { Section } from '../../ui/Section.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { USERS_KEY, type User, usersQuery } from './queries.ts';
 
@@ -114,7 +118,7 @@ function UserForm({
         }
       />
       <fieldset className="m-0 flex min-w-0 flex-col gap-0.5 border-0 p-0">
-        <legend className="p-0 font-medium text-cap text-muted">
+        <legend className="p-0 font-medium text-meta text-muted">
           <Trans>Roles</Trans>
         </legend>
         <div className="flex flex-wrap gap-x-4">
@@ -133,11 +137,7 @@ function UserForm({
           ))}
         </div>
       </fieldset>
-      {error !== null && (
-        <p role="alert" className="m-0 rounded-nested bg-check-tint px-3 py-2.5 text-check">
-          {error}
-        </p>
-      )}
+      {error !== null && <Alert tone="error">{error}</Alert>}
       <div className="flex flex-wrap justify-end gap-2">
         <Button onPress={onDone}>
           <Trans>Cancel</Trans>
@@ -150,56 +150,19 @@ function UserForm({
   );
 }
 
-function DeleteUser({ user, onDone }: { user: User; onDone: () => void }) {
+/** Deletes a user; resolves to the server's refusal, or null once the list is fresh. */
+function useDeleteUser(): (user: User) => Promise<string | null> {
   const { t } = useLingui();
   const api = useApi();
   const queryClient = useQueryClient();
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function remove() {
-    setPending(true);
-    setError(null);
-    try {
-      const { response, error: failure } = await api.DELETE('/api/users/{id}', {
-        params: { path: { id: user.id } },
-      });
-      if (!response.ok) {
-        setError(errorMessage(failure) ?? t`The server did not delete the user.`);
-        return;
-      }
-      await queryClient.invalidateQueries({ queryKey: USERS_KEY });
-      onDone();
-    } catch {
-      setError(t`Could not reach the server. Try again in a moment.`);
-    } finally {
-      setPending(false);
-    }
-  }
-
-  return (
-    <>
-      <p className="m-0 text-muted">
-        <Trans>
-          They can no longer sign in, and their access tokens and linked chats stop working.
-        </Trans>
-      </p>
-      {error !== null && (
-        <p role="alert" className="m-0 rounded-nested bg-check-tint px-3 py-2.5 text-check">
-          {error}
-        </p>
-      )}
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button onPress={onDone}>
-          <Trans>Cancel</Trans>
-        </Button>
-        <Button variant="danger" isPending={pending} onPress={() => void remove()}>
-          <TrashCan size={16} aria-hidden="true" />
-          <Trans>Delete user</Trans>
-        </Button>
-      </div>
-    </>
-  );
+  return async (user) => {
+    const { response, error: failure } = await api.DELETE('/api/users/{id}', {
+      params: { path: { id: user.id } },
+    });
+    if (!response.ok) return errorMessage(failure) ?? t`The server did not delete the user.`;
+    await queryClient.invalidateQueries({ queryKey: USERS_KEY });
+    return null;
+  };
 }
 
 export interface UsersPanelProps {
@@ -211,39 +174,28 @@ export interface UsersPanelProps {
 
 /** Users and their roles (`users.manage`). */
 export function UsersPanel({ meId, roleNames }: UsersPanelProps) {
-  const { i18n, t } = useLingui();
+  const { t } = useLingui();
+  const dates = useDates();
   const users = useQuery(usersQuery(useApi()));
   const [target, setTarget] = useState<Target | null>(null);
-  const titleId = useId();
   const list = users.data ?? [];
   const offered = roleNames ?? [
     ...new Set([...BUILTIN_ROLES, ...list.flatMap((user) => user.roles)]),
   ];
 
+  const deleteUser = useDeleteUser();
   const name = target === null || target.kind === 'add' ? '' : target.user.username;
-  const title =
-    target === null
-      ? ''
-      : target.kind === 'add'
-        ? t`Add user`
-        : target.kind === 'edit'
-          ? t`Edit ${name}`
-          : t`Delete ${name}?`;
 
   return (
-    <section
-      aria-labelledby={titleId}
-      className="panel flex flex-col gap-3 px-4 pt-4 pb-3 desk:px-5"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id={titleId} className="m-0 font-semibold text-[16px]">
-          <Trans>Users</Trans>
-        </h2>
+    <Section
+      title={<Trans>Users</Trans>}
+      aside={
         <Button onPress={() => setTarget({ kind: 'add' })}>
           <Add size={16} aria-hidden="true" />
           <Trans>Add user</Trans>
         </Button>
-      </div>
+      }
+    >
       {users.data === undefined ? (
         <p role={users.isError ? 'alert' : 'status'} className="m-0 text-muted">
           {users.isError ? (
@@ -256,17 +208,17 @@ export function UsersPanel({ meId, roleNames }: UsersPanelProps) {
         <div className="overflow-x-auto">
           <table className="w-full border-collapse">
             <thead>
-              <tr className="text-left font-medium text-cap text-muted">
-                <th className="border-line border-b px-3 py-2.5 font-medium">
+              <tr className="text-left font-medium text-meta text-muted">
+                <th className="border-rule border-b px-3 py-2.5 font-medium">
                   <Trans>Username</Trans>
                 </th>
-                <th className="border-line border-b px-3 py-2.5 font-medium">
+                <th className="border-rule border-b px-3 py-2.5 font-medium">
                   <Trans>Roles</Trans>
                 </th>
-                <th className="hidden border-line border-b px-3 py-2.5 font-medium min-[521px]:table-cell">
+                <th className="hidden border-rule border-b px-3 py-2.5 font-medium sm:table-cell">
                   <Trans>Added</Trans>
                 </th>
-                <th className="border-line border-b px-3 py-2.5 text-right font-medium">
+                <th className="border-rule border-b px-3 py-2.5 text-right font-medium">
                   <span className="sr-only">
                     <Trans>Actions</Trans>
                   </span>
@@ -279,10 +231,10 @@ export function UsersPanel({ meId, roleNames }: UsersPanelProps) {
                 return (
                   <tr
                     key={user.id}
-                    className="[&:not(:last-child)>td]:border-line [&:not(:last-child)>td]:border-b"
+                    className="[&:not(:last-child)>td]:border-rule [&:not(:last-child)>td]:border-b"
                   >
                     <td className="px-3 py-1.5 font-medium">{name}</td>
-                    <td className="mono px-3 py-1.5 text-cap">
+                    <td className="mono px-3 py-1.5 text-meta">
                       {user.roles.length === 0 ? (
                         <span className="text-faint">
                           <Trans>none</Trans>
@@ -291,8 +243,8 @@ export function UsersPanel({ meId, roleNames }: UsersPanelProps) {
                         user.roles.join(', ')
                       )}
                     </td>
-                    <td className="mono hidden px-3 py-1.5 text-cap text-muted min-[521px]:table-cell">
-                      {i18n.date(new Date(user.createdAt), {
+                    <td className="mono hidden px-3 py-1.5 text-meta text-muted sm:table-cell">
+                      {dates.format(new Date(user.createdAt), {
                         day: 'numeric',
                         month: 'short',
                         year: 'numeric',
@@ -301,18 +253,18 @@ export function UsersPanel({ meId, roleNames }: UsersPanelProps) {
                     <td className="px-1 py-1 text-right whitespace-nowrap">
                       <Button
                         variant="quiet"
+                        size="icon"
                         aria-label={t`Edit ${name}`}
                         onPress={() => setTarget({ kind: 'edit', user })}
-                        className="px-2.5"
                       >
                         <Edit size={16} aria-hidden="true" />
                       </Button>
                       {user.id !== meId && (
                         <Button
-                          variant="quiet"
+                          variant="quietDanger"
+                          size="icon"
                           aria-label={t`Delete ${name}`}
                           onPress={() => setTarget({ kind: 'delete', user })}
-                          className="px-2.5 hover:text-err"
                         >
                           <TrashCan size={16} aria-hidden="true" />
                         </Button>
@@ -326,20 +278,30 @@ export function UsersPanel({ meId, roleNames }: UsersPanelProps) {
         </div>
       )}
       <Modal
-        title={title}
-        isOpen={target !== null}
+        title={target?.kind === 'edit' ? t`Edit ${name}` : t`Add user`}
+        isOpen={target !== null && target.kind !== 'delete'}
         onOpenChange={(open) => {
           if (!open) setTarget(null);
         }}
       >
-        {target?.kind === 'delete' ? (
-          <DeleteUser user={target.user} onDone={() => setTarget(null)} />
-        ) : (
-          target !== null && (
-            <UserForm target={target} roleNames={offered} onDone={() => setTarget(null)} />
-          )
+        {target !== null && target.kind !== 'delete' && (
+          <UserForm target={target} roleNames={offered} onDone={() => setTarget(null)} />
         )}
       </Modal>
-    </section>
+      <ConfirmDialog
+        title={t`Delete ${name}?`}
+        isOpen={target?.kind === 'delete'}
+        onClose={() => setTarget(null)}
+        confirmLabel={t`Delete user`}
+        confirmIcon={TrashCan}
+        onConfirm={() =>
+          target?.kind === 'delete' ? deleteUser(target.user) : Promise.resolve(null)
+        }
+      >
+        <Trans>
+          They can no longer sign in, and their access tokens and linked chats stop working.
+        </Trans>
+      </ConfirmDialog>
+    </Section>
   );
 }

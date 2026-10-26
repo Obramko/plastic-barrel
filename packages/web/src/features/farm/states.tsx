@@ -3,6 +3,7 @@ import {
   CheckmarkOutline,
   CircleDash,
   ConnectionSignalOff,
+  Construction,
   InProgress,
   MisuseOutline,
   PauseOutline,
@@ -56,6 +57,21 @@ export function useStateLook(): (state: string) => StateLook {
     isKnownState(state) ? looks[state] : { label: state, icon: CircleDash, tone: 'text-muted' };
 }
 
+/**
+ * A printer out of service is broken: the farm shows this instead of its technical state, which
+ * would only invite someone to act on it.
+ */
+export function useOutOfServiceLook(): StateLook {
+  const { t } = useLingui();
+  return { label: t`Out of service`, icon: Construction, tone: 'text-err' };
+}
+
+/**
+ * Lower emphasis for the tile of a printer out of service: the darker chrome surface and a muted
+ * name. The name (muted on chrome) and the red label stay above 4.5:1.
+ */
+export const OUT_OF_SERVICE_TILE = 'bg-chrome';
+
 /** Why a printer waits for a person to look at it before it may run again (spec 4.1.3). */
 export function useCheckReason(): (reason: string) => string {
   const { t } = useLingui();
@@ -89,27 +105,4 @@ export function useModeLabel(): (mode: PrinterView['mode']) => string | null {
   const { t } = useLingui();
   return (mode) =>
     mode === 'manual' ? t`Manual` : mode === 'out_of_service' ? t`Out of service` : null;
-}
-
-/** "Bed 41 / 60 °C" for each heater that is heating or holding a target. */
-export function useHeaterText(): (printer: PrinterView) => string[] {
-  const { t } = useLingui();
-  return (printer) =>
-    printer.snapshot.heaters
-      .filter((heater) => heater.target > 0)
-      .map((heater) => {
-        const temperature = Math.round(heater.temperature);
-        const target = Math.round(heater.target);
-        if (heater.kind === 'bed') return t`Bed ${temperature} / ${target} °C`;
-        if (heater.kind === 'extruder') return t`Nozzle ${temperature} / ${target} °C`;
-        const name = heater.id;
-        return t`${name} ${temperature} / ${target} °C`;
-      });
-}
-
-/** Whether a printer waits for a person now: a check, a plate to clear or a pause. */
-export function waitsForPerson(printer: PrinterView): boolean {
-  return (
-    printer.needsCheck !== null || printer.state === 'awaiting_clear' || printer.state === 'paused'
-  );
 }

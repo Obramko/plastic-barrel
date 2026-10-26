@@ -18,7 +18,8 @@ const STATE_ORDER = ['printing', 'heating', 'paused', 'awaiting_clear', 'idle', 
 
 /**
  * Chat commands: /start, /link CODE, /unlink, /status. Chats that are not linked only ever get the
- * help text, never anything about the farm.
+ * help text, never anything about the farm. A chat links as `private` or `group` from its Telegram
+ * chat type.
  */
 export function createBot(deps: BotDeps): Bot {
   const bot = new Bot(
@@ -39,6 +40,7 @@ export function createBot(deps: BotDeps): Bot {
         channel: 'telegram',
         address: address(ctx),
         code,
+        chatKind: ctx.chat?.type === 'private' ? 'private' : 'group',
         ...(ctx.from?.language_code === undefined ? {} : { locale: ctx.from.language_code }),
       },
     });
@@ -48,29 +50,31 @@ export function createBot(deps: BotDeps): Bot {
   });
 
   bot.command('unlink', async (ctx) => {
-    if ((await deps.links.get(address(ctx))) === null) return help(ctx);
+    const link = await deps.links.get(address(ctx));
+    if (link === null) return help(ctx);
     await deps.client.DELETE('/api/channel-links/{channel}/{address}', {
       params: { path: { channel: 'telegram', address: address(ctx) } },
     });
     deps.links.invalidate();
-    return ctx.reply(t(ctx).unlinked);
+    return ctx.reply(text(link.language).unlinked);
   });
 
+  // A linked chat is answered in the language of its link (spec 4.8.4a), not of the sender's app.
   bot.command('status', async (ctx) => {
     const link = await deps.links.get(address(ctx));
     if (link === null) return help(ctx);
-    if (!link.permissions.includes('printers.view')) return ctx.reply(t(ctx).noPrinters);
+    const language = link.language;
+    if (!link.permissions.includes('printers.view')) return ctx.reply(text(language).noPrinters);
     const { data } = await deps.client.GET('/api/printers');
-    if (data === undefined) return ctx.reply(t(ctx).apiDown);
-    const language = languageOf(ctx.from?.language_code);
+    if (data === undefined) return ctx.reply(text(language).apiDown);
     const counts = new Map<string, number>();
     for (const printer of data) counts.set(printer.state, (counts.get(printer.state) ?? 0) + 1);
     const parts = STATE_ORDER.filter((state) => counts.has(state)).map(
       (state) => `${stateLabel(language, state)} ${counts.get(state)}`,
     );
     const needsCheck = data.filter((printer) => printer.needsCheck !== null).length;
-    if (needsCheck > 0) parts.push(t(ctx).needsCheck(needsCheck));
-    return ctx.reply(t(ctx).status(parts));
+    if (needsCheck > 0) parts.push(text(language).needsCheck(needsCheck));
+    return ctx.reply(text(language).status(parts));
   });
 
   bot.on('message', help);

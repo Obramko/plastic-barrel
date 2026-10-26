@@ -7,53 +7,54 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: uk\n"
 
-#: src/features/farm/StateSummary.tsx
-msgid "{count, plural, one {# finished} other {# finished}}"
-msgstr "{count, plural, one {# готовий} few {# готові} many {# готових} other {# готових}}"
+#: src/features/farm/farmChanges.ts
+msgid "{count, plural, one {{names} would stand outside {placeName}. Move it first.} other {{names} would stand outside {placeName}. Move them first.}}"
+msgstr "{count, plural, one {{names} опиниться поза місцем «{placeName}». Спершу перемістіть його.} few {{names} опиняться поза місцем «{placeName}». Спершу перемістіть їх.} many {{names} опиняться поза місцем «{placeName}». Спершу перемістіть їх.} other {{names} опиняться поза місцем «{placeName}». Спершу перемістіть їх.}}"
 
-#: src/features/farm/StateSummary.tsx
-msgid "{count, plural, one {# heating} other {# heating}}"
-msgstr "{count, plural, one {# гріється} few {# гріються} many {# гріються} other {# гріються}}"
+#: src/features/settings/texts.ts
+msgid "{count, plural, one {# minute} other {# minutes}}"
+msgstr "{count, plural, one {# хвилина} few {# хвилини} many {# хвилин} other {# хвилини}}"
 
-#: src/features/farm/StateSummary.tsx
-msgid "{count, plural, one {# idle} other {# idle}}"
-msgstr "{count, plural, one {# простоює} few {# простоюють} many {# простоюють} other {# простоюють}}"
+#: src/features/notifications/NotificationsView.tsx
+msgid "{count, plural, one {# new} other {# new}}"
+msgstr "{count, plural, one {# нове} few {# нові} many {# нових} other {# нового}}"
 
-#: src/features/farm/StateSummary.tsx
-msgid "{count, plural, one {# offline} other {# offline}}"
-msgstr "{count, plural, one {# не на зв’язку} few {# не на зв’язку} many {# не на зв’язку} other {# не на зв’язку}}"
+#: src/features/farm/FarmEdit.tsx
+msgid "{count, plural, one {# printer stays on the farm without a place.} other {# printers stay on the farm without a place.}}"
+msgstr "{count, plural, one {# принтер залишиться на фермі без місця.} few {# принтери залишаться на фермі без місця.} many {# принтерів залишаться на фермі без місця.} other {# принтера залишаться на фермі без місця.}}"
 
-#: src/features/farm/StateSummary.tsx
-msgid "{count, plural, one {# paused} other {# paused}}"
-msgstr "{count, plural, one {# на паузі} few {# на паузі} many {# на паузі} other {# на паузі}}"
+#: src/features/farm/Places.tsx
+#: src/features/settings/texts.ts
+msgid "{count, plural, one {# printer} other {# printers}}"
+msgstr "{count, plural, one {# принтер} few {# принтери} many {# принтерів} other {# принтера}}"
 
-#: src/features/farm/NextVisitPanel.tsx
-msgid "{count, plural, one {# printer is waiting for you} other {# printers are waiting for you}}"
-msgstr "{count, plural, one {# принтер чекає на вас} few {# принтери чекають на вас} many {# принтерів чекають на вас} other {# принтера чекають на вас}}"
-
-#: src/features/farm/NextVisitPanel.tsx
-msgid "{count, plural, one {# printer will need you} other {# printers will need you}}"
-msgstr "{count, plural, one {# принтер чекатиме на вас} few {# принтери чекатимуть на вас} many {# принтерів чекатимуть на вас} other {# принтера чекатимуть на вас}}"
-
-#: src/features/farm/StateSummary.tsx
-msgid "{count, plural, one {# printing} other {# printing}}"
-msgstr "{count, plural, one {# друкує} few {# друкують} many {# друкують} other {# друкують}}"
+#: src/features/settings/texts.ts
+msgid "{count, plural, one {# second} other {# seconds}}"
+msgstr "{count, plural, one {# секунда} few {# секунди} many {# секунд} other {# секунди}}"
 
 #: src/features/notifications/NotificationsView.tsx
 msgid "{count, plural, one {# unread} other {# unread}}"
 msgstr "{count, plural, one {# непрочитане} few {# непрочитані} many {# непрочитаних} other {# непрочитаного}}"
 
-#: src/features/farm/StateSummary.tsx
-msgid "{count, plural, one {# with an error} other {# with an error}}"
-msgstr "{count, plural, one {# з помилкою} few {# з помилкою} many {# з помилкою} other {# з помилкою}}"
+#: src/features/farm/NeedsYou.tsx
+msgid "{count, plural, one {Mark # printer as checked?} other {Mark # printers as checked?}}"
+msgstr "{count, plural, one {Позначити # принтер як перевірений?} few {Позначити # принтери як перевірені?} many {Позначити # принтерів як перевірені?} other {Позначити # принтера як перевірені?}}"
 
-#: src/features/farm/WaitingPanel.tsx
-msgid "{count, plural, one {Mark # as checked} other {Mark # as checked}}"
-msgstr "{count, plural, one {Позначити # перевіреним} few {Позначити # перевіреними} many {Позначити # перевіреними} other {Позначити # перевіреними}}"
+#: src/features/farm/NeedsYou.tsx
+msgid "{count, plural, one {Mark all # as checked} other {Mark all # as checked}}"
+msgstr "{count, plural, one {Позначити всі # принтер як перевірені} few {Позначити всі # принтери як перевірені} many {Позначити всі # принтерів як перевірені} other {Позначити всі # принтера як перевірені}}"
 
-#: src/features/farm/NextVisitPanel.tsx
-msgid "{count, plural, one {Then {names} finishes at {clock}, {relative}} other {Then {names} finish at {clock}, {relative}}}"
-msgstr "{count, plural, one {Далі {names} закінчує о {clock}, {relative}} few {Далі {names} закінчують о {clock}, {relative}} many {Далі {names} закінчують о {clock}, {relative}} other {Далі {names} закінчують о {clock}, {relative}}}"
+#: src/features/notifications/NotificationsView.tsx
+msgid "{day}, {time}"
+msgstr "{day}, {time}"
+
+#: src/app/ConnectionBanner.tsx
+msgid "{hours, plural, one {# h ago} other {# h ago}}"
+msgstr "{hours, plural, one {# год тому} few {# год тому} many {# год тому} other {# год тому}}"
+
+#: src/app/ConnectionBanner.tsx
+msgid "{hours} h {minutes} min ago"
+msgstr "{hours} год {minutes} хв тому"
 
 #: src/features/farm/time.ts
 msgid "{hours} h {padded} min"
@@ -63,9 +64,21 @@ msgstr "{hours} год {padded} хв"
 msgid "{hours} h {padded} min left"
 msgstr "ще {hours} год {padded} хв"
 
+#: src/features/farm/NextVisit.tsx
+msgid "{idle, plural, one {Nobody is called: # printer idle, within the allowance} other {Nobody is called: # printers idle, within the allowance}}"
+msgstr "{idle, plural, one {Нікого не кличемо: # принтер простоює, у межах дозволеного} few {Нікого не кличемо: # принтери простоюють, у межах дозволеного} many {Нікого не кличемо: # принтерів простоюють, у межах дозволеного} other {Нікого не кличемо: # принтера простоюють, у межах дозволеного}}"
+
 #: src/features/account/TelegramPanel.tsx
 msgid "{language}, linked on {date}"
 msgstr "{language}, прив’язано {date}"
+
+#: src/app/ConnectionBanner.tsx
+msgid "{minutes, plural, one {# min ago} other {# min ago}}"
+msgstr "{minutes, plural, one {# хв тому} few {# хв тому} many {# хв тому} other {# хв тому}}"
+
+#: src/features/farm/time.ts
+msgid "{minutes, plural, one {in # min} other {in # min}}"
+msgstr "{minutes, plural, one {за # хвилину} few {за # хвилини} many {за # хвилин} other {за # хвилини}}"
 
 #: src/features/farm/time.ts
 msgid "{minutes} min"
@@ -75,9 +88,22 @@ msgstr "{minutes} хв"
 msgid "{minutes} min left"
 msgstr "ще {minutes} хв"
 
-#: src/features/farm/states.tsx
-msgid "{name} {temperature} / {target} °C"
-msgstr "{name} {temperature} / {target} °C"
+#: src/features/printer/PrinterSettings.tsx
+msgid "{name} settings"
+msgstr "Налаштування {name}"
+
+#: src/features/farm/FarmEdit.tsx
+msgid "{only} stays on the farm without a place."
+msgstr "{only} залишиться на фермі без місця."
+
+#: src/features/farm/AddPrinterDialog.tsx
+#: src/features/farm/MoveDialog.tsx
+msgid "{placeName} has no free cell. Pick another place."
+msgstr "У місці «{placeName}» немає вільних комірок. Виберіть інше місце."
+
+#: src/features/printer/panels.tsx
+msgid "{printed} of {estimate}"
+msgstr "{printed} з {estimate}"
 
 #: src/features/printer/panels.tsx
 msgid "{reason}. It stays out of auto until someone has looked at it."
@@ -87,13 +113,49 @@ msgstr "{reason}. Принтер не працюватиме в автомати
 msgid "{temperature} °C"
 msgstr "{temperature} °C"
 
+#: src/features/farm/Places.tsx
+msgid "{title} · {printersText}"
+msgstr "{title} · {printersText}"
+
+#: src/features/farm/Places.tsx
+msgid "{title} · {printersText}, {needsText}"
+msgstr "{title} · {printersText}, {needsText}"
+
 #: src/features/farm/FarmOverview.tsx
 msgid "{total, plural, one {# printer, {online} online} other {# printers, {online} online}}"
 msgstr "{total, plural, one {# принтер, {online} на зв’язку} few {# принтери, {online} на зв’язку} many {# принтерів, {online} на зв’язку} other {# принтера, {online} на зв’язку}}"
 
-#: src/features/farm/NextVisitPanel.tsx
-msgid "{waitingNow, plural, one {# is already waiting} other {# are already waiting}}"
-msgstr "{waitingNow, plural, one {# уже чекає} few {# уже чекають} many {# уже чекають} other {# уже чекають}}"
+#: src/features/farm/Places.tsx
+msgid "{waiting, plural, one {# needs you} other {# need you}}"
+msgstr "{waiting, plural, one {# потребує вас} few {# потребують вас} many {# потребують вас} other {# потребують вас}}"
+
+#: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/MySettings.tsx
+msgid "A minute less"
+msgstr "На хвилину менше"
+
+#: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/MySettings.tsx
+msgid "A minute more"
+msgstr "На хвилину більше"
+
+#: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/MySettings.tsx
+msgid "A printer less"
+msgstr "На один принтер менше"
+
+#: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/MySettings.tsx
+msgid "A printer more"
+msgstr "На один принтер більше"
+
+#: src/features/settings/FarmSettingsView.tsx
+msgid "A second less"
+msgstr "На секунду менше"
+
+#: src/features/settings/FarmSettingsView.tsx
+msgid "A second more"
+msgstr "На секунду більше"
 
 #: src/app/Shell.tsx
 #: src/features/access/AccessView.tsx
@@ -113,11 +175,16 @@ msgid "Actions"
 msgstr "Дії"
 
 #: src/features/farm/FarmOverview.tsx
-msgid "Add a Klipper printer by its Moonraker URL to see it here."
-msgstr "Додайте принтер із Klipper за адресою Moonraker, і він з’явиться тут."
+msgid "Add a Klipper printer in <0>Edit farm</0>."
+msgstr "Додайте принтер Klipper у розділі <0>Редагувати ферму</0>."
 
-#: src/features/farm/FarmOverview.tsx
-#: src/features/farm/PrinterDialog.tsx
+#: src/features/farm/FarmEdit.tsx
+#: src/features/farm/PlaceDialog.tsx
+msgid "Add place"
+msgstr "Додати місце"
+
+#: src/features/farm/AddPrinterDialog.tsx
+#: src/features/farm/FarmEdit.tsx
 msgid "Add printer"
 msgstr "Додати принтер"
 
@@ -137,10 +204,6 @@ msgstr "додавання, зміна, ключі принтерів"
 msgid "Added"
 msgstr "Додано"
 
-#: src/features/printer/panels.tsx
-msgid "Address"
-msgstr "Адреса"
-
 #: src/features/farm/FarmOverview.tsx
 msgid "All printers"
 msgstr "Усі принтери"
@@ -149,9 +212,14 @@ msgstr "Усі принтери"
 msgid "An administrator can give you a role with the printers.view permission."
 msgstr "Адміністратор може надати вам роль із дозволом printers.view."
 
-#: src/features/farm/PrinterDialog.tsx
+#: src/features/farm/AddPrinterDialog.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "API key"
 msgstr "Ключ API"
+
+#: src/features/farm/PlaceDialog.tsx
+msgid "As you call it on the farm, such as \"Window sill\"."
+msgstr "Як ви його називаєте на фермі, наприклад «Підвіконня»."
 
 #: src/features/access/UsersPanel.tsx
 msgid "At least 8 characters."
@@ -173,21 +241,23 @@ msgstr "Після повернення в роботу принтер треб�
 msgid "Back online"
 msgstr "Знову на зв’язку"
 
+#: src/features/printer/PrinterSettings.tsx
+msgid "Back to {name}"
+msgstr "Назад до {name}"
+
+#: src/features/printer/PrinterSettings.tsx
+msgid "Back to editing the farm"
+msgstr "Назад до редагування ферми"
+
+#: src/features/farm/FarmEdit.tsx
+#: src/features/printer/PrinterDetail.tsx
+#: src/features/printer/PrinterSettings.tsx
+msgid "Back to the farm"
+msgstr "Назад до ферми"
+
 #: src/features/printer/panels.tsx
 msgid "Bed"
 msgstr "Стіл"
-
-#: src/features/farm/states.tsx
-msgid "Bed {temperature} / {target} °C"
-msgstr "Стіл {temperature} / {target} °C"
-
-#: src/features/printer/PrinterDetail.tsx
-msgid "Breadcrumb"
-msgstr "Шлях"
-
-#: src/features/printer/panels.tsx
-msgid "Camera"
-msgstr "Камера"
 
 #: src/features/printer/panels.tsx
 msgid "Camera in a later version"
@@ -196,8 +266,10 @@ msgstr "Камера з’явиться в наступній версії"
 #: src/features/access/RolesPanel.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/TokensPanel.tsx
-#: src/features/farm/PrinterDialog.tsx
-#: src/features/printer/PrinterDetail.tsx
+#: src/features/farm/AddPrinterDialog.tsx
+#: src/features/farm/MoveDialog.tsx
+#: src/features/farm/PlaceDialog.tsx
+#: src/ui/ConfirmDialog.tsx
 msgid "Cancel"
 msgstr "Скасувати"
 
@@ -205,15 +277,22 @@ msgstr "Скасувати"
 msgid "Cancelled"
 msgstr "Скасовано"
 
+#: src/features/farm/CellPicker.tsx
+msgid "Cell"
+msgstr "Комірка"
+
+#: src/features/printer/PrinterSettings.tsx
+msgid "Changing a printer needs the printers.manage permission."
+msgstr "Щоб змінювати принтер, потрібен дозвіл printers.manage."
+
+#: src/features/farm/FarmEdit.tsx
+msgid "Changing the farm needs the printers.manage permission."
+msgstr "Щоб змінювати ферму, потрібен дозвіл printers.manage."
+
 #: src/features/access/permissions.ts
 msgid "chat bots"
 msgstr "чат-боти"
 
-#: src/features/farm/WaitingPanel.tsx
-msgid "Checked {name}, ready to run"
-msgstr "{name} перевірено, можна запускати"
-
-#: src/features/farm/WaitingPanel.tsx
 #: src/features/printer/panels.tsx
 msgid "Checked, ready to run"
 msgstr "Перевірено, можна запускати"
@@ -222,11 +301,20 @@ msgstr "Перевірено, можна запускати"
 msgid "Choose at least one permission."
 msgstr "Виберіть хоча б один дозвіл."
 
+#: src/features/farm/NeedsYou.tsx
+#: src/features/printer/panels.tsx
+msgid "Cleared"
+msgstr "Знято"
+
 #: src/ui/Modal.tsx
 msgid "Close"
 msgstr "Закрити"
 
-#: src/features/printer/panels.tsx
+#: src/features/farm/PlaceDialog.tsx
+msgid "Columns"
+msgstr "Стовпці"
+
+#: src/features/printer/PrinterSettings.tsx
 msgid "connecting"
 msgstr "під’єднується"
 
@@ -238,11 +326,11 @@ msgstr "підключення…"
 msgid "Connecting…"
 msgstr "Під’єднання…"
 
-#: src/features/printer/panels.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Connection"
 msgstr "Під’єднання"
 
-#: src/features/printer/panels.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Console messages"
 msgstr "Повідомлення консолі"
 
@@ -274,11 +362,19 @@ msgstr "Скопіюйте новий токен зараз"
 msgid "Could not load the events."
 msgstr "Не вдалося завантажити події."
 
+#: src/features/farm/FarmEdit.tsx
+msgid "Could not load the farm. Try again in a moment."
+msgstr "Не вдалося завантажити ферму. Спробуйте ще раз за хвилину."
+
 #: src/features/account/TelegramPanel.tsx
 msgid "Could not load the linked chats."
 msgstr "Не вдалося завантажити прив’язані чати."
 
-#: src/features/farm/NextVisitPanel.tsx
+#: src/features/printer/PrinterSettings.tsx
+msgid "Could not load the Moonraker address. The name and tags can still change."
+msgstr "Не вдалося завантажити адресу Moonraker. Назву й теги все одно можна змінити."
+
+#: src/features/farm/NextVisit.tsx
 msgid "Could not load the next visit."
 msgstr "Не вдалося завантажити наступний обхід."
 
@@ -288,12 +384,18 @@ msgstr "Не вдалося завантажити сповіщення."
 
 #: src/features/farm/FarmOverview.tsx
 #: src/features/printer/PrinterDetail.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Could not load the printers."
 msgstr "Не вдалося завантажити принтери."
 
 #: src/features/access/RolesPanel.tsx
 msgid "Could not load the roles."
 msgstr "Не вдалося завантажити ролі."
+
+#: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/MySettings.tsx
+msgid "Could not load the settings."
+msgstr "Не вдалося завантажити налаштування."
 
 #: src/features/account/TokensPanel.tsx
 msgid "Could not load the tokens."
@@ -304,14 +406,19 @@ msgid "Could not load the users."
 msgstr "Не вдалося завантажити користувачів."
 
 #: src/features/notifications/NotificationsView.tsx
-msgid "Could not mark the notifications as read. Try again."
-msgstr "Не вдалося позначити сповіщення прочитаними. Спробуйте ще раз."
+msgid "Could not mark the notifications as read."
+msgstr "Не вдалося позначити сповіщення як прочитані."
+
+#: src/features/farm/NeedsYou.tsx
+#: src/features/printer/panels.tsx
+msgid "Could not mark the plate as cleared. Try again."
+msgstr "Не вдалося позначити, що друк знято. Спробуйте ще раз."
 
 #: src/features/printer/panels.tsx
 msgid "Could not mark the printer as checked. Try again."
 msgstr "Не вдалося позначити принтер перевіреним. Спробуйте ще раз."
 
-#: src/features/farm/WaitingPanel.tsx
+#: src/features/farm/NeedsYou.tsx
 msgid "Could not mark the printers as checked. Try again."
 msgstr "Не вдалося позначити принтери перевіреними. Спробуйте ще раз."
 
@@ -324,9 +431,12 @@ msgstr "Не вдалося зв’язатися із сервером."
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/TelegramPanel.tsx
 #: src/features/account/TokensPanel.tsx
-#: src/features/farm/PrinterDialog.tsx
+#: src/features/farm/AddPrinterDialog.tsx
+#: src/features/farm/farmChanges.ts
 #: src/features/printer/ModeSwitch.tsx
-#: src/features/printer/PrinterDetail.tsx
+#: src/features/printer/PrinterSettings.tsx
+#: src/features/settings/SettingsForm.tsx
+#: src/ui/ConfirmDialog.tsx
 msgid "Could not reach the server. Try again in a moment."
 msgstr "Не вдалося зв’язатися із сервером. Спробуйте ще раз за хвилину."
 
@@ -335,23 +445,41 @@ msgid "Create token"
 msgstr "Створити токен"
 
 #: src/features/printer/panels.tsx
-msgid "Current job"
+msgid "Current print"
 msgstr "Поточний друк"
 
-#: src/features/printer/PrinterDetail.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Delete"
 msgstr "Видалити"
 
 #: src/features/access/UsersPanel.tsx
+#: src/features/farm/FarmEdit.tsx
 msgid "Delete {name}"
 msgstr "Видалити {name}"
 
 #: src/features/access/UsersPanel.tsx
-#: src/features/printer/PrinterDetail.tsx
+#: src/features/farm/FarmEdit.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Delete {name}?"
 msgstr "Видалити {name}?"
 
-#: src/features/printer/PrinterDetail.tsx
+#: src/features/notifications/NotificationsView.tsx
+msgid "Delete all"
+msgstr "Видалити все"
+
+#: src/features/access/permissions.ts
+msgid "delete all notifications"
+msgstr "видалення всіх сповіщень"
+
+#: src/features/notifications/NotificationsView.tsx
+msgid "Delete all notifications?"
+msgstr "Видалити всі сповіщення?"
+
+#: src/features/farm/FarmEdit.tsx
+msgid "Delete place"
+msgstr "Видалити місце"
+
+#: src/features/printer/PrinterSettings.tsx
 msgid "Delete printer"
 msgstr "Видалити принтер"
 
@@ -371,7 +499,7 @@ msgstr "Видалити роль {roleName}?"
 msgid "Delete user"
 msgstr "Видалити користувача"
 
-#: src/features/printer/panels.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "does not answer"
 msgstr "не відповідає"
 
@@ -379,22 +507,32 @@ msgstr "не відповідає"
 msgid "Done"
 msgstr "Готово"
 
-#: src/features/printer/PrinterDetail.tsx
+#: src/features/farm/FarmEdit.tsx
+msgid "Drag a printer to a free cell, or use its Move button. Printers keep running while you move them here."
+msgstr "Перетягніть принтер у вільну комірку або скористайтеся його кнопкою «Перемістити». Поки ви переміщуєте принтери тут, вони працюють далі."
+
+#: src/features/notifications/NotificationsView.tsx
+msgid "Earlier"
+msgstr "Раніше"
+
+#: src/features/farm/FarmEdit.tsx
 msgid "Edit"
 msgstr "Змінити"
 
 #: src/features/access/UsersPanel.tsx
-#: src/features/farm/PrinterDialog.tsx
+#: src/features/farm/FarmEdit.tsx
+#: src/features/farm/PlaceDialog.tsx
 msgid "Edit {name}"
 msgstr "Змінити {name}"
+
+#: src/features/farm/FarmEdit.tsx
+#: src/features/farm/FarmOverview.tsx
+msgid "Edit farm"
+msgstr "Редагувати ферму"
 
 #: src/features/farm/states.tsx
 msgid "Emergency stop"
 msgstr "Аварійна зупинка"
-
-#: src/features/farm/Shelf.tsx
-msgid "Empty slot"
-msgstr "Вільне місце"
 
 #: src/features/access/UsersPanel.tsx
 msgid "Enter a username."
@@ -408,11 +546,15 @@ msgstr "Введіть пароль."
 msgid "Enter your username."
 msgstr "Введіть ім’я користувача."
 
-#: src/features/printer/panels.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "error"
 msgstr "помилка"
 
-#: src/features/printer/panels.tsx
+#: src/features/farm/FarmEdit.tsx
+msgid "Every printer has a place."
+msgstr "Кожен принтер має місце."
+
+#: src/features/printer/PrinterSettings.tsx
 msgid "Exclude object"
 msgstr "Виключення об’єктів"
 
@@ -422,22 +564,51 @@ msgstr "Не вдався"
 
 #: src/app/Shell.tsx
 #: src/features/farm/FarmOverview.tsx
-#: src/features/printer/PrinterDetail.tsx
 msgid "Farm"
 msgstr "Ферма"
 
-#: src/features/printer/panels.tsx
+#: src/features/farm/FarmOverview.tsx
+msgid "Farm menu"
+msgstr "Меню ферми"
+
+#: src/features/access/permissions.ts
+msgid "farm settings"
+msgstr "налаштування ферми"
+
+#: src/app/Shell.tsx
+#: src/features/settings/FarmSettingsView.tsx
+msgid "Farm settings"
+msgstr "Налаштування ферми"
+
+#: src/features/settings/FarmSettingsView.tsx
+msgid "Farm settings need the settings.manage permission."
+msgstr "Для налаштувань ферми потрібен дозвіл settings.manage."
+
+#: src/features/farm/PlaceDialog.tsx
+msgid "Fewer columns"
+msgstr "Менше стовпців"
+
+#: src/features/farm/PlaceDialog.tsx
+msgid "Fewer rows"
+msgstr "Менше рядів"
+
+#: src/features/printer/PrinterSettings.tsx
 msgid "Filament motion sensor"
 msgstr "Датчик руху філаменту"
 
-#: src/features/printer/panels.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Filament sensor"
 msgstr "Датчик філаменту"
+
+#: src/features/printer/panels.tsx
+msgid "File"
+msgstr "Файл"
 
 #: src/features/printer/panels.tsx
 msgid "Finished"
 msgstr "Завершено"
 
+#: src/features/farm/NeedsYou.tsx
 #: src/features/farm/states.tsx
 msgid "Finished, clear the plate"
 msgstr "Готово, зніміть друк"
@@ -445,6 +616,22 @@ msgstr "Готово, зніміть друк"
 #: src/features/farm/states.tsx
 msgid "First connection"
 msgstr "Перше під’єднання"
+
+#: src/features/farm/PlaceDialog.tsx
+msgid "Floor"
+msgstr "Підлога"
+
+#: src/features/settings/MySettings.tsx
+msgid "Follows the farm: {farmValue}"
+msgstr "Як на фермі: {farmValue}"
+
+#: src/features/settings/FarmSettingsView.tsx
+msgid "For everyone who has not chosen their own, and for group chats."
+msgstr "Для всіх, хто не вибрав власну, і для групових чатів."
+
+#: src/ui/TimeZoneField.tsx
+msgid "formerly {former}"
+msgstr "раніше {former}"
 
 #: src/features/account/TelegramPanel.tsx
 msgid "Get a link code"
@@ -454,7 +641,12 @@ msgstr "Отримати код прив’язки"
 msgid "Get a one-time code and send it to the farm’s bot. The chat then receives what you may see."
 msgstr "Отримайте одноразовий код і надішліть його боту ферми. Після цього чат отримуватиме те, що можете бачити ви."
 
-#: src/features/farm/PrinterDialog.tsx
+#: src/features/farm/PlaceDialog.tsx
+msgid "Give the place a name."
+msgstr "Дайте місцю назву."
+
+#: src/features/farm/AddPrinterDialog.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Give the printer a name."
 msgstr "Дайте принтеру назву."
 
@@ -462,7 +654,11 @@ msgstr "Дайте принтеру назву."
 msgid "Give the token a name."
 msgstr "Дайте токену назву."
 
-#: src/features/printer/panels.tsx
+#: src/features/farm/NextVisit.tsx
+msgid "Go now"
+msgstr "Йти зараз"
+
+#: src/features/printer/PrinterSettings.tsx
 msgid "Heater power"
 msgstr "Потужність нагрівачів"
 
@@ -470,13 +666,21 @@ msgstr "Потужність нагрівачів"
 msgid "Heaters"
 msgstr "Нагрівачі"
 
-#: src/features/farm/PrintingList.tsx
-msgid "heating"
-msgstr "гріється"
-
 #: src/features/farm/states.tsx
 msgid "Heating"
 msgstr "Гріється"
+
+#: src/features/settings/texts.ts
+msgid "How long a visit may wait for more printers to finish, so one trip covers them."
+msgstr "Скільки обхід може зачекати, доки допрацюють інші принтери, щоб один прихід охопив їх усі."
+
+#: src/features/settings/texts.ts
+msgid "How many printers may stand idle before anyone is called. Anyone can still go for them."
+msgstr "Скільки принтерів може простоювати, перш ніж когось покличуть. Піти до них може будь-хто."
+
+#: src/features/farm/NextVisit.tsx
+msgid "I’ll remind you at {remindClock}"
+msgstr "Нагадаю о {remindClock}"
 
 #: src/features/farm/states.tsx
 msgid "Idle"
@@ -486,14 +690,15 @@ msgstr "Простоює"
 msgid "in {hours} h {padded} min"
 msgstr "за {hours} год {padded} хв"
 
-#: src/features/farm/time.ts
-msgid "in {minutes} min"
-msgstr "за {minutes} хв"
+#: src/features/farm/PlaceDialog.tsx
+msgid "Kind"
+msgstr "Вид"
 
-#: src/features/printer/panels.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Klipper"
 msgstr "Klipper"
 
+#: src/features/farm/NeedsYou.tsx
 #: src/features/farm/states.tsx
 msgid "Klipper error"
 msgstr "Помилка Klipper"
@@ -506,33 +711,39 @@ msgstr "Klipper не під’єднаний до Moonraker"
 msgid "Klipper is starting"
 msgstr "Klipper запускається"
 
-#: src/features/farm/Shelf.tsx
-msgid "Laid out as on the rack"
-msgstr "Як на стелажі"
-
 #: src/app/LanguageSwitch.tsx
+#: src/features/settings/texts.ts
 msgid "Language"
 msgstr "Мова"
 
-#: src/features/printer/panels.tsx
-msgid "Last job"
-msgstr "Останній друк"
+#: src/app/ConnectionBanner.tsx
+msgid "Last data at {time}"
+msgstr "Останні дані о {time}"
 
 #: src/app/LastKnown.tsx
 msgid "Last known at {time}"
 msgstr "Дані станом на {time}"
 
-#: src/features/farm/PrinterDialog.tsx
+#: src/features/printer/panels.tsx
+msgid "Last print"
+msgstr "Останній друк"
+
+#: src/features/farm/AddPrinterDialog.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Leave empty if Moonraker does not ask for one."
 msgstr "Залиште порожнім, якщо Moonraker його не вимагає."
 
-#: src/features/farm/PrinterDialog.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Leave empty to keep the current key."
 msgstr "Залиште порожнім, щоб зберегти поточний ключ."
 
 #: src/features/access/UsersPanel.tsx
 msgid "Leave empty to keep the current password. At least 8 characters."
 msgstr "Залиште порожнім, щоб зберегти поточний пароль. Щонайменше 8 символів."
+
+#: src/app/ConnectionBanner.tsx
+msgid "less than a minute ago"
+msgstr "менше хвилини тому"
 
 #: src/features/account/TelegramPanel.tsx
 msgid "Linked chats"
@@ -546,7 +757,7 @@ msgstr "Прив’язано {date}"
 msgid "live"
 msgstr "наживо"
 
-#: src/features/printer/panels.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Live status"
 msgstr "Стан наживо"
 
@@ -558,11 +769,15 @@ msgstr "наживо, {time}"
 msgid "Loading the events…"
 msgstr "Завантаження подій…"
 
+#: src/features/farm/FarmEdit.tsx
+msgid "Loading the farm…"
+msgstr "Завантаження ферми…"
+
 #: src/features/account/TelegramPanel.tsx
 msgid "Loading the linked chats…"
 msgstr "Завантаження прив’язаних чатів…"
 
-#: src/features/farm/NextVisitPanel.tsx
+#: src/features/farm/NextVisit.tsx
 msgid "Loading the next visit…"
 msgstr "Завантаження наступного обходу…"
 
@@ -571,6 +786,7 @@ msgid "Loading the notifications…"
 msgstr "Завантаження сповіщень…"
 
 #: src/features/printer/PrinterDetail.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Loading the printer…"
 msgstr "Завантаження принтера…"
 
@@ -581,6 +797,11 @@ msgstr "Завантаження принтерів…"
 #: src/features/access/RolesPanel.tsx
 msgid "Loading the roles…"
 msgstr "Завантаження ролей…"
+
+#: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/MySettings.tsx
+msgid "Loading the settings…"
+msgstr "Завантаження налаштувань…"
 
 #: src/features/account/TokensPanel.tsx
 msgid "Loading the tokens…"
@@ -607,17 +828,21 @@ msgstr "Головне меню"
 msgid "Manual"
 msgstr "Вручну"
 
-#: src/features/notifications/NotificationsView.tsx
-msgid "Mark {name} as read"
-msgstr "Позначити сповіщення про {name} прочитаним"
+#: src/features/farm/NeedsYou.tsx
+msgid "Mark {name} as checked"
+msgstr "Позначити {name} перевіреним"
 
-#: src/features/notifications/NotificationsView.tsx
-msgid "Mark all as read"
-msgstr "Позначити всі прочитаними"
+#: src/features/farm/NeedsYou.tsx
+msgid "Mark {name} as cleared"
+msgstr "Позначити, що з {name} знято друк"
 
-#: src/features/farm/WaitingPanel.tsx
+#: src/features/farm/NeedsYou.tsx
 msgid "Mark as checked"
-msgstr "Позначити перевіреними"
+msgstr "Позначити перевіреним"
+
+#: src/features/settings/texts.ts
+msgid "Minimum time between visits (minutes)"
+msgstr "Найменший проміжок між обходами (хвилини)"
 
 #: src/features/printer/ModeSwitch.tsx
 msgid "Mode"
@@ -627,7 +852,7 @@ msgstr "Режим"
 msgid "modes, checks"
 msgstr "режими, перевірки"
 
-#: src/features/printer/panels.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Moonraker"
 msgstr "Moonraker"
 
@@ -639,28 +864,104 @@ msgstr "Moonraker не відповідає"
 msgid "Moonraker refused the API key"
 msgstr "Moonraker не прийняв ключ API"
 
-#: src/features/farm/PrinterDialog.tsx
+#: src/features/farm/AddPrinterDialog.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Moonraker URL"
 msgstr "Адреса Moonraker"
 
+#: src/features/farm/PlaceDialog.tsx
+msgid "More columns"
+msgstr "Більше стовпців"
+
+#: src/features/farm/PlaceDialog.tsx
+msgid "More rows"
+msgstr "Більше рядів"
+
+#: src/features/farm/MoveDialog.tsx
+msgid "Move"
+msgstr "Перемістити"
+
+#: src/features/farm/FarmEdit.tsx
+#: src/features/farm/MoveDialog.tsx
+msgid "Move {name}"
+msgstr "Перемістити {name}"
+
+#: src/features/farm/FarmEdit.tsx
+msgid "Move {name} down"
+msgstr "Посунути {name} нижче"
+
+#: src/features/farm/FarmEdit.tsx
+msgid "Move {name} up"
+msgstr "Посунути {name} вище"
+
+#: src/features/settings/MySettings.tsx
+msgid "My settings"
+msgstr "Мої налаштування"
+
 #: src/features/access/RolesPanel.tsx
 #: src/features/account/TokensPanel.tsx
-#: src/features/farm/PrinterDialog.tsx
+#: src/features/farm/AddPrinterDialog.tsx
+#: src/features/farm/PlaceDialog.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Name"
 msgstr "Назва"
 
+#: src/features/farm/NeedsYou.tsx
 #: src/features/farm/PrinterTile.tsx
-#: src/features/farm/WaitingPanel.tsx
 #: src/features/notifications/kinds.tsx
 #: src/features/printer/panels.tsx
 msgid "Needs a check"
 msgstr "Потрібна перевірка"
 
+#: src/features/notifications/kinds.tsx
+msgid "Needs a check after a cancelled print"
+msgstr "Потрібна перевірка після скасованого друку"
+
+#: src/features/notifications/kinds.tsx
+msgid "Needs a check after a failed print"
+msgstr "Потрібна перевірка після невдалого друку"
+
+#: src/features/notifications/kinds.tsx
+msgid "Needs a check after a Klipper error"
+msgstr "Потрібна перевірка після помилки Klipper"
+
+#: src/features/notifications/kinds.tsx
+msgid "Needs a check after an emergency stop"
+msgstr "Потрібна перевірка після аварійної зупинки"
+
+#: src/features/notifications/kinds.tsx
+msgid "Needs a check: back from out of service"
+msgstr "Потрібна перевірка: повернуто в роботу"
+
+#: src/features/notifications/kinds.tsx
+msgid "Needs a check: connected for the first time"
+msgstr "Потрібна перевірка: перше підключення"
+
+#: src/features/notifications/kinds.tsx
+msgid "Needs a check: the server stopped unexpectedly"
+msgstr "Потрібна перевірка: сервер несподівано зупинився"
+
+#: src/features/farm/NeedsYou.tsx
+msgid "Needs you"
+msgstr "Потребують вас"
+
+#: src/features/settings/texts.ts
+msgid "Never call people more often than this. Anyone can still go earlier, once the printers are ready. 0 means no limit."
+msgstr "Не кликати людей частіше, ніж раз на цей проміжок. Піти раніше, щойно принтери готові, може будь-хто. 0 — без обмеження."
+
 #: src/features/account/TokensPanel.tsx
 msgid "Never used"
 msgstr "Ще не використовувався"
 
-#: src/features/farm/PrinterDialog.tsx
+#: src/features/notifications/NotificationsView.tsx
+msgid "new"
+msgstr "нове"
+
+#: src/features/notifications/NotificationsView.tsx
+msgid "New"
+msgstr "Нові"
+
+#: src/features/printer/PrinterSettings.tsx
 msgid "New API key"
 msgstr "Новий ключ API"
 
@@ -668,7 +969,7 @@ msgstr "Новий ключ API"
 msgid "New password"
 msgstr "Новий пароль"
 
-#: src/features/farm/NextVisitPanel.tsx
+#: src/features/farm/NextVisit.tsx
 msgid "Next visit"
 msgstr "Наступний обхід"
 
@@ -676,8 +977,11 @@ msgstr "Наступний обхід"
 msgid "No chat is linked yet."
 msgstr "Жоден чат ще не прив’язано."
 
-#: src/features/farm/PrinterTile.tsx
-#: src/features/farm/PrintingList.tsx
+#: src/app/ConnectionBanner.tsx
+msgid "No connection to the farm."
+msgstr "Немає зв’язку з фермою."
+
+#: src/features/printer/panels.tsx
 msgid "No end time yet"
 msgstr "Час завершення ще невідомий"
 
@@ -689,25 +993,25 @@ msgstr "Принтер ще не повідомив про нагрівачі."
 msgid "No notifications yet."
 msgstr "Сповіщень ще немає."
 
+#: src/features/farm/CellPicker.tsx
+msgid "No place"
+msgstr "Без місця"
+
+#: src/features/farm/FarmEdit.tsx
+msgid "No places yet. Add the racks, tables and floor spots of the farm."
+msgstr "Місць ще немає. Додайте стелажі, столи й місця на підлозі."
+
 #: src/features/printer/panels.tsx
 msgid "No print since the printer connected."
 msgstr "Відколи принтер під’єднано, друку не було."
 
-#: src/features/farm/Shelf.tsx
-msgid "No printer has a place on the shelf yet."
-msgstr "Жоден принтер ще не має місця на стелажі."
-
-#: src/features/farm/Shelf.tsx
-msgid "No printer has a place on the shelf yet. Set a position, such as B3 for row B, column 3, and the printer appears here."
-msgstr "Жоден принтер ще не має місця на стелажі. Задайте позицію, наприклад B3 (ряд B, місце 3), і принтер з’явиться тут."
-
-#: src/features/farm/NextVisitPanel.tsx
-msgid "No printer is waiting and no print has an end time yet."
-msgstr "Жоден принтер не чекає, і жоден друк ще не має часу завершення."
-
-#: src/features/farm/WaitingPanel.tsx
+#: src/features/farm/NeedsYou.tsx
 msgid "No printer needs you right now."
 msgstr "Зараз ви не потрібні жодному принтеру."
+
+#: src/features/farm/FarmEdit.tsx
+msgid "No printer stands there."
+msgstr "Там не стоїть жоден принтер."
 
 #: src/features/farm/FarmOverview.tsx
 msgid "No printers yet"
@@ -717,11 +1021,15 @@ msgstr "Принтерів ще немає"
 msgid "No tokens yet. Scripts and extensions such as a chat bot use them."
 msgstr "Токенів ще немає. Ними користуються скрипти й розширення, наприклад чат-бот."
 
+#: src/features/farm/NextVisit.tsx
+msgid "Nobody is called, within the idle allowance"
+msgstr "Нікого не кличемо, у межах дозволеного простою"
+
 #: src/features/access/UsersPanel.tsx
 msgid "none"
 msgstr "немає"
 
-#: src/features/printer/panels.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "not connected"
 msgstr "не під’єднаний"
 
@@ -729,15 +1037,11 @@ msgstr "не під’єднаний"
 msgid "Not live, may be out of date"
 msgstr "Не наживо, дані можуть бути застарілими"
 
-#: src/features/farm/Shelf.tsx
-msgid "Not on the shelf yet"
-msgstr "Ще не на стелажі"
-
 #: src/features/printer/panels.tsx
 msgid "Not started"
 msgstr "Не почато"
 
-#: src/features/printer/panels.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "not supported"
 msgstr "не підтримується"
 
@@ -745,13 +1049,9 @@ msgstr "не підтримується"
 msgid "Nothing has happened yet."
 msgstr "Поки що нічого не сталося."
 
-#: src/features/farm/NextVisitPanel.tsx
-msgid "Nothing to do"
-msgstr "Справ немає"
-
-#: src/features/notifications/NotificationsView.tsx
-msgid "Nothing unread."
-msgstr "Непрочитаних немає."
+#: src/features/farm/NextVisit.tsx
+msgid "Nothing to collect"
+msgstr "Нема чого забирати"
 
 #: src/features/notifications/NotificationsView.tsx
 msgid "Notification list"
@@ -762,21 +1062,13 @@ msgstr "Список сповіщень"
 msgid "Notifications"
 msgstr "Сповіщення"
 
-#: src/features/farm/NextVisitPanel.tsx
-msgid "now"
-msgstr "зараз"
-
-#: src/features/farm/NextVisitPanel.tsx
-msgid "Now"
-msgstr "Зараз"
+#: src/features/settings/texts.ts
+msgid "Notifications that arrive this close together go to a chat as one message. 0 sends each one at once."
+msgstr "Сповіщення, що надходять у межах цього часу, приходять у чат одним повідомленням. 0 — надсилати кожне одразу."
 
 #: src/features/printer/panels.tsx
 msgid "Nozzle"
 msgstr "Сопло"
-
-#: src/features/farm/states.tsx
-msgid "Nozzle {temperature} / {target} °C"
-msgstr "Сопло {temperature} / {target} °C"
 
 #: src/features/printer/panels.tsx
 msgid "off"
@@ -794,13 +1086,21 @@ msgstr "Не на зв’язку"
 msgid "offline since {time}"
 msgstr "офлайн з {time}"
 
-#: src/features/printer/panels.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "online"
 msgstr "на зв’язку"
 
 #: src/features/account/TokensPanel.tsx
 msgid "Only your own permissions can be given to a token."
 msgstr "Токену можна дати лише ваші власні дозволи."
+
+#: src/features/farm/NeedsYou.tsx
+msgid "Open"
+msgstr "Відкрити"
+
+#: src/features/farm/NeedsYou.tsx
+msgid "Open {name}"
+msgstr "Відкрити {name}"
 
 #: src/features/farm/states.tsx
 #: src/features/printer/ModeSwitch.tsx
@@ -820,6 +1120,15 @@ msgstr "Сторінку не знайдено"
 msgid "Password"
 msgstr "Пароль"
 
+#: src/features/farm/time.ts
+msgid "Past estimate by {hours} h {padded} min"
+msgstr "Довше за оцінку на {hours} год {padded} хв"
+
+#: src/features/farm/time.ts
+msgid "Past estimate by {minutes} min"
+msgstr "Довше за оцінку на {minutes} хв"
+
+#: src/features/farm/NeedsYou.tsx
 #: src/features/farm/states.tsx
 #: src/features/printer/panels.tsx
 msgid "Paused"
@@ -832,6 +1141,19 @@ msgstr "Дозвіл"
 #: src/features/account/TokensPanel.tsx
 msgid "Permissions"
 msgstr "Дозволи"
+
+#: src/features/farm/CellPicker.tsx
+msgid "Place"
+msgstr "Місце"
+
+#: src/features/farm/FarmEdit.tsx
+#: src/features/farm/Places.tsx
+msgid "Places"
+msgstr "Місця"
+
+#: src/features/printer/panels.tsx
+msgid "Plate to clear"
+msgstr "Треба зняти друк"
 
 #: src/features/printer/panels.tsx
 msgid "power {percent}%"
@@ -852,41 +1174,53 @@ msgid "Print finished, clear the plate"
 msgstr "Друк завершено, зніміть його"
 
 #: src/features/printer/panels.tsx
-msgid "Printed for"
+msgid "Print time"
 msgstr "Час друку"
 
 #: src/features/printer/PrinterDetail.tsx
 msgid "Printer"
 msgstr "Принтер"
 
+#: src/features/printer/PrinterDetail.tsx
+#: src/features/printer/PrinterSettings.tsx
+msgid "Printer settings"
+msgstr "Налаштування принтера"
+
+#: src/features/settings/texts.ts
+msgid "Printers allowed to stand idle"
+msgstr "Скільки принтерів може простоювати"
+
+#: src/app/Shell.tsx
+msgid "Printers and places"
+msgstr "Принтери й місця"
+
 #: src/features/farm/FarmOverview.tsx
 msgid "Printers appear here once an administrator adds them."
 msgstr "Принтери з’являться тут, щойно адміністратор їх додасть."
 
-#: src/features/farm/Shelf.tsx
-msgid "Printers without a shelf position"
-msgstr "Принтери без позиції на стелажі"
+#: src/features/farm/farmChanges.ts
+msgid "Printers would stand outside the new size. Move them first."
+msgstr "Деякі принтери опиняться поза новим розміром. Спершу перемістіть їх."
 
 #: src/features/farm/states.tsx
 #: src/features/printer/panels.tsx
 msgid "Printing"
 msgstr "Друкує"
 
-#: src/features/farm/PrintingList.tsx
-msgid "Printing now"
-msgstr "Зараз друкують"
-
 #: src/features/farm/PrinterTile.tsx
-#: src/features/farm/PrintingList.tsx
 #: src/features/printer/panels.tsx
 msgid "Progress"
 msgstr "Прогрес"
+
+#: src/features/farm/PlaceDialog.tsx
+msgid "Rack"
+msgstr "Стелаж"
 
 #: src/features/access/permissions.ts
 msgid "read notifications"
 msgstr "читання сповіщень"
 
-#: src/features/printer/panels.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "ready"
 msgstr "готовий"
 
@@ -898,11 +1232,11 @@ msgstr "Останні події"
 msgid "reconnecting…"
 msgstr "перепідключення…"
 
-#: src/features/printer/panels.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "refused the API key"
 msgstr "не прийняв ключ API"
 
-#: src/features/farm/PrinterDialog.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Remove the API key"
 msgstr "Видалити ключ API"
 
@@ -942,14 +1276,28 @@ msgstr "ролі й дозволи"
 msgid "Roles and permissions"
 msgstr "Ролі й дозволи"
 
-#: src/features/farm/PrinterDialog.tsx
-msgid "Row letter and column number, such as B3. Leave empty if it is not on the shelf."
-msgstr "Літера ряду й номер місця, наприклад B3. Залиште порожнім, якщо принтер не на стелажі."
+#: src/features/farm/PlaceDialog.tsx
+msgid "Rows"
+msgstr "Ряди"
 
 #: src/features/access/UsersPanel.tsx
-#: src/features/farm/PrinterDialog.tsx
+#: src/features/farm/PlaceDialog.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Save"
 msgstr "Зберегти"
+
+#: src/features/settings/FarmSettingsView.tsx
+msgid "Save farm settings"
+msgstr "Зберегти налаштування ферми"
+
+#: src/features/settings/MySettings.tsx
+msgid "Save my settings"
+msgstr "Зберегти мої налаштування"
+
+#: src/features/printer/PrinterSettings.tsx
+#: src/features/settings/SettingsForm.tsx
+msgid "Saved."
+msgstr "Збережено."
 
 #: src/app/Shell.tsx
 msgid "Sections"
@@ -959,43 +1307,25 @@ msgstr "Розділи"
 msgid "see printers"
 msgstr "перегляд принтерів"
 
-#: src/features/farm/WaitingPanel.tsx
-msgid "Select {name}"
-msgstr "Вибрати {name}"
-
-#: src/features/farm/WaitingPanel.tsx
-msgid "Select all"
-msgstr "Вибрати всі"
-
 #: src/features/account/TelegramPanel.tsx
 msgid "Send <0>{command}</0> to the farm’s bot by <1>{until}</1>."
 msgstr "Надішліть <0>{command}</0> боту ферми до <1>{until}</1>."
 
-#: src/features/farm/PrinterDialog.tsx
+#: src/features/farm/AddPrinterDialog.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Separate tags with commas, such as big-bed, 0.6-nozzle."
 msgstr "Розділяйте теги комами, наприклад big-bed, 0.6-nozzle."
 
-#: src/features/farm/PrinterTile.tsx
-msgid "Set position"
-msgstr "Задати позицію"
+#: src/features/farm/FarmEdit.tsx
+msgid "Settings of {name}"
+msgstr "Налаштування {name}"
 
-#: src/features/farm/PrinterTile.tsx
-msgid "Set position for {name}"
-msgstr "Задати позицію для {name}"
+#: src/app/Shell.tsx
+#: src/features/settings/SetupView.tsx
+msgid "Setup"
+msgstr "Керування"
 
-#: src/features/farm/Shelf.tsx
-msgid "Shelf"
-msgstr "Стелаж"
-
-#: src/features/printer/PrinterDetail.tsx
-msgid "Shelf <0>{position}</0>"
-msgstr "Стелаж <0>{position}</0>"
-
-#: src/features/farm/PrinterDialog.tsx
-msgid "Shelf position"
-msgstr "Позиція на стелажі"
-
-#: src/features/printer/panels.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "shut down"
 msgstr "зупинений"
 
@@ -1015,15 +1345,11 @@ msgstr "Вхід…"
 msgid "Skip to content"
 msgstr "Перейти до вмісту"
 
-#: src/features/printer/panels.tsx
-msgid "Slicer estimate"
-msgstr "Оцінка слайсера"
-
-#: src/features/printer/panels.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Spoolman"
 msgstr "Spoolman"
 
-#: src/features/farm/PrinterDialog.tsx
+#: src/features/farm/AddPrinterDialog.tsx
 msgid "Start the URL with http:// or https://."
 msgstr "Адреса має починатися з http:// або https://."
 
@@ -1031,7 +1357,7 @@ msgstr "Адреса має починатися з http:// або https://."
 msgid "Start with a letter; use a-z, 0-9, - and _."
 msgstr "Почніть із літери; використовуйте a-z, 0-9, - і _."
 
-#: src/features/printer/panels.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "starting"
 msgstr "запускається"
 
@@ -1039,15 +1365,24 @@ msgstr "запускається"
 msgid "State"
 msgstr "Стан"
 
-#: src/features/printer/panels.tsx
+#: src/features/farm/AddPrinterDialog.tsx
+msgid "Such as http://mittens.local:7125."
+msgstr "Наприклад, http://mittens.local:7125."
+
+#: src/features/printer/PrinterSettings.tsx
 msgid "supported"
 msgstr "підтримується"
+
+#: src/features/farm/PlaceDialog.tsx
+msgid "Table"
+msgstr "Стіл"
 
 #: src/features/farm/FarmOverview.tsx
 msgid "Tag"
 msgstr "Тег"
 
-#: src/features/farm/PrinterDialog.tsx
+#: src/features/farm/AddPrinterDialog.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Tags"
 msgstr "Теги"
 
@@ -1059,15 +1394,52 @@ msgstr "ціль {target} °C"
 msgid "Telegram chat {address}"
 msgstr "Чат Telegram {address}"
 
+#: src/features/settings/texts.ts
+msgid "Telegram grouping window (seconds)"
+msgstr "Вікно групування в Telegram (секунди)"
+
+#: src/features/farm/AddPrinterDialog.tsx
+#: src/features/farm/farmChanges.ts
+msgid "That cell is already taken. Pick another one."
+msgstr "Ця комірка вже зайнята. Виберіть іншу."
+
+#: src/features/farm/farmChanges.ts
+msgid "That place no longer exists."
+msgstr "Цього місця вже немає."
+
+#: src/features/farm/farmChanges.ts
+msgid "That place or cell no longer exists. Pick another one."
+msgstr "Цього місця чи комірки вже немає. Виберіть іншу."
+
+#: src/features/farm/farmChanges.ts
+msgid "That printer is no longer on the farm."
+msgstr "Цього принтера вже немає на фермі."
+
 #: src/features/account/TelegramPanel.tsx
 msgid "The code has expired. Get a new one."
 msgstr "Термін дії коду минув. Отримайте новий."
 
-#: src/features/printer/PrinterDetail.tsx
+#: src/features/settings/MySettings.tsx
+msgid "The farm’s value: {farmValue}"
+msgstr "Значення ферми: {farmValue}"
+
+#: src/features/farm/NextVisit.tsx
+msgid "The first print ends at <0>{clock}</0>"
+msgstr "Найближчий друк закінчиться о <0>{clock}</0>"
+
+#: src/features/printer/panels.tsx
+msgid "The print is done. Nothing starts here until the plate is cleared."
+msgstr "Друк завершено. Поки його не знято, тут нічого не запуститься."
+
+#: src/features/printer/PrinterSettings.tsx
+msgid "The printer leaves the farm and its connection settings are removed. Notifications about it stay."
+msgstr "Принтер зникне з ферми, а його налаштування під’єднання буде видалено. Сповіщення про нього залишаться."
+
+#: src/features/printer/PrinterSettings.tsx
 msgid "The printer leaves the farm and its connection settings are removed. Notifications about it stay. This cannot be undone."
 msgstr "Принтер зникне з ферми, а його налаштування під’єднання буде видалено. Сповіщення про нього залишаться. Цю дію не можна скасувати."
 
-#: src/features/printer/panels.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "The printer reports what it can do once it is online."
 msgstr "Принтер повідомить, що він уміє, коли буде на зв’язку."
 
@@ -1075,7 +1447,12 @@ msgstr "Принтер повідомить, що він уміє, коли бу
 msgid "The server did not accept the change."
 msgstr "Сервер не прийняв зміну."
 
-#: src/features/farm/PrinterDialog.tsx
+#: src/features/farm/farmChanges.ts
+msgid "The server did not accept the place. Check the fields."
+msgstr "Сервер не прийняв місце. Перевірте поля."
+
+#: src/features/farm/AddPrinterDialog.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "The server did not accept the printer. Check the fields."
 msgstr "Сервер не прийняв принтер. Перевірте поля."
 
@@ -1083,11 +1460,23 @@ msgstr "Сервер не прийняв принтер. Перевірте по
 msgid "The server did not change the mode."
 msgstr "Сервер не змінив режим."
 
+#: src/features/farm/farmChanges.ts
+msgid "The server did not change the order. Try again."
+msgstr "Сервер не змінив порядок. Спробуйте ще раз."
+
 #: src/features/account/TokensPanel.tsx
 msgid "The server did not create the token."
 msgstr "Сервер не створив токен."
 
-#: src/features/printer/PrinterDetail.tsx
+#: src/features/notifications/NotificationsView.tsx
+msgid "The server did not delete the notifications."
+msgstr "Сервер не видалив сповіщення."
+
+#: src/features/farm/farmChanges.ts
+msgid "The server did not delete the place."
+msgstr "Сервер не видалив місце."
+
+#: src/features/printer/PrinterSettings.tsx
 msgid "The server did not delete the printer."
 msgstr "Сервер не видалив принтер."
 
@@ -1103,6 +1492,10 @@ msgstr "Сервер не видалив користувача."
 msgid "The server did not give a code."
 msgstr "Сервер не видав код."
 
+#: src/features/farm/farmChanges.ts
+msgid "The server did not move the printer."
+msgstr "Сервер не перемістив принтер."
+
 #: src/features/account/TokensPanel.tsx
 msgid "The server did not revoke the token."
 msgstr "Сервер не відкликав токен."
@@ -1110,6 +1503,10 @@ msgstr "Сервер не відкликав токен."
 #: src/features/access/RolesPanel.tsx
 msgid "The server did not save the role."
 msgstr "Сервер не зберіг роль."
+
+#: src/features/settings/SettingsForm.tsx
+msgid "The server did not save the settings."
+msgstr "Сервер не зберіг налаштування."
 
 #: src/features/account/TelegramPanel.tsx
 msgid "The server did not unlink the chat."
@@ -1123,7 +1520,12 @@ msgstr "Сервер несподівано зупинився"
 msgid "The token for {createdName} is shown only once. After you close this, nobody can see it again."
 msgstr "Токен для {createdName} показано лише один раз. Після закриття його ніхто більше не побачить."
 
+#: src/features/farm/NextVisit.tsx
+msgid "Then {thenClock}: {thenNames}"
+msgstr "Потім о {thenClock}: {thenNames}"
+
 #: src/features/printer/PrinterDetail.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "There is no such printer."
 msgstr "Такого принтера немає."
 
@@ -1131,23 +1533,48 @@ msgstr "Такого принтера немає."
 msgid "There is nothing at this address. <0>Back to the farm</0>"
 msgstr "За цією адресою нічого немає. <0>Назад до ферми</0>"
 
+#: src/features/settings/SetupView.tsx
+msgid "There is nothing here you may set up."
+msgstr "Тут немає нічого, що ви можете налаштувати."
+
 #: src/features/access/UsersPanel.tsx
 msgid "They can no longer sign in, and their access tokens and linked chats stop working."
 msgstr "Користувач більше не зможе увійти, а його токени доступу й прив’язані чати перестануть працювати."
 
-#: src/features/account/AccountView.tsx
-msgid "This device"
-msgstr "Цей пристрій"
+#: src/ui/TimeZoneField.tsx
+msgid "This browser does not know the time zone {unknown}."
+msgstr "Цей браузер не знає часового поясу {unknown}."
+
+#: src/features/farm/NeedsYou.tsx
+msgid "This confirms that you have looked at {names}."
+msgstr "Цим ви підтверджуєте, що оглянули {names}."
+
+#: src/features/notifications/NotificationsView.tsx
+msgid "This deletes every notification for everyone."
+msgstr "Це видалить усі сповіщення для всіх."
 
 #: src/features/access/RolesPanel.tsx
 msgid "This role already exists."
 msgstr "Така роль уже є."
+
+#: src/features/farm/NextVisit.tsx
+msgid "Time to go"
+msgstr "Пора йти"
+
+#: src/features/settings/texts.ts
+msgid "Time zone"
+msgstr "Часовий пояс"
+
+#: src/features/settings/FarmSettingsView.tsx
+msgid "Times are shown in this zone to everyone who has not chosen their own."
+msgstr "Час показується в цьому поясі всім, хто не вибрав власний."
 
 #: src/features/notifications/NotificationsView.tsx
 msgid "Today"
 msgstr "Сьогодні"
 
 #: src/app/Root.tsx
+#: src/features/notifications/NotificationsView.tsx
 msgid "Try again"
 msgstr "Спробувати ще раз"
 
@@ -1159,13 +1586,34 @@ msgstr "Відв’язати"
 msgid "Unlink {name}"
 msgstr "Відв’язати {name}"
 
-#: src/features/notifications/NotificationsView.tsx
-msgid "Unread only"
-msgstr "Лише непрочитані"
+#: src/features/farm/FarmEdit.tsx
+#: src/features/farm/Places.tsx
+msgid "Unplaced"
+msgstr "Без місця"
 
 #: src/features/access/UsersPanel.tsx
 msgid "Use at least 8 characters."
 msgstr "Використайте щонайменше 8 символів."
+
+#: src/features/settings/MySettings.tsx
+msgid "Use the farm’s idle allowance"
+msgstr "Використати допустимий простій ферми"
+
+#: src/features/settings/MySettings.tsx
+msgid "Use the farm’s language"
+msgstr "Використати мову ферми"
+
+#: src/features/settings/MySettings.tsx
+msgid "Use the farm’s minimum interval"
+msgstr "Використати найменший проміжок ферми"
+
+#: src/features/settings/MySettings.tsx
+msgid "Use the farm’s time zone"
+msgstr "Використати часовий пояс ферми"
+
+#: src/features/settings/MySettings.tsx
+msgid "Use the farm’s visit tolerance"
+msgstr "Використати допуск обходу ферми"
 
 #: src/features/account/TokensPanel.tsx
 msgid "Used {duration} ago"
@@ -1196,11 +1644,19 @@ msgstr "користувачі та їхні ролі"
 msgid "Users who hold this role lose the permissions it gives them."
 msgstr "Користувачі з цією роллю втратять дозволи, які вона дає."
 
-#: src/features/farm/WaitingPanel.tsx
-msgid "Waiting for you"
-msgstr "Чекають на вас"
+#: src/features/settings/texts.ts
+msgid "Visit tolerance (minutes)"
+msgstr "Допуск обходу (хвилини)"
 
-#: src/features/printer/panels.tsx
+#: src/features/farm/time.ts
+msgid "waiting {hours} h {padded} min"
+msgstr "чекає {hours} год {padded} хв"
+
+#: src/features/farm/time.ts
+msgid "waiting {minutes} min"
+msgstr "чекає {minutes} хв"
+
+#: src/features/printer/PrinterSettings.tsx
 msgid "Webcam"
 msgstr "Вебкамера"
 
@@ -1208,7 +1664,7 @@ msgstr "Вебкамера"
 msgid "Went offline"
 msgstr "Зник зі зв’язку"
 
-#: src/features/printer/panels.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "What it can do"
 msgstr "Що він уміє"
 
@@ -1219,10 +1675,6 @@ msgstr "Що ним користуватиметься, наприклад shelf
 #: src/features/account/TokensPanel.tsx
 msgid "Whatever uses this token loses access at once."
 msgstr "Усе, що користується цим токеном, одразу втратить доступ."
-
-#: src/features/farm/PrinterDialog.tsx
-msgid "Write the position like B3: a row letter and a column number."
-msgstr "Запишіть позицію як B3: літера ряду й номер місця."
 
 #: src/app/SignIn.tsx
 msgid "Wrong username or password."

@@ -1,10 +1,11 @@
 import { createHash, randomInt } from 'node:crypto';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import type { Clock } from '@plastic-barrel/core';
+import { type Clock, effectiveSettings, LANGUAGES, type Language } from '@plastic-barrel/core';
 import type { AccountRepository, ChannelRepository } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { DateTime, ErrorBody } from '../schemas.ts';
+import type { SettingsService } from '../settings.ts';
 
 const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 const CODE_LENGTH = 8;
@@ -12,13 +13,24 @@ const CODE_MINUTES = 10;
 
 const Channel = Type.String({ pattern: '^[a-z][a-z0-9-]{0,31}$' });
 const Address = Type.String({ minLength: 1, maxLength: 200 });
+const ChatKind = Type.Union([Type.Literal('private'), Type.Literal('group')], {
+  description: '`private` for a chat with one person, `group` for anything else.',
+});
 const Link = Type.Object({
   channel: Type.String(),
   address: Type.String(),
   userId: Type.String(),
   username: Type.String(),
   locale: Type.Union([Type.String(), Type.Null()]),
+  chatKind: ChatKind,
   createdAt: DateTime,
+});
+const LinkLanguage = Type.Unsafe<Language>({
+  type: 'string',
+  enum: [...LANGUAGES],
+  description:
+    'The language to write to the chat in (spec 4.8.4a): a private chat gets its user’s ' +
+    'effective language, a group the farm language.',
 });
 
 function newCode(): string {
@@ -36,7 +48,12 @@ function hashCode(code: string): string {
  */
 export function channelRoutes(
   app: FastifyInstance,
-  deps: { channels: ChannelRepository; accounts: AccountRepository; clock: Clock },
+  deps: {
+    channels: ChannelRepository;
+    accounts: AccountRepository;
+    settings: SettingsService;
+    clock: Clock;
+  },
 ): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
   const tags = ['channels'];
@@ -85,6 +102,7 @@ export function channelRoutes(
           address: Address,
           code: Type.String({ minLength: 1, maxLength: 64 }),
           locale: Type.Optional(Type.String({ maxLength: 16 })),
+          chatKind: Type.Optional(ChatKind),
         }),
         response: {
           200: Type.Object({ userId: Type.String(), username: Type.String() }),
@@ -93,13 +111,13 @@ export function channelRoutes(
       },
     },
     async (request, reply) => {
-      const { channel, address, code, locale } = request.body;
+      const { channel, address, code, locale, chatKind } = request.body;
       const linked = await deps.channels.redeemCode(
         hashCode(code),
         channel,
         address,
         deps.clock.now(),
-        locale ?? null,
+        { locale: locale ?? null, ...(chatKind === undefined ? {} : { chatKind }) },
       );
       const user = linked === null ? null : await deps.accounts.getUser(linked.userId);
       if (user === null) return reply.code(400).send({ error: 'Unknown, used or expired code' });
@@ -116,17 +134,25 @@ export function channelRoutes(
         querystring: Type.Object({ channel: Channel }),
         response: {
           200: Type.Array(
-            Type.Intersect([Link, Type.Object({ permissions: Type.Array(Type.String()) })]),
+            Type.Intersect([
+              Link,
+              Type.Object({ permissions: Type.Array(Type.String()), language: LinkLanguage }),
+            ]),
           ),
         },
       },
     },
     async (request) => {
       const links = await deps.channels.listLinks(request.query.channel);
+      const farmLanguage = effectiveSettings(await deps.settings.farm(), {}).language;
       return Promise.all(
         links.map(async (link) => ({
           ...link,
           permissions: (await deps.accounts.getUser(link.userId))?.permissions ?? [],
+          language:
+            link.chatKind === 'group'
+              ? farmLanguage
+              : (await deps.settings.effective(link.userId)).language,
         })),
       );
     },

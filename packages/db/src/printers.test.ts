@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { PlaceRepository } from './places.ts';
 import { PrinterRepository } from './printers.ts';
 import { createTestDatabase, type TestDatabase } from './test-db.ts';
 
@@ -17,20 +18,26 @@ afterAll(async () => {
 
 describe('PrinterRepository', () => {
   it('stores a printer without exposing its key', async () => {
+    const rack = await new PlaceRepository(test.db).create({
+      name: 'Cat tower',
+      kind: 'rack',
+      rows: 3,
+      columns: 3,
+    });
     const created = await printers.create({
       name: 'Mittens',
       adapter: 'moonraker',
       baseUrl: 'http://mittens.local:7125',
       apiKey: 'mittens-key',
       tags: ['small'],
-      grid: { x: 1, y: 2 },
+      placement: { placeId: rack.id, row: 2, column: 1 },
     });
     expect(created).toMatchObject({
       name: 'Mittens',
       adapter: 'moonraker',
       baseUrl: 'http://mittens.local:7125',
       tags: ['small'],
-      grid: { x: 1, y: 2 },
+      place: { id: rack.id, name: 'Cat tower', row: 2, column: 1 },
       mode: 'auto',
       needsCheck: null,
       everConnected: false,
@@ -51,7 +58,7 @@ describe('PrinterRepository', () => {
     });
     expect(await printers.getSecret(created.id)).toBeNull();
     expect(await printers.hasSecret(created.id)).toBe(false);
-    expect((await printers.get(created.id))?.grid).toBeNull();
+    expect((await printers.get(created.id))?.place).toBeNull();
   });
 
   it('persists the runtime state', async () => {
@@ -106,12 +113,12 @@ describe('PrinterRepository', () => {
       name: 'Ginger 2',
       apiKey: 'new',
       tags: ['big'],
-      grid: null,
+      placement: null,
     });
     expect(await printers.get(created.id)).toMatchObject({
       name: 'Ginger 2',
       tags: ['big'],
-      grid: null,
+      place: null,
     });
     expect(await printers.getSecret(created.id)).toBe('new');
     await printers.update(created.id, { apiKey: null });

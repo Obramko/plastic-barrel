@@ -1,16 +1,13 @@
-/** A place on the shelf: `x` is the column from 0, `y` the row from 0 (spec 4.8). */
-export interface Position {
-  x: number;
-  y: number;
+/** A cell in a place: the row and the column, both counted from 0 (spec 3.1a). */
+export interface Cell {
+  row: number;
+  column: number;
 }
 
-/** The largest index the API accepts for a row or a column. */
-const MAX_INDEX = 999;
-
 /** Rows are lettered like spreadsheet columns: A … Z, AA, AB … */
-export function rowLabel(y: number): string {
+export function rowLabel(row: number): string {
   let label = '';
-  let rest = y + 1;
+  let rest = row + 1;
   while (rest > 0) {
     const digit = (rest - 1) % 26;
     label = String.fromCharCode(65 + digit) + label;
@@ -19,20 +16,47 @@ export function rowLabel(y: number): string {
   return label;
 }
 
-/** "B3" for row B, column 3: the label printed on the shelf. */
-export function formatPosition(position: Position): string {
-  return `${rowLabel(position.y)}${position.x + 1}`;
+/** "B3" for row B, column 3: the label printed on the place. */
+export function formatCell(cell: Cell): string {
+  return `${rowLabel(cell.row)}${cell.column + 1}`;
 }
 
-/** Reads "B3" (any case, spaces around allowed); null when the text is not a position. */
-export function parsePosition(text: string): Position | null {
-  const match = /^([a-z]{1,2})(\d{1,3})$/i.exec(text.trim());
-  if (match === null) return null;
-  const [, letters = '', digits = ''] = match;
-  let y = 0;
-  for (const letter of letters.toUpperCase()) y = y * 26 + (letter.charCodeAt(0) - 64);
-  y -= 1;
-  const x = Number(digits) - 1;
-  if (x < 0 || x > MAX_INDEX || y > MAX_INDEX) return null;
-  return { x, y };
+/** "Cat tower B3": the place and the cell, where the place is not clear from the context. */
+export function formatPlace(place: Cell & { name: string }): string {
+  return `${place.name} ${formatCell(place)}`;
+}
+
+/**
+ * The cell's name where the size of its place is known: "B3", or only the column ("2") in a place
+ * of one row, only the row ("C") in a place of one column, and nothing in a place of one cell.
+ */
+export function shortCell(size: { rows: number; columns: number }, cell: Cell): string {
+  const row = size.rows > 1 ? rowLabel(cell.row) : '';
+  const column = size.columns > 1 ? String(cell.column + 1) : '';
+  return `${row}${column}`;
+}
+
+/** "1:2" for row 1, column 2: a key for a cell in maps and selects. */
+export function cellKey(cell: Cell): string {
+  return `${cell.row}:${cell.column}`;
+}
+
+/**
+ * The cells of a place that no printer but `except` stands in, row by row. `except` is the printer
+ * being moved, so its own cell counts as free.
+ */
+export function freeCells(
+  place: { id: string; rows: number; columns: number },
+  printers: readonly { id: string; place: (Cell & { id: string }) | null }[],
+  except?: string,
+): Cell[] {
+  const taken = new Set(
+    printers
+      .filter((other) => other.id !== except && other.place?.id === place.id)
+      .map((other) => (other.place === null ? '' : cellKey(other.place))),
+  );
+  return Array.from({ length: place.rows * place.columns }, (_, index) => ({
+    row: Math.floor(index / place.columns),
+    column: index % place.columns,
+  })).filter((cell) => !taken.has(cellKey(cell)));
 }

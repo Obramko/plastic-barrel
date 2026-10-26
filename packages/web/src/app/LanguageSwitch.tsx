@@ -1,43 +1,36 @@
 import { useLingui as useLinguiRuntime } from '@lingui/react';
-import { Trans } from '@lingui/react/macro';
-import { useId } from 'react';
-import { ToggleButton, ToggleButtonGroup } from 'react-aria-components';
+import { useLingui } from '@lingui/react/macro';
 import { activateLocale, LOCALES, type Locale } from '../i18n/i18n.ts';
+import { SegmentedControl } from '../ui/SegmentedControl.tsx';
 
-/** Each language names itself, so these labels are not translated. */
-const AUTONYMS: Record<Locale, string> = { en: 'EN', uk: 'УК' };
+/** Each language names itself in full, so these labels are not translated ("UK" reads as Britain). */
+export const AUTONYMS: Record<Locale, string> = { en: 'English', uk: 'Українська' };
 
-export function LanguageSwitch() {
+/**
+ * Picks the app language. Without `onChange` the choice stays in this browser, as on the sign-in
+ * page; signed in, `onChange` saves it as the user's setting.
+ */
+export function LanguageSwitch({
+  onChange = (locale) => activateLocale(locale, true),
+  value,
+  description,
+}: {
+  onChange?: (locale: Locale) => void;
+  /** The language shown as chosen; the app's current language when left out. */
+  value?: Locale;
+  description?: string;
+}) {
+  const { t } = useLingui();
   const { i18n } = useLinguiRuntime();
-  const labelId = useId();
+  const current = value ?? LOCALES.find((locale) => locale === i18n.locale) ?? 'en';
   return (
-    <div className="flex flex-col gap-1.5">
-      <span id={labelId} className="px-1.5 font-medium text-cap text-muted">
-        <Trans>Language</Trans>
-      </span>
-      <ToggleButtonGroup
-        aria-labelledby={labelId}
-        selectionMode="single"
-        disallowEmptySelection
-        selectedKeys={[i18n.locale]}
-        onSelectionChange={(keys) => {
-          const [locale] = [...keys];
-          const next = LOCALES.find((candidate) => candidate === locale);
-          if (next !== undefined) activateLocale(next, true);
-        }}
-        className="well inline-flex gap-0.5 self-start rounded-[9px] p-[3px]"
-      >
-        {LOCALES.map((locale) => (
-          <ToggleButton
-            key={locale}
-            id={locale}
-            lang={locale}
-            className="inline-flex min-h-[38px] min-w-12 cursor-pointer items-center justify-center rounded-well px-3 font-medium text-muted outline-brass-hi data-[selected]:bg-nested data-[selected]:text-text data-[selected]:shadow-raised data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-1"
-          >
-            {AUTONYMS[locale]}
-          </ToggleButton>
-        ))}
-      </ToggleButtonGroup>
-    </div>
+    <SegmentedControl
+      label={t`Language`}
+      layout="stacked"
+      {...(description === undefined ? {} : { description })}
+      value={current}
+      onChange={onChange}
+      options={LOCALES.map((locale) => ({ id: locale, label: AUTONYMS[locale], lang: locale }))}
+    />
   );
 }

@@ -15,7 +15,7 @@ export function SignOutButton({ className = '' }: { className?: string }) {
         setPending(true);
         void signOut().finally(() => setPending(false));
       }}
-      className={`px-1.5 text-cap ${className}`}
+      className={className}
     >
       <Logout size={16} aria-hidden="true" />
       <Trans>Sign out</Trans>

@@ -1,13 +1,56 @@
 import type { Kysely } from 'kysely';
 import type { Database } from './database.ts';
 
+export const CHAT_KINDS = ['private', 'group'] as const;
+/** A chat with one person, or a group of people (spec 4.8.4a). */
+export type ChatKind = (typeof CHAT_KINDS)[number];
+
 export interface ChannelLink {
   channel: string;
   address: string;
   userId: string;
   username: string;
   locale: string | null;
+  chatKind: ChatKind;
   createdAt: Date;
+}
+
+/** What the channel reports about the chat when it is linked. */
+export interface ChatDetails {
+  /** Language code the chat reported; null or left out when unknown. */
+  locale?: string | null;
+  /** `private` when left out. */
+  chatKind?: ChatKind;
+}
+
+const LINK_COLUMNS = [
+  'channel',
+  'address',
+  'user_id',
+  'users.username',
+  'locale',
+  'chat_kind',
+  'channel_links.created_at',
+] as const;
+
+function toLink(row: {
+  channel: string;
+  address: string;
+  user_id: string;
+  username: string;
+  locale: string | null;
+  chat_kind: string;
+  created_at: Date;
+}): ChannelLink {
+  return {
+    channel: row.channel,
+    address: row.address,
+    userId: row.user_id,
+    username: row.username,
+    locale: row.locale,
+    chatKind: row.chat_kind === 'group' ? 'group' : 'private',
+    createdAt: row.created_at,
+  };
 }
 
 /** Links between messaging channels (Telegram chats, spaces, …) and users (spec 4.8.4). */
@@ -36,8 +79,10 @@ export class ChannelRepository {
     channel: string,
     address: string,
     now: Date,
-    locale: string | null = null,
+    details: ChatDetails = {},
   ): Promise<{ userId: string } | null> {
+    const locale = details.locale ?? null;
+    const chatKind = details.chatKind ?? 'private';
     return this.#db.transaction().execute(async (trx) => {
       const code = await trx
         .deleteFrom('channel_link_codes')
@@ -49,11 +94,18 @@ export class ChannelRepository {
       if (code === undefined) return null;
       await trx
         .insertInto('channel_links')
-        .values({ channel, address, user_id: code.user_id, locale, created_at: now })
+        .values({
+          channel,
+          address,
+          user_id: code.user_id,
+          locale,
+          chat_kind: chatKind,
+          created_at: now,
+        })
         .onConflict((oc) =>
           oc
             .columns(['channel', 'address'])
-            .doUpdateSet({ user_id: code.user_id, locale, created_at: now }),
+            .doUpdateSet({ user_id: code.user_id, locale, chat_kind: chatKind, created_at: now }),
         )
         .execute();
       return { userId: code.user_id };
@@ -64,50 +116,22 @@ export class ChannelRepository {
     const rows = await this.#db
       .selectFrom('channel_links')
       .innerJoin('users', 'users.id', 'channel_links.user_id')
-      .select([
-        'channel',
-        'address',
-        'user_id',
-        'users.username',
-        'locale',
-        'channel_links.created_at',
-      ])
+      .select(LINK_COLUMNS)
       .where('channel', '=', channel)
       .orderBy('address')
       .execute();
-    return rows.map((row) => ({
-      channel: row.channel,
-      address: row.address,
-      userId: row.user_id,
-      username: row.username,
-      locale: row.locale,
-      createdAt: row.created_at,
-    }));
+    return rows.map(toLink);
   }
 
   async listLinksForUser(userId: string): Promise<ChannelLink[]> {
     const rows = await this.#db
       .selectFrom('channel_links')
       .innerJoin('users', 'users.id', 'channel_links.user_id')
-      .select([
-        'channel',
-        'address',
-        'user_id',
-        'users.username',
-        'locale',
-        'channel_links.created_at',
-      ])
+      .select(LINK_COLUMNS)
       .where('user_id', '=', userId)
       .orderBy(['channel', 'address'])
       .execute();
-    return rows.map((row) => ({
-      channel: row.channel,
-      address: row.address,
-      userId: row.user_id,
-      username: row.username,
-      locale: row.locale,
-      createdAt: row.created_at,
-    }));
+    return rows.map(toLink);
   }
 
   async deleteLink(channel: string, address: string): Promise<void> {

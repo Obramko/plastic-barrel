@@ -19,8 +19,20 @@ const long = (length: number) => 'm'.repeat(length);
 
 describe('input bounds', () => {
   it.each([
-    ['a grid column past 999', { ...printer, grid: { x: 1000, y: 0 } }],
-    ['a negative grid row', { ...printer, grid: { x: 0, y: -1 } }],
+    [
+      'a column past 19',
+      {
+        ...printer,
+        placement: { placeId: '00000000-0000-4000-8000-000000000000', row: 0, column: 20 },
+      },
+    ],
+    [
+      'a negative row',
+      {
+        ...printer,
+        placement: { placeId: '00000000-0000-4000-8000-000000000000', row: -1, column: 0 },
+      },
+    ],
     ['a name over 100 characters', { ...printer, name: long(101) }],
     ['more than 32 tags', { ...printer, tags: Array.from({ length: 33 }, (_, i) => `t${i}`) }],
     ['a tag over 40 characters', { ...printer, tags: [long(41)] }],

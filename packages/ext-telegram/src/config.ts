@@ -6,11 +6,7 @@ export interface TelegramConfig {
   apiUrl: string;
   /** API token with `channels.link`, `notifications.view` and `printers.view`. */
   apiToken: string;
-  /** Seconds notifications for one chat are collected before they are sent as one message. */
-  groupS: number;
 }
-
-const MAX_GROUP_S = 600;
 
 /**
  * Reads the extension's settings from the environment. All problems are reported together. The bot
@@ -37,15 +33,23 @@ export function loadConfig(env: NodeJS.ProcessEnv): TelegramConfig {
   if (apiToken === '') problems.push('PB_API_TOKEN is not set');
   else if (!apiToken.startsWith('pb_')) problems.push('PB_API_TOKEN must be a pb_… API token');
 
-  const groupS = Number(env.PB_TELEGRAM_GROUP_S ?? 30);
-  if (!Number.isInteger(groupS) || groupS < 0 || groupS > MAX_GROUP_S) {
-    problems.push(
-      `PB_TELEGRAM_GROUP_S must be a whole number of seconds 0-${MAX_GROUP_S}, got ${env.PB_TELEGRAM_GROUP_S}`,
-    );
-  }
-
   if (problems.length > 0) {
     throw new Error(`Invalid configuration:\n- ${problems.join('\n- ')}`);
   }
-  return { botToken, apiRoot: apiRoot === '' ? null : apiRoot, apiUrl, apiToken, groupS };
+  return { botToken, apiRoot: apiRoot === '' ? null : apiRoot, apiUrl, apiToken };
+}
+
+/** Variables earlier versions read that a setting has replaced (ADR 0011), with that setting. */
+const REPLACED: Record<string, string> = {
+  PB_TELEGRAM_GROUP_S: 'the Telegram grouping window (telegramGroupS)',
+};
+
+/**
+ * One warning for each replaced variable that is still set, so an upgraded deployment learns why
+ * its value no longer applies. The extension logs them once at startup.
+ */
+export function replacedVariableWarnings(env: NodeJS.ProcessEnv): string[] {
+  return Object.entries(REPLACED)
+    .filter(([name]) => env[name] !== undefined)
+    .map(([name, setting]) => `${name} is no longer read: set ${setting} in Farm settings instead`);
 }

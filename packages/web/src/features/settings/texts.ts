@@ -1,0 +1,33 @@
+import { plural } from '@lingui/core/macro';
+import { useLingui } from '@lingui/react/macro';
+import { SETTINGS, type SettingKey } from '@plastic-barrel/core';
+
+/** The range a number setting accepts, from the registry the server validates with. */
+export function bounds(key: SettingKey): { minValue: number; maxValue: number } {
+  const type = SETTINGS[key].type;
+  if (type.kind !== 'integer') throw new Error(`${key} is not a number setting`);
+  return { minValue: type.minimum, maxValue: type.maximum };
+}
+
+/** What each setting means, in plain words, and how its values read. */
+export function useSettingTexts() {
+  const { t } = useLingui();
+  return {
+    minutes: (count: number) =>
+      t({ message: plural(count, { one: '# minute', other: '# minutes' }) }),
+    printers: (count: number) =>
+      t({ message: plural(count, { one: '# printer', other: '# printers' }) }),
+    seconds: (count: number) =>
+      t({ message: plural(count, { one: '# second', other: '# seconds' }) }),
+    languageLabel: t`Language`,
+    timeZoneLabel: t`Time zone`,
+    toleranceLabel: t`Visit tolerance (minutes)`,
+    intervalLabel: t`Minimum time between visits (minutes)`,
+    idleLabel: t`Printers allowed to stand idle`,
+    groupLabel: t`Telegram grouping window (seconds)`,
+    toleranceHelp: t`How long a visit may wait for more printers to finish, so one trip covers them.`,
+    intervalHelp: t`Never call people more often than this. Anyone can still go earlier, once the printers are ready. 0 means no limit.`,
+    idleHelp: t`How many printers may stand idle before anyone is called. Anyone can still go for them.`,
+    groupHelp: t`Notifications that arrive this close together go to a chat as one message. 0 sends each one at once.`,
+  };
+}

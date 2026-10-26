@@ -1,17 +1,25 @@
-import { CheckmarkOutline } from '@carbon/icons-react';
+import { TrashCan } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { Fragment, useState } from 'react';
-import { type Notification, useApi } from '../../app/api.ts';
+import { useEffect, useRef, useState } from 'react';
+import { errorMessage, type Notification, useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
+import { type DayKey, dayBefore, useDates } from '../../app/dates.ts';
 import { PageHeader } from '../../app/PageHeader.tsx';
+import { NOTIFICATIONS_KEY } from '../../app/printers.ts';
 import { can, useMe } from '../../app/session.ts';
+import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
-import { Checkbox } from '../../ui/Checkbox.tsx';
-import { useKindLook } from './kinds.tsx';
-import { notificationsQuery, unreadCountQuery, useMarkRead } from './notifications.ts';
+import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
+import { groupByDay, groupRepeats, type NotificationGroup } from './groups.ts';
+import { useKindLook, useNotificationText } from './kinds.tsx';
+import {
+  recentNotificationsQuery,
+  unreadNotificationsQuery,
+  useMarkRead,
+} from './notifications.ts';
 
 /** "3 unread", for the page summary and the badge. */
 export function useUnreadText(): (count: number) => string {
@@ -19,191 +27,278 @@ export function useUnreadText(): (count: number) => string {
   return (count) => t({ message: plural(count, { one: '# unread', other: '# unread' }) });
 }
 
-function startOfDay(at: Date): number {
-  return new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime();
-}
-
-/** "Today", "Yesterday" or the date, in the device's time zone. */
-function useDayTitle(): (day: number, now: Date) => string {
-  const { i18n, t } = useLingui();
+/** "Today", "Yesterday" or the date, by the calendar of the user's time zone. */
+function useDayTitle(): (day: DayKey, now: Date) => string {
+  const { t } = useLingui();
+  const dates = useDates();
   return (day, now) => {
-    const today = startOfDay(now);
+    const today = dates.day(now);
     if (day === today) return t`Today`;
-    const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1).getTime();
-    if (day === yesterday) return t`Yesterday`;
-    const date = new Date(day);
-    return i18n.date(date, {
+    if (day === dayBefore(today)) return t`Yesterday`;
+    return dates.calendarDay(day, {
       day: 'numeric',
       month: 'long',
-      ...(date.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),
+      ...(day.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }),
     });
   };
 }
 
-/** Consecutive notifications of the same day, newest day first, as the server sorts them. */
-function byDay(list: Notification[]): { day: number; items: Notification[] }[] {
-  const groups: { day: number; items: Notification[] }[] = [];
-  for (const item of list) {
-    const day = startOfDay(new Date(item.createdAt));
-    const last = groups.at(-1);
-    if (last?.day === day) last.items.push(item);
-    else groups.push({ day, items: [item] });
-  }
-  return groups;
+/** "3 new": what was unread when the page showed it. */
+function useNewText(): (count: number) => string {
+  const { t } = useLingui();
+  return (count) => t({ message: plural(count, { one: '# new', other: '# new' }) });
 }
 
-export interface NotificationRowProps {
-  notification: Notification;
-  /** Leave out to show the row without a way to mark it read. */
-  onMarkRead?: (id: string) => void;
-  pending?: boolean;
+/** Whether the page is in view; a hidden tab marks nothing as read. */
+function usePageVisible(): boolean {
+  const [visible, setVisible] = useState(() => document.visibilityState === 'visible');
+  useEffect(() => {
+    const update = () => setVisible(document.visibilityState === 'visible');
+    document.addEventListener('visibilitychange', update);
+    return () => document.removeEventListener('visibilitychange', update);
+  }, []);
+  return visible;
 }
 
-/** One event: what happened to which printer, and when. */
-export function NotificationRow({ notification, onMarkRead, pending }: NotificationRowProps) {
-  const { i18n, t } = useLingui();
-  const look = useKindLook()(notification.kind);
+/**
+ * One line: what happened to which printer, in plain words, and when; repeats show as "×3". The whole
+ * line leads to the printer. A new line has a dot and a bold name. `day` goes before the time when the
+ * line is not under its own day's heading ("Yesterday, 20:16").
+ */
+function NotificationLine({
+  group,
+  isNew,
+  day,
+}: {
+  group: NotificationGroup;
+  isNew: boolean;
+  day?: string | null;
+}) {
+  const { t } = useLingui();
+  const dates = useDates();
+  const look = useKindLook()(group.latest.kind);
+  const say = useNotificationText();
   const Icon = look.icon;
-  const name = notification.printerName;
-  const unread = notification.readAt === null;
-  const at = new Date(notification.createdAt);
+  const { latest } = group;
+  const time = dates.time(new Date(latest.createdAt));
+  const content = (
+    <>
+      <Icon size={16} aria-hidden="true" className={`mt-0.5 shrink-0 ${look.tone}`} />
+      <span className="flex min-w-0 grow flex-col gap-0.5">
+        <span className="flex flex-wrap items-baseline gap-x-2">
+          <span className={isNew ? 'font-semibold text-text' : 'font-medium text-text'}>
+            {latest.printerName}
+          </span>
+          {group.count > 1 && <span className="mono text-meta text-muted">×{group.count}</span>}
+          {isNew && <span className="sr-only">, {t`new`}</span>}
+        </span>
+        <span className={isNew ? 'text-text' : 'text-muted'}>{say(latest)}</span>
+      </span>
+      <span className="flex shrink-0 items-center gap-2">
+        {isNew && <span aria-hidden="true" className="size-2 rounded-full bg-brass-hi" />}
+        <time dateTime={latest.createdAt} className="mono text-meta text-muted">
+          {day == null ? time : t`${day}, ${time}`}
+        </time>
+      </span>
+    </>
+  );
+  const line = 'flex min-h-14 items-start gap-3 px-1 py-2.5';
   return (
-    <li
-      className={`flex min-h-13 items-center gap-3 border-line border-t px-4 py-2 ${unread ? 'bg-brass-tint/40' : ''}`}
-    >
-      <Icon size={16} aria-hidden="true" className={`shrink-0 ${look.tone}`} />
-      <div className="flex min-w-0 grow flex-wrap items-baseline gap-x-2 gap-y-0.5">
-        {notification.printerId === null ? (
-          <span className="font-semibold">{name}</span>
-        ) : (
-          <Link
-            to="/printers/$printerId"
-            params={{ printerId: notification.printerId }}
-            className="font-semibold text-text no-underline hover:text-brass-hi"
-          >
-            {name}
-          </Link>
-        )}
-        <span className={unread ? 'text-text' : 'text-muted'}>{look.text}</span>
-      </div>
-      {unread && onMarkRead !== undefined && (
-        <Button
-          variant="quiet"
-          aria-label={t`Mark ${name} as read`}
-          isPending={pending ?? false}
-          onPress={() => onMarkRead(notification.id)}
-          className="min-w-11 shrink-0 px-0"
+    <li className="border-rule border-t">
+      {latest.printerId === null ? (
+        <div className={line}>{content}</div>
+      ) : (
+        <Link
+          to="/printers/$printerId"
+          params={{ printerId: latest.printerId }}
+          className={`${line} no-underline hover:bg-surface-hover`}
         >
-          <span aria-hidden="true" className="size-2 rounded-full bg-brass" />
-        </Button>
+          {content}
+        </Link>
       )}
-      <time
-        dateTime={notification.createdAt}
-        className="mono min-w-11 shrink-0 text-right text-cap text-muted"
-      >
-        {i18n.date(at, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}
-      </time>
     </li>
   );
 }
 
-/** The notification centre (spec 7.7): every event, newest first, and what is still unread. */
+/** Newest first, ties by id, as the server sorts them. */
+function newestFirst(a: Notification, b: Notification): number {
+  return b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id);
+}
+
+/**
+ * The notification centre (spec 4.8.1a): every notification I have not read under "New", however old,
+ * repeats collapsed; then the history by day under "Earlier". What the page shows is marked read for
+ * me once it is in view; it stays under "New" until the page is left. Someone with
+ * `notifications.manage` can delete every notification for everyone.
+ */
 export function NotificationsView() {
   const { t } = useLingui();
   const api = useApi();
+  const queryClient = useQueryClient();
   const me = useMe().data;
   const now = useNow(60_000);
+  const dates = useDates();
   const dayTitle = useDayTitle();
-  const unreadText = useUnreadText();
+  const newText = useNewText();
   const markRead = useMarkRead();
-  const [unreadOnly, setUnreadOnly] = useState(false);
-  const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
-  const [failed, setFailed] = useState(false);
+  const visible = usePageVisible();
   const allowed = me != null && can(me, 'notifications.view');
-  const list = useQuery({ ...notificationsQuery(api, unreadOnly), enabled: allowed });
-  const count = useQuery({ ...unreadCountQuery(api), enabled: allowed });
+  const mayDelete = me != null && can(me, 'notifications.manage');
+  const unread = useQuery({ ...unreadNotificationsQuery(api), enabled: allowed });
+  const recent = useQuery({ ...recentNotificationsQuery(api), enabled: allowed });
+  /** Unread when this page first showed them: new for this visit, even once they are read. */
+  const [seen, setSeen] = useState<ReadonlyMap<string, Notification>>(new Map());
+  const requested = useRef(new Set<string>());
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [deleting, setDeleting] = useState(false);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a retry re-runs it through `attempt`
+  useEffect(() => {
+    if (!visible || unread.data === undefined) return;
+    const fresh = unread.data.filter((item) => !requested.current.has(item.id));
+    if (fresh.length === 0) return;
+    for (const item of fresh) requested.current.add(item.id);
+    setSeen((previous) => new Map([...previous, ...fresh.map((item) => [item.id, item] as const)]));
+    const ids = fresh.map((item) => item.id);
+    void markRead(ids).then((ok) => {
+      setFailed(!ok);
+      if (!ok) for (const id of ids) requested.current.delete(id);
+    });
+  }, [visible, unread.data, attempt]);
+
+  async function deleteAll(): Promise<string | null> {
+    const { response, error } = await api.DELETE('/api/notifications');
+    if (!response.ok) {
+      return errorMessage(error) ?? t`The server did not delete the notifications.`;
+    }
+    setSeen(new Map());
+    requested.current.clear();
+    await queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
+    return null;
+  }
 
   if (!allowed) {
     return (
       <>
         <PageHeader title={t`Notifications`} />
-        <p className="panel m-0 p-6 text-muted">
+        <p className="m-0 text-muted">
           <Trans>You do not have access to notifications.</Trans>
         </p>
       </>
     );
   }
 
-  const items = list.data ?? [];
-  const unreadShown = items.filter((item) => item.readAt === null).map((item) => item.id);
+  const loaded = unread.data !== undefined && recent.data !== undefined;
+  // An empty history means nothing exists any more (someone deleted all): drop what this visit kept.
+  const newItems = new Map(recent.data?.length === 0 ? [] : seen);
+  for (const item of unread.data ?? []) newItems.set(item.id, item);
+  const fresh = [...newItems.values()].sort(newestFirst);
+  const earlier = (recent.data ?? []).filter((item) => !newItems.has(item.id));
+  const today = dates.day(now);
+  const empty = loaded && fresh.length === 0 && earlier.length === 0;
 
-  async function mark(ids: string[]) {
-    setFailed(false);
-    setPending((previous) => new Set([...previous, ...ids]));
-    const ok = await markRead(ids);
-    setPending((previous) => new Set([...previous].filter((id) => !ids.includes(id))));
-    if (!ok) setFailed(true);
-  }
+  const days = (
+    <ol className="m-0 flex list-none flex-col gap-4 p-0">
+      {groupByDay(earlier, dates.day).map((day) => (
+        <li key={day.day} className="flex flex-col">
+          <h3 className="m-0 pb-2 font-medium text-meta text-muted">{dayTitle(day.day, now)}</h3>
+          <ul className="m-0 list-none border-rule border-b p-0">
+            {day.rows.map((group) => (
+              <NotificationLine key={group.key} group={group} isNew={false} />
+            ))}
+          </ul>
+        </li>
+      ))}
+    </ol>
+  );
 
   return (
     <>
       <PageHeader
         title={t`Notifications`}
-        summary={count.data === undefined ? null : <span>{unreadText(count.data)}</span>}
+        summary={fresh.length === 0 ? null : <span>{newText(fresh.length)}</span>}
         actions={
-          <div className="flex flex-wrap items-center gap-3">
-            <Checkbox isSelected={unreadOnly} onChange={setUnreadOnly}>
-              <Trans>Unread only</Trans>
-            </Checkbox>
-            <Button
-              isDisabled={unreadShown.length === 0}
-              isPending={unreadShown.length > 0 && unreadShown.every((id) => pending.has(id))}
-              onPress={() => void mark(unreadShown)}
-            >
-              <CheckmarkOutline size={16} aria-hidden="true" />
-              <Trans>Mark all as read</Trans>
+          mayDelete && loaded && !empty ? (
+            <Button onPress={() => setDeleting(true)}>
+              <TrashCan size={16} aria-hidden="true" />
+              <Trans>Delete all</Trans>
             </Button>
-          </div>
+          ) : null
         }
       />
       {failed && (
-        <p role="alert" className="m-0 rounded-nested bg-check-tint px-3 py-2.5 text-check">
-          <Trans>Could not mark the notifications as read. Try again.</Trans>
-        </p>
+        <Alert tone="error">
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Trans>Could not mark the notifications as read.</Trans>
+            <Button variant="plain" onPress={() => setAttempt((count) => count + 1)}>
+              <Trans>Try again</Trans>
+            </Button>
+          </span>
+        </Alert>
       )}
-      <section aria-label={t`Notification list`} className="panel max-w-[1000px] overflow-hidden">
-        {list.data === undefined ? (
-          <p role={list.isError ? 'alert' : 'status'} className="m-0 p-6 text-muted">
-            {list.isError ? (
+      <section aria-label={t`Notification list`} className="flex max-w-[62.5rem] flex-col gap-6">
+        {!loaded ? (
+          <p
+            role={unread.isError || recent.isError ? 'alert' : 'status'}
+            className="m-0 py-4 text-muted"
+          >
+            {unread.isError || recent.isError ? (
               <Trans>Could not load the notifications.</Trans>
             ) : (
               <Trans>Loading the notifications…</Trans>
             )}
           </p>
-        ) : items.length === 0 ? (
-          <p className="m-0 p-6 text-muted">
-            {unreadOnly ? <Trans>Nothing unread.</Trans> : <Trans>No notifications yet.</Trans>}
+        ) : empty ? (
+          <p className="m-0 py-4 text-muted">
+            <Trans>No notifications yet.</Trans>
           </p>
+        ) : fresh.length === 0 ? (
+          days
         ) : (
-          <ol className="m-0 list-none p-0">
-            {byDay(items).map((group) => (
-              <Fragment key={group.day}>
-                <li className="px-4 pt-3 pb-1.5 font-medium text-cap text-muted [&:not(:first-child)]:border-line [&:not(:first-child)]:border-t">
-                  {dayTitle(group.day, now)}
-                </li>
-                {group.items.map((item) => (
-                  <NotificationRow
-                    key={item.id}
-                    notification={item}
-                    onMarkRead={(id) => void mark([id])}
-                    pending={pending.has(item.id)}
-                  />
-                ))}
-              </Fragment>
-            ))}
-          </ol>
+          <>
+            <section aria-labelledby="notifications-new" className="flex flex-col">
+              <h2 id="notifications-new" className="m-0 pb-2 font-semibold text-meta text-text">
+                <Trans>New</Trans>
+              </h2>
+              <ul className="m-0 list-none border-rule border-b p-0">
+                {groupRepeats(fresh).map((group) => {
+                  const day = dates.day(new Date(group.latest.createdAt));
+                  return (
+                    <NotificationLine
+                      key={group.key}
+                      group={group}
+                      isNew
+                      day={day === today ? null : dayTitle(day, now)}
+                    />
+                  );
+                })}
+              </ul>
+            </section>
+            {earlier.length > 0 && (
+              <section aria-labelledby="notifications-earlier" className="flex flex-col">
+                <h2
+                  id="notifications-earlier"
+                  className="m-0 pb-2 font-semibold text-meta text-text"
+                >
+                  <Trans>Earlier</Trans>
+                </h2>
+                {days}
+              </section>
+            )}
+          </>
         )}
       </section>
+      <ConfirmDialog
+        title={t`Delete all notifications?`}
+        isOpen={deleting}
+        onClose={() => setDeleting(false)}
+        confirmLabel={t`Delete all`}
+        confirmIcon={TrashCan}
+        onConfirm={deleteAll}
+      >
+        <Trans>This deletes every notification for everyone.</Trans>
+      </ConfirmDialog>
     </>
   );
 }

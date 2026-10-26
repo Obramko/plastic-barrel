@@ -1,0 +1,69 @@
+import type { CarbonIconType } from '@carbon/icons-react';
+import { Label, Radio, RadioGroup, Text } from 'react-aria-components';
+
+export interface SegmentedOption<K extends string> {
+  id: K;
+  label: string;
+  icon?: CarbonIconType;
+  /** The language of the label, when it differs from the page, such as a language's own name. */
+  lang?: string;
+}
+
+export interface SegmentedControlProps<K extends string> {
+  label: string;
+  options: readonly SegmentedOption<K>[];
+  value: K;
+  onChange: (value: K) => void;
+  isDisabled?: boolean;
+  /** `inline` puts the label beside the segments, `stacked` above them. */
+  layout?: 'inline' | 'stacked';
+  /** A line under the segments, read with the group, such as where the value comes from. */
+  description?: string;
+}
+
+/** One choice of a few, shown all at once: a radio group drawn as joined segments. */
+export function SegmentedControl<K extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  isDisabled = false,
+  layout = 'inline',
+  description,
+}: SegmentedControlProps<K>) {
+  return (
+    <RadioGroup
+      value={value}
+      onChange={(next) => {
+        const option = options.find((candidate) => candidate.id === next);
+        if (option !== undefined) onChange(option.id);
+      }}
+      isDisabled={isDisabled}
+      orientation="horizontal"
+      className={`flex gap-2 ${layout === 'inline' ? 'flex-wrap items-center' : 'flex-col items-start'}`}
+    >
+      <Label className="font-medium text-meta text-muted">{label}</Label>
+      <div className="field inline-flex gap-0.5 p-0.5">
+        {options.map((option) => {
+          const Icon = option.icon;
+          return (
+            <Radio
+              key={option.id}
+              value={option.id}
+              {...(option.lang === undefined ? {} : { lang: option.lang })}
+              className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-[0.25rem] px-3 font-medium text-muted outline-brass-hi hover:text-text data-[disabled]:cursor-progress data-[selected]:bg-surface-hover data-[selected]:text-text data-[selected]:shadow-[inset_0_0_0_1px_var(--color-control-edge)] data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-1"
+            >
+              {Icon !== undefined && <Icon size={16} aria-hidden="true" />}
+              {option.label}
+            </Radio>
+          );
+        })}
+      </div>
+      {description !== undefined && (
+        <Text slot="description" className="text-meta text-muted">
+          {description}
+        </Text>
+      )}
+    </RadioGroup>
+  );
+}

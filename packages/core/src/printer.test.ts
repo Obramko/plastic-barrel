@@ -3,9 +3,11 @@ import {
   applySnapshot,
   canDispatch,
   clearNeedsCheck,
+  clearPlate,
   initialRuntime,
   type PrinterRuntime,
   type PrinterSnapshot,
+  plateInUse,
   setMode,
   technicalState,
 } from './printer.ts';
@@ -197,6 +199,32 @@ describe('plate state', () => {
       snapshot({ job: job('complete', 1) }),
     );
     expect(apply(finished, snapshot({ job: job('printing', 0) })).plateCleared).toBe(true);
+  });
+
+  it('a cleared plate lets the printer run again and keeps its check', () => {
+    const failed = apply(
+      connected,
+      snapshot({ job: job('printing') }),
+      snapshot({ job: job('error', 0.3) }),
+    );
+    const cleared = clearPlate(failed);
+    expect(technicalState(snapshot({ job: job('error', 0.3) }), cleared)).toBe('idle');
+    expect(cleared.needsCheck).toEqual({ reason: 'print_failed' });
+  });
+
+  it('a print on the bed, even one heating up for its start, holds the plate', () => {
+    const heatingUp = snapshot({
+      job: job('printing', 0),
+      heaters: [
+        { id: 'heater_bed', kind: 'bed', temperature: 20, target: 60, power: null, maxPower: null },
+      ],
+    });
+    expect(plateInUse(heatingUp)).toBe(true);
+    expect(plateInUse(snapshot({ job: job('paused') }))).toBe(true);
+    expect(plateInUse(snapshot({ job: job('complete', 1) }))).toBe(false);
+    expect(plateInUse({ ...snapshot({ job: job('printing') }), connection: 'unreachable' })).toBe(
+      false,
+    );
   });
 });
 

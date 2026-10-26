@@ -1,0 +1,434 @@
+import {
+  ArrowLeft,
+  type CarbonIconType,
+  CheckmarkFilled,
+  CheckmarkOutline,
+  InProgress,
+  Misuse,
+  TrashCan,
+} from '@carbon/icons-react';
+import { Trans, useLingui } from '@lingui/react/macro';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { type ReactNode, useState } from 'react';
+import { Form } from 'react-aria-components';
+import { errorMessage, type PrinterConnection, type PrinterView, useApi } from '../../app/api.ts';
+import { mergePrinter } from '../../app/events.ts';
+import { PageHeader } from '../../app/PageHeader.tsx';
+import {
+  connectionKey,
+  connectionQuery,
+  isForbidden,
+  PRINTERS_KEY,
+  printersQuery,
+  VISIT_KEY,
+} from '../../app/printers.ts';
+import { can, useMe } from '../../app/session.ts';
+import { Alert } from '../../ui/Alert.tsx';
+import { Button } from '../../ui/Button.tsx';
+import { Checkbox } from '../../ui/Checkbox.tsx';
+import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
+import { Section } from '../../ui/Section.tsx';
+import { StatusMark } from '../../ui/StatusMark.tsx';
+import { TextField } from '../../ui/TextField.tsx';
+import { splitTags, useBaseUrlRule } from '../farm/AddPrinterDialog.tsx';
+import { NoPrinterAccess } from '../farm/NoPrinterAccess.tsx';
+import type { SettingsOrigin } from './settingsOrigin.ts';
+
+function useCapabilityNames(): Record<string, string> {
+  const { t } = useLingui();
+  return {
+    status: t`Live status`,
+    heater_power: t`Heater power`,
+    console_respond: t`Console messages`,
+    exclude_object: t`Exclude object`,
+    webcams: t`Webcam`,
+    spoolman: t`Spoolman`,
+    filament_sensor: t`Filament sensor`,
+    filament_motion_sensor: t`Filament motion sensor`,
+  };
+}
+
+interface Look {
+  label: string;
+  icon: CarbonIconType;
+  tone: string;
+}
+
+function useConnectionLooks() {
+  const { t } = useLingui();
+  const connection: Record<string, Look> = {
+    online: { label: t`online`, icon: CheckmarkFilled, tone: 'text-done' },
+    connecting: { label: t`connecting`, icon: InProgress, tone: 'text-check' },
+    unreachable: { label: t`does not answer`, icon: Misuse, tone: 'text-err' },
+    auth_failed: { label: t`refused the API key`, icon: Misuse, tone: 'text-err' },
+  };
+  const klippy: Record<string, string> = {
+    ready: t`ready`,
+    startup: t`starting`,
+    shutdown: t`shut down`,
+    error: t`error`,
+    disconnected: t`not connected`,
+  };
+  return {
+    connection: (state: string): Look =>
+      connection[state] ?? { label: state, icon: Misuse, tone: 'text-muted' },
+    klippy: (state: string | null) => (state === null ? '—' : (klippy[state] ?? state)),
+  };
+}
+
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex min-h-7 items-center justify-between gap-3">
+      <span className="text-muted">{label}</span>
+      <span className="min-w-0 text-right">{children}</span>
+    </div>
+  );
+}
+
+/** How the core reaches the printer right now, and what the printer says it can do. */
+function ConnectionFacts({ printer }: { printer: PrinterView }) {
+  const { t } = useLingui();
+  const looks = useConnectionLooks();
+  const capabilityNames = useCapabilityNames();
+  const { connection, klippy } = printer.snapshot;
+  const look = looks.connection(connection);
+  const known = Object.keys(capabilityNames);
+  const extra = printer.capabilities.filter((capability) => !known.includes(capability));
+
+  return (
+    <>
+      <Section title={t`Connection`}>
+        <div className="flex max-w-md flex-col gap-1">
+          <Row label={t`Moonraker`}>
+            <StatusMark icon={look.icon} tone={look.tone} label={look.label} truncate={false} />
+          </Row>
+          <Row label={t`Klipper`}>{looks.klippy(klippy)}</Row>
+        </div>
+      </Section>
+      <Section title={t`What it can do`}>
+        {connection === 'online' ? (
+          <ul className="m-0 grid list-none gap-x-6 p-0 desk:grid-cols-2">
+            {[...known, ...extra].map((capability) => {
+              const has = printer.capabilities.includes(capability);
+              return (
+                <li key={capability} className="flex min-h-8 items-center gap-2">
+                  {has ? (
+                    <CheckmarkOutline size={16} aria-hidden="true" className="text-done" />
+                  ) : (
+                    <Misuse size={16} aria-hidden="true" className="text-faint" />
+                  )}
+                  <span className={has ? '' : 'text-muted'}>
+                    {capabilityNames[capability] ?? capability}
+                  </span>
+                  <span className="sr-only">{has ? t`supported` : t`not supported`}</span>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="m-0 text-muted">
+            <Trans>The printer reports what it can do once it is online.</Trans>
+          </p>
+        )}
+      </Section>
+    </>
+  );
+}
+
+/** Name, tags, Moonraker address and API key. Only what changed about the connection is sent. */
+function DetailsForm({
+  printer,
+  connection,
+}: {
+  printer: PrinterView;
+  /** Null when the connection could not be loaded: then only the name and tags change. */
+  connection: PrinterConnection | null;
+}) {
+  const { t } = useLingui();
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const baseUrlRule = useBaseUrlRule();
+  const [name, setName] = useState(printer.name);
+  const [tags, setTags] = useState(printer.tags.join(', '));
+  const [baseUrl, setBaseUrl] = useState(connection?.baseUrl ?? '');
+  const [apiKey, setApiKey] = useState('');
+  const [removeKey, setRemoveKey] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const hasKey = connection?.hasApiKey === true;
+
+  async function submit() {
+    setPending(true);
+    setError(null);
+    setSaved(false);
+    try {
+      const { data, error: failure } = await api.PATCH('/api/printers/{id}', {
+        params: { path: { id: printer.id } },
+        body: {
+          name: name.trim(),
+          tags: splitTags(tags),
+          ...(connection !== null && baseUrl.trim() !== connection.baseUrl
+            ? { baseUrl: baseUrl.trim() }
+            : {}),
+          // An empty key field keeps the key the printer has.
+          ...(removeKey ? { apiKey: null } : apiKey === '' ? {} : { apiKey }),
+        },
+      });
+      if (data === undefined) {
+        setError(
+          errorMessage(failure) ?? t`The server did not accept the printer. Check the fields.`,
+        );
+        return;
+      }
+      queryClient.setQueryData<PrinterView[]>(PRINTERS_KEY, (list) => mergePrinter(list, data));
+      void queryClient.invalidateQueries({ queryKey: connectionKey(printer.id) });
+      setApiKey('');
+      setRemoveKey(false);
+      setSaved(true);
+    } catch {
+      setError(t`Could not reach the server. Try again in a moment.`);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <Form
+      className="flex max-w-lg flex-col gap-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void submit();
+      }}
+    >
+      <TextField
+        label={t`Name`}
+        name="name"
+        isRequired
+        maxLength={100}
+        value={name}
+        onChange={setName}
+        validate={(value) => (value.trim() === '' ? t`Give the printer a name.` : null)}
+      />
+      <TextField
+        label={t`Tags`}
+        name="tags"
+        description={t`Separate tags with commas, such as big-bed, 0.6-nozzle.`}
+        value={tags}
+        onChange={setTags}
+      />
+      {connection !== null && (
+        <>
+          <TextField
+            label={t`Moonraker URL`}
+            name="baseUrl"
+            type="url"
+            isRequired
+            value={baseUrl}
+            onChange={setBaseUrl}
+            validate={baseUrlRule}
+          />
+          {!removeKey && (
+            <TextField
+              label={hasKey ? t`New API key` : t`API key`}
+              name="apiKey"
+              type="password"
+              autoComplete="off"
+              description={
+                hasKey
+                  ? t`Leave empty to keep the current key.`
+                  : t`Leave empty if Moonraker does not ask for one.`
+              }
+              value={apiKey}
+              onChange={setApiKey}
+            />
+          )}
+          {hasKey && (
+            <Checkbox isSelected={removeKey} onChange={setRemoveKey}>
+              <Trans>Remove the API key</Trans>
+            </Checkbox>
+          )}
+        </>
+      )}
+      {error !== null && <Alert tone="error">{error}</Alert>}
+      {saved && (
+        <Alert tone="info">
+          <Trans>Saved.</Trans>
+        </Alert>
+      )}
+      <div>
+        <Button type="submit" variant="brass" isPending={pending} className="w-full desk:w-auto">
+          <Trans>Save</Trans>
+        </Button>
+      </div>
+    </Form>
+  );
+}
+
+function DeletePrinter({
+  printer,
+  from,
+}: {
+  printer: PrinterView;
+  from: SettingsOrigin | undefined;
+}) {
+  const { t } = useLingui();
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const name = printer.name;
+
+  async function remove(): Promise<string | null> {
+    const { response, error: failure } = await api.DELETE('/api/printers/{id}', {
+      params: { path: { id: printer.id } },
+    });
+    if (!response.ok) return errorMessage(failure) ?? t`The server did not delete the printer.`;
+    queryClient.removeQueries({ queryKey: connectionKey(printer.id) });
+    queryClient.setQueryData<PrinterView[]>(PRINTERS_KEY, (list) =>
+      list?.filter((view) => view.id !== printer.id),
+    );
+    // Deleting a printer does not send a new visit on the event stream.
+    void queryClient.invalidateQueries({ queryKey: VISIT_KEY });
+    // The printer page is gone with the printer, so only the edit mode is a place to return to.
+    await navigate({ to: from === 'farm-edit' ? '/farm/edit' : '/' });
+    return null;
+  }
+
+  return (
+    <Section title={t`Delete`}>
+      <p className="m-0 max-w-prose text-muted">
+        <Trans>
+          The printer leaves the farm and its connection settings are removed. Notifications about
+          it stay.
+        </Trans>
+      </p>
+      <div>
+        <Button variant="danger" onPress={() => setOpen(true)} className="w-full desk:w-auto">
+          <TrashCan size={16} aria-hidden="true" />
+          <Trans>Delete printer</Trans>
+        </Button>
+      </div>
+      <ConfirmDialog
+        title={t`Delete ${name}?`}
+        isOpen={open}
+        onClose={() => setOpen(false)}
+        confirmLabel={t`Delete printer`}
+        confirmIcon={TrashCan}
+        onConfirm={remove}
+      >
+        <Trans>
+          The printer leaves the farm and its connection settings are removed. Notifications about
+          it stay. This cannot be undone.
+        </Trans>
+      </ConfirmDialog>
+    </Section>
+  );
+}
+
+const BACK_LINK =
+  'inline-flex min-h-11 items-center gap-1.5 self-start text-muted no-underline hover:text-text';
+
+export interface PrinterSettingsProps {
+  printerId: string;
+  /** The page that opened the settings, where "Back" and a deletion return to. */
+  from?: SettingsOrigin | undefined;
+}
+
+/**
+ * The setup of one printer (`printers.manage`), away from the page watched while it prints: name,
+ * tags, Moonraker address and API key, how it is connected and what it can do, and deleting it.
+ */
+export function PrinterSettings({ printerId, from }: PrinterSettingsProps) {
+  const { t } = useLingui();
+  const api = useApi();
+  const me = useMe().data;
+  const canManage = me != null && can(me, 'printers.manage');
+  const canView = me != null && can(me, 'printers.view');
+  const printers = useQuery({ ...printersQuery(api), enabled: canView && canManage });
+  const connection = useQuery({ ...connectionQuery(api, printerId), enabled: canManage });
+  const printer = printers.data?.find((view) => view.id === printerId);
+
+  const back = (name: string | null) =>
+    from === 'farm-edit' ? (
+      <Link to="/farm/edit" className={BACK_LINK}>
+        <ArrowLeft size={16} aria-hidden="true" />
+        <Trans>Back to editing the farm</Trans>
+      </Link>
+    ) : name === null ? (
+      <Link to="/" className={BACK_LINK}>
+        <ArrowLeft size={16} aria-hidden="true" />
+        <Trans>Back to the farm</Trans>
+      </Link>
+    ) : (
+      <Link to="/printers/$printerId" params={{ printerId }} className={BACK_LINK}>
+        <ArrowLeft size={16} aria-hidden="true" />
+        <Trans>Back to {name}</Trans>
+      </Link>
+    );
+
+  if (!canManage) {
+    return (
+      <>
+        {back(null)}
+        <PageHeader title={t`Printer settings`} />
+        <p className="m-0 text-muted">
+          <Trans>Changing a printer needs the printers.manage permission.</Trans>
+        </p>
+      </>
+    );
+  }
+  if (!canView || isForbidden(printers.error)) {
+    return (
+      <>
+        {back(null)}
+        <PageHeader title={t`Printer settings`} />
+        <NoPrinterAccess />
+      </>
+    );
+  }
+  if (printer === undefined) {
+    return (
+      <>
+        {back(null)}
+        <PageHeader title={t`Printer settings`} />
+        <p role={printers.isError ? 'alert' : 'status'} className="m-0 text-muted">
+          {printers.data !== undefined ? (
+            <Trans>There is no such printer.</Trans>
+          ) : printers.isError ? (
+            <Trans>Could not load the printers.</Trans>
+          ) : (
+            <Trans>Loading the printer…</Trans>
+          )}
+        </p>
+      </>
+    );
+  }
+
+  const name = printer.name;
+  return (
+    <>
+      {back(name)}
+      <PageHeader title={t`${name} settings`} />
+      {connection.data === undefined && !connection.isError ? (
+        <p role="status" className="m-0 text-muted">
+          <Trans>Loading the printer…</Trans>
+        </p>
+      ) : (
+        <>
+          {connection.isError && (
+            <Alert tone="error">
+              <Trans>
+                Could not load the Moonraker address. The name and tags can still change.
+              </Trans>
+            </Alert>
+          )}
+          <DetailsForm printer={printer} connection={connection.data ?? null} />
+        </>
+      )}
+      <ConnectionFacts printer={printer} />
+      <DeletePrinter printer={printer} from={from} />
+    </>
+  );
+}

@@ -17,11 +17,14 @@ export function createFarmStore(deps: {
     saveRuntime: (id, runtime) => deps.printers.updateRuntime(id, runtime),
     markRunning: () => deps.system.markRunning(),
     markStopped: () => deps.system.markStopped(),
+    lastVisitAt: () => deps.system.lastVisitAt(),
+    saveLastVisitAt: (at) => deps.system.saveLastVisitAt(at),
     async addNotification(notification): Promise<FarmNotification> {
       const stored = await deps.notifications.add({
         kind: notification.kind,
         printerId: notification.printerId,
         printerName: notification.printerName,
+        reason: notification.reason,
         createdAt: notification.createdAt,
       });
       return {
@@ -29,6 +32,7 @@ export function createFarmStore(deps: {
         kind: stored.kind as NotificationKind,
         printerId: notification.printerId,
         printerName: stored.printerName,
+        reason: notification.reason,
         createdAt: stored.createdAt,
       };
     },

@@ -9,6 +9,7 @@ export function isForbidden(error: unknown): boolean {
 export const PRINTERS_KEY = ['printers'] as const;
 export const NOTIFICATIONS_KEY = ['notifications'] as const;
 export const VISIT_KEY = ['visit'] as const;
+export const PLACES_KEY = ['places'] as const;
 
 export function printersQuery(api: Api) {
   return queryOptions({
@@ -16,6 +17,17 @@ export function printersQuery(api: Api) {
     queryFn: async () => {
       const { data, response } = await api.GET('/api/printers');
       if (data === undefined) throw new ApiError('GET /api/printers', response.status);
+      return data;
+    },
+  });
+}
+
+export function placesQuery(api: Api) {
+  return queryOptions({
+    queryKey: PLACES_KEY,
+    queryFn: async () => {
+      const { data, response } = await api.GET('/api/places');
+      if (data === undefined) throw new ApiError('GET /api/places', response.status);
       return data;
     },
   });

@@ -33,9 +33,10 @@ async function store(printerName: string): Promise<FarmNotification> {
     kind: 'print_finished',
     printerId: null,
     printerName,
+    reason: null,
     createdAt: t.clock.now(),
   });
-  return { ...record, kind: 'print_finished', printerId: '' };
+  return { ...record, kind: 'print_finished', printerId: '', reason: null };
 }
 
 async function until(check: () => boolean): Promise<void> {

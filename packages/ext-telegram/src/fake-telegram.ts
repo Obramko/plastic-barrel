@@ -42,16 +42,32 @@ export class FakeTelegram {
     return `http://127.0.0.1:${port}`;
   }
 
-  /** Queues a text message from a private chat; commands get a bot_command entity like real Telegram. */
-  say(chatId: number, text: string, languageCode = 'en'): void {
+  /**
+   * Queues a text message from a private chat, or from a group with `chatType`; commands get a
+   * bot_command entity like real Telegram.
+   */
+  say(
+    chatId: number,
+    text: string,
+    languageCode = 'en',
+    chatType: 'private' | 'group' = 'private',
+  ): void {
     const command = text.startsWith('/') ? (text.split(' ')[0] ?? text) : null;
     this.#updates.push({
       update_id: this.#nextUpdate++,
       message: {
         message_id: this.#nextUpdate,
         date: 1_790_000_000,
-        chat: { id: chatId, type: 'private' },
-        from: { id: chatId, is_bot: false, first_name: 'Cat', language_code: languageCode },
+        chat:
+          chatType === 'private'
+            ? { id: chatId, type: 'private' }
+            : { id: chatId, type: 'group', title: 'Cat café' },
+        from: {
+          id: chatType === 'private' ? chatId : 1,
+          is_bot: false,
+          first_name: 'Cat',
+          language_code: languageCode,
+        },
         text,
         ...(command === null
           ? {}

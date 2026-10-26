@@ -1,6 +1,6 @@
 import { emptySnapshot, type FarmNotification, type PrinterView } from '@plastic-barrel/core';
 import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest';
 import WebSocket from 'ws';
 import { createTestApp, type TestApp } from './test-app.ts';
 
@@ -11,6 +11,8 @@ beforeAll(async () => {
   t = await createTestApp();
   await t.createUser('socks', 'meow-meow', ['viewer']);
   await t.createUser('tiger', 'roar-roar', ['operator']);
+  await t.createUser('nala', 'purr-purr-purr', ['viewer']);
+  await t.createUser('oreo', 'mrow-mrow', ['viewer']);
   const address = await t.app.listen({ port: 0, host: '127.0.0.1' });
   base = address.replace('http', 'ws');
 });
@@ -24,7 +26,7 @@ function view(name: string): PrinterView {
     id: '00000000-0000-4000-8000-000000000001',
     name,
     tags: [],
-    grid: null,
+    place: null,
     mode: 'auto',
     needsCheck: null,
     state: 'idle',
@@ -41,6 +43,7 @@ const notification: FarmNotification = {
   kind: 'print_finished',
   printerId: '00000000-0000-4000-8000-000000000001',
   printerName: 'Mittens',
+  reason: null,
   createdAt: new Date('2026-10-26T04:00:00Z'),
 };
 
@@ -69,7 +72,13 @@ async function waitFor(check: () => boolean, what: string): Promise<void> {
 
 type VisitMessage = {
   type: 'visit';
-  visit: { next: { printers: Array<{ name: string }> } | null; after: unknown };
+  visit: {
+    next: { printers: Array<{ name: string }> } | null;
+    after: unknown;
+    toleranceMin: number;
+    intervalMin: number;
+    idleAllowance: number;
+  };
 };
 
 const visits = (messages: unknown[]) =>
@@ -94,6 +103,49 @@ describe('event stream', () => {
     );
     expect(messages).toContainEqual(expect.objectContaining({ type: 'notification' }));
     socket.close();
+  });
+
+  it('tells only my own streams when I read notifications', async () => {
+    const stored = await t.notifications.add({
+      kind: 'print_finished',
+      printerId: null,
+      printerName: 'Mittens',
+      reason: null,
+      createdAt: new Date('2026-10-26T04:00:00Z'),
+    });
+    const session = await t.login('nala', 'purr-purr-purr');
+    const mine = await open({ cookie: `pb_session=${await t.login('nala', 'purr-purr-purr')}` });
+    const other = await open({ cookie: `pb_session=${await t.login('oreo', 'mrow-mrow')}` });
+    await t.app.inject({
+      method: 'POST',
+      url: '/api/notifications/read',
+      cookies: { pb_session: session },
+      payload: { ids: [stored.id] },
+    });
+    const changed = (messages: unknown[]) =>
+      messages.filter((m) => (m as { type: string }).type === 'notifications_changed');
+    await waitFor(() => changed(mine.messages).length === 1, 'the change on my stream');
+    await settle();
+    expect(changed(other.messages)).toEqual([]);
+    mine.socket.close();
+    other.socket.close();
+  });
+
+  it('tells every stream when all notifications are deleted', async () => {
+    const admin = await t.createUser('luna-admin', 'boss-boss', ['admin']);
+    const session = await t.login(admin.username, 'boss-boss');
+    const other = await open({ cookie: `pb_session=${await t.login('oreo', 'mrow-mrow')}` });
+    const deleted = await t.app.inject({
+      method: 'DELETE',
+      url: '/api/notifications',
+      cookies: { pb_session: session },
+    });
+    expect(deleted.statusCode).toBe(204);
+    await waitFor(
+      () => other.messages.some((m) => (m as { type: string }).type === 'notifications_changed'),
+      'the change on another person’s stream',
+    );
+    other.socket.close();
   });
 
   it('sends no printer updates to a token without printers.view', async () => {
@@ -218,6 +270,103 @@ describe('event stream', () => {
       socket.close();
       await sim.stop();
     }
+  });
+
+  it('plans the visit of each client with its user’s settings', async () => {
+    const nala = await t.login('nala', 'purr-purr-purr');
+    await t.app.inject({
+      method: 'PUT',
+      url: '/api/settings/mine',
+      cookies: { pb_session: nala },
+      payload: { visitToleranceMin: 5 },
+    });
+    const own = await open({ cookie: `pb_session=${nala}` });
+    const other = await open({ cookie: `pb_session=${await t.login('oreo', 'mrow-mrow')}` });
+    await waitFor(
+      () => visits(own.messages).length === 1 && visits(other.messages).length === 1,
+      'both visits on connect',
+    );
+    expect(visits(own.messages)[0]?.visit.toleranceMin).toBe(5);
+    expect(visits(other.messages)[0]?.visit.toleranceMin).toBe(20);
+    own.socket.close();
+    other.socket.close();
+  });
+
+  it('keeps apart clients that differ only in their idle allowance', async () => {
+    await t.createUser('smudge', 'mew-purr-mew', ['viewer']);
+    const smudge = await t.login('smudge', 'mew-purr-mew');
+    await t.app.inject({
+      method: 'PUT',
+      url: '/api/settings/mine',
+      cookies: { pb_session: smudge },
+      payload: { visitIdleAllowance: 3 },
+    });
+    const other = await open({ cookie: `pb_session=${await t.login('oreo', 'mrow-mrow')}` });
+    const own = await open({ cookie: `pb_session=${smudge}` });
+    await waitFor(
+      () => visits(own.messages).length === 1 && visits(other.messages).length === 1,
+      'both visits on connect',
+    );
+    expect(visits(other.messages)[0]?.visit.idleAllowance).toBe(0);
+    expect(visits(own.messages)[0]?.visit.idleAllowance).toBe(3);
+    own.socket.close();
+    other.socket.close();
+  });
+
+  it('sends my visit again when my settings change, and only to me', async () => {
+    const nala = await t.login('nala', 'purr-purr-purr');
+    const own = await open({ cookie: `pb_session=${nala}` });
+    const other = await open({ cookie: `pb_session=${await t.login('oreo', 'mrow-mrow')}` });
+    await waitFor(
+      () => visits(own.messages).length === 1 && visits(other.messages).length === 1,
+      'both visits on connect',
+    );
+    await t.app.inject({
+      method: 'PUT',
+      url: '/api/settings/mine',
+      cookies: { pb_session: nala },
+      payload: { visitIntervalMin: 60 },
+    });
+    await waitFor(() => visits(own.messages).length === 2, 'the visit with the new interval');
+    expect(visits(own.messages)[1]?.visit.intervalMin).toBe(60);
+
+    // A change that does not touch the plan sends nothing.
+    await t.app.inject({
+      method: 'PUT',
+      url: '/api/settings/mine',
+      cookies: { pb_session: nala },
+      payload: { language: 'uk' },
+    });
+    await settle();
+    expect(visits(own.messages)).toHaveLength(2);
+    expect(visits(other.messages)).toHaveLength(1);
+    own.socket.close();
+    other.socket.close();
+  });
+
+  it('sends everyone a new visit when the farm settings change', async () => {
+    const admin = await t.createUser('ginger-admin', 'boss-boss', ['admin']);
+    const session = await t.login(admin.username, 'boss-boss');
+    const other = await open({ cookie: `pb_session=${await t.login('oreo', 'mrow-mrow')}` });
+    await waitFor(() => visits(other.messages).length === 1, 'the visit on connect');
+    const setTolerance = (visitToleranceMin: number) =>
+      t.app.inject({
+        method: 'PUT',
+        url: '/api/settings/farm',
+        cookies: { pb_session: session },
+        payload: { visitToleranceMin },
+      });
+    const before = (
+      await t.app.inject({ method: 'GET', url: '/api/settings', cookies: { pb_session: session } })
+    ).json().farm.visitToleranceMin;
+    // Later tests in this file plan visits with the farm tolerance; give it back.
+    onTestFinished(async () => {
+      await setTolerance(before);
+    });
+    await setTolerance(30);
+    await waitFor(() => visits(other.messages).length === 2, 'the visit with the farm tolerance');
+    expect(visits(other.messages)[1]?.visit.toleranceMin).toBe(30);
+    other.socket.close();
   });
 
   it('sends no visit to a token without printers.view', async () => {

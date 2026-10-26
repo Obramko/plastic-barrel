@@ -4,7 +4,7 @@
 @layer base {
   html {
     color-scheme: dark;
-    scrollbar-color: #3a3e47 transparent;
+    scrollbar-color: var(--color-rule) transparent;
     background: var(--color-ground);
   }
 
@@ -13,7 +13,7 @@
     min-height: 100dvh;
     font-family: var(--font-sans);
     font-size: var(--text-body);
-    line-height: 1.45;
+    line-height: var(--text-body--line-height);
     letter-spacing: 0.005em;
     color: var(--color-text);
     background: var(--color-ground);
@@ -26,26 +26,32 @@
   }
 }
 
-@utility panel {
-  background: var(--color-panel);
-  border-radius: var(--radius-panel);
-  box-shadow: var(--shadow-panel);
+/* The one raised surface: tiles, dialogs, menus and popovers. Never nested. */
+@utility surface {
+  background: var(--color-surface);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-surface);
 }
 
-@utility nested {
-  background: var(--color-nested);
-  border-radius: var(--radius-nested);
-  box-shadow: var(--shadow-nested);
+/* The inside of a control that takes input: text fields, checkboxes, segmented controls. */
+@utility field {
+  background: var(--color-field);
+  border: 1px solid var(--color-control-edge);
+  border-radius: var(--radius-control);
 }
 
-@utility well {
-  background: var(--color-well);
-  border-radius: var(--radius-well);
-  box-shadow: var(--shadow-well);
-}
-
+/* Numbers that change (temperatures, times, progress) and file names. */
 @utility mono {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
+}
+
+/* Hover styles only for a mouse, so a tap on a phone leaves no stuck hover. */
+@custom-variant hover {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      @slot;
+    }
+  }
 }

@@ -113,7 +113,8 @@ describe('useEvents', () => {
     act(() => sockets[0]?.open());
     const plan = visitPlan({
       next: {
-        at: '2026-10-26T23:43:00.000Z',
+        canGoAt: '2026-10-26T23:43:00.000Z',
+        shouldGoAt: '2026-10-26T23:43:00.000Z',
         printers: [{ id: 'a', name: 'Luna', readyAt: '2026-10-26T23:43:00.000Z' }],
       },
     });
@@ -128,6 +129,16 @@ describe('useEvents', () => {
     act(() =>
       sockets[0]?.send({ type: 'notification', notification: { id: 'n1', kind: 'needs_check' } }),
     );
+    expect(queryClient.getQueryState(['notifications'])?.isInvalidated).toBe(true);
+  });
+
+  it('makes notifications stale when someone read or deleted some', () => {
+    render();
+    act(() => sockets[0]?.open());
+    // Opening refetches everything; only the message may make the fresh data stale again.
+    queryClient.setQueryData(['notifications'], []);
+    expect(queryClient.getQueryState(['notifications'])?.isInvalidated).toBe(false);
+    act(() => sockets[0]?.send({ type: 'notifications_changed' }));
     expect(queryClient.getQueryState(['notifications'])?.isInvalidated).toBe(true);
   });
 

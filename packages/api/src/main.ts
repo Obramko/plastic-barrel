@@ -13,12 +13,14 @@ import {
   createDatabase,
   migrateToLatest,
   NotificationRepository,
+  PlaceRepository,
   PrinterRepository,
+  SettingsRepository,
   SystemStateRepository,
 } from '@plastic-barrel/db';
 import { buildApp } from './app.ts';
 import { hashPassword } from './auth/passwords.ts';
-import { loadConfig } from './config.ts';
+import { loadConfig, replacedVariableWarnings } from './config.ts';
 import { createFarmStore } from './store.ts';
 
 const VERSION = '0.0.0';
@@ -62,14 +64,16 @@ const app = await buildApp({
   accounts,
   channels,
   printers,
+  places: new PlaceRepository(db),
   notifications,
+  settings: new SettingsRepository(db),
   clock: systemClock,
   cookieSecure: config.cookieSecure,
   logger: true,
   webDist: webBuilt ? webDist : null,
-  visitToleranceMin: config.visitToleranceMin,
 });
 if (!webBuilt) app.log.warn({ webDist }, 'web app is not built, serving the API only');
+for (const warning of replacedVariableWarnings(process.env)) app.log.warn(warning);
 farm.setHookErrorHandler((error, tap) => app.log.error({ err: error, tap }, 'hook failed'));
 await farm.start();
 await app.listen({ port: config.port, host: config.host });

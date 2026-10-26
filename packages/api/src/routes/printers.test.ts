@@ -36,6 +36,7 @@ describe('printer routes', () => {
   let id: string;
 
   it('creates a printer without ever echoing its key', async () => {
+    const shelf = await t.places.create({ name: 'Cat tower', kind: 'rack', rows: 2, columns: 2 });
     const created = await t.app.inject({
       method: 'POST',
       url: '/api/printers',
@@ -45,7 +46,7 @@ describe('printer routes', () => {
         baseUrl: sim.url,
         apiKey: 'cat-key',
         tags: ['small'],
-        grid: { x: 0, y: 1 },
+        placement: { placeId: shelf.id, row: 1, column: 0 },
       },
     });
     expect(created.statusCode).toBe(201);
@@ -61,7 +62,7 @@ describe('printer routes', () => {
     expect(list.json()[0]).toMatchObject({
       name: 'Mittens',
       tags: ['small'],
-      grid: { x: 0, y: 1 },
+      place: { id: shelf.id, name: 'Cat tower', row: 1, column: 0 },
     });
     expect(list.json()[0].snapshot.klippy).toBe('ready');
   });
@@ -100,7 +101,9 @@ describe('printer routes', () => {
       url: '/api/notifications',
       cookies: { pb_session: viewer },
     });
-    expect(response.json().map((n: { kind: string }) => n.kind)).toContain('needs_check');
+    expect(response.json()).toContainEqual(
+      expect.objectContaining({ kind: 'needs_check', reason: 'first_connection' }),
+    );
     const ids = response.json().map((n: { id: string }) => n.id);
     await t.app.inject({
       method: 'POST',
@@ -114,6 +117,49 @@ describe('printer routes', () => {
       cookies: { pb_session: viewer },
     });
     expect(unread.json()).toEqual([]);
+  });
+
+  it('clears a plate for an operator, never while a print is on it', async () => {
+    const clear = (session: string, ids: string[]) =>
+      t.app.inject({
+        method: 'POST',
+        url: '/api/printers/plate-cleared',
+        cookies: { pb_session: session },
+        payload: { ids },
+      });
+    sim.setStatus({ print_stats: { state: 'printing', filename: 'laser-mouse.gcode' } });
+    for (let i = 0; i < 200 && t.farm.view(id)?.state !== 'printing'; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    expect((await clear(viewer, [id])).statusCode).toBe(403);
+    const refused = await clear(operator, [id]);
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json().error).toBe(
+      'Cannot clear the plate while a print is on it: Mittens is printing or paused.',
+    );
+
+    sim.setStatus({ print_stats: { state: 'complete' } });
+    for (let i = 0; i < 200 && t.farm.view(id)?.state !== 'awaiting_clear'; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    expect(t.farm.view(id)?.state).toBe('awaiting_clear');
+    const cleared = await clear(operator, [id]);
+    expect(cleared.statusCode).toBe(200);
+    expect(cleared.json()[0].state).toBe('idle');
+    expect((await t.printers.get(id))?.plateCleared).toBe(true);
+    expect(t.farm.lastVisitAt()).toEqual(t.clock.now());
+  });
+
+  it('names unknown printers when clearing plates', async () => {
+    const missing = '00000000-0000-4000-8000-0000000000ff';
+    const response = await t.app.inject({
+      method: 'POST',
+      url: '/api/printers/plate-cleared',
+      cookies: { pb_session: operator },
+      payload: { ids: [id, missing] },
+    });
+    expect(response.statusCode).toBe(404);
+    expect(response.json().error).toBe(`No such printers: ${missing}`);
   });
 
   it('stores no API key when the request gives an empty one or null', async () => {
@@ -180,6 +226,41 @@ describe('printer routes', () => {
       cookies: { pb_session: admin },
     });
     expect(unknown.statusCode).toBe(404);
+  });
+
+  it('reconnects a printer whose API key changes', async () => {
+    const changed = await t.app.inject({
+      method: 'PATCH',
+      url: `/api/printers/${id}`,
+      cookies: { pb_session: admin },
+      payload: { apiKey: 'cat-key' },
+    });
+    expect(changed.statusCode).toBe(200);
+    // A fresh adapter has not connected yet when the answer goes out.
+    expect(changed.json().snapshot.klippy).not.toBe('ready');
+    await waitForOnline(id);
+  });
+
+  it('keeps a printer connected when it moves or is renamed', async () => {
+    const shelf = t.farm.view(id)?.place?.id;
+    const moved = await t.app.inject({
+      method: 'PATCH',
+      url: `/api/printers/${id}`,
+      cookies: { pb_session: admin },
+      payload: {
+        name: 'Mittens the Second',
+        tags: ['small', 'cat'],
+        placement: { placeId: shelf, row: 0, column: 1 },
+      },
+    });
+    expect(moved.statusCode).toBe(200);
+    expect(moved.json()).toMatchObject({
+      name: 'Mittens the Second',
+      tags: ['small', 'cat'],
+      place: { id: shelf, row: 0, column: 1 },
+      snapshot: { klippy: 'ready' },
+    });
+    expect(t.farm.view(id)?.snapshot.klippy).toBe('ready');
   });
 
   it('updates and deletes a printer', async () => {

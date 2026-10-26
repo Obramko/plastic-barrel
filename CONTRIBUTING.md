@@ -30,8 +30,8 @@ Run `pnpm check` (lint, typecheck, tests) before you push. `AGENTS.md` lists the
 3. `pnpm dev:sim` in one terminal for simulated printers, `pnpm dev:server` in another.
 4. The API is at `http://127.0.0.1:18080/api`, its OpenAPI document at `/api/openapi.json`.
    `PB_COOKIE_SECURE=true` sets the Secure flag on the session cookie when the server is behind HTTPS.
-   `PB_VISIT_TOLERANCE_MIN` (0-240, default 20) is how long the next visit may wait for more printers
-   to finish.
+   Everything that is not infrastructure, such as the next-visit tolerance, is a setting in the
+   database (`GET /api/settings`), with a default that works on a fresh database.
 5. For the web app, run `pnpm dev:web` and open `http://localhost:5173`, or run `pnpm build:web` once
    and the server serves the build at `/`. `PB_WEB_DIST` points the server at a build elsewhere.
    To open it from a phone on the same network, start the server with `HOST=0.0.0.0` and open
@@ -60,9 +60,10 @@ token, like any other client.
    TELEGRAM_BOT_TOKEN=<token from BotFather>
    PB_API_URL=http://127.0.0.1:18080
    PB_API_TOKEN=<pb_… token from step 2>
-   # Optional: seconds notifications are collected before one message goes out (0-600, default 30).
-   PB_TELEGRAM_GROUP_S=30
    ```
+
+   How long notifications are collected before one message goes out is the farm setting
+   `telegramGroupS` (`PUT /api/settings/farm`, 30 seconds by default).
 
 4. `pnpm dev:telegram`. To link a chat, create a link code as the user who should get the messages
    (`POST /api/channel-links/codes` with `{"channel":"telegram"}`) and send `/link <code>` to the bot.
@@ -70,7 +71,14 @@ token, like any other client.
    the messages.
 
 The bot only sends to linked chats whose user has `notifications.view`. It answers every other chat
-with a short help text and nothing about the farm.
+with a short help text and nothing about the farm. A private chat gets messages in its user's
+language; a group chat gets the farm language.
+
+When the should-go time of the next visit comes, each linked chat gets one "Time to go to the farm"
+reminder naming the waiting printers (spec 4.8.6). The bot asks the server every 30 seconds
+(`GET /api/channel-links/visit-reminders`), which plans a private chat with its user's settings and a
+group chat with the farm settings, and only lists chats whose user has `printers.view`. Reminders that
+are already due when the bot starts are not sent again.
 
 ## Commit messages
 

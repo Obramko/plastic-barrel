@@ -19,3 +19,4 @@ Context, Decision and Consequences. One page at most.
 | [0008](0008-agpl-licence.md) | AGPL-3.0 |
 | [0009](0009-commits-and-ai-disclosure.md) | Conventional Commits, squash merges, AI disclosure |
 | [0010](0010-better-design-as-design-mcp.md) | Better Design as the design MCP, used as a consultant only |
+| [0011](0011-settings-and-places.md) | Settings in the database with per-person overrides; places for printers |

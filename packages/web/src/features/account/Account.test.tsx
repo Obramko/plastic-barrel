@@ -38,13 +38,34 @@ const chat = {
 
 interface Options {
   codeStatus?: number;
+  /** The signed-in user's language override; none by default. */
+  language?: 'en' | 'uk';
 }
 
-function serve({ codeStatus = 201 }: Options = {}) {
+const FARM_SETTINGS = {
+  language: 'en',
+  timeZone: 'UTC',
+  visitToleranceMin: 20,
+  visitIntervalMin: 0,
+  telegramGroupS: 30,
+} as const;
+
+function serve({ codeStatus = 201, language }: Options = {}) {
   let tokens = [shelfDisplay];
   let links = [chat];
+  let mine: { language?: string } = language === undefined ? {} : { language };
+  const settings = () => ({
+    farm: FARM_SETTINGS,
+    mine,
+    effective: { ...FARM_SETTINGS, ...mine },
+  });
   return fakeFetch((method, path, body) => {
     if (path === '/api/auth/me') return { status: 200, body: whiskers };
+    if (path === '/api/settings') return { status: 200, body: settings() };
+    if (path === '/api/settings/mine' && method === 'PUT') {
+      mine = { ...mine, ...(body as object) };
+      return { status: 200, body: settings() };
+    }
     if (path === '/api/tokens' && method === 'GET') return { status: 200, body: tokens };
     if (path === '/api/tokens' && method === 'POST') {
       const { name, permissions } = body as { name: string; permissions: string[] };
@@ -93,6 +114,27 @@ describe('account', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it('speaks my language setting and saves a new choice as my override', async () => {
+    const fetch = serve({ language: 'uk' });
+    renderAccount(fetch);
+    const user = userEvent.setup();
+
+    await waitFor(() => expect(document.documentElement.lang).toBe('uk'));
+    const form = await screen.findByRole('form', { name: 'Мої налаштування' });
+    await user.click(within(form).getByRole('radio', { name: 'English' }));
+    await user.click(within(form).getByRole('button', { name: 'Зберегти мої налаштування' }));
+
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/mine',
+        body: { language: 'en' },
+      }),
+    );
+    expect(document.documentElement.lang).toBe('en');
+    expect(await screen.findByRole('heading', { name: 'Your account' })).toBeInTheDocument();
   });
 
   it('shows a new token once and forgets it after closing', async () => {

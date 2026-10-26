@@ -19,21 +19,22 @@ export function Modal({ title, isOpen, onOpenChange, children }: ModalProps) {
       isOpen={isOpen}
       onOpenChange={onOpenChange}
       isDismissable
-      className="fixed inset-0 z-20 flex items-end justify-center bg-[rgb(0_0_0/0.6)] p-0 desk:items-center desk:p-6"
+      className="fixed inset-0 z-20 flex items-end justify-center bg-ground/80 p-0 desk:items-center desk:p-6"
     >
-      <AriaModal className="panel max-h-[92dvh] w-full max-w-[480px] overflow-y-auto rounded-b-none desk:rounded-b-panel">
-        <Dialog className="flex flex-col gap-5 p-5 outline-none desk:p-6">
+      <AriaModal className="surface max-h-[92dvh] w-full max-w-[30rem] overflow-y-auto rounded-b-none shadow-surface desk:rounded-b-surface">
+        <Dialog className="flex flex-col gap-4 p-4 outline-none desk:p-6">
           {({ close }) => (
             <>
               <div className="flex items-start justify-between gap-4">
-                <Heading slot="title" className="m-0 font-semibold text-[18px]">
+                <Heading slot="title" className="m-0 pt-2 font-semibold text-heading">
                   {title}
                 </Heading>
                 <Button
                   variant="quiet"
+                  size="icon"
                   onPress={close}
                   aria-label={t`Close`}
-                  className="-mt-2 -mr-2 px-2"
+                  className="-mt-1 -mr-2"
                 >
                   <Close size={20} aria-hidden="true" />
                 </Button>

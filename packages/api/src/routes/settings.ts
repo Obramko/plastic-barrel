@@ -1,0 +1,207 @@
+import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
+import {
+  effectiveSettings,
+  isSettingKey,
+  isValidSetting,
+  LANGUAGES,
+  SETTINGS,
+  type SettingKey,
+  type SettingScope,
+  type Settings,
+  type UserSettingKey,
+} from '@plastic-barrel/core';
+import type { FastifyInstance } from 'fastify';
+import Type from 'typebox';
+import { ErrorBody } from '../schemas.ts';
+import type { SettingsService } from '../settings.ts';
+
+function bounds(key: SettingKey): { minimum: number; maximum: number } {
+  const type = SETTINGS[key].type;
+  if (type.kind !== 'integer') throw new Error(`${key} is not an integer setting`);
+  return { minimum: type.minimum, maximum: type.maximum };
+}
+
+interface Field {
+  type: 'string' | 'integer';
+  enum?: readonly string[];
+  [keyword: string]: unknown;
+}
+
+const USER_FIELDS = {
+  language: { type: 'string', enum: LANGUAGES },
+  timeZone: {
+    type: 'string',
+    minLength: 1,
+    maxLength: 64,
+    description: 'An IANA time zone name, such as `Europe/Paris` or `UTC`.',
+  },
+  visitToleranceMin: {
+    type: 'integer',
+    ...bounds('visitToleranceMin'),
+    description: 'How long a visit may wait for more printers to finish, in minutes.',
+  },
+  visitIntervalMin: {
+    type: 'integer',
+    ...bounds('visitIntervalMin'),
+    description:
+      'The shortest time between two visits a person is called for, in minutes; 0 means no limit. It never moves when a person can go.',
+  },
+  visitIdleAllowance: {
+    type: 'integer',
+    ...bounds('visitIdleAllowance'),
+    description:
+      'How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go.',
+  },
+} satisfies Record<UserSettingKey, Field>;
+const FARM_FIELDS = {
+  ...USER_FIELDS,
+  telegramGroupS: {
+    type: 'integer',
+    ...bounds('telegramGroupS'),
+    description:
+      'How long notifications are collected into one message in every linked chat, in seconds.',
+  },
+} satisfies Record<SettingKey, Field>;
+
+function field<K extends SettingKey>(definition: Field) {
+  const { enum: values, ...rest } = definition;
+  return Type.Unsafe<Settings[K]>(values === undefined ? rest : { ...rest, enum: [...values] });
+}
+
+/**
+ * A field that also takes null. `type: [x, 'null']` rather than anyOf: Fastify coerces types, and
+ * an anyOf would turn null into 0 for a number, or 0 into null. Null therefore reaches the handler,
+ * which clears an override or refuses it for a farm value.
+ */
+function nullable<K extends SettingKey>(definition: Field) {
+  const { enum: values, ...rest } = definition;
+  return Type.Optional(
+    Type.Unsafe<Settings[K] | null>({
+      ...rest,
+      type: [definition.type, 'null'],
+      ...(values === undefined ? {} : { enum: [...values, null] }),
+    }),
+  );
+}
+
+const AllSettings = Type.Object({
+  language: field<'language'>(FARM_FIELDS.language),
+  timeZone: field<'timeZone'>(FARM_FIELDS.timeZone),
+  visitToleranceMin: field<'visitToleranceMin'>(FARM_FIELDS.visitToleranceMin),
+  visitIntervalMin: field<'visitIntervalMin'>(FARM_FIELDS.visitIntervalMin),
+  visitIdleAllowance: field<'visitIdleAllowance'>(FARM_FIELDS.visitIdleAllowance),
+  telegramGroupS: field<'telegramGroupS'>(FARM_FIELDS.telegramGroupS),
+});
+const Overrides = Type.Partial(Type.Omit(AllSettings, ['telegramGroupS']));
+const SettingsBody = Type.Object({
+  farm: AllSettings,
+  mine: Overrides,
+  effective: AllSettings,
+});
+
+const FarmChanges = Type.Object({
+  language: nullable<'language'>(FARM_FIELDS.language),
+  timeZone: nullable<'timeZone'>(FARM_FIELDS.timeZone),
+  visitToleranceMin: nullable<'visitToleranceMin'>(FARM_FIELDS.visitToleranceMin),
+  visitIntervalMin: nullable<'visitIntervalMin'>(FARM_FIELDS.visitIntervalMin),
+  visitIdleAllowance: nullable<'visitIdleAllowance'>(FARM_FIELDS.visitIdleAllowance),
+  telegramGroupS: nullable<'telegramGroupS'>(FARM_FIELDS.telegramGroupS),
+});
+const OverrideChanges = Type.Omit(FarmChanges, ['telegramGroupS']);
+
+/**
+ * Why a body cannot be stored, or null when it can. The schema checks types and bounds; this also
+ * refuses unknown keys (Fastify would drop them silently), keys of another scope and values the
+ * schema cannot express, such as an unknown time zone.
+ */
+function problem(body: Record<string, unknown>, scope: SettingScope): string | null {
+  for (const [key, value] of Object.entries(body)) {
+    if (!isSettingKey(key)) return `Unknown setting ${key}`;
+    if (!SETTINGS[key].scopes.includes(scope)) {
+      return `${key} is set for the whole farm only`;
+    }
+    if (value === null && scope === 'user') continue;
+    if (!isValidSetting(key, value)) return `Invalid value for ${key}`;
+  }
+  return null;
+}
+
+/**
+ * Settings with a farm default and a personal override (spec 9.4a, ADR 0011). Every answer carries
+ * the farm values, the caller's overrides and the effective values, so clients never merge layers.
+ */
+export function settingsRoutes(app: FastifyInstance, deps: { settings: SettingsService }): void {
+  const api = app.withTypeProvider<TypeBoxTypeProvider>();
+  const tags = ['settings'];
+
+  async function answer(userId: string) {
+    const farm = await deps.settings.farm();
+    const mine = await deps.settings.mine(userId);
+    return { farm: effectiveSettings(farm, {}), mine, effective: effectiveSettings(farm, mine) };
+  }
+
+  api.get(
+    '/api/settings',
+    {
+      config: { permission: 'authenticated' },
+      schema: {
+        tags,
+        description:
+          'The farm values, your own overrides and what applies to you. An API token reads its ' +
+          'owner’s settings.',
+        response: { 200: SettingsBody },
+      },
+    },
+    async (request) => answer(request.principal?.userId ?? ''),
+  );
+
+  api.put(
+    '/api/settings/farm',
+    {
+      config: { permission: 'settings.manage' },
+      schema: {
+        tags,
+        description:
+          'Changes farm values. Keys left out keep their value; a farm value cannot be cleared, ' +
+          'so null is refused.',
+        body: FarmChanges,
+        response: { 200: SettingsBody, 400: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const error = problem(request.body, 'farm');
+      if (error !== null) return reply.code(400).send({ error });
+      // problem() refused every null above.
+      await deps.settings.setFarm(request.body as Partial<Settings>);
+      return answer(request.principal?.userId ?? '');
+    },
+  );
+
+  api.put(
+    '/api/settings/mine',
+    {
+      config: { permission: 'authenticated' },
+      schema: {
+        tags,
+        description:
+          'Changes your own overrides. Keys left out keep their value; null clears an override, ' +
+          'so the farm value applies again. Farm-only settings are refused, and so is an API ' +
+          'token: personal settings change from a signed-in session only.',
+        body: OverrideChanges,
+        response: { 200: SettingsBody, 400: ErrorBody, 403: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      // A token may be narrow (only printers.view), yet personal settings decide what its owner is
+      // told and when; changing them stays with the person in a browser session.
+      if (request.principal?.via !== 'session') {
+        return reply.code(403).send({ error: 'Change your settings from a signed-in session' });
+      }
+      const error = problem(request.body, 'user');
+      if (error !== null) return reply.code(400).send({ error });
+      const userId = request.principal?.userId ?? '';
+      await deps.settings.setMine(userId, request.body);
+      return answer(userId);
+    },
+  );
+}

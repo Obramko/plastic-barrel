@@ -1,28 +1,34 @@
 /*
- * Design tokens, "Instrument" direction (ADR 0010): a dark console with nested panels and a machined
- * brass accent. Tailwind's default palette is removed, so only these colours exist.
+ * Design tokens, v3 of the "Instrument" direction (ADR 0010). Fewer surfaces: the page ground, one
+ * raised surface for things that open or move as a unit (tiles, dialogs, menus) and hairline rules for
+ * everything else. The greys lean towards the brass hue. Tailwind's default palette and type scale are
+ * removed, so only these exist.
  */
 @theme {
   --color-*: initial;
   --color-transparent: transparent;
   --color-current: currentColor;
 
-  /* Surfaces, from the page ground up to wells sunk into panels. */
-  --color-ground: #101115;
-  --color-chrome: #0c0d10;
-  --color-chrome-line: #1c1e24;
-  --color-panel: #181a1f;
-  --color-nested: #21242b;
-  --color-nested-hover: #292c34;
-  --color-well: #0b0c0f;
-  --color-line: #2b2e36;
+  /* Surfaces. Never put a raised surface on another one. */
+  --color-ground: #121110;
+  --color-chrome: #0d0c0b;
+  --color-surface: #1c1a17;
+  --color-surface-hover: #25221e;
+  /* Inside a text field or a progress track. */
+  --color-field: #100f0d;
+  /* Hairlines between sections, rows and cells. */
+  --color-rule: #2f2b26;
+  /* The furniture a place is drawn as: rack uprights and boards, a table's edge, a floor marking. */
+  --color-furniture: #4d4740;
+  /* The edge of a control (input, checkbox, segmented control): at least 3:1 against every surface. */
+  --color-control-edge: #7a7268;
 
-  /* Text. */
-  --color-text: #ece9e2;
-  --color-muted: #a9acb4;
-  --color-faint: #8c909a;
+  /* Text. Every pair with a surface above is at least 4.5:1. */
+  --color-text: #efebe4;
+  --color-muted: #b0a99e;
+  --color-faint: #958e83;
 
-  /* The accent. */
+  /* The accent: only the primary action, focus and the current navigation item. */
   --color-brass: #d9b064;
   --color-brass-hi: #e6c381;
   --color-brass-lo: #c99d50;
@@ -31,41 +37,41 @@
   --color-brass-tint: rgb(217 176 100 / 0.13);
   --color-on-brass: #24190a;
 
-  /* Printer and connection states. */
+  /* Printer and connection states: only on a status icon and its label, never as a tinted box. */
   --color-busy: #64b4e6;
   --color-done: #5ec796;
   --color-check: #f29452;
-  --color-check-tint: #2a1e16;
   --color-on-check: #1e1208;
   --color-err: #f27474;
   --color-pause: #bba6f6;
-  --color-off: #8c909a;
+  --color-off: #958e83;
 
-  --shadow-panel:
-    inset 0 1px 0 rgb(255 255 255 / 0.045), 0 0 0 1px rgb(0 0 0 / 0.4), 0 1px 2px rgb(0 0 0 / 0.45),
-    0 10px 28px -12px rgb(0 0 0 / 0.6);
-  --shadow-nested:
-    inset 0 1px 0 rgb(255 255 255 / 0.04), 0 0 0 1px rgb(0 0 0 / 0.28),
-    0 2px 6px -2px rgb(0 0 0 / 0.45);
-  --shadow-well:
-    inset 0 1px 3px rgb(0 0 0 / 0.6), inset 0 0 0 1px rgb(0 0 0 / 0.35),
-    0 1px 0 rgb(255 255 255 / 0.035);
-  --shadow-raised:
-    inset 0 1px 0 rgb(255 255 255 / 0.08), 0 0 0 1px rgb(0 0 0 / 0.35), 0 1px 2px rgb(0 0 0 / 0.45);
+  --shadow-surface: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -12px rgb(0 0 0 / 0.6);
   --shadow-brass:
     inset 0 1px 0 rgb(255 255 255 / 0.38), inset 0 -1px 0 rgb(0 0 0 / 0.22),
-    0 0 0 1px rgb(60 40 10 / 0.55), 0 2px 8px -2px rgb(217 176 100 / 0.3);
+    0 0 0 1px rgb(60 40 10 / 0.55);
 
-  --radius-panel: 12px;
-  --radius-nested: 8px;
-  --radius-well: 6px;
+  --radius-surface: 0.5rem;
+  --radius-control: 0.375rem;
 
   --font-sans: "Geist", system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, monospace;
 
-  --text-cap: 13px;
-  --text-body: 14px;
-  --text-title: 22px;
+  /* Five steps, at most three in one view. Nothing smaller than `meta`. */
+  --text-*: initial;
+  --text-meta: 0.75rem;
+  --text-meta--line-height: 1rem;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.25rem;
+  --text-label: 1rem;
+  --text-label--line-height: 1.5rem;
+  --text-heading: 1.25rem;
+  --text-heading--line-height: 1.75rem;
+  --text-title: 1.75rem;
+  --text-title--line-height: 2.25rem;
+  /* The one exception to the five steps: the time of the next visit at the top of the farm page. */
+  --text-clock: 2.75rem;
+  --text-clock--line-height: 1;
 
   /* Above this width the app shows the sidebar; below it, the phone layout with bottom navigation. */
   --breakpoint-desk: 47.5625rem;

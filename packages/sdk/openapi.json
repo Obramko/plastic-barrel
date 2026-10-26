@@ -593,6 +593,12 @@
                         {
                           "type": "string",
                           "enum": [
+                            "notifications.manage"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
                             "notifications.view"
                           ]
                         },
@@ -618,6 +624,12 @@
                           "type": "string",
                           "enum": [
                             "roles.manage"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "settings.manage"
                           ]
                         },
                         {
@@ -831,6 +843,12 @@
                         {
                           "type": "string",
                           "enum": [
+                            "notifications.manage"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
                             "notifications.view"
                           ]
                         },
@@ -856,6 +874,12 @@
                           "type": "string",
                           "enum": [
                             "roles.manage"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "settings.manage"
                           ]
                         },
                         {
@@ -1020,7 +1044,7 @@
                       "id",
                       "name",
                       "tags",
-                      "grid",
+                      "place",
                       "mode",
                       "needsCheck",
                       "state",
@@ -1043,26 +1067,33 @@
                           "type": "string"
                         }
                       },
-                      "grid": {
+                      "place": {
                         "anyOf": [
                           {
                             "type": "object",
                             "required": [
-                              "x",
-                              "y"
+                              "id",
+                              "name",
+                              "row",
+                              "column"
                             ],
                             "properties": {
-                              "x": {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 999
+                              "id": {
+                                "type": "string"
                               },
-                              "y": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "row": {
                                 "type": "integer",
-                                "minimum": 0,
-                                "maximum": 999
+                                "minimum": 0
+                              },
+                              "column": {
+                                "type": "integer",
+                                "minimum": 0
                               }
-                            }
+                            },
+                            "description": "The cell the printer stands in, counted from 0, with the place name."
                           },
                           {
                             "type": "null"
@@ -1342,24 +1373,36 @@
                     },
                     "maxItems": 32
                   },
-                  "grid": {
-                    "type": "object",
-                    "required": [
-                      "x",
-                      "y"
-                    ],
-                    "properties": {
-                      "x": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "maximum": 999
+                  "placement": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "required": [
+                          "placeId",
+                          "row",
+                          "column"
+                        ],
+                        "properties": {
+                          "placeId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "row": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 19
+                          },
+                          "column": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 19
+                          }
+                        }
                       },
-                      "y": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "maximum": 999
+                      {
+                        "type": "null"
                       }
-                    }
+                    ]
                   }
                 }
               }
@@ -1377,7 +1420,7 @@
                     "id",
                     "name",
                     "tags",
-                    "grid",
+                    "place",
                     "mode",
                     "needsCheck",
                     "state",
@@ -1400,26 +1443,33 @@
                         "type": "string"
                       }
                     },
-                    "grid": {
+                    "place": {
                       "anyOf": [
                         {
                           "type": "object",
                           "required": [
-                            "x",
-                            "y"
+                            "id",
+                            "name",
+                            "row",
+                            "column"
                           ],
                           "properties": {
-                            "x": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 999
+                            "id": {
+                              "type": "string"
                             },
-                            "y": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "row": {
                               "type": "integer",
-                              "minimum": 0,
-                              "maximum": 999
+                              "minimum": 0
+                            },
+                            "column": {
+                              "type": "integer",
+                              "minimum": 0
                             }
-                          }
+                          },
+                          "description": "The cell the printer stands in, counted from 0, with the place name."
                         },
                         {
                           "type": "null"
@@ -1650,6 +1700,62 @@
               }
             }
           },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "unknown_place",
+                        "outside",
+                        "occupied",
+                        "shrink"
+                      ],
+                      "description": "Which rule refused it: `unknown_place`, `outside` (the cell is outside the place), `occupied` or `shrink` (a printer would end up outside the place). Missing when the request itself was malformed."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "unknown_place",
+                        "outside",
+                        "occupied",
+                        "shrink"
+                      ],
+                      "description": "Which rule refused it: `unknown_place`, `outside` (the cell is outside the place), `occupied` or `shrink` (a printer would end up outside the place). Missing when the request itself was malformed."
+                    }
+                  }
+                }
+              }
+            }
+          },
           "500": {
             "description": "Default Response",
             "content": {
@@ -1698,7 +1804,7 @@
                     "id",
                     "name",
                     "tags",
-                    "grid",
+                    "place",
                     "mode",
                     "needsCheck",
                     "state",
@@ -1721,26 +1827,33 @@
                         "type": "string"
                       }
                     },
-                    "grid": {
+                    "place": {
                       "anyOf": [
                         {
                           "type": "object",
                           "required": [
-                            "x",
-                            "y"
+                            "id",
+                            "name",
+                            "row",
+                            "column"
                           ],
                           "properties": {
-                            "x": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 999
+                            "id": {
+                              "type": "string"
                             },
-                            "y": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "row": {
                               "type": "integer",
-                              "minimum": 0,
-                              "maximum": 999
+                              "minimum": 0
+                            },
+                            "column": {
+                              "type": "integer",
+                              "minimum": 0
                             }
-                          }
+                          },
+                          "description": "The cell the printer stands in, counted from 0, with the place name."
                         },
                         {
                           "type": "null"
@@ -2032,24 +2145,29 @@
                     },
                     "maxItems": 32
                   },
-                  "grid": {
+                  "placement": {
                     "anyOf": [
                       {
                         "type": "object",
                         "required": [
-                          "x",
-                          "y"
+                          "placeId",
+                          "row",
+                          "column"
                         ],
                         "properties": {
-                          "x": {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 999
+                          "placeId": {
+                            "type": "string",
+                            "format": "uuid"
                           },
-                          "y": {
+                          "row": {
                             "type": "integer",
                             "minimum": 0,
-                            "maximum": 999
+                            "maximum": 19
+                          },
+                          "column": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 19
                           }
                         }
                       },
@@ -2085,7 +2203,7 @@
                     "id",
                     "name",
                     "tags",
-                    "grid",
+                    "place",
                     "mode",
                     "needsCheck",
                     "state",
@@ -2108,26 +2226,33 @@
                         "type": "string"
                       }
                     },
-                    "grid": {
+                    "place": {
                       "anyOf": [
                         {
                           "type": "object",
                           "required": [
-                            "x",
-                            "y"
+                            "id",
+                            "name",
+                            "row",
+                            "column"
                           ],
                           "properties": {
-                            "x": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 999
+                            "id": {
+                              "type": "string"
                             },
-                            "y": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "row": {
                               "type": "integer",
-                              "minimum": 0,
-                              "maximum": 999
+                              "minimum": 0
+                            },
+                            "column": {
+                              "type": "integer",
+                              "minimum": 0
                             }
-                          }
+                          },
+                          "description": "The cell the printer stands in, counted from 0, with the place name."
                         },
                         {
                           "type": "null"
@@ -2358,6 +2483,34 @@
               }
             }
           },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "unknown_place",
+                        "outside",
+                        "occupied",
+                        "shrink"
+                      ],
+                      "description": "Which rule refused it: `unknown_place`, `outside` (the cell is outside the place), `occupied` or `shrink` (a printer would end up outside the place). Missing when the request itself was malformed."
+                    }
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Default Response",
             "content": {
@@ -2370,6 +2523,34 @@
                   "properties": {
                     "error": {
                       "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "unknown_place",
+                        "outside",
+                        "occupied",
+                        "shrink"
+                      ],
+                      "description": "Which rule refused it: `unknown_place`, `outside` (the cell is outside the place), `occupied` or `shrink` (a printer would end up outside the place). Missing when the request itself was malformed."
                     }
                   }
                 }
@@ -2547,7 +2728,7 @@
                     "id",
                     "name",
                     "tags",
-                    "grid",
+                    "place",
                     "mode",
                     "needsCheck",
                     "state",
@@ -2570,26 +2751,33 @@
                         "type": "string"
                       }
                     },
-                    "grid": {
+                    "place": {
                       "anyOf": [
                         {
                           "type": "object",
                           "required": [
-                            "x",
-                            "y"
+                            "id",
+                            "name",
+                            "row",
+                            "column"
                           ],
                           "properties": {
-                            "x": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 999
+                            "id": {
+                              "type": "string"
                             },
-                            "y": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "row": {
                               "type": "integer",
-                              "minimum": 0,
-                              "maximum": 999
+                              "minimum": 0
+                            },
+                            "column": {
+                              "type": "integer",
+                              "minimum": 0
                             }
-                          }
+                          },
+                          "description": "The cell the printer stands in, counted from 0, with the place name."
                         },
                         {
                           "type": "null"
@@ -2883,7 +3071,7 @@
                       "id",
                       "name",
                       "tags",
-                      "grid",
+                      "place",
                       "mode",
                       "needsCheck",
                       "state",
@@ -2906,26 +3094,33 @@
                           "type": "string"
                         }
                       },
-                      "grid": {
+                      "place": {
                         "anyOf": [
                           {
                             "type": "object",
                             "required": [
-                              "x",
-                              "y"
+                              "id",
+                              "name",
+                              "row",
+                              "column"
                             ],
                             "properties": {
-                              "x": {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 999
+                              "id": {
+                                "type": "string"
                               },
-                              "y": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "row": {
                                 "type": "integer",
-                                "minimum": 0,
-                                "maximum": 999
+                                "minimum": 0
+                              },
+                              "column": {
+                                "type": "integer",
+                                "minimum": 0
                               }
-                            }
+                            },
+                            "description": "The cell the printer stands in, counted from 0, with the place name."
                           },
                           {
                             "type": "null"
@@ -3178,11 +3373,803 @@
         }
       }
     },
+    "/api/printers/plate-cleared": {
+      "post": {
+        "tags": [
+          "printers"
+        ],
+        "description": "Says that a person took the prints off these printers, so their plates are clear (spec 4.2.5); a check a printer waits for stays. It counts as a visit (`lastVisitAt` of `GET /api/visit`) when at least one plate waited to be cleared. When any printer is printing or paused, nothing is cleared and the answer is 409 naming those printers.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "ids"
+                ],
+                "properties": {
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "minItems": 1,
+                    "maxItems": 500
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "name",
+                      "tags",
+                      "place",
+                      "mode",
+                      "needsCheck",
+                      "state",
+                      "snapshot",
+                      "capabilities",
+                      "remainingS",
+                      "endsAt",
+                      "waitingSince"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "tags": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "place": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "name",
+                              "row",
+                              "column"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "row": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "column": {
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            },
+                            "description": "The cell the printer stands in, counted from 0, with the place name."
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "mode": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "auto"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manual"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "out_of_service"
+                            ]
+                          }
+                        ]
+                      },
+                      "needsCheck": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "reason"
+                            ],
+                            "properties": {
+                              "reason": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "state": {
+                        "type": "string"
+                      },
+                      "snapshot": {
+                        "type": "object",
+                        "required": [
+                          "connection",
+                          "klippy",
+                          "stateMessage",
+                          "job",
+                          "heaters"
+                        ],
+                        "properties": {
+                          "connection": {
+                            "type": "string"
+                          },
+                          "klippy": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "stateMessage": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "job": {
+                            "type": "object",
+                            "required": [
+                              "state",
+                              "filename",
+                              "progress",
+                              "printDurationS",
+                              "estimatedTotalS"
+                            ],
+                            "properties": {
+                              "state": {
+                                "type": "string"
+                              },
+                              "filename": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "progress": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "printDurationS": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "estimatedTotalS": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          "heaters": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "id",
+                                "kind",
+                                "temperature",
+                                "target",
+                                "power",
+                                "maxPower"
+                              ],
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "kind": {
+                                  "type": "string"
+                                },
+                                "temperature": {
+                                  "type": "number"
+                                },
+                                "target": {
+                                  "type": "number"
+                                },
+                                "power": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "maxPower": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "capabilities": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "remainingS": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "endsAt": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "waitingSince": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/places": {
+      "get": {
+        "tags": [
+          "places"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "name",
+                      "kind",
+                      "rows",
+                      "columns",
+                      "sort",
+                      "createdAt"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "rack"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "table"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "floor"
+                            ]
+                          }
+                        ]
+                      },
+                      "rows": {
+                        "type": "integer"
+                      },
+                      "columns": {
+                        "type": "integer"
+                      },
+                      "sort": {
+                        "type": "integer"
+                      },
+                      "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "places"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "kind",
+                  "rows",
+                  "columns"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "kind": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "rack"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "table"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "floor"
+                        ]
+                      }
+                    ]
+                  },
+                  "rows": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 20
+                  },
+                  "columns": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 20
+                  },
+                  "sort": {
+                    "type": "integer",
+                    "minimum": -1000000,
+                    "maximum": 1000000,
+                    "description": "Order in lists; lower comes first. A new place goes last when it is left out."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "name",
+                    "kind",
+                    "rows",
+                    "columns",
+                    "sort",
+                    "createdAt"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "rack"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "table"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "floor"
+                          ]
+                        }
+                      ]
+                    },
+                    "rows": {
+                      "type": "integer"
+                    },
+                    "columns": {
+                      "type": "integer"
+                    },
+                    "sort": {
+                      "type": "integer"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/places/{id}": {
+      "patch": {
+        "tags": [
+          "places"
+        ],
+        "description": "Changes a place. Making it smaller than the cells its printers stand in is refused; move those printers first.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "kind": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "rack"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "table"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "floor"
+                        ]
+                      }
+                    ]
+                  },
+                  "rows": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 20
+                  },
+                  "columns": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 20
+                  },
+                  "sort": {
+                    "type": "integer",
+                    "minimum": -1000000,
+                    "maximum": 1000000,
+                    "description": "Order in lists; lower comes first. A new place goes last when it is left out."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "name",
+                    "kind",
+                    "rows",
+                    "columns",
+                    "sort",
+                    "createdAt"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "rack"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "table"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "floor"
+                          ]
+                        }
+                      ]
+                    },
+                    "rows": {
+                      "type": "integer"
+                    },
+                    "columns": {
+                      "type": "integer"
+                    },
+                    "sort": {
+                      "type": "integer"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "unknown_place",
+                        "outside",
+                        "occupied",
+                        "shrink"
+                      ],
+                      "description": "Which rule refused it: `unknown_place`, `outside` (the cell is outside the place), `occupied` or `shrink` (a printer would end up outside the place). Missing when the request itself was malformed."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "places"
+        ],
+        "description": "Deletes a place. Its printers stay and have no place until they are moved.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Default Response"
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/notifications": {
       "get": {
         "tags": [
           "notifications"
         ],
+        "description": "Notifications, newest first, with read state as the caller sees it: everyone reads for themselves, and an API token reads its owner’s state. To fetch everything, pass the id of the last notification of a page as `before` until a page comes back shorter than `limit`.",
         "parameters": [
           {
             "schema": {
@@ -3190,17 +4177,29 @@
             },
             "in": "query",
             "name": "unread",
-            "required": false
+            "required": false,
+            "description": "Only those the caller has not read."
           },
           {
             "schema": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 500
+              "maximum": 500,
+              "default": 50
             },
             "in": "query",
             "name": "limit",
             "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "description": "Only those listed after this notification: the next page."
           }
         ],
         "responses": {
@@ -3217,6 +4216,7 @@
                       "kind",
                       "printerId",
                       "printerName",
+                      "reason",
                       "createdAt",
                       "readAt"
                     ],
@@ -3240,6 +4240,17 @@
                       "printerName": {
                         "type": "string"
                       },
+                      "reason": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "description": "Why the printer needs a check (`needs_check`), such as `first_connection`; null for other kinds."
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
                       "createdAt": {
                         "type": "string",
                         "format": "date-time"
@@ -3248,13 +4259,54 @@
                         "anyOf": [
                           {
                             "type": "string",
-                            "format": "date-time"
+                            "format": "date-time",
+                            "description": "When the caller marked it read; null while it is unread for them."
                           },
                           {
                             "type": "null"
                           }
                         ]
                       }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "notifications"
+        ],
+        "description": "Deletes every notification for everyone, with everyone’s read state. Every event stream with `notifications.view` hears `notifications_changed`.",
+        "responses": {
+          "204": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/notifications/unread-count": {
+      "get": {
+        "tags": [
+          "notifications"
+        ],
+        "description": "How many notifications the caller has not read (a token: its owner).",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "count"
+                  ],
+                  "properties": {
+                    "count": {
+                      "type": "integer",
+                      "minimum": 0
                     }
                   }
                 }
@@ -3269,6 +4321,7 @@
         "tags": [
           "notifications"
         ],
+        "description": "Marks notifications read for the caller only; they stay new for everyone else. Refused for an API token: what its owner has seen changes from a signed-in session only.",
         "requestBody": {
           "required": true,
           "content": {
@@ -3295,6 +4348,24 @@
         "responses": {
           "204": {
             "description": "Default Response"
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -3402,6 +4473,23 @@
                   "locale": {
                     "type": "string",
                     "maxLength": 16
+                  },
+                  "chatKind": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "private"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "group"
+                        ]
+                      }
+                    ],
+                    "description": "`private` for a chat with one person, `group` for anything else."
                   }
                 }
               }
@@ -3485,6 +4573,7 @@
                           "userId",
                           "username",
                           "locale",
+                          "chatKind",
                           "createdAt"
                         ],
                         "properties": {
@@ -3510,6 +4599,23 @@
                               }
                             ]
                           },
+                          "chatKind": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "private"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "group"
+                                ]
+                              }
+                            ],
+                            "description": "`private` for a chat with one person, `group` for anything else."
+                          },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time"
@@ -3519,7 +4625,8 @@
                       {
                         "type": "object",
                         "required": [
-                          "permissions"
+                          "permissions",
+                          "language"
                         ],
                         "properties": {
                           "permissions": {
@@ -3527,6 +4634,14 @@
                             "items": {
                               "type": "string"
                             }
+                          },
+                          "language": {
+                            "type": "string",
+                            "enum": [
+                              "en",
+                              "uk"
+                            ],
+                            "description": "The language to write to the chat in (spec 4.8.4a): a private chat gets its user’s effective language, a group the farm language."
                           }
                         }
                       }
@@ -3592,6 +4707,7 @@
                       "userId",
                       "username",
                       "locale",
+                      "chatKind",
                       "createdAt"
                     ],
                     "properties": {
@@ -3616,6 +4732,23 @@
                             "type": "null"
                           }
                         ]
+                      },
+                      "chatKind": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "private"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "group"
+                            ]
+                          }
+                        ],
+                        "description": "`private` for a chat with one person, `group` for anything else."
                       },
                       "createdAt": {
                         "type": "string",
@@ -3663,12 +4796,805 @@
         }
       }
     },
+    "/api/settings": {
+      "get": {
+        "tags": [
+          "settings"
+        ],
+        "description": "The farm values, your own overrides and what applies to you. An API token reads its owner’s settings.",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "farm",
+                    "mine",
+                    "effective"
+                  ],
+                  "properties": {
+                    "farm": {
+                      "type": "object",
+                      "required": [
+                        "language",
+                        "timeZone",
+                        "visitToleranceMin",
+                        "visitIntervalMin",
+                        "visitIdleAllowance",
+                        "telegramGroupS"
+                      ],
+                      "properties": {
+                        "language": {
+                          "type": "string",
+                          "enum": [
+                            "en",
+                            "uk"
+                          ]
+                        },
+                        "timeZone": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64,
+                          "description": "An IANA time zone name, such as `Europe/Paris` or `UTC`."
+                        },
+                        "visitToleranceMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 240,
+                          "description": "How long a visit may wait for more printers to finish, in minutes."
+                        },
+                        "visitIntervalMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 720,
+                          "description": "The shortest time between two visits a person is called for, in minutes; 0 means no limit. It never moves when a person can go."
+                        },
+                        "visitIdleAllowance": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100,
+                          "description": "How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go."
+                        },
+                        "telegramGroupS": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 600,
+                          "description": "How long notifications are collected into one message in every linked chat, in seconds."
+                        }
+                      }
+                    },
+                    "mine": {
+                      "type": "object",
+                      "properties": {
+                        "language": {
+                          "type": "string",
+                          "enum": [
+                            "en",
+                            "uk"
+                          ]
+                        },
+                        "timeZone": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64,
+                          "description": "An IANA time zone name, such as `Europe/Paris` or `UTC`."
+                        },
+                        "visitToleranceMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 240,
+                          "description": "How long a visit may wait for more printers to finish, in minutes."
+                        },
+                        "visitIntervalMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 720,
+                          "description": "The shortest time between two visits a person is called for, in minutes; 0 means no limit. It never moves when a person can go."
+                        },
+                        "visitIdleAllowance": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100,
+                          "description": "How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go."
+                        }
+                      }
+                    },
+                    "effective": {
+                      "type": "object",
+                      "required": [
+                        "language",
+                        "timeZone",
+                        "visitToleranceMin",
+                        "visitIntervalMin",
+                        "visitIdleAllowance",
+                        "telegramGroupS"
+                      ],
+                      "properties": {
+                        "language": {
+                          "type": "string",
+                          "enum": [
+                            "en",
+                            "uk"
+                          ]
+                        },
+                        "timeZone": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64,
+                          "description": "An IANA time zone name, such as `Europe/Paris` or `UTC`."
+                        },
+                        "visitToleranceMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 240,
+                          "description": "How long a visit may wait for more printers to finish, in minutes."
+                        },
+                        "visitIntervalMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 720,
+                          "description": "The shortest time between two visits a person is called for, in minutes; 0 means no limit. It never moves when a person can go."
+                        },
+                        "visitIdleAllowance": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100,
+                          "description": "How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go."
+                        },
+                        "telegramGroupS": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 600,
+                          "description": "How long notifications are collected into one message in every linked chat, in seconds."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/farm": {
+      "put": {
+        "tags": [
+          "settings"
+        ],
+        "description": "Changes farm values. Keys left out keep their value; a farm value cannot be cleared, so null is refused.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "language": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "en",
+                      "uk",
+                      null
+                    ]
+                  },
+                  "timeZone": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "description": "An IANA time zone name, such as `Europe/Paris` or `UTC`."
+                  },
+                  "visitToleranceMin": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 240,
+                    "description": "How long a visit may wait for more printers to finish, in minutes."
+                  },
+                  "visitIntervalMin": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 720,
+                    "description": "The shortest time between two visits a person is called for, in minutes; 0 means no limit. It never moves when a person can go."
+                  },
+                  "visitIdleAllowance": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 100,
+                    "description": "How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go."
+                  },
+                  "telegramGroupS": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 600,
+                    "description": "How long notifications are collected into one message in every linked chat, in seconds."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "farm",
+                    "mine",
+                    "effective"
+                  ],
+                  "properties": {
+                    "farm": {
+                      "type": "object",
+                      "required": [
+                        "language",
+                        "timeZone",
+                        "visitToleranceMin",
+                        "visitIntervalMin",
+                        "visitIdleAllowance",
+                        "telegramGroupS"
+                      ],
+                      "properties": {
+                        "language": {
+                          "type": "string",
+                          "enum": [
+                            "en",
+                            "uk"
+                          ]
+                        },
+                        "timeZone": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64,
+                          "description": "An IANA time zone name, such as `Europe/Paris` or `UTC`."
+                        },
+                        "visitToleranceMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 240,
+                          "description": "How long a visit may wait for more printers to finish, in minutes."
+                        },
+                        "visitIntervalMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 720,
+                          "description": "The shortest time between two visits a person is called for, in minutes; 0 means no limit. It never moves when a person can go."
+                        },
+                        "visitIdleAllowance": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100,
+                          "description": "How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go."
+                        },
+                        "telegramGroupS": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 600,
+                          "description": "How long notifications are collected into one message in every linked chat, in seconds."
+                        }
+                      }
+                    },
+                    "mine": {
+                      "type": "object",
+                      "properties": {
+                        "language": {
+                          "type": "string",
+                          "enum": [
+                            "en",
+                            "uk"
+                          ]
+                        },
+                        "timeZone": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64,
+                          "description": "An IANA time zone name, such as `Europe/Paris` or `UTC`."
+                        },
+                        "visitToleranceMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 240,
+                          "description": "How long a visit may wait for more printers to finish, in minutes."
+                        },
+                        "visitIntervalMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 720,
+                          "description": "The shortest time between two visits a person is called for, in minutes; 0 means no limit. It never moves when a person can go."
+                        },
+                        "visitIdleAllowance": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100,
+                          "description": "How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go."
+                        }
+                      }
+                    },
+                    "effective": {
+                      "type": "object",
+                      "required": [
+                        "language",
+                        "timeZone",
+                        "visitToleranceMin",
+                        "visitIntervalMin",
+                        "visitIdleAllowance",
+                        "telegramGroupS"
+                      ],
+                      "properties": {
+                        "language": {
+                          "type": "string",
+                          "enum": [
+                            "en",
+                            "uk"
+                          ]
+                        },
+                        "timeZone": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64,
+                          "description": "An IANA time zone name, such as `Europe/Paris` or `UTC`."
+                        },
+                        "visitToleranceMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 240,
+                          "description": "How long a visit may wait for more printers to finish, in minutes."
+                        },
+                        "visitIntervalMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 720,
+                          "description": "The shortest time between two visits a person is called for, in minutes; 0 means no limit. It never moves when a person can go."
+                        },
+                        "visitIdleAllowance": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100,
+                          "description": "How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go."
+                        },
+                        "telegramGroupS": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 600,
+                          "description": "How long notifications are collected into one message in every linked chat, in seconds."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/mine": {
+      "put": {
+        "tags": [
+          "settings"
+        ],
+        "description": "Changes your own overrides. Keys left out keep their value; null clears an override, so the farm value applies again. Farm-only settings are refused, and so is an API token: personal settings change from a signed-in session only.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "language": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "en",
+                      "uk",
+                      null
+                    ]
+                  },
+                  "timeZone": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "description": "An IANA time zone name, such as `Europe/Paris` or `UTC`."
+                  },
+                  "visitToleranceMin": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 240,
+                    "description": "How long a visit may wait for more printers to finish, in minutes."
+                  },
+                  "visitIntervalMin": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 720,
+                    "description": "The shortest time between two visits a person is called for, in minutes; 0 means no limit. It never moves when a person can go."
+                  },
+                  "visitIdleAllowance": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 100,
+                    "description": "How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "farm",
+                    "mine",
+                    "effective"
+                  ],
+                  "properties": {
+                    "farm": {
+                      "type": "object",
+                      "required": [
+                        "language",
+                        "timeZone",
+                        "visitToleranceMin",
+                        "visitIntervalMin",
+                        "visitIdleAllowance",
+                        "telegramGroupS"
+                      ],
+                      "properties": {
+                        "language": {
+                          "type": "string",
+                          "enum": [
+                            "en",
+                            "uk"
+                          ]
+                        },
+                        "timeZone": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64,
+                          "description": "An IANA time zone name, such as `Europe/Paris` or `UTC`."
+                        },
+                        "visitToleranceMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 240,
+                          "description": "How long a visit may wait for more printers to finish, in minutes."
+                        },
+                        "visitIntervalMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 720,
+                          "description": "The shortest time between two visits a person is called for, in minutes; 0 means no limit. It never moves when a person can go."
+                        },
+                        "visitIdleAllowance": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100,
+                          "description": "How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go."
+                        },
+                        "telegramGroupS": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 600,
+                          "description": "How long notifications are collected into one message in every linked chat, in seconds."
+                        }
+                      }
+                    },
+                    "mine": {
+                      "type": "object",
+                      "properties": {
+                        "language": {
+                          "type": "string",
+                          "enum": [
+                            "en",
+                            "uk"
+                          ]
+                        },
+                        "timeZone": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64,
+                          "description": "An IANA time zone name, such as `Europe/Paris` or `UTC`."
+                        },
+                        "visitToleranceMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 240,
+                          "description": "How long a visit may wait for more printers to finish, in minutes."
+                        },
+                        "visitIntervalMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 720,
+                          "description": "The shortest time between two visits a person is called for, in minutes; 0 means no limit. It never moves when a person can go."
+                        },
+                        "visitIdleAllowance": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100,
+                          "description": "How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go."
+                        }
+                      }
+                    },
+                    "effective": {
+                      "type": "object",
+                      "required": [
+                        "language",
+                        "timeZone",
+                        "visitToleranceMin",
+                        "visitIntervalMin",
+                        "visitIdleAllowance",
+                        "telegramGroupS"
+                      ],
+                      "properties": {
+                        "language": {
+                          "type": "string",
+                          "enum": [
+                            "en",
+                            "uk"
+                          ]
+                        },
+                        "timeZone": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64,
+                          "description": "An IANA time zone name, such as `Europe/Paris` or `UTC`."
+                        },
+                        "visitToleranceMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 240,
+                          "description": "How long a visit may wait for more printers to finish, in minutes."
+                        },
+                        "visitIntervalMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 720,
+                          "description": "The shortest time between two visits a person is called for, in minutes; 0 means no limit. It never moves when a person can go."
+                        },
+                        "visitIdleAllowance": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100,
+                          "description": "How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go."
+                        },
+                        "telegramGroupS": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 600,
+                          "description": "How long notifications are collected into one message in every linked chat, in seconds."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/channel-links/visit-reminders": {
+      "get": {
+        "tags": [
+          "channels"
+        ],
+        "description": "The visit each linked chat of a channel should be reminded of now (spec 4.8.6). A private chat is planned with its user’s effective settings, a group chat with the farm settings, as `GET /api/visit` would plan it. A chat is listed once the `shouldGoAt` of its next visit has come, with the printers that wait, unless that time is the last visit itself and every printer in it already waited then. Chats whose user cannot see printers are left out. The list says what is due; the extension sends each reminder once, keyed by the chat, the should-go minute and the printers.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,31}$"
+            },
+            "in": "query",
+            "name": "channel",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "channel",
+                      "address",
+                      "chatKind",
+                      "language",
+                      "visit"
+                    ],
+                    "properties": {
+                      "channel": {
+                        "type": "string"
+                      },
+                      "address": {
+                        "type": "string"
+                      },
+                      "chatKind": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "private"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "group"
+                            ]
+                          }
+                        ]
+                      },
+                      "language": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "uk"
+                        ],
+                        "description": "The language to write the reminder in, as `GET /api/channel-links` gives it."
+                      },
+                      "visit": {
+                        "type": "object",
+                        "required": [
+                          "canGoAt",
+                          "shouldGoAt",
+                          "printers"
+                        ],
+                        "properties": {
+                          "canGoAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "When a person can go: the last ready time in the visit, or now when every printer in it already waits. Only the tolerance shapes it."
+                          },
+                          "shouldGoAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "When the person is called, never before `canGoAt` was due nor earlier than `intervalMin` after the previous visit; it stays put once passed. `null` when the visit, with the ones after it, holds no more printers than `idleAllowance`: nobody is called."
+                          },
+                          "printers": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "id",
+                                "name",
+                                "readyAt"
+                              ],
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "readyAt": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/visit": {
       "get": {
         "tags": [
           "printers"
         ],
-        "description": "When a person should next come to the printers and which printers need them then, followed by the visit after that (spec 2.1.8). Printers ready within the tolerance of the first one share a visit, which is due when the last of them is ready.",
+        "description": "When a person can and should next go to the printers and which printers need them then, followed by the visit after that (spec 2.1.8). Printers ready within the tolerance of the first one share a visit; a person can go (`canGoAt`) when the last of them is ready, and then finds every printer ready by that time. The person is called (`shouldGoAt`) no earlier than the minimum interval after the previous visit; the first counts from `lastVisitAt`, the last check confirmed or plate cleared on a printer in service. A call needs more printers than the idle allowance: a smaller group counts the ones after it, and when it never has enough, `shouldGoAt` is `null` and its waiting printers are listed in `idleWithinAllowance`. The interval and the allowance never move `canGoAt`. Tolerance, interval and allowance are the caller’s effective `visitToleranceMin`, `visitIntervalMin` and `visitIdleAllowance` settings.",
         "responses": {
           "200": {
             "description": "Default Response",
@@ -3679,7 +5605,11 @@
                   "required": [
                     "next",
                     "after",
-                    "toleranceMin"
+                    "toleranceMin",
+                    "intervalMin",
+                    "idleAllowance",
+                    "idleWithinAllowance",
+                    "lastVisitAt"
                   ],
                   "properties": {
                     "next": {
@@ -3687,13 +5617,27 @@
                         {
                           "type": "object",
                           "required": [
-                            "at",
+                            "canGoAt",
+                            "shouldGoAt",
                             "printers"
                           ],
                           "properties": {
-                            "at": {
+                            "canGoAt": {
                               "type": "string",
-                              "format": "date-time"
+                              "format": "date-time",
+                              "description": "When a person can go: the last ready time in the visit, or now when every printer in it already waits. Only the tolerance shapes it."
+                            },
+                            "shouldGoAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "When the person is called, never before `canGoAt` was due nor earlier than `intervalMin` after the previous visit; it stays put once passed. `null` when the visit, with the ones after it, holds no more printers than `idleAllowance`: nobody is called."
                             },
                             "printers": {
                               "type": "array",
@@ -3730,13 +5674,27 @@
                         {
                           "type": "object",
                           "required": [
-                            "at",
+                            "canGoAt",
+                            "shouldGoAt",
                             "printers"
                           ],
                           "properties": {
-                            "at": {
+                            "canGoAt": {
                               "type": "string",
-                              "format": "date-time"
+                              "format": "date-time",
+                              "description": "When a person can go: the last ready time in the visit, or now when every printer in it already waits. Only the tolerance shapes it."
+                            },
+                            "shouldGoAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "When the person is called, never before `canGoAt` was due nor earlier than `intervalMin` after the previous visit; it stays put once passed. `null` when the visit, with the ones after it, holds no more printers than `idleAllowance`: nobody is called."
                             },
                             "printers": {
                               "type": "array",
@@ -3770,6 +5728,46 @@
                     },
                     "toleranceMin": {
                       "type": "integer"
+                    },
+                    "intervalMin": {
+                      "type": "integer"
+                    },
+                    "idleAllowance": {
+                      "type": "integer"
+                    },
+                    "idleWithinAllowance": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "name",
+                          "readyAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "readyAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    },
+                    "lastVisitAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   }
                 }

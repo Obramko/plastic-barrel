@@ -1,0 +1,292 @@
+import { FakeClock } from '@plastic-barrel/core';
+import { createMemoryHistory } from '@tanstack/react-router';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../../app/App.tsx';
+import type { Me, PrinterView } from '../../app/api.ts';
+import { activateLocale } from '../../i18n/i18n.ts';
+import { cell, fakeFetch, me, printer, TEST_NOW, visitPlan } from '../../test/fixtures.ts';
+
+const clock = new FakeClock(TEST_NOW);
+
+class SilentSocket {
+  onopen = null;
+  onmessage = null;
+  onclose = null;
+  close() {}
+}
+
+const manager = me({
+  roles: ['admin'],
+  permissions: ['notifications.view', 'printers.manage', 'printers.operate', 'printers.view'],
+});
+
+const luna = printer({
+  id: '00000000-0000-4000-8000-000000000021',
+  name: 'Luna',
+  place: cell(1, 1),
+  tags: ['big-bed'],
+  capabilities: ['status', 'heater_power', 'filament_sensor'],
+});
+
+/** A fake server holding one printer that changes as the requests say. */
+function serve(
+  user: Me,
+  start: PrinterView = luna,
+  options: { hasApiKey?: boolean; patchStatus?: number } = {},
+) {
+  let current = start;
+  return fakeFetch((method, path, body) => {
+    if (path === '/api/auth/me') return { status: 200, body: user };
+    if (path === '/api/printers' && method === 'GET') return { status: 200, body: [current] };
+    if (path === '/api/visit') return { status: 200, body: visitPlan() };
+    if (path === '/api/places') return { status: 200, body: [] };
+    if (path === `/api/printers/${current.id}/connection`) {
+      return {
+        status: 200,
+        body: {
+          adapter: 'moonraker',
+          baseUrl: 'http://luna.local:7125',
+          hasApiKey: options.hasApiKey ?? true,
+        },
+      };
+    }
+    if (method === 'PATCH' && path === `/api/printers/${current.id}`) {
+      if (options.patchStatus !== undefined) {
+        return { status: options.patchStatus, body: { error: 'Refused' } };
+      }
+      const { name, tags } = body as Partial<PrinterView>;
+      current = { ...current, ...(name === undefined ? {} : { name }), ...(tags ? { tags } : {}) };
+      return { status: 200, body: current };
+    }
+    if (method === 'DELETE' && path === `/api/printers/${current.id}`) return { status: 204 };
+    return { status: 404, body: { error: 'Not found' } };
+  });
+}
+
+function renderSettings(fetch: typeof globalThis.fetch, id = luna.id) {
+  return renderAt(fetch, `/printers/${id}/settings`);
+}
+
+function renderAt(fetch: typeof globalThis.fetch, path: string) {
+  const history = createMemoryHistory({ initialEntries: [path] });
+  render(<App fetch={fetch} clock={clock} history={history} />);
+  return history;
+}
+
+async function deleteLuna() {
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole('button', { name: 'Delete printer' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Delete Luna?' });
+  await user.click(within(dialog).getByRole('button', { name: 'Delete printer' }));
+}
+
+const lastPatch = (fetch: ReturnType<typeof serve>) =>
+  fetch.calls.filter((call) => call.method === 'PATCH').at(-1)?.body;
+
+describe('printer settings', () => {
+  beforeEach(() => {
+    vi.stubGlobal('WebSocket', SilentSocket);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('renames the printer and changes its tags', async () => {
+    const fetch = serve(manager);
+    renderSettings(fetch);
+    const user = userEvent.setup();
+
+    const name = await screen.findByLabelText('Name');
+    await waitFor(() =>
+      expect(screen.getByLabelText('Moonraker URL')).toHaveValue('http://luna.local:7125'),
+    );
+    await user.clear(name);
+    await user.paste('Luna the Second');
+    const tags = screen.getByLabelText('Tags');
+    expect(tags).toHaveValue('big-bed');
+    await user.clear(tags);
+    await user.paste('big-bed, 0.6-nozzle');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PATCH',
+        path: `/api/printers/${luna.id}`,
+        body: { name: 'Luna the Second', tags: ['big-bed', '0.6-nozzle'] },
+      }),
+    );
+    expect(await screen.findByText('Saved.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Luna the Second');
+  });
+
+  it('changes the address without resending the key', async () => {
+    const fetch = serve(manager);
+    renderSettings(fetch);
+    const user = userEvent.setup();
+
+    const url = await screen.findByLabelText('Moonraker URL');
+    await waitFor(() => expect(url).toHaveValue('http://luna.local:7125'));
+    await user.clear(url);
+    await user.paste('http://luna.local:7126');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(lastPatch(fetch)).toEqual({
+        name: 'Luna',
+        tags: ['big-bed'],
+        baseUrl: 'http://luna.local:7126',
+      }),
+    );
+  });
+
+  it('replaces the API key, or removes it only when asked', async () => {
+    const fetch = serve(manager);
+    renderSettings(fetch);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByLabelText('New API key'));
+    await user.paste('tuna-key');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(lastPatch(fetch)).toMatchObject({ apiKey: 'tuna-key' }));
+
+    await user.click(screen.getByRole('checkbox', { name: 'Remove the API key' }));
+    expect(screen.queryByLabelText('New API key')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(lastPatch(fetch)).toMatchObject({ apiKey: null }));
+  });
+
+  it('asks for a key without offering to remove one the printer does not have', async () => {
+    renderSettings(serve(manager, luna, { hasApiKey: false }));
+    expect(await screen.findByLabelText('API key')).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: 'Remove the API key' })).toBeNull();
+  });
+
+  it('shows the refusal of the server', async () => {
+    renderSettings(serve(manager, luna, { patchStatus: 400 }));
+    const user = userEvent.setup();
+    await waitFor(() =>
+      expect(screen.getByLabelText('Moonraker URL')).toHaveValue('http://luna.local:7125'),
+    );
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Refused');
+  });
+
+  it('shows the connection and what the printer can do', async () => {
+    renderSettings(serve(manager));
+    const connection = await screen.findByRole('region', { name: 'Connection' });
+    expect(connection).toHaveTextContent('Moonraker');
+    expect(connection).toHaveTextContent('online');
+    expect(connection).toHaveTextContent('Klipper');
+    expect(connection).toHaveTextContent('ready');
+    const can = screen.getByRole('region', { name: 'What it can do' });
+    expect(within(can).getByText('Filament sensor')).toBeInTheDocument();
+    expect(can).toHaveTextContent('Spoolman');
+    expect(can).toHaveTextContent('not supported');
+  });
+
+  it('deletes the printer after asking and goes back to the farm', async () => {
+    const fetch = serve(manager);
+    const history = renderSettings(fetch);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Delete printer' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Delete Luna?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Delete printer' }));
+
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'DELETE',
+        path: `/api/printers/${luna.id}`,
+        body: undefined,
+      }),
+    );
+    await waitFor(() => expect(history.location.pathname).toBe('/'));
+  });
+
+  it('leads back to the printer', async () => {
+    renderSettings(serve(manager));
+    expect(await screen.findByRole('link', { name: 'Back to Luna' })).toHaveAttribute(
+      'href',
+      `/printers/${luna.id}`,
+    );
+  });
+
+  it('is closed to whoever cannot manage printers, without asking for the connection', async () => {
+    const fetch = serve(me());
+    renderSettings(fetch);
+    expect(
+      await screen.findByText('Changing a printer needs the printers.manage permission.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+    expect(fetch.calls.some((call) => call.path.endsWith('/connection'))).toBe(false);
+  });
+
+  it('opened from the farm edit mode, leads back there', async () => {
+    const { unmount } = render(
+      <App
+        fetch={serve(manager)}
+        clock={clock}
+        history={createMemoryHistory({ initialEntries: ['/farm/edit'] })}
+      />,
+    );
+    // The tile is a drag source; its link is followed by its address rather than a click.
+    const href = (await screen.findByRole('link', { name: 'Settings of Luna' })).getAttribute(
+      'href',
+    );
+    expect(href).toBe(`/printers/${luna.id}/settings?from=farm-edit`);
+    unmount();
+
+    const history = renderAt(serve(manager), href as string);
+    const back = await screen.findByRole('link', { name: 'Back to editing the farm' });
+    expect(back).toHaveAttribute('href', '/farm/edit');
+    await userEvent.setup().click(back);
+    await waitFor(() => expect(history.location.pathname).toBe('/farm/edit'));
+  });
+
+  it('opened from the farm edit mode, returns there after deleting the printer', async () => {
+    const history = renderAt(serve(manager), `/printers/${luna.id}/settings?from=farm-edit`);
+    await deleteLuna();
+    await waitFor(() => expect(history.location.pathname).toBe('/farm/edit'));
+  });
+
+  it('opened from the printer page, leads back to it', async () => {
+    const history = renderAt(serve(manager), `/printers/${luna.id}`);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('link', { name: 'Printer settings' }));
+    const back = await screen.findByRole('link', { name: 'Back to Luna' });
+    expect(back).toHaveAttribute('href', `/printers/${luna.id}`);
+    await user.click(back);
+    await waitFor(() => expect(history.location.pathname).toBe(`/printers/${luna.id}`));
+  });
+
+  it('opened from the printer page, goes to the farm after deleting it, as that page is gone', async () => {
+    const history = renderAt(serve(manager), `/printers/${luna.id}/settings?from=printer`);
+    await deleteLuna();
+    await waitFor(() => expect(history.location.pathname).toBe('/'));
+  });
+
+  it('takes an unknown origin as opened directly', async () => {
+    renderAt(serve(manager), `/printers/${luna.id}/settings?from=elsewhere`);
+    expect(await screen.findByRole('link', { name: 'Back to Luna' })).toHaveAttribute(
+      'href',
+      `/printers/${luna.id}`,
+    );
+  });
+
+  it('names the way back to the edit mode in Ukrainian', async () => {
+    activateLocale('uk');
+    renderAt(serve(manager), `/printers/${luna.id}/settings?from=farm-edit`);
+    expect(await screen.findByRole('link', { name: 'Назад до редагування ферми' })).toHaveAttribute(
+      'href',
+      '/farm/edit',
+    );
+  });
+
+  it('says so when there is no such printer', async () => {
+    renderSettings(serve(manager), '00000000-0000-4000-8000-000000000099');
+    expect(await screen.findByText('There is no such printer.')).toBeInTheDocument();
+  });
+});

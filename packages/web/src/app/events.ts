@@ -28,9 +28,10 @@ export interface EventSocket {
 export type EventMessage =
   | { type: 'printer'; printer: PrinterView }
   | { type: 'visit'; visit: VisitPlan }
-  | { type: 'notification'; notification: { id: string } };
+  | { type: 'notification'; notification: { id: string } }
+  | { type: 'notifications_changed' };
 
-const TYPES = new Set<unknown>(['printer', 'visit', 'notification']);
+const TYPES = new Set<unknown>(['printer', 'visit', 'notification', 'notifications_changed']);
 
 /** Failed attempts after which the stream counts as offline rather than reconnecting. */
 const OFFLINE_AFTER = 3;
@@ -77,8 +78,8 @@ export interface UseEventsOptions {
 
 /**
  * Follows `GET /api/events` and keeps the query cache live: printer messages update the
- * `['printers']` list, visit messages replace `['visit']`, notification messages make
- * `['notifications']` stale. Every new connection refetches the printer list, since the stream does
+ * `['printers']` list, visit messages replace `['visit']`, notification and notifications_changed
+ * messages (someone read or deleted notifications) make `['notifications']` stale. Every new connection refetches the printer list, since the stream does
  * not report deleted printers. A dropped stream
  * reconnects with backoff and re-checks the session, so an expired one leads back to sign-in.
  * Mount it once, in the signed-in shell.

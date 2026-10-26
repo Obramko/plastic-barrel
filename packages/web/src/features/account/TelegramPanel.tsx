@@ -2,11 +2,14 @@ import { Chat } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import type { paths } from '@plastic-barrel/sdk';
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { type Api, ApiError, errorMessage, useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
+import { useDates } from '../../app/dates.ts';
+import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { CopyButton } from '../../ui/CopyButton.tsx';
+import { Section } from '../../ui/Section.tsx';
 
 type Link =
   paths['/api/channel-links/mine']['get']['responses'][200]['content']['application/json'][number];
@@ -27,6 +30,7 @@ function linksQuery(api: Api) {
 
 function LinkedChat({ link }: { link: Link }) {
   const { i18n, t } = useLingui();
+  const dates = useDates();
   const api = useApi();
   const queryClient = useQueryClient();
   const [pending, setPending] = useState(false);
@@ -43,7 +47,7 @@ function LinkedChat({ link }: { link: Link }) {
   } catch {
     language = link.locale;
   }
-  const date = i18n.date(new Date(link.createdAt), { day: 'numeric', month: 'short' });
+  const date = dates.format(new Date(link.createdAt), { day: 'numeric', month: 'short' });
 
   async function unlink() {
     setPending(true);
@@ -66,11 +70,11 @@ function LinkedChat({ link }: { link: Link }) {
   }
 
   return (
-    <li className="flex flex-col gap-1 border-line border-t py-1.5">
+    <li className="flex flex-col gap-1 border-rule border-t py-2">
       <div className="flex min-h-11 items-center justify-between gap-3">
         <span className="flex min-w-0 flex-col leading-tight">
           <span>{name}</span>
-          <span className="text-[12px] text-muted">
+          <span className="text-meta text-muted">
             {language === null ? (
               <Trans>Linked on {date}</Trans>
             ) : (
@@ -84,11 +88,7 @@ function LinkedChat({ link }: { link: Link }) {
           <Trans>Unlink</Trans>
         </Button>
       </div>
-      {error !== null && (
-        <p role="alert" className="m-0 text-check">
-          {error}
-        </p>
-      )}
+      {error !== null && <Alert tone="error">{error}</Alert>}
     </li>
   );
 }
@@ -98,12 +98,12 @@ function LinkedChat({ link }: { link: Link }) {
  * the chats linked so far. Codes come only from a signed-in browser session; the server says so.
  */
 export function TelegramPanel() {
-  const { i18n, t } = useLingui();
+  const { t } = useLingui();
+  const dates = useDates();
   const api = useApi();
   const queryClient = useQueryClient();
   const now = useNow(5_000);
   const links = useQuery(linksQuery(api));
-  const titleId = useId();
   const [code, setCode] = useState<{ code: string; expiresAt: string } | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -131,34 +131,27 @@ export function TelegramPanel() {
   }
 
   const command = code === null ? '' : `/link ${code.code}`;
-  const until =
-    code === null
-      ? ''
-      : i18n.date(new Date(code.expiresAt), {
-          hour: '2-digit',
-          minute: '2-digit',
-          hourCycle: 'h23',
-        });
+  const until = code === null ? '' : dates.time(new Date(code.expiresAt));
   const list = links.data ?? [];
 
   return (
-    <section
-      aria-labelledby={titleId}
-      className="panel flex flex-col gap-3 px-4 pt-4 pb-[18px] desk:px-5"
+    <Section
+      title={
+        <span className="inline-flex items-center gap-2">
+          <Chat size={20} aria-hidden="true" />
+          Telegram
+        </span>
+      }
     >
-      <h2 id={titleId} className="m-0 flex items-center gap-2 font-semibold text-[16px]">
-        <Chat size={16} aria-hidden="true" />
-        Telegram
-      </h2>
       {code !== null && !expired ? (
-        <div className="well flex flex-col gap-2 px-4 py-3.5">
+        <div className="surface flex flex-col gap-2 p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="mono font-medium text-[28px] text-brass-hi tracking-[0.18em]">
+            <span className="mono font-medium text-title text-text tracking-[0.18em]">
               {code.code}
             </span>
             <CopyButton text={command} aria-label={t`Copy the link command`} />
           </div>
-          <p className="m-0 text-cap text-muted">
+          <p className="m-0 text-meta text-muted">
             <Trans>
               Send <span className="mono text-text">{command}</span> to the farm’s bot by{' '}
               <span className="mono text-text">{until}</span>.
@@ -182,13 +175,9 @@ export function TelegramPanel() {
           </Button>
         </div>
       )}
-      {error !== null && (
-        <p role="alert" className="m-0 rounded-nested bg-check-tint px-3 py-2.5 text-check">
-          {error}
-        </p>
-      )}
-      <div className="flex flex-col gap-1 pt-1">
-        <span className="font-medium text-cap text-muted">
+      {error !== null && <Alert tone="error">{error}</Alert>}
+      <div className="flex flex-col gap-1">
+        <span className="font-medium text-meta text-muted">
           <Trans>Linked chats</Trans>
         </span>
         {links.data === undefined ? (
@@ -211,6 +200,6 @@ export function TelegramPanel() {
           </ul>
         )}
       </div>
-    </section>
+    </Section>
   );
 }

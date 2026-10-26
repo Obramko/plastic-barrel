@@ -184,6 +184,23 @@ export function clearNeedsCheck(runtime: PrinterRuntime): PrinterRuntime {
   return { ...runtime, needsCheck: null };
 }
 
+/** A person took the print off the bed (spec 4.2.5). A check the printer waits for stays. */
+export function clearPlate(runtime: PrinterRuntime): PrinterRuntime {
+  return { ...runtime, plateCleared: true };
+}
+
+/**
+ * Whether a print is on the bed right now: running, heating up for its start or paused. Its plate
+ * cannot be cleared. An offline printer's job data is stale, so it says nothing either way.
+ */
+export function plateInUse(snapshot: PrinterSnapshot): boolean {
+  return (
+    snapshot.connection === 'online' &&
+    snapshot.klippy === 'ready' &&
+    (snapshot.job.state === 'printing' || snapshot.job.state === 'paused')
+  );
+}
+
 /** Whether the scheduler may start something on this printer now (spec 4.1.3). */
 export function canDispatch(snapshot: PrinterSnapshot, runtime: PrinterRuntime): boolean {
   return (

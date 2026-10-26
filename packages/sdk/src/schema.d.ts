@@ -432,7 +432,7 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        permissions: ("channels.link" | "notifications.view" | "printers.manage" | "printers.operate" | "printers.view" | "roles.manage" | "tokens.own" | "users.manage")[];
+                        permissions: ("channels.link" | "notifications.manage" | "notifications.view" | "printers.manage" | "printers.operate" | "printers.view" | "roles.manage" | "settings.manage" | "tokens.own" | "users.manage")[];
                     };
                 };
             };
@@ -546,7 +546,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         name: string;
-                        permissions: ("channels.link" | "notifications.view" | "printers.manage" | "printers.operate" | "printers.view" | "roles.manage" | "tokens.own" | "users.manage")[];
+                        permissions: ("channels.link" | "notifications.manage" | "notifications.view" | "printers.manage" | "printers.operate" | "printers.view" | "roles.manage" | "settings.manage" | "tokens.own" | "users.manage")[];
                     };
                 };
             };
@@ -660,9 +660,11 @@ export interface paths {
                             id: string;
                             name: string;
                             tags: string[];
-                            grid: {
-                                x: number;
-                                y: number;
+                            place: {
+                                id: string;
+                                name: string;
+                                row: number;
+                                column: number;
                             } | null;
                             mode: "auto" | "manual" | "out_of_service";
                             needsCheck: {
@@ -713,10 +715,12 @@ export interface paths {
                         baseUrl: string;
                         apiKey: string | null;
                         tags?: string[];
-                        grid?: {
-                            x: number;
-                            y: number;
-                        };
+                        placement?: {
+                            /** Format: uuid */
+                            placeId: string;
+                            row: number;
+                            column: number;
+                        } | null;
                     };
                 };
             };
@@ -731,9 +735,11 @@ export interface paths {
                             id: string;
                             name: string;
                             tags: string[];
-                            grid: {
-                                x: number;
-                                y: number;
+                            place: {
+                                id: string;
+                                name: string;
+                                row: number;
+                                column: number;
                             } | null;
                             mode: "auto" | "manual" | "out_of_service";
                             needsCheck: {
@@ -764,6 +770,38 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             waitingSince: string | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            /**
+                             * @description Which rule refused it: `unknown_place`, `outside` (the cell is outside the place), `occupied` or `shrink` (a printer would end up outside the place). Missing when the request itself was malformed.
+                             * @enum {string}
+                             */
+                            code?: "unknown_place" | "outside" | "occupied" | "shrink";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            /**
+                             * @description Which rule refused it: `unknown_place`, `outside` (the cell is outside the place), `occupied` or `shrink` (a printer would end up outside the place). Missing when the request itself was malformed.
+                             * @enum {string}
+                             */
+                            code?: "unknown_place" | "outside" | "occupied" | "shrink";
                         };
                     };
                 };
@@ -814,9 +852,11 @@ export interface paths {
                             id: string;
                             name: string;
                             tags: string[];
-                            grid: {
-                                x: number;
-                                y: number;
+                            place: {
+                                id: string;
+                                name: string;
+                                row: number;
+                                column: number;
                             } | null;
                             mode: "auto" | "manual" | "out_of_service";
                             needsCheck: {
@@ -914,9 +954,11 @@ export interface paths {
                         baseUrl?: string;
                         apiKey?: string | null;
                         tags?: string[];
-                        grid?: {
-                            x: number;
-                            y: number;
+                        placement?: {
+                            /** Format: uuid */
+                            placeId: string;
+                            row: number;
+                            column: number;
                         } | null;
                     };
                 };
@@ -932,9 +974,11 @@ export interface paths {
                             id: string;
                             name: string;
                             tags: string[];
-                            grid: {
-                                x: number;
-                                y: number;
+                            place: {
+                                id: string;
+                                name: string;
+                                row: number;
+                                column: number;
                             } | null;
                             mode: "auto" | "manual" | "out_of_service";
                             needsCheck: {
@@ -969,6 +1013,22 @@ export interface paths {
                     };
                 };
                 /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            /**
+                             * @description Which rule refused it: `unknown_place`, `outside` (the cell is outside the place), `occupied` or `shrink` (a printer would end up outside the place). Missing when the request itself was malformed.
+                             * @enum {string}
+                             */
+                            code?: "unknown_place" | "outside" | "occupied" | "shrink";
+                        };
+                    };
+                };
+                /** @description Default Response */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -976,6 +1036,22 @@ export interface paths {
                     content: {
                         "application/json": {
                             error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            /**
+                             * @description Which rule refused it: `unknown_place`, `outside` (the cell is outside the place), `occupied` or `shrink` (a printer would end up outside the place). Missing when the request itself was malformed.
+                             * @enum {string}
+                             */
+                            code?: "unknown_place" | "outside" | "occupied" | "shrink";
                         };
                     };
                 };
@@ -1071,9 +1147,11 @@ export interface paths {
                             id: string;
                             name: string;
                             tags: string[];
-                            grid: {
-                                x: number;
-                                y: number;
+                            place: {
+                                id: string;
+                                name: string;
+                                row: number;
+                                column: number;
                             } | null;
                             mode: "auto" | "manual" | "out_of_service";
                             needsCheck: {
@@ -1161,9 +1239,11 @@ export interface paths {
                             id: string;
                             name: string;
                             tags: string[];
-                            grid: {
-                                x: number;
-                                y: number;
+                            place: {
+                                id: string;
+                                name: string;
+                                row: number;
+                                column: number;
                             } | null;
                             mode: "auto" | "manual" | "out_of_service";
                             needsCheck: {
@@ -1216,7 +1296,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/notifications": {
+    "/api/printers/plate-cleared": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Says that a person took the prints off these printers, so their plates are clear (spec 4.2.5); a check a printer waits for stays. It counts as a visit (`lastVisitAt` of `GET /api/visit`) when at least one plate waited to be cleared. When any printer is printing or paused, nothing is cleared and the answer is 409 naming those printers. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        ids: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            name: string;
+                            tags: string[];
+                            place: {
+                                id: string;
+                                name: string;
+                                row: number;
+                                column: number;
+                            } | null;
+                            mode: "auto" | "manual" | "out_of_service";
+                            needsCheck: {
+                                reason: string;
+                            } | null;
+                            state: string;
+                            snapshot: {
+                                connection: string;
+                                klippy: string | null;
+                                stateMessage: string | null;
+                                job: {
+                                    state: string;
+                                    filename: string | null;
+                                    progress: number | null;
+                                    printDurationS: number | null;
+                                    estimatedTotalS: number | null;
+                                };
+                                heaters: {
+                                    id: string;
+                                    kind: string;
+                                    temperature: number;
+                                    target: number;
+                                    power: number | null;
+                                    maxPower: number | null;
+                                }[];
+                            };
+                            capabilities: string[];
+                            remainingS: number | null;
+                            endsAt: string | null;
+                            waitingSince: string | null;
+                        }[];
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/places": {
         parameters: {
             query?: never;
             header?: never;
@@ -1225,9 +1408,212 @@ export interface paths {
         };
         get: {
             parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            name: string;
+                            kind: "rack" | "table" | "floor";
+                            rows: number;
+                            columns: number;
+                            sort: number;
+                            /** Format: date-time */
+                            createdAt: string;
+                        }[];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        kind: "rack" | "table" | "floor";
+                        rows: number;
+                        columns: number;
+                        /** @description Order in lists; lower comes first. A new place goes last when it is left out. */
+                        sort?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            name: string;
+                            kind: "rack" | "table" | "floor";
+                            rows: number;
+                            columns: number;
+                            sort: number;
+                            /** Format: date-time */
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/places/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Deletes a place. Its printers stay and have no place until they are moved. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** @description Changes a place. Making it smaller than the cells its printers stand in is refused; move those printers first. */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name?: string;
+                        kind?: "rack" | "table" | "floor";
+                        rows?: number;
+                        columns?: number;
+                        /** @description Order in lists; lower comes first. A new place goes last when it is left out. */
+                        sort?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            name: string;
+                            kind: "rack" | "table" | "floor";
+                            rows: number;
+                            columns: number;
+                            sort: number;
+                            /** Format: date-time */
+                            createdAt: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            /**
+                             * @description Which rule refused it: `unknown_place`, `outside` (the cell is outside the place), `occupied` or `shrink` (a printer would end up outside the place). Missing when the request itself was malformed.
+                             * @enum {string}
+                             */
+                            code?: "unknown_place" | "outside" | "occupied" | "shrink";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Notifications, newest first, with read state as the caller sees it: everyone reads for themselves, and an API token reads its owner’s state. To fetch everything, pass the id of the last notification of a page as `before` until a page comes back shorter than `limit`. */
+        get: {
+            parameters: {
                 query?: {
+                    /** @description Only those the caller has not read. */
                     unread?: boolean;
                     limit?: number;
+                    /** @description Only those listed after this notification: the next page. */
+                    before?: string;
                 };
                 header?: never;
                 path?: never;
@@ -1246,10 +1632,67 @@ export interface paths {
                             kind: string;
                             printerId: string | null;
                             printerName: string;
+                            reason: string | null;
                             /** Format: date-time */
                             createdAt: string;
                             readAt: string | null;
                         }[];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        /** @description Deletes every notification for everyone, with everyone’s read state. Every event stream with `notifications.view` hears `notifications_changed`. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notifications/unread-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description How many notifications the caller has not read (a token: its owner). */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            count: number;
+                        };
                     };
                 };
             };
@@ -1271,6 +1714,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description Marks notifications read for the caller only; they stay new for everyone else. Refused for an API token: what its owner has seen changes from a signed-in session only. */
         post: {
             parameters: {
                 query?: never;
@@ -1292,6 +1736,17 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
                 };
             };
         };
@@ -1380,6 +1835,8 @@ export interface paths {
                         address: string;
                         code: string;
                         locale?: string;
+                        /** @description `private` for a chat with one person, `group` for anything else. */
+                        chatKind?: "private" | "group";
                     };
                 };
             };
@@ -1445,10 +1902,17 @@ export interface paths {
                             userId: string;
                             username: string;
                             locale: string | null;
+                            /** @description `private` for a chat with one person, `group` for anything else. */
+                            chatKind: "private" | "group";
                             /** Format: date-time */
                             createdAt: string;
                         } & {
                             permissions: string[];
+                            /**
+                             * @description The language to write to the chat in (spec 4.8.4a): a private chat gets its user’s effective language, a group the farm language.
+                             * @enum {string}
+                             */
+                            language: "en" | "uk";
                         })[];
                     };
                 };
@@ -1526,6 +1990,8 @@ export interface paths {
                             userId: string;
                             username: string;
                             locale: string | null;
+                            /** @description `private` for a chat with one person, `group` for anything else. */
+                            chatKind: "private" | "group";
                             /** Format: date-time */
                             createdAt: string;
                         }[];
@@ -1577,6 +2043,364 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The farm values, your own overrides and what applies to you. An API token reads its owner’s settings. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            farm: {
+                                /** @enum {string} */
+                                language: "en" | "uk";
+                                /** @description An IANA time zone name, such as `Europe/Paris` or `UTC`. */
+                                timeZone: string;
+                                /** @description How long a visit may wait for more printers to finish, in minutes. */
+                                visitToleranceMin: number;
+                                /** @description The shortest time between two visits a person is called for, in minutes; 0 means no limit. It never moves when a person can go. */
+                                visitIntervalMin: number;
+                                /** @description How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go. */
+                                visitIdleAllowance: number;
+                                /** @description How long notifications are collected into one message in every linked chat, in seconds. */
+                                telegramGroupS: number;
+                            };
+                            mine: {
+                                /** @enum {string} */
+                                language?: "en" | "uk";
+                                /** @description An IANA time zone name, such as `Europe/Paris` or `UTC`. */
+                                timeZone?: string;
+                                /** @description How long a visit may wait for more printers to finish, in minutes. */
+                                visitToleranceMin?: number;
+                                /** @description The shortest time between two visits a person is called for, in minutes; 0 means no limit. It never moves when a person can go. */
+                                visitIntervalMin?: number;
+                                /** @description How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go. */
+                                visitIdleAllowance?: number;
+                            };
+                            effective: {
+                                /** @enum {string} */
+                                language: "en" | "uk";
+                                /** @description An IANA time zone name, such as `Europe/Paris` or `UTC`. */
+                                timeZone: string;
+                                /** @description How long a visit may wait for more printers to finish, in minutes. */
+                                visitToleranceMin: number;
+                                /** @description The shortest time between two visits a person is called for, in minutes; 0 means no limit. It never moves when a person can go. */
+                                visitIntervalMin: number;
+                                /** @description How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go. */
+                                visitIdleAllowance: number;
+                                /** @description How long notifications are collected into one message in every linked chat, in seconds. */
+                                telegramGroupS: number;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/farm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Changes farm values. Keys left out keep their value; a farm value cannot be cleared, so null is refused. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string|null} */
+                        language?: "en" | "uk" | null;
+                        /** @description An IANA time zone name, such as `Europe/Paris` or `UTC`. */
+                        timeZone?: string | null;
+                        /** @description How long a visit may wait for more printers to finish, in minutes. */
+                        visitToleranceMin?: number | null;
+                        /** @description The shortest time between two visits a person is called for, in minutes; 0 means no limit. It never moves when a person can go. */
+                        visitIntervalMin?: number | null;
+                        /** @description How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go. */
+                        visitIdleAllowance?: number | null;
+                        /** @description How long notifications are collected into one message in every linked chat, in seconds. */
+                        telegramGroupS?: number | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            farm: {
+                                /** @enum {string} */
+                                language: "en" | "uk";
+                                /** @description An IANA time zone name, such as `Europe/Paris` or `UTC`. */
+                                timeZone: string;
+                                /** @description How long a visit may wait for more printers to finish, in minutes. */
+                                visitToleranceMin: number;
+                                /** @description The shortest time between two visits a person is called for, in minutes; 0 means no limit. It never moves when a person can go. */
+                                visitIntervalMin: number;
+                                /** @description How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go. */
+                                visitIdleAllowance: number;
+                                /** @description How long notifications are collected into one message in every linked chat, in seconds. */
+                                telegramGroupS: number;
+                            };
+                            mine: {
+                                /** @enum {string} */
+                                language?: "en" | "uk";
+                                /** @description An IANA time zone name, such as `Europe/Paris` or `UTC`. */
+                                timeZone?: string;
+                                /** @description How long a visit may wait for more printers to finish, in minutes. */
+                                visitToleranceMin?: number;
+                                /** @description The shortest time between two visits a person is called for, in minutes; 0 means no limit. It never moves when a person can go. */
+                                visitIntervalMin?: number;
+                                /** @description How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go. */
+                                visitIdleAllowance?: number;
+                            };
+                            effective: {
+                                /** @enum {string} */
+                                language: "en" | "uk";
+                                /** @description An IANA time zone name, such as `Europe/Paris` or `UTC`. */
+                                timeZone: string;
+                                /** @description How long a visit may wait for more printers to finish, in minutes. */
+                                visitToleranceMin: number;
+                                /** @description The shortest time between two visits a person is called for, in minutes; 0 means no limit. It never moves when a person can go. */
+                                visitIntervalMin: number;
+                                /** @description How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go. */
+                                visitIdleAllowance: number;
+                                /** @description How long notifications are collected into one message in every linked chat, in seconds. */
+                                telegramGroupS: number;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Changes your own overrides. Keys left out keep their value; null clears an override, so the farm value applies again. Farm-only settings are refused, and so is an API token: personal settings change from a signed-in session only. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string|null} */
+                        language?: "en" | "uk" | null;
+                        /** @description An IANA time zone name, such as `Europe/Paris` or `UTC`. */
+                        timeZone?: string | null;
+                        /** @description How long a visit may wait for more printers to finish, in minutes. */
+                        visitToleranceMin?: number | null;
+                        /** @description The shortest time between two visits a person is called for, in minutes; 0 means no limit. It never moves when a person can go. */
+                        visitIntervalMin?: number | null;
+                        /** @description How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go. */
+                        visitIdleAllowance?: number | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            farm: {
+                                /** @enum {string} */
+                                language: "en" | "uk";
+                                /** @description An IANA time zone name, such as `Europe/Paris` or `UTC`. */
+                                timeZone: string;
+                                /** @description How long a visit may wait for more printers to finish, in minutes. */
+                                visitToleranceMin: number;
+                                /** @description The shortest time between two visits a person is called for, in minutes; 0 means no limit. It never moves when a person can go. */
+                                visitIntervalMin: number;
+                                /** @description How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go. */
+                                visitIdleAllowance: number;
+                                /** @description How long notifications are collected into one message in every linked chat, in seconds. */
+                                telegramGroupS: number;
+                            };
+                            mine: {
+                                /** @enum {string} */
+                                language?: "en" | "uk";
+                                /** @description An IANA time zone name, such as `Europe/Paris` or `UTC`. */
+                                timeZone?: string;
+                                /** @description How long a visit may wait for more printers to finish, in minutes. */
+                                visitToleranceMin?: number;
+                                /** @description The shortest time between two visits a person is called for, in minutes; 0 means no limit. It never moves when a person can go. */
+                                visitIntervalMin?: number;
+                                /** @description How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go. */
+                                visitIdleAllowance?: number;
+                            };
+                            effective: {
+                                /** @enum {string} */
+                                language: "en" | "uk";
+                                /** @description An IANA time zone name, such as `Europe/Paris` or `UTC`. */
+                                timeZone: string;
+                                /** @description How long a visit may wait for more printers to finish, in minutes. */
+                                visitToleranceMin: number;
+                                /** @description The shortest time between two visits a person is called for, in minutes; 0 means no limit. It never moves when a person can go. */
+                                visitIntervalMin: number;
+                                /** @description How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go. */
+                                visitIdleAllowance: number;
+                                /** @description How long notifications are collected into one message in every linked chat, in seconds. */
+                                telegramGroupS: number;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/channel-links/visit-reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The visit each linked chat of a channel should be reminded of now (spec 4.8.6). A private chat is planned with its user’s effective settings, a group chat with the farm settings, as `GET /api/visit` would plan it. A chat is listed once the `shouldGoAt` of its next visit has come, with the printers that wait, unless that time is the last visit itself and every printer in it already waited then. Chats whose user cannot see printers are left out. The list says what is due; the extension sends each reminder once, keyed by the chat, the should-go minute and the printers. */
+        get: {
+            parameters: {
+                query: {
+                    channel: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            channel: string;
+                            address: string;
+                            chatKind: "private" | "group";
+                            /**
+                             * @description The language to write the reminder in, as `GET /api/channel-links` gives it.
+                             * @enum {string}
+                             */
+                            language: "en" | "uk";
+                            visit: {
+                                /**
+                                 * Format: date-time
+                                 * @description When a person can go: the last ready time in the visit, or now when every printer in it already waits. Only the tolerance shapes it.
+                                 */
+                                canGoAt: string;
+                                /** @description When the person is called, never before `canGoAt` was due nor earlier than `intervalMin` after the previous visit; it stays put once passed. `null` when the visit, with the ones after it, holds no more printers than `idleAllowance`: nobody is called. */
+                                shouldGoAt: string | null;
+                                printers: {
+                                    id: string;
+                                    name: string;
+                                    /** Format: date-time */
+                                    readyAt: string;
+                                }[];
+                            };
+                        }[];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/visit": {
         parameters: {
             query?: never;
@@ -1584,7 +2408,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description When a person should next come to the printers and which printers need them then, followed by the visit after that (spec 2.1.8). Printers ready within the tolerance of the first one share a visit, which is due when the last of them is ready. */
+        /** @description When a person can and should next go to the printers and which printers need them then, followed by the visit after that (spec 2.1.8). Printers ready within the tolerance of the first one share a visit; a person can go (`canGoAt`) when the last of them is ready, and then finds every printer ready by that time. The person is called (`shouldGoAt`) no earlier than the minimum interval after the previous visit; the first counts from `lastVisitAt`, the last check confirmed or plate cleared on a printer in service. A call needs more printers than the idle allowance: a smaller group counts the ones after it, and when it never has enough, `shouldGoAt` is `null` and its waiting printers are listed in `idleWithinAllowance`. The interval and the allowance never move `canGoAt`. Tolerance, interval and allowance are the caller’s effective `visitToleranceMin`, `visitIntervalMin` and `visitIdleAllowance` settings. */
         get: {
             parameters: {
                 query?: never;
@@ -1602,8 +2426,13 @@ export interface paths {
                     content: {
                         "application/json": {
                             next: {
-                                /** Format: date-time */
-                                at: string;
+                                /**
+                                 * Format: date-time
+                                 * @description When a person can go: the last ready time in the visit, or now when every printer in it already waits. Only the tolerance shapes it.
+                                 */
+                                canGoAt: string;
+                                /** @description When the person is called, never before `canGoAt` was due nor earlier than `intervalMin` after the previous visit; it stays put once passed. `null` when the visit, with the ones after it, holds no more printers than `idleAllowance`: nobody is called. */
+                                shouldGoAt: string | null;
                                 printers: {
                                     id: string;
                                     name: string;
@@ -1612,8 +2441,13 @@ export interface paths {
                                 }[];
                             } | null;
                             after: {
-                                /** Format: date-time */
-                                at: string;
+                                /**
+                                 * Format: date-time
+                                 * @description When a person can go: the last ready time in the visit, or now when every printer in it already waits. Only the tolerance shapes it.
+                                 */
+                                canGoAt: string;
+                                /** @description When the person is called, never before `canGoAt` was due nor earlier than `intervalMin` after the previous visit; it stays put once passed. `null` when the visit, with the ones after it, holds no more printers than `idleAllowance`: nobody is called. */
+                                shouldGoAt: string | null;
                                 printers: {
                                     id: string;
                                     name: string;
@@ -1622,6 +2456,15 @@ export interface paths {
                                 }[];
                             } | null;
                             toleranceMin: number;
+                            intervalMin: number;
+                            idleAllowance: number;
+                            idleWithinAllowance: {
+                                id: string;
+                                name: string;
+                                /** Format: date-time */
+                                readyAt: string;
+                            }[];
+                            lastVisitAt: string | null;
                         };
                     };
                 };

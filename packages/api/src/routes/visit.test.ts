@@ -45,6 +45,8 @@ beforeAll(async () => {
   t = await createTestApp();
   await t.createUser('socks', 'meow-meow', ['viewer']);
   await t.createUser('stray', 'hiss-hiss', []);
+  await t.createUser('pumpkin', 'mrrp-mrrp', ['viewer']);
+  await t.createUser('ginger', 'prrr-prrr', ['viewer']);
   viewer = await t.login('socks', 'meow-meow');
   await addPrinter('Mittens');
   await startPrint(await addPrinter('Socks'), 'Socks', 10 * 60);
@@ -66,15 +68,22 @@ describe('GET /api/visit', () => {
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({
       toleranceMin: 20,
+      intervalMin: 0,
+      idleAllowance: 0,
+      idleWithinAllowance: [],
+      // Starting the prints confirmed their first checks.
+      lastVisitAt: '2026-10-26T03:00:00.000Z',
       next: {
-        at: '2026-10-26T03:10:00.000Z',
+        canGoAt: '2026-10-26T03:10:00.000Z',
+        shouldGoAt: '2026-10-26T03:10:00.000Z',
         printers: [
           { id: ids.Mittens, name: 'Mittens', readyAt: '2026-10-26T03:00:00.000Z' },
           { id: ids.Socks, name: 'Socks', readyAt: '2026-10-26T03:10:00.000Z' },
         ],
       },
       after: {
-        at: '2026-10-26T04:00:00.000Z',
+        canGoAt: '2026-10-26T04:00:00.000Z',
+        shouldGoAt: '2026-10-26T04:00:00.000Z',
         printers: [{ id: ids.Tiger, name: 'Tiger', readyAt: '2026-10-26T04:00:00.000Z' }],
       },
     });
@@ -108,5 +117,88 @@ describe('GET /api/visit', () => {
       cookies: { pb_session: stray },
     });
     expect(response.statusCode).toBe(403);
+  });
+
+  it('plans with the caller’s tolerance setting', async () => {
+    await t.app.inject({
+      method: 'PUT',
+      url: '/api/settings/mine',
+      cookies: { pb_session: viewer },
+      payload: { visitToleranceMin: 0 },
+    });
+    const response = await t.app.inject({
+      method: 'GET',
+      url: '/api/visit',
+      cookies: { pb_session: viewer },
+    });
+    expect(response.json().toleranceMin).toBe(0);
+    expect(response.json().next.printers.map((p: { name: string }) => p.name)).toEqual(['Mittens']);
+  });
+
+  it('keeps each person’s minimum interval since the last visit for the should-go time', async () => {
+    const pumpkin = await t.login('pumpkin', 'mrrp-mrrp');
+    await t.app.inject({
+      method: 'PUT',
+      url: '/api/settings/mine',
+      cookies: { pb_session: pumpkin },
+      payload: { visitIntervalMin: 60 },
+    });
+    const visit = (session: string) =>
+      t.app.inject({ method: 'GET', url: '/api/visit', cookies: { pb_session: session } });
+
+    // 03:05 now; the last visit was at 03:00. Socks is ready at 03:15, Tiger at 04:05.
+    expect((await visit(viewer)).json().next.canGoAt).toBe('2026-10-26T03:05:00.000Z');
+    const plan = (await visit(pumpkin)).json();
+    expect(plan.intervalMin).toBe(60);
+    expect(plan.next).toEqual({
+      canGoAt: '2026-10-26T03:15:00.000Z',
+      shouldGoAt: '2026-10-26T04:00:00.000Z',
+      printers: [
+        { id: ids.Mittens, name: 'Mittens', readyAt: '2026-10-26T03:00:00.000Z' },
+        { id: ids.Socks, name: 'Socks', readyAt: '2026-10-26T03:15:00.000Z' },
+      ],
+    });
+    expect(plan.after.canGoAt).toBe('2026-10-26T04:05:00.000Z');
+    expect(plan.after.shouldGoAt).toBe('2026-10-26T05:00:00.000Z');
+  });
+
+  it('lets each person allow a few printers to stand idle before a visit', async () => {
+    const ginger = await t.login('ginger', 'prrr-prrr');
+    const allow = (count: number) =>
+      t.app.inject({
+        method: 'PUT',
+        url: '/api/settings/mine',
+        cookies: { pb_session: ginger },
+        payload: { visitIdleAllowance: count },
+      });
+    const visit = async () =>
+      (
+        await t.app.inject({ method: 'GET', url: '/api/visit', cookies: { pb_session: ginger } })
+      ).json();
+
+    // 03:05 now: Mittens waits since 03:00, Socks is ready at 03:15 and Tiger at 04:05.
+    // Mittens and Socks alone are within an allowance of 2: a person can go at 03:15, and is called
+    // once Tiger is ready too.
+    await allow(2);
+    const merged = await visit();
+    expect(merged.idleAllowance).toBe(2);
+    expect(merged.next.canGoAt).toBe('2026-10-26T03:15:00.000Z');
+    expect(merged.next.shouldGoAt).toBe('2026-10-26T04:05:00.000Z');
+    expect(merged.next.printers.map((p: { name: string }) => p.name)).toEqual(['Mittens', 'Socks']);
+    expect(merged.after).toBeNull();
+    expect(merged.idleWithinAllowance).toEqual([]);
+
+    await allow(3);
+    const calm = await visit();
+    expect(calm.next.canGoAt).toBe('2026-10-26T03:15:00.000Z');
+    expect(calm.next.shouldGoAt).toBeNull();
+    expect(calm.after).toEqual({
+      canGoAt: '2026-10-26T04:05:00.000Z',
+      shouldGoAt: null,
+      printers: [{ id: ids.Tiger, name: 'Tiger', readyAt: '2026-10-26T04:05:00.000Z' }],
+    });
+    expect(calm.idleWithinAllowance).toEqual([
+      { id: ids.Mittens, name: 'Mittens', readyAt: '2026-10-26T03:00:00.000Z' },
+    ]);
   });
 });

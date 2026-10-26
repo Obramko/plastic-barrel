@@ -3,13 +3,19 @@ import type { Clock } from '@plastic-barrel/core';
 import type { NotificationRepository } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
-import { IdList, Notification } from '../schemas.ts';
+import type { NotificationChanges } from '../notification-changes.ts';
+import { ErrorBody, IdList, Notification } from '../schemas.ts';
 
 const config = { permission: 'notifications.view' as const };
+const tags = ['notifications'];
 
 export function notificationRoutes(
   app: FastifyInstance,
-  deps: { notifications: NotificationRepository; clock: Clock },
+  deps: {
+    notifications: NotificationRepository;
+    notificationChanges: NotificationChanges;
+    clock: Clock;
+  },
 ): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
 
@@ -18,19 +24,49 @@ export function notificationRoutes(
     {
       config,
       schema: {
-        tags: ['notifications'],
+        tags,
+        description:
+          'Notifications, newest first, with read state as the caller sees it: everyone reads for ' +
+          'themselves, and an API token reads its owner’s state. To fetch everything, pass the id ' +
+          'of the last notification of a page as `before` until a page comes back shorter than ' +
+          '`limit`.',
         querystring: Type.Object({
-          unread: Type.Optional(Type.Boolean()),
-          limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 500 })),
+          unread: Type.Optional(
+            Type.Boolean({ description: 'Only those the caller has not read.' }),
+          ),
+          limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 500, default: 50 })),
+          before: Type.Optional(
+            Type.String({
+              format: 'uuid',
+              description: 'Only those listed after this notification: the next page.',
+            }),
+          ),
         }),
         response: { 200: Type.Array(Notification) },
       },
     },
     async (request) =>
       deps.notifications.list({
+        userId: request.principal?.userId ?? '',
         limit: request.query.limit ?? 50,
         unreadOnly: request.query.unread ?? false,
+        before: request.query.before,
       }),
+  );
+
+  api.get(
+    '/api/notifications/unread-count',
+    {
+      config,
+      schema: {
+        tags,
+        description: 'How many notifications the caller has not read (a token: its owner).',
+        response: { 200: Type.Object({ count: Type.Integer({ minimum: 0 }) }) },
+      },
+    },
+    async (request) => ({
+      count: await deps.notifications.countUnread(request.principal?.userId ?? ''),
+    }),
   );
 
   api.post(
@@ -38,13 +74,42 @@ export function notificationRoutes(
     {
       config,
       schema: {
-        tags: ['notifications'],
+        tags,
+        description:
+          'Marks notifications read for the caller only; they stay new for everyone else. Refused ' +
+          'for an API token: what its owner has seen changes from a signed-in session only.',
         body: Type.Object({ ids: IdList }),
-        response: { 204: Type.Null() },
+        response: { 204: Type.Null(), 403: ErrorBody },
       },
     },
     async (request, reply) => {
-      await deps.notifications.markRead(request.body.ids, deps.clock.now());
+      // A narrow token (only notifications.view) must not be able to hide new notifications from
+      // the person it belongs to.
+      if (request.principal?.via !== 'session') {
+        return reply.code(403).send({ error: 'Mark notifications read from a signed-in session' });
+      }
+      const userId = request.principal.userId;
+      await deps.notifications.markRead(userId, request.body.ids, deps.clock.now());
+      deps.notificationChanges.emit({ userId });
+      return reply.code(204).send(null);
+    },
+  );
+
+  api.delete(
+    '/api/notifications',
+    {
+      config: { permission: 'notifications.manage' },
+      schema: {
+        tags,
+        description:
+          'Deletes every notification for everyone, with everyone’s read state. Every event ' +
+          'stream with `notifications.view` hears `notifications_changed`.',
+        response: { 204: Type.Null() },
+      },
+    },
+    async (_request, reply) => {
+      await deps.notifications.deleteAll();
+      deps.notificationChanges.emit({ userId: null });
       return reply.code(204).send(null);
     },
   );

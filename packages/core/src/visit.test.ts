@@ -2,18 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { emptySnapshot } from './adapter.ts';
 import type { PrinterView } from './hooks.ts';
 import type { TechnicalState } from './printer.ts';
-import { nextVisits } from './visit.ts';
+import { dueReminder, nextVisits, type VisitOptions } from './visit.ts';
 
 const now = new Date('2026-10-26T23:43:00Z');
 const MIN = 60;
-const tolerance = { toleranceS: 20 * MIN };
+const tolerance = { toleranceS: 20 * MIN, intervalS: 0, lastVisitAt: null };
 
 function view(name: string, state: TechnicalState, extra: Partial<PrinterView> = {}): PrinterView {
   return {
     id: name,
     name,
     tags: [],
-    grid: null,
+    place: null,
     mode: 'auto',
     needsCheck: null,
     state,
@@ -44,7 +44,35 @@ describe('nextVisits', () => {
       tolerance,
     );
     expect(names(plan.next)).toEqual(['Luna', 'Ginger', 'Nala']);
-    expect(plan.next?.at).toEqual(now);
+    expect(plan.next?.canGoAt).toEqual(now);
+    expect(plan.next?.shouldGoAt).toEqual(now);
+  });
+
+  it('leaves out a printer that is out of service, whatever it waits for', () => {
+    const plan = nextVisits(
+      [
+        view('Luna', 'awaiting_clear', { mode: 'out_of_service' }),
+        view('Nala', 'error', {
+          mode: 'out_of_service',
+          needsCheck: { reason: 'print_cancelled' },
+        }),
+        view('Ginger', 'printing', { mode: 'out_of_service', remainingS: 5 * MIN }),
+        view('Smokey', 'paused'),
+      ],
+      now,
+      tolerance,
+    );
+    expect(names(plan.next)).toEqual(['Smokey']);
+    expect(plan.after).toBeNull();
+  });
+
+  it('plans no visit when only out-of-service printers wait', () => {
+    const plan = nextVisits(
+      [view('Luna', 'awaiting_clear', { mode: 'out_of_service' })],
+      now,
+      tolerance,
+    );
+    expect(plan).toEqual({ next: null, after: null, idleWithinAllowance: [] });
   });
 
   it('waits for a print that ends within the tolerance instead of coming back for it', () => {
@@ -54,7 +82,7 @@ describe('nextVisits', () => {
       tolerance,
     );
     expect(names(plan.next)).toEqual(['Luna', 'Patches']);
-    expect(plan.next?.at).toEqual(new Date('2026-10-26T23:45:00Z'));
+    expect(plan.next?.canGoAt).toEqual(new Date('2026-10-26T23:45:00Z'));
     expect(names(plan.after)).toEqual(['Mittens']);
   });
 
@@ -65,8 +93,8 @@ describe('nextVisits', () => {
       tolerance,
     );
     expect(names(plan.next)).toEqual(['Luna']);
-    expect(plan.next?.at).toEqual(now);
-    expect(plan.after?.at).toEqual(new Date('2026-10-27T00:08:00Z'));
+    expect(plan.next?.canGoAt).toEqual(now);
+    expect(plan.after?.canGoAt).toEqual(new Date('2026-10-27T00:08:00Z'));
   });
 
   it('measures the window from the first ready printer, so it cannot creep', () => {
@@ -95,7 +123,8 @@ describe('nextVisits', () => {
         ),
       ];
       const plan = nextVisits(views, at(minute), tolerance);
-      expect(plan.next?.at.getTime()).toBeLessThanOrEqual(deadline.getTime());
+      expect(plan.next?.canGoAt.getTime()).toBeLessThanOrEqual(deadline.getTime());
+      expect(plan.next?.shouldGoAt?.getTime()).toBeLessThanOrEqual(deadline.getTime());
       expect(names(plan.next)).toEqual(['Luna', 'Paws0']);
       expect(plan.next?.printers[0]?.readyAt).toEqual(start);
     }
@@ -114,16 +143,277 @@ describe('nextVisits', () => {
       tolerance,
     );
     expect(names(plan.next)).toEqual(['Luna', 'Ginger']);
-    expect(plan.next?.at).toEqual(later);
+    expect(plan.next?.canGoAt).toEqual(later);
+    expect(names(plan.after)).toEqual(['Patches']);
+  });
+
+  it('takes every printer already waiting along when you can go now, even past the tolerance', () => {
+    const later = new Date('2026-10-26T10:45:00Z');
+    const plan = nextVisits(
+      [
+        view('Luna', 'awaiting_clear', { waitingSince: new Date('2026-10-26T10:00:00Z') }),
+        view('Ginger', 'paused', { waitingSince: new Date('2026-10-26T10:40:00Z') }),
+        printing('Patches', 4),
+      ],
+      later,
+      tolerance,
+    );
+    expect(names(plan.next)).toEqual(['Luna', 'Ginger']);
+    expect(plan.next?.canGoAt).toEqual(later);
     expect(names(plan.after)).toEqual(['Patches']);
   });
 
   it('ignores printers without an estimate', () => {
     const plan = nextVisits([view('Oreo', 'printing'), view('Biscuit', 'heating')], now, tolerance);
-    expect(plan).toEqual({ next: null, after: null });
+    expect(plan).toEqual({ next: null, after: null, idleWithinAllowance: [] });
+  });
+
+  describe('with a minimum interval', () => {
+    const at = (time: string) => new Date(`2026-10-26T${time}:00Z`);
+    const hourly = { toleranceS: 20 * MIN, intervalS: 60 * MIN, lastVisitAt: at('14:00') };
+
+    it('lets a person go before the interval has passed, and calls them once it has', () => {
+      // A check confirmed at 14:00; Luna is ready at 14:10 and Mittens at 14:40.
+      const before = nextVisits(
+        [printing('Luna', 5), printing('Mittens', 35)],
+        at('14:05'),
+        hourly,
+      );
+      expect(names(before.next)).toEqual(['Luna']);
+      expect(before.next?.canGoAt).toEqual(at('14:10'));
+      expect(before.next?.shouldGoAt).toEqual(at('15:00'));
+      // Mittens is ready by the time the person is called, so that one visit covers it.
+      expect(before.after).toBeNull();
+
+      const waiting = nextVisits(
+        [
+          view('Luna', 'awaiting_clear', { waitingSince: at('14:10') }),
+          view('Mittens', 'awaiting_clear', { waitingSince: at('14:40') }),
+        ],
+        at('14:45'),
+        hourly,
+      );
+      expect(names(waiting.next)).toEqual(['Luna', 'Mittens']);
+      expect(waiting.next?.canGoAt).toEqual(at('14:45'));
+      expect(waiting.next?.shouldGoAt).toEqual(at('15:00'));
+    });
+
+    it('plans the owner’s evening: go at 20:12 with all seven, called at 20:23', () => {
+      const evening = (time: string) => new Date(`2026-10-26T${time}Z`);
+      const now = evening('20:08:56');
+      const waitingSince = ['20:07:05', '20:07:20', '20:07:40', '20:08:05', '20:08:30'];
+      const plan = nextVisits(
+        [
+          ...['Mittens', 'Socks', 'Tiger', 'Luna', 'Nala'].map((name, i) =>
+            view(name, 'awaiting_clear', { waitingSince: evening(waitingSince[i] as string) }),
+          ),
+          view('Ginger', 'printing', { remainingS: 225 }),
+          view('Pumpkin', 'printing', { remainingS: 225 }),
+        ],
+        now,
+        { toleranceS: 30 * MIN, intervalS: 15 * MIN, lastVisitAt: now },
+      );
+      expect(names(plan.next)).toEqual([
+        'Mittens',
+        'Socks',
+        'Tiger',
+        'Luna',
+        'Nala',
+        'Ginger',
+        'Pumpkin',
+      ]);
+      expect(plan.next?.canGoAt).toEqual(evening('20:12:41'));
+      expect(plan.next?.shouldGoAt).toEqual(evening('20:23:56'));
+    });
+
+    it('does not delay anything without a recorded visit', () => {
+      const plan = nextVisits([view('Luna', 'awaiting_clear')], at('14:05'), {
+        ...hourly,
+        lastVisitAt: null,
+      });
+      expect(plan.next?.canGoAt).toEqual(at('14:05'));
+      expect(plan.next?.shouldGoAt).toEqual(at('14:05'));
+    });
+
+    it('does not delay a visit once the interval has passed', () => {
+      const plan = nextVisits([view('Luna', 'awaiting_clear')], at('15:20'), hourly);
+      expect(plan.next?.shouldGoAt).toEqual(at('15:20'));
+    });
+
+    it('keeps the should-go time where it was once it has passed', () => {
+      const plan = nextVisits(
+        [view('Luna', 'awaiting_clear', { waitingSince: at('14:10') })],
+        at('15:30'),
+        hourly,
+      );
+      expect(plan.next?.canGoAt).toEqual(at('15:30'));
+      expect(plan.next?.shouldGoAt).toEqual(at('15:00'));
+    });
+
+    it('keeps the interval between the next visit and the one after', () => {
+      const plan = nextVisits(
+        [view('Luna', 'awaiting_clear'), printing('Tiger', 30)],
+        at('14:00'),
+        { ...hourly, lastVisitAt: null },
+      );
+      expect(names(plan.next)).toEqual(['Luna']);
+      expect(plan.next?.shouldGoAt).toEqual(at('14:00'));
+      expect(names(plan.after)).toEqual(['Tiger']);
+      expect(plan.after?.canGoAt).toEqual(at('14:30'));
+      expect(plan.after?.shouldGoAt).toEqual(at('15:00'));
+    });
+  });
+
+  describe('with an idle allowance', () => {
+    const two = { ...tolerance, idleAllowance: 2 };
+    const waiting = () => [
+      view('Luna', 'awaiting_clear'),
+      view('Nala', 'idle', { needsCheck: { reason: 'print_failed' } }),
+    ];
+
+    it('lets a person go for as many waiting printers as allowed, but calls nobody', () => {
+      const plan = nextVisits([...waiting(), view('Smokey', 'idle')], now, two);
+      expect(names(plan.next)).toEqual(['Luna', 'Nala']);
+      expect(plan.next?.canGoAt).toEqual(now);
+      expect(plan.next?.shouldGoAt).toBeNull();
+      expect(plan.after).toBeNull();
+      expect(plan.idleWithinAllowance.map((entry) => entry.printer.name)).toEqual(['Luna', 'Nala']);
+      expect(plan.idleWithinAllowance[0]?.readyAt).toEqual(now);
+    });
+
+    it('calls once more than the allowance are ready within the tolerance', () => {
+      const plan = nextVisits(
+        [...waiting(), printing('Patches', 2), printing('Mittens', 9), printing('Tiger', 15)],
+        now,
+        two,
+      );
+      expect(names(plan.next)).toEqual(['Luna', 'Nala', 'Patches', 'Mittens', 'Tiger']);
+      expect(plan.next?.canGoAt).toEqual(new Date('2026-10-26T23:58:00Z'));
+      expect(plan.next?.shouldGoAt).toEqual(new Date('2026-10-26T23:58:00Z'));
+      expect(plan.idleWithinAllowance).toEqual([]);
+    });
+
+    it('calls for a small group once the next group is ready, but lets a person go now', () => {
+      // Luna and Nala alone are within the allowance; Tiger finishes past the tolerance and joins.
+      const plan = nextVisits(
+        [...waiting(), printing('Tiger', 72), printing('Oreo', 200)],
+        now,
+        two,
+      );
+      expect(names(plan.next)).toEqual(['Luna', 'Nala']);
+      expect(plan.next?.canGoAt).toEqual(now);
+      expect(plan.next?.shouldGoAt).toEqual(new Date('2026-10-27T00:55:00Z'));
+      expect(plan.idleWithinAllowance).toEqual([]);
+      // Oreo alone stays within the allowance: a person may go for it, nobody is called.
+      expect(names(plan.after)).toEqual(['Oreo']);
+      expect(plan.after?.canGoAt).toEqual(new Date('2026-10-27T03:03:00Z'));
+      expect(plan.after?.shouldGoAt).toBeNull();
+    });
+
+    it('names everyone waiting when the merged group is due', () => {
+      const plan = nextVisits(
+        [
+          view('Luna', 'awaiting_clear', { waitingSince: now }),
+          view('Nala', 'awaiting_clear', { waitingSince: now }),
+          view('Tiger', 'awaiting_clear', { waitingSince: new Date('2026-10-27T00:55:00Z') }),
+        ],
+        new Date('2026-10-27T00:55:00Z'),
+        two,
+      );
+      expect(names(plan.next)).toEqual(['Luna', 'Nala', 'Tiger']);
+      expect(plan.next?.shouldGoAt).toEqual(new Date('2026-10-27T00:55:00Z'));
+    });
+
+    it('keeps the minimum interval after a merged visit', () => {
+      const plan = nextVisits(
+        [
+          ...waiting(),
+          printing('Tiger', 72),
+          printing('Oreo', 100),
+          printing('Smokey', 105),
+          printing('Pumpkin', 110),
+        ],
+        now,
+        { ...two, intervalS: 60 * MIN },
+      );
+      expect(plan.next?.shouldGoAt).toEqual(new Date('2026-10-27T00:55:00Z'));
+      // Ready by 01:33, but not called earlier than an hour after the merged visit.
+      expect(names(plan.after)).toEqual(['Oreo', 'Smokey', 'Pumpkin']);
+      expect(plan.after?.canGoAt).toEqual(new Date('2026-10-27T01:33:00Z'));
+      expect(plan.after?.shouldGoAt).toEqual(new Date('2026-10-27T01:55:00Z'));
+    });
+
+    it('does not count printers out of service', () => {
+      const plan = nextVisits(
+        [...waiting(), view('Ginger', 'awaiting_clear', { mode: 'out_of_service' })],
+        now,
+        two,
+      );
+      expect(names(plan.next)).toEqual(['Luna', 'Nala']);
+      expect(plan.next?.shouldGoAt).toBeNull();
+      expect(plan.idleWithinAllowance.map((entry) => entry.printer.name)).toEqual(['Luna', 'Nala']);
+    });
   });
 
   it('has nothing to plan for an empty farm', () => {
-    expect(nextVisits([], now, tolerance)).toEqual({ next: null, after: null });
+    expect(nextVisits([], now, tolerance)).toEqual({
+      next: null,
+      after: null,
+      idleWithinAllowance: [],
+    });
+  });
+});
+
+describe('dueReminder', () => {
+  const at = (time: string) => new Date(`2026-10-26T${time}:00Z`);
+  const hourly = { toleranceS: 20 * MIN, intervalS: 60 * MIN, lastVisitAt: at('14:00') };
+  const remind = (views: PrinterView[], time: string, options: VisitOptions = hourly) =>
+    dueReminder(nextVisits(views, at(time), options), at(time), options.lastVisitAt);
+
+  it('reminds of the next visit once its should-go time has come', () => {
+    const views = [view('Luna', 'awaiting_clear', { waitingSince: at('14:10') })];
+    expect(remind(views, '14:59')).toBeNull();
+    const due = remind(views, '15:00');
+    expect(names(due)).toEqual(['Luna']);
+    expect(due?.shouldGoAt).toEqual(at('15:00'));
+  });
+
+  it('names only the printers that already wait', () => {
+    const views = [
+      view('Luna', 'awaiting_clear', { waitingSince: at('14:50') }),
+      printing('Mittens', 5),
+    ];
+    // Mittens ends at 15:05, within the tolerance, so the call waits for it.
+    expect(remind(views, '15:00')).toBeNull();
+    const finished = [
+      view('Luna', 'awaiting_clear', { waitingSince: at('14:50') }),
+      view('Mittens', 'awaiting_clear', { waitingSince: at('15:05') }),
+    ];
+    expect(names(remind(finished, '15:05'))).toEqual(['Luna', 'Mittens']);
+  });
+
+  it('does not remind when nobody is called', () => {
+    const views = [view('Luna', 'awaiting_clear'), view('Nala', 'paused')];
+    expect(remind(views, '15:30', { ...hourly, idleAllowance: 2 })).toBeNull();
+  });
+
+  it('does not remind of printers a person just left waiting, without an interval', () => {
+    const noLimit = { ...hourly, intervalS: 0, lastVisitAt: at('20:10') };
+    const nala = view('Nala', 'awaiting_clear', { waitingSince: at('20:05') });
+    expect(remind([nala], '20:11', noLimit)).toBeNull();
+    // Tiger finishes after the visit, so nobody has seen it yet.
+    const tiger = view('Tiger', 'awaiting_clear', { waitingSince: at('20:40') });
+    expect(names(remind([nala, tiger], '20:41', noLimit))).toEqual(['Nala', 'Tiger']);
+  });
+
+  it('reminds of printers left waiting once the interval has passed', () => {
+    const left = { ...hourly, lastVisitAt: at('20:10') };
+    const nala = view('Nala', 'awaiting_clear', { waitingSince: at('20:05') });
+    expect(remind([nala], '21:09', left)).toBeNull();
+    expect(names(remind([nala], '21:10', left))).toEqual(['Nala']);
+  });
+
+  it('has nothing to remind of on a quiet farm', () => {
+    expect(remind([], '15:00')).toBeNull();
   });
 });

@@ -1,13 +1,11 @@
 import type { FarmEvent } from './events-client.ts';
 import type { LinkCache, TelegramLink } from './links.ts';
-import { languageOf, notificationLine, text } from './messages.ts';
+import { type Language, notificationLine, text } from './messages.ts';
 
 export interface NotifierOptions {
   links: LinkCache;
   /** Sends one message to a chat; throws a Bot API error on failure. */
   send: (address: string, text: string) => Promise<unknown>;
-  /** How long notifications for one chat are collected before they go out as one message. */
-  groupMs: number;
   onError?: (error: unknown) => void;
 }
 
@@ -31,7 +29,7 @@ function retryAfterS(error: unknown): number | null {
 
 /**
  * Delivers notifications to linked chats (spec 4.8.5). Notifications for one chat are collected for
- * `groupMs` and sent as one message. Permissions are checked when a notification arrives and again
+ * the farm's group window (setting `telegramGroupS`) and sent as one message in the link's language. Permissions are checked when a notification arrives and again
  * right before sending, so a user who loses `notifications.view` stops getting messages. A chat that
  * fails (blocked bot, rate limit) never holds up the others.
  */
@@ -45,14 +43,16 @@ export class Notifier {
   }
 
   async push(event: FarmEvent): Promise<void> {
-    for (const link of await this.#options.links.all()) {
+    const links = await this.#options.links.all();
+    const groupMs = (await this.#options.links.groupS()) * 1000;
+    for (const link of links) {
       if (!canReceive(link)) continue;
       const pending = this.#pending.get(link.address);
       if (pending !== undefined) {
         pending.events.push(event);
         continue;
       }
-      const timer = setTimeout(() => this.#flush(link.address), this.#options.groupMs);
+      const timer = setTimeout(() => this.#flush(link.address), groupMs);
       this.#pending.set(link.address, { events: [event], timer });
     }
   }
@@ -80,7 +80,7 @@ export class Notifier {
   async #deliver(address: string, events: FarmEvent[]): Promise<void> {
     const link = await this.#options.links.get(address);
     if (!canReceive(link)) return;
-    const message = this.#render(languageOf(link.locale ?? undefined), events);
+    const message = this.#render(link.language, events);
     try {
       await this.#options.send(address, message);
     } catch (error) {
@@ -91,7 +91,7 @@ export class Notifier {
     }
   }
 
-  #render(language: ReturnType<typeof languageOf>, events: FarmEvent[]): string {
+  #render(language: Language, events: FarmEvent[]): string {
     const lines = events
       .slice(0, MAX_LINES)
       .map((event) => notificationLine(language, event.kind, event.printerName));

@@ -96,7 +96,9 @@ describe('access control', () => {
       accounts: t.accounts,
       channels: t.channels,
       printers: t.printers,
+      places: t.places,
       notifications: t.notifications,
+      settings: t.settings,
       clock: t.clock,
       cookieSecure: false,
     });

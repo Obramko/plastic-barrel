@@ -1,6 +1,6 @@
 import { FakeClock } from '@plastic-barrel/core';
 import { createMemoryHistory } from '@tanstack/react-router';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App.tsx';
@@ -14,6 +14,17 @@ class SilentSocket {
   onopen = null;
   onmessage = null;
   onclose = null;
+  close() {}
+}
+
+/** A stream that never gets through: every attempt closes at once. */
+class RefusedSocket {
+  onopen = null;
+  onmessage = null;
+  onclose: ((event: CloseEvent) => void) | null = null;
+  constructor() {
+    setTimeout(() => this.onclose?.(new CloseEvent('close', { code: 1006 })), 0);
+  }
   close() {}
 }
 
@@ -35,6 +46,8 @@ const ginger = notification({
   printerName: 'Ginger',
   createdAt: '2026-10-26T23:10:00.000Z',
 });
+/** Ginger's print, already read. */
+const gingerRead = { ...ginger, readAt: '2026-10-26T23:15:00.000Z' };
 const tiger = notification({
   id: '00000000-0000-4000-8000-0000000000c4',
   kind: 'printer_offline',
@@ -44,22 +57,83 @@ const tiger = notification({
   readAt: '2026-10-25T21:00:00.000Z',
 });
 
+const MITTENS = '00000000-0000-4000-8000-000000000031';
+
+/** Mittens failed three prints today: one row, not three. */
+const mittensFailed = ['23:30', '23:20', '23:05'].map((time, index) =>
+  notification({
+    id: `00000000-0000-4000-8000-0000000000d${index}`,
+    kind: 'print_failed',
+    printerId: MITTENS,
+    printerName: 'Mittens',
+    createdAt: `2026-10-26T${time}:00.000Z`,
+  }),
+);
+
 /** The navigation links to the notifications, in the sidebar and in the bottom bar. */
 function notificationLinks(name: string | RegExp) {
   return screen.queryAllByRole('link', { name });
 }
 
-/** A fake server whose notifications become read as the requests say. */
-function serve(start: Notification[]) {
-  let list = start;
+interface ServeOptions {
+  timeZone?: string;
+  language?: 'en' | 'uk';
+  /** Answer marking as read with this status. */
+  readStatus?: number;
+  /** Who is signed in. */
+  user?: ReturnType<typeof me>;
+}
+
+/** Newest first, ties by id, as the server sorts them. */
+function newestFirst(a: Notification, b: Notification): number {
+  return b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id);
+}
+
+/**
+ * A fake server for one person: it pages like the real one (`limit`, `before`), counts their unread
+ * ones and marks them read as the requests say.
+ */
+function serve(
+  start: Notification[],
+  { timeZone = 'UTC', language = 'en', readStatus = 204, user = me() }: ServeOptions = {},
+) {
+  let list = [...start].sort(newestFirst);
+  const settings = {
+    language,
+    timeZone,
+    visitToleranceMin: 20,
+    visitIntervalMin: 0,
+  };
   return fakeFetch((method, path, body, query) => {
-    if (path === '/api/auth/me') return { status: 200, body: me() };
+    if (path === '/api/auth/me') return { status: 200, body: user };
+    if (path === '/api/settings') {
+      return {
+        status: 200,
+        body: { farm: { ...settings, telegramGroupS: 30 }, mine: {}, effective: settings },
+      };
+    }
     if (path === '/api/printers') return { status: 200, body: [] };
+    if (path === '/api/notifications/unread-count') {
+      return { status: 200, body: { count: list.filter((n) => n.readAt === null).length } };
+    }
     if (path === '/api/notifications' && method === 'GET') {
       const unread = query.get('unread') === 'true';
-      return { status: 200, body: list.filter((n) => !unread || n.readAt === null) };
+      const limit = Number(query.get('limit') ?? 50);
+      const before = query.get('before');
+      const cursor = before === null ? -1 : list.findIndex((n) => n.id === before);
+      if (before !== null && cursor === -1) return { status: 200, body: [] };
+      const page = list
+        .slice(cursor + 1)
+        .filter((n) => !unread || n.readAt === null)
+        .slice(0, limit);
+      return { status: 200, body: page };
+    }
+    if (path === '/api/notifications' && method === 'DELETE') {
+      list = [];
+      return { status: 204 };
     }
     if (path === '/api/notifications/read') {
+      if (readStatus !== 204) return { status: readStatus, body: { error: 'Database is down' } };
       const ids = (body as { ids: string[] }).ids;
       list = list.map((n) =>
         ids.includes(n.id) ? { ...n, readAt: clock.now().toISOString() } : n,
@@ -69,6 +143,10 @@ function serve(start: Notification[]) {
     return { status: 404, body: { error: 'Not found' } };
   });
 }
+
+/** Distinct ids for generated notifications. */
+const idFor = (prefix: number, index: number) =>
+  `00000000-0000-4000-8${prefix}00-${index.toString(16).padStart(12, '0')}`;
 
 function renderNotifications(fetch: typeof globalThis.fetch) {
   render(
@@ -80,82 +158,218 @@ function renderNotifications(fetch: typeof globalThis.fetch) {
   );
 }
 
+function readCalls(fetch: ReturnType<typeof serve>) {
+  return fetch.calls.filter((call) => call.path === '/api/notifications/read');
+}
+
+let visibility: DocumentVisibilityState = 'visible';
+
 describe('notifications', () => {
   beforeEach(() => {
     vi.stubGlobal('WebSocket', SilentSocket);
+    visibility = 'visible';
+    vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility);
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
-  it('lists notifications by day with what happened', async () => {
-    renderNotifications(serve([oreo, luna, ginger, tiger]));
+  it('says above the page when the connection to the farm stays lost', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.stubGlobal('WebSocket', RefusedSocket);
+    try {
+      renderNotifications(serve([oreo]));
+      const heading = await screen.findByRole('heading', { level: 1, name: 'Notifications' });
+      expect(screen.queryByText(/No connection to the farm/)).toBeNull();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(6000);
+      });
+      const banner = await screen.findByText(/No connection to the farm/);
+      expect(
+        banner.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('puts new notifications first, then earlier ones by day, and links rows to printers', async () => {
+    renderNotifications(serve([{ ...oreo, reason: 'first_connection' }, luna, gingerRead, tiger]));
 
     const list = await screen.findByRole('region', { name: 'Notification list' });
-    await waitFor(() => expect(list).toHaveTextContent('Oreo'));
-    expect(list).toHaveTextContent('Today');
-    expect(list).toHaveTextContent('Needs a check');
-    expect(list).toHaveTextContent('Print cancelled');
-    expect(list).toHaveTextContent('Print finished, clear the plate');
-    expect(list).toHaveTextContent('Yesterday');
-    expect(list).toHaveTextContent('Went offline');
-    expect(within(list).getByRole('link', { name: 'Oreo' })).toHaveAttribute(
+    const fresh = await within(list).findByRole('region', { name: 'New' });
+    expect(fresh).toHaveTextContent('Needs a check: connected for the first time');
+    expect(fresh).toHaveTextContent('Print cancelled');
+    expect(fresh).not.toHaveTextContent('Ginger');
+    const earlier = within(list).getByRole('region', { name: 'Earlier' });
+    expect(earlier.textContent).toMatch(
+      /Today.*Ginger.*Print finished, clear the plate.*Yesterday.*Tiger.*Went offline/,
+    );
+    expect(earlier).not.toHaveTextContent('Oreo');
+    expect(within(list).getByRole('link', { name: /^Oreo/ })).toHaveAttribute(
       'href',
       `/printers/${oreo.printerId}`,
     );
-    expect(within(list).queryByRole('link', { name: 'Tiger' })).toBeNull();
+    expect(within(list).queryByRole('link', { name: /^Tiger/ })).toBeNull();
   });
 
-  it('marks one as read and the badge counts down', async () => {
-    const fetch = serve([oreo, luna, ginger, tiger]);
-    renderNotifications(fetch);
-    const user = userEvent.setup();
-
-    await waitFor(() => expect(notificationLinks(/^Notifications\W+3 unread$/)).toHaveLength(2));
-    await user.click(await screen.findByRole('button', { name: 'Mark Luna as read' }));
-
-    expect(fetch.calls).toContainEqual({
-      method: 'POST',
-      path: '/api/notifications/read',
-      body: { ids: [luna.id] },
+  it('shows an unread notification older than 200 others as new, marks it read and clears the badge', async () => {
+    const pumpkin = notification({
+      id: '00000000-0000-4000-8000-0000000000e1',
+      kind: 'print_failed',
+      printerName: 'Pumpkin',
+      createdAt: '2026-10-19T08:00:00.000Z',
     });
-    await waitFor(() => expect(notificationLinks(/^Notifications\W+2 unread$/)).toHaveLength(2));
-    expect(screen.queryByRole('button', { name: 'Mark Luna as read' })).toBeNull();
-  });
-
-  it('marks all as read and the badge goes away', async () => {
-    const fetch = serve([oreo, luna, ginger, tiger]);
+    const busyDay = Array.from({ length: 250 }, (_, index) =>
+      notification({
+        id: idFor(1, index),
+        printerName: 'Socks',
+        createdAt: new Date(clock.now().getTime() - (index + 1) * 60_000).toISOString(),
+        readAt: clock.now().toISOString(),
+      }),
+    );
+    const fetch = serve([...busyDay, pumpkin]);
     renderNotifications(fetch);
-    const user = userEvent.setup();
 
-    await waitFor(() => expect(notificationLinks(/^Notifications\W+3 unread$/)).toHaveLength(2));
-    await user.click(screen.getByRole('button', { name: 'Mark all as read' }));
-
-    expect(fetch.calls).toContainEqual({
-      method: 'POST',
-      path: '/api/notifications/read',
-      body: { ids: [oreo.id, luna.id, ginger.id] },
-    });
+    const fresh = await screen.findByRole('region', { name: 'New' });
+    await waitFor(() => expect(fresh).toHaveTextContent('Pumpkin'));
+    expect(fresh).toHaveTextContent('October 19, 08:00');
+    await waitFor(() =>
+      expect(readCalls(fetch).map((call) => call.body)).toEqual([{ ids: [pumpkin.id] }]),
+    );
     await waitFor(() => expect(notificationLinks('Notifications')).toHaveLength(2));
-    expect(screen.getByRole('button', { name: 'Mark all as read' })).toBeDisabled();
+    expect(notificationLinks(/unread/)).toEqual([]);
   });
 
-  it('shows only unread notifications when asked', async () => {
-    renderNotifications(serve([oreo, tiger]));
+  it('fetches every unread notification, beyond one page', async () => {
+    const many = Array.from({ length: 520 }, (_, index) =>
+      notification({
+        id: idFor(2, index),
+        printerName: 'Mittens',
+        createdAt: new Date(clock.now().getTime() - (index + 1) * 1000).toISOString(),
+      }),
+    );
+    const fetch = serve(many);
+    renderNotifications(fetch);
+
+    expect(await screen.findByText('520 new')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        readCalls(fetch)
+          .flatMap((call) => (call.body as { ids: string[] }).ids)
+          .sort(),
+      ).toEqual(many.map((n) => n.id).sort()),
+    );
+  });
+
+  it('deletes every notification after asking', async () => {
+    const fetch = serve([oreo, tiger], {
+      user: me({ permissions: ['notifications.manage', 'notifications.view', 'printers.view'] }),
+    });
+    renderNotifications(fetch);
     const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Delete all' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Delete all notifications?' });
+    expect(dialog).toHaveTextContent('This deletes every notification for everyone.');
+    await user.click(within(dialog).getByRole('button', { name: 'Delete all' }));
+
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'DELETE',
+        path: '/api/notifications',
+        body: undefined,
+      }),
+    );
+    expect(await screen.findByText('No notifications yet.')).toBeInTheDocument();
+    expect(screen.queryByText(/new$/)).toBeNull();
+  });
+
+  it('offers no delete without notifications.manage', async () => {
+    renderNotifications(serve([oreo]));
+    await screen.findByRole('region', { name: 'New' });
+    expect(screen.queryByRole('button', { name: 'Delete all' })).toBeNull();
+  });
+
+  it('collapses repeats of the same kind for the same printer within a day', async () => {
+    renderNotifications(serve([...mittensFailed, tiger]));
 
     const list = await screen.findByRole('region', { name: 'Notification list' });
-    await waitFor(() => expect(list).toHaveTextContent('Tiger'));
-    await user.click(screen.getByRole('checkbox', { name: 'Unread only' }));
-    await waitFor(() => expect(list).not.toHaveTextContent('Tiger'));
-    expect(list).toHaveTextContent('Oreo');
+    const row = await within(list).findByRole('link', { name: /^Mittens/ });
+    expect(within(list).getAllByRole('link', { name: /^Mittens/ })).toHaveLength(1);
+    expect(row).toHaveTextContent('Print failed');
+    expect(row).toHaveTextContent('×3');
+    expect(row).toHaveTextContent('23:30');
   });
 
-  it('counts unread notifications with the Ukrainian plural', async () => {
+  it('marks what it shows as read on opening and keeps it marked new for this visit', async () => {
+    const fetch = serve([oreo, luna, ginger, tiger]);
+    renderNotifications(fetch);
+
+    await waitFor(() =>
+      expect(readCalls(fetch)).toEqual([
+        {
+          method: 'POST',
+          path: '/api/notifications/read',
+          body: { ids: [oreo.id, luna.id, ginger.id] },
+        },
+      ]),
+    );
+    await waitFor(() => expect(notificationLinks('Notifications')).toHaveLength(2));
+    const list = screen.getByRole('region', { name: 'Notification list' });
+    expect(within(list).getByRole('link', { name: /^Oreo.*new/ })).toBeInTheDocument();
+    expect(within(list).queryByText(/Tiger.*new/)).toBeNull();
+    expect(screen.getByText('3 new')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Mark/ })).toBeNull();
+  });
+
+  it('waits until the page is in view before it marks anything read', async () => {
+    visibility = 'hidden';
+    const fetch = serve([oreo, tiger]);
+    renderNotifications(fetch);
+
+    const list = await screen.findByRole('region', { name: 'Notification list' });
+    await waitFor(() => expect(list).toHaveTextContent('Oreo'));
+    expect(readCalls(fetch)).toEqual([]);
+
+    visibility = 'visible';
+    document.dispatchEvent(new Event('visibilitychange'));
+    await waitFor(() => expect(readCalls(fetch)).toHaveLength(1));
+  });
+
+  it('says when it could not mark the notifications as read and tries again on request', async () => {
+    const fetch = serve([oreo], { readStatus: 500 });
+    renderNotifications(fetch);
+    const user = userEvent.setup();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not mark the notifications as read.',
+    );
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(readCalls(fetch)).toHaveLength(2));
+  });
+
+  it('groups days and shows times in my time zone', async () => {
+    // At 18:00 UTC today it was already 23:30 in Kolkata; there it is now 05:13 the next morning.
+    const evening = { ...gingerRead, createdAt: '2026-10-26T18:00:00.000Z' };
+    const read = { ...oreo, readAt: '2026-10-26T23:42:00.000Z' };
+    renderNotifications(serve([read, evening], { timeZone: 'Asia/Kolkata' }));
+
+    const list = await screen.findByRole('region', { name: 'Notification list' });
+    await waitFor(() => expect(list).toHaveTextContent('23:30'));
+    expect(list.textContent).toMatch(/^Today.*Oreo.*05:11.*Yesterday.*Ginger.*23:30$/);
+  });
+
+  it.each([
+    [1, '1 нове'],
+    [3, '3 нові'],
+    [5, '5 нових'],
+  ])('counts %i new notifications with the Ukrainian plural', async (count, text) => {
     activateLocale('uk');
-    renderNotifications(serve([oreo, luna, ginger, tiger]));
-    // The page summary and the two navigation badges.
-    expect(await screen.findAllByText('3 непрочитані', { exact: false })).toHaveLength(3);
+    const unread = [oreo, luna, ginger, ...mittensFailed].slice(0, count);
+    renderNotifications(serve([...unread, tiger], { language: 'uk' }));
+    expect(await screen.findByText(text)).toBeInTheDocument();
   });
 });

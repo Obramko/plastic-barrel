@@ -32,7 +32,9 @@ const app = await buildApp({
   accounts: unused,
   channels: unused,
   printers: unused,
+  places: unused,
   notifications: unused,
+  settings: unused,
   clock: systemClock,
   cookieSecure: false,
 });

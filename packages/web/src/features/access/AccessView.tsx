@@ -20,11 +20,11 @@ export function AccessView() {
     <>
       <PageHeader title={t`Access`} />
       {!manageUsers && !manageRoles && (
-        <p className="panel m-0 p-6 text-muted">
+        <p className="m-0 text-muted">
           <Trans>You do not have access to users and roles.</Trans>
         </p>
       )}
-      <div className="flex max-w-[1000px] flex-col gap-4">
+      <div className="flex max-w-[62.5rem] flex-col gap-6">
         {manageUsers && me != null && (
           <UsersPanel
             meId={me.id}

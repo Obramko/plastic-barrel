@@ -6,8 +6,10 @@ export const PERMISSIONS = [
   'printers.operate',
   'printers.manage',
   'notifications.view',
+  'notifications.manage',
   'tokens.own',
   'channels.link',
+  'settings.manage',
   'users.manage',
   'roles.manage',
 ] as const;
@@ -34,8 +36,10 @@ export function usePermissionHint(): (permission: string) => string | null {
     'printers.operate': t`modes, checks`,
     'printers.manage': t`add, edit, printer keys`,
     'notifications.view': t`read notifications`,
+    'notifications.manage': t`delete all notifications`,
     'tokens.own': t`own access tokens`,
     'channels.link': t`chat bots`,
+    'settings.manage': t`farm settings`,
     'users.manage': t`users and their roles`,
     'roles.manage': t`roles and permissions`,
   };

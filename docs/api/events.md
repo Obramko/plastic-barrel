@@ -18,18 +18,43 @@ The server only sends; it ignores incoming messages. Every message is one JSON o
 |---|---|---|
 | `printer` | principals with `printers.view` | `printer`: a `PrinterView`, the same shape as `GET /api/printers/{id}` |
 | `visit` | principals with `printers.view` | `visit`: the next visit plan, the same shape as `GET /api/visit` |
-| `notification` | principals with `notifications.view` | `notification`: `{ id, kind, printerId, printerName, createdAt }` |
+| `notification` | principals with `notifications.view` | `notification`: `{ id, kind, printerId, printerName, reason, createdAt }` |
+| `notifications_changed` | principals with `notifications.view` | none |
 
 On connect the server sends one `printer` message per printer, then one `visit` message. After that,
 `printer` messages for one printer are throttled to at most one per 500 ms per client; when updates
 arrive faster, the client gets the latest state at the end of each window.
 
-A `visit` message follows a printer update that changes the plan: a printer joins or leaves a visit,
-is renamed, or a visit or ready time moves to another minute. An estimate that drifts by seconds does
-not send one. `visit` messages are throttled the same way, to one per 500 ms per client. The plan is
-`{ next, after, toleranceMin }`, where `next` and `after` are each `null` or
-`{ at, printers: [{ id, name, readyAt }] }`. `at` is when to come: the last ready time in the visit.
-The server computes it with its own clock and `PB_VISIT_TOLERANCE_MIN`; clients show it as sent.
+Each client gets the plan made with its user's effective settings (`visitToleranceMin`,
+`visitIntervalMin` and `visitIdleAllowance`; a token uses its owner's), so two people can see different
+visits. A `visit` message follows a printer update or a settings change that changes that client's plan:
+a printer joins or leaves a visit, is renamed, a can-go, should-go or ready time moves to another
+minute, a check is confirmed, a plate is cleared, or the tolerance, interval or idle allowance changes.
+An estimate that drifts by seconds does not send one. `visit` messages are throttled the same way, to
+one per 500 ms per client. The plan is
+`{ next, after, toleranceMin, intervalMin, idleAllowance, idleWithinAllowance, lastVisitAt }`, where
+`next` and `after` are each `null` or `{ canGoAt, shouldGoAt, printers: [{ id, name, readyAt }] }`.
+
+- `canGoAt` is when a person can go: the last ready time among the printers ready within the tolerance
+  of the first one, or the time the plan was made when all of them already wait. `printers` are the
+  printers ready by then. The interval and the idle allowance never move it.
+- `shouldGoAt` is when the person is called: never before the printers are ready and never earlier
+  than `intervalMin` after the previous visit. Once passed it keeps its value, so a client can tell
+  how long ago it came. It is `null` when nobody is called: the visit, counted together with the ones
+  after it, holds no more than `idleAllowance` printers.
+- `after` is the visit after `next`, assuming the person goes at `next.shouldGoAt`; printers ready by
+  then belong to `next`.
+
+`idleWithinAllowance` lists the waiting printers `[{ id, name, readyAt }]` of `next` when its
+`shouldGoAt` is `null`. `lastVisitAt` is the last time anyone confirmed a check or cleared a plate on a
+printer in service (`POST /api/printers/needs-check/clear`, `POST /api/printers/plate-cleared`), or
+`null` before the first one; work on an out-of-service printer is no visit. The server computes the
+plan with its own clock; clients show it as sent.
+
+`notifications_changed` says that what the client knows about notifications is out of date in a way
+no `notification` message shows, so it should fetch them again. Read state is per person: when
+someone marks notifications read, only streams of that person (sessions and their owner's tokens)
+get the message. When notifications are deleted, every stream with `notifications.view` gets it.
 
 Notification kinds: `print_finished`, `print_failed`, `print_cancelled`, `needs_check`,
 `printer_offline`, `printer_online`.
@@ -65,14 +90,23 @@ channels:
             type: { const: notification }
             notification:
               type: object
-              required: [id, kind, printerId, printerName, createdAt]
+              required: [id, kind, printerId, printerName, reason, createdAt]
               properties:
                 id: { type: string, format: uuid }
                 kind:
                   enum: [print_finished, print_failed, print_cancelled, needs_check, printer_offline, printer_online]
                 printerId: { type: [string, 'null'], format: uuid }
                 printerName: { type: string }
+                reason:
+                  type: [string, 'null']
+                  description: Why the printer needs a check (needs_check), such as first_connection; null for other kinds.
                 createdAt: { type: string, format: date-time }
+      notificationsChanged:
+        payload:
+          type: object
+          required: [type]
+          properties:
+            type: { const: notifications_changed }
 operations:
   receiveEvents:
     action: receive
