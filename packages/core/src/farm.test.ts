@@ -82,10 +82,11 @@ async function setup(printers: StoredPrinter[], configure?: (store: MemoryStore)
   configure?.(store);
   const adapters = new Map<string, FakeAdapter>();
   const hooks = createFarmHooks();
+  const clock = new FakeClock(new Date('2026-10-26T01:00:00Z'));
   const farm = new FarmRuntime({
     store,
     hooks,
-    clock: new FakeClock(new Date('2026-10-26T01:00:00Z')),
+    clock,
     adapters: (stored) => {
       const adapter = new FakeAdapter();
       adapters.set(stored.id, adapter);
@@ -93,7 +94,7 @@ async function setup(printers: StoredPrinter[], configure?: (store: MemoryStore)
     },
   });
   await farm.start();
-  return { store, adapters, hooks, farm };
+  return { store, adapters, hooks, farm, clock };
 }
 
 describe('FarmRuntime', () => {
@@ -253,5 +254,71 @@ describe('FarmRuntime', () => {
     await farm.whenIdle();
     expect(farm.view('a')?.state).toBe('idle');
     expect(store.notifications).toEqual([]);
+  });
+
+  it('remembers since when a printer waits and forgets it once it stops waiting', async () => {
+    const { adapters, farm, clock } = await setup([printer('a', { everConnected: true })]);
+    const adapter = adapters.get('a');
+    adapter?.push(online('printing'));
+    await farm.whenIdle();
+    expect(farm.view('a')?.waitingSince).toBeNull();
+
+    clock.advance(10 * 60_000);
+    adapter?.push(online('complete'));
+    await farm.whenIdle();
+    const since = new Date('2026-10-26T01:10:00Z');
+    expect(farm.view('a')?.state).toBe('awaiting_clear');
+    expect(farm.view('a')?.waitingSince).toEqual(since);
+
+    clock.advance(5 * 60_000);
+    adapter?.push(online('complete'));
+    await farm.whenIdle();
+    expect(farm.view('a')?.waitingSince).toEqual(since);
+
+    // A connection blip says nothing about the plate, so the wait goes on.
+    adapter?.push(emptySnapshot('unreachable'));
+    adapter?.push(online('complete'));
+    await farm.whenIdle();
+    expect(farm.view('a')?.waitingSince).toEqual(since);
+
+    // Renaming or moving the printer reloads it; that does not restart the wait either.
+    await farm.reload('a');
+    adapters.get('a')?.push(online('complete'));
+    await farm.whenIdle();
+    expect(farm.view('a')?.waitingSince).toEqual(since);
+
+    adapters.get('a')?.push(online('printing'));
+    await farm.whenIdle();
+    expect(farm.view('a')?.waitingSince).toBeNull();
+  });
+
+  it('starts the wait of a stored check at startup and ends it when the check is cleared', async () => {
+    const { adapters, farm, clock } = await setup([
+      printer('a', { everConnected: true, needsCheck: { reason: 'print_failed' } }),
+    ]);
+    expect(farm.view('a')?.waitingSince).toEqual(new Date('2026-10-26T01:00:00Z'));
+    clock.advance(60_000);
+    adapters.get('a')?.push(online());
+    await farm.whenIdle();
+    expect(farm.view('a')?.waitingSince).toEqual(new Date('2026-10-26T01:00:00Z'));
+    const [cleared] = await farm.clearNeedsCheck(['a']);
+    expect(cleared?.waitingSince).toBeNull();
+  });
+
+  it('gives the end of a print as a time by the clock, so a stale view does not look live', async () => {
+    const { adapters, farm, clock } = await setup([printer('a', { everConnected: true })]);
+    clock.advance(30 * 60_000);
+    const snapshot = online('printing');
+    adapters.get('a')?.push({
+      ...snapshot,
+      job: { ...snapshot.job, printDurationS: 600, estimatedTotalS: 1500, progress: null },
+    });
+    await farm.whenIdle();
+    expect(farm.view('a')?.remainingS).toBe(900);
+    expect(farm.view('a')?.endsAt).toEqual(new Date('2026-10-26T01:45:00Z'));
+
+    adapters.get('a')?.push(online('complete'));
+    await farm.whenIdle();
+    expect(farm.view('a')?.endsAt).toBeNull();
   });
 });

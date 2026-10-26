@@ -30,6 +30,12 @@ Run `pnpm check` (lint, typecheck, tests) before you push. `AGENTS.md` lists the
 3. `pnpm dev:sim` in one terminal for simulated printers, `pnpm dev:server` in another.
 4. The API is at `http://127.0.0.1:18080/api`, its OpenAPI document at `/api/openapi.json`.
    `PB_COOKIE_SECURE=true` sets the Secure flag on the session cookie when the server is behind HTTPS.
+   `PB_VISIT_TOLERANCE_MIN` (0-240, default 20) is how long the next visit may wait for more printers
+   to finish.
+5. For the web app, run `pnpm dev:web` and open `http://localhost:5173`, or run `pnpm build:web` once
+   and the server serves the build at `/`. `PB_WEB_DIST` points the server at a build elsewhere.
+   To open it from a phone on the same network, start the server with `HOST=0.0.0.0` and open
+   `http://<this computer's address>:18080`.
 
 ### Running the Telegram bot locally
 

@@ -41,6 +41,36 @@ export function printerRoutes(
     async (request, reply) => deps.farm.view(request.params.id) ?? reply.code(404).send(NotFound),
   );
 
+  api.get(
+    '/api/printers/:id/connection',
+    {
+      config: { permission: 'printers.manage' },
+      schema: {
+        tags,
+        description:
+          'Where the core reaches the printer. The API key itself is never returned (spec 5.2.5).',
+        params: IdParams,
+        response: {
+          200: Type.Object({
+            adapter: Type.String(),
+            baseUrl: Type.String(),
+            hasApiKey: Type.Boolean(),
+          }),
+          404: ErrorBody,
+        },
+      },
+    },
+    async (request, reply) => {
+      const printer = await deps.printers.get(request.params.id);
+      if (printer === null) return reply.code(404).send(NotFound);
+      return {
+        adapter: printer.adapter,
+        baseUrl: printer.baseUrl,
+        hasApiKey: await deps.printers.hasSecret(printer.id),
+      };
+    },
+  );
+
   api.post(
     '/api/printers',
     {

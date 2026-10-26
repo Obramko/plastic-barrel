@@ -1,0 +1,51 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+@layer base {
+  html {
+    color-scheme: dark;
+    scrollbar-color: #3a3e47 transparent;
+    background: var(--color-ground);
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: 1.45;
+    letter-spacing: 0.005em;
+    color: var(--color-text);
+    background: var(--color-ground);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brass-hi);
+    outline-offset: 2px;
+  }
+}
+
+@utility panel {
+  background: var(--color-panel);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+}
+
+@utility nested {
+  background: var(--color-nested);
+  border-radius: var(--radius-nested);
+  box-shadow: var(--shadow-nested);
+}
+
+@utility well {
+  background: var(--color-well);
+  border-radius: var(--radius-well);
+  box-shadow: var(--shadow-well);
+}
+
+@utility mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}

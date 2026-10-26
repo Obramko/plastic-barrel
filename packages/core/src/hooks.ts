@@ -14,6 +14,16 @@ export interface PrinterView {
   snapshot: PrinterSnapshot;
   capabilities: Capability[];
   remainingS: number | null;
+  /**
+   * When the current print should end by the server's clock, or null without an estimate. Unlike
+   * `remainingS` it stays right while a client shows an old view, such as during a dropped stream.
+   */
+  endsAt: Date | null;
+  /**
+   * When the printer began to wait for a person (a check, a plate to clear or a pause), or null when
+   * it does not wait. Kept in memory only: after a restart it counts from when the manager started.
+   */
+  waitingSince: Date | null;
 }
 
 export type NotificationKind =

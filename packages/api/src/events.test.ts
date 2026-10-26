@@ -1,4 +1,5 @@
 import { emptySnapshot, type FarmNotification, type PrinterView } from '@plastic-barrel/core';
+import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
 import { createTestApp, type TestApp } from './test-app.ts';
@@ -30,6 +31,8 @@ function view(name: string): PrinterView {
     snapshot: emptySnapshot('online'),
     capabilities: [],
     remainingS: null,
+    endsAt: null,
+    waitingSince: null,
   };
 }
 
@@ -55,6 +58,22 @@ async function open(
 }
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 100));
+
+async function waitFor(check: () => boolean, what: string): Promise<void> {
+  for (let i = 0; i < 300; i++) {
+    if (check()) return;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  throw new Error(`timed out waiting for ${what}`);
+}
+
+type VisitMessage = {
+  type: 'visit';
+  visit: { next: { printers: Array<{ name: string }> } | null; after: unknown };
+};
+
+const visits = (messages: unknown[]) =>
+  messages.filter((m) => (m as { type: string }).type === 'visit') as VisitMessage[];
 
 describe('event stream', () => {
   it('refuses an unauthenticated connection', async () => {
@@ -152,6 +171,66 @@ describe('event stream', () => {
       cookie: `pb_session=${cookie}`,
       origin: base.replace('ws', 'http'),
     });
+    socket.close();
+  });
+
+  it('sends the next visit when a printer update changes it, and only then', async () => {
+    const cookie = await t.login('socks', 'meow-meow');
+    const { socket, messages } = await open({ cookie: `pb_session=${cookie}` });
+    await waitFor(() => visits(messages).length === 1, 'the visit on connect');
+    expect(visits(messages)[0]?.visit).toMatchObject({ next: null, after: null, toleranceMin: 20 });
+
+    const sim = await MoonrakerSim.start({ apiKey: 'cat-key' });
+    try {
+      const created = await t.printers.create({
+        adapter: 'moonraker',
+        name: 'Pounce',
+        baseUrl: sim.url,
+        apiKey: 'cat-key',
+      });
+      await t.farm.reload(created.id);
+      // The first connection needs a check, so Pounce joins the next visit.
+      await waitFor(() => visits(messages).length === 2, 'a visit with Pounce');
+      expect(visits(messages)[1]?.visit.next?.printers.map((p) => p.name)).toEqual(['Pounce']);
+
+      // A heater change updates the printer but not the plan.
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      messages.length = 0;
+      sim.setStatus({ heater_bed: { target: 60 } });
+      await waitFor(
+        () =>
+          messages.some(
+            (m) =>
+              (m as { type: string }).type === 'printer' &&
+              (m as { printer: PrinterView }).printer.snapshot.heaters.some((h) => h.target === 60),
+          ),
+        'the heater update',
+      );
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      expect(visits(messages)).toEqual([]);
+
+      await t.farm.clearNeedsCheck([created.id]);
+      await waitFor(() => visits(messages).length === 1, 'the emptied visit');
+      expect(visits(messages)[0]?.visit.next).toBeNull();
+      await t.printers.delete(created.id);
+      await t.farm.reload(created.id);
+    } finally {
+      socket.close();
+      await sim.stop();
+    }
+  });
+
+  it('sends no visit to a token without printers.view', async () => {
+    const cookie = await t.login('tiger', 'roar-roar');
+    const created = await t.app.inject({
+      method: 'POST',
+      url: '/api/tokens',
+      cookies: { pb_session: cookie },
+      payload: { name: 'visit-less', permissions: ['notifications.view'] },
+    });
+    const { socket, messages } = await open({ authorization: `Bearer ${created.json().token}` });
+    await settle();
+    expect(visits(messages)).toEqual([]);
     socket.close();
   });
 });

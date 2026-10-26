@@ -20,6 +20,7 @@ import {
   setMode,
   technicalState,
 } from './printer.ts';
+import { waitsForPerson } from './visit.ts';
 
 /** A printer as storage knows it. The API key is fetched separately and only for the adapter. */
 export interface StoredPrinter {
@@ -68,6 +69,8 @@ interface Entry {
   runtime: PrinterRuntime;
   capabilities: Capability[];
   offlineNotified: boolean;
+  /** Since when the printer waits for a person; see `PrinterView.waitingSince`. */
+  waitingSince: Date | null;
   queue: Promise<void>;
 }
 
@@ -114,6 +117,7 @@ export class FarmRuntime {
       const entry = await this.#open(printer);
       if (previousRunUnclean && entry.runtime.needsCheck === null) {
         entry.runtime = { ...entry.runtime, needsCheck: { reason: 'unclean_shutdown' } };
+        this.#trackWaiting(entry);
         await this.#deps.store.saveRuntime(printer.id, storedRuntime(entry.runtime));
       }
     }
@@ -143,10 +147,12 @@ export class FarmRuntime {
   /**
    * Re-reads one printer from storage after it was created, changed or deleted. Storage is read only
    * after the old adapter has stopped and its queue has drained, so no change made meanwhile is lost.
+   * A printer that waits for a person keeps waiting since the same time.
    */
   async reload(id: string): Promise<void> {
     await this.#runExclusive(id, async () => {
       const existing = this.#entries.get(id);
+      const waitingSince = existing?.waitingSince ?? null;
       if (existing !== undefined) {
         await this.#close(existing);
         await existing.queue;
@@ -156,7 +162,7 @@ export class FarmRuntime {
         (candidate) => candidate.id === id,
       );
       if (printer !== undefined) {
-        await this.#open(printer);
+        await this.#open(printer, waitingSince);
       }
     });
   }
@@ -171,7 +177,7 @@ export class FarmRuntime {
     return views;
   }
 
-  async #open(printer: StoredPrinter): Promise<Entry> {
+  async #open(printer: StoredPrinter, waitingSince: Date | null = null): Promise<Entry> {
     const secret = await this.#deps.store.getSecret(printer.id);
     const adapter = this.#deps.adapters(printer, secret);
     const entry: Entry = {
@@ -189,8 +195,10 @@ export class FarmRuntime {
       },
       capabilities: [],
       offlineNotified: false,
+      waitingSince,
       queue: Promise.resolve(),
     };
+    this.#trackWaiting(entry);
     entry.unsubscribe = adapter.subscribe((event) => {
       this.#enqueue(entry, async () => {
         if (event.type === 'snapshot') {
@@ -287,7 +295,21 @@ export class FarmRuntime {
     });
   }
 
+  /**
+   * Starts the wait when the printer begins to need a person and ends it when it no longer does.
+   * While the printer is offline nobody knows, so a wait that has begun goes on.
+   */
+  #trackWaiting(entry: Entry): void {
+    const state = technicalState(entry.snapshot, entry.runtime);
+    if (waitsForPerson({ needsCheck: entry.runtime.needsCheck, state })) {
+      entry.waitingSince ??= this.#deps.clock.now();
+    } else if (state !== 'offline') {
+      entry.waitingSince = null;
+    }
+  }
+
   #view(entry: Entry): PrinterView {
+    const remainingS = estimateRemainingS(entry.snapshot.job);
     return {
       id: entry.printer.id,
       name: entry.printer.name,
@@ -298,11 +320,15 @@ export class FarmRuntime {
       state: technicalState(entry.snapshot, entry.runtime),
       snapshot: entry.snapshot,
       capabilities: entry.capabilities,
-      remainingS: estimateRemainingS(entry.snapshot.job),
+      remainingS,
+      endsAt:
+        remainingS === null ? null : new Date(this.#deps.clock.now().getTime() + remainingS * 1000),
+      waitingSince: entry.waitingSince,
     };
   }
 
   async #publish(entry: Entry): Promise<void> {
+    this.#trackWaiting(entry);
     await callSafely(this.#deps.hooks.printerUpdated, this.#view(entry), (error, tap) =>
       this.#hookError(error, tap),
     );

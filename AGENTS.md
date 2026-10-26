@@ -14,7 +14,7 @@ changing behaviour.
 
 | Command | What it does |
 |---|---|
-| `pnpm check` | lint, typecheck and tests; run it before every commit |
+| `pnpm check` | lint, typecheck, tests and the catalog, schema and API checks; run it before every commit |
 | `pnpm lint` | Biome lint and format check |
 | `pnpm format` | Biome with fixes applied |
 | `pnpm typecheck` | `tsc --noEmit` in every workspace package |
@@ -24,6 +24,10 @@ changing behaviour.
 | `pnpm api:generate` | regenerate `packages/sdk/openapi.json` and the typed client types; `--check` fails when they are stale |
 | `pnpm dev:sim` | three simulated Moonraker printers on ports 17101-17103 (API key `dev-key`) |
 | `pnpm dev:server` | the server with `.local-data/server.env` (see `CONTRIBUTING.md`) |
+| `pnpm dev:web` | the web app on port 5173 with hot reload; `/api` goes to the server on 18080 |
+| `pnpm build:web` | build the web app into `packages/web/dist`, which the server then serves at `/` |
+| `pnpm i18n:extract` | update the message catalogs in `packages/web/src/i18n/locales` from the source |
+| `pnpm i18n:check` | fail when the catalogs are out of date or a Ukrainian message is missing |
 | `pnpm dev:telegram` | the Telegram bot extension with `.local-data/telegram.env` (see `CONTRIBUTING.md`) |
 
 ## Repository layout

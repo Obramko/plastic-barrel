@@ -13,6 +13,8 @@ const printer: PrinterView = {
   snapshot: emptySnapshot('online'),
   capabilities: ['status'],
   remainingS: null,
+  endsAt: null,
+  waitingSince: null,
 };
 
 describe('callSafely', () => {

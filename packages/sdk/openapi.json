@@ -1026,7 +1026,9 @@
                       "state",
                       "snapshot",
                       "capabilities",
-                      "remainingS"
+                      "remainingS",
+                      "endsAt",
+                      "waitingSince"
                     ],
                     "properties": {
                       "id": {
@@ -1263,6 +1265,28 @@
                             "type": "null"
                           }
                         ]
+                      },
+                      "endsAt": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "waitingSince": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       }
                     }
                   }
@@ -1359,7 +1383,9 @@
                     "state",
                     "snapshot",
                     "capabilities",
-                    "remainingS"
+                    "remainingS",
+                    "endsAt",
+                    "waitingSince"
                   ],
                   "properties": {
                     "id": {
@@ -1591,6 +1617,28 @@
                       "anyOf": [
                         {
                           "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "endsAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "waitingSince": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
                         },
                         {
                           "type": "null"
@@ -1656,7 +1704,9 @@
                     "state",
                     "snapshot",
                     "capabilities",
-                    "remainingS"
+                    "remainingS",
+                    "endsAt",
+                    "waitingSince"
                   ],
                   "properties": {
                     "id": {
@@ -1888,6 +1938,28 @@
                       "anyOf": [
                         {
                           "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "endsAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "waitingSince": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
                         },
                         {
                           "type": "null"
@@ -2019,7 +2091,9 @@
                     "state",
                     "snapshot",
                     "capabilities",
-                    "remainingS"
+                    "remainingS",
+                    "endsAt",
+                    "waitingSince"
                   ],
                   "properties": {
                     "id": {
@@ -2256,6 +2330,28 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "endsAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "waitingSince": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   }
                 }
@@ -2300,6 +2396,71 @@
         "responses": {
           "204": {
             "description": "Default Response"
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/printers/{id}/connection": {
+      "get": {
+        "tags": [
+          "printers"
+        ],
+        "description": "Where the core reaches the printer. The API key itself is never returned (spec 5.2.5).",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "adapter",
+                    "baseUrl",
+                    "hasApiKey"
+                  ],
+                  "properties": {
+                    "adapter": {
+                      "type": "string"
+                    },
+                    "baseUrl": {
+                      "type": "string"
+                    },
+                    "hasApiKey": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
           },
           "404": {
             "description": "Default Response",
@@ -2392,7 +2553,9 @@
                     "state",
                     "snapshot",
                     "capabilities",
-                    "remainingS"
+                    "remainingS",
+                    "endsAt",
+                    "waitingSince"
                   ],
                   "properties": {
                     "id": {
@@ -2629,6 +2792,28 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "endsAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "waitingSince": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   }
                 }
@@ -2704,7 +2889,9 @@
                       "state",
                       "snapshot",
                       "capabilities",
-                      "remainingS"
+                      "remainingS",
+                      "endsAt",
+                      "waitingSince"
                     ],
                     "properties": {
                       "id": {
@@ -2936,6 +3123,28 @@
                         "anyOf": [
                           {
                             "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "endsAt": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "waitingSince": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time"
                           },
                           {
                             "type": "null"
@@ -3450,6 +3659,122 @@
         "responses": {
           "204": {
             "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/visit": {
+      "get": {
+        "tags": [
+          "printers"
+        ],
+        "description": "When a person should next come to the printers and which printers need them then, followed by the visit after that (spec 2.1.8). Printers ready within the tolerance of the first one share a visit, which is due when the last of them is ready.",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "next",
+                    "after",
+                    "toleranceMin"
+                  ],
+                  "properties": {
+                    "next": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "at",
+                            "printers"
+                          ],
+                          "properties": {
+                            "at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "printers": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "readyAt"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "readyAt": {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "after": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "at",
+                            "printers"
+                          ],
+                          "properties": {
+                            "at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "printers": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "readyAt"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "readyAt": {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "toleranceMin": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }

@@ -1,0 +1,63 @@
+import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type Api, ApiError, type Me, useApi } from './api.ts';
+
+export const ME_KEY = ['me'] as const;
+
+/** Thrown by `signIn` when the username or password is wrong. */
+export class WrongCredentialsError extends Error {
+  constructor() {
+    super('Wrong username or password');
+    this.name = 'WrongCredentialsError';
+  }
+}
+
+/** The signed-in user, or null when nobody is signed in. Network failures stay errors. */
+async function fetchMe(api: Api): Promise<Me | null> {
+  const { data, response } = await api.GET('/api/auth/me');
+  if (response.status === 401) return null;
+  if (data === undefined) throw new ApiError('GET /api/auth/me', response.status);
+  return data;
+}
+
+export function useMe() {
+  const api = useApi();
+  return useQuery({
+    queryKey: ME_KEY,
+    queryFn: () => fetchMe(api),
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+}
+
+/** Forgets everything the signed-in user could see, and shows the sign-in page. */
+export function signedOut(queryClient: QueryClient): void {
+  queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== ME_KEY[0] });
+  queryClient.setQueryData(ME_KEY, null);
+}
+
+export function useSignIn() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return async (username: string, password: string): Promise<void> => {
+    const { data, response } = await api.POST('/api/auth/login', { body: { username, password } });
+    if (response.status === 401) throw new WrongCredentialsError();
+    if (data === undefined) throw new ApiError('POST /api/auth/login', response.status);
+    queryClient.setQueryData(ME_KEY, data);
+  };
+}
+
+export function useSignOut() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return async (): Promise<void> => {
+    try {
+      await api.POST('/api/auth/logout');
+    } finally {
+      signedOut(queryClient);
+    }
+  };
+}
+
+/** Whether the user holds a permission. The server enforces it; the UI only hides what would fail. */
+export function can(me: Me, permission: string): boolean {
+  return me.permissions.includes(permission);
+}

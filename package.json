@@ -11,7 +11,7 @@
     "format": "biome check --write .",
     "typecheck": "pnpm -r typecheck",
     "test": "vitest run",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm docs:schema --check && pnpm api:generate --check",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm i18n:check && pnpm docs:schema --check && pnpm api:generate --check",
     "prepare": "lefthook install",
     "db:up": "docker compose -f docker-compose.dev.yml up -d --wait",
     "db:down": "docker compose -f docker-compose.dev.yml down",
@@ -19,8 +19,12 @@
     "dev:sim": "node tools/dev-sim/sim.ts",
     "dev:server": "node --env-file=.local-data/server.env packages/api/src/main.ts",
     "dev:telegram": "node --env-file=.local-data/telegram.env packages/ext-telegram/src/main.ts",
+    "dev:web": "pnpm --filter @plastic-barrel/web dev",
+    "build:web": "pnpm --filter @plastic-barrel/web build",
     "docs:schema": "node tools/schema-docs/generate.ts",
-    "api:generate": "node tools/openapi/export.ts"
+    "api:generate": "node tools/openapi/export.ts",
+    "i18n:extract": "pnpm --filter @plastic-barrel/web i18n:extract",
+    "i18n:check": "pnpm --filter @plastic-barrel/web i18n:check"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.3",

@@ -2,6 +2,9 @@
  * Server entry point: `node packages/api/src/main.ts`. Configuration comes from the environment
  * (see config.ts and CONTRIBUTING.md).
  */
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createMoonrakerAdapter } from '@plastic-barrel/adapter-moonraker';
 import { createFarmHooks, FarmRuntime, systemClock } from '@plastic-barrel/core';
 import {
@@ -38,6 +41,13 @@ if (config.bootstrapAdmin !== null && (await accounts.countUsers()) === 0) {
   );
 }
 
+// The web app is optional: without a build the server still serves the API.
+const webDist = config.webDist ?? fileURLToPath(new URL('../../web/dist', import.meta.url));
+const webBuilt = existsSync(join(webDist, 'index.html'));
+if (config.webDist !== null && !webBuilt) {
+  throw new Error(`PB_WEB_DIST is set to ${config.webDist}, but it has no index.html`);
+}
+
 const hooks = createFarmHooks();
 const farm = new FarmRuntime({
   store: createFarmStore({ printers, notifications, system }),
@@ -56,7 +66,10 @@ const app = await buildApp({
   clock: systemClock,
   cookieSecure: config.cookieSecure,
   logger: true,
+  webDist: webBuilt ? webDist : null,
+  visitToleranceMin: config.visitToleranceMin,
 });
+if (!webBuilt) app.log.warn({ webDist }, 'web app is not built, serving the API only');
 farm.setHookErrorHandler((error, tap) => app.log.error({ err: error, tap }, 'hook failed'));
 await farm.start();
 await app.listen({ port: config.port, host: config.host });

@@ -1,0 +1,52 @@
+import { queryOptions } from '@tanstack/react-query';
+import { type Api, ApiError } from './api.ts';
+
+/** Whether a query failed because the server refused the user, such as a missing permission. */
+export function isForbidden(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 403;
+}
+
+export const PRINTERS_KEY = ['printers'] as const;
+export const NOTIFICATIONS_KEY = ['notifications'] as const;
+export const VISIT_KEY = ['visit'] as const;
+
+export function printersQuery(api: Api) {
+  return queryOptions({
+    queryKey: PRINTERS_KEY,
+    queryFn: async () => {
+      const { data, response } = await api.GET('/api/printers');
+      if (data === undefined) throw new ApiError('GET /api/printers', response.status);
+      return data;
+    },
+  });
+}
+
+export function visitQuery(api: Api) {
+  return queryOptions({
+    queryKey: VISIT_KEY,
+    queryFn: async () => {
+      const { data, response } = await api.GET('/api/visit');
+      if (data === undefined) throw new ApiError('GET /api/visit', response.status);
+      return data;
+    },
+  });
+}
+
+/** Under `['printers']`, so a new stream connection refreshes it along with the list. */
+export function connectionKey(id: string) {
+  return [...PRINTERS_KEY, id, 'connection'] as const;
+}
+
+/** Where the core reaches a printer; only for `printers.manage`. */
+export function connectionQuery(api: Api, id: string) {
+  return queryOptions({
+    queryKey: connectionKey(id),
+    queryFn: async () => {
+      const { data, response } = await api.GET('/api/printers/{id}/connection', {
+        params: { path: { id } },
+      });
+      if (data === undefined) throw new ApiError('GET connection', response.status);
+      return data;
+    },
+  });
+}

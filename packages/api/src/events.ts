@@ -1,19 +1,29 @@
 import websocket from '@fastify/websocket';
-import type { FarmHooks, FarmRuntime, PrinterView } from '@plastic-barrel/core';
+import type { Clock, FarmHooks, FarmRuntime, PrinterView } from '@plastic-barrel/core';
 import type { FastifyInstance } from 'fastify';
 import type { WebSocket } from 'ws';
 import type { Principal } from './auth/plugin.ts';
+import {
+  DEFAULT_VISIT_TOLERANCE_MIN,
+  type VisitBody,
+  visitPlan,
+  visitPlanKey,
+} from './routes/visit.ts';
 
-/** At most one printer message per printer and client in this window; the latest state wins. */
+/** At most one message per printer (and one visit) and client in this window; the latest wins. */
 const THROTTLE_MS = 500;
 const TAP = 'remote-api';
 /** How often an open stream re-checks its session or token, so revoked access stops flowing. */
 const DEFAULT_RECHECK_MS = 30_000;
+const VISIT_SLOT = 'visit';
+
+type Message = { type: 'printer'; printer: PrinterView } | { type: 'visit'; visit: VisitBody };
 
 interface Client {
   socket: WebSocket;
   principal: Principal;
-  pending: Map<string, { timer: ReturnType<typeof setTimeout> | null; latest: PrinterView | null }>;
+  /** Throttle slots: one per printer id and one for the visit. */
+  pending: Map<string, { timer: ReturnType<typeof setTimeout> | null; latest: Message | null }>;
 }
 
 /** Whether a browser's Origin header names this server, so another site cannot ride the cookie. */
@@ -29,14 +39,15 @@ function send(client: Client, message: unknown): void {
   if (client.socket.readyState === client.socket.OPEN) client.socket.send(JSON.stringify(message));
 }
 
-function sendPrinter(client: Client, printer: PrinterView): void {
-  const slot = client.pending.get(printer.id) ?? { timer: null, latest: null };
-  client.pending.set(printer.id, slot);
+/** Sends at once, then at most once per window for `key`, always with the latest message. */
+function sendThrottled(client: Client, key: string, message: Message): void {
+  const slot = client.pending.get(key) ?? { timer: null, latest: null };
+  client.pending.set(key, slot);
   if (slot.timer !== null) {
-    slot.latest = printer;
+    slot.latest = message;
     return;
   }
-  send(client, { type: 'printer', printer });
+  send(client, message);
   slot.timer = setTimeout(function flush() {
     const latest = slot.latest;
     slot.latest = null;
@@ -44,29 +55,44 @@ function sendPrinter(client: Client, printer: PrinterView): void {
       slot.timer = null;
       return;
     }
-    send(client, { type: 'printer', printer: latest });
+    send(client, latest);
     slot.timer = setTimeout(flush, THROTTLE_MS);
   }, THROTTLE_MS);
 }
 
 /**
  * The bridge between core hooks and remote clients (spec 5.3.1): `GET /api/events` streams printer
- * views and notifications, each filtered by the client's permissions. A browser connection must come
+ * views, the next visit and notifications, each filtered by the client's permissions. The visit is
+ * sent when a printer update changes it, as `GET /api/visit` would return it. A browser connection must come
  * from this server's own origin. Every `recheckMs` the stream checks its credentials again: revoked
  * access closes it with code 4401, and changed permissions apply from then on. Messages are
  * documented in docs/api/events.md.
  */
 export async function registerEvents(
   app: FastifyInstance,
-  deps: { farm: FarmRuntime; hooks: FarmHooks; eventsRecheckMs?: number },
+  deps: {
+    farm: FarmRuntime;
+    hooks: FarmHooks;
+    clock: Clock;
+    eventsRecheckMs?: number;
+    visitToleranceMin?: number;
+  },
 ): Promise<void> {
   const recheckMs = deps.eventsRecheckMs ?? DEFAULT_RECHECK_MS;
+  const toleranceMin = deps.visitToleranceMin ?? DEFAULT_VISIT_TOLERANCE_MIN;
   await app.register(websocket);
   const clients = new Set<Client>();
+  let lastVisitKey: string | null = null;
 
   deps.hooks.printerUpdated.tapPromise(TAP, async (printer) => {
+    const visit = visitPlan(deps.farm, deps.clock, toleranceMin);
+    const key = visitPlanKey(visit);
+    const visitChanged = key !== lastVisitKey;
+    lastVisitKey = key;
     for (const client of clients) {
-      if (client.principal.permissions.has('printers.view')) sendPrinter(client, printer);
+      if (!client.principal.permissions.has('printers.view')) continue;
+      sendThrottled(client, `printer:${printer.id}`, { type: 'printer', printer });
+      if (visitChanged) sendThrottled(client, VISIT_SLOT, { type: 'visit', visit });
     }
   });
   deps.hooks.notification.tapPromise(TAP, async (notification) => {
@@ -119,6 +145,7 @@ export async function registerEvents(
       });
       if (principal.permissions.has('printers.view')) {
         for (const printer of deps.farm.views()) send(client, { type: 'printer', printer });
+        send(client, { type: 'visit', visit: visitPlan(deps.farm, deps.clock, toleranceMin) });
       }
     },
   );

@@ -76,6 +76,14 @@ export class PrinterRepository {
     this.#key = secretKey;
   }
 
+  /**
+   * An empty key means no key. Fastify's type coercion also turns a JSON `null` into `''` for a
+   * string-or-null field, so both must end up as no key rather than an encrypted empty string.
+   */
+  #encryptKey(apiKey: string | null): string | null {
+    return apiKey === null || apiKey === '' ? null : encryptSecret(apiKey, this.#key);
+  }
+
   async create(input: NewPrinter): Promise<PrinterRecord> {
     const row = await this.#db
       .insertInto('printers')
@@ -83,7 +91,7 @@ export class PrinterRepository {
         name: input.name,
         adapter: input.adapter,
         base_url: input.baseUrl,
-        api_key_encrypted: input.apiKey === null ? null : encryptSecret(input.apiKey, this.#key),
+        api_key_encrypted: this.#encryptKey(input.apiKey),
         tags: input.tags ?? [],
         grid_x: input.grid?.x ?? null,
         grid_y: input.grid?.y ?? null,
@@ -117,6 +125,16 @@ export class PrinterRepository {
     return token === null ? null : decryptSecret(token, this.#key);
   }
 
+  /** Whether the printer has an API key, without decrypting it. */
+  async hasSecret(id: string): Promise<boolean> {
+    const row = await this.#db
+      .selectFrom('printers')
+      .select('api_key_encrypted')
+      .where('id', '=', id)
+      .executeTakeFirst();
+    return (row?.api_key_encrypted ?? null) !== null;
+  }
+
   async updateRuntime(id: string, runtime: StoredRuntime): Promise<void> {
     await this.#db
       .updateTable('printers')
@@ -137,8 +155,7 @@ export class PrinterRepository {
     if (changes.name !== undefined) values.name = changes.name;
     if (changes.baseUrl !== undefined) values.base_url = changes.baseUrl;
     if (changes.apiKey !== undefined) {
-      values.api_key_encrypted =
-        changes.apiKey === null ? null : encryptSecret(changes.apiKey, this.#key);
+      values.api_key_encrypted = this.#encryptKey(changes.apiKey);
     }
     if (changes.tags !== undefined) values.tags = changes.tags;
     if (changes.grid !== undefined) {

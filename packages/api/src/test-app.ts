@@ -31,8 +31,13 @@ export interface TestApp {
   close(): Promise<void>;
 }
 
+export interface TestAppOptions {
+  /** A built web app directory to serve, as `PB_WEB_DIST` does for the server. */
+  webDist?: string;
+}
+
 /** A full app over a throwaway database. Printers connect through the real Moonraker adapter. */
-export async function createTestApp(): Promise<TestApp> {
+export async function createTestApp(options: TestAppOptions = {}): Promise<TestApp> {
   const database = await createTestDatabase();
   const accounts = new AccountRepository(database.db);
   const channels = new ChannelRepository(database.db);
@@ -68,6 +73,7 @@ export async function createTestApp(): Promise<TestApp> {
     clock,
     cookieSecure: false,
     eventsRecheckMs: 50,
+    webDist: options.webDist ?? null,
   });
   await app.ready();
   return {

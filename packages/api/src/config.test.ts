@@ -13,6 +13,8 @@ describe('loadConfig', () => {
       host: '0.0.0.0',
       cookieSecure: false,
       bootstrapAdmin: null,
+      webDist: null,
+      visitToleranceMin: 20,
     });
   });
 
@@ -33,6 +35,24 @@ describe('loadConfig', () => {
       loadConfig({ ...base, PB_BOOTSTRAP_ADMIN: 'whiskers', PB_BOOTSTRAP_PASSWORD: 'purr-purr' })
         .bootstrapAdmin,
     ).toEqual({ username: 'whiskers', password: 'purr-purr' });
+  });
+
+  it('reads where the web app is built', () => {
+    expect(loadConfig({ ...base, PB_WEB_DIST: '/srv/cat-tree' }).webDist).toBe('/srv/cat-tree');
+  });
+
+  it('reads the visit tolerance and keeps it within 0-240 minutes', () => {
+    expect(loadConfig({ ...base, PB_VISIT_TOLERANCE_MIN: '0' }).visitToleranceMin).toBe(0);
+    expect(loadConfig({ ...base, PB_VISIT_TOLERANCE_MIN: '45' }).visitToleranceMin).toBe(45);
+    for (const value of ['241', '-1', '7.5', 'nap']) {
+      expect(() => loadConfig({ ...base, PB_VISIT_TOLERANCE_MIN: value })).toThrow(
+        /PB_VISIT_TOLERANCE_MIN/,
+      );
+    }
+  });
+
+  it('takes an empty visit tolerance as unset', () => {
+    expect(loadConfig({ ...base, PB_VISIT_TOLERANCE_MIN: '' }).visitToleranceMin).toBe(20);
   });
 
   it('reads the secure cookie flag', () => {

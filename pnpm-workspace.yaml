@@ -4,6 +4,9 @@ packages:
 
 engineStrict: true
 
-# lefthook hooks are installed by the root "prepare" script instead of its postinstall
 allowBuilds:
+  # lefthook hooks are installed by the root "prepare" script instead of its postinstall
   lefthook: false
+  # Carbon's postinstall only sends IBM telemetry
+  "@carbon/icon-helpers": false
+  "@carbon/icons-react": false

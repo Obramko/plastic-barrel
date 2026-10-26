@@ -39,6 +39,7 @@ describe('PrinterRepository', () => {
     expect(JSON.stringify(created)).not.toContain('mittens-key');
     expect((await printers.list()).map((p) => p.name)).toContain('Mittens');
     expect(await printers.getSecret(created.id)).toBe('mittens-key');
+    expect(await printers.hasSecret(created.id)).toBe(true);
   });
 
   it('keeps a printer without a key', async () => {
@@ -49,6 +50,7 @@ describe('PrinterRepository', () => {
       apiKey: null,
     });
     expect(await printers.getSecret(created.id)).toBeNull();
+    expect(await printers.hasSecret(created.id)).toBe(false);
     expect((await printers.get(created.id))?.grid).toBeNull();
   });
 

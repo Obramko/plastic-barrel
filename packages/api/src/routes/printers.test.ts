@@ -116,6 +116,72 @@ describe('printer routes', () => {
     expect(unread.json()).toEqual([]);
   });
 
+  it('stores no API key when the request gives an empty one or null', async () => {
+    const created = await t.app.inject({
+      method: 'POST',
+      url: '/api/printers',
+      cookies: { pb_session: admin },
+      payload: { name: 'Pumpkin', baseUrl: sim.url, apiKey: null },
+    });
+    const pumpkin = created.json().id;
+    expect(await t.printers.getSecret(pumpkin)).toBeNull();
+
+    for (const apiKey of ['cat-key', null, 'cat-key', '']) {
+      await t.app.inject({
+        method: 'PATCH',
+        url: `/api/printers/${pumpkin}`,
+        cookies: { pb_session: admin },
+        payload: { apiKey },
+      });
+      expect(await t.printers.getSecret(pumpkin)).toBe(apiKey === '' ? null : apiKey);
+    }
+    await t.app.inject({
+      method: 'DELETE',
+      url: `/api/printers/${pumpkin}`,
+      cookies: { pb_session: admin },
+    });
+  });
+
+  it('shows a manager where the printer connects, never its key', async () => {
+    const shown = await t.app.inject({
+      method: 'GET',
+      url: `/api/printers/${id}/connection`,
+      cookies: { pb_session: admin },
+    });
+    expect(shown.statusCode).toBe(200);
+    expect(shown.json()).toEqual({ adapter: 'moonraker', baseUrl: sim.url, hasApiKey: true });
+    expect(shown.body).not.toContain('cat-key');
+
+    for (const session of [viewer, operator]) {
+      const refused = await t.app.inject({
+        method: 'GET',
+        url: `/api/printers/${id}/connection`,
+        cookies: { pb_session: session },
+      });
+      expect(refused.statusCode).toBe(403);
+    }
+
+    await t.app.inject({
+      method: 'PATCH',
+      url: `/api/printers/${id}`,
+      cookies: { pb_session: admin },
+      payload: { apiKey: null },
+    });
+    const withoutKey = await t.app.inject({
+      method: 'GET',
+      url: `/api/printers/${id}/connection`,
+      cookies: { pb_session: admin },
+    });
+    expect(withoutKey.json().hasApiKey).toBe(false);
+
+    const unknown = await t.app.inject({
+      method: 'GET',
+      url: '/api/printers/00000000-0000-4000-8000-000000000000/connection',
+      cookies: { pb_session: admin },
+    });
+    expect(unknown.statusCode).toBe(404);
+  });
+
   it('updates and deletes a printer', async () => {
     const updated = await t.app.inject({
       method: 'PATCH',

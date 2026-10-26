@@ -92,6 +92,8 @@ export const PrinterView = Type.Object({
   }),
   capabilities: Type.Array(Type.String()),
   remainingS: Nullable(Type.Number()),
+  endsAt: Nullable(DateTime),
+  waitingSince: Nullable(DateTime),
 });
 
 export const Notification = Type.Object({

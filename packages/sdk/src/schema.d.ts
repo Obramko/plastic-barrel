@@ -691,6 +691,8 @@ export interface paths {
                             };
                             capabilities: string[];
                             remainingS: number | null;
+                            endsAt: string | null;
+                            waitingSince: string | null;
                         }[];
                     };
                 };
@@ -760,6 +762,8 @@ export interface paths {
                             };
                             capabilities: string[];
                             remainingS: number | null;
+                            endsAt: string | null;
+                            waitingSince: string | null;
                         };
                     };
                 };
@@ -841,6 +845,8 @@ export interface paths {
                             };
                             capabilities: string[];
                             remainingS: number | null;
+                            endsAt: string | null;
+                            waitingSince: string | null;
                         };
                     };
                 };
@@ -957,6 +963,8 @@ export interface paths {
                             };
                             capabilities: string[];
                             remainingS: number | null;
+                            endsAt: string | null;
+                            waitingSince: string | null;
                         };
                     };
                 };
@@ -973,6 +981,59 @@ export interface paths {
                 };
             };
         };
+        trace?: never;
+    };
+    "/api/printers/{id}/connection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Where the core reaches the printer. The API key itself is never returned (spec 5.2.5). */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            adapter: string;
+                            baseUrl: string;
+                            hasApiKey: boolean;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/printers/{id}/mode": {
@@ -1041,6 +1102,8 @@ export interface paths {
                             };
                             capabilities: string[];
                             remainingS: number | null;
+                            endsAt: string | null;
+                            waitingSince: string | null;
                         };
                     };
                 };
@@ -1129,6 +1192,8 @@ export interface paths {
                             };
                             capabilities: string[];
                             remainingS: number | null;
+                            endsAt: string | null;
+                            waitingSince: string | null;
                         }[];
                     };
                 };
@@ -1507,6 +1572,64 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/visit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description When a person should next come to the printers and which printers need them then, followed by the visit after that (spec 2.1.8). Printers ready within the tolerance of the first one share a visit, which is due when the last of them is ready. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            next: {
+                                /** Format: date-time */
+                                at: string;
+                                printers: {
+                                    id: string;
+                                    name: string;
+                                    /** Format: date-time */
+                                    readyAt: string;
+                                }[];
+                            } | null;
+                            after: {
+                                /** Format: date-time */
+                                at: string;
+                                printers: {
+                                    id: string;
+                                    name: string;
+                                    /** Format: date-time */
+                                    readyAt: string;
+                                }[];
+                            } | null;
+                            toleranceMin: number;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;

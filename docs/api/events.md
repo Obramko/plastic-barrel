@@ -17,11 +17,19 @@ The server only sends; it ignores incoming messages. Every message is one JSON o
 | `type` | Sent to | Payload |
 |---|---|---|
 | `printer` | principals with `printers.view` | `printer`: a `PrinterView`, the same shape as `GET /api/printers/{id}` |
+| `visit` | principals with `printers.view` | `visit`: the next visit plan, the same shape as `GET /api/visit` |
 | `notification` | principals with `notifications.view` | `notification`: `{ id, kind, printerId, printerName, createdAt }` |
 
-On connect the server sends one `printer` message per printer. After that, `printer` messages for one
-printer are throttled to at most one per 500 ms per client; when updates arrive faster, the client
-gets the latest state at the end of each window.
+On connect the server sends one `printer` message per printer, then one `visit` message. After that,
+`printer` messages for one printer are throttled to at most one per 500 ms per client; when updates
+arrive faster, the client gets the latest state at the end of each window.
+
+A `visit` message follows a printer update that changes the plan: a printer joins or leaves a visit,
+is renamed, or a visit or ready time moves to another minute. An estimate that drifts by seconds does
+not send one. `visit` messages are throttled the same way, to one per 500 ms per client. The plan is
+`{ next, after, toleranceMin }`, where `next` and `after` are each `null` or
+`{ at, printers: [{ id, name, readyAt }] }`. `at` is when to come: the last ready time in the visit.
+The server computes it with its own clock and `PB_VISIT_TOLERANCE_MIN`; clients show it as sent.
 
 Notification kinds: `print_finished`, `print_failed`, `print_cancelled`, `needs_check`,
 `printer_offline`, `printer_online`.
@@ -42,6 +50,13 @@ channels:
           properties:
             type: { const: printer }
             printer: { $ref: '/api/openapi.json#/components/schemas/PrinterView' }
+      visit:
+        payload:
+          type: object
+          required: [type, visit]
+          properties:
+            type: { const: visit }
+            visit: { $ref: '/api/openapi.json#/paths/~1api~1visit/get/responses/200/content/application~1json/schema' }
       notification:
         payload:
           type: object

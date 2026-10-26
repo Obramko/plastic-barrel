@@ -18,6 +18,8 @@ import { printerRoutes } from './routes/printers.ts';
 import { roleRoutes } from './routes/roles.ts';
 import { tokenRoutes } from './routes/tokens.ts';
 import { userRoutes } from './routes/users.ts';
+import { visitRoutes } from './routes/visit.ts';
+import { registerWebApp } from './static.ts';
 
 export interface AppDeps {
   farm: FarmRuntime;
@@ -32,6 +34,10 @@ export interface AppDeps {
   logger?: boolean;
   /** How often open event streams re-check their credentials; 30 s by default. */
   eventsRecheckMs?: number;
+  /** A built web app to serve at `/`, or null to serve only the API. */
+  webDist?: string | null;
+  /** How long a visit may wait for more printers to finish; 20 minutes by default (spec 4.3.4). */
+  visitToleranceMin?: number;
 }
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
@@ -71,6 +77,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   printerRoutes(app, deps);
   notificationRoutes(app, deps);
   channelRoutes(app, deps);
+  visitRoutes(app, deps);
   await registerEvents(app, deps);
+  if (deps.webDist != null) await registerWebApp(app, deps.webDist);
   return app;
 }

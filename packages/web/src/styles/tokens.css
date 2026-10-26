@@ -1,0 +1,72 @@
+/*
+ * Design tokens, "Instrument" direction (ADR 0010): a dark console with nested panels and a machined
+ * brass accent. Tailwind's default palette is removed, so only these colours exist.
+ */
+@theme {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  /* Surfaces, from the page ground up to wells sunk into panels. */
+  --color-ground: #101115;
+  --color-chrome: #0c0d10;
+  --color-chrome-line: #1c1e24;
+  --color-panel: #181a1f;
+  --color-nested: #21242b;
+  --color-nested-hover: #292c34;
+  --color-well: #0b0c0f;
+  --color-line: #2b2e36;
+
+  /* Text. */
+  --color-text: #ece9e2;
+  --color-muted: #a9acb4;
+  --color-faint: #8c909a;
+
+  /* The accent. */
+  --color-brass: #d9b064;
+  --color-brass-hi: #e6c381;
+  --color-brass-lo: #c99d50;
+  --color-brass-hover-hi: #edcd8f;
+  --color-brass-hover-lo: #d2a758;
+  --color-brass-tint: rgb(217 176 100 / 0.13);
+  --color-on-brass: #24190a;
+
+  /* Printer and connection states. */
+  --color-busy: #64b4e6;
+  --color-done: #5ec796;
+  --color-check: #f29452;
+  --color-check-tint: #2a1e16;
+  --color-on-check: #1e1208;
+  --color-err: #f27474;
+  --color-pause: #bba6f6;
+  --color-off: #8c909a;
+
+  --shadow-panel:
+    inset 0 1px 0 rgb(255 255 255 / 0.045), 0 0 0 1px rgb(0 0 0 / 0.4), 0 1px 2px rgb(0 0 0 / 0.45),
+    0 10px 28px -12px rgb(0 0 0 / 0.6);
+  --shadow-nested:
+    inset 0 1px 0 rgb(255 255 255 / 0.04), 0 0 0 1px rgb(0 0 0 / 0.28),
+    0 2px 6px -2px rgb(0 0 0 / 0.45);
+  --shadow-well:
+    inset 0 1px 3px rgb(0 0 0 / 0.6), inset 0 0 0 1px rgb(0 0 0 / 0.35),
+    0 1px 0 rgb(255 255 255 / 0.035);
+  --shadow-raised:
+    inset 0 1px 0 rgb(255 255 255 / 0.08), 0 0 0 1px rgb(0 0 0 / 0.35), 0 1px 2px rgb(0 0 0 / 0.45);
+  --shadow-brass:
+    inset 0 1px 0 rgb(255 255 255 / 0.38), inset 0 -1px 0 rgb(0 0 0 / 0.22),
+    0 0 0 1px rgb(60 40 10 / 0.55), 0 2px 8px -2px rgb(217 176 100 / 0.3);
+
+  --radius-panel: 12px;
+  --radius-nested: 8px;
+  --radius-well: 6px;
+
+  --font-sans: "Geist", system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+
+  --text-cap: 13px;
+  --text-body: 14px;
+  --text-title: 22px;
+
+  /* Above this width the app shows the sidebar; below it, the phone layout with bottom navigation. */
+  --breakpoint-desk: 47.5625rem;
+}
