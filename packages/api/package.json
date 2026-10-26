@@ -17,6 +17,7 @@
     "@fastify/type-provider-typebox": "6.3.0",
     "@fastify/websocket": "11.3.4",
     "@plastic-barrel/adapter-moonraker": "workspace:*",
+    "@plastic-barrel/catalog-orca": "workspace:*",
     "@plastic-barrel/core": "workspace:*",
     "@plastic-barrel/db": "workspace:*",
     "fastify": "5.12.7",

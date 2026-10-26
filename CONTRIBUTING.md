@@ -30,6 +30,9 @@ Run `pnpm check` (lint, typecheck, tests) before you push. `AGENTS.md` lists the
 3. `pnpm dev:sim` in one terminal for simulated printers, `pnpm dev:server` in another.
 4. The API is at `http://127.0.0.1:18080/api`, its OpenAPI document at `/api/openapi.json`.
    `PB_COOKIE_SECURE=true` sets the Secure flag on the session cookie when the server is behind HTTPS.
+   Printer models are imported from Orca Slicer's latest release on GitHub; `PB_ORCA_PROFILES_DIR`
+   points the server at a local Orca `resources/profiles` folder instead, for a farm without internet
+   access.
    Everything that is not infrastructure, such as the next-visit tolerance, is a setting in the
    database (`GET /api/settings`), with a default that works on a fresh database.
 5. For the web app, run `pnpm dev:web` and open `http://localhost:5173`, or run `pnpm build:web` once
@@ -96,8 +99,8 @@ Optional footers
 ```
 
 - **Types:** `feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
-- **Scope** is optional. Use a package name (`core`, `api`, `adapter-moonraker`, `moonraker-sim`, `web`,
-  `ext-telegram`, `sdk`) or an area (`deps`, `spec`, `release`).
+- **Scope** is optional. Use a package name (`core`, `api`, `adapter-moonraker`, `catalog-orca`,
+  `moonraker-sim`, `web`, `ext-telegram`, `sdk`) or an area (`deps`, `spec`, `release`).
 - **Subject:** English, imperative mood ("add", not "added"), lower case, no trailing period, at most 72
   characters.
 - **Breaking changes:** add `!` after the type or scope and a `BREAKING CHANGE: ...` footer.

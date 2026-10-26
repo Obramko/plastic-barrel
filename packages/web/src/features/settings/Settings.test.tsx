@@ -100,7 +100,7 @@ describe('settings', () => {
       within(setup)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['Printers and places', 'Access', 'Farm settings']);
+    ).toEqual(['Printers and places', 'Printer models', 'Access', 'Farm settings']);
     expect(within(setup).getByRole('link', { name: 'Printers and places' })).toHaveAttribute(
       'href',
       '/farm/edit',
@@ -333,7 +333,7 @@ describe('settings', () => {
       within(main)
         .getAllByRole('link')
         .map((link) => link.getAttribute('href')),
-    ).toEqual(['/farm/edit', '/access', '/settings']);
+    ).toEqual(['/farm/edit', '/printer-models', '/access', '/settings']);
     const sections = screen.getAllByRole('navigation', { name: 'Sections' });
     const bottom = sections.at(-1) as HTMLElement;
     expect(within(bottom).getByRole('link', { name: 'Setup' })).toHaveAttribute(

@@ -29,6 +29,21 @@ export const ERROR_CODES = [
   'outside',
   'occupied',
   'shrink',
+  // Printer models, profiles and pictures
+  'model_not_found',
+  'profile_not_found',
+  'unknown_model',
+  'unknown_profile',
+  'model_in_use',
+  'profile_in_use',
+  'invalid_image',
+  'image_not_found',
+  // Printer databases to import from
+  'catalog_source_not_found',
+  'catalog_entry_not_found',
+  'catalog_rate_limited',
+  'catalog_token_rejected',
+  'catalog_unavailable',
   // Users, roles and tokens
   'user_not_found',
   'username_taken',

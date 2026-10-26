@@ -14,6 +14,8 @@ function view(name: string, state: TechnicalState, extra: Partial<PrinterView> =
     name,
     tags: [],
     place: null,
+    profileId: null,
+    photo: null,
     mode: 'auto',
     needsCheck: null,
     state,

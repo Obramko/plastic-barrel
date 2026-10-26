@@ -93,7 +93,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -181,7 +181,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -276,7 +276,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -329,7 +329,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -384,7 +384,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -401,7 +401,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -499,7 +499,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -537,7 +537,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -630,7 +630,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -647,7 +647,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -726,6 +726,13 @@ export interface paths {
                                 row: number;
                                 column: number;
                             } | null;
+                            profileId: string | null;
+                            photo: {
+                                /** @description The picture, served at `GET /api/images/{id}`. */
+                                id: string;
+                                /** @description True for the picture of the printer’s model, false for its own photo. */
+                                inherited: boolean;
+                            } | null;
                             mode: "auto" | "manual" | "out_of_service";
                             needsCheck: {
                                 reason: string;
@@ -781,6 +788,8 @@ export interface paths {
                             row: number;
                             column: number;
                         } | null;
+                        /** @description The printer’s profile (spec 3.2b); null for none. */
+                        profileId?: string | null;
                     };
                 };
             };
@@ -800,6 +809,13 @@ export interface paths {
                                 name: string;
                                 row: number;
                                 column: number;
+                            } | null;
+                            profileId: string | null;
+                            photo: {
+                                /** @description The picture, served at `GET /api/images/{id}`. */
+                                id: string;
+                                /** @description True for the picture of the printer’s model, false for its own photo. */
+                                inherited: boolean;
                             } | null;
                             mode: "auto" | "manual" | "out_of_service";
                             needsCheck: {
@@ -846,7 +862,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -863,7 +879,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -880,7 +896,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -926,6 +942,13 @@ export interface paths {
                                 row: number;
                                 column: number;
                             } | null;
+                            profileId: string | null;
+                            photo: {
+                                /** @description The picture, served at `GET /api/images/{id}`. */
+                                id: string;
+                                /** @description True for the picture of the printer’s model, false for its own photo. */
+                                inherited: boolean;
+                            } | null;
                             mode: "auto" | "manual" | "out_of_service";
                             needsCheck: {
                                 reason: string;
@@ -971,7 +994,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -1010,7 +1033,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -1040,6 +1063,8 @@ export interface paths {
                             row: number;
                             column: number;
                         } | null;
+                        /** @description The printer’s profile (spec 3.2b); null for none. */
+                        profileId?: string | null;
                     };
                 };
             };
@@ -1059,6 +1084,13 @@ export interface paths {
                                 name: string;
                                 row: number;
                                 column: number;
+                            } | null;
+                            profileId: string | null;
+                            photo: {
+                                /** @description The picture, served at `GET /api/images/{id}`. */
+                                id: string;
+                                /** @description True for the picture of the printer’s model, false for its own photo. */
+                                inherited: boolean;
                             } | null;
                             mode: "auto" | "manual" | "out_of_service";
                             needsCheck: {
@@ -1105,7 +1137,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -1122,7 +1154,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -1139,7 +1171,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -1192,7 +1224,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -1206,7 +1238,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/printers/{id}/mode": {
+    "/api/printers/{id}/photo": {
         parameters: {
             query?: never;
             header?: never;
@@ -1214,6 +1246,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        /** @description Sets the printer’s own photo (spec 3.2c): a PNG, JPEG or WebP file up to 5 MB, checked by its content. It replaces the model’s picture on this printer. */
         put: {
             parameters: {
                 query?: never;
@@ -1225,9 +1258,9 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": {
-                        mode: "auto" | "manual" | "out_of_service";
-                    };
+                    "image/png": unknown;
+                    "image/jpeg": unknown;
+                    "image/webp": unknown;
                 };
             };
             responses: {
@@ -1246,6 +1279,117 @@ export interface paths {
                                 name: string;
                                 row: number;
                                 column: number;
+                            } | null;
+                            profileId: string | null;
+                            photo: {
+                                /** @description The picture, served at `GET /api/images/{id}`. */
+                                id: string;
+                                /** @description True for the picture of the printer’s model, false for its own photo. */
+                                inherited: boolean;
+                            } | null;
+                            mode: "auto" | "manual" | "out_of_service";
+                            needsCheck: {
+                                reason: string;
+                            } | null;
+                            state: string;
+                            snapshot: {
+                                connection: string;
+                                klippy: string | null;
+                                stateMessage: string | null;
+                                job: {
+                                    state: string;
+                                    filename: string | null;
+                                    progress: number | null;
+                                    printDurationS: number | null;
+                                    estimatedTotalS: number | null;
+                                };
+                                heaters: {
+                                    id: string;
+                                    kind: string;
+                                    temperature: number;
+                                    target: number;
+                                    power: number | null;
+                                    maxPower: number | null;
+                                }[];
+                            };
+                            capabilities: string[];
+                            remainingS: number | null;
+                            endsAt: string | null;
+                            waitingSince: string | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** @description Removes the printer’s own photo, so it shows its model’s picture again. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            name: string;
+                            tags: string[];
+                            place: {
+                                id: string;
+                                name: string;
+                                row: number;
+                                column: number;
+                            } | null;
+                            profileId: string | null;
+                            photo: {
+                                /** @description The picture, served at `GET /api/images/{id}`. */
+                                id: string;
+                                /** @description True for the picture of the printer’s model, false for its own photo. */
+                                inherited: boolean;
                             } | null;
                             mode: "auto" | "manual" | "out_of_service";
                             needsCheck: {
@@ -1292,7 +1436,111 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/printers/{id}/mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        mode: "auto" | "manual" | "out_of_service";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            name: string;
+                            tags: string[];
+                            place: {
+                                id: string;
+                                name: string;
+                                row: number;
+                                column: number;
+                            } | null;
+                            profileId: string | null;
+                            photo: {
+                                /** @description The picture, served at `GET /api/images/{id}`. */
+                                id: string;
+                                /** @description True for the picture of the printer’s model, false for its own photo. */
+                                inherited: boolean;
+                            } | null;
+                            mode: "auto" | "manual" | "out_of_service";
+                            needsCheck: {
+                                reason: string;
+                            } | null;
+                            state: string;
+                            snapshot: {
+                                connection: string;
+                                klippy: string | null;
+                                stateMessage: string | null;
+                                job: {
+                                    state: string;
+                                    filename: string | null;
+                                    progress: number | null;
+                                    printDurationS: number | null;
+                                    estimatedTotalS: number | null;
+                                };
+                                heaters: {
+                                    id: string;
+                                    kind: string;
+                                    temperature: number;
+                                    target: number;
+                                    power: number | null;
+                                    maxPower: number | null;
+                                }[];
+                            };
+                            capabilities: string[];
+                            remainingS: number | null;
+                            endsAt: string | null;
+                            waitingSince: string | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -1345,6 +1593,13 @@ export interface paths {
                                 row: number;
                                 column: number;
                             } | null;
+                            profileId: string | null;
+                            photo: {
+                                /** @description The picture, served at `GET /api/images/{id}`. */
+                                id: string;
+                                /** @description True for the picture of the printer’s model, false for its own photo. */
+                                inherited: boolean;
+                            } | null;
                             mode: "auto" | "manual" | "out_of_service";
                             needsCheck: {
                                 reason: string;
@@ -1390,7 +1645,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -1443,6 +1698,13 @@ export interface paths {
                                 row: number;
                                 column: number;
                             } | null;
+                            profileId: string | null;
+                            photo: {
+                                /** @description The picture, served at `GET /api/images/{id}`. */
+                                id: string;
+                                /** @description True for the picture of the printer’s model, false for its own photo. */
+                                inherited: boolean;
+                            } | null;
                             mode: "auto" | "manual" | "out_of_service";
                             needsCheck: {
                                 reason: string;
@@ -1488,7 +1750,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -1505,7 +1767,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -1605,7 +1867,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -1659,7 +1921,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -1721,7 +1983,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -1738,12 +2000,1662 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
             };
         };
+        trace?: never;
+    };
+    "/api/printer-models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            vendor: string;
+                            name: string;
+                            /** @description `fff` for filament, `fgf` for pellets. */
+                            technology: "fff" | "fgf";
+                            /** @description Nozzle variants, such as `0.4`. */
+                            variants: string[];
+                            bed: {
+                                polygon: number[][];
+                                exclude: number[][];
+                                maxHeight: number;
+                                shape: "rectangle" | "circle" | "polygon";
+                                width: number;
+                                depth: number;
+                                /** @description Lowest corner of the bounding box; negative for a delta bed. */
+                                originX: number;
+                                originY: number;
+                            };
+                            imageId: string | null;
+                            source: {
+                                /** @description The catalog source, such as `orca`. */
+                                id: string;
+                                /** @description Stable id within the source. */
+                                key: string;
+                                /** @description Where it came from in the source, for attribution and updates: for Orca `sourceName`, `release`, `license`, `commit`, `path`, `url` (the file at that commit) and `blobSha`. */
+                                ref: {
+                                    [key: string]: string | null;
+                                };
+                            } | null;
+                            /** @description Printers with a profile of this model. */
+                            printerCount: number;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        }[];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** @description Adds a model entered by hand. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        vendor: string;
+                        name: string;
+                        /** @description `fff` for filament, `fgf` for pellets. */
+                        technology?: "fff" | "fgf";
+                        variants?: string[];
+                        bed: {
+                            /** @description Printable outline, `[[x, y], …]` in G-code millimetres. */
+                            polygon: number[][];
+                            /** @description An outline inside the bed that must stay empty; empty or left out for none. */
+                            exclude?: number[][];
+                            /** @description Tallest print, mm. */
+                            maxHeight: number;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            vendor: string;
+                            name: string;
+                            /** @description `fff` for filament, `fgf` for pellets. */
+                            technology: "fff" | "fgf";
+                            /** @description Nozzle variants, such as `0.4`. */
+                            variants: string[];
+                            bed: {
+                                polygon: number[][];
+                                exclude: number[][];
+                                maxHeight: number;
+                                shape: "rectangle" | "circle" | "polygon";
+                                width: number;
+                                depth: number;
+                                /** @description Lowest corner of the bounding box; negative for a delta bed. */
+                                originX: number;
+                                originY: number;
+                            };
+                            imageId: string | null;
+                            source: {
+                                /** @description The catalog source, such as `orca`. */
+                                id: string;
+                                /** @description Stable id within the source. */
+                                key: string;
+                                /** @description Where it came from in the source, for attribution and updates: for Orca `sourceName`, `release`, `license`, `commit`, `path`, `url` (the file at that commit) and `blobSha`. */
+                                ref: {
+                                    [key: string]: string | null;
+                                };
+                            } | null;
+                            /** @description Printers with a profile of this model. */
+                            printerCount: number;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/printer-models/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Deletes a model with its profiles; refused while a printer uses one of them. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** @description Changes a model. A later import of an imported model replaces what came from its source. */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        vendor?: string;
+                        name?: string;
+                        /** @description `fff` for filament, `fgf` for pellets. */
+                        technology?: "fff" | "fgf";
+                        variants?: string[];
+                        bed?: {
+                            /** @description Printable outline, `[[x, y], …]` in G-code millimetres. */
+                            polygon: number[][];
+                            /** @description An outline inside the bed that must stay empty; empty or left out for none. */
+                            exclude?: number[][];
+                            /** @description Tallest print, mm. */
+                            maxHeight: number;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            vendor: string;
+                            name: string;
+                            /** @description `fff` for filament, `fgf` for pellets. */
+                            technology: "fff" | "fgf";
+                            /** @description Nozzle variants, such as `0.4`. */
+                            variants: string[];
+                            bed: {
+                                polygon: number[][];
+                                exclude: number[][];
+                                maxHeight: number;
+                                shape: "rectangle" | "circle" | "polygon";
+                                width: number;
+                                depth: number;
+                                /** @description Lowest corner of the bounding box; negative for a delta bed. */
+                                originX: number;
+                                originY: number;
+                            };
+                            imageId: string | null;
+                            source: {
+                                /** @description The catalog source, such as `orca`. */
+                                id: string;
+                                /** @description Stable id within the source. */
+                                key: string;
+                                /** @description Where it came from in the source, for attribution and updates: for Orca `sourceName`, `release`, `license`, `commit`, `path`, `url` (the file at that commit) and `blobSha`. */
+                                ref: {
+                                    [key: string]: string | null;
+                                };
+                            } | null;
+                            /** @description Printers with a profile of this model. */
+                            printerCount: number;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/printer-models/{id}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Sets the model’s picture: a PNG, JPEG or WebP file up to 5 MB, checked by its content. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "image/png": unknown;
+                    "image/jpeg": unknown;
+                    "image/webp": unknown;
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            vendor: string;
+                            name: string;
+                            /** @description `fff` for filament, `fgf` for pellets. */
+                            technology: "fff" | "fgf";
+                            /** @description Nozzle variants, such as `0.4`. */
+                            variants: string[];
+                            bed: {
+                                polygon: number[][];
+                                exclude: number[][];
+                                maxHeight: number;
+                                shape: "rectangle" | "circle" | "polygon";
+                                width: number;
+                                depth: number;
+                                /** @description Lowest corner of the bounding box; negative for a delta bed. */
+                                originX: number;
+                                originY: number;
+                            };
+                            imageId: string | null;
+                            source: {
+                                /** @description The catalog source, such as `orca`. */
+                                id: string;
+                                /** @description Stable id within the source. */
+                                key: string;
+                                /** @description Where it came from in the source, for attribution and updates: for Orca `sourceName`, `release`, `license`, `commit`, `path`, `url` (the file at that commit) and `blobSha`. */
+                                ref: {
+                                    [key: string]: string | null;
+                                };
+                            } | null;
+                            /** @description Printers with a profile of this model. */
+                            printerCount: number;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** @description Removes the model’s picture. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            vendor: string;
+                            name: string;
+                            /** @description `fff` for filament, `fgf` for pellets. */
+                            technology: "fff" | "fgf";
+                            /** @description Nozzle variants, such as `0.4`. */
+                            variants: string[];
+                            bed: {
+                                polygon: number[][];
+                                exclude: number[][];
+                                maxHeight: number;
+                                shape: "rectangle" | "circle" | "polygon";
+                                width: number;
+                                depth: number;
+                                /** @description Lowest corner of the bounding box; negative for a delta bed. */
+                                originX: number;
+                                originY: number;
+                            };
+                            imageId: string | null;
+                            source: {
+                                /** @description The catalog source, such as `orca`. */
+                                id: string;
+                                /** @description Stable id within the source. */
+                                key: string;
+                                /** @description Where it came from in the source, for attribution and updates: for Orca `sourceName`, `release`, `license`, `commit`, `path`, `url` (the file at that commit) and `blobSha`. */
+                                ref: {
+                                    [key: string]: string | null;
+                                };
+                            } | null;
+                            /** @description Printers with a profile of this model. */
+                            printerCount: number;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/printer-profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            modelId: string;
+                            name: string;
+                            variant: string | null;
+                            /** @description One per extruder, in mm. */
+                            nozzleDiameters: number[];
+                            nozzleType: string | null;
+                            gcodeFlavor: string | null;
+                            /** @description The profile’s own bed; null when it uses its model’s. */
+                            bed: {
+                                polygon: number[][];
+                                exclude: number[][];
+                                maxHeight: number;
+                                shape: "rectangle" | "circle" | "polygon";
+                                width: number;
+                                depth: number;
+                                /** @description Lowest corner of the bounding box; negative for a delta bed. */
+                                originX: number;
+                                originY: number;
+                            } | null;
+                            source: {
+                                /** @description The catalog source, such as `orca`. */
+                                id: string;
+                                /** @description Stable id within the source. */
+                                key: string;
+                                /** @description Where it came from in the source, for attribution and updates: for Orca `sourceName`, `release`, `license`, `commit`, `path`, `url` (the file at that commit) and `blobSha`. */
+                                ref: {
+                                    [key: string]: string | null;
+                                };
+                            } | null;
+                            /** @description Printers with this profile. */
+                            printerCount: number;
+                            /** Format: date-time */
+                            createdAt: string;
+                        }[];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** @description Adds a profile to a model. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        modelId: string;
+                        name: string;
+                        variant?: string | null;
+                        /** @description One per extruder, in mm. */
+                        nozzleDiameters?: number[];
+                        nozzleType?: string | null;
+                        gcodeFlavor?: string | null;
+                        /** @description Its own bed; null to use the model’s. */
+                        bed?: {
+                            /** @description Printable outline, `[[x, y], …]` in G-code millimetres. */
+                            polygon: number[][];
+                            /** @description An outline inside the bed that must stay empty; empty or left out for none. */
+                            exclude?: number[][];
+                            /** @description Tallest print, mm. */
+                            maxHeight: number;
+                        } | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            modelId: string;
+                            name: string;
+                            variant: string | null;
+                            /** @description One per extruder, in mm. */
+                            nozzleDiameters: number[];
+                            nozzleType: string | null;
+                            gcodeFlavor: string | null;
+                            /** @description The profile’s own bed; null when it uses its model’s. */
+                            bed: {
+                                polygon: number[][];
+                                exclude: number[][];
+                                maxHeight: number;
+                                shape: "rectangle" | "circle" | "polygon";
+                                width: number;
+                                depth: number;
+                                /** @description Lowest corner of the bounding box; negative for a delta bed. */
+                                originX: number;
+                                originY: number;
+                            } | null;
+                            source: {
+                                /** @description The catalog source, such as `orca`. */
+                                id: string;
+                                /** @description Stable id within the source. */
+                                key: string;
+                                /** @description Where it came from in the source, for attribution and updates: for Orca `sourceName`, `release`, `license`, `commit`, `path`, `url` (the file at that commit) and `blobSha`. */
+                                ref: {
+                                    [key: string]: string | null;
+                                };
+                            } | null;
+                            /** @description Printers with this profile. */
+                            printerCount: number;
+                            /** Format: date-time */
+                            createdAt: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/printer-profiles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Deletes a profile; refused while a printer uses it. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name?: string;
+                        variant?: string | null;
+                        /** @description One per extruder, in mm. */
+                        nozzleDiameters?: number[];
+                        nozzleType?: string | null;
+                        gcodeFlavor?: string | null;
+                        /** @description Its own bed; null to use the model’s. */
+                        bed?: {
+                            /** @description Printable outline, `[[x, y], …]` in G-code millimetres. */
+                            polygon: number[][];
+                            /** @description An outline inside the bed that must stay empty; empty or left out for none. */
+                            exclude?: number[][];
+                            /** @description Tallest print, mm. */
+                            maxHeight: number;
+                        } | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            modelId: string;
+                            name: string;
+                            variant: string | null;
+                            /** @description One per extruder, in mm. */
+                            nozzleDiameters: number[];
+                            nozzleType: string | null;
+                            gcodeFlavor: string | null;
+                            /** @description The profile’s own bed; null when it uses its model’s. */
+                            bed: {
+                                polygon: number[][];
+                                exclude: number[][];
+                                maxHeight: number;
+                                shape: "rectangle" | "circle" | "polygon";
+                                width: number;
+                                depth: number;
+                                /** @description Lowest corner of the bounding box; negative for a delta bed. */
+                                originX: number;
+                                originY: number;
+                            } | null;
+                            source: {
+                                /** @description The catalog source, such as `orca`. */
+                                id: string;
+                                /** @description Stable id within the source. */
+                                key: string;
+                                /** @description Where it came from in the source, for attribution and updates: for Orca `sourceName`, `release`, `license`, `commit`, `path`, `url` (the file at that commit) and `blobSha`. */
+                                ref: {
+                                    [key: string]: string | null;
+                                };
+                            } | null;
+                            /** @description Printers with this profile. */
+                            printerCount: number;
+                            /** Format: date-time */
+                            createdAt: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/images/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A picture by its id, the SHA-256 of its bytes. The answer never changes, so it is cached for a year. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The picture. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/png": string;
+                        "image/jpeg": string;
+                        "image/webp": string;
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/{source}/vendors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The vendors of the source’s current release, each with its model names for a search. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description The source, such as `orca`. */
+                    source: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What the source reads now; imported rows keep it for attribution. */
+                            release: {
+                                /** @description The source as attribution names it. */
+                                name: string;
+                                /** @description The release, such as `v2.4.2`, or `local folder`. */
+                                label: string;
+                                commit: string | null;
+                                url: string | null;
+                                license: string | null;
+                            };
+                            vendors: {
+                                id: string;
+                                name: string;
+                                models: string[];
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                        };
+                    };
+                };
+                /** @description Why the source stopped answering. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            error: string;
+                            retryAt: string | null;
+                            /** @description Whether the refused requests carried a token. */
+                            tokenUsed: boolean;
+                        };
+                    };
+                };
+                /** @description Why the source stopped answering. */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            error: string;
+                            retryAt: string | null;
+                            /** @description Whether the refused requests carried a token. */
+                            tokenUsed: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/{source}/vendors/{vendor}/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A vendor’s models, each with what the farm has already imported of it. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description The source, such as `orca`. */
+                    source: string;
+                    vendor: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What the source reads now; imported rows keep it for attribution. */
+                            release: {
+                                /** @description The source as attribution names it. */
+                                name: string;
+                                /** @description The release, such as `v2.4.2`, or `local folder`. */
+                                label: string;
+                                commit: string | null;
+                                url: string | null;
+                                license: string | null;
+                            };
+                            models: {
+                                key: string;
+                                vendor: string;
+                                name: string;
+                                /** @description `fff` for filament, `fgf` for pellets. */
+                                technology: "fff" | "fgf";
+                                variants: string[];
+                                /** @description Whether `GET /api/catalog/{source}/image?key=` has a picture. */
+                                hasImage: boolean;
+                                imported: {
+                                    modelId: string;
+                                    /** @description Nozzle variants imported as profiles. */
+                                    variants: string[];
+                                } | null;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                        };
+                    };
+                };
+                /** @description Why the source stopped answering. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            error: string;
+                            retryAt: string | null;
+                            /** @description Whether the refused requests carried a token. */
+                            tokenUsed: boolean;
+                        };
+                    };
+                };
+                /** @description Why the source stopped answering. */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            error: string;
+                            retryAt: string | null;
+                            /** @description Whether the refused requests carried a token. */
+                            tokenUsed: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/{source}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A model’s picture as the source has it, fetched and cached by the server, for a picker before anything is imported. */
+        get: {
+            parameters: {
+                query: {
+                    key: string;
+                };
+                header?: never;
+                path: {
+                    /** @description The source, such as `orca`. */
+                    source: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The picture. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/png": string;
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                        };
+                    };
+                };
+                /** @description Why the source stopped answering. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            error: string;
+                            retryAt: string | null;
+                            /** @description Whether the refused requests carried a token. */
+                            tokenUsed: boolean;
+                        };
+                    };
+                };
+                /** @description Why the source stopped answering. */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            error: string;
+                            retryAt: string | null;
+                            /** @description Whether the refused requests carried a token. */
+                            tokenUsed: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/{source}/import/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description What importing these models and nozzle variants would do: per model and profile `create`, `update` with the fields that change, or `unchanged`. Nothing is stored. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description The source, such as `orca`. */
+                    source: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        models: {
+                            key: string;
+                            variants: string[];
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What the source reads now; imported rows keep it for attribution. */
+                            release: {
+                                /** @description The source as attribution names it. */
+                                name: string;
+                                /** @description The release, such as `v2.4.2`, or `local folder`. */
+                                label: string;
+                                commit: string | null;
+                                url: string | null;
+                                license: string | null;
+                            };
+                            models: {
+                                key: string;
+                                vendor: string;
+                                name: string;
+                                /** @description `fff` for filament, `fgf` for pellets. */
+                                technology: "fff" | "fgf";
+                                variants: string[];
+                                bed: {
+                                    polygon: number[][];
+                                    exclude: number[][];
+                                    maxHeight: number;
+                                    shape: "rectangle" | "circle" | "polygon";
+                                    width: number;
+                                    depth: number;
+                                    /** @description Lowest corner of the bounding box; negative for a delta bed. */
+                                    originX: number;
+                                    originY: number;
+                                };
+                                action: "create" | "update" | "unchanged";
+                                changes: string[];
+                                profiles: {
+                                    key: string;
+                                    name: string;
+                                    variant: string;
+                                    action: "create" | "update" | "unchanged";
+                                    changes: string[];
+                                    bed: {
+                                        polygon: number[][];
+                                        exclude: number[][];
+                                        maxHeight: number;
+                                        shape: "rectangle" | "circle" | "polygon";
+                                        width: number;
+                                        depth: number;
+                                        /** @description Lowest corner of the bounding box; negative for a delta bed. */
+                                        originX: number;
+                                        originY: number;
+                                    };
+                                    /** @description Whether its bed differs from the model’s. */
+                                    ownBed: boolean;
+                                }[];
+                            }[];
+                            failed: {
+                                key: string;
+                                variant: string | null;
+                                /** @description In English, for people and logs. */
+                                reason: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                        };
+                    };
+                };
+                /** @description Why the source stopped answering. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            error: string;
+                            retryAt: string | null;
+                            /** @description Whether the refused requests carried a token. */
+                            tokenUsed: boolean;
+                        };
+                    };
+                };
+                /** @description Why the source stopped answering. */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            error: string;
+                            retryAt: string | null;
+                            /** @description Whether the refused requests carried a token. */
+                            tokenUsed: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/{source}/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Imports these models and nozzle variants, each model in its own transaction. Existing rows from the same source are updated, nothing is deleted. When the source stops answering midway, `stopped` says why and what was imported until then stays. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description The source, such as `orca`. */
+                    source: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        models: {
+                            key: string;
+                            variants: string[];
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What the source reads now; imported rows keep it for attribution. */
+                            release: {
+                                /** @description The source as attribution names it. */
+                                name: string;
+                                /** @description The release, such as `v2.4.2`, or `local folder`. */
+                                label: string;
+                                commit: string | null;
+                                url: string | null;
+                                license: string | null;
+                            };
+                            imported: {
+                                key: string;
+                                modelId: string;
+                                created: boolean;
+                                profiles: {
+                                    key: string;
+                                    id: string;
+                                    created: boolean;
+                                }[];
+                            }[];
+                            failed: {
+                                key: string;
+                                variant: string | null;
+                                /** @description In English, for people and logs. */
+                                reason: string;
+                            }[];
+                            stopped: {
+                                /**
+                                 * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                                 * @enum {string}
+                                 */
+                                code: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                                error: string;
+                                retryAt: string | null;
+                                /** @description Whether the refused requests carried a token. */
+                                tokenUsed: boolean;
+                            } | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                        };
+                    };
+                };
+                /** @description Why the source stopped answering. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            error: string;
+                            retryAt: string | null;
+                            /** @description Whether the refused requests carried a token. */
+                            tokenUsed: boolean;
+                        };
+                    };
+                };
+                /** @description Why the source stopped answering. */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            error: string;
+                            retryAt: string | null;
+                            /** @description Whether the refused requests carried a token. */
+                            tokenUsed: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/github-token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Whether the farm has a GitHub token; never the token. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description Whether a token is set. The token itself is never sent. */
+                            configured: boolean;
+                            /** @description When it was last set. */
+                            updatedAt: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        /** @description Sets the GitHub token, or removes it with null. It is stored encrypted and used from the next request to GitHub on. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        token: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description Whether a token is set. The token itself is never sent. */
+                            configured: boolean;
+                            /** @description When it was last set. */
+                            updatedAt: string | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/notifications": {
@@ -1898,7 +3810,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -1960,7 +3872,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -2026,7 +3938,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -2384,7 +4296,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -2493,7 +4405,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };
@@ -2510,7 +4422,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
                         };
                     };
                 };

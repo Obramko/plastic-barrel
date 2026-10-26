@@ -23,6 +23,14 @@ export type Notification =
 export type PrinterConnection =
   paths['/api/printers/{id}/connection']['get']['responses'][200]['content']['application/json'];
 
+/** A kind of printer with its bed and picture (spec 3.2a). */
+export type PrinterModel =
+  paths['/api/printer-models']['get']['responses'][200]['content']['application/json'][number];
+/** One way a model is set up, usually one nozzle (spec 3.2b). */
+export type PrinterProfile =
+  paths['/api/printer-profiles']['get']['responses'][200]['content']['application/json'][number];
+export type BedView = PrinterModel['bed'];
+
 /** The stable name of an API error (docs/api/errors.md). */
 export type ErrorCode = NonNullable<
   paths['/api/users']['post']['responses'][400]['content']['application/json']['code']
@@ -48,6 +56,19 @@ const ERROR_TEXTS: Record<ErrorCode, MessageDescriptor> = {
   outside: msg`That cell is outside the place. Pick another one.`,
   occupied: msg`That cell is already taken. Pick another one.`,
   shrink: msg`Printers would stand outside the new size. Move them first.`,
+  model_not_found: msg`That printer model no longer exists.`,
+  profile_not_found: msg`That printer profile no longer exists.`,
+  unknown_model: msg`That printer model no longer exists. Reload the page.`,
+  unknown_profile: msg`That printer profile no longer exists. Pick another one.`,
+  model_in_use: msg`Printers use a profile of this model. Give them another profile first.`,
+  profile_in_use: msg`Printers use this profile. Give them another profile first.`,
+  invalid_image: msg`The file is not a PNG, JPEG or WebP picture.`,
+  image_not_found: msg`That picture no longer exists.`,
+  catalog_source_not_found: msg`The server does not know this printer database.`,
+  catalog_entry_not_found: msg`The printer database no longer has this vendor or model.`,
+  catalog_rate_limited: msg`GitHub limited the requests for now. Try again later, or add a GitHub token in Farm settings.`,
+  catalog_token_rejected: msg`GitHub refused the farm’s GitHub token. Replace or remove it in Farm settings.`,
+  catalog_unavailable: msg`The printer database could not be reached. Try again in a moment.`,
   user_not_found: msg`That user no longer exists.`,
   username_taken: msg`That username is already taken.`,
   unknown_roles: msg`One of the roles no longer exists. Reload the page.`,

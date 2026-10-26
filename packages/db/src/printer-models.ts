@@ -1,0 +1,464 @@
+import type { BedGeometry, BedPoint, CatalogRef, PrinterTechnology } from '@plastic-barrel/core';
+import { type Kysely, type Selectable, sql, type Transaction } from 'kysely';
+import type { Database, PrinterModelsTable, PrinterProfilesTable } from './database.ts';
+
+/** Where an imported model or profile came from (ADR 0012). */
+export interface CatalogOrigin {
+  /** The source's id, such as `orca`. */
+  id: string;
+  /** Stable within the source. */
+  key: string;
+  ref: CatalogRef;
+}
+
+/** A kind of printer (spec 3.2a). */
+export interface PrinterModelRecord {
+  id: string;
+  vendor: string;
+  name: string;
+  technology: PrinterTechnology;
+  variants: string[];
+  bed: BedGeometry;
+  imageId: string | null;
+  source: CatalogOrigin | null;
+  /** How many printers have a profile of this model. */
+  printerCount: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+/** One way a model is set up (spec 3.2b). */
+export interface PrinterProfileRecord {
+  id: string;
+  modelId: string;
+  name: string;
+  variant: string | null;
+  nozzleDiameters: number[];
+  nozzleType: string | null;
+  gcodeFlavor: string | null;
+  /** The profile's own bed, or null when it uses its model's. */
+  bed: BedGeometry | null;
+  source: CatalogOrigin | null;
+  /** How many printers have this profile. */
+  printerCount: number;
+  createdAt: Date;
+}
+
+export interface NewPrinterModel {
+  vendor: string;
+  name: string;
+  technology?: PrinterTechnology;
+  variants?: string[];
+  bed: BedGeometry;
+}
+
+export type PrinterModelChanges = Partial<NewPrinterModel>;
+
+export interface NewPrinterProfile {
+  modelId: string;
+  name: string;
+  variant?: string | null;
+  nozzleDiameters?: number[];
+  nozzleType?: string | null;
+  gcodeFlavor?: string | null;
+  /** Null or left out: the model's bed. */
+  bed?: BedGeometry | null;
+}
+
+export type PrinterProfileChanges = Partial<Omit<NewPrinterProfile, 'modelId'>>;
+
+/** A model with its profiles as a catalog source describes them, to be stored or updated. */
+export interface ImportedModel {
+  model: NewPrinterModel & { source: CatalogOrigin };
+  profiles: Array<Omit<NewPrinterProfile, 'modelId'> & { source: CatalogOrigin }>;
+  /** The model's picture; left out keeps the picture it has. */
+  imageId?: string | null;
+}
+
+export interface ImportResult {
+  modelId: string;
+  created: boolean;
+  profiles: Array<{ id: string; key: string; created: boolean }>;
+}
+
+export type ModelRuleCode = 'unknown_model' | 'unknown_profile' | 'model_in_use' | 'profile_in_use';
+
+/** A change refused because of what uses or is missing; `printers` names the printers in the way. */
+export class ModelRuleError extends Error {
+  readonly code: ModelRuleCode;
+  readonly printers: string[];
+
+  constructor(code: ModelRuleCode, message: string, printers: string[] = []) {
+    super(message);
+    this.name = 'ModelRuleError';
+    this.code = code;
+    this.printers = printers;
+  }
+}
+
+function points(value: unknown): BedPoint[] {
+  return Array.isArray(value) ? (value as BedPoint[]) : [];
+}
+
+function origin(row: {
+  source: string | null;
+  source_key: string | null;
+  source_ref: unknown;
+}): CatalogOrigin | null {
+  return row.source === null || row.source_key === null
+    ? null
+    : { id: row.source, key: row.source_key, ref: (row.source_ref ?? {}) as CatalogRef };
+}
+
+type ModelRow = Selectable<PrinterModelsTable> & { printer_count: number };
+type ProfileRow = Selectable<PrinterProfilesTable> & { printer_count: number };
+
+function toModel(row: ModelRow): PrinterModelRecord {
+  return {
+    id: row.id,
+    vendor: row.vendor,
+    name: row.name,
+    technology: row.technology as PrinterTechnology,
+    variants: row.variants,
+    bed: {
+      polygon: points(row.bed_polygon),
+      exclude: points(row.bed_exclude),
+      maxHeight: row.max_height,
+    },
+    imageId: row.image_id,
+    source: origin(row),
+    printerCount: row.printer_count,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+function toProfile(row: ProfileRow): PrinterProfileRecord {
+  return {
+    id: row.id,
+    modelId: row.model_id,
+    name: row.name,
+    variant: row.variant,
+    nozzleDiameters: row.nozzle_diameters,
+    nozzleType: row.nozzle_type,
+    gcodeFlavor: row.gcode_flavor,
+    bed:
+      row.bed_polygon === null || row.max_height === null
+        ? null
+        : {
+            polygon: points(row.bed_polygon),
+            exclude: points(row.bed_exclude),
+            maxHeight: row.max_height,
+          },
+    source: origin(row),
+    printerCount: row.printer_count,
+    createdAt: row.created_at,
+  };
+}
+
+function modelValues(input: PrinterModelChanges): Record<string, unknown> {
+  const values: Record<string, unknown> = {};
+  if (input.vendor !== undefined) values.vendor = input.vendor;
+  if (input.name !== undefined) values.name = input.name;
+  if (input.technology !== undefined) values.technology = input.technology;
+  if (input.variants !== undefined) values.variants = input.variants;
+  if (input.bed !== undefined) {
+    values.bed_polygon = JSON.stringify(input.bed.polygon);
+    values.bed_exclude = JSON.stringify(input.bed.exclude);
+    values.max_height = input.bed.maxHeight;
+  }
+  return values;
+}
+
+function profileValues(input: PrinterProfileChanges): Record<string, unknown> {
+  const values: Record<string, unknown> = {};
+  if (input.name !== undefined) values.name = input.name;
+  if (input.variant !== undefined) values.variant = input.variant;
+  if (input.nozzleDiameters !== undefined) values.nozzle_diameters = input.nozzleDiameters;
+  if (input.nozzleType !== undefined) values.nozzle_type = input.nozzleType;
+  if (input.gcodeFlavor !== undefined) values.gcode_flavor = input.gcodeFlavor;
+  if (input.bed !== undefined) {
+    values.bed_polygon = input.bed === null ? null : JSON.stringify(input.bed.polygon);
+    values.bed_exclude = input.bed === null ? null : JSON.stringify(input.bed.exclude);
+    values.max_height = input.bed?.maxHeight ?? null;
+  }
+  return values;
+}
+
+function sourceValues(source: CatalogOrigin): Record<string, unknown> {
+  return { source: source.id, source_key: source.key, source_ref: JSON.stringify(source.ref) };
+}
+
+/** Printer models and their profiles (spec 3.2a, 3.2b). */
+export class PrinterModelRepository {
+  readonly #db: Kysely<Database>;
+
+  constructor(db: Kysely<Database>) {
+    this.#db = db;
+  }
+
+  #models(db: Kysely<Database> = this.#db) {
+    return db
+      .selectFrom('printer_models')
+      .selectAll('printer_models')
+      .select(
+        sql<number>`(select count(*)::int from printers join printer_profiles on printer_profiles.id = printers.profile_id where printer_profiles.model_id = printer_models.id)`.as(
+          'printer_count',
+        ),
+      );
+  }
+
+  #profiles(db: Kysely<Database> = this.#db) {
+    return db
+      .selectFrom('printer_profiles')
+      .selectAll('printer_profiles')
+      .select(
+        sql<number>`(select count(*)::int from printers where printers.profile_id = printer_profiles.id)`.as(
+          'printer_count',
+        ),
+      );
+  }
+
+  /** By vendor, then name. */
+  async listModels(): Promise<PrinterModelRecord[]> {
+    const rows = await this.#models().orderBy('vendor').orderBy('name').orderBy('id').execute();
+    return rows.map(toModel);
+  }
+
+  async getModel(id: string): Promise<PrinterModelRecord | null> {
+    const row = await this.#models().where('id', '=', id).executeTakeFirst();
+    return row === undefined ? null : toModel(row);
+  }
+
+  async createModel(input: NewPrinterModel): Promise<PrinterModelRecord> {
+    const row = await this.#db
+      .insertInto('printer_models')
+      .values(modelValues(input) as never)
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    return this.#mustGetModel(row.id);
+  }
+
+  /** Returns false when there is no such model. */
+  async updateModel(id: string, changes: PrinterModelChanges, now: Date): Promise<boolean> {
+    const values = modelValues(changes);
+    const result = await this.#db
+      .updateTable('printer_models')
+      .set({ ...values, updated_at: now })
+      .where('id', '=', id)
+      .executeTakeFirst();
+    return result.numUpdatedRows > 0n;
+  }
+
+  /** Sets or removes the model's picture; returns false when there is no such model. */
+  async setModelImage(id: string, imageId: string | null, now: Date): Promise<boolean> {
+    const result = await this.#db
+      .updateTable('printer_models')
+      .set({ image_id: imageId, updated_at: now })
+      .where('id', '=', id)
+      .executeTakeFirst();
+    return result.numUpdatedRows > 0n;
+  }
+
+  /**
+   * Deletes the model with its profiles. Refused with `model_in_use` while a printer has one of its
+   * profiles; returns false when there is no such model.
+   */
+  async deleteModel(id: string): Promise<boolean> {
+    return this.#db.transaction().execute(async (trx) => {
+      const users = await trx
+        .selectFrom('printers')
+        .innerJoin('printer_profiles', 'printer_profiles.id', 'printers.profile_id')
+        .select('printers.name')
+        .where('printer_profiles.model_id', '=', id)
+        .orderBy('printers.name')
+        .execute();
+      if (users.length > 0) {
+        const names = users.map((user) => user.name);
+        throw new ModelRuleError(
+          'model_in_use',
+          `Printers use this model: ${names.join(', ')}`,
+          names,
+        );
+      }
+      const result = await trx.deleteFrom('printer_models').where('id', '=', id).executeTakeFirst();
+      return result.numDeletedRows > 0n;
+    });
+  }
+
+  /** By model, then name. */
+  async listProfiles(): Promise<PrinterProfileRecord[]> {
+    const rows = await this.#profiles().orderBy('model_id').orderBy('name').orderBy('id').execute();
+    return rows.map(toProfile);
+  }
+
+  async getProfile(id: string): Promise<PrinterProfileRecord | null> {
+    const row = await this.#profiles().where('id', '=', id).executeTakeFirst();
+    return row === undefined ? null : toProfile(row);
+  }
+
+  /** Refused with `unknown_model` when the model does not exist. */
+  async createProfile(input: NewPrinterProfile): Promise<PrinterProfileRecord> {
+    const id = await this.#db.transaction().execute(async (trx) => {
+      await lockModel(trx, input.modelId);
+      const row = await trx
+        .insertInto('printer_profiles')
+        .values({ ...profileValues(input), model_id: input.modelId } as never)
+        .returning('id')
+        .executeTakeFirstOrThrow();
+      return row.id;
+    });
+    return this.#mustGetProfile(id);
+  }
+
+  /** Returns false when there is no such profile. */
+  async updateProfile(id: string, changes: PrinterProfileChanges): Promise<boolean> {
+    const values = profileValues(changes);
+    if (Object.keys(values).length === 0) return (await this.getProfile(id)) !== null;
+    const result = await this.#db
+      .updateTable('printer_profiles')
+      .set(values)
+      .where('id', '=', id)
+      .executeTakeFirst();
+    return result.numUpdatedRows > 0n;
+  }
+
+  /** Refused with `profile_in_use` while a printer has it; returns false when there is no such profile. */
+  async deleteProfile(id: string): Promise<boolean> {
+    return this.#db.transaction().execute(async (trx) => {
+      const users = await trx
+        .selectFrom('printers')
+        .select('name')
+        .where('profile_id', '=', id)
+        .orderBy('name')
+        .execute();
+      if (users.length > 0) {
+        const names = users.map((user) => user.name);
+        throw new ModelRuleError(
+          'profile_in_use',
+          `Printers use this profile: ${names.join(', ')}`,
+          names,
+        );
+      }
+      const result = await trx
+        .deleteFrom('printer_profiles')
+        .where('id', '=', id)
+        .executeTakeFirst();
+      return result.numDeletedRows > 0n;
+    });
+  }
+
+  /** Every model and profile imported from `source`, for comparing with what the source has now. */
+  async imported(
+    source: string,
+  ): Promise<{ models: PrinterModelRecord[]; profiles: PrinterProfileRecord[] }> {
+    const models = await this.#models().where('source', '=', source).execute();
+    const profiles = await this.#profiles().where('source', '=', source).execute();
+    return { models: models.map(toModel), profiles: profiles.map(toProfile) };
+  }
+
+  /**
+   * Stores a model and its profiles from a catalog source in one transaction, matched by source key:
+   * existing rows are updated, new ones created, nothing is deleted (spec 4.12.6). A profile found
+   * under another model moves to this one.
+   */
+  async importModel(input: ImportedModel, now: Date): Promise<ImportResult> {
+    return this.#db.transaction().execute(async (trx) => {
+      const { model } = input;
+      const values = {
+        ...modelValues(model),
+        ...sourceValues(model.source),
+        ...(input.imageId === undefined ? {} : { image_id: input.imageId }),
+      };
+      const existing = await trx
+        .selectFrom('printer_models')
+        .select('id')
+        .where('source', '=', model.source.id)
+        .where('source_key', '=', model.source.key)
+        .forUpdate()
+        .executeTakeFirst();
+      let modelId: string;
+      if (existing === undefined) {
+        const row = await trx
+          .insertInto('printer_models')
+          .values(values as never)
+          .returning('id')
+          .executeTakeFirstOrThrow();
+        modelId = row.id;
+      } else {
+        modelId = existing.id;
+        await trx
+          .updateTable('printer_models')
+          .set({ ...values, updated_at: now })
+          .where('id', '=', modelId)
+          .execute();
+      }
+
+      const profiles: ImportResult['profiles'] = [];
+      for (const profile of input.profiles) {
+        const profileRow = {
+          ...profileValues({ ...profile, bed: profile.bed ?? null }),
+          ...sourceValues(profile.source),
+          model_id: modelId,
+        };
+        const found = await trx
+          .selectFrom('printer_profiles')
+          .select('id')
+          .where('source', '=', profile.source.id)
+          .where('source_key', '=', profile.source.key)
+          .executeTakeFirst();
+        if (found === undefined) {
+          const row = await trx
+            .insertInto('printer_profiles')
+            .values(profileRow as never)
+            .returning('id')
+            .executeTakeFirstOrThrow();
+          profiles.push({ id: row.id, key: profile.source.key, created: true });
+        } else {
+          await trx
+            .updateTable('printer_profiles')
+            .set(profileRow)
+            .where('id', '=', found.id)
+            .execute();
+          profiles.push({ id: found.id, key: profile.source.key, created: false });
+        }
+      }
+      return { modelId, created: existing === undefined, profiles };
+    });
+  }
+
+  async #mustGetModel(id: string): Promise<PrinterModelRecord> {
+    const model = await this.getModel(id);
+    if (model === null) throw new Error(`Printer model ${id} vanished right after it was stored`);
+    return model;
+  }
+
+  async #mustGetProfile(id: string): Promise<PrinterProfileRecord> {
+    const profile = await this.getProfile(id);
+    if (profile === null)
+      throw new Error(`Printer profile ${id} vanished right after it was stored`);
+    return profile;
+  }
+}
+
+/** Keeps the model from being deleted until the transaction ends; refuses an unknown one. */
+async function lockModel(trx: Transaction<Database>, modelId: string): Promise<void> {
+  const model = await trx
+    .selectFrom('printer_models')
+    .select('id')
+    .where('id', '=', modelId)
+    .forShare()
+    .executeTakeFirst();
+  if (model === undefined) throw new ModelRuleError('unknown_model', 'No such printer model');
+}
+
+/** Refuses an unknown profile and keeps it from being deleted until the transaction ends. */
+export async function lockProfile(trx: Transaction<Database>, profileId: string): Promise<void> {
+  const profile = await trx
+    .selectFrom('printer_profiles')
+    .select('id')
+    .where('id', '=', profileId)
+    .forShare()
+    .executeTakeFirst();
+  if (profile === undefined) throw new ModelRuleError('unknown_profile', 'No such printer profile');
+}

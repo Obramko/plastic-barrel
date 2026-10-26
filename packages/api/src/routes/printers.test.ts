@@ -1,3 +1,4 @@
+import { rectangleBed } from '@plastic-barrel/core';
 import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestApp, type TestApp } from '../test-app.ts';
@@ -285,5 +286,81 @@ describe('printer routes', () => {
       cookies: { pb_session: admin },
     });
     expect(missing.statusCode).toBe(404);
+  });
+
+  it('gives a printer a profile and shows its model’s picture until it has its own photo', async () => {
+    const model = await t.models.createModel({
+      vendor: 'Whiskers Works',
+      name: 'Pounce 220',
+      bed: { polygon: rectangleBed(220, 220), exclude: [], maxHeight: 250 },
+    });
+    const picture = await t.images.put(Buffer.from('89504e470d0a1a0a706f756e6365', 'hex'));
+    await t.models.setModelImage(model.id, picture, t.clock.now());
+    const profile = await t.models.createProfile({ modelId: model.id, name: 'Pounce 0.4' });
+
+    const created = await t.app.inject({
+      method: 'POST',
+      url: '/api/printers',
+      cookies: { pb_session: admin },
+      payload: { name: 'Pounce', baseUrl: sim.url, apiKey: 'cat-key', profileId: profile.id },
+    });
+    expect(created.json()).toMatchObject({
+      profileId: profile.id,
+      photo: { id: picture, inherited: true },
+    });
+    const printerId: string = created.json().id;
+
+    const photo = Buffer.from('ffd8ffe0706f756e6365', 'hex');
+    const uploaded = await t.app.inject({
+      method: 'PUT',
+      url: `/api/printers/${printerId}/photo`,
+      cookies: { pb_session: admin },
+      headers: { 'content-type': 'image/jpeg' },
+      payload: photo,
+    });
+    expect(uploaded.statusCode).toBe(200);
+    expect(uploaded.json().photo).toMatchObject({ inherited: false });
+    expect(t.farm.view(printerId)?.photo?.inherited).toBe(false);
+
+    const back = await t.app.inject({
+      method: 'DELETE',
+      url: `/api/printers/${printerId}/photo`,
+      cookies: { pb_session: admin },
+    });
+    expect(back.json().photo).toEqual({ id: picture, inherited: true });
+
+    const noProfile = await t.app.inject({
+      method: 'PATCH',
+      url: `/api/printers/${printerId}`,
+      cookies: { pb_session: admin },
+      payload: { profileId: null },
+    });
+    expect(noProfile.json()).toMatchObject({ profileId: null, photo: null });
+  });
+
+  it('refuses an unknown profile and a photo from someone who may not manage printers', async () => {
+    const refused = await t.app.inject({
+      method: 'POST',
+      url: '/api/printers',
+      cookies: { pb_session: admin },
+      payload: {
+        name: 'Ghost',
+        baseUrl: sim.url,
+        apiKey: null,
+        profileId: '00000000-0000-4000-8000-000000000000',
+      },
+    });
+    expect(refused.statusCode).toBe(400);
+    expect(refused.json().code).toBe('unknown_profile');
+
+    const any = t.farm.views()[0];
+    const photo = await t.app.inject({
+      method: 'PUT',
+      url: `/api/printers/${any?.id}/photo`,
+      cookies: { pb_session: operator },
+      headers: { 'content-type': 'image/png' },
+      payload: Buffer.from('89504e470d0a1a0a', 'hex'),
+    });
+    expect(photo.statusCode).toBe(403);
   });
 });

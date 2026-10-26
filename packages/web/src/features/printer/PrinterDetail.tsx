@@ -5,6 +5,7 @@ import { Link } from '@tanstack/react-router';
 import { type Place, type PrinterView, useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
 import { LastKnown, STALE_LOOK, useIsStale } from '../../app/LastKnown.tsx';
+import { imageUrl } from '../../app/models.ts';
 import { PageHeader } from '../../app/PageHeader.tsx';
 import { isForbidden, placesQuery, printersQuery } from '../../app/printers.ts';
 import { can, useMe } from '../../app/session.ts';
@@ -126,26 +127,37 @@ export function PrinterDetail({ printerId }: { printerId: string }) {
   return (
     <>
       {back}
-      <PageHeader
-        title={printer.name}
-        summary={<StateLine printer={printer} places={places} />}
-        actions={
-          <div className="flex flex-col items-start gap-2 desk:items-end">
-            <ModeSwitch printer={printer} canOperate={canOperate} />
-            {canManage && (
-              <Link
-                to="/printers/$printerId/settings"
-                params={{ printerId: printer.id }}
-                search={{ from: 'printer' }}
-                className="inline-flex min-h-11 items-center gap-1.5 text-muted no-underline hover:text-text"
-              >
-                <Settings size={16} aria-hidden="true" />
-                <Trans>Printer settings</Trans>
-              </Link>
-            )}
-          </div>
-        }
-      />
+      <div className="flex items-end gap-4">
+        {printer.photo !== null && (
+          <img
+            src={imageUrl(printer.photo.id)}
+            alt=""
+            className="size-20 shrink-0 rounded-control border border-rule bg-surface object-contain desk:size-24"
+          />
+        )}
+        <div className="min-w-0 grow">
+          <PageHeader
+            title={printer.name}
+            summary={<StateLine printer={printer} places={places} />}
+            actions={
+              <div className="flex flex-col items-start gap-2 desk:items-end">
+                <ModeSwitch printer={printer} canOperate={canOperate} />
+                {canManage && (
+                  <Link
+                    to="/printers/$printerId/settings"
+                    params={{ printerId: printer.id }}
+                    search={{ from: 'printer' }}
+                    className="inline-flex min-h-11 items-center gap-1.5 text-muted no-underline hover:text-text"
+                  >
+                    <Settings size={16} aria-hidden="true" />
+                    <Trans>Printer settings</Trans>
+                  </Link>
+                )}
+              </div>
+            }
+          />
+        </div>
+      </div>
       <LastKnown innerClassName="flex flex-col gap-6">
         <NeedsCheckPanel printer={printer} canOperate={canOperate} />
         <PlateClearPanel printer={printer} canOperate={canOperate} />

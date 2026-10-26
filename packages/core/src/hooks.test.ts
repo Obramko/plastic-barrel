@@ -7,6 +7,8 @@ const printer: PrinterView = {
   name: 'Mittens',
   tags: [],
   place: null,
+  profileId: null,
+  photo: null,
   mode: 'auto',
   needsCheck: null,
   state: 'idle',

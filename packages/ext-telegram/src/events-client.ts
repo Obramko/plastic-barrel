@@ -9,6 +9,8 @@ export interface FarmEvent {
   kind: string;
   printerId: string | null;
   printerName: string;
+  /** Why it happened, for the kinds that say, such as `token` for `catalog_rate_limited`. */
+  reason?: string | null;
   createdAt: string;
 }
 

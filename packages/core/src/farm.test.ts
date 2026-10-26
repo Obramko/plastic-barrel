@@ -75,6 +75,8 @@ function printer(id: string, overrides: Partial<StoredPrinter> = {}): StoredPrin
     baseUrl: `http://${id}.local`,
     tags: [],
     place: null,
+    profileId: null,
+    photo: null,
     mode: 'auto',
     needsCheck: null,
     everConnected: false,
@@ -123,6 +125,24 @@ describe('FarmRuntime', () => {
     });
     expect(store.notifications.map((n) => n.kind)).toEqual(['needs_check']);
     expect(farm.view('a')?.needsCheck).toEqual({ reason: 'first_connection' });
+  });
+
+  it('announces a notification about the farm without a printer', async () => {
+    const { store, hooks, farm } = await setup([]);
+    const heard: FarmNotification[] = [];
+    hooks.notification.tapPromise('test', async (notification) => {
+      heard.push(notification);
+    });
+    const announced = await farm.announce('catalog_rate_limited', 'anonymous');
+    expect(announced).toMatchObject({
+      kind: 'catalog_rate_limited',
+      printerId: null,
+      printerName: '',
+      reason: 'anonymous',
+      createdAt: new Date('2026-10-26T01:00:00Z'),
+    });
+    expect(store.notifications).toEqual([announced]);
+    expect(heard).toEqual([announced]);
   });
 
   it('says in a check notification why the printer needs a check', async () => {
@@ -229,7 +249,7 @@ describe('FarmRuntime', () => {
     expect(removed).toEqual(['a']);
   });
 
-  it('re-reads places without restarting adapters and publishes only moved printers', async () => {
+  it('re-reads every printer without restarting adapters and publishes only changed ones', async () => {
     const rack = { id: 'rack', name: 'Cat tower', row: 0, column: 1 };
     const { store, adapters, hooks, farm } = await setup([
       printer('a', { place: rack }),
@@ -241,11 +261,21 @@ describe('FarmRuntime', () => {
       published.push(view);
     });
     store.printers = [printer('a', { place: { ...rack, name: 'Scratching post' } }), printer('b')];
-    await farm.refreshPlaces();
+    await farm.refreshAll();
     expect(farm.view('a')?.place).toEqual({ ...rack, name: 'Scratching post' });
     expect(adapters.get('a')).toBe(before);
     expect(before?.stopped).toBe(false);
     expect(published.map((view) => view.id)).toEqual(['a']);
+
+    // A model's new picture reaches the printers that show it, and only them.
+    const picture = { id: 'f'.repeat(64), inherited: true };
+    store.printers = [
+      printer('a', { place: { ...rack, name: 'Scratching post' } }),
+      printer('b', { profileId: 'mittens-0.4', photo: picture }),
+    ];
+    await farm.refreshAll();
+    expect(farm.view('b')).toMatchObject({ profileId: 'mittens-0.4', photo: picture });
+    expect(published.map((view) => view.id)).toEqual(['a', 'b']);
   });
 
   it('re-reads a renamed, retagged or moved printer without restarting its adapter', async () => {

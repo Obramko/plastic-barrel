@@ -1,11 +1,20 @@
 import { randomBytes } from 'node:crypto';
 import { createMoonrakerAdapter } from '@plastic-barrel/adapter-moonraker';
-import { createFarmHooks, FakeClock, type FarmHooks, FarmRuntime } from '@plastic-barrel/core';
+import {
+  type CatalogSource,
+  createFarmHooks,
+  FakeClock,
+  type FarmHooks,
+  FarmRuntime,
+} from '@plastic-barrel/core';
 import {
   AccountRepository,
   ChannelRepository,
+  FarmSecretRepository,
+  ImageRepository,
   NotificationRepository,
   PlaceRepository,
+  PrinterModelRepository,
   PrinterRepository,
   SettingsRepository,
   SystemStateRepository,
@@ -24,6 +33,9 @@ export interface TestApp {
   channels: ChannelRepository;
   printers: PrinterRepository;
   places: PlaceRepository;
+  models: PrinterModelRepository;
+  images: ImageRepository;
+  secrets: FarmSecretRepository;
   notifications: NotificationRepository;
   settings: SettingsRepository;
   farm: FarmRuntime;
@@ -40,6 +52,8 @@ export interface TestAppOptions {
   webDist?: string;
   /** How often event streams re-check their credentials; 50 ms by default, so tests see it quickly. */
   eventsRecheckMs?: number;
+  /** Printer databases to import from; none by default. */
+  catalogs?: (deps: { secrets: FarmSecretRepository; clock: FakeClock }) => CatalogSource[];
 }
 
 /** A full app over a throwaway database. Printers connect through the real Moonraker adapter. */
@@ -47,8 +61,12 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const database = await createTestDatabase();
   const accounts = new AccountRepository(database.db);
   const channels = new ChannelRepository(database.db);
-  const printers = new PrinterRepository(database.db, randomBytes(32));
+  const secretKey = randomBytes(32);
+  const printers = new PrinterRepository(database.db, secretKey);
+  const secrets = new FarmSecretRepository(database.db, secretKey);
   const places = new PlaceRepository(database.db);
+  const models = new PrinterModelRepository(database.db);
+  const images = new ImageRepository(database.db);
   const notifications = new NotificationRepository(database.db);
   const system = new SystemStateRepository(database.db);
   const settings = new SettingsRepository(database.db);
@@ -78,6 +96,10 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     channels,
     printers,
     places,
+    models,
+    images,
+    secrets,
+    catalogs: options.catalogs?.({ secrets, clock }) ?? [],
     notifications,
     settings,
     clock,
@@ -93,6 +115,9 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     channels,
     printers,
     places,
+    models,
+    images,
+    secrets,
     notifications,
     settings,
     farm,

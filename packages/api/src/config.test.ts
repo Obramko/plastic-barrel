@@ -14,6 +14,7 @@ describe('loadConfig', () => {
       cookieSecure: false,
       bootstrapAdmin: null,
       webDist: null,
+      orcaProfilesDir: null,
     });
   });
 
@@ -38,6 +39,13 @@ describe('loadConfig', () => {
 
   it('reads where the web app is built', () => {
     expect(loadConfig({ ...base, PB_WEB_DIST: '/srv/cat-tree' }).webDist).toBe('/srv/cat-tree');
+  });
+
+  it('reads a local Orca profiles folder', () => {
+    expect(
+      loadConfig({ ...base, PB_ORCA_PROFILES_DIR: '/srv/orca/resources/profiles' }).orcaProfilesDir,
+    ).toBe('/srv/orca/resources/profiles');
+    expect(loadConfig({ ...base, PB_ORCA_PROFILES_DIR: '' }).orcaProfilesDir).toBeNull();
   });
 
   it('reads the secure cookie flag', () => {

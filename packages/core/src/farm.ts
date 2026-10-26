@@ -6,6 +6,7 @@ import {
   type FarmHooks,
   type FarmNotification,
   type NotificationKind,
+  type PrinterPhoto,
   type PrinterPlace,
   type PrinterView,
 } from './hooks.ts';
@@ -33,6 +34,8 @@ export interface StoredPrinter {
   baseUrl: string;
   tags: string[];
   place: PrinterPlace | null;
+  profileId: string | null;
+  photo: PrinterPhoto | null;
   mode: PrinterMode;
   needsCheck: { reason: NeedsCheckReason } | null;
   everConnected: boolean;
@@ -96,13 +99,16 @@ function samePlace(a: PrinterPlace | null, b: PrinterPlace | null): boolean {
   return a.id === b.id && a.name === b.name && a.row === b.row && a.column === b.column;
 }
 
-/** Whether two records agree on what `refresh` re-reads: the name, tags and place. */
+/** Whether two records agree on what `refresh` re-reads: name, tags, place, profile and photo. */
 function sameDescription(a: StoredPrinter, b: StoredPrinter): boolean {
   return (
     a.name === b.name &&
     a.tags.length === b.tags.length &&
     a.tags.every((tag, index) => tag === b.tags[index]) &&
-    samePlace(a.place, b.place)
+    samePlace(a.place, b.place) &&
+    a.profileId === b.profileId &&
+    a.photo?.id === b.photo?.id &&
+    a.photo?.inherited === b.photo?.inherited
   );
 }
 
@@ -207,8 +213,9 @@ export class FarmRuntime {
   }
 
   /**
-   * Re-reads a printer's name, tags and place after they changed in storage. The adapter keeps
-   * running, so the printer stays connected; a change of address or key needs `reload` instead.
+   * Re-reads a printer's name, tags, place, profile and photo after they changed in storage. The
+   * adapter keeps running, so the printer stays connected; a change of address or key needs `reload`
+   * instead.
    */
   async refresh(id: string): Promise<void> {
     const stored = (await this.#deps.store.listPrinters()).find((printer) => printer.id === id);
@@ -216,10 +223,11 @@ export class FarmRuntime {
   }
 
   /**
-   * Re-reads where every printer stands after a place was renamed, resized or deleted. Adapters keep
-   * running; only printers whose place changed are published again.
+   * Re-reads every printer after something many of them share changed: a place was renamed or
+   * deleted, a model got a new picture. Adapters keep running; only printers whose description
+   * changed are published again.
    */
-  async refreshPlaces(): Promise<void> {
+  async refreshAll(): Promise<void> {
     const stored = new Map(
       (await this.#deps.store.listPrinters()).map((printer) => [printer.id, printer]),
     );
@@ -238,6 +246,8 @@ export class FarmRuntime {
           name: stored.name,
           tags: stored.tags,
           place: stored.place,
+          profileId: stored.profileId,
+          photo: stored.photo,
         };
         await this.#publish(entry);
       });
@@ -441,6 +451,8 @@ export class FarmRuntime {
       name: entry.printer.name,
       tags: entry.printer.tags,
       place: entry.printer.place,
+      profileId: entry.printer.profileId,
+      photo: entry.printer.photo,
       mode: entry.runtime.mode,
       needsCheck: entry.runtime.needsCheck,
       state: technicalState(entry.snapshot, entry.runtime),
@@ -471,6 +483,24 @@ export class FarmRuntime {
     await callSafely(this.#deps.hooks.notification, notification, (error, tap) =>
       this.#hookError(error, tap),
     );
+  }
+
+  /**
+   * Stores and publishes a notification about the farm rather than one printer, such as a printer
+   * database refusing an import.
+   */
+  async announce(kind: NotificationKind, reason: string | null = null): Promise<FarmNotification> {
+    const notification = await this.#deps.store.addNotification({
+      kind,
+      printerId: null,
+      printerName: '',
+      reason,
+      createdAt: this.#deps.clock.now(),
+    });
+    await callSafely(this.#deps.hooks.notification, notification, (error, tap) =>
+      this.#hookError(error, tap),
+    );
+    return notification;
   }
 
   #hookError(error: unknown, tapName: string): void {

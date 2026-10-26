@@ -1,5 +1,10 @@
-import { type Generated, Kysely, PostgresDialect } from 'kysely';
+import { type ColumnType, type Generated, Kysely, PostgresDialect } from 'kysely';
 import pg from 'pg';
+
+/** A jsonb column: written as a JSON string, read back parsed. */
+type Json = ColumnType<unknown, string, string>;
+type JsonWithDefault = ColumnType<unknown, string | undefined, string>;
+type NullableJson = ColumnType<unknown, string | null | undefined, string | null>;
 
 export interface PrintersTable {
   id: Generated<string>;
@@ -17,7 +22,56 @@ export interface PrintersTable {
   plate_cleared: Generated<boolean>;
   last_job_state: string | null;
   last_klippy: string | null;
+  profile_id: string | null;
+  image_id: string | null;
   created_at: Generated<Date>;
+}
+
+export interface ImagesTable {
+  id: string;
+  media_type: string;
+  bytes: Buffer;
+  created_at: Generated<Date>;
+}
+
+export interface PrinterModelsTable {
+  id: Generated<string>;
+  vendor: string;
+  name: string;
+  technology: Generated<string>;
+  variants: Generated<string[]>;
+  bed_polygon: Json;
+  bed_exclude: JsonWithDefault;
+  max_height: number;
+  image_id: string | null;
+  source: string | null;
+  source_key: string | null;
+  source_ref: NullableJson;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface PrinterProfilesTable {
+  id: Generated<string>;
+  model_id: string;
+  name: string;
+  variant: string | null;
+  nozzle_diameters: Generated<number[]>;
+  nozzle_type: string | null;
+  gcode_flavor: string | null;
+  bed_polygon: NullableJson;
+  bed_exclude: NullableJson;
+  max_height: number | null;
+  source: string | null;
+  source_key: string | null;
+  source_ref: NullableJson;
+  created_at: Generated<Date>;
+}
+
+export interface FarmSecretsTable {
+  key: string;
+  value_encrypted: string;
+  updated_at: Date;
 }
 
 export interface PlacesTable {
@@ -127,6 +181,10 @@ export interface Database {
   channel_links: ChannelLinksTable;
   farm_settings: FarmSettingsTable;
   user_settings: UserSettingsTable;
+  images: ImagesTable;
+  printer_models: PrinterModelsTable;
+  printer_profiles: PrinterProfilesTable;
+  farm_secrets: FarmSecretsTable;
 }
 
 export function createDatabase(connectionString: string): Kysely<Database> {

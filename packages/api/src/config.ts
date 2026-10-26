@@ -9,6 +9,11 @@ export interface ServerConfig {
   bootstrapAdmin: { username: string; password: string } | null;
   /** The built web app to serve (`PB_WEB_DIST`), or null for the default location. */
   webDist: string | null;
+  /**
+   * A local Orca Slicer `resources/profiles` folder to import printer models from
+   * (`PB_ORCA_PROFILES_DIR`), for farms without internet access; null reads Orca's GitHub releases.
+   */
+  orcaProfilesDir: string | null;
 }
 
 /**
@@ -50,6 +55,10 @@ export function loadConfig(env: NodeJS.ProcessEnv): ServerConfig {
     cookieSecure: env.PB_COOKIE_SECURE === 'true',
     bootstrapAdmin: admin === '' ? null : { username: admin, password },
     webDist: env.PB_WEB_DIST === undefined || env.PB_WEB_DIST === '' ? null : env.PB_WEB_DIST,
+    orcaProfilesDir:
+      env.PB_ORCA_PROFILES_DIR === undefined || env.PB_ORCA_PROFILES_DIR === ''
+        ? null
+        : env.PB_ORCA_PROFILES_DIR,
   };
 }
 

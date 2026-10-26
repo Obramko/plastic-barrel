@@ -11,6 +11,7 @@ import * as m0006 from './migrations/0006-channel-chat-kind.ts';
 import * as m0007 from './migrations/0007-notification-reason.ts';
 import * as m0008 from './migrations/0008-notification-reads.ts';
 import * as m0009 from './migrations/0009-notifications-manage.ts';
+import * as m0010 from './migrations/0010-printer-models.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -28,6 +29,7 @@ const MIGRATIONS: Record<string, Migration> = {
   '0007-notification-reason': m0007,
   '0008-notification-reads': m0008,
   '0009-notifications-manage': m0009,
+  '0010-printer-models': m0010,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

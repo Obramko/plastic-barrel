@@ -3,12 +3,14 @@ import type {
   KlippyState,
   NeedsCheckReason,
   PrinterMode,
+  PrinterPhoto,
   PrinterPlace,
   PrinterRuntime,
 } from '@plastic-barrel/core';
 import type { Kysely, Selectable } from 'kysely';
 import type { Database, PrintersTable } from './database.ts';
 import { checkPlacement, type Placement } from './places.ts';
+import { lockProfile } from './printer-models.ts';
 import { decryptSecret, encryptSecret } from './secrets.ts';
 
 export interface NewPrinter {
@@ -19,6 +21,8 @@ export interface NewPrinter {
   tags?: string[];
   /** Where the printer stands; left out or null for no place. */
   placement?: Placement | null;
+  /** The printer's profile (spec 3.2b); left out or null for none. */
+  profileId?: string | null;
 }
 
 /** A stored printer. The API key is never part of it; use `getSecret` where the adapter needs it. */
@@ -29,6 +33,8 @@ export interface PrinterRecord {
   baseUrl: string;
   tags: string[];
   place: PrinterPlace | null;
+  profileId: string | null;
+  photo: PrinterPhoto | null;
   mode: PrinterMode;
   needsCheck: { reason: NeedsCheckReason } | null;
   everConnected: boolean;
@@ -45,12 +51,17 @@ export interface PrinterChanges {
   tags?: string[];
   /** A new cell, or null to take the printer out of its place. */
   placement?: Placement | null;
+  /** A new profile, or null for none. */
+  profileId?: string | null;
 }
 
 /** Everything the printer reducer needs to resume after a restart. */
 export type StoredRuntime = PrinterRuntime;
 
-type PrinterRow = Selectable<PrintersTable> & { place_name: string | null };
+type PrinterRow = Selectable<PrintersTable> & {
+  place_name: string | null;
+  model_image_id: string | null;
+};
 
 function toRecord(row: PrinterRow): PrinterRecord {
   return {
@@ -66,6 +77,13 @@ function toRecord(row: PrinterRow): PrinterRecord {
       row.place_column === null
         ? null
         : { id: row.place_id, name: row.place_name, row: row.place_row, column: row.place_column },
+    profileId: row.profile_id,
+    photo:
+      row.image_id !== null
+        ? { id: row.image_id, inherited: false }
+        : row.model_image_id !== null
+          ? { id: row.model_image_id, inherited: true }
+          : null,
     mode: row.mode as PrinterMode,
     needsCheck:
       row.needs_check_reason === null
@@ -100,6 +118,8 @@ export class PrinterRepository {
     const id = await this.#db.transaction().execute(async (trx) => {
       const placement = input.placement ?? null;
       if (placement !== null) await checkPlacement(trx, null, placement);
+      const profileId = input.profileId ?? null;
+      if (profileId !== null) await lockProfile(trx, profileId);
       const row = await trx
         .insertInto('printers')
         .values({
@@ -111,6 +131,7 @@ export class PrinterRepository {
           place_id: placement?.placeId ?? null,
           place_row: placement?.row ?? null,
           place_column: placement?.column ?? null,
+          profile_id: profileId,
         })
         .returning('id')
         .executeTakeFirstOrThrow();
@@ -125,8 +146,10 @@ export class PrinterRepository {
     return this.#db
       .selectFrom('printers')
       .leftJoin('places', 'places.id', 'printers.place_id')
+      .leftJoin('printer_profiles', 'printer_profiles.id', 'printers.profile_id')
+      .leftJoin('printer_models', 'printer_models.id', 'printer_profiles.model_id')
       .selectAll('printers')
-      .select('places.name as place_name');
+      .select(['places.name as place_name', 'printer_models.image_id as model_image_id']);
   }
 
   async list(): Promise<PrinterRecord[]> {
@@ -188,11 +211,23 @@ export class PrinterRepository {
       values.place_row = changes.placement?.row ?? null;
       values.place_column = changes.placement?.column ?? null;
     }
+    if (changes.profileId !== undefined) values.profile_id = changes.profileId;
     if (Object.keys(values).length === 0) return;
     await this.#db.transaction().execute(async (trx) => {
       if (changes.placement != null) await checkPlacement(trx, id, changes.placement);
+      if (changes.profileId != null) await lockProfile(trx, changes.profileId);
       await trx.updateTable('printers').set(values).where('id', '=', id).execute();
     });
+  }
+
+  /** Sets the printer's own photo, or null to show its model's picture again. False for no printer. */
+  async setPhoto(id: string, imageId: string | null): Promise<boolean> {
+    const result = await this.#db
+      .updateTable('printers')
+      .set({ image_id: imageId })
+      .where('id', '=', id)
+      .executeTakeFirst();
+    return result.numUpdatedRows > 0n;
   }
 
   async delete(id: string): Promise<boolean> {

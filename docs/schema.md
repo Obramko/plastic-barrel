@@ -33,10 +33,21 @@ erDiagram
     timestamptz created_at
     text chat_kind
   }
+  farm_secrets {
+    text key PK
+    text value_encrypted
+    timestamptz updated_at
+  }
   farm_settings {
     text key PK
     jsonb value
     timestamptz updated_at
+  }
+  images {
+    text id PK
+    text media_type
+    bytea bytes
+    timestamptz created_at
   }
   notification_reads {
     uuid user_id PK,FK
@@ -60,6 +71,38 @@ erDiagram
     integer sort
     timestamptz created_at
   }
+  printer_models {
+    uuid id PK
+    text vendor
+    text name
+    text technology
+    text_array variants
+    jsonb bed_polygon
+    jsonb bed_exclude
+    double_precision max_height
+    text image_id FK
+    text source
+    text source_key
+    jsonb source_ref
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  printer_profiles {
+    uuid id PK
+    uuid model_id FK
+    text name
+    text variant
+    double_precision__ nozzle_diameters
+    text nozzle_type
+    text gcode_flavor
+    jsonb bed_polygon
+    jsonb bed_exclude
+    double_precision max_height
+    text source
+    text source_key
+    jsonb source_ref
+    timestamptz created_at
+  }
   printers {
     uuid id PK
     text name
@@ -77,6 +120,8 @@ erDiagram
     uuid place_id FK
     integer place_row
     integer place_column
+    uuid profile_id FK
+    text image_id FK
   }
   roles {
     text name PK
@@ -113,7 +158,11 @@ erDiagram
   notifications ||--o{ notification_reads : "notification_id"
   users ||--o{ notification_reads : "user_id"
   printers |o--o{ notifications : "printer_id"
+  images |o--o{ printer_models : "image_id"
+  printer_models ||--o{ printer_profiles : "model_id"
+  images |o--o{ printers : "image_id"
   places |o--o{ printers : "place_id"
+  printer_profiles |o--o{ printers : "profile_id"
   users ||--o{ sessions : "user_id"
   roles ||--o{ user_roles : "role"
   users ||--o{ user_roles : "user_id"
@@ -169,6 +218,18 @@ Chats or spaces of a messaging channel linked to a user.
 - `user_id` → [`users`](#users)`.id` (on delete cascade)
 - Check: `CHECK ((chat_kind = ANY (ARRAY['private'::text, 'group'::text])))`
 
+## farm_secrets
+
+Credentials the farm uses to reach outside services, such as a GitHub token.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `key` | `text` | no |  | What the secret is for, for example `github_token`. |
+| `value_encrypted` | `text` | no |  | The secret encrypted with AES-256-GCM (`PB_SECRET_KEY`); never returned by the API. |
+| `updated_at` | `timestamp with time zone` | no |  | When the secret was last set. |
+
+- Primary key: `key`
+
 ## farm_settings
 
 Farm-wide setting values; a missing key means the default from code.
@@ -180,6 +241,22 @@ Farm-wide setting values; a missing key means the default from code.
 | `updated_at` | `timestamp with time zone` | no |  | When the value was last changed. |
 
 - Primary key: `key`
+
+## images
+
+Pictures the manager serves itself: model pictures and printer photos, stored once per content.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `text` | no |  | SHA-256 of the bytes, in lower-case hex; the image’s address. |
+| `media_type` | `text` | no |  | `image/png`, `image/jpeg` or `image/webp`, checked against the bytes. |
+| `bytes` | `bytea` | no |  | The picture as it was imported or uploaded, never re-encoded. |
+| `created_at` | `timestamp with time zone` | no | `now()` | When the picture was first stored. |
+
+- Primary key: `id`
+- Check: `CHECK ((id ~ '^[0-9a-f]{64}$'::text))`
+- Check: `CHECK ((media_type = ANY (ARRAY['image/png'::text, 'image/jpeg'::text, 'image/webp'::text])))`
+- Referenced by: [`printer_models`](#printer_models)`.image_id`, [`printers`](#printers)`.image_id`
 
 ## notification_reads
 
@@ -232,6 +309,64 @@ A named spot where printers stand: a rack, a table or the floor, with a grid of 
 - Check: `CHECK (((rows >= 1) AND (rows <= 20)))`
 - Referenced by: [`printers`](#printers)`.place_id`
 
+## printer_models
+
+A kind of printer as its maker sells it, entered by hand or imported from a printer database.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Model id. |
+| `vendor` | `text` | no |  | Who makes it, for example `Whiskers Works`. |
+| `name` | `text` | no |  | Model name as its source writes it, for example `Whiskers Works Mittens 220`. |
+| `technology` | `text` | no | `'fff'::text` | `fff` for filament, `fgf` for pellets. |
+| `variants` | `text[]` | no | `'{}'::text[]` | Nozzle variants the model comes with, for example `{0.4,0.6}`. |
+| `bed_polygon` | `jsonb` | no |  | Printable bed outline as `[[x, y], …]` in G-code millimetres; shape and size follow from it. |
+| `bed_exclude` | `jsonb` | no | `'[]'::jsonb` | An outline inside the bed that must stay empty, `[]` for none. |
+| `max_height` | `double precision` | no |  | Tallest print, in millimetres. |
+| `image_id` | `text` | yes |  | The model’s picture; null for none. |
+| `source` | `text` | yes |  | Printer database it came from, for example `orca`; null for one entered by hand. |
+| `source_key` | `text` | yes |  | Stable id within the source, for example `Whiskers Works/Whiskers Works Mittens 220`. |
+| `source_ref` | `jsonb` | yes |  | Where the row came from in its source: for Orca Slicer the vendor, file path, release, commit and the file’s Git blob SHA; null for one entered by hand. |
+| `created_at` | `timestamp with time zone` | no | `now()` | When the model was added. |
+| `updated_at` | `timestamp with time zone` | no | `now()` | When the model was last changed, by hand or by an import. |
+
+- Primary key: `id`
+- Unique: `source`, `source_key`
+- `image_id` → [`images`](#images)`.id` (on delete restrict)
+- Check: `CHECK ((max_height > (0)::double precision))`
+- Check: `CHECK (((source IS NULL) = (source_key IS NULL)))`
+- Check: `CHECK ((technology = ANY (ARRAY['fff'::text, 'fgf'::text])))`
+- Referenced by: [`printer_profiles`](#printer_profiles)`.model_id`
+
+## printer_profiles
+
+One way a model is set up on the farm, usually one nozzle; printers have a profile.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Profile id. |
+| `model_id` | `uuid` | no |  | The model; deleting it deletes its profiles unless a printer uses one. |
+| `name` | `text` | no |  | Display name, for example `Whiskers Works Mittens 220 0.4 nozzle`. |
+| `variant` | `text` | yes |  | Nozzle variant as the source names it, for example `0.4` or `0.8HF`; null for none. |
+| `nozzle_diameters` | `double precision[]` | no | `'{}'::double precision[]` | Nozzle diameter of each extruder, in millimetres. |
+| `nozzle_type` | `text` | yes |  | Nozzle material, for example `hardened_steel`; null when unknown. |
+| `gcode_flavor` | `text` | yes |  | G-code dialect the slicer writes, for example `klipper`; null when unknown. |
+| `bed_polygon` | `jsonb` | yes |  | Own bed outline when it differs from the model’s; null for the model’s bed. |
+| `bed_exclude` | `jsonb` | yes |  | Own excluded outline, set with `bed_polygon`; null with it. |
+| `max_height` | `double precision` | yes |  | Own tallest print, set with `bed_polygon`; null with it. |
+| `source` | `text` | yes |  | Printer database it came from, for example `orca`; null for one entered by hand. |
+| `source_key` | `text` | yes |  | Stable id within the source, for example `Whiskers Works/Whiskers Works Mittens 220 0.4 nozzle`. |
+| `source_ref` | `jsonb` | yes |  | Where the row came from in its source: for Orca Slicer the vendor, file path, release, commit and the file’s Git blob SHA; null for one entered by hand. |
+| `created_at` | `timestamp with time zone` | no | `now()` | When the profile was added. |
+
+- Primary key: `id`
+- Unique: `source`, `source_key`
+- `model_id` → [`printer_models`](#printer_models)`.id` (on delete cascade)
+- Check: `CHECK ((((bed_polygon IS NULL) = (max_height IS NULL)) AND ((bed_polygon IS NOT NULL) OR (bed_exclude IS NULL))))`
+- Check: `CHECK ((max_height > (0)::double precision))`
+- Check: `CHECK (((source IS NULL) = (source_key IS NULL)))`
+- Referenced by: [`printers`](#printers)`.profile_id`
+
 ## printers
 
 A printer the farm manages, reached through one adapter.
@@ -254,10 +389,14 @@ A printer the farm manages, reached through one adapter.
 | `place_id` | `uuid` | yes |  | The place the printer stands in; null when it has none. |
 | `place_row` | `integer` | yes |  | Row of the printer’s cell in its place, counted from 0. |
 | `place_column` | `integer` | yes |  | Column of the printer’s cell in its place, counted from 0. |
+| `profile_id` | `uuid` | yes |  | The printer’s profile; null for none. A profile in use cannot be deleted. |
+| `image_id` | `text` | yes |  | A photo uploaded for this printer; null shows its model’s picture. |
 
 - Primary key: `id`
 - Unique: `place_id`, `place_row`, `place_column`
+- `image_id` → [`images`](#images)`.id` (on delete restrict)
 - `place_id` → [`places`](#places)`.id` (on delete set null)
+- `profile_id` → [`printer_profiles`](#printer_profiles)`.id` (on delete restrict)
 - Check: `CHECK ((mode = ANY (ARRAY['auto'::text, 'manual'::text, 'out_of_service'::text])))`
 - Check: `CHECK (((needs_check_reason IS NULL) OR (needs_check_reason = ANY (ARRAY['first_connection'::text, 'klipper_error'::text, 'emergency_stop'::text, 'print_failed'::text, 'print_cancelled'::text, 'left_out_of_service'::text, 'unclean_shutdown'::text]))))`
 - Check: `CHECK ((place_column >= 0))`

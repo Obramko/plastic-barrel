@@ -80,7 +80,7 @@ export function placeRoutes(
       try {
         const place = await deps.places.update(request.params.id, request.body);
         if (place === null) return reply.code(404).send(NotFound);
-        await deps.farm.refreshPlaces();
+        await deps.farm.refreshAll();
         return place;
       } catch (error) {
         // A rule refuses only a resize that would leave a printer outside the place.
@@ -105,7 +105,7 @@ export function placeRoutes(
     },
     async (request, reply) => {
       if (!(await deps.places.delete(request.params.id))) return reply.code(404).send(NotFound);
-      await deps.farm.refreshPlaces();
+      await deps.farm.refreshAll();
       return reply.code(204).send(null);
     },
   );

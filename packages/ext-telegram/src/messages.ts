@@ -108,6 +108,29 @@ const NOTIFICATIONS: Record<Language, Record<string, (printer: string) => string
   },
 };
 
-export function notificationLine(language: Language, kind: string, printer: string): string {
+/** Notifications about the farm rather than one printer, by kind and reason. */
+const FARM_NOTIFICATIONS: Record<Language, Record<string, (reason: string | null) => string>> = {
+  en: {
+    catalog_rate_limited: (reason) =>
+      reason === 'token'
+        ? 'Printer database: GitHub limited the import, even with the farm’s GitHub token. Try again later.'
+        : 'Printer database: GitHub limited the import. A GitHub token in Farm settings raises the limit.',
+  },
+  uk: {
+    catalog_rate_limited: (reason) =>
+      reason === 'token'
+        ? 'База принтерів: GitHub обмежив імпорт навіть із токеном GitHub ферми. Спробуйте пізніше.'
+        : 'База принтерів: GitHub обмежив імпорт. Токен GitHub у налаштуваннях ферми піднімає обмеження.',
+  },
+};
+
+export function notificationLine(
+  language: Language,
+  kind: string,
+  printer: string,
+  reason: string | null = null,
+): string {
+  const farm = FARM_NOTIFICATIONS[language][kind];
+  if (farm !== undefined) return farm(reason);
   return NOTIFICATIONS[language][kind]?.(printer) ?? `${printer}: ${kind}`;
 }

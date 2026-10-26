@@ -31,6 +31,11 @@ export function useKindLook(): (kind: string) => KindLook {
     needs_check: { text: t`Needs a check`, icon: WarningAlt, tone: 'text-check' },
     printer_offline: { text: t`Went offline`, icon: ConnectionSignalOff, tone: 'text-off' },
     printer_online: { text: t`Back online`, icon: ConnectionSignal, tone: 'text-done' },
+    catalog_rate_limited: {
+      text: t`GitHub limited the printer database import`,
+      icon: WarningAlt,
+      tone: 'text-check',
+    },
   };
   return (kind) => looks[kind] ?? { text: kind, icon: NotificationIcon, tone: 'text-muted' };
 }
@@ -54,6 +59,27 @@ export function useNotificationText(): (notification: {
     left_out_of_service: t`Needs a check: back from out of service`,
     unclean_shutdown: t`Needs a check: the server stopped unexpectedly`,
   };
+  const limits: Record<string, string> = {
+    anonymous: t`GitHub limited the printer database import. A GitHub token in Farm settings raises the limit.`,
+    token: t`GitHub limited the printer database import, even with the farm’s GitHub token. Try again later.`,
+  };
   return ({ kind, reason }) =>
-    (kind === 'needs_check' && reason !== null ? checks[reason] : undefined) ?? look(kind).text;
+    (reason === null
+      ? undefined
+      : kind === 'needs_check'
+        ? checks[reason]
+        : kind === 'catalog_rate_limited'
+          ? limits[reason]
+          : undefined) ?? look(kind).text;
+}
+
+/** Who a notification is about: the printer, or the farm part it concerns when it names none. */
+export function useSubject(): (notification: { kind: string; printerName: string }) => string {
+  const { t } = useLingui();
+  return ({ kind, printerName }) =>
+    printerName !== ''
+      ? printerName
+      : kind === 'catalog_rate_limited'
+        ? t`Printer database`
+        : t`Farm`;
 }

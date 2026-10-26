@@ -43,6 +43,19 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `outside` | 400 | A placement's cell lies outside its place. |
 | `occupied` | 409 | Another printer stands in that cell. |
 | `shrink` | 400 | A place cannot get smaller than the cells its printers stand in. |
+| `model_not_found` | 404 | No printer model with that id. |
+| `profile_not_found` | 404 | No printer profile with that id. |
+| `unknown_model` | 400 | A profile names a printer model that does not exist. |
+| `unknown_profile` | 400 | A printer was given a profile that does not exist. |
+| `model_in_use` | 409 | A model cannot be deleted while a printer has one of its profiles; `error` names the printers. |
+| `profile_in_use` | 409 | A profile cannot be deleted while a printer has it; `error` names the printers. |
+| `invalid_image` | 400 | An upload is not a PNG, JPEG or WebP picture, whatever its content type says. |
+| `image_not_found` | 404 | No picture with that id. |
+| `catalog_source_not_found` | 404 | No printer database with that id; the Orca Slicer one is `orca`. |
+| `catalog_entry_not_found` | 404 | The printer database has no such vendor or model. |
+| `catalog_rate_limited` | 429 | The printer database (GitHub) limited the server's requests. The body adds `retryAt` (when to try again, or null) and `tokenUsed`; a GitHub token in Farm settings raises the limit. `Retry-After` says the same in seconds. |
+| `catalog_token_rejected` | 502 | GitHub refused the farm's GitHub token. Replace or remove it in Farm settings. |
+| `catalog_unavailable` | 502 | The printer database could not be reached or answered something unreadable. |
 | `user_not_found` | 404 | No user with that id. |
 | `username_taken` | 400 | Another user has that username. |
 | `unknown_roles` | 400 | A user was given a role that does not exist. |

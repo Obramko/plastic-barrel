@@ -3,6 +3,7 @@ import { useLingui } from '@lingui/react/macro';
 import { Link } from '@tanstack/react-router';
 import { useId } from 'react';
 import type { PrinterView } from '../../app/api.ts';
+import { imageUrl } from '../../app/models.ts';
 import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { overrunS } from './attention.ts';
@@ -16,9 +17,9 @@ export interface PrinterTileProps {
 
 /**
  * One printer in its cell: two lines of a fixed height, so a rack reads as a grid at a glance. The
- * first line is the name, the second the state, or the progress and end time of a print. A printer
- * out of service shows only that, in red, on a shaded tile. The whole tile is the link to the printer
- * page.
+ * first line is the name, the second the state, or the progress and end time of a print; the photo,
+ * when the printer has one, sits beside them. A printer out of service shows only that, in red, on a
+ * shaded tile. The whole tile is the link to the printer page.
  */
 export function PrinterTile({ printer, now }: PrinterTileProps) {
   const { t } = useLingui();
@@ -78,20 +79,30 @@ export function PrinterTile({ printer, now }: PrinterTileProps) {
       aria-labelledby={nameId}
       aria-describedby={stateId}
       data-out-of-service={outOfService}
-      className={`surface flex h-20 min-w-0 flex-col justify-between p-4 no-underline outline-brass-hi hover:bg-surface-hover ${outOfService ? `${OUT_OF_SERVICE_TILE} text-muted` : 'text-text'}`}
+      className={`surface flex h-20 min-w-0 items-center gap-3 p-4 no-underline outline-brass-hi hover:bg-surface-hover ${outOfService ? `${OUT_OF_SERVICE_TILE} text-muted` : 'text-text'}`}
     >
-      <span className="flex min-w-0 items-center justify-between gap-2">
-        <span id={nameId} className="truncate font-semibold">
-          {printer.name}
-        </span>
-        {mode !== null && !outOfService && (
-          <span title={mode} className="inline-flex shrink-0 items-center text-muted">
-            <ModeIcon size={16} aria-hidden="true" />
-            <span className="sr-only">{mode}</span>
+      {printer.photo !== null && (
+        <img
+          src={imageUrl(printer.photo.id)}
+          alt=""
+          loading="lazy"
+          className="size-12 shrink-0 rounded-control bg-ground object-contain"
+        />
+      )}
+      <span className="flex h-full min-w-0 flex-1 flex-col justify-between">
+        <span className="flex min-w-0 items-center justify-between gap-2">
+          <span id={nameId} className="truncate font-semibold">
+            {printer.name}
           </span>
-        )}
+          {mode !== null && !outOfService && (
+            <span title={mode} className="inline-flex shrink-0 items-center text-muted">
+              <ModeIcon size={16} aria-hidden="true" />
+              <span className="sr-only">{mode}</span>
+            </span>
+          )}
+        </span>
+        <span className="flex min-w-0 text-body">{state}</span>
       </span>
-      <span className="flex min-w-0 text-body">{state}</span>
       <span id={stateId} className="sr-only">
         {stateText}
       </span>

@@ -1,4 +1,12 @@
-import type { Me, Notification, Place, PrinterView, VisitPlan } from '../app/api.ts';
+import type {
+  Me,
+  Notification,
+  Place,
+  PrinterModel,
+  PrinterProfile,
+  PrinterView,
+  VisitPlan,
+} from '../app/api.ts';
 
 /** The time the web tests run at; views built here are as the server sent them at this moment. */
 export const TEST_NOW = new Date('2026-10-26T23:43:00Z');
@@ -30,6 +38,8 @@ export function printer(overrides: Partial<PrinterView> = {}): PrinterView {
     name: 'Mittens',
     tags: ['small-bed'],
     place: cell(0, 0),
+    profileId: null,
+    photo: null,
     mode: 'auto',
     needsCheck: null,
     state: 'idle',
@@ -125,7 +135,14 @@ export function fakeFetch(
   const fn = async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = input instanceof Request ? input : new Request(input, init);
     const text = await request.text();
-    const body: unknown = text === '' ? undefined : JSON.parse(text);
+    const type = request.headers.get('content-type') ?? '';
+    // A picture upload is recorded by its type and size; everything else the app sends is JSON.
+    const body: unknown =
+      text === ''
+        ? undefined
+        : type.startsWith('image/')
+          ? { contentType: type, size: text.length }
+          : JSON.parse(text);
     const url = new URL(request.url);
     const path = url.pathname;
     calls.push({ method: request.method, path, body });
@@ -136,4 +153,59 @@ export function fakeFetch(
     });
   };
   return Object.assign(fn, { calls });
+}
+
+export const MITTENS_MODEL_ID = '00000000-0000-4000-8000-0000000000d1';
+
+/** A rectangular bed of `width` x `depth` millimetres, as the server describes it. */
+export function rectangle(width: number, depth: number, maxHeight: number) {
+  return {
+    polygon: [
+      [0, 0],
+      [width, 0],
+      [width, depth],
+      [0, depth],
+    ],
+    exclude: [],
+    maxHeight,
+    shape: 'rectangle' as const,
+    width,
+    depth,
+    originX: 0,
+    originY: 0,
+  };
+}
+
+export function printerModel(overrides: Partial<PrinterModel> = {}): PrinterModel {
+  return {
+    id: MITTENS_MODEL_ID,
+    vendor: 'Whiskers Works',
+    name: 'Whiskers Works Mittens 220',
+    technology: 'fff',
+    variants: ['0.4', '0.6'],
+    bed: rectangle(220, 215, 250),
+    imageId: null,
+    source: null,
+    printerCount: 0,
+    createdAt: '2026-10-01T00:00:00.000Z',
+    updatedAt: '2026-10-01T00:00:00.000Z',
+    ...overrides,
+  };
+}
+
+export function printerProfile(overrides: Partial<PrinterProfile> = {}): PrinterProfile {
+  return {
+    id: '00000000-0000-4000-8000-0000000000e1',
+    modelId: MITTENS_MODEL_ID,
+    name: 'Whiskers Works Mittens 220 0.4 nozzle',
+    variant: '0.4',
+    nozzleDiameters: [0.4],
+    nozzleType: null,
+    gcodeFlavor: 'klipper',
+    bed: null,
+    source: null,
+    printerCount: 0,
+    createdAt: '2026-10-01T00:00:00.000Z',
+    ...overrides,
+  };
 }

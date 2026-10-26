@@ -92,11 +92,23 @@ export const ApiKey = Type.String({ maxLength: 256 });
 export const RoleNames = Type.Array(Type.String({ maxLength: 40 }), { maxItems: 32 });
 export const IdList = Type.Array(Type.String({ format: 'uuid' }), { maxItems: 500 });
 
+export const PrinterPhoto = Type.Object(
+  {
+    id: Type.String({ description: 'The picture, served at `GET /api/images/{id}`.' }),
+    inherited: Type.Boolean({
+      description: 'True for the picture of the printer’s model, false for its own photo.',
+    }),
+  },
+  { description: 'What the printer looks like (spec 3.2c).' },
+);
+
 export const PrinterView = Type.Object({
   id: Type.String(),
   name: Type.String(),
   tags: Type.Array(Type.String()),
   place: Nullable(PrinterPlace),
+  profileId: Nullable(Type.String({ description: 'The printer’s profile (spec 3.2b).' })),
+  photo: Nullable(PrinterPhoto),
   mode: Type.Union([Type.Literal('auto'), Type.Literal('manual'), Type.Literal('out_of_service')]),
   needsCheck: Nullable(Type.Object({ reason: Type.String() })),
   state: Type.String(),
@@ -147,4 +159,90 @@ export const Notification = Type.Object({
       description: 'When the caller marked it read; null while it is unread for them.',
     }),
   ),
+});
+
+/** A point of a bed outline, `[x, y]` in G-code millimetres. */
+const BedPoint = Type.Array(Type.Number({ minimum: -10_000, maximum: 10_000 }), {
+  minItems: 2,
+  maxItems: 2,
+});
+
+/** A bed as clients send it (spec 3.2a). */
+export const Bed = Type.Object({
+  polygon: Type.Array(BedPoint, {
+    minItems: 3,
+    maxItems: 1000,
+    description: 'Printable outline, `[[x, y], …]` in G-code millimetres.',
+  }),
+  exclude: Type.Optional(
+    Type.Array(BedPoint, {
+      maxItems: 1000,
+      description: 'An outline inside the bed that must stay empty; empty or left out for none.',
+    }),
+  ),
+  maxHeight: Type.Number({
+    exclusiveMinimum: 0,
+    maximum: 10_000,
+    description: 'Tallest print, mm.',
+  }),
+});
+
+/** A bed as the server describes it: the outline with its shape and bounding box. */
+export const BedView = Type.Object({
+  polygon: Type.Array(BedPoint),
+  exclude: Type.Array(BedPoint),
+  maxHeight: Type.Number(),
+  shape: Type.Union([Type.Literal('rectangle'), Type.Literal('circle'), Type.Literal('polygon')]),
+  width: Type.Number(),
+  depth: Type.Number(),
+  originX: Type.Number({
+    description: 'Lowest corner of the bounding box; negative for a delta bed.',
+  }),
+  originY: Type.Number(),
+});
+
+export const Technology = Type.Union([Type.Literal('fff'), Type.Literal('fgf')], {
+  description: '`fff` for filament, `fgf` for pellets.',
+});
+
+export const CatalogOrigin = Type.Object(
+  {
+    id: Type.String({ description: 'The catalog source, such as `orca`.' }),
+    key: Type.String({ description: 'Stable id within the source.' }),
+    ref: Type.Record(Type.String(), Nullable(Type.String()), {
+      description:
+        'Where it came from in the source, for attribution and updates: for Orca `sourceName`, `release`, `license`, `commit`, `path`, `url` (the file at that commit) and `blobSha`.',
+    }),
+  },
+  { description: 'Where an imported row came from (ADR 0012); null for one entered by hand.' },
+);
+
+export const PrinterModel = Type.Object({
+  id: Type.String(),
+  vendor: Type.String(),
+  name: Type.String(),
+  technology: Technology,
+  variants: Type.Array(Type.String(), { description: 'Nozzle variants, such as `0.4`.' }),
+  bed: BedView,
+  imageId: Nullable(Type.String({ description: 'The picture, at `GET /api/images/{id}`.' })),
+  source: Nullable(CatalogOrigin),
+  printerCount: Type.Integer({ description: 'Printers with a profile of this model.' }),
+  createdAt: DateTime,
+  updatedAt: DateTime,
+});
+
+export const PrinterProfile = Type.Object({
+  id: Type.String(),
+  modelId: Type.String(),
+  name: Type.String(),
+  variant: Nullable(Type.String()),
+  nozzleDiameters: Type.Array(Type.Number(), { description: 'One per extruder, in mm.' }),
+  nozzleType: Nullable(Type.String()),
+  gcodeFlavor: Nullable(Type.String()),
+  bed: Type.Union([BedView, Type.Null()], {
+    description: 'The profile’s own bed; null when it uses its model’s.',
+  }),
+  source: Nullable(CatalogOrigin),
+  printerCount: Type.Integer({ description: 'Printers with this profile.' }),
+  createdAt: DateTime,
 });

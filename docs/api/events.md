@@ -70,7 +70,10 @@ fetches `GET /api/auth/me` again and refetches whatever it shows, since what the
 changed.
 
 Notification kinds: `print_finished`, `print_failed`, `print_cancelled`, `needs_check`,
-`printer_offline`, `printer_online`.
+`printer_offline`, `printer_online`, and `catalog_rate_limited` for an import from a printer
+database that the source's rate limit stopped. That one is about the farm: its `printerId` is null,
+its `printerName` empty, and its `reason` is `token` or `anonymous`, for whether the refused
+requests carried a GitHub token.
 
 ```yaml
 asyncapi: 3.0.0
@@ -114,12 +117,12 @@ channels:
               properties:
                 id: { type: string, format: uuid }
                 kind:
-                  enum: [print_finished, print_failed, print_cancelled, needs_check, printer_offline, printer_online]
+                  enum: [print_finished, print_failed, print_cancelled, needs_check, printer_offline, printer_online, catalog_rate_limited]
                 printerId: { type: [string, 'null'], format: uuid }
                 printerName: { type: string }
                 reason:
                   type: [string, 'null']
-                  description: Why the printer needs a check (needs_check), such as first_connection; null for other kinds.
+                  description: Why the printer needs a check (needs_check), such as first_connection; token or anonymous for catalog_rate_limited; null for other kinds.
                 createdAt: { type: string, format: date-time }
       notificationsChanged:
         payload:

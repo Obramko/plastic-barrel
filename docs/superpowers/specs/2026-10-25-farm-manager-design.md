@@ -106,8 +106,26 @@ grid of rows and columns (a rack 3x4, a table 2x2, the floor 1x1). Rows are labe
 has more than one. (ADR 0011)
 
 {3.2} **Printer.** One machine, served by one adapter instance. It has tags (model, nozzle, build volume
-class, anything the user adds), a cell in a place (3.1a) or none, a mode (4.1) and a list of filament
-slots. MVP uses one slot per printer.
+class, anything the user adds), a cell in a place (3.1a) or none, a profile (3.2b) or none, a photo
+(3.2c) or none, a mode (4.1) and a list of filament slots. MVP uses one slot per printer.
+
+{3.2a} **Printer model.** A kind of printer as its maker sells it: a vendor, a name, the technology
+(filament or pellets), the nozzle variants it comes with, the bed and the maximum print height, and a
+picture. The bed is a polygon in G-code coordinates, so a rectangular bed, a round delta bed and a
+notched one are the same thing; its shape (rectangle, circle, other) and its width, depth and origin
+follow from the polygon. A model is entered by hand or imported from a printer database (4.12); an
+imported model keeps where it came from: the source, the file, the release and its commit, and the
+file's hash. (ADR 0012)
+
+{3.2b} **Printer profile.** One way a model is set up on the farm, usually one nozzle: a name, the
+model it belongs to, the nozzle variant and the diameter of each extruder's nozzle, the nozzle type and
+the G-code flavour. A profile uses its model's bed unless it has its own, for the few models whose bed
+differs by nozzle. A model has any number of profiles; a printer has one profile or none. A profile in
+use by a printer cannot be deleted, and neither can its model.
+
+{3.2c} **Photo.** What a printer looks like on the farm and printer pages: a photo uploaded for that
+printer, else the picture of its profile's model, else none. Photos and model pictures are stored and
+served by the manager; the browser never loads them from anywhere else.
 
 {3.3} **Power source.** An inverter, generator, circuit or phase. Its capacity is a number of abstract
 units, and the API can change it at runtime, for example when the farm switches from grid to generator.
@@ -400,7 +418,9 @@ the printer.
 {4.6.8} The manager never runs a file on a printer it was not sliced for. It checks the uploaded file
 against the target printer: the profile the file came in through, the printer model and settings the
 slicer wrote into the file, and the object bounding boxes against the bed size. A file sliced for a
-large bed is never started on a small printer.
+large bed is never started on a small printer. The bed and nozzle come from the printer's profile
+(3.2b); for an imported model the exact model and variant names the slicer writes into its files
+(`printer_model`, `printer_variant`) are kept, so a file can be matched without guessing.
 
 ### 4.7 Reconciliation and recovery
 
@@ -523,6 +543,40 @@ queued runs keep the version they were created with (4.6.1).
 priority and an optional deadline.
 
 {4.11.6} Parts, products and plates referenced by history are archived, never deleted.
+
+### 4.12 Printer database import
+
+{4.12.1} A settings button, "Update the printer database from Orca Slicer", opens a picker modelled on
+Orca Slicer's setup wizard: a list of vendors, a search, and a card with a picture for each model.
+Each model is picked on its own; under a picked model its nozzle variants show as chips, with only the
+0.4 mm nozzle picked at first (the first variant when there is no 0.4). Every model is listed, but
+pellet (FGF) printers are hidden until the user asks to see them. Models already imported are marked.
+
+{4.12.2} Before anything is stored the manager shows what the import will do: which models and profiles
+it creates, which it updates and what changes. Applying it stores each model with its profiles in its
+own transaction, so one broken model does not stop the others. A model whose picture cannot be fetched
+is stored without one.
+
+{4.12.3} The import reads only the latest stable Orca Slicer release, pinned to that release's commit, so
+a tag that moves cannot mix two versions. It fetches the vendor index, the model files, the presets of
+the picked nozzles with every preset they inherit from, and the model pictures; never bed textures or
+3D bed models. Imported models say where they came from: "From OrcaSlicer v2.4.2 (AGPL-3.0)" with a
+link to the files at that commit.
+
+{4.12.4} The server fetches everything itself and serves the pictures from its own storage. It asks
+GitHub's API a few times per release and reads files from `raw.githubusercontent.com`, a few at a
+time, caching what it read by commit. A farm without internet access can point the server at an Orca
+`resources/profiles` folder instead (9.4).
+
+{4.12.5} GitHub limits how often a server may ask without a token. Farm settings take an optional
+GitHub token (a classic token with no scopes is enough) and say what it is for and how to create
+one. When GitHub refuses the import because of its limit, the import page says what happened, when it
+can be tried again and how to add a token, and the farm gets one notification about it.
+
+{4.12.6} Re-importing a model replaces what came from the source: the model's bed, height, nozzle
+variants and picture, and the values of its imported profiles, edits made on the farm included; the
+preview lists every change first. A model the source has no picture for keeps the one it has. Profiles added by hand stay, and an import never deletes a model or
+a profile.
 
 ## 5. Architecture
 
@@ -696,8 +750,9 @@ services.
 {9.3} Database migrations run at start under an advisory lock.
 
 {9.4} Environment variables cover only infrastructure and the first start: database URL, encryption
-secret, host and port, secure cookies behind HTTPS, the first admin, where the web build lives.
-Everything else is configured in the UI and stored in the database.
+secret, host and port, secure cookies behind HTTPS, the first admin, where the web build lives, and a
+local Orca Slicer profiles folder for farms without internet access (4.12.4). Everything else is
+configured in the UI and stored in the database.
 
 {9.4a} Settings that a person may want differently have a farm-wide default and a per-person override:
 language, time zone, the next-visit tolerance, minimum interval and idle allowance, and later schedules
@@ -777,11 +832,8 @@ who set it and ends at a set time or by hand. Setting, changing and ending a hol
 notification channel (web, Telegram and any other) to every operator who may work that day: those on
 today's schedule once schedules exist (M3), until then everyone with permission to clear plates.
 
-{12.4c} Printer models and profiles, for M2: a printer model (vendor, name, bed shape and size, maximum
-height, picture) is referenced by printer profiles (nozzle diameter and other per-setup values), and a
-printer has a profile. A printer shows a photo, inherited from its model or a custom one. Models can be
-imported from Orca Slicer's printer database on GitHub with a settings button, choosing vendors and
-models the way Orca's setup wizard does, without pulling the whole database. (Research pending.)
+{12.4c} Printer models and profiles: moved into the design as 3.2a-3.2c and 4.12, built in M2.1
+(`docs/superpowers/plans/2026-10-27-m2-1-printer-models.md`).
 
 {12.5} Doubtful: a customer portal.
 

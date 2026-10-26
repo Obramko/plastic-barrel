@@ -3,6 +3,7 @@ import {
   Dashboard,
   Grid,
   Notification,
+  Printer,
   Settings,
   Tools,
   User,
@@ -21,14 +22,29 @@ import { SignOutButton } from './SignOutButton.tsx';
 import { can } from './session.ts';
 import { useEffectiveLanguage } from './settings.ts';
 
-type To = '/' | '/notifications' | '/farm/edit' | '/access' | '/settings' | '/setup' | '/account';
+type To =
+  | '/'
+  | '/notifications'
+  | '/farm/edit'
+  | '/printer-models'
+  | '/access'
+  | '/settings'
+  | '/setup'
+  | '/account';
 
 interface NavItem {
   to: To;
   label: string;
   icon: CarbonIconType;
   /** Also current on these routes, such as a printer page under the farm. */
-  alsoOn?: ('/printers/$printerId' | '/farm/edit' | '/access' | '/settings')[];
+  alsoOn?: (
+    | '/printers/$printerId'
+    | '/farm/edit'
+    | '/printer-models'
+    | '/printer-models/import'
+    | '/access'
+    | '/settings'
+  )[];
   /** Shows a count on the link, such as unread notifications. */
   badge?: (placement: 'side' | 'corner') => ReactNode;
 }
@@ -50,6 +66,12 @@ export function useNavItems(me: Me): { main: NavItem[]; setup: NavItem[]; accoun
   const setup: NavItem[] = [];
   if (can(me, 'printers.manage')) {
     setup.push({ to: '/farm/edit', label: t`Printers and places`, icon: Grid });
+    setup.push({
+      to: '/printer-models',
+      label: t`Printer models`,
+      icon: Printer,
+      alsoOn: ['/printer-models/import'],
+    });
   }
   if (can(me, 'users.manage') || can(me, 'roles.manage')) {
     setup.push({ to: '/access', label: t`Access`, icon: UserFollow });
@@ -113,7 +135,7 @@ export function Shell({ me }: { me: Me }) {
       to: '/setup',
       label: t`Setup`,
       icon: Tools,
-      alsoOn: ['/farm/edit', '/access', '/settings'],
+      alsoOn: ['/farm/edit', '/printer-models', '/access', '/settings'],
     });
   }
   bottom.push(account);

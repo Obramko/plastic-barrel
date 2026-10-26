@@ -55,6 +55,8 @@ function view(name: string): PrinterView {
     name,
     tags: [],
     place: null,
+    profileId: null,
+    photo: null,
     mode: 'auto',
     needsCheck: null,
     state: 'idle',

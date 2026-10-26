@@ -11,12 +11,24 @@ export interface PrinterPlace {
   column: number;
 }
 
+/**
+ * What a printer looks like (spec 3.2c): a picture served by the manager under its id, either the
+ * printer's own photo or, when `inherited`, its model's picture.
+ */
+export interface PrinterPhoto {
+  id: string;
+  inherited: boolean;
+}
+
 /** Everything a client needs to show one printer. Contains no secrets. */
 export interface PrinterView {
   id: string;
   name: string;
   tags: string[];
   place: PrinterPlace | null;
+  /** The printer's profile (spec 3.2b), or null for none. */
+  profileId: string | null;
+  photo: PrinterPhoto | null;
   mode: PrinterMode;
   needsCheck: { reason: NeedsCheckReason } | null;
   state: TechnicalState;
@@ -41,15 +53,22 @@ export type NotificationKind =
   | 'print_cancelled'
   | 'needs_check'
   | 'printer_offline'
-  | 'printer_online';
+  | 'printer_online'
+  /** A printer database stopped answering an import because of its rate limit (spec 4.12.5). */
+  | 'catalog_rate_limited';
 
 export interface FarmNotification {
   id: string;
   kind: NotificationKind;
-  printerId: string;
+  /** The printer it is about; null for one about the farm, such as `catalog_rate_limited`. */
+  printerId: string | null;
+  /** Empty for a notification about the farm. */
   printerName: string;
-  /** Why the printer needs a check, for `needs_check`; null for every other kind. */
-  reason: NeedsCheckReason | null;
+  /**
+   * Why the printer needs a check, for `needs_check`; for `catalog_rate_limited`, `token` when the
+   * refused requests carried a token and `anonymous` when not; null for every other kind.
+   */
+  reason: string | null;
   createdAt: Date;
 }
 

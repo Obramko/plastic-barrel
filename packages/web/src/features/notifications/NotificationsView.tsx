@@ -14,7 +14,7 @@ import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { groupByDay, groupRepeats, type NotificationGroup } from './groups.ts';
-import { useKindLook, useNotificationText } from './kinds.tsx';
+import { useKindLook, useNotificationText, useSubject } from './kinds.tsx';
 import {
   recentNotificationsQuery,
   unreadNotificationsQuery,
@@ -73,6 +73,7 @@ function NotificationLine({
   const dates = useDates();
   const look = useKindLook()(group.latest.kind);
   const say = useNotificationText();
+  const subject = useSubject();
   const Icon = look.icon;
   const { latest } = group;
   const time = dates.time(new Date(latest.createdAt));
@@ -82,7 +83,7 @@ function NotificationLine({
       <span className="flex min-w-0 grow flex-col gap-0.5">
         <span className="flex flex-wrap items-baseline gap-x-2">
           <span className={isNew ? 'font-semibold text-text' : 'font-medium text-text'}>
-            {latest.printerName}
+            {subject(latest)}
           </span>
           {group.count > 1 && <span className="mono text-meta text-muted">×{group.count}</span>}
           {isNew && <span className="sr-only">, {t`new`}</span>}

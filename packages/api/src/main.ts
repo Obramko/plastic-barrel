@@ -6,14 +6,18 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createMoonrakerAdapter } from '@plastic-barrel/adapter-moonraker';
+import { folderTransport, githubTransport, OrcaCatalogSource } from '@plastic-barrel/catalog-orca';
 import { createFarmHooks, FarmRuntime, systemClock } from '@plastic-barrel/core';
 import {
   AccountRepository,
   ChannelRepository,
   createDatabase,
+  FarmSecretRepository,
+  ImageRepository,
   migrateToLatest,
   NotificationRepository,
   PlaceRepository,
+  PrinterModelRepository,
   PrinterRepository,
   SettingsRepository,
   SystemStateRepository,
@@ -35,6 +39,13 @@ const channels = new ChannelRepository(db);
 const printers = new PrinterRepository(db, config.secretKey);
 const notifications = new NotificationRepository(db);
 const system = new SystemStateRepository(db);
+const secrets = new FarmSecretRepository(db, config.secretKey);
+// Orca Slicer's printer database: a local folder for farms without internet, else GitHub.
+const orca = new OrcaCatalogSource(
+  config.orcaProfilesDir === null
+    ? githubTransport({ clock: systemClock, token: () => secrets.get('github_token') })
+    : folderTransport(config.orcaProfilesDir),
+);
 
 if (config.bootstrapAdmin !== null && (await accounts.countUsers()) === 0) {
   await accounts.createUser(
@@ -66,6 +77,10 @@ const app = await buildApp({
   channels,
   printers,
   places: new PlaceRepository(db),
+  models: new PrinterModelRepository(db),
+  images: new ImageRepository(db),
+  secrets,
+  catalogs: [orca],
   notifications,
   settings: new SettingsRepository(db),
   clock: systemClock,

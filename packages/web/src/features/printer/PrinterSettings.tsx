@@ -12,8 +12,16 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { type ReactNode, useState } from 'react';
 import { Form } from 'react-aria-components';
-import { errorMessage, type PrinterConnection, type PrinterView, useApi } from '../../app/api.ts';
+import {
+  errorMessage,
+  type PrinterConnection,
+  type PrinterModel,
+  type PrinterProfile,
+  type PrinterView,
+  useApi,
+} from '../../app/api.ts';
 import { mergePrinter } from '../../app/events.ts';
+import { modelsQuery, profilesQuery } from '../../app/models.ts';
 import { PageHeader } from '../../app/PageHeader.tsx';
 import {
   connectionKey,
@@ -29,11 +37,43 @@ import { Button } from '../../ui/Button.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Section } from '../../ui/Section.tsx';
+import { Select } from '../../ui/Select.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { splitTags, useBaseUrlRule } from '../farm/AddPrinterDialog.tsx';
 import { NoPrinterAccess } from '../farm/NoPrinterAccess.tsx';
+import { PrinterPhotoSection } from './PrinterPhotoSection.tsx';
 import type { SettingsOrigin } from './settingsOrigin.ts';
+
+const NO_PROFILE = 'none';
+
+/** The farm's profiles as choices, by model and then by name, after "No profile". */
+function useProfileOptions(
+  models: PrinterModel[],
+  profiles: PrinterProfile[],
+): { id: string; label: string }[] {
+  const { t } = useLingui();
+  const byId = new Map(models.map((model) => [model.id, model]));
+  const sorted = profiles
+    .map((profile) => ({ profile, model: byId.get(profile.modelId) }))
+    .sort(
+      (a, b) =>
+        (a.model?.vendor ?? '').localeCompare(b.model?.vendor ?? '') ||
+        (a.model?.name ?? '').localeCompare(b.model?.name ?? '') ||
+        a.profile.name.localeCompare(b.profile.name),
+    );
+  return [
+    { id: NO_PROFILE, label: t`No profile` },
+    ...sorted.map(({ profile, model }) => ({
+      id: profile.id,
+      // Imported profiles carry the model in their name; one entered by hand may not.
+      label:
+        model === undefined || profile.name.startsWith(model.name)
+          ? profile.name
+          : `${model.name} · ${profile.name}`,
+    })),
+  ];
+}
 
 function useCapabilityNames(): Record<string, string> {
   const { t } = useLingui();
@@ -136,14 +176,21 @@ function ConnectionFacts({ printer }: { printer: PrinterView }) {
   );
 }
 
-/** Name, tags, Moonraker address and API key. Only what changed about the connection is sent. */
+/**
+ * Name, tags, profile, Moonraker address and API key. Only what changed about the profile and the
+ * connection is sent.
+ */
 function DetailsForm({
   printer,
   connection,
+  models,
+  profiles,
 }: {
   printer: PrinterView;
   /** Null when the connection could not be loaded: then only the name and tags change. */
   connection: PrinterConnection | null;
+  models: PrinterModel[];
+  profiles: PrinterProfile[];
 }) {
   const { t } = useLingui();
   const api = useApi();
@@ -154,6 +201,8 @@ function DetailsForm({
   const [baseUrl, setBaseUrl] = useState(connection?.baseUrl ?? '');
   const [apiKey, setApiKey] = useState('');
   const [removeKey, setRemoveKey] = useState(false);
+  const profileOptions = useProfileOptions(models, profiles);
+  const [profileId, setProfileId] = useState(printer.profileId ?? NO_PROFILE);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -169,6 +218,9 @@ function DetailsForm({
         body: {
           name: name.trim(),
           tags: splitTags(tags),
+          ...(profileId !== (printer.profileId ?? NO_PROFILE)
+            ? { profileId: profileId === NO_PROFILE ? null : profileId }
+            : {}),
           ...(connection !== null && baseUrl.trim() !== connection.baseUrl
             ? { baseUrl: baseUrl.trim() }
             : {}),
@@ -217,6 +269,13 @@ function DetailsForm({
         description={t`Separate tags with commas, such as big-bed, 0.6-nozzle.`}
         value={tags}
         onChange={setTags}
+      />
+      <Select
+        label={t`Profile`}
+        options={profileOptions}
+        value={profileId}
+        onChange={setProfileId}
+        className="flex-wrap"
       />
       {connection !== null && (
         <>
@@ -348,6 +407,8 @@ export function PrinterSettings({ printerId, from }: PrinterSettingsProps) {
   const canView = me != null && can(me, 'printers.view');
   const printers = useQuery({ ...printersQuery(api), enabled: canView && canManage });
   const connection = useQuery({ ...connectionQuery(api, printerId), enabled: canManage });
+  const models = useQuery({ ...modelsQuery(api), enabled: canView && canManage });
+  const profiles = useQuery({ ...profilesQuery(api), enabled: canView && canManage });
   const printer = printers.data?.find((view) => view.id === printerId);
 
   const back = (name: string | null) =>
@@ -411,7 +472,8 @@ export function PrinterSettings({ printerId, from }: PrinterSettingsProps) {
     <>
       {back(name)}
       <PageHeader title={t`${name} settings`} />
-      {connection.data === undefined && !connection.isError ? (
+      {(connection.data === undefined && !connection.isError) ||
+      (profiles.data === undefined && !profiles.isError) ? (
         <p role="status" className="m-0 text-muted">
           <Trans>Loading the printer…</Trans>
         </p>
@@ -424,9 +486,15 @@ export function PrinterSettings({ printerId, from }: PrinterSettingsProps) {
               </Trans>
             </Alert>
           )}
-          <DetailsForm printer={printer} connection={connection.data ?? null} />
+          <DetailsForm
+            printer={printer}
+            connection={connection.data ?? null}
+            models={models.data ?? []}
+            profiles={profiles.data ?? []}
+          />
         </>
       )}
+      <PrinterPhotoSection printer={printer} />
       <ConnectionFacts printer={printer} />
       <DeletePrinter printer={printer} from={from} />
     </>

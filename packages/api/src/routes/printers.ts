@@ -1,9 +1,15 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import { type FarmRuntime, PlateInUseError } from '@plastic-barrel/core';
-import { PlaceRuleError, type PrinterRepository } from '@plastic-barrel/db';
+import {
+  type ImageRepository,
+  ModelRuleError,
+  PlaceRuleError,
+  type PrinterRepository,
+} from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
+import { ImageBody, readImage } from '../images.ts';
 import {
   ApiKey,
   BaseUrl,
@@ -15,12 +21,17 @@ import {
   Tags,
 } from '../schemas.ts';
 import { placeRuleStatus } from './places.ts';
+import { modelRuleStatus } from './printer-models.ts';
 
 const NotFound = fail('printer_not_found', 'No such printer');
 
+const ProfileId = Type.Union([Type.String({ format: 'uuid' }), Type.Null()], {
+  description: 'The printer’s profile (spec 3.2b); null for none.',
+});
+
 export function printerRoutes(
   app: FastifyInstance,
-  deps: { farm: FarmRuntime; printers: PrinterRepository },
+  deps: { farm: FarmRuntime; printers: PrinterRepository; images: ImageRepository },
 ): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
   const tags = ['printers'];
@@ -85,6 +96,7 @@ export function printerRoutes(
           apiKey: Type.Union([ApiKey, Type.Null()]),
           tags: Type.Optional(Tags),
           placement: Type.Optional(Type.Union([Placement, Type.Null()])),
+          profileId: Type.Optional(ProfileId),
         }),
         response: { 201: PrinterView, 400: ErrorBody, 409: ErrorBody, 500: ErrorBody },
       },
@@ -96,6 +108,8 @@ export function printerRoutes(
       } catch (error) {
         if (error instanceof PlaceRuleError)
           return reply.code(placeRuleStatus(error)).send(fail(error.code, error.message));
+        if (error instanceof ModelRuleError)
+          return reply.code(modelRuleStatus(error)).send(fail(error.code, error.message));
         throw error;
       }
       await deps.farm.reload(created.id);
@@ -121,6 +135,7 @@ export function printerRoutes(
           apiKey: Type.Optional(Type.Union([ApiKey, Type.Null()])),
           tags: Type.Optional(Tags),
           placement: Type.Optional(Type.Union([Placement, Type.Null()])),
+          profileId: Type.Optional(ProfileId),
         }),
         response: { 200: PrinterView, 400: ErrorBody, 404: ErrorBody, 409: ErrorBody },
       },
@@ -133,6 +148,8 @@ export function printerRoutes(
       } catch (error) {
         if (error instanceof PlaceRuleError)
           return reply.code(placeRuleStatus(error)).send(fail(error.code, error.message));
+        if (error instanceof ModelRuleError)
+          return reply.code(modelRuleStatus(error)).send(fail(error.code, error.message));
         throw error;
       }
       // Only a new address or key needs a new connection; a move or a rename keeps it online.
@@ -153,8 +170,55 @@ export function printerRoutes(
     },
     async (request, reply) => {
       if (!(await deps.printers.delete(request.params.id))) return reply.code(404).send(NotFound);
+      await deps.images.prune();
       await deps.farm.reload(request.params.id);
       return reply.code(204).send(null);
+    },
+  );
+
+  api.put(
+    '/api/printers/:id/photo',
+    {
+      config: { permission: 'printers.manage' },
+      bodyLimit: ImageBody.limit,
+      schema: {
+        tags,
+        description: `Sets the printer’s own photo (spec 3.2c): a PNG, JPEG or WebP file up to ${ImageBody.limitText}, checked by its content. It replaces the model’s picture on this printer.`,
+        params: IdParams,
+        body: ImageBody.schema,
+        response: { 200: PrinterView, 400: ErrorBody, 404: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const image = readImage(request.body);
+      if (image === null) return reply.code(400).send(ImageBody.invalid);
+      const imageId = await deps.images.put(image);
+      const found = await deps.printers.setPhoto(request.params.id, imageId);
+      await deps.images.prune();
+      if (!found) return reply.code(404).send(NotFound);
+      await deps.farm.refresh(request.params.id);
+      return deps.farm.view(request.params.id) ?? reply.code(404).send(NotFound);
+    },
+  );
+
+  api.delete(
+    '/api/printers/:id/photo',
+    {
+      config: { permission: 'printers.manage' },
+      schema: {
+        tags,
+        description: 'Removes the printer’s own photo, so it shows its model’s picture again.',
+        params: IdParams,
+        response: { 200: PrinterView, 404: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      if (!(await deps.printers.setPhoto(request.params.id, null))) {
+        return reply.code(404).send(NotFound);
+      }
+      await deps.images.prune();
+      await deps.farm.refresh(request.params.id);
+      return deps.farm.view(request.params.id) ?? reply.code(404).send(NotFound);
     },
   );
 

@@ -1,0 +1,204 @@
+import { FakeClock } from '@plastic-barrel/core';
+import { createMemoryHistory } from '@tanstack/react-router';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../../app/App.tsx';
+import type { PrinterModel, PrinterProfile } from '../../app/api.ts';
+import { activateLocale } from '../../i18n/i18n.ts';
+import {
+  fakeFetch,
+  me,
+  printerModel,
+  printerProfile,
+  rectangle,
+  TEST_NOW,
+  visitPlan,
+} from '../../test/fixtures.ts';
+
+const clock = new FakeClock(TEST_NOW);
+
+class SilentSocket {
+  onopen = null;
+  onmessage = null;
+  onclose = null;
+  close() {}
+}
+
+const manager = me({
+  roles: ['admin'],
+  permissions: ['printers.manage', 'printers.view', 'settings.manage'],
+});
+
+/** A fake server with models and profiles that change as the requests say. */
+function serve(start: { models?: PrinterModel[]; profiles?: PrinterProfile[] } = {}) {
+  let models = start.models ?? [printerModel()];
+  let profiles = start.profiles ?? [printerProfile()];
+  return fakeFetch((method, path, body) => {
+    if (path === '/api/auth/me') return { status: 200, body: manager };
+    if (path === '/api/printers') return { status: 200, body: [] };
+    if (path === '/api/visit') return { status: 200, body: visitPlan() };
+    if (path === '/api/places') return { status: 200, body: [] };
+    if (path === '/api/printer-models' && method === 'GET') return { status: 200, body: models };
+    if (path === '/api/printer-profiles' && method === 'GET') {
+      return { status: 200, body: profiles };
+    }
+    if (path === '/api/printer-models' && method === 'POST') {
+      const input = body as { vendor: string; name: string; bed: { maxHeight: number } };
+      const created = printerModel({
+        id: '00000000-0000-4000-8000-0000000000d2',
+        vendor: input.vendor,
+        name: input.name,
+        bed: rectangle(300, 300, input.bed.maxHeight),
+      });
+      models = [...models, created];
+      return { status: 201, body: created };
+    }
+    if (path === '/api/printer-profiles' && method === 'POST') {
+      const created = printerProfile({
+        id: '00000000-0000-4000-8000-0000000000e2',
+        ...(body as object),
+      });
+      profiles = [...profiles, created];
+      return { status: 201, body: created };
+    }
+    if (method === 'DELETE' && path.startsWith('/api/printer-profiles/')) {
+      return {
+        status: 409,
+        body: { error: 'Printers use this profile: Luna', code: 'profile_in_use' },
+      };
+    }
+    return { status: 404, body: { error: 'Not found' } };
+  });
+}
+
+function renderAt(fetch: typeof globalThis.fetch, path = '/printer-models') {
+  const history = createMemoryHistory({ initialEntries: [path] });
+  render(<App fetch={fetch} clock={clock} history={history} />);
+  return history;
+}
+
+describe('the printer models page', () => {
+  beforeEach(() => {
+    vi.stubGlobal('WebSocket', SilentSocket);
+  });
+
+  afterEach(async () => {
+    vi.unstubAllGlobals();
+    await activateLocale('en');
+  });
+
+  it('lists models with their bed and profiles, and leads to the Orca import', async () => {
+    const fetch = serve({
+      models: [
+        printerModel({
+          printerCount: 2,
+          source: {
+            id: 'orca',
+            key: 'Whiskers Works/Whiskers Works Mittens 220',
+            ref: {
+              sourceName: 'OrcaSlicer',
+              release: 'v9.9.9',
+              license: 'AGPL-3.0',
+              url: 'https://example.com/orca/mittens.json',
+            },
+          },
+        }),
+      ],
+      profiles: [
+        printerProfile({ printerCount: 2 }),
+        printerProfile({
+          id: '00000000-0000-4000-8000-0000000000e3',
+          name: 'Whiskers Works Mittens 220 0.8 nozzle',
+          variant: '0.8',
+          nozzleDiameters: [0.8],
+          bed: rectangle(220, 215, 240),
+        }),
+      ],
+    });
+    renderAt(fetch);
+    const card = (
+      await screen.findByRole('heading', { name: 'Whiskers Works Mittens 220' })
+    ).closest('li') as HTMLElement;
+    expect(card).toHaveTextContent('Whiskers Works · 220 × 215 mm · up to 250 mm high');
+    expect(card).toHaveTextContent('Used by 2 printers');
+    expect(
+      within(card).getByRole('link', { name: 'From OrcaSlicer v9.9.9 (AGPL-3.0)' }),
+    ).toHaveAttribute('href', 'https://example.com/orca/mittens.json');
+    expect(card).toHaveTextContent('Own bed: 220 × 215 mm, up to 240 mm high');
+    expect(
+      screen.getByRole('link', { name: 'Update the printer database from Orca Slicer' }),
+    ).toHaveAttribute('href', '/printer-models/import');
+  });
+
+  it('adds a model by hand and a profile to it', async () => {
+    const fetch = serve({ models: [], profiles: [] });
+    renderAt(fetch);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Add model' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add a printer model' });
+    await user.type(within(dialog).getByLabelText('Vendor'), 'Purrfect Prints');
+    await user.type(within(dialog).getByLabelText('Model'), 'Biscuit');
+    await user.click(within(dialog).getByRole('radio', { name: 'Round' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Add model' }));
+    await waitFor(() =>
+      expect(fetch.calls.find((call) => call.method === 'POST')?.body).toMatchObject({
+        vendor: 'Purrfect Prints',
+        name: 'Biscuit',
+        technology: 'fff',
+        variants: ['0.4'],
+        bed: { maxHeight: 250, exclude: [] },
+      }),
+    );
+    const sent = fetch.calls.find((call) => call.method === 'POST')?.body as {
+      bed: { polygon: number[][] };
+    };
+    expect(sent.bed.polygon).toHaveLength(72);
+
+    const card = (await screen.findByRole('heading', { name: 'Biscuit' })).closest(
+      'li',
+    ) as HTMLElement;
+    await user.click(within(card).getByRole('button', { name: 'Add profile' }));
+    const profileDialog = await screen.findByRole('dialog', { name: 'Add a profile to Biscuit' });
+    expect(within(profileDialog).getByLabelText('Name')).toHaveValue('Biscuit 0.4');
+    expect(within(profileDialog).getByLabelText('Nozzle diameter, mm')).toHaveValue('0.4');
+    await user.click(within(profileDialog).getByRole('button', { name: 'Add profile' }));
+    await waitFor(() =>
+      expect(fetch.calls.filter((call) => call.method === 'POST').at(-1)).toEqual({
+        method: 'POST',
+        path: '/api/printer-profiles',
+        body: {
+          modelId: '00000000-0000-4000-8000-0000000000d2',
+          name: 'Biscuit 0.4',
+          variant: '0.4',
+          nozzleDiameters: [0.4],
+          nozzleType: null,
+          gcodeFlavor: null,
+        },
+      }),
+    );
+  });
+
+  it('says why a profile in use cannot be deleted', async () => {
+    const fetch = serve();
+    renderAt(fetch);
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole('button', { name: 'Delete Whiskers Works Mittens 220 0.4 nozzle' }),
+    );
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Delete profile' }));
+    expect(
+      await within(dialog).findByText(
+        'Printers use this profile. Give them another profile first.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('counts printers with Ukrainian plurals', async () => {
+    await activateLocale('uk');
+    const fetch = serve({ models: [printerModel({ printerCount: 3 })], profiles: [] });
+    renderAt(fetch);
+    expect(await screen.findByText('Використовують 3 принтери')).toBeInTheDocument();
+  });
+});

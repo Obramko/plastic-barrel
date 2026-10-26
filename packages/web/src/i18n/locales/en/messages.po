@@ -15,6 +15,10 @@ msgstr "{count, plural, one {{names} would stand outside {placeName}. Move it fi
 msgid "{count, plural, one {# minute} other {# minutes}}"
 msgstr "{count, plural, one {# minute} other {# minutes}}"
 
+#: src/features/models/PrinterModelsView.tsx
+msgid "{count, plural, one {# model} other {# models}}"
+msgstr "{count, plural, one {# model} other {# models}}"
+
 #: src/features/notifications/NotificationsView.tsx
 msgid "{count, plural, one {# new} other {# new}}"
 msgstr "{count, plural, one {# new} other {# new}}"
@@ -44,9 +48,17 @@ msgstr "{count, plural, one {Mark # printer as checked?} other {Mark # printers 
 msgid "{count, plural, one {Mark all # as checked} other {Mark all # as checked}}"
 msgstr "{count, plural, one {Mark all # as checked} other {Mark all # as checked}}"
 
+#: src/features/models/PrinterModelsView.tsx
+msgid "{count, plural, one {Used by # printer} other {Used by # printers}}"
+msgstr "{count, plural, one {Used by # printer} other {Used by # printers}}"
+
 #: src/features/notifications/NotificationsView.tsx
 msgid "{day}, {time}"
 msgstr "{day}, {time}"
+
+#: src/features/models/OrcaPicker.tsx
+msgid "{hidden, plural, one {# pellet printer is hidden.} other {# pellet printers are hidden.}}"
+msgstr "{hidden, plural, one {# pellet printer is hidden.} other {# pellet printers are hidden.}}"
 
 #: src/app/ConnectionBanner.tsx
 msgid "{hours, plural, one {# h ago} other {# h ago}}"
@@ -88,6 +100,10 @@ msgstr "{minutes} min"
 msgid "{minutes} min left"
 msgstr "{minutes} min left"
 
+#: src/features/models/OrcaPicker.tsx
+msgid "{models, plural, one {# model} other {# models}}"
+msgstr "{models, plural, one {# model} other {# models}}"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "{name} settings"
 msgstr "{name} settings"
@@ -95,6 +111,14 @@ msgstr "{name} settings"
 #: src/features/farm/FarmEdit.tsx
 msgid "{only} stays on the farm without a place."
 msgstr "{only} stays on the farm without a place."
+
+#: src/features/models/OrcaPicker.tsx
+msgid "{pickedModels, plural, one {# model picked} other {# models picked}}"
+msgstr "{pickedModels, plural, one {# model picked} other {# models picked}}"
+
+#: src/features/models/OrcaPicker.tsx
+msgid "{pickedProfiles, plural, one {# profile} other {# profiles}}"
+msgstr "{pickedProfiles, plural, one {# profile} other {# profiles}}"
 
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/farm/MoveDialog.tsx
@@ -104,6 +128,10 @@ msgstr "{placeName} has no free cell. Pick another place."
 #: src/features/printer/panels.tsx
 msgid "{printed} of {estimate}"
 msgstr "{printed} of {estimate}"
+
+#: src/features/models/OrcaPicker.tsx
+msgid "{profiles, plural, one {# profile} other {# profiles}}"
+msgstr "{profiles, plural, one {# profile} other {# profiles}}"
 
 #: src/features/printer/panels.tsx
 msgid "{reason}. It stays out of auto until someone has looked at it."
@@ -125,9 +153,53 @@ msgstr "{title} · {printersText}, {needsText}"
 msgid "{total, plural, one {# printer, {online} online} other {# printers, {online} online}}"
 msgstr "{total, plural, one {# printer, {online} online} other {# printers, {online} online}}"
 
+#: src/features/models/OrcaPicker.tsx
+msgid "{variant} mm nozzle"
+msgstr "{variant} mm nozzle"
+
 #: src/features/farm/Places.tsx
 msgid "{waiting, plural, one {# needs you} other {# need you}}"
 msgstr "{waiting, plural, one {# needs you} other {# need you}}"
+
+#: src/app/models.ts
+msgid "{width} × {depth} mm"
+msgstr "{width} × {depth} mm"
+
+#: src/app/models.ts
+msgid "{width} × {depth} mm, shaped"
+msgstr "{width} × {depth} mm, shaped"
+
+#: src/features/models/CatalogStopMessage.tsx
+msgid "A GitHub token raises the limit to 5,000 an hour. Add one in <0>Farm settings</0>."
+msgstr "A GitHub token raises the limit to 5,000 an hour. Add one in <0>Farm settings</0>."
+
+#: src/features/models/CatalogStopMessage.tsx
+msgid "A GitHub token raises the limit to 5,000 an hour. Someone who manages the farm settings can add one."
+msgstr "A GitHub token raises the limit to 5,000 an hour. Someone who manages the farm settings can add one."
+
+#: src/features/models/ModelDialog.tsx
+msgid "A millimetre deeper"
+msgstr "A millimetre deeper"
+
+#: src/features/models/ModelDialog.tsx
+msgid "A millimetre higher"
+msgstr "A millimetre higher"
+
+#: src/features/models/ModelDialog.tsx
+msgid "A millimetre lower"
+msgstr "A millimetre lower"
+
+#: src/features/models/ModelDialog.tsx
+msgid "A millimetre narrower"
+msgstr "A millimetre narrower"
+
+#: src/features/models/ModelDialog.tsx
+msgid "A millimetre shallower"
+msgstr "A millimetre shallower"
+
+#: src/features/models/ModelDialog.tsx
+msgid "A millimetre wider"
+msgstr "A millimetre wider"
 
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/MySettings.tsx
@@ -138,6 +210,10 @@ msgstr "A minute less"
 #: src/features/settings/MySettings.tsx
 msgid "A minute more"
 msgstr "A minute more"
+
+#: src/features/printer/PrinterPhotoSection.tsx
+msgid "A photo of this printer."
+msgstr "A photo of this printer."
 
 #: src/app/api.ts
 msgid "A print is still on the plate. Wait until it ends."
@@ -165,6 +241,18 @@ msgstr "A second more"
 msgid "A token cannot have permissions you do not have."
 msgstr "A token cannot have permissions you do not have."
 
+#: src/features/settings/GitHubTokenForm.tsx
+msgid "A token has no spaces. Paste it again."
+msgstr "A token has no spaces. Paste it again."
+
+#: src/features/settings/GitHubTokenForm.tsx
+msgid "A token is set since {since}."
+msgstr "A token is set since {since}."
+
+#: src/features/settings/GitHubTokenForm.tsx
+msgid "A token is set."
+msgstr "A token is set."
+
 #: src/app/Shell.tsx
 #: src/features/access/AccessView.tsx
 msgid "Access"
@@ -186,6 +274,19 @@ msgstr "Actions"
 msgid "Add a Klipper printer in <0>Edit farm</0>."
 msgstr "Add a Klipper printer in <0>Edit farm</0>."
 
+#: src/features/models/ModelDialog.tsx
+msgid "Add a printer model"
+msgstr "Add a printer model"
+
+#: src/features/models/ProfileDialog.tsx
+msgid "Add a profile to {modelName}"
+msgstr "Add a profile to {modelName}"
+
+#: src/features/models/ModelDialog.tsx
+#: src/features/models/PrinterModelsView.tsx
+msgid "Add model"
+msgstr "Add model"
+
 #: src/features/farm/FarmEdit.tsx
 #: src/features/farm/PlaceDialog.tsx
 msgid "Add place"
@@ -195,6 +296,11 @@ msgstr "Add place"
 #: src/features/farm/FarmEdit.tsx
 msgid "Add printer"
 msgstr "Add printer"
+
+#: src/features/models/PrinterModelsView.tsx
+#: src/features/models/ProfileDialog.tsx
+msgid "Add profile"
+msgstr "Add profile"
 
 #: src/features/access/RolesPanel.tsx
 msgid "Add role"
@@ -225,9 +331,17 @@ msgstr "An administrator can give you a role with the printers.view permission."
 msgid "API key"
 msgstr "API key"
 
+#: src/features/models/ProfileDialog.tsx
+msgid "As the slicer names it, such as 0.4 or 0.8HF."
+msgstr "As the slicer names it, such as 0.4 or 0.8HF."
+
 #: src/features/farm/PlaceDialog.tsx
 msgid "As you call it on the farm, such as \"Window sill\"."
 msgstr "As you call it on the farm, such as \"Window sill\"."
+
+#: src/features/models/CatalogStopMessage.tsx
+msgid "Ask someone who manages the farm settings to replace or remove it."
+msgstr "Ask someone who manages the farm settings to replace or remove it."
 
 #: src/features/access/UsersPanel.tsx
 msgid "At least 8 characters."
@@ -263,6 +377,15 @@ msgstr "Back to editing the farm"
 msgid "Back to the farm"
 msgstr "Back to the farm"
 
+#: src/features/models/OrcaPicker.tsx
+msgid "Back to the printer models"
+msgstr "Back to the printer models"
+
+#: src/features/models/OrcaPicker.tsx
+msgid "bed"
+msgstr "bed"
+
+#: src/features/models/ModelDialog.tsx
 #: src/features/printer/panels.tsx
 msgid "Bed"
 msgstr "Bed"
@@ -281,6 +404,9 @@ msgstr "Camera in a later version"
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/farm/MoveDialog.tsx
 #: src/features/farm/PlaceDialog.tsx
+#: src/features/models/ModelDialog.tsx
+#: src/features/models/OrcaPicker.tsx
+#: src/features/models/ProfileDialog.tsx
 #: src/ui/ConfirmDialog.tsx
 msgid "Cancel"
 msgstr "Cancel"
@@ -292,6 +418,16 @@ msgstr "Cancelled"
 #: src/features/farm/CellPicker.tsx
 msgid "Cell"
 msgstr "Cell"
+
+#: src/features/models/ModelDialog.tsx
+#: src/features/models/PrinterModelsView.tsx
+#: src/features/models/ProfileDialog.tsx
+msgid "Change {name}"
+msgstr "Change {name}"
+
+#: src/features/models/OrcaPicker.tsx
+msgid "Changes: {fields}"
+msgstr "Changes: {fields}"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "Changing a printer needs the printers.manage permission."
@@ -370,6 +506,10 @@ msgstr "Copy token"
 msgid "Copy your new token now"
 msgstr "Copy your new token now"
 
+#: src/features/models/OrcaPicker.tsx
+msgid "Could not load Orca Slicer’s printer database."
+msgstr "Could not load Orca Slicer’s printer database."
+
 #: src/features/printer/panels.tsx
 msgid "Could not load the events."
 msgstr "Could not load the events."
@@ -382,6 +522,10 @@ msgstr "Could not load the farm. Try again in a moment."
 msgid "Could not load the linked chats."
 msgstr "Could not load the linked chats."
 
+#: src/features/models/OrcaPicker.tsx
+msgid "Could not load the models of {vendor}."
+msgstr "Could not load the models of {vendor}."
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "Could not load the Moonraker address. The name and tags can still change."
 msgstr "Could not load the Moonraker address. The name and tags can still change."
@@ -393,6 +537,10 @@ msgstr "Could not load the next visit."
 #: src/features/notifications/NotificationsView.tsx
 msgid "Could not load the notifications."
 msgstr "Could not load the notifications."
+
+#: src/features/models/PrinterModelsView.tsx
+msgid "Could not load the printer models."
+msgstr "Could not load the printer models."
 
 #: src/features/farm/FarmOverview.tsx
 #: src/features/printer/PrinterDetail.tsx
@@ -417,6 +565,10 @@ msgstr "Could not load the tokens."
 msgid "Could not load the users."
 msgstr "Could not load the users."
 
+#: src/features/settings/GitHubTokenForm.tsx
+msgid "Could not load whether a token is set."
+msgstr "Could not load whether a token is set."
+
 #: src/features/notifications/NotificationsView.tsx
 msgid "Could not mark the notifications as read."
 msgstr "Could not mark the notifications as read."
@@ -438,6 +590,10 @@ msgstr "Could not mark the printers as checked. Try again."
 msgid "Could not open this page. Check the connection and reload it."
 msgstr "Could not open this page. Check the connection and reload it."
 
+#: src/features/models/CatalogStopMessage.tsx
+msgid "Could not reach the printer database. Try again in a moment."
+msgstr "Could not reach the printer database. Try again in a moment."
+
 #: src/app/Root.tsx
 msgid "Could not reach the server."
 msgstr "Could not reach the server."
@@ -449,12 +605,22 @@ msgstr "Could not reach the server."
 #: src/features/account/TokensPanel.tsx
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/farm/farmChanges.ts
+#: src/features/models/ModelDialog.tsx
+#: src/features/models/OrcaPicker.tsx
+#: src/features/models/ProfileDialog.tsx
 #: src/features/printer/ModeSwitch.tsx
+#: src/features/printer/PrinterPhotoSection.tsx
 #: src/features/printer/PrinterSettings.tsx
+#: src/features/settings/GitHubTokenForm.tsx
 #: src/features/settings/SettingsForm.tsx
 #: src/ui/ConfirmDialog.tsx
+#: src/ui/PictureUpload.tsx
 msgid "Could not reach the server. Try again in a moment."
 msgstr "Could not reach the server. Try again in a moment."
+
+#: src/features/models/OrcaPicker.tsx
+msgid "Could not read what the import would do."
+msgstr "Could not read what the import would do."
 
 #: src/features/account/TokensPanel.tsx
 msgid "Create token"
@@ -470,11 +636,13 @@ msgstr "Delete"
 
 #: src/features/access/UsersPanel.tsx
 #: src/features/farm/FarmEdit.tsx
+#: src/features/models/PrinterModelsView.tsx
 msgid "Delete {name}"
 msgstr "Delete {name}"
 
 #: src/features/access/UsersPanel.tsx
 #: src/features/farm/FarmEdit.tsx
+#: src/features/models/PrinterModelsView.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "Delete {name}?"
 msgstr "Delete {name}?"
@@ -491,6 +659,10 @@ msgstr "delete all notifications"
 msgid "Delete all notifications?"
 msgstr "Delete all notifications?"
 
+#: src/features/models/PrinterModelsView.tsx
+msgid "Delete model"
+msgstr "Delete model"
+
 #: src/features/farm/FarmEdit.tsx
 msgid "Delete place"
 msgstr "Delete place"
@@ -498,6 +670,10 @@ msgstr "Delete place"
 #: src/features/printer/PrinterSettings.tsx
 msgid "Delete printer"
 msgstr "Delete printer"
+
+#: src/features/models/PrinterModelsView.tsx
+msgid "Delete profile"
+msgstr "Delete profile"
 
 #: src/features/access/RolesPanel.tsx
 msgid "Delete role"
@@ -514,6 +690,14 @@ msgstr "Delete role {roleName}?"
 #: src/features/access/UsersPanel.tsx
 msgid "Delete user"
 msgstr "Delete user"
+
+#: src/features/models/ModelDialog.tsx
+msgid "Depth, mm"
+msgstr "Depth, mm"
+
+#: src/features/models/ModelDialog.tsx
+msgid "Diameter, mm"
+msgstr "Diameter, mm"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "does not answer"
@@ -580,6 +764,7 @@ msgstr "Failed"
 
 #: src/app/Shell.tsx
 #: src/features/farm/FarmOverview.tsx
+#: src/features/notifications/kinds.tsx
 msgid "Farm"
 msgstr "Farm"
 
@@ -607,6 +792,10 @@ msgstr "Fewer columns"
 #: src/features/farm/PlaceDialog.tsx
 msgid "Fewer rows"
 msgstr "Fewer rows"
+
+#: src/features/models/ModelDialog.tsx
+msgid "Filament"
+msgstr "Filament"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "Filament motion sensor"
@@ -649,6 +838,27 @@ msgstr "For everyone who has not chosen their own, and for group chats."
 msgid "formerly {former}"
 msgstr "formerly {former}"
 
+#: src/features/models/OrcaPicker.tsx
+msgid "From {name} {label}"
+msgstr "From {name} {label}"
+
+#: src/features/models/OrcaPicker.tsx
+msgid "From {name} {label} ({license})"
+msgstr "From {name} {label} ({license})"
+
+#: src/app/models.ts
+msgid "From {name} {release}"
+msgstr "From {name} {release}"
+
+#: src/app/models.ts
+msgid "From {name} {release} ({license})"
+msgstr "From {name} {release} ({license})"
+
+#: src/features/models/OrcaPicker.tsx
+#: src/features/models/ProfileDialog.tsx
+msgid "G-code flavour"
+msgstr "G-code flavour"
+
 #: src/features/account/TelegramPanel.tsx
 msgid "Get a link code"
 msgstr "Get a link code"
@@ -656,6 +866,46 @@ msgstr "Get a link code"
 #: src/features/account/TelegramPanel.tsx
 msgid "Get a one-time code and send it to the farm’s bot. The chat then receives what you may see."
 msgstr "Get a one-time code and send it to the farm’s bot. The chat then receives what you may see."
+
+#: src/features/models/CatalogStopMessage.tsx
+msgid "GitHub has stopped answering this server for now."
+msgstr "GitHub has stopped answering this server for now."
+
+#: src/features/notifications/kinds.tsx
+msgid "GitHub limited the printer database import"
+msgstr "GitHub limited the printer database import"
+
+#: src/features/notifications/kinds.tsx
+msgid "GitHub limited the printer database import, even with the farm’s GitHub token. Try again later."
+msgstr "GitHub limited the printer database import, even with the farm’s GitHub token. Try again later."
+
+#: src/features/notifications/kinds.tsx
+msgid "GitHub limited the printer database import. A GitHub token in Farm settings raises the limit."
+msgstr "GitHub limited the printer database import. A GitHub token in Farm settings raises the limit."
+
+#: src/app/api.ts
+msgid "GitHub limited the requests for now. Try again later, or add a GitHub token in Farm settings."
+msgstr "GitHub limited the requests for now. Try again later, or add a GitHub token in Farm settings."
+
+#: src/features/models/CatalogStopMessage.tsx
+msgid "GitHub limits how often a server may ask, even with the farm’s GitHub token, and this server has reached the limit."
+msgstr "GitHub limits how often a server may ask, even with the farm’s GitHub token, and this server has reached the limit."
+
+#: src/features/models/CatalogStopMessage.tsx
+msgid "GitHub refused the farm’s GitHub token, so nothing could be read."
+msgstr "GitHub refused the farm’s GitHub token, so nothing could be read."
+
+#: src/app/api.ts
+msgid "GitHub refused the farm’s GitHub token. Replace or remove it in Farm settings."
+msgstr "GitHub refused the farm’s GitHub token. Replace or remove it in Farm settings."
+
+#: src/features/settings/GitHubTokenForm.tsx
+msgid "GitHub token"
+msgstr "GitHub token"
+
+#: src/features/models/ModelDialog.tsx
+msgid "Give the model a name."
+msgstr "Give the model a name."
 
 #: src/features/farm/PlaceDialog.tsx
 msgid "Give the place a name."
@@ -665,6 +915,10 @@ msgstr "Give the place a name."
 #: src/features/printer/PrinterSettings.tsx
 msgid "Give the printer a name."
 msgstr "Give the printer a name."
+
+#: src/features/models/ProfileDialog.tsx
+msgid "Give the profile a name."
+msgstr "Give the profile a name."
 
 #: src/features/account/TokensPanel.tsx
 msgid "Give the token a name."
@@ -686,6 +940,10 @@ msgstr "Heaters"
 msgid "Heating"
 msgstr "Heating"
 
+#: src/features/models/ModelDialog.tsx
+msgid "Height, mm"
+msgstr "Height, mm"
+
 #: src/features/settings/texts.ts
 msgid "How long a visit may wait for more printers to finish, so one trip covers them."
 msgstr "How long a visit may wait for more printers to finish, so one trip covers them."
@@ -694,6 +952,10 @@ msgstr "How long a visit may wait for more printers to finish, so one trip cover
 msgid "How many printers may stand idle before anyone is called. Anyone can still go for them."
 msgstr "How many printers may stand idle before anyone is called. Anyone can still go for them."
 
+#: src/features/models/CatalogStopMessage.tsx
+msgid "How to create a GitHub token"
+msgstr "How to create a GitHub token"
+
 #: src/features/farm/NextVisit.tsx
 msgid "I’ll remind you at {remindClock}"
 msgstr "I’ll remind you at {remindClock}"
@@ -701,6 +963,26 @@ msgstr "I’ll remind you at {remindClock}"
 #: src/features/farm/states.tsx
 msgid "Idle"
 msgstr "Idle"
+
+#: src/features/models/OrcaPicker.tsx
+msgid "Import"
+msgstr "Import"
+
+#: src/features/models/OrcaPicker.tsx
+msgid "Imported"
+msgstr "Imported"
+
+#: src/features/models/OrcaPicker.tsx
+msgid "Imported {modelsText} with {profilesText}."
+msgstr "Imported {modelsText} with {profilesText}."
+
+#: src/features/models/OrcaPicker.tsx
+msgid "Imported: {importedVariants}"
+msgstr "Imported: {importedVariants}"
+
+#: src/features/models/OrcaPicker.tsx
+msgid "Importing printer models needs the printers.manage permission."
+msgstr "Importing printer models needs the printers.manage permission."
 
 #: src/features/farm/time.ts
 msgid "in {hours} h {padded} min"
@@ -777,6 +1059,10 @@ msgstr "live"
 msgid "Live status"
 msgstr "Live status"
 
+#: src/features/models/OrcaPicker.tsx
+msgid "Loading Orca Slicer’s printer database…"
+msgstr "Loading Orca Slicer’s printer database…"
+
 #: src/features/printer/panels.tsx
 msgid "Loading the events…"
 msgstr "Loading the events…"
@@ -789,6 +1075,10 @@ msgstr "Loading the farm…"
 msgid "Loading the linked chats…"
 msgstr "Loading the linked chats…"
 
+#: src/features/models/OrcaPicker.tsx
+msgid "Loading the models of {vendor}…"
+msgstr "Loading the models of {vendor}…"
+
 #: src/features/farm/NextVisit.tsx
 msgid "Loading the next visit…"
 msgstr "Loading the next visit…"
@@ -796,6 +1086,10 @@ msgstr "Loading the next visit…"
 #: src/features/notifications/NotificationsView.tsx
 msgid "Loading the notifications…"
 msgstr "Loading the notifications…"
+
+#: src/features/models/PrinterModelsView.tsx
+msgid "Loading the printer models…"
+msgstr "Loading the printer models…"
 
 #: src/features/printer/PrinterDetail.tsx
 #: src/features/printer/PrinterSettings.tsx
@@ -853,6 +1147,10 @@ msgstr "Mark {name} as cleared"
 msgid "Mark as checked"
 msgstr "Mark as checked"
 
+#: src/features/models/OrcaPicker.tsx
+msgid "material"
+msgstr "material"
+
 #: src/features/settings/texts.ts
 msgid "Minimum time between visits (minutes)"
 msgstr "Minimum time between visits (minutes)"
@@ -860,6 +1158,14 @@ msgstr "Minimum time between visits (minutes)"
 #: src/features/printer/ModeSwitch.tsx
 msgid "Mode"
 msgstr "Mode"
+
+#: src/features/models/OrcaPicker.tsx
+msgid "model"
+msgstr "model"
+
+#: src/features/models/ModelDialog.tsx
+msgid "Model"
+msgstr "Model"
 
 #: src/features/access/permissions.ts
 msgid "modes, checks"
@@ -911,10 +1217,15 @@ msgstr "Move {name} up"
 msgid "My settings"
 msgstr "My settings"
 
+#: src/features/models/OrcaPicker.tsx
+msgid "name"
+msgstr "name"
+
 #: src/features/access/RolesPanel.tsx
 #: src/features/account/TokensPanel.tsx
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/farm/PlaceDialog.tsx
+#: src/features/models/ProfileDialog.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "Name"
 msgstr "Name"
@@ -970,6 +1281,7 @@ msgstr "Never used"
 msgid "new"
 msgstr "new"
 
+#: src/features/models/OrcaPicker.tsx
 #: src/features/notifications/NotificationsView.tsx
 msgid "New"
 msgstr "New"
@@ -981,6 +1293,10 @@ msgstr "New API key"
 #: src/features/access/UsersPanel.tsx
 msgid "New password"
 msgstr "New password"
+
+#: src/features/settings/GitHubTokenForm.tsx
+msgid "New token"
+msgstr "New token"
 
 #: src/features/farm/NextVisit.tsx
 msgid "Next visit"
@@ -1002,9 +1318,17 @@ msgstr "No end time yet"
 msgid "No heaters reported yet."
 msgstr "No heaters reported yet."
 
+#: src/features/models/OrcaPicker.tsx
+msgid "No models of {vendor} match."
+msgstr "No models of {vendor} match."
+
 #: src/features/notifications/NotificationsView.tsx
 msgid "No notifications yet."
 msgstr "No notifications yet."
+
+#: src/features/printer/PrinterPhotoSection.tsx
+msgid "No photo yet. Upload one, or give the printer a profile whose model has a picture."
+msgstr "No photo yet. Upload one, or give the printer a profile whose model has a picture."
 
 #: src/features/farm/CellPicker.tsx
 msgid "No place"
@@ -1018,6 +1342,10 @@ msgstr "No places yet. Add the racks, tables and floor spots of the farm."
 msgid "No print since the printer connected."
 msgstr "No print since the printer connected."
 
+#: src/features/models/PrinterModelsView.tsx
+msgid "No printer models yet. Import them from Orca Slicer’s printer database, or add one by hand."
+msgstr "No printer models yet. Import them from Orca Slicer’s printer database, or add one by hand."
+
 #: src/features/farm/NeedsYou.tsx
 msgid "No printer needs you right now."
 msgstr "No printer needs you right now."
@@ -1030,9 +1358,21 @@ msgstr "No printer stands there."
 msgid "No printers yet"
 msgstr "No printers yet"
 
+#: src/features/printer/PrinterSettings.tsx
+msgid "No profile"
+msgstr "No profile"
+
+#: src/features/settings/GitHubTokenForm.tsx
+msgid "No token is set."
+msgstr "No token is set."
+
 #: src/features/account/TokensPanel.tsx
 msgid "No tokens yet. Scripts and extensions such as a chat bot use them."
 msgstr "No tokens yet. Scripts and extensions such as a chat bot use them."
+
+#: src/features/models/OrcaPicker.tsx
+msgid "No vendor or model matches the search."
+msgstr "No vendor or model matches the search."
 
 #: src/features/farm/NextVisit.tsx
 msgid "Nobody is called, within the idle allowance"
@@ -1083,6 +1423,50 @@ msgstr "Notifications that arrive this close together go to a chat as one messag
 msgid "Nozzle"
 msgstr "Nozzle"
 
+#: src/features/models/PrinterModelsView.tsx
+msgid "Nozzle {nozzles} mm"
+msgstr "Nozzle {nozzles} mm"
+
+#: src/features/models/OrcaPicker.tsx
+msgid "nozzle diameter"
+msgstr "nozzle diameter"
+
+#: src/features/models/ProfileDialog.tsx
+msgid "Nozzle diameter, mm"
+msgstr "Nozzle diameter, mm"
+
+#: src/features/models/OrcaPicker.tsx
+msgid "nozzle type"
+msgstr "nozzle type"
+
+#: src/features/models/ProfileDialog.tsx
+msgid "Nozzle type"
+msgstr "Nozzle type"
+
+#: src/features/models/OrcaPicker.tsx
+msgid "nozzle variant"
+msgstr "nozzle variant"
+
+#: src/features/models/ProfileDialog.tsx
+msgid "Nozzle variant"
+msgstr "Nozzle variant"
+
+#: src/features/models/OrcaPicker.tsx
+msgid "nozzle variants"
+msgstr "nozzle variants"
+
+#: src/features/models/ModelDialog.tsx
+msgid "Nozzle variants"
+msgstr "Nozzle variants"
+
+#: src/features/models/OrcaPicker.tsx
+msgid "Nozzles of {name}"
+msgstr "Nozzles of {name}"
+
+#: src/app/models.ts
+msgid "Ø {width} mm"
+msgstr "Ø {width} mm"
+
 #: src/features/printer/panels.tsx
 msgid "off"
 msgstr "off"
@@ -1098,6 +1482,10 @@ msgstr "Offline"
 #: src/app/api.ts
 msgid "One of the roles no longer exists. Reload the page."
 msgstr "One of the roles no longer exists. Reload the page."
+
+#: src/features/models/ProfileDialog.tsx
+msgid "One per extruder, separated with commas."
+msgstr "One per extruder, separated with commas."
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "online"
@@ -1124,6 +1512,12 @@ msgstr "Out of service"
 msgid "own access tokens"
 msgstr "own access tokens"
 
+#. placeholder {0}: bedText.size(profile.bed)
+#. placeholder {1}: bedText.height(profile.bed)
+#: src/features/models/PrinterModelsView.tsx
+msgid "Own bed: {0}, {1}"
+msgstr "Own bed: {0}, {1}"
+
 #: src/pages/NotFoundPage.tsx
 msgid "Page not found"
 msgstr "Page not found"
@@ -1147,6 +1541,14 @@ msgstr "Past estimate by {minutes} min"
 msgid "Paused"
 msgstr "Paused"
 
+#: src/features/models/PrinterModelsView.tsx
+msgid "pellets"
+msgstr "pellets"
+
+#: src/features/models/ModelDialog.tsx
+msgid "Pellets"
+msgstr "Pellets"
+
 #: src/features/access/RolesPanel.tsx
 msgid "Permission"
 msgstr "Permission"
@@ -1154,6 +1556,22 @@ msgstr "Permission"
 #: src/features/account/TokensPanel.tsx
 msgid "Permissions"
 msgstr "Permissions"
+
+#: src/features/printer/PrinterPhotoSection.tsx
+msgid "Photo"
+msgstr "Photo"
+
+#: src/features/printer/PrinterPhotoSection.tsx
+msgid "Photo of {name}"
+msgstr "Photo of {name}"
+
+#: src/ui/PictureUpload.tsx
+msgid "Pick a PNG, JPEG or WebP picture."
+msgstr "Pick a PNG, JPEG or WebP picture."
+
+#: src/features/models/OrcaPicker.tsx
+msgid "picture"
+msgstr "picture"
 
 #: src/features/farm/CellPicker.tsx
 msgid "Place"
@@ -1194,6 +1612,19 @@ msgstr "Print time"
 msgid "Printer"
 msgstr "Printer"
 
+#: src/features/notifications/kinds.tsx
+msgid "Printer database"
+msgstr "Printer database"
+
+#: src/app/Shell.tsx
+#: src/features/models/PrinterModelsView.tsx
+msgid "Printer models"
+msgstr "Printer models"
+
+#: src/features/models/PrinterModelsView.tsx
+msgid "Printer models need the printers.manage permission."
+msgstr "Printer models need the printers.manage permission."
+
 #: src/features/printer/PrinterDetail.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "Printer settings"
@@ -1212,6 +1643,14 @@ msgid "Printers appear here once an administrator adds them."
 msgstr "Printers appear here once an administrator adds them."
 
 #: src/app/api.ts
+msgid "Printers use a profile of this model. Give them another profile first."
+msgstr "Printers use a profile of this model. Give them another profile first."
+
+#: src/app/api.ts
+msgid "Printers use this profile. Give them another profile first."
+msgstr "Printers use this profile. Give them another profile first."
+
+#: src/app/api.ts
 #: src/features/farm/farmChanges.ts
 msgid "Printers would stand outside the new size. Move them first."
 msgstr "Printers would stand outside the new size. Move them first."
@@ -1220,6 +1659,14 @@ msgstr "Printers would stand outside the new size. Move them first."
 #: src/features/printer/panels.tsx
 msgid "Printing"
 msgstr "Printing"
+
+#: src/features/models/ModelDialog.tsx
+msgid "Prints from"
+msgstr "Prints from"
+
+#: src/features/printer/PrinterSettings.tsx
+msgid "Profile"
+msgstr "Profile"
 
 #: src/features/farm/PrinterTile.tsx
 #: src/features/printer/panels.tsx
@@ -1234,6 +1681,10 @@ msgstr "Rack"
 msgid "read notifications"
 msgstr "read notifications"
 
+#: src/features/models/OrcaPicker.tsx
+msgid "Reading the models from the printer database…"
+msgstr "Reading the models from the printer database…"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "ready"
 msgstr "ready"
@@ -1245,6 +1696,10 @@ msgstr "Recent events"
 #: src/app/LiveIndicator.tsx
 msgid "reconnecting…"
 msgstr "reconnecting…"
+
+#: src/features/models/ModelDialog.tsx
+msgid "Rectangular"
+msgstr "Rectangular"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "refused the API key"
@@ -1258,6 +1713,26 @@ msgstr "Reload"
 msgid "Remove the API key"
 msgstr "Remove the API key"
 
+#: src/features/printer/PrinterPhotoSection.tsx
+msgid "Remove the photo"
+msgstr "Remove the photo"
+
+#: src/features/settings/GitHubTokenForm.tsx
+msgid "Remove the token"
+msgstr "Remove the token"
+
+#: src/features/models/CatalogStopMessage.tsx
+msgid "Replace or remove it in <0>Farm settings</0>."
+msgstr "Replace or remove it in <0>Farm settings</0>."
+
+#: src/features/printer/PrinterPhotoSection.tsx
+msgid "Replace the photo"
+msgstr "Replace the photo"
+
+#: src/features/models/PrinterModelsView.tsx
+msgid "Replace the picture"
+msgstr "Replace the picture"
+
 #: src/features/access/RolesPanel.tsx
 msgid "restricted"
 msgstr "restricted"
@@ -1265,6 +1740,10 @@ msgstr "restricted"
 #: src/features/access/RolesPanel.tsx
 msgid "Restricted permissions are as strong as the admin role: whoever holds one can give themselves every other permission. The admin role always keeps them."
 msgstr "Restricted permissions are as strong as the admin role: whoever holds one can give themselves every other permission. The admin role always keeps them."
+
+#: src/features/models/OrcaPicker.tsx
+msgid "Review the import"
+msgstr "Review the import"
 
 #: src/features/account/TokensPanel.tsx
 msgid "Revoke"
@@ -1294,12 +1773,18 @@ msgstr "roles and permissions"
 msgid "Roles and permissions"
 msgstr "Roles and permissions"
 
+#: src/features/models/ModelDialog.tsx
+msgid "Round"
+msgstr "Round"
+
 #: src/features/farm/PlaceDialog.tsx
 msgid "Rows"
 msgstr "Rows"
 
 #: src/features/access/UsersPanel.tsx
 #: src/features/farm/PlaceDialog.tsx
+#: src/features/models/ModelDialog.tsx
+#: src/features/models/ProfileDialog.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "Save"
 msgstr "Save"
@@ -1312,10 +1797,26 @@ msgstr "Save farm settings"
 msgid "Save my settings"
 msgstr "Save my settings"
 
+#: src/features/settings/GitHubTokenForm.tsx
+msgid "Save the token"
+msgstr "Save the token"
+
 #: src/features/printer/PrinterSettings.tsx
 #: src/features/settings/SettingsForm.tsx
 msgid "Saved."
 msgstr "Saved."
+
+#: src/features/models/ModelDialog.tsx
+msgid "Say who makes the printer."
+msgstr "Say who makes the printer."
+
+#: src/features/models/OrcaPicker.tsx
+msgid "Search"
+msgstr "Search"
+
+#: src/features/models/OrcaPicker.tsx
+msgid "Search vendors and models"
+msgstr "Search vendors and models"
 
 #: src/app/Shell.tsx
 msgid "Sections"
@@ -1324,6 +1825,10 @@ msgstr "Sections"
 #: src/features/access/permissions.ts
 msgid "see printers"
 msgstr "see printers"
+
+#: src/features/models/OrcaPicker.tsx
+msgid "See the printer models"
+msgstr "See the printer models"
 
 #: src/features/account/TelegramPanel.tsx
 msgid "Send <0>{command}</0> to the farm’s bot by <1>{until}</1>."
@@ -1334,6 +1839,10 @@ msgstr "Send <0>{command}</0> to the farm’s bot by <1>{until}</1>."
 msgid "Separate tags with commas, such as big-bed, 0.6-nozzle."
 msgstr "Separate tags with commas, such as big-bed, 0.6-nozzle."
 
+#: src/features/models/ModelDialog.tsx
+msgid "Separate them with commas, such as 0.4, 0.6."
+msgstr "Separate them with commas, such as 0.4, 0.6."
+
 #: src/features/farm/FarmEdit.tsx
 msgid "Settings of {name}"
 msgstr "Settings of {name}"
@@ -1342,6 +1851,10 @@ msgstr "Settings of {name}"
 #: src/features/settings/SetupView.tsx
 msgid "Setup"
 msgstr "Setup"
+
+#: src/features/models/OrcaPicker.tsx
+msgid "Show pellet printers"
+msgstr "Show pellet printers"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "shut down"
@@ -1391,9 +1904,17 @@ msgstr "starting"
 msgid "State"
 msgstr "State"
 
+#: src/features/models/ProfileDialog.tsx
+msgid "Such as brass or hardened_steel. Leave empty when it does not matter."
+msgstr "Such as brass or hardened_steel. Leave empty when it does not matter."
+
 #: src/features/farm/AddPrinterDialog.tsx
 msgid "Such as http://mittens.local:7125."
 msgstr "Such as http://mittens.local:7125."
+
+#: src/features/models/ProfileDialog.tsx
+msgid "Such as klipper or marlin."
+msgstr "Such as klipper or marlin."
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "supported"
@@ -1435,6 +1956,10 @@ msgid "That cell is outside the place. Pick another one."
 msgstr "That cell is outside the place. Pick another one."
 
 #: src/app/api.ts
+msgid "That picture no longer exists."
+msgstr "That picture no longer exists."
+
+#: src/app/api.ts
 #: src/features/farm/farmChanges.ts
 msgid "That place no longer exists."
 msgstr "That place no longer exists."
@@ -1450,6 +1975,22 @@ msgid "That printer is no longer on the farm."
 msgstr "That printer is no longer on the farm."
 
 #: src/app/api.ts
+msgid "That printer model no longer exists."
+msgstr "That printer model no longer exists."
+
+#: src/app/api.ts
+msgid "That printer model no longer exists. Reload the page."
+msgstr "That printer model no longer exists. Reload the page."
+
+#: src/app/api.ts
+msgid "That printer profile no longer exists."
+msgstr "That printer profile no longer exists."
+
+#: src/app/api.ts
+msgid "That printer profile no longer exists. Pick another one."
+msgstr "That printer profile no longer exists. Pick another one."
+
+#: src/app/api.ts
 msgid "That user no longer exists."
 msgstr "That user no longer exists."
 
@@ -1460,6 +2001,10 @@ msgstr "That username is already taken."
 #: src/app/api.ts
 msgid "The admin role must keep user and role management."
 msgstr "The admin role must keep user and role management."
+
+#: src/features/models/ModelDialog.tsx
+msgid "The bed has a shaped outline from its source. Changing its size here makes it a plain rectangle or circle."
+msgstr "The bed has a shaped outline from its source. Changing its size here makes it a plain rectangle or circle."
 
 #: src/features/account/TelegramPanel.tsx
 msgid "The code has expired. Get a new one."
@@ -1473,13 +2018,41 @@ msgstr "The code is unknown, used or expired."
 msgid "The farm’s value: {farmValue}"
 msgstr "The farm’s value: {farmValue}"
 
+#: src/app/api.ts
+msgid "The file is not a PNG, JPEG or WebP picture."
+msgstr "The file is not a PNG, JPEG or WebP picture."
+
 #: src/features/farm/NextVisit.tsx
 msgid "The first print ends at <0>{clock}</0>"
 msgstr "The first print ends at <0>{clock}</0>"
 
+#: src/features/models/PrinterModelsView.tsx
+msgid "The model and its profiles are removed. This cannot be undone."
+msgstr "The model and its profiles are removed. This cannot be undone."
+
+#: src/ui/PictureUpload.tsx
+msgid "The picture is larger than 5 MB. Pick a smaller one."
+msgstr "The picture is larger than 5 MB. Pick a smaller one."
+
+#: src/features/printer/PrinterPhotoSection.tsx
+msgid "The picture of the printer’s model. A photo of this printer replaces it."
+msgstr "The picture of the printer’s model. A photo of this printer replaces it."
+
+#: src/ui/PictureUpload.tsx
+msgid "The picture was not saved."
+msgstr "The picture was not saved."
+
 #: src/features/printer/panels.tsx
 msgid "The print is done. Nothing starts here until the plate is cleared."
 msgstr "The print is done. Nothing starts here until the plate is cleared."
+
+#: src/app/api.ts
+msgid "The printer database could not be reached. Try again in a moment."
+msgstr "The printer database could not be reached. Try again in a moment."
+
+#: src/app/api.ts
+msgid "The printer database no longer has this vendor or model."
+msgstr "The printer database no longer has this vendor or model."
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "The printer leaves the farm and its connection settings are removed. Notifications about it stay."
@@ -1497,9 +2070,17 @@ msgstr "The printer reports what it can do once it is online."
 msgid "The printer was added but did not start. Check the server log."
 msgstr "The printer was added but did not start. Check the server log."
 
+#: src/features/models/PrinterModelsView.tsx
+msgid "The profile is removed from its model. This cannot be undone."
+msgstr "The profile is removed from its model. This cannot be undone."
+
 #: src/features/access/UsersPanel.tsx
 msgid "The server did not accept the change."
 msgstr "The server did not accept the change."
+
+#: src/features/models/ModelDialog.tsx
+msgid "The server did not accept the model. Check the fields."
+msgstr "The server did not accept the model. Check the fields."
 
 #: src/features/farm/farmChanges.ts
 msgid "The server did not accept the place. Check the fields."
@@ -1509,6 +2090,10 @@ msgstr "The server did not accept the place. Check the fields."
 #: src/features/printer/PrinterSettings.tsx
 msgid "The server did not accept the printer. Check the fields."
 msgstr "The server did not accept the printer. Check the fields."
+
+#: src/features/models/ProfileDialog.tsx
+msgid "The server did not accept the profile. Check the fields."
+msgstr "The server did not accept the profile. Check the fields."
 
 #: src/app/api.ts
 msgid "The server did not accept the request. Check the fields."
@@ -1530,6 +2115,10 @@ msgstr "The server did not change the order. Try again."
 msgid "The server did not create the token."
 msgstr "The server did not create the token."
 
+#: src/features/models/PrinterModelsView.tsx
+msgid "The server did not delete the model."
+msgstr "The server did not delete the model."
+
 #: src/features/notifications/NotificationsView.tsx
 msgid "The server did not delete the notifications."
 msgstr "The server did not delete the notifications."
@@ -1541,6 +2130,10 @@ msgstr "The server did not delete the place."
 #: src/features/printer/PrinterSettings.tsx
 msgid "The server did not delete the printer."
 msgstr "The server did not delete the printer."
+
+#: src/features/models/PrinterModelsView.tsx
+msgid "The server did not delete the profile."
+msgstr "The server did not delete the profile."
 
 #: src/features/access/RolesPanel.tsx
 msgid "The server did not delete the role."
@@ -1554,9 +2147,17 @@ msgstr "The server did not delete the user."
 msgid "The server did not give a code."
 msgstr "The server did not give a code."
 
+#: src/features/models/OrcaPicker.tsx
+msgid "The server did not import the models."
+msgstr "The server did not import the models."
+
 #: src/features/farm/farmChanges.ts
 msgid "The server did not move the printer."
 msgstr "The server did not move the printer."
+
+#: src/features/printer/PrinterPhotoSection.tsx
+msgid "The server did not remove the photo."
+msgstr "The server did not remove the photo."
 
 #: src/features/account/TokensPanel.tsx
 msgid "The server did not revoke the token."
@@ -1570,6 +2171,10 @@ msgstr "The server did not save the role."
 msgid "The server did not save the settings."
 msgstr "The server did not save the settings."
 
+#: src/features/settings/GitHubTokenForm.tsx
+msgid "The server did not save the token."
+msgstr "The server did not save the token."
+
 #: src/features/account/TelegramPanel.tsx
 msgid "The server did not unlink the chat."
 msgstr "The server did not unlink the chat."
@@ -1577,6 +2182,10 @@ msgstr "The server did not unlink the chat."
 #: src/app/api.ts
 msgid "The server does not know this address. Reload the page."
 msgstr "The server does not know this address. Reload the page."
+
+#: src/app/api.ts
+msgid "The server does not know this printer database."
+msgstr "The server does not know this printer database."
 
 #: src/app/api.ts
 msgid "The server does not know this setting."
@@ -1611,6 +2220,14 @@ msgstr "There is nothing at this address. <0>Back to the farm</0>"
 msgid "There is nothing here you may set up."
 msgstr "There is nothing here you may set up."
 
+#: src/features/models/OrcaPicker.tsx
+msgid "These cannot be imported:"
+msgstr "These cannot be imported:"
+
+#: src/features/models/OrcaPicker.tsx
+msgid "These were not imported:"
+msgstr "These were not imported:"
+
 #: src/features/access/UsersPanel.tsx
 msgid "They can no longer sign in, and their access tokens and linked chats stop working."
 msgstr "They can no longer sign in, and their access tokens and linked chats stop working."
@@ -1626,6 +2243,10 @@ msgstr "This confirms that you have looked at {names}."
 #: src/features/notifications/NotificationsView.tsx
 msgid "This deletes every notification for everyone."
 msgstr "This deletes every notification for everyone."
+
+#: src/features/models/ProfileDialog.tsx
+msgid "This nozzle has its own bed size"
+msgstr "This nozzle has its own bed size"
 
 #: src/features/access/RolesPanel.tsx
 msgid "This role already exists."
@@ -1655,10 +2276,26 @@ msgstr "Times are shown in this zone to everyone who has not chosen their own."
 msgid "Today"
 msgstr "Today"
 
+#: src/features/settings/GitHubTokenForm.tsx
+msgid "Token"
+msgstr "Token"
+
+#: src/features/settings/GitHubTokenForm.tsx
+msgid "Token removed."
+msgstr "Token removed."
+
+#: src/features/settings/GitHubTokenForm.tsx
+msgid "Token saved."
+msgstr "Token saved."
+
 #: src/app/Root.tsx
 #: src/features/notifications/NotificationsView.tsx
 msgid "Try again"
 msgstr "Try again"
+
+#: src/features/models/CatalogStopMessage.tsx
+msgid "Try again later."
+msgstr "Try again later."
 
 #: src/features/account/TelegramPanel.tsx
 msgid "Unlink"
@@ -1672,6 +2309,34 @@ msgstr "Unlink {name}"
 #: src/features/farm/Places.tsx
 msgid "Unplaced"
 msgstr "Unplaced"
+
+#: src/app/models.ts
+msgid "up to {height} mm high"
+msgstr "up to {height} mm high"
+
+#: src/features/models/OrcaPicker.tsx
+msgid "Up to date"
+msgstr "Up to date"
+
+#: src/features/models/OrcaPicker.tsx
+msgid "Update the printer database"
+msgstr "Update the printer database"
+
+#: src/features/models/PrinterModelsView.tsx
+msgid "Update the printer database from Orca Slicer"
+msgstr "Update the printer database from Orca Slicer"
+
+#: src/features/settings/GitHubTokenForm.tsx
+msgid "Updating printer models from Orca Slicer reads its printer database on GitHub. Without a token GitHub answers this server 60 times an hour, which an import of many models can use up; then the import stops until the limit resets. A token raises the limit to 5,000 an hour."
+msgstr "Updating printer models from Orca Slicer reads its printer database on GitHub. Without a token GitHub answers this server 60 times an hour, which an import of many models can use up; then the import stops until the limit resets. A token raises the limit to 5,000 an hour."
+
+#: src/features/printer/PrinterPhotoSection.tsx
+msgid "Upload a photo"
+msgstr "Upload a photo"
+
+#: src/features/models/PrinterModelsView.tsx
+msgid "Upload a picture"
+msgstr "Upload a picture"
 
 #: src/features/access/UsersPanel.tsx
 msgid "Use at least 8 characters."
@@ -1726,6 +2391,18 @@ msgstr "users and their roles"
 msgid "Users who hold this role lose the permissions it gives them."
 msgstr "Users who hold this role lose the permissions it gives them."
 
+#: src/features/models/OrcaPicker.tsx
+msgid "vendor"
+msgstr "vendor"
+
+#: src/features/models/ModelDialog.tsx
+msgid "Vendor"
+msgstr "Vendor"
+
+#: src/features/models/OrcaPicker.tsx
+msgid "Vendors"
+msgstr "Vendors"
+
 #: src/features/settings/texts.ts
 msgid "Visit tolerance (minutes)"
 msgstr "Visit tolerance (minutes)"
@@ -1758,6 +2435,18 @@ msgstr "What uses it, such as shelf-display."
 msgid "Whatever uses this token loses access at once."
 msgstr "Whatever uses this token loses access at once."
 
+#: src/features/models/ModelDialog.tsx
+msgid "Width, mm"
+msgstr "Width, mm"
+
+#: src/features/models/CatalogStopMessage.tsx
+msgid "Without a token GitHub answers a server 60 times an hour, and an import of many models uses that up."
+msgstr "Without a token GitHub answers a server 60 times an hour, and an import of many models uses that up."
+
+#: src/features/models/ProfileDialog.tsx
+msgid "Write each nozzle diameter in millimetres, such as 0.4."
+msgstr "Write each nozzle diameter in millimetres, such as 0.4."
+
 #: src/app/api.ts
 #: src/app/SignIn.tsx
 msgid "Wrong username or password."
@@ -1766,6 +2455,10 @@ msgstr "Wrong username or password."
 #: src/features/notifications/NotificationsView.tsx
 msgid "Yesterday"
 msgstr "Yesterday"
+
+#: src/features/models/CatalogStopMessage.tsx
+msgid "You can try again after {time}."
+msgstr "You can try again after {time}."
 
 #: src/app/api.ts
 msgid "You cannot delete yourself."
@@ -1786,6 +2479,10 @@ msgstr "You do not have access to users and roles."
 #: src/app/api.ts
 msgid "You do not have permission to do this."
 msgstr "You do not have permission to do this."
+
+#: src/features/settings/GitHubTokenForm.tsx
+msgid "You need one only when imports stop on the limit. A classic token with no scopes is enough: it lets the server read public data and nothing else. Leave every scope unticked when you create it."
+msgstr "You need one only when imports stop on the limit. A classic token with no scopes is enough: it lets the server read public data and nothing else. Leave every scope unticked when you create it."
 
 #: src/app/Shell.tsx
 #: src/features/account/AccountView.tsx

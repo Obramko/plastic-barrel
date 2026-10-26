@@ -28,6 +28,14 @@ const FarmSettingsPage = lazyRouteComponent(
   () => import('../pages/FarmSettingsPage.tsx'),
   'FarmSettingsPage',
 );
+const PrinterModelsPage = lazyRouteComponent(
+  () => import('../pages/PrinterModelsPage.tsx'),
+  'PrinterModelsPage',
+);
+const OrcaImportPage = lazyRouteComponent(
+  () => import('../pages/OrcaImportPage.tsx'),
+  'OrcaImportPage',
+);
 const SetupPage = lazyRouteComponent(() => import('../pages/SetupPage.tsx'), 'SetupPage');
 const AccountPage = lazyRouteComponent(() => import('../pages/AccountPage.tsx'), 'AccountPage');
 
@@ -54,6 +62,16 @@ const routeTree = rootRoute.addChildren([
   }),
   createRoute({ getParentRoute: () => rootRoute, path: '/access', component: AccessPage }),
   createRoute({ getParentRoute: () => rootRoute, path: '/settings', component: FarmSettingsPage }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/printer-models',
+    component: PrinterModelsPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/printer-models/import',
+    component: OrcaImportPage,
+  }),
   createRoute({ getParentRoute: () => rootRoute, path: '/setup', component: SetupPage }),
   createRoute({ getParentRoute: () => rootRoute, path: '/account', component: AccountPage }),
 ]);

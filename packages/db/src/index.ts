@@ -14,6 +14,14 @@ export {
   type ChatKind,
 } from './channels.ts';
 export { createDatabase, type Database } from './database.ts';
+export { type FarmSecretKey, FarmSecretRepository } from './farm-secrets.ts';
+export {
+  detectImageType,
+  IMAGE_MEDIA_TYPES,
+  type ImageMediaType,
+  ImageRepository,
+  type StoredImage,
+} from './images.ts';
 export { type MigrateOptions, migrateToLatest } from './migrations.ts';
 export { type NotificationRecord, NotificationRepository } from './notifications.ts';
 export {
@@ -27,6 +35,20 @@ export {
   type PlaceRuleCode,
   PlaceRuleError,
 } from './places.ts';
+export {
+  type CatalogOrigin,
+  type ImportedModel,
+  type ImportResult,
+  type ModelRuleCode,
+  ModelRuleError,
+  type NewPrinterModel,
+  type NewPrinterProfile,
+  type PrinterModelChanges,
+  type PrinterModelRecord,
+  PrinterModelRepository,
+  type PrinterProfileChanges,
+  type PrinterProfileRecord,
+} from './printer-models.ts';
 export {
   type NewPrinter,
   type PrinterChanges,

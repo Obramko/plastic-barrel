@@ -8,6 +8,7 @@ import { can, useMe } from '../../app/session.ts';
 import { type FarmSettingsChanges, useSaveSettings, useSettings } from '../../app/settings.ts';
 import { NumberField } from '../../ui/NumberField.tsx';
 import { TimeZoneField } from '../../ui/TimeZoneField.tsx';
+import { GitHubTokenForm } from './GitHubTokenForm.tsx';
 import { runSave, type SaveState, SettingsForm } from './SettingsForm.tsx';
 import { bounds, useSettingTexts } from './texts.ts';
 
@@ -122,7 +123,10 @@ export function FarmSettingsView() {
           )}
         </p>
       ) : (
-        <FarmSettingsForm farm={settings.data.farm} />
+        <>
+          <FarmSettingsForm farm={settings.data.farm} />
+          <GitHubTokenForm />
+        </>
       )}
     </>
   );

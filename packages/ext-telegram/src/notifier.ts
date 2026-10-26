@@ -94,7 +94,9 @@ export class Notifier {
   #render(language: Language, events: FarmEvent[]): string {
     const lines = events
       .slice(0, MAX_LINES)
-      .map((event) => notificationLine(language, event.kind, event.printerName));
+      .map((event) =>
+        notificationLine(language, event.kind, event.printerName, event.reason ?? null),
+      );
     if (events.length === 1) return lines[0] ?? '';
     const more = events.length - MAX_LINES;
     return [

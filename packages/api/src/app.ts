@@ -1,11 +1,14 @@
 import cookie from '@fastify/cookie';
 import swagger from '@fastify/swagger';
-import type { Clock, FarmHooks, FarmRuntime } from '@plastic-barrel/core';
+import type { CatalogSource, Clock, FarmHooks, FarmRuntime } from '@plastic-barrel/core';
 import type {
   AccountRepository,
   ChannelRepository,
+  FarmSecretRepository,
+  ImageRepository,
   NotificationRepository,
   PlaceRepository,
+  PrinterModelRepository,
   PrinterRepository,
   SettingsRepository,
 } from '@plastic-barrel/db';
@@ -13,13 +16,19 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { AccountChanges } from './account-changes.ts';
 import { registerAuth } from './auth/plugin.ts';
+import { CatalogService } from './catalog.ts';
 import { registerErrorHandler } from './errors.ts';
 import { registerEvents } from './events.ts';
+import { registerImageParser } from './images.ts';
 import { NotificationChanges } from './notification-changes.ts';
 import { authRoutes } from './routes/auth.ts';
+import { catalogRoutes } from './routes/catalog.ts';
 import { channelRoutes } from './routes/channels.ts';
+import { githubTokenRoutes } from './routes/github-token.ts';
+import { imageRoutes } from './routes/images.ts';
 import { notificationRoutes } from './routes/notifications.ts';
 import { placeRoutes } from './routes/places.ts';
+import { printerModelRoutes } from './routes/printer-models.ts';
 import { printerRoutes } from './routes/printers.ts';
 import { roleRoutes } from './routes/roles.ts';
 import { settingsRoutes } from './routes/settings.ts';
@@ -37,6 +46,11 @@ export interface AppDeps {
   channels: ChannelRepository;
   printers: PrinterRepository;
   places: PlaceRepository;
+  models: PrinterModelRepository;
+  images: ImageRepository;
+  secrets: FarmSecretRepository;
+  /** Printer databases models can be imported from (ADR 0012); none by default. */
+  catalogs?: CatalogSource[];
   notifications: NotificationRepository;
   settings: SettingsRepository;
   clock: Clock;
@@ -54,6 +68,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const settings = new SettingsService(deps.settings, deps.clock);
   const notificationChanges = new NotificationChanges();
   const accountChanges = new AccountChanges();
+  const catalog = new CatalogService({ ...deps, sources: deps.catalogs ?? [] });
   await app.register(swagger, {
     openapi: {
       openapi: '3.1.0',
@@ -71,6 +86,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   registerErrorHandler(app);
   registerSecurityHeaders(app);
   registerAuth(app, deps.accounts, deps.clock);
+  registerImageParser(app);
 
   app.get(
     '/api/health',
@@ -90,6 +106,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   tokenRoutes(app, { ...deps, accountChanges });
   printerRoutes(app, deps);
   placeRoutes(app, deps);
+  printerModelRoutes(app, deps);
+  imageRoutes(app, deps);
+  catalogRoutes(app, { catalog, clock: deps.clock });
+  githubTokenRoutes(app, deps);
   notificationRoutes(app, { ...deps, notificationChanges });
   channelRoutes(app, { ...deps, settings });
   settingsRoutes(app, { settings });
