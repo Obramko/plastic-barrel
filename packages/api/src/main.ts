@@ -18,6 +18,7 @@ import {
   migrateToLatest,
   NotificationRepository,
   PlaceRepository,
+  PrinterLogRepository,
   PrinterModelRepository,
   PrinterRepository,
   SettingsRepository,
@@ -40,6 +41,7 @@ const channels = new ChannelRepository(db);
 const printers = new PrinterRepository(db, config.secretKey);
 const notifications = new NotificationRepository(db);
 const system = new SystemStateRepository(db);
+const printerLog = new PrinterLogRepository(db);
 const secrets = new FarmSecretRepository(db, config.secretKey);
 // Orca Slicer's printer database: a local folder for farms without internet, else GitHub.
 const orca = new OrcaCatalogSource(
@@ -66,7 +68,7 @@ if (config.webDist !== null && !webBuilt) {
 
 const hooks = createFarmHooks();
 const farm = new FarmRuntime({
-  store: createFarmStore({ printers, notifications, system, holds }),
+  store: createFarmStore({ printers, notifications, system, printerLog, holds }),
   hooks,
   clock: systemClock,
   adapters: (printer, secret) =>
@@ -84,6 +86,7 @@ const app = await buildApp({
   secrets,
   catalogs: [orca],
   notifications,
+  printerLog,
   settings: new SettingsRepository(db),
   clock: systemClock,
   cookieSecure: config.cookieSecure,

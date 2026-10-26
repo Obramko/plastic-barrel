@@ -1,4 +1,6 @@
+import type { HostInfo, PrinterFile } from './host.ts';
 import type { ConnectionState, PrinterSnapshot } from './printer.ts';
+import type { TemperatureSeries } from './temperatures.ts';
 
 /** Features a printer may or may not offer; adapters find them by probing the printer (spec 5.2.3). */
 export type Capability =
@@ -14,7 +16,12 @@ export type Capability =
 export type AdapterEvent =
   | { type: 'snapshot'; snapshot: PrinterSnapshot }
   | { type: 'console'; line: string }
-  | { type: 'capabilities'; capabilities: ReadonlySet<Capability> };
+  | { type: 'capabilities'; capabilities: ReadonlySet<Capability> }
+  /**
+   * Recent temperatures the printer kept itself, one value every `intervalS` seconds, the last one
+   * taken now. Sent after a connection so the history has no hole where the manager was away.
+   */
+  | { type: 'temperature_history'; intervalS: number; series: TemperatureSeries[] };
 
 /** One printer connection. Vendor details stay behind this interface (spec 5.2.2). */
 export interface PrinterAdapter {
@@ -22,6 +29,19 @@ export interface PrinterAdapter {
   stop(): Promise<void>;
   /** Returns a function that removes the listener. */
   subscribe(listener: (event: AdapterEvent) => void): () => void;
+  /** What the printer's host has reported about itself so far; asking it costs nothing. */
+  hostInfo(): HostInfo;
+  /**
+   * The printer's configuration files, asked of the printer now. Rejects with a `PrinterFileError`
+   * (`unavailable`) when it cannot be asked.
+   */
+  configFiles(): Promise<PrinterFile[]>;
+  /**
+   * One configuration file as text, read from the printer now and never written. Only a path that
+   * `configFiles` lists is read, and only up to `maxBytes`; otherwise it rejects with a
+   * `PrinterFileError`.
+   */
+  readConfigFile(path: string, maxBytes: number): Promise<string>;
 }
 
 export function emptySnapshot(connection: ConnectionState = 'connecting'): PrinterSnapshot {
@@ -37,5 +57,7 @@ export function emptySnapshot(connection: ConnectionState = 'connecting'): Print
       estimatedTotalS: null,
     },
     heaters: [],
+    sensors: [],
+    health: { host: null, drivers: [], softwareWarnings: [] },
   };
 }

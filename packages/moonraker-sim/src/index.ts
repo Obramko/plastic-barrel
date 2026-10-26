@@ -1,1 +1,1 @@
-export { MoonrakerSim } from './sim.ts';
+export { MoonrakerSim, type SimHost } from './sim.ts';

@@ -1,12 +1,15 @@
 /**
  * Starts simulated Moonraker printers for local development: `pnpm dev:sim`.
- * Ports 17101-17103, API key `dev-key`. One prints, one heats, one idles.
+ * Ports 17101-17104, API key `dev-key`. One prints, one heats, one idles and one runs into
+ * hardware trouble every few minutes: a hot host, an overheating stepper driver, low voltage.
  */
 import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 
 const printing = await MoonrakerSim.start({ apiKey: 'dev-key', port: 17101 });
 const heating = await MoonrakerSim.start({ apiKey: 'dev-key', port: 17102 });
 const idle = await MoonrakerSim.start({ apiKey: 'dev-key', port: 17103 });
+const troubled = await MoonrakerSim.start({ apiKey: 'dev-key', port: 17104 });
+troubled.setWarnings(['Unparsed config option "purr" detected in section [server]']);
 
 printing.setFileMetadata('cat-wand-handle.gcode', { estimated_time: 3600 });
 printing.setStatus({
@@ -25,12 +28,28 @@ setInterval(() => {
   });
   const bed = Math.min(60, 25 + tick);
   heating.setStatus({ heater_bed: { temperature: bed, power: bed >= 60 ? 0.3 : 1 } });
+
+  // A ten-minute cycle: the host heats up, then a driver overheats, then the voltage drops.
+  const phase = tick % 600;
+  troubled.setHost({
+    cpuTemp: phase < 120 ? 50 + phase / 3 : 50,
+    // A Raspberry Pi keeps the "since boot" bits after the dip.
+    throttledBits: phase >= 300 && phase < 360 ? 0x50005 : tick >= 300 ? 0x50000 : 0,
+  });
+  troubled.setDriverStatus('stepper_x', phase >= 180 && phase < 240 ? { otpw: 1 } : {});
+  for (const sim of [printing, heating, idle, troubled]) sim.sampleTemperatures();
 }, 1000);
 
 console.log(
-  ['Simulated printers (API key dev-key):', printing.url, heating.url, idle.url].join('\n  '),
+  [
+    'Simulated printers (API key dev-key):',
+    printing.url,
+    heating.url,
+    idle.url,
+    `${troubled.url} (hardware trouble)`,
+  ].join('\n  '),
 );
 process.on('SIGINT', async () => {
-  await Promise.all([printing.stop(), heating.stop(), idle.stop()]);
+  await Promise.all([printing.stop(), heating.stop(), idle.stop(), troubled.stop()]);
   process.exit(0);
 });

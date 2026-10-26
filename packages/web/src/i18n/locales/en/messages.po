@@ -11,6 +11,30 @@ msgstr ""
 msgid "— set by {by}"
 msgstr "— set by {by}"
 
+#. placeholder {0}: cpu.cores
+#: src/features/printer/HostPanel.tsx
+msgid "{0, plural, one {# core} other {# cores}}"
+msgstr "{0, plural, one {# core} other {# cores}}"
+
+#. placeholder {0}: bytes(memory.usedKb * 1024)
+#. placeholder {1}: bytes(memory.totalKb * 1024)
+#: src/features/printer/HostPanel.tsx
+msgid "{0} of {1} used"
+msgstr "{0} of {1} used"
+
+#. placeholder {0}: bytes(disk.usedBytes)
+#. placeholder {1}: bytes(disk.totalBytes)
+#. placeholder {2}: bytes(disk.freeBytes)
+#: src/features/printer/HostPanel.tsx
+msgid "{0} of {1} used, {2} free"
+msgstr "{0} of {1} used, {2} free"
+
+#. placeholder {0}: percent(cpu.usagePercent)
+#. placeholder {1}: cpu.coreUsagePercent.map(percent).join(', ')
+#: src/features/printer/HostPanel.tsx
+msgid "{0}, per core {1}"
+msgstr "{0}, per core {1}"
+
 #: src/features/farm/farmChanges.ts
 msgid "{count, plural, one {{names} would stand outside {placeName}. Move it first.} other {{names} would stand outside {placeName}. Move them first.}}"
 msgstr "{count, plural, one {{names} would stand outside {placeName}. Move it first.} other {{names} would stand outside {placeName}. Move them first.}}"
@@ -100,6 +124,10 @@ msgstr "{minutes, plural, one {# min ago} other {# min ago}}"
 msgid "{minutes, plural, one {in # min} other {in # min}}"
 msgstr "{minutes, plural, one {in # min} other {in # min}}"
 
+#: src/features/printer/TemperatureChart.tsx
+msgid "{minutes, plural, one {Temperatures over the last # minute} other {Temperatures over the last # minutes}}"
+msgstr "{minutes, plural, one {Temperatures over the last # minute} other {Temperatures over the last # minutes}}"
+
 #: src/features/farm/time.ts
 msgid "{minutes} min"
 msgstr "{minutes} min"
@@ -149,7 +177,9 @@ msgstr "{profiles, plural, one {# profile} other {# profiles}}"
 msgid "{reason}. It stays out of auto until someone has looked at it."
 msgstr "{reason}. It stays out of auto until someone has looked at it."
 
+#: src/features/printer/HostPanel.tsx
 #: src/features/printer/panels.tsx
+#: src/features/printer/TemperatureChart.tsx
 msgid "{temperature} °C"
 msgstr "{temperature} °C"
 
@@ -181,6 +211,22 @@ msgstr "{width} × {depth} mm"
 msgid "{width} × {depth} mm, shaped"
 msgstr "{width} × {depth} mm, shaped"
 
+#: src/features/printer/TemperatureChart.tsx
+msgid "30 min"
+msgstr "30 min"
+
+#: src/features/printer/TemperatureChart.tsx
+msgid "60 min"
+msgstr "60 min"
+
+#: src/features/settings/FarmSettingsView.tsx
+msgid "A degree less"
+msgstr "A degree less"
+
+#: src/features/settings/FarmSettingsView.tsx
+msgid "A degree more"
+msgstr "A degree more"
+
 #: src/features/models/CatalogStopMessage.tsx
 msgid "A GitHub token raises the limit to 5,000 an hour. Add one in <0>Farm settings</0>."
 msgstr "A GitHub token raises the limit to 5,000 an hour. Add one in <0>Farm settings</0>."
@@ -188,6 +234,10 @@ msgstr "A GitHub token raises the limit to 5,000 an hour. Add one in <0>Farm set
 #: src/features/models/CatalogStopMessage.tsx
 msgid "A GitHub token raises the limit to 5,000 an hour. Someone who manages the farm settings can add one."
 msgstr "A GitHub token raises the limit to 5,000 an hour. Someone who manages the farm settings can add one."
+
+#: src/features/printer/HealthPanel.tsx
+msgid "A hardware warning"
+msgstr "A hardware warning"
 
 #: src/features/models/ModelDialog.tsx
 msgid "A millimetre deeper"
@@ -241,6 +291,14 @@ msgstr "A printer less"
 msgid "A printer more"
 msgstr "A printer more"
 
+#: src/features/settings/texts.ts
+msgid "A printer warns once when its controller board gets this hot."
+msgstr "A printer warns once when its controller board gets this hot."
+
+#: src/features/settings/texts.ts
+msgid "A printer warns once when the computer it runs on gets this hot."
+msgstr "A printer warns once when the computer it runs on gets this hot."
+
 #: src/features/settings/FarmSettingsView.tsx
 msgid "A second less"
 msgstr "A second less"
@@ -248,6 +306,18 @@ msgstr "A second less"
 #: src/features/settings/FarmSettingsView.tsx
 msgid "A second more"
 msgstr "A second more"
+
+#: src/features/notifications/kinds.tsx
+msgid "A stepper driver is overheating"
+msgstr "A stepper driver is overheating"
+
+#: src/features/notifications/kinds.tsx
+msgid "A stepper driver overheated"
+msgstr "A stepper driver overheated"
+
+#: src/features/notifications/kinds.tsx
+msgid "A stepper driver reports a short circuit"
+msgstr "A stepper driver reports a short circuit"
 
 #: src/app/api.ts
 msgid "A token cannot have permissions you do not have."
@@ -403,6 +473,7 @@ msgstr "bed"
 
 #: src/features/models/ModelDialog.tsx
 #: src/features/printer/panels.tsx
+#: src/features/printer/TemperatureChart.tsx
 msgid "Bed"
 msgstr "Bed"
 
@@ -543,6 +614,10 @@ msgstr "Close"
 msgid "Columns"
 msgstr "Columns"
 
+#: src/features/printer/ConfigFiles.tsx
+msgid "Configuration files"
+msgstr "Configuration files"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "connecting"
 msgstr "connecting"
@@ -591,6 +666,14 @@ msgstr "Copy your new token now"
 msgid "Could not load Orca Slicer’s printer database."
 msgstr "Could not load Orca Slicer’s printer database."
 
+#: src/features/printer/ConfigFiles.tsx
+msgid "Could not load the configuration files."
+msgstr "Could not load the configuration files."
+
+#: src/features/printer/HealthPanel.tsx
+msgid "Could not load the error log."
+msgstr "Could not load the error log."
+
 #: src/features/printer/panels.tsx
 msgid "Could not load the events."
 msgstr "Could not load the events."
@@ -598,6 +681,14 @@ msgstr "Could not load the events."
 #: src/features/farm/FarmEdit.tsx
 msgid "Could not load the farm. Try again in a moment."
 msgstr "Could not load the farm. Try again in a moment."
+
+#: src/features/printer/ConfigFiles.tsx
+msgid "Could not load the file."
+msgstr "Could not load the file."
+
+#: src/features/printer/HostPanel.tsx
+msgid "Could not load the host details."
+msgstr "Could not load the host details."
 
 #: src/features/account/TelegramPanel.tsx
 msgid "Could not load the linked chats."
@@ -637,6 +728,10 @@ msgstr "Could not load the roles."
 #: src/features/settings/MySettings.tsx
 msgid "Could not load the settings."
 msgstr "Could not load the settings."
+
+#: src/features/printer/TemperatureChart.tsx
+msgid "Could not load the temperatures."
+msgstr "Could not load the temperatures."
 
 #: src/features/account/TokensPanel.tsx
 msgid "Could not load the tokens."
@@ -707,6 +802,18 @@ msgstr "Could not reach the server. Try again."
 msgid "Could not read what the import would do."
 msgstr "Could not read what the import would do."
 
+#: src/features/printer/HostPanel.tsx
+msgid "CPU"
+msgstr "CPU"
+
+#: src/features/printer/HostPanel.tsx
+msgid "CPU temperature"
+msgstr "CPU temperature"
+
+#: src/features/printer/HostPanel.tsx
+msgid "CPU usage"
+msgstr "CPU usage"
+
 #: src/features/account/TokensPanel.tsx
 msgid "Create token"
 msgstr "Create token"
@@ -714,6 +821,10 @@ msgstr "Create token"
 #: src/features/printer/panels.tsx
 msgid "Current print"
 msgstr "Current print"
+
+#: src/features/printer/TemperatureChart.tsx
+msgid "Dashed: target"
+msgstr "Dashed: target"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "Delete"
@@ -784,6 +895,10 @@ msgstr "Depth, mm"
 msgid "Diameter, mm"
 msgstr "Diameter, mm"
 
+#: src/features/printer/HostPanel.tsx
+msgid "Disk"
+msgstr "Disk"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "does not answer"
 msgstr "does not answer"
@@ -851,6 +966,10 @@ msgstr "Enter your username."
 #: src/features/printer/PrinterSettings.tsx
 msgid "error"
 msgstr "error"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "Error log"
+msgstr "Error log"
 
 #: src/features/farm/FarmEdit.tsx
 msgid "Every printer has a place."
@@ -956,6 +1075,10 @@ msgstr "From {name} {release}"
 msgid "From {name} {release} ({license})"
 msgstr "From {name} {release} ({license})"
 
+#: src/features/printer/HealthPanel.tsx
+msgid "From {raised} to {cleared}"
+msgstr "From {raised} to {cleared}"
+
 #: src/features/models/OrcaPicker.tsx
 #: src/features/models/ProfileDialog.tsx
 msgid "G-code flavour"
@@ -1050,6 +1173,10 @@ msgstr "Heating"
 msgid "Height, mm"
 msgstr "Height, mm"
 
+#: src/features/printer/TemperatureChart.tsx
+msgid "Highest"
+msgstr "Highest"
+
 #: src/features/farm/HoldDialog.tsx
 msgid "Hold clearing"
 msgstr "Hold clearing"
@@ -1057,6 +1184,18 @@ msgstr "Hold clearing"
 #: src/features/farm/FarmOverview.tsx
 msgid "Hold clearing…"
 msgstr "Hold clearing…"
+
+#: src/features/printer/HostPanel.tsx
+msgid "Host"
+msgstr "Host"
+
+#: src/features/settings/texts.ts
+msgid "Host board warning temperature (°C)"
+msgstr "Host board warning temperature (°C)"
+
+#: src/features/printer/HostPanel.tsx
+msgid "Host name"
+msgstr "Host name"
 
 #: src/features/settings/texts.ts
 msgid "How long a visit may wait for more printers to finish, so one trip covers them."
@@ -1131,6 +1270,14 @@ msgstr "Klipper is not connected to Moonraker"
 msgid "Klipper is starting"
 msgstr "Klipper is starting"
 
+#: src/features/printer/HealthPanel.tsx
+msgid "Klipper shut down"
+msgstr "Klipper shut down"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "Klipper stopped with an error"
+msgstr "Klipper stopped with an error"
+
 #: src/app/LanguageSwitch.tsx
 #: src/features/settings/texts.ts
 msgid "Language"
@@ -1169,6 +1316,10 @@ msgstr "Leave the print on the bed until the hold ends."
 msgid "less than a minute ago"
 msgstr "less than a minute ago"
 
+#: src/features/printer/TemperatureChart.tsx
+msgid "Line styles"
+msgstr "Line styles"
+
 #: src/features/account/TelegramPanel.tsx
 msgid "Linked chats"
 msgstr "Linked chats"
@@ -1197,6 +1348,14 @@ msgstr "Live status"
 msgid "Loading Orca Slicer’s printer database…"
 msgstr "Loading Orca Slicer’s printer database…"
 
+#: src/features/printer/ConfigFiles.tsx
+msgid "Loading the configuration files…"
+msgstr "Loading the configuration files…"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "Loading the error log…"
+msgstr "Loading the error log…"
+
 #: src/features/printer/panels.tsx
 msgid "Loading the events…"
 msgstr "Loading the events…"
@@ -1204,6 +1363,14 @@ msgstr "Loading the events…"
 #: src/features/farm/FarmEdit.tsx
 msgid "Loading the farm…"
 msgstr "Loading the farm…"
+
+#: src/features/printer/ConfigFiles.tsx
+msgid "Loading the file…"
+msgstr "Loading the file…"
+
+#: src/features/printer/HostPanel.tsx
+msgid "Loading the host details…"
+msgstr "Loading the host details…"
 
 #: src/features/account/TelegramPanel.tsx
 msgid "Loading the linked chats…"
@@ -1243,6 +1410,10 @@ msgstr "Loading the roles…"
 msgid "Loading the settings…"
 msgstr "Loading the settings…"
 
+#: src/features/printer/TemperatureChart.tsx
+msgid "Loading the temperatures…"
+msgstr "Loading the temperatures…"
+
 #: src/features/account/TokensPanel.tsx
 msgid "Loading the tokens…"
 msgstr "Loading the tokens…"
@@ -1256,9 +1427,18 @@ msgstr "Loading the users…"
 msgid "Loading…"
 msgstr "Loading…"
 
+#: src/features/notifications/kinds.tsx
+#: src/features/printer/HealthPanel.tsx
+msgid "Low voltage on the host board"
+msgstr "Low voltage on the host board"
+
 #: src/features/access/RolesPanel.tsx
 msgid "Lower-case letters, digits, - and _, such as night-shift. Tick its permissions in the table afterwards."
 msgstr "Lower-case letters, digits, - and _, such as night-shift. Tick its permissions in the table afterwards."
+
+#: src/features/printer/TemperatureChart.tsx
+msgid "Lowest"
+msgstr "Lowest"
 
 #: src/app/Shell.tsx
 msgid "Main menu"
@@ -1292,6 +1472,14 @@ msgstr "Mark the plate as already cleared?"
 #: src/features/models/OrcaPicker.tsx
 msgid "material"
 msgstr "material"
+
+#: src/features/settings/texts.ts
+msgid "MCU board warning temperature (°C)"
+msgstr "MCU board warning temperature (°C)"
+
+#: src/features/printer/HostPanel.tsx
+msgid "Memory"
+msgstr "Memory"
 
 #: src/features/settings/texts.ts
 msgid "Minimum time between visits (minutes)"
@@ -1504,6 +1692,10 @@ msgstr "No printers yet"
 msgid "No profile"
 msgstr "No profile"
 
+#: src/features/printer/TemperatureChart.tsx
+msgid "No temperatures yet. They appear once the printer is connected."
+msgstr "No temperatures yet. They appear once the printer is connected."
+
 #: src/features/settings/GitHubTokenForm.tsx
 msgid "No token is set."
 msgstr "No token is set."
@@ -1552,6 +1744,10 @@ msgstr "Nothing has happened yet."
 msgid "Nothing to collect"
 msgstr "Nothing to collect"
 
+#: src/features/printer/HealthPanel.tsx
+msgid "Noticed {raised}"
+msgstr "Noticed {raised}"
+
 #: src/features/notifications/NotificationsView.tsx
 msgid "Notification list"
 msgstr "Notification list"
@@ -1565,13 +1761,22 @@ msgstr "Notifications"
 msgid "Notifications that arrive this close together go to a chat as one message. 0 sends each one at once."
 msgstr "Notifications that arrive this close together go to a chat as one message. 0 sends each one at once."
 
+#: src/features/printer/TemperatureChart.tsx
+msgid "Now"
+msgstr "Now"
+
 #: src/features/printer/panels.tsx
+#: src/features/printer/TemperatureChart.tsx
 msgid "Nozzle"
 msgstr "Nozzle"
 
 #: src/features/models/PrinterModelsView.tsx
 msgid "Nozzle {nozzles} mm"
 msgstr "Nozzle {nozzles} mm"
+
+#: src/features/printer/TemperatureChart.tsx
+msgid "Nozzle {number}"
+msgstr "Nozzle {number}"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "nozzle diameter"
@@ -1614,6 +1819,7 @@ msgid "Ø {width} mm"
 msgstr "Ø {width} mm"
 
 #: src/features/printer/panels.tsx
+#: src/features/printer/TemperatureChart.tsx
 msgid "off"
 msgstr "off"
 
@@ -1656,6 +1862,10 @@ msgstr "Open {name}"
 #: src/features/account/TelegramPanel.tsx
 msgid "Open in Telegram"
 msgstr "Open in Telegram"
+
+#: src/features/printer/HostPanel.tsx
+msgid "Operating system"
+msgstr "Operating system"
 
 #: src/features/farm/states.tsx
 #: src/features/printer/ModeSwitch.tsx
@@ -1702,6 +1912,10 @@ msgstr "pellets"
 #: src/features/models/ModelDialog.tsx
 msgid "Pellets"
 msgstr "Pellets"
+
+#: src/features/printer/TemperatureChart.tsx
+msgid "Period"
+msgstr "Period"
 
 #: src/features/access/RolesPanel.tsx
 msgid "Permission"
@@ -1843,6 +2057,10 @@ msgstr "QR code of {url}"
 msgid "Rack"
 msgstr "Rack"
 
+#: src/features/printer/ConfigFiles.tsx
+msgid "Read from the printer just now and shown as it is. Config files may hold secrets such as API keys."
+msgstr "Read from the printer just now and shown as it is. Config files may hold secrets such as API keys."
+
 #: src/features/access/permissions.ts
 msgid "read notifications"
 msgstr "read notifications"
@@ -1854,6 +2072,12 @@ msgstr "Reading the models from the printer database…"
 #: src/features/printer/PrinterSettings.tsx
 msgid "ready"
 msgstr "ready"
+
+#. placeholder {0}: bytes(iface.rxBytes)
+#. placeholder {1}: bytes(iface.txBytes)
+#: src/features/printer/HostPanel.tsx
+msgid "received {0}, sent {1}"
+msgstr "received {0}, sent {1}"
 
 #: src/features/printer/panels.tsx
 msgid "Recent events"
@@ -1898,6 +2122,10 @@ msgstr "Replace the photo"
 #: src/features/models/PrinterModelsView.tsx
 msgid "Replace the picture"
 msgstr "Replace the picture"
+
+#: src/features/notifications/kinds.tsx
+msgid "Reports a hardware problem"
+msgstr "Reports a hardware problem"
 
 #: src/features/access/RolesPanel.tsx
 msgid "restricted"
@@ -2009,6 +2237,10 @@ msgstr "See the printer models"
 msgid "Send <0>{command}</0> to the farm’s bot by <1>{until}</1>."
 msgstr "Send <0>{command}</0> to the farm’s bot by <1>{until}</1>."
 
+#: src/features/printer/TemperatureChart.tsx
+msgid "Sensor"
+msgstr "Sensor"
+
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "Separate tags with commas, such as big-bed, 0.6-nozzle."
@@ -2026,6 +2258,15 @@ msgstr "Settings of {name}"
 #: src/features/settings/SetupView.tsx
 msgid "Setup"
 msgstr "Setup"
+
+#: src/features/printer/ConfigFiles.tsx
+msgid "Show"
+msgstr "Show"
+
+#. placeholder {0}: file.path
+#: src/features/printer/ConfigFiles.tsx
+msgid "Show {0}"
+msgstr "Show {0}"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "Show pellet printers"
@@ -2051,6 +2292,10 @@ msgstr "Sign out"
 msgid "Signing in…"
 msgstr "Signing in…"
 
+#: src/features/printer/HealthPanel.tsx
+msgid "Since {raised}, still there"
+msgstr "Since {raised}, still there"
+
 #: src/app/LiveIndicator.tsx
 msgid "since {time}"
 msgstr "since {time}"
@@ -2058,6 +2303,10 @@ msgstr "since {time}"
 #: src/app/Shell.tsx
 msgid "Skip to content"
 msgstr "Skip to content"
+
+#: src/features/printer/TemperatureChart.tsx
+msgid "Solid: temperature"
+msgstr "Solid: temperature"
 
 #: src/app/api.ts
 msgid "Someone must keep the admin role. Give it to another user first."
@@ -2112,6 +2361,10 @@ msgstr "Tag"
 msgid "Tags"
 msgstr "Tags"
 
+#: src/features/printer/TemperatureChart.tsx
+msgid "Target"
+msgstr "Target"
+
 #: src/features/printer/panels.tsx
 msgid "target {target} °C"
 msgstr "target {target} °C"
@@ -2123,6 +2376,10 @@ msgstr "Telegram chat {address}"
 #: src/features/settings/texts.ts
 msgid "Telegram grouping window (seconds)"
 msgstr "Telegram grouping window (seconds)"
+
+#: src/features/printer/TemperatureChart.tsx
+msgid "Temperatures"
+msgstr "Temperatures"
 
 #: src/app/api.ts
 #: src/features/farm/AddPrinterDialog.tsx
@@ -2209,9 +2466,41 @@ msgstr "The farm’s value: {farmValue}"
 msgid "The file is not a PNG, JPEG or WebP picture."
 msgstr "The file is not a PNG, JPEG or WebP picture."
 
+#: src/features/printer/ConfigFiles.tsx
+msgid "The file is too large to show here."
+msgstr "The file is too large to show here."
+
 #: src/features/farm/NextVisit.tsx
 msgid "The first print ends at <0>{clock}</0>"
 msgstr "The first print ends at <0>{clock}</0>"
+
+#: src/features/notifications/kinds.tsx
+#: src/features/printer/HealthPanel.tsx
+msgid "The host board had low voltage since it started"
+msgstr "The host board had low voltage since it started"
+
+#: src/features/notifications/kinds.tsx
+#: src/features/printer/HealthPanel.tsx
+msgid "The host board is overheating"
+msgstr "The host board is overheating"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "The host board is overheating: {temperature} °C"
+msgstr "The host board is overheating: {temperature} °C"
+
+#: src/features/notifications/kinds.tsx
+#: src/features/printer/HealthPanel.tsx
+msgid "The host board is throttling"
+msgstr "The host board is throttling"
+
+#: src/features/notifications/kinds.tsx
+#: src/features/printer/HealthPanel.tsx
+msgid "The MCU board is overheating"
+msgstr "The MCU board is overheating"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "The MCU board is overheating: {temperature} °C"
+msgstr "The MCU board is overheating: {temperature} °C"
 
 #: src/features/models/PrinterModelsView.tsx
 msgid "The model and its profiles are removed. This cannot be undone."
@@ -2233,6 +2522,10 @@ msgstr "The picture was not saved."
 msgid "The print is done. Nothing starts here until the plate is cleared."
 msgstr "The print is done. Nothing starts here until the plate is cleared."
 
+#: src/features/printer/ConfigFiles.tsx
+msgid "The printer cannot be asked right now."
+msgstr "The printer cannot be asked right now."
+
 #: src/app/api.ts
 msgid "The printer database could not be reached. Try again in a moment."
 msgstr "The printer database could not be reached. Try again in a moment."
@@ -2240,6 +2533,10 @@ msgstr "The printer database could not be reached. Try again in a moment."
 #: src/app/api.ts
 msgid "The printer database no longer has this vendor or model."
 msgstr "The printer database no longer has this vendor or model."
+
+#: src/features/printer/HealthPanel.tsx
+msgid "The printer has reported no problems."
+msgstr "The printer has reported no problems."
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "The printer leaves the farm and its connection settings are removed. Notifications about it stay."
@@ -2249,9 +2546,22 @@ msgstr "The printer leaves the farm and its connection settings are removed. Not
 msgid "The printer leaves the farm and its connection settings are removed. Notifications about it stay. This cannot be undone."
 msgstr "The printer leaves the farm and its connection settings are removed. Notifications about it stay. This cannot be undone."
 
+#: src/features/printer/ConfigFiles.tsx
+msgid "The printer lists no configuration files."
+msgstr "The printer lists no configuration files."
+
+#: src/features/printer/ConfigFiles.tsx
+msgid "The printer no longer has this file."
+msgstr "The printer no longer has this file."
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "The printer reports what it can do once it is online."
 msgstr "The printer reports what it can do once it is online."
+
+#: src/features/notifications/kinds.tsx
+#: src/features/printer/HealthPanel.tsx
+msgid "The printer software warns about something"
+msgstr "The printer software warns about something"
 
 #: src/app/api.ts
 msgid "The printer was added but did not start. Check the server log."
@@ -2398,6 +2708,18 @@ msgstr "The server refused a connection from another site."
 msgid "The server stopped unexpectedly"
 msgstr "The server stopped unexpectedly"
 
+#: src/features/printer/HealthPanel.tsx
+msgid "The stepper driver of {subject} is overheating"
+msgstr "The stepper driver of {subject} is overheating"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "The stepper driver of {subject} overheated"
+msgstr "The stepper driver of {subject} overheated"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "The stepper driver of {subject} reports a short circuit"
+msgstr "The stepper driver of {subject} reports a short circuit"
+
 #: src/features/account/TokensPanel.tsx
 msgid "The token for {createdName} is shown only once. After you close this, nobody can see it again."
 msgstr "The token for {createdName} is shown only once. After you close this, nobody can see it again."
@@ -2536,6 +2858,10 @@ msgstr "Upload a photo"
 #: src/features/models/PrinterModelsView.tsx
 msgid "Upload a picture"
 msgstr "Upload a picture"
+
+#: src/features/printer/HostPanel.tsx
+msgid "Uptime"
+msgstr "Uptime"
 
 #: src/features/account/TelegramPanel.tsx
 msgid "Use {next}"

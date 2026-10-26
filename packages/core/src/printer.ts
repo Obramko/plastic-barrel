@@ -16,6 +16,51 @@ export interface HeaterReading {
   maxPower: number | null;
 }
 
+/** A temperature sensor that is not a heater: on the MCU board, on the host or anywhere else. */
+export interface SensorReading {
+  id: string;
+  kind: 'mcu' | 'host' | 'other';
+  temperature: number;
+}
+
+/** A power or clock limit the host board runs into (on a Raspberry Pi, what `vcgencmd` reports). */
+export type ThrottleFlag =
+  | 'under_voltage'
+  | 'frequency_capped'
+  | 'throttled'
+  | 'temperature_limited';
+
+/** The computer the printer software runs on. */
+export interface HostHealth {
+  cpuTemperature: number | null;
+  /** Limits in force now. */
+  throttled: ThrottleFlag[];
+  /** Limits the host has run into since it started, including those in force now. */
+  throttledSinceBoot: ThrottleFlag[];
+  /** When the host started, in Unix seconds of its own clock; null when it did not say. */
+  bootedAtS: number | null;
+}
+
+/** What a stepper driver reports about itself. */
+export type DriverFault = 'overheating' | 'overheated' | 'short_circuit';
+
+export interface DriverReading {
+  /** The stepper it drives, such as `stepper_x`. */
+  id: string;
+  /** Only drivers with a temperature sensor report one. */
+  temperature: number | null;
+  faults: DriverFault[];
+}
+
+/** Signs of trouble the printer reports about its own hardware and software (spec 4.13). */
+export interface PrinterHealth {
+  /** Null when the printer does not report on its host. */
+  host: HostHealth | null;
+  drivers: DriverReading[];
+  /** Warnings of the printer's own software, as it words them. */
+  softwareWarnings: string[];
+}
+
 export interface JobSnapshot {
   state: JobState;
   filename: string | null;
@@ -31,6 +76,8 @@ export interface PrinterSnapshot {
   stateMessage: string | null;
   job: JobSnapshot;
   heaters: HeaterReading[];
+  sensors: SensorReading[];
+  health: PrinterHealth;
 }
 
 /** Set by people: whether the scheduler may use the printer (spec 4.1.2). */

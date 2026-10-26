@@ -62,6 +62,18 @@ const FARM_FIELDS = {
     description:
       'How long notifications are collected into one message in every linked chat, in seconds.',
   },
+  hostTemperatureLimitC: {
+    type: 'integer',
+    ...bounds('hostTemperatureLimitC'),
+    description:
+      "A printer's host board counts as overheating from this temperature, in °C (`printer_warning`).",
+  },
+  mcuTemperatureLimitC: {
+    type: 'integer',
+    ...bounds('mcuTemperatureLimitC'),
+    description:
+      "A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`).",
+  },
 } satisfies Record<SettingKey, Field>;
 
 function field<K extends SettingKey>(definition: Field) {
@@ -92,8 +104,12 @@ const AllSettings = Type.Object({
   visitIntervalMin: field<'visitIntervalMin'>(FARM_FIELDS.visitIntervalMin),
   visitIdleAllowance: field<'visitIdleAllowance'>(FARM_FIELDS.visitIdleAllowance),
   telegramGroupS: field<'telegramGroupS'>(FARM_FIELDS.telegramGroupS),
+  hostTemperatureLimitC: field<'hostTemperatureLimitC'>(FARM_FIELDS.hostTemperatureLimitC),
+  mcuTemperatureLimitC: field<'mcuTemperatureLimitC'>(FARM_FIELDS.mcuTemperatureLimitC),
 });
-const Overrides = Type.Partial(Type.Omit(AllSettings, ['telegramGroupS']));
+/** Settings only the farm has; a person cannot override them. */
+const FARM_ONLY = ['telegramGroupS', 'hostTemperatureLimitC', 'mcuTemperatureLimitC'] as const;
+const Overrides = Type.Partial(Type.Omit(AllSettings, FARM_ONLY));
 const SettingsBody = Type.Object({
   farm: AllSettings,
   mine: Overrides,
@@ -107,8 +123,10 @@ const FarmChanges = Type.Object({
   visitIntervalMin: nullable<'visitIntervalMin'>(FARM_FIELDS.visitIntervalMin),
   visitIdleAllowance: nullable<'visitIdleAllowance'>(FARM_FIELDS.visitIdleAllowance),
   telegramGroupS: nullable<'telegramGroupS'>(FARM_FIELDS.telegramGroupS),
+  hostTemperatureLimitC: nullable<'hostTemperatureLimitC'>(FARM_FIELDS.hostTemperatureLimitC),
+  mcuTemperatureLimitC: nullable<'mcuTemperatureLimitC'>(FARM_FIELDS.mcuTemperatureLimitC),
 });
-const OverrideChanges = Type.Omit(FarmChanges, ['telegramGroupS']);
+const OverrideChanges = Type.Omit(FarmChanges, FARM_ONLY);
 
 /**
  * Why a body cannot be stored, or null when it can. The schema checks types and bounds; this also

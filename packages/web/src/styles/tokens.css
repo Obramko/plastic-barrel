@@ -46,6 +46,17 @@
   --color-pause: #bba6f6;
   --color-off: #958e83;
 
+  /*
+   * Lines on a chart, one per heater or sensor, in this order. Kept apart from the state colours so
+   * a line never reads as a state; each is at least 3:1 against the ground.
+   */
+  --color-series-1: #e8875f;
+  --color-series-2: #6aa7de;
+  --color-series-3: #a9c57f;
+  --color-series-4: #c79be0;
+  --color-series-5: #5fc4bb;
+  --color-series-6: #e0a3b4;
+
   --shadow-surface: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -12px rgb(0 0 0 / 0.6);
   --shadow-brass:
     inset 0 1px 0 rgb(255 255 255 / 0.38), inset 0 -1px 0 rgb(0 0 0 / 0.22),

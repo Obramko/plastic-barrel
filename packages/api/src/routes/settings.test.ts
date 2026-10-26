@@ -12,6 +12,8 @@ const DEFAULTS = {
   visitIntervalMin: 0,
   visitIdleAllowance: 0,
   telegramGroupS: 30,
+  hostTemperatureLimitC: 80,
+  mcuTemperatureLimitC: 80,
 };
 
 beforeAll(async () => {

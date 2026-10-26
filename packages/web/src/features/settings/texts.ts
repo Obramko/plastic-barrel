@@ -25,9 +25,13 @@ export function useSettingTexts() {
     intervalLabel: t`Minimum time between visits (minutes)`,
     idleLabel: t`Printers allowed to stand idle`,
     groupLabel: t`Telegram grouping window (seconds)`,
+    hostLimitLabel: t`Host board warning temperature (°C)`,
+    mcuLimitLabel: t`MCU board warning temperature (°C)`,
     toleranceHelp: t`How long a visit may wait for more printers to finish, so one trip covers them.`,
     intervalHelp: t`Never call people more often than this. Anyone can still go earlier, once the printers are ready. 0 means no limit.`,
     idleHelp: t`How many printers may stand idle before anyone is called. Anyone can still go for them.`,
     groupHelp: t`Notifications that arrive this close together go to a chat as one message. 0 sends each one at once.`,
+    hostLimitHelp: t`A printer warns once when the computer it runs on gets this hot.`,
+    mcuLimitHelp: t`A printer warns once when its controller board gets this hot.`,
   };
 }

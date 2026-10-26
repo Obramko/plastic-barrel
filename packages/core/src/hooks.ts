@@ -1,5 +1,6 @@
 import { AsyncParallelHook, AsyncSeriesBailHook } from 'tapable';
 import type { Capability } from './adapter.ts';
+import type { OpenWarning } from './health.ts';
 import type { ClearingHold } from './hold.ts';
 import type { NeedsCheckReason, PrinterMode, PrinterSnapshot, TechnicalState } from './printer.ts';
 
@@ -46,6 +47,8 @@ export interface PrinterView {
    * it does not wait. Kept in memory only: after a restart it counts from when the manager started.
    */
   waitingSince: Date | null;
+  /** Trouble the printer reports about itself that has not cleared yet, oldest first (spec 4.12). */
+  warnings: OpenWarning[];
 }
 
 export type NotificationKind =
@@ -55,6 +58,7 @@ export type NotificationKind =
   | 'needs_check'
   | 'printer_offline'
   | 'printer_online'
+  | 'printer_warning'
   /** A printer database stopped answering an import because of its rate limit (spec 4.12.5). */
   | 'catalog_rate_limited'
   | 'clearing_hold_set'
@@ -80,8 +84,9 @@ export interface FarmNotification {
   /** Empty for a notification about the farm. */
   printerName: string;
   /**
-   * Why the printer needs a check, for `needs_check`; for `catalog_rate_limited`, `token` when the
-   * refused requests carried a token and `anonymous` when not; null for every other kind.
+   * Why: for `needs_check` the reason for the check, for `printer_warning` the condition; for
+   * `catalog_rate_limited`, `token` when the refused requests carried a token and `anonymous` when
+   * not; null for every other kind.
    */
   reason: string | null;
   /** The hold, for the `clearing_hold_*` kinds; null for every other kind. */

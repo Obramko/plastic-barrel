@@ -22,7 +22,7 @@ changing behaviour.
 | `pnpm db:up` / `pnpm db:down` | start or stop the development PostgreSQL (docker, port 54329); database tests need it |
 | `pnpm docs:schema` | regenerate `docs/schema.md` (entities, fields, relations) from the migrations; `--check` fails when it is stale |
 | `pnpm api:generate` | regenerate `packages/sdk/openapi.json` and the typed client types; `--check` fails when they are stale |
-| `pnpm dev:sim` | three simulated Moonraker printers on ports 17101-17103 (API key `dev-key`) |
+| `pnpm dev:sim` | four simulated Moonraker printers on ports 17101-17104 (API key `dev-key`); the fourth runs into hardware trouble |
 | `pnpm dev:server` | the server with `.local-data/server.env` (see `CONTRIBUTING.md`) |
 | `pnpm dev:web` | the web app on port 5173 with hot reload; `/api` goes to the server on 18080 |
 | `pnpm build:web` | build the web app into `packages/web/dist`, which the server then serves at `/` |

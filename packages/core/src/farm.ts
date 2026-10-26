@@ -2,6 +2,16 @@ import { type Capability, emptySnapshot, type PrinterAdapter } from './adapter.t
 import type { Clock } from './clock.ts';
 import { estimateRemainingS } from './eta.ts';
 import {
+  DEFAULT_HEALTH_LIMITS,
+  detectWarnings,
+  type HealthLimits,
+  type OpenWarning,
+  type PrinterWarning,
+  WARNING_CONDITIONS,
+  type WarningCondition,
+  WarningTracker,
+} from './health.ts';
+import {
   type ClearingHold,
   HOLD_NOTE_MAX,
   type HoldActor,
@@ -17,6 +27,7 @@ import {
   type PrinterPlace,
   type PrinterView,
 } from './hooks.ts';
+import type { HostInfo, PrinterFile } from './host.ts';
 import {
   applySnapshot,
   clearNeedsCheck,
@@ -31,6 +42,7 @@ import {
   setMode,
   technicalState,
 } from './printer.ts';
+import { TemperatureHistory, type TemperatureHistoryView } from './temperatures.ts';
 import { waitsForPerson } from './visit.ts';
 
 /** A printer as storage knows it. The API key is fetched separately and only for the adapter. */
@@ -65,6 +77,11 @@ export interface FarmStore {
   lastVisitAt(): Promise<Date | null>;
   saveLastVisitAt(at: Date): Promise<void>;
   addNotification(notification: Omit<FarmNotification, 'id'>): Promise<FarmNotification>;
+  /** Warnings of every printer that have not cleared, so a restart does not raise them again. */
+  openWarnings(): Promise<Array<OpenWarning & { printerId: string }>>;
+  /** Writes a new warning to the printer's error log and returns its id. */
+  addWarning(printerId: string, warning: PrinterWarning, raisedAt: Date): Promise<string>;
+  clearWarning(id: string, clearedAt: Date): Promise<void>;
   /** The hold that has not been ended yet, even when its end time has passed; null without one. */
   openHold(): Promise<ClearingHold | null>;
   startHold(hold: Omit<ClearingHold, 'id'>): Promise<ClearingHold>;
@@ -122,6 +139,8 @@ interface Entry {
   offlineNotified: boolean;
   /** Since when the printer waits for a person; see `PrinterView.waitingSince`. */
   waitingSince: Date | null;
+  temperatures: TemperatureHistory;
+  warnings: WarningTracker;
   queue: Promise<void>;
 }
 
@@ -175,6 +194,7 @@ export class FarmRuntime {
   readonly #exclusive = new Map<string, Promise<void>>();
   #onHookError: ((error: unknown, tapName: string) => void) | undefined;
   #lastVisitAt: Date | null = null;
+  #limits: HealthLimits = DEFAULT_HEALTH_LIMITS;
   /** The hold not ended yet; it may have run out by the clock before `expireHold` records that. */
   #hold: ClearingHold | null = null;
   /** Hold changes run one at a time, in call order. */
@@ -191,8 +211,17 @@ export class FarmRuntime {
     this.#lastVisitAt = await this.#deps.store.lastVisitAt();
     this.#hold = await this.#deps.store.openHold();
     await this.expireHold();
+    const open = new Map<string, OpenWarning[]>();
+    for (const { printerId, ...warning } of await this.#deps.store.openWarnings()) {
+      open.set(printerId, [...(open.get(printerId) ?? []), warning]);
+    }
+    const startedAt = this.#deps.clock.now();
     for (const printer of await this.#deps.store.listPrinters()) {
-      const entry = await this.#open(printer);
+      const entry = await this.#open(
+        printer,
+        null,
+        new WarningTracker(open.get(printer.id) ?? [], startedAt),
+      );
       if (previousRunUnclean && entry.runtime.needsCheck === null) {
         entry.runtime = { ...entry.runtime, needsCheck: { reason: 'unclean_shutdown' } };
         this.#trackWaiting(entry);
@@ -229,6 +258,35 @@ export class FarmRuntime {
     return entry === undefined ? null : this.#view(entry);
   }
 
+  /** The printer's heaters and sensors over the last `sinceS` seconds, or null for an unknown one. */
+  temperatures(id: string, sinceS: number): TemperatureHistoryView | null {
+    const entry = this.#entries.get(id);
+    return entry === undefined ? null : entry.temperatures.read(this.#deps.clock.now(), sinceS);
+  }
+
+  /** What the printer's host has reported about itself, or null for an unknown printer. */
+  hostInfo(id: string): HostInfo | null {
+    return this.#entries.get(id)?.adapter.hostInfo() ?? null;
+  }
+
+  /**
+   * The printer's configuration files, asked of it now; null for an unknown printer. Rejects with a
+   * `PrinterFileError` when the printer cannot be asked.
+   */
+  async configFiles(id: string): Promise<PrinterFile[] | null> {
+    const entry = this.#entries.get(id);
+    return entry === undefined ? null : entry.adapter.configFiles();
+  }
+
+  /**
+   * One configuration file of the printer as text, at most `maxBytes`, read from it now and never
+   * written; null for an unknown printer. Rejects with a `PrinterFileError`.
+   */
+  async readConfigFile(id: string, path: string, maxBytes: number): Promise<string | null> {
+    const entry = this.#entries.get(id);
+    return entry === undefined ? null : entry.adapter.readConfigFile(path, maxBytes);
+  }
+
   /**
    * Re-reads one printer from storage after it was created, changed or deleted. Storage is read only
    * after the old adapter has stopped and its queue has drained, so no change made meanwhile is lost.
@@ -239,6 +297,7 @@ export class FarmRuntime {
     await this.#runExclusive(id, async () => {
       const existing = this.#entries.get(id);
       const waitingSince = existing?.waitingSince ?? null;
+      const warnings = existing?.warnings ?? new WarningTracker();
       if (existing !== undefined) {
         await this.#close(existing);
         await existing.queue;
@@ -248,7 +307,7 @@ export class FarmRuntime {
         (candidate) => candidate.id === id,
       );
       if (printer !== undefined) {
-        await this.#open(printer, waitingSince);
+        await this.#open(printer, waitingSince, warnings);
       } else if (existing !== undefined) {
         await callSafely(this.#deps.hooks.printerRemoved, { id }, (error, tap) =>
           this.#hookError(error, tap),
@@ -471,7 +530,19 @@ export class FarmRuntime {
     });
   }
 
-  async #open(printer: StoredPrinter, waitingSince: Date | null = null): Promise<Entry> {
+  /**
+   * The temperatures at which a printer's boards count as overheating; they apply from the next
+   * snapshot on.
+   */
+  setHealthLimits(limits: HealthLimits): void {
+    this.#limits = limits;
+  }
+
+  async #open(
+    printer: StoredPrinter,
+    waitingSince: Date | null = null,
+    warnings: WarningTracker = new WarningTracker(),
+  ): Promise<Entry> {
     const secret = await this.#deps.store.getSecret(printer.id);
     const adapter = this.#deps.adapters(printer, secret);
     const entry: Entry = {
@@ -490,6 +561,8 @@ export class FarmRuntime {
       capabilities: [],
       offlineNotified: false,
       waitingSince,
+      temperatures: new TemperatureHistory(),
+      warnings,
       queue: Promise.resolve(),
     };
     this.#trackWaiting(entry);
@@ -500,6 +573,8 @@ export class FarmRuntime {
         } else if (event.type === 'capabilities') {
           entry.capabilities = [...event.capabilities].sort();
           await this.#publish(entry);
+        } else if (event.type === 'temperature_history') {
+          entry.temperatures.backfill(this.#deps.clock.now(), event.intervalS, event.series);
         }
       }).catch((error: unknown) => this.#hookError(error, 'farm-runtime'));
     });
@@ -519,9 +594,18 @@ export class FarmRuntime {
     const next = applySnapshot(previous, snapshot);
     entry.snapshot = snapshot;
     entry.runtime = next;
+    // Readings only mean something while Klipper runs; otherwise they are what Moonraker cached.
+    if (snapshot.connection === 'online' && snapshot.klippy === 'ready') {
+      entry.temperatures.record(this.#deps.clock.now(), snapshot);
+    } else if (snapshot.connection === 'online' && snapshot.klippy !== null) {
+      entry.temperatures.klipperDown(this.#deps.clock.now());
+    } else {
+      entry.temperatures.stopHolding();
+    }
     if (!sameStored(previous, next)) {
       await this.#deps.store.saveRuntime(entry.printer.id, storedRuntime(next));
     }
+    const raised = await this.#trackWarnings(entry, snapshot);
     await this.#publish(entry);
 
     if (previous.needsCheck === null && next.needsCheck !== null) {
@@ -543,6 +627,39 @@ export class FarmRuntime {
       entry.offlineNotified = false;
       await this.#notify(entry, 'printer_online');
     }
+    for (const warning of raised) {
+      if (WARNING_CONDITIONS[warning.condition].notifies) {
+        await this.#notify(entry, 'printer_warning', warning.condition);
+      }
+    }
+  }
+
+  /**
+   * Opens and closes the printer's warnings in its error log. A warning that could not be written
+   * stays unopened, so the next snapshot tries again; a storage error goes to the error handler and
+   * never stops the snapshot. Returns the warnings that began and were written.
+   */
+  async #trackWarnings(entry: Entry, snapshot: PrinterSnapshot): Promise<PrinterWarning[]> {
+    const now = this.#deps.clock.now();
+    const change = entry.warnings.update(now, detectWarnings(snapshot, this.#limits));
+    for (const warning of change.cleared) {
+      try {
+        await this.#deps.store.clearWarning(warning.id, now);
+      } catch (error) {
+        this.#hookError(error, 'printer-log');
+      }
+    }
+    const raised: PrinterWarning[] = [];
+    for (const warning of change.raised) {
+      try {
+        const id = await this.#deps.store.addWarning(entry.printer.id, warning, now);
+        entry.warnings.open(warning, id, now);
+        raised.push(warning);
+      } catch (error) {
+        this.#hookError(error, 'printer-log');
+      }
+    }
+    return raised;
   }
 
   /** Runs `task` after every earlier reload or change of the same printer has finished. */
@@ -620,6 +737,7 @@ export class FarmRuntime {
       endsAt:
         remainingS === null ? null : new Date(this.#deps.clock.now().getTime() + remainingS * 1000),
       waitingSince: entry.waitingSince,
+      warnings: entry.warnings.list(),
     };
   }
 
@@ -630,12 +748,16 @@ export class FarmRuntime {
     );
   }
 
-  async #notify(entry: Entry, kind: NotificationKind): Promise<void> {
+  async #notify(
+    entry: Entry,
+    kind: NotificationKind,
+    condition: WarningCondition | null = null,
+  ): Promise<void> {
     const notification = await this.#deps.store.addNotification({
       kind,
       printerId: entry.printer.id,
       printerName: entry.printer.name,
-      reason: kind === 'needs_check' ? (entry.runtime.needsCheck?.reason ?? null) : null,
+      reason: kind === 'needs_check' ? (entry.runtime.needsCheck?.reason ?? null) : condition,
       hold: null,
       createdAt: this.#deps.clock.now(),
     });

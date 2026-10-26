@@ -96,6 +96,24 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
         decrementLabel={t`A second less`}
         description={texts.groupHelp}
       />
+      <NumberField
+        label={texts.hostLimitLabel}
+        value={draft.hostTemperatureLimitC}
+        onChange={(value) => set('hostTemperatureLimitC', value)}
+        {...bounds('hostTemperatureLimitC')}
+        incrementLabel={t`A degree more`}
+        decrementLabel={t`A degree less`}
+        description={texts.hostLimitHelp}
+      />
+      <NumberField
+        label={texts.mcuLimitLabel}
+        value={draft.mcuTemperatureLimitC}
+        onChange={(value) => set('mcuTemperatureLimitC', value)}
+        {...bounds('mcuTemperatureLimitC')}
+        incrementLabel={t`A degree more`}
+        decrementLabel={t`A degree less`}
+        description={texts.mcuLimitHelp}
+      />
     </SettingsForm>
   );
 }

@@ -1,0 +1,190 @@
+import { FakeClock } from '@plastic-barrel/core';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
+import { afterEach, describe, expect, it } from 'vitest';
+import type { PrinterView } from '../../app/api.ts';
+import { activateLocale } from '../../i18n/i18n.ts';
+import { fakeFetch, me, printer } from '../../test/fixtures.ts';
+import { renderInApp } from '../../test/render.tsx';
+import { ActiveWarnings, HealthPanel, type PrinterLogEntry } from './HealthPanel.tsx';
+
+const clock = new FakeClock(new Date('2026-10-26T23:43:00Z'));
+
+const hotDriver: PrinterView['warnings'][number] = {
+  id: '00000000-0000-4000-8000-0000000000a1',
+  condition: 'driver_overheated',
+  subject: 'stepper_x',
+  severity: 'critical',
+  message: null,
+  value: null,
+  raisedAt: '2026-10-26T23:30:00.000Z',
+};
+
+const shutdown: PrinterLogEntry = {
+  id: '00000000-0000-4000-8000-0000000000a2',
+  condition: 'klipper_shutdown',
+  subject: null,
+  severity: 'critical',
+  message: "MCU 'mcu' shutdown: Timer too close",
+  value: null,
+  raisedAt: '2026-10-26T20:00:00.000Z',
+  clearedAt: '2026-10-26T20:10:00.000Z',
+};
+
+const mittens = printer({ warnings: [hotDriver] });
+
+function serve(log: PrinterLogEntry[]) {
+  return fakeFetch((_method, path) => {
+    if (path === '/api/auth/me') return { status: 200, body: me() };
+    if (path === `/api/printers/${mittens.id}/log`) return { status: 200, body: log };
+    return { status: 404, body: { error: 'not here' } };
+  });
+}
+
+/** Shows a printer that starts to overheat at the press of a button. */
+function Changing() {
+  const [view, setView] = useState(printer());
+  return (
+    <>
+      <button type="button" onClick={() => setView(mittens)}>
+        Overheat
+      </button>
+      <HealthPanel printer={view} />
+    </>
+  );
+}
+
+/** Hides and shows the panel again, as leaving the printer page and coming back does. */
+function Toggled() {
+  const [shown, setShown] = useState(true);
+  return (
+    <>
+      <button type="button" onClick={() => setShown(!shown)}>
+        Toggle
+      </button>
+      {shown && <HealthPanel printer={mittens} />}
+    </>
+  );
+}
+
+afterEach(() => activateLocale('en'));
+
+describe('printer health', () => {
+  it('lists what the printer reports right now, louder when it is critical', async () => {
+    renderInApp(
+      <ActiveWarnings
+        printer={printer({
+          warnings: [
+            hotDriver,
+            {
+              ...hotDriver,
+              id: '00000000-0000-4000-8000-0000000000a3',
+              condition: 'host_overheating',
+              subject: null,
+              severity: 'warning',
+              value: 82.4,
+            },
+          ],
+        })}
+      />,
+      { clock },
+    );
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveAttribute('data-tone', 'error');
+    expect(alert).toHaveTextContent('The stepper driver of stepper_x overheated');
+    expect(alert).toHaveTextContent('The host board is overheating: 82.4 °C');
+  });
+
+  it('names a throttling host plainly, in both languages', async () => {
+    const throttled = printer({
+      warnings: [{ ...hotDriver, condition: 'host_throttled', subject: null, severity: 'warning' }],
+    });
+    const { unmount } = renderInApp(<ActiveWarnings printer={throttled} />, { clock });
+    expect(await screen.findByRole('alert')).toHaveTextContent('The host board is throttling');
+    unmount();
+    activateLocale('uk');
+    renderInApp(<ActiveWarnings printer={throttled} />, { clock });
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Плата хоста знижує частоту (тротлінг)',
+    );
+  });
+
+  it('shows nothing while all is well', async () => {
+    const { container } = renderInApp(<ActiveWarnings printer={printer()} />, { clock });
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('shows the error log with open and cleared entries', async () => {
+    renderInApp(<HealthPanel printer={mittens} />, {
+      clock,
+      fetch: serve([{ ...hotDriver, clearedAt: null }, shutdown]),
+    });
+    const region = await screen.findByRole('region', { name: 'Error log' });
+    const items = await within(region).findAllByRole('listitem');
+    expect(items[0]).toHaveTextContent('The stepper driver of stepper_x overheated');
+    expect(items[0]).toHaveTextContent('Since Oct 26, 23:30, still there');
+    expect(items[1]).toHaveTextContent('Klipper shut down');
+    expect(items[1]).toHaveTextContent("MCU 'mcu' shutdown: Timer too close");
+    expect(items[1]).toHaveTextContent('From Oct 26, 20:00 to Oct 26, 20:10');
+  });
+
+  it('shows a dip since the host started as a moment, not as lasting trouble', async () => {
+    renderInApp(<HealthPanel printer={mittens} />, {
+      clock,
+      fetch: serve([
+        {
+          ...shutdown,
+          id: '00000000-0000-4000-8000-0000000000a4',
+          condition: 'host_under_voltage_since_boot',
+          severity: 'warning',
+          message: null,
+          value: 1_793_070_000,
+          raisedAt: '2026-10-26T21:00:00.000Z',
+          clearedAt: null,
+        },
+      ]),
+    });
+    const region = await screen.findByRole('region', { name: 'Error log' });
+    const [item] = await within(region).findAllByRole('listitem');
+    expect(item).toHaveTextContent('The host board had low voltage since it started');
+    expect(item).toHaveTextContent('Noticed Oct 26, 21:00');
+    expect(item).not.toHaveTextContent('still there');
+  });
+
+  it('says when the printer never reported a problem', async () => {
+    renderInApp(<HealthPanel printer={printer()} />, { clock, fetch: serve([]) });
+    expect(await screen.findByText('The printer has reported no problems.')).toBeInTheDocument();
+  });
+
+  it('fetches the log once when it opens again', async () => {
+    const fetch = serve([shutdown]);
+    renderInApp(<Toggled />, { clock, fetch });
+    await screen.findByText('Klipper shut down');
+    const asked = () => fetch.calls.filter((call) => call.path.endsWith('/log')).length;
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Toggle' }));
+    const before = asked();
+    await user.click(screen.getByRole('button', { name: 'Toggle' }));
+    await screen.findByText('Klipper shut down');
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(asked() - before).toBe(1);
+  });
+
+  it('fetches the log again when a warning begins or clears', async () => {
+    const fetch = serve([]);
+    renderInApp(<Changing />, { clock, fetch });
+    await screen.findByText('The printer has reported no problems.');
+    const asked = () => fetch.calls.filter((call) => call.path.endsWith('/log')).length;
+    const before = asked();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Overheat' }));
+    await waitFor(() => expect(asked()).toBeGreaterThan(before));
+  });
+
+  it('speaks Ukrainian', async () => {
+    activateLocale('uk');
+    renderInApp(<HealthPanel printer={mittens} />, { clock, fetch: serve([shutdown]) });
+    const region = await screen.findByRole('region', { name: 'Журнал помилок' });
+    expect(await within(region).findByText('Klipper вимкнувся')).toBeInTheDocument();
+  });
+});

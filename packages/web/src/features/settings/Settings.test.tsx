@@ -23,6 +23,8 @@ const FARM = {
   visitIntervalMin: 0,
   visitIdleAllowance: 0,
   telegramGroupS: 30,
+  hostTemperatureLimitC: 80,
+  mcuTemperatureLimitC: 80,
 };
 
 const admin = me({
@@ -201,6 +203,28 @@ describe('settings', () => {
       }),
     );
   });
+
+  it('sets the temperatures at which printer boards count as overheating', async () => {
+    const fetch = serve();
+    renderAt('/settings', fetch);
+    const user = userEvent.setup();
+
+    const form = await screen.findByRole('form', { name: 'Farm settings' });
+    const host = within(form).getByRole('textbox', { name: 'Host board warning temperature (°C)' });
+    const mcu = within(form).getByRole('textbox', { name: 'MCU board warning temperature (°C)' });
+    await user.clear(host);
+    await user.type(host, '75');
+    await user.clear(mcu);
+    await user.type(mcu, '90');
+    await user.click(within(form).getByRole('button', { name: 'Save farm settings' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/farm',
+        body: { hostTemperatureLimitC: 75, mcuTemperatureLimitC: 90 },
+      }),
+    );
+  }, 15_000);
 
   it('lets me allow my own number of idle printers and go back to the farm’s', async () => {
     const fetch = serve({ farm: { visitIdleAllowance: 1 }, mine: { visitIdleAllowance: 3 } });

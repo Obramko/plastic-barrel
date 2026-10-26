@@ -622,6 +622,54 @@ variants and picture, and the values of its imported profiles, edits made on the
 preview lists every change first. A model the source has no picture for keeps the one it has. Profiles added by hand stay, and an import never deletes a model or
 a profile.
 
+### 4.13 Printer health
+
+Implemented after M1.5 (plan `docs/superpowers/plans/2026-10-27-printer-health.md`); this section
+replaces backlog item 12.4a.
+
+{4.13.1} Each printer page has a temperature chart in the spirit of Fluidd's: one line per heater and
+temperature sensor, the target dashed in the same colour, the last 30 or 60 minutes. A table under it
+gives the latest, target, lowest and highest value of each, which is also what a screen reader reads.
+
+{4.13.2} The core keeps the history in memory, one point every 5 seconds for 2 hours, fed by
+snapshots. After a connection the adapter fills the gap from the printer's own store (Moonraker's
+`server.temperature_store`, about 20 minutes), so a restart of the manager leaves no hole. History is
+not stored in the database.
+
+{4.13.3} The farm watches what printers report about their own hardware, read-only: the host's CPU
+temperature and its power and clock limits (low voltage, throttling), the MCU temperature, stepper
+driver flags (overheating, overheated, short circuit), the printer software's own warnings and
+Klipper shutdowns with their reason. The temperatures at which the host and MCU boards count as
+overheating are farm settings (13.5).
+
+{4.13.4} Each warning is one occurrence from when it appears until it has stayed away for five
+minutes, however often snapshots repeat it. It raises one `printer_warning` notification when it
+begins, goes to the printer's error log and shows on the printer page while it lasts. Open warnings
+survive a restart of the manager without a second notification. A Klipper shutdown or error goes to
+the log only, since the needs-check latch (4.1.4) already notifies. It is a discrete event with no
+quiet period: it clears as soon as Klipper is no longer down, and a shutdown with another reason is
+a new entry.
+
+{4.13.5} A short dip in voltage shows only in the host's "since boot" flags, so those count too: a
+weak power supply notifies once per boot of the host, told apart by when the host started, and goes
+to the log without showing as trouble of the moment. Low voltage in force now is a warning of its own
+with the usual quiet period, so a later dip still raises one.
+
+### 4.14 Host details and configuration files
+
+Implemented with printer health (plan `docs/superpowers/plans/2026-10-27-printer-health.md`, task 5).
+
+{4.14.1} Each printer page shows what the printer's host reports about itself, read-only: host name,
+operating system, Klipper and Moonraker versions, CPU model, cores and usage (overall and per core;
+Moonraker reports no load average), CPU temperature, memory, the disk of the print files, network
+interfaces with their addresses and traffic, and uptime. Static facts are read on connect, the live
+ones follow what Moonraker already streams, and the page asks again every 10 seconds.
+
+{4.14.2} The page lists the printer's configuration files with their sizes and times. A person with
+`printers.manage` opens one as plain text, read from the printer on demand and never written; config
+files may hold secrets such as API keys, so seeing their content needs that permission. Only a file
+the printer lists, of at most 1 MiB, is read, and the adapter sends no other HTTP request.
+
 ## 5. Architecture
 
 ### 5.1 Core and hooks
@@ -863,10 +911,7 @@ spools; showing spool advice (4.5.7) on the printer's own screen.
 log plugin, OIDC, per-location permissions, SQLite, 3MF, YAML config
 export and import, a backup button, a Helm chart, an Unraid template, a Home Assistant add-on.
 
-{12.4a} Printer health: temperature charts per printer (heaters and sensors over time, in the spirit of
-Fluidd's graphs); catching the critical warnings Moonraker reports (overheating host board, MCU or
-stepper drivers, throttled host, low voltage and similar), raising a notification for them and writing
-them to a per-printer error log.
+{12.4a} Printer health: implemented, see 4.13.
 
 {12.4b} Clearing hold on chosen printers. The farm-wide hold is built (4.2.15); holding only some
 printers, so the rest of the farm keeps working, is left for later.

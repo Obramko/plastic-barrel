@@ -36,6 +36,7 @@ export function useKindLook(): (kind: string) => KindLook {
     needs_check: { text: t`Needs a check`, icon: WarningAlt, tone: 'text-check' },
     printer_offline: { text: t`Went offline`, icon: ConnectionSignalOff, tone: 'text-off' },
     printer_online: { text: t`Back online`, icon: ConnectionSignal, tone: 'text-done' },
+    printer_warning: { text: t`Reports a hardware problem`, icon: WarningAlt, tone: 'text-check' },
     catalog_rate_limited: {
       text: t`GitHub limited the printer database import`,
       icon: WarningAlt,
@@ -84,8 +85,9 @@ function useHoldText(): (notification: Pick<Notification, 'kind' | 'hold'>) => s
 
 /**
  * What happened, in plain words: the kind's text, for a check also why ("Needs a check after an
- * emergency stop"), and for a clearing hold who, why and until when. A reason from a newer server
- * falls back to the plain kind text.
+ * emergency stop"), for a warning what it is about ("A stepper driver overheated"), and for a
+ * clearing hold who, why and until when. A reason from a newer server falls back to the plain kind
+ * text.
  */
 export function useNotificationText(): (
   notification: Pick<Notification, 'kind' | 'reason'> & Partial<Pick<Notification, 'hold'>>,
@@ -102,6 +104,17 @@ export function useNotificationText(): (
     left_out_of_service: t`Needs a check: back from out of service`,
     unclean_shutdown: t`Needs a check: the server stopped unexpectedly`,
   };
+  const warnings: Record<string, string> = {
+    host_under_voltage: t`Low voltage on the host board`,
+    host_under_voltage_since_boot: t`The host board had low voltage since it started`,
+    host_throttled: t`The host board is throttling`,
+    host_overheating: t`The host board is overheating`,
+    mcu_overheating: t`The MCU board is overheating`,
+    driver_overheating: t`A stepper driver is overheating`,
+    driver_overheated: t`A stepper driver overheated`,
+    driver_short_circuit: t`A stepper driver reports a short circuit`,
+    software_warning: t`The printer software warns about something`,
+  };
   const limits: Record<string, string> = {
     anonymous: t`GitHub limited the printer database import. A GitHub token in Farm settings raises the limit.`,
     token: t`GitHub limited the printer database import, even with the farm’s GitHub token. Try again later.`,
@@ -111,9 +124,11 @@ export function useNotificationText(): (
       ? undefined
       : kind === 'needs_check'
         ? checks[reason]
-        : kind === 'catalog_rate_limited'
-          ? limits[reason]
-          : undefined) ??
+        : kind === 'printer_warning'
+          ? warnings[reason]
+          : kind === 'catalog_rate_limited'
+            ? limits[reason]
+            : undefined) ??
     holdText({ kind, hold: hold ?? null }) ??
     look(kind).text;
 }

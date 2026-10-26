@@ -1,3 +1,4 @@
+import { WARNING_CONDITIONS, type WarningCondition } from '@plastic-barrel/core';
 import Type from 'typebox';
 import { PERMISSIONS } from './permissions.ts';
 
@@ -92,6 +93,57 @@ export const ApiKey = Type.String({ maxLength: 256 });
 export const RoleNames = Type.Array(Type.String({ maxLength: 40 }), { maxItems: 32 });
 export const IdList = Type.Array(Type.String({ format: 'uuid' }), { maxItems: 500 });
 
+const ThrottleFlag = Type.Union([
+  Type.Literal('under_voltage'),
+  Type.Literal('frequency_capped'),
+  Type.Literal('throttled'),
+  Type.Literal('temperature_limited'),
+]);
+
+/** Every condition the core knows, so the contract cannot fall behind it. */
+const CONDITIONS = Object.keys(WARNING_CONDITIONS) as WarningCondition[];
+
+const WarningFields = {
+  id: Type.String({ format: 'uuid', description: 'The entry in the printer log.' }),
+  condition: Type.Unsafe<WarningCondition>({
+    type: 'string',
+    enum: CONDITIONS,
+    description:
+      'What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a ' +
+      '`printer_warning` notification, since the needs-check notification covers them.',
+  }),
+  subject: Nullable(
+    Type.String({
+      description:
+        'What it is about when a printer can have several, such as `stepper_x` or a sensor.',
+    }),
+  ),
+  severity: Type.Union([Type.Literal('warning'), Type.Literal('critical')]),
+  message: Nullable(Type.String({ description: "The printer's own words, when it gave any." })),
+  value: Nullable(
+    Type.Number({
+      description:
+        'The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` ' +
+        'when the host started, in Unix seconds of its own clock.',
+    }),
+  ),
+  raisedAt: DateTime,
+};
+
+/** A warning that has not cleared yet. */
+export const OpenWarning = Type.Object(WarningFields);
+
+/** One entry of a printer's error log. */
+export const PrinterLogEntry = Type.Object({
+  ...WarningFields,
+  clearedAt: Nullable(
+    Type.Unsafe<Date>({
+      type: 'string',
+      format: 'date-time',
+      description: 'When it had stayed away long enough to count as cleared; null while open.',
+    }),
+  ),
+});
 export const PrinterPhoto = Type.Object(
   {
     id: Type.String({ description: 'The picture, served at `GET /api/images/{id}`.' }),
@@ -133,11 +185,61 @@ export const PrinterView = Type.Object({
         maxPower: Nullable(Type.Number()),
       }),
     ),
+    sensors: Type.Array(
+      Type.Object(
+        {
+          id: Type.String(),
+          kind: Type.Union([Type.Literal('mcu'), Type.Literal('host'), Type.Literal('other')]),
+          temperature: Type.Number(),
+        },
+        { description: 'A temperature sensor that is not a heater.' },
+      ),
+    ),
+    health: Type.Object(
+      {
+        host: Nullable(
+          Type.Object({
+            cpuTemperature: Nullable(Type.Number()),
+            throttled: Type.Array(ThrottleFlag, { description: 'Limits in force now.' }),
+            throttledSinceBoot: Type.Array(ThrottleFlag, {
+              description: 'Limits the host has run into since it started, those of now included.',
+            }),
+            bootedAtS: Nullable(
+              Type.Number({
+                description: 'When the host started, in Unix seconds of its own clock.',
+              }),
+            ),
+          }),
+        ),
+        drivers: Type.Array(
+          Type.Object({
+            id: Type.String({ description: 'The stepper it drives, such as `stepper_x`.' }),
+            temperature: Nullable(Type.Number()),
+            faults: Type.Array(
+              Type.Union([
+                Type.Literal('overheating'),
+                Type.Literal('overheated'),
+                Type.Literal('short_circuit'),
+              ]),
+            ),
+          }),
+        ),
+        softwareWarnings: Type.Array(Type.String()),
+      },
+      {
+        description:
+          'What the printer reports about its own hardware and software; `warnings` holds what the ' +
+          'farm makes of it. `host` is null when the printer does not report on its host.',
+      },
+    ),
   }),
   capabilities: Type.Array(Type.String()),
   remainingS: Nullable(Type.Number()),
   endsAt: Nullable(DateTime),
   waitingSince: Nullable(DateTime),
+  warnings: Type.Array(OpenWarning, {
+    description: 'Trouble the printer reports about itself that has not cleared yet, oldest first.',
+  }),
 });
 
 export const Notification = Type.Object({
@@ -150,7 +252,9 @@ export const Notification = Type.Object({
   reason: Nullable(
     Type.String({
       description:
-        'Why the printer needs a check (`needs_check`), such as `first_connection`; null for other kinds.',
+        'Why: for `needs_check` the reason for the check, such as `first_connection`; for ' +
+        '`printer_warning` the condition, such as `driver_overheated`; `token` or `anonymous` ' +
+        'for `catalog_rate_limited`; null for other kinds.',
     }),
   ),
   hold: Nullable(
@@ -180,6 +284,104 @@ export const Notification = Type.Object({
       description: 'When the caller marked it read; null while it is unread for them.',
     }),
   ),
+});
+
+const NullableNumbers = Type.Array(Nullable(Type.Number()));
+
+export const TemperatureHistory = Type.Object(
+  {
+    intervalS: Type.Integer({ description: 'Seconds between two points.' }),
+    from: Type.Unsafe<Date>({
+      type: 'string',
+      format: 'date-time',
+      description: 'When the first point begins; point `i` begins `i * intervalS` seconds later.',
+    }),
+    series: Type.Array(
+      Type.Object({
+        id: Type.String({ description: 'The heater or sensor, as the printer names it.' }),
+        kind: Type.Union([
+          Type.Literal('bed'),
+          Type.Literal('extruder'),
+          Type.Literal('heater'),
+          Type.Literal('mcu'),
+          Type.Literal('host'),
+          Type.Literal('sensor'),
+        ]),
+        temperatures: NullableNumbers,
+        targets: Nullable(NullableNumbers),
+        powers: Nullable(NullableNumbers),
+      }),
+      {
+        description:
+          'One value per point in every array; null where nothing is known. Sensors have no ' +
+          "targets or powers. Power is a share of the heater's maximum, 0 to 1.",
+      },
+    ),
+  },
+  { description: 'Recent temperatures of one printer, on a regular time grid.' },
+);
+
+export const HostInfo = Type.Object(
+  {
+    hostname: Nullable(Type.String()),
+    distribution: Nullable(
+      Type.String({
+        description: 'The operating system, such as `Debian GNU/Linux 12 (bookworm)`.',
+      }),
+    ),
+    versions: Type.Object({
+      klipper: Nullable(Type.String()),
+      moonraker: Nullable(Type.String()),
+    }),
+    cpu: Type.Object({
+      model: Nullable(Type.String()),
+      cores: Nullable(Type.Integer()),
+      usagePercent: Nullable(
+        Type.Number({ description: 'Share of the whole CPU in use, 0 to 100.' }),
+      ),
+      coreUsagePercent: Type.Array(Type.Number(), {
+        description: 'The same per core. The printer software reports no load average.',
+      }),
+      temperature: Nullable(Type.Number({ description: '°C.' })),
+    }),
+    memory: Nullable(
+      Type.Object({ totalKb: Type.Number(), usedKb: Type.Number(), availableKb: Type.Number() }),
+    ),
+    disk: Nullable(
+      Type.Object(
+        { totalBytes: Type.Number(), usedBytes: Type.Number(), freeBytes: Type.Number() },
+        { description: 'The disk that holds the print files.' },
+      ),
+    ),
+    network: Type.Array(
+      Type.Object({
+        name: Type.String({ description: 'Such as `wlan0`.' }),
+        addresses: Type.Array(Type.String(), { description: 'IPv4 first; no link-local ones.' }),
+        rxBytes: Nullable(Type.Number()),
+        txBytes: Nullable(Type.Number()),
+        bytesPerSecond: Nullable(Type.Number()),
+      }),
+    ),
+    uptimeS: Nullable(Type.Number()),
+  },
+  {
+    description:
+      'What the computer that runs the printer software reports about itself. A part is null, or ' +
+      'empty, until the printer has said it; the live parts are what it said last.',
+  },
+);
+
+export const PrinterFile = Type.Object({
+  path: Type.String({
+    description: 'Relative to the configuration folder, such as `printer.cfg`.',
+  }),
+  sizeBytes: Type.Integer(),
+  modifiedAt: DateTime,
+});
+
+export const PrinterFileContent = Type.Object({
+  path: Type.String(),
+  content: Type.String({ description: 'The file as UTF-8 text, as the printer holds it.' }),
 });
 
 /** A point of a bed outline, `[x, y]` in G-code millimetres. */

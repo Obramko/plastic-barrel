@@ -27,7 +27,10 @@ function replay(name: string): PrinterSnapshot[] {
         klippy: 'ready',
         stateMessage: null,
         heaterMaxPower: {},
+        sensorKinds: {},
         estimatedTotalS: null,
+        host: null,
+        softwareWarnings: [],
       }),
     );
   }

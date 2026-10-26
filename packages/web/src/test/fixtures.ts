@@ -55,11 +55,14 @@ export function printer(overrides: Partial<PrinterView> = {}): PrinterView {
         estimatedTotalS: null,
       },
       heaters: [],
+      sensors: [],
+      health: { host: null, drivers: [], softwareWarnings: [] },
     },
     capabilities: [],
     remainingS: null,
     endsAt: null,
     waitingSince: null,
+    warnings: [],
     ...overrides,
   };
 }

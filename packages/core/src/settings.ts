@@ -15,6 +15,10 @@ export interface Settings {
   visitIdleAllowance: number;
   /** How long notifications are collected into one message, in every linked chat. */
   telegramGroupS: number;
+  /** A printer's host board counts as overheating from this temperature (spec 4.13). */
+  hostTemperatureLimitC: number;
+  /** A printer's MCU board counts as overheating from this temperature (spec 4.13). */
+  mcuTemperatureLimitC: number;
 }
 
 export type SettingKey = keyof Settings;
@@ -64,6 +68,16 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   telegramGroupS: {
     type: { kind: 'integer', minimum: 0, maximum: 600 },
     default: 30,
+    scopes: ['farm'],
+  },
+  hostTemperatureLimitC: {
+    type: { kind: 'integer', minimum: 40, maximum: 120 },
+    default: 80,
+    scopes: ['farm'],
+  },
+  mcuTemperatureLimitC: {
+    type: { kind: 'integer', minimum: 40, maximum: 150 },
+    default: 80,
     scopes: ['farm'],
   },
 };

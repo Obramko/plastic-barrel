@@ -293,6 +293,43 @@ describe('printer routes', () => {
     expect(t.farm.view(id)?.snapshot.klippy).toBe('ready');
   });
 
+  it('serves the temperature history of a printer to viewers', async () => {
+    const response = await t.app.inject({
+      method: 'GET',
+      url: `/api/printers/${id}/temperatures?minutes=30`,
+      cookies: { pb_session: viewer },
+    });
+    expect(response.statusCode).toBe(200);
+    const history = response.json();
+    expect(history.intervalS).toBe(5);
+    expect(history.from).toBe('2026-10-26T03:00:00.000Z');
+    expect(history.series).toContainEqual({
+      id: 'heater_bed',
+      kind: 'bed',
+      temperatures: [22],
+      targets: [0],
+      powers: [0],
+    });
+
+    const tooLong = await t.app.inject({
+      method: 'GET',
+      url: `/api/printers/${id}/temperatures?minutes=121`,
+      cookies: { pb_session: viewer },
+    });
+    expect(tooLong.statusCode).toBe(400);
+    const unknown = await t.app.inject({
+      method: 'GET',
+      url: '/api/printers/00000000-0000-4000-8000-000000000000/temperatures',
+      cookies: { pb_session: viewer },
+    });
+    expect(unknown.statusCode).toBe(404);
+    const anonymous = await t.app.inject({
+      method: 'GET',
+      url: `/api/printers/${id}/temperatures`,
+    });
+    expect(anonymous.statusCode).toBe(401);
+  });
+
   it('updates and deletes a printer', async () => {
     const updated = await t.app.inject({
       method: 'PATCH',

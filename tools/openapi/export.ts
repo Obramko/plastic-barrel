@@ -27,7 +27,7 @@ const check = process.argv.includes('--check');
 // Routes only need their dependencies when they run; registering them for the schema needs none.
 const unused = {} as never;
 const app = await buildApp({
-  farm: {} as FarmRuntime,
+  farm: { setHealthLimits: () => {} } as unknown as FarmRuntime,
   hooks: createFarmHooks(),
   accounts: unused,
   channels: unused,
@@ -37,7 +37,9 @@ const app = await buildApp({
   images: unused,
   secrets: unused,
   notifications: unused,
-  settings: unused,
+  printerLog: unused,
+  // The farm's health limits are read from the settings while the app is built.
+  settings: { farm: async () => ({}) } as never,
   clock: systemClock,
   cookieSecure: false,
 });

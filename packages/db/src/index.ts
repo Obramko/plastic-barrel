@@ -44,6 +44,11 @@ export {
   PlaceRuleError,
 } from './places.ts';
 export {
+  type PrinterLogEntry,
+  type PrinterLogListOptions,
+  PrinterLogRepository,
+} from './printer-log.ts';
+export {
   type CatalogOrigin,
   type ImportedModel,
   type ImportResult,

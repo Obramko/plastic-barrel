@@ -1,15 +1,33 @@
-import type {
-  AdapterEvent,
-  Capability,
-  ConnectionState,
-  KlippyState,
-  PrinterAdapter,
+import {
+  type AdapterEvent,
+  type Capability,
+  type ConnectionState,
+  type HostHealth,
+  type HostInfo,
+  type KlippyState,
+  type PrinterAdapter,
+  type PrinterFile,
+  PrinterFileError,
+  type SensorReading,
 } from '@plastic-barrel/core';
 import {
   capabilitiesFrom,
+  configFilesFrom,
+  diskFrom,
+  driverStepper,
   heaterKind,
+  historyFrom,
+  hostFrom,
+  hostInfoFrom,
+  isTemperatureSensor,
   mergeStatus,
   type ObjectState,
+  type ProcStats,
+  procStatsFrom,
+  type SystemFacts,
+  sensorKinds,
+  systemFrom,
+  throttleFlags,
   toSnapshot,
 } from './normalize.ts';
 import { RpcConnection, RpcError } from './rpc.ts';
@@ -44,7 +62,19 @@ export const READ_ONLY_METHODS = [
   'printer.objects.query',
   'printer.objects.subscribe',
   'server.files.metadata',
+  'server.temperature_store',
+  'machine.proc_stats',
+  'printer.info',
+  'machine.system_info',
+  'server.files.list',
+  'server.files.get_directory',
 ] as const;
+
+/**
+ * The only HTTP requests this adapter makes: `GET` of a file under these paths, a configuration file
+ * that someone asked to see. Nothing is ever uploaded or changed.
+ */
+export const READ_ONLY_HTTP_PATHS = ['/server/files/config/'] as const;
 
 type ReadOnlyMethod = (typeof READ_ONLY_METHODS)[number];
 
@@ -65,6 +95,16 @@ function websocketUrl(baseUrl: string): string {
 
 function record(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
+}
+
+function strings(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === 'string')
+    : [];
+}
+
+function sameStrings(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((item, index) => item === b[index]);
 }
 
 class MoonrakerAdapter implements PrinterAdapter {
@@ -93,8 +133,19 @@ class MoonrakerAdapter implements PrinterAdapter {
   #stateMessage: string | null = null;
   #status: ObjectState = {};
   #heaterMaxPower: Record<string, number> = {};
+  #sensorKinds: Record<string, SensorReading['kind']> = {};
   #filename: string | null = null;
   #estimatedTotalS: number | null = null;
+  #host: HostHealth | null = null;
+  /** Bumped by every host notification, so an older `machine.proc_stats` answer does not undo one. */
+  #hostUpdates = 0;
+  #softwareWarnings: string[] = [];
+  #system: SystemFacts = systemFrom(null);
+  #stats: ProcStats = procStatsFrom(null);
+  #disk: HostInfo['disk'] = null;
+  #hostname: string | null = null;
+  #klipperVersion: string | null = null;
+  #moonrakerVersion: string | null = null;
 
   constructor(config: MoonrakerConfig, options: MoonrakerOptions) {
     this.#config = config;
@@ -130,6 +181,79 @@ class MoonrakerAdapter implements PrinterAdapter {
     rpc?.close();
   }
 
+  hostInfo(): HostInfo {
+    return hostInfoFrom({
+      system: this.#system,
+      stats: this.#stats,
+      disk: this.#disk,
+      hostname: this.#hostname,
+      klipperVersion: this.#klipperVersion,
+      moonrakerVersion: this.#moonrakerVersion,
+      host: this.#host,
+    });
+  }
+
+  async configFiles(): Promise<PrinterFile[]> {
+    try {
+      return configFilesFrom(await this.#call('server.files.list', { root: 'config' }));
+    } catch (error) {
+      throw new PrinterFileError('unavailable', `The printer did not list its files: ${error}`);
+    }
+  }
+
+  async readConfigFile(path: string, maxBytes: number): Promise<string> {
+    const file = (await this.configFiles()).find((candidate) => candidate.path === path);
+    if (file === undefined) throw new PrinterFileError('not_found', `No config file ${path}`);
+    if (file.sizeBytes > maxBytes) {
+      throw new PrinterFileError('too_large', `${path} has ${file.sizeBytes} bytes`);
+    }
+    const encoded = path.split('/').map(encodeURIComponent).join('/');
+    let response: Response;
+    try {
+      response = await this.#httpGet(`/server/files/config/${encoded}`);
+    } catch (error) {
+      throw new PrinterFileError('unavailable', `The printer did not send ${path}: ${error}`);
+    }
+    if (response.status === 404) {
+      await response.body?.cancel();
+      throw new PrinterFileError('not_found', `No config file ${path}`);
+    }
+    if (!response.ok || response.body === null) {
+      await response.body?.cancel();
+      throw new PrinterFileError('unavailable', `The printer answered ${response.status}`);
+    }
+    // The file may have grown since it was listed, so the limit holds while it is read too.
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    for await (const chunk of response.body) {
+      size += chunk.byteLength;
+      if (size > maxBytes) throw new PrinterFileError('too_large', `${path} grew past the limit`);
+      chunks.push(chunk);
+    }
+    return Buffer.concat(chunks).toString('utf8');
+  }
+
+  /** Sends the one kind of HTTP request this adapter makes (`READ_ONLY_HTTP_PATHS`). */
+  #httpGet(path: string): Promise<Response> {
+    if (
+      !READ_ONLY_HTTP_PATHS.some((prefix) => path.startsWith(prefix)) ||
+      path.split('/').some((part) => part === '..' || part === '.')
+    ) {
+      return Promise.reject(new RpcError(-1, `Refusing HTTP request for ${path}`));
+    }
+    if (this.#stopped) return Promise.reject(new RpcError(-1, 'Not connected'));
+    const url = new URL(this.#config.baseUrl);
+    url.pathname = `${url.pathname.replace(/\/$/, '')}${path}`;
+    return fetch(url, {
+      method: 'GET',
+      headers: {
+        'User-Agent': this.#userAgent,
+        ...(this.#config.apiKey === null ? {} : { 'X-Api-Key': this.#config.apiKey }),
+      },
+      signal: AbortSignal.timeout(this.#requestTimeoutMs),
+    });
+  }
+
   #emit(event: AdapterEvent): void {
     for (const listener of this.#listeners) {
       try {
@@ -148,7 +272,10 @@ class MoonrakerAdapter implements PrinterAdapter {
         klippy: this.#klippy,
         stateMessage: this.#stateMessage,
         heaterMaxPower: this.#heaterMaxPower,
+        sensorKinds: this.#sensorKinds,
         estimatedTotalS: this.#estimatedTotalS,
+        host: this.#host,
+        softwareWarnings: this.#softwareWarnings,
       }),
     });
   }
@@ -220,6 +347,11 @@ class MoonrakerAdapter implements PrinterAdapter {
     }
     this.#backoffMs = this.#backoffInitialMs;
     this.#connection = 'online';
+    // Moonraker answers for the host without a ready Klipper, so a host that rebooted after a
+    // brown-out is known even while Klipper is still down.
+    await this.#refreshHost(generation);
+    if (this.#stopped || generation !== this.#generation) return;
+    void this.#refreshSystem(generation);
     await this.#pollUntilReady();
   }
 
@@ -263,6 +395,7 @@ class MoonrakerAdapter implements PrinterAdapter {
         return;
       }
       if (generation !== this.#generation || this.#stopped) return;
+      if (this.#takeWarnings(info)) this.#emitSnapshot();
       if (info.klippy_state === 'ready') {
         this.#scheduleLiveness();
       } else {
@@ -276,6 +409,9 @@ class MoonrakerAdapter implements PrinterAdapter {
     this.#rpc = null;
     this.#clearLiveness();
     this.#pendingUpdates = null;
+    // The host may reboot while the manager is away; what it said before means nothing after.
+    this.#host = null;
+    this.#stats = procStatsFrom(null);
     if (this.#stopped) return;
     this.#connection = 'unreachable';
     this.#klippy = null;
@@ -295,12 +431,19 @@ class MoonrakerAdapter implements PrinterAdapter {
       return;
     }
     if (generation !== this.#generation || this.#stopped) return;
+    this.#takeWarnings(info);
     const state = String(info.klippy_state ?? 'disconnected');
     if (state === 'ready') {
       await this.#onReady();
       return;
     }
     this.#klippy = KLIPPY_STATES.has(state) ? (state as KlippyState) : 'disconnected';
+    if (this.#klippy === 'shutdown' || this.#klippy === 'error') {
+      await this.#readPrinterInfo();
+      if (generation !== this.#generation || this.#stopped) return;
+    } else {
+      this.#stateMessage = null;
+    }
     this.#emitSnapshot();
     this.#schedule(this.#pollMs, () => void this.#pollUntilReady());
   }
@@ -313,6 +456,7 @@ class MoonrakerAdapter implements PrinterAdapter {
       const objects = Array.isArray(list.objects) ? list.objects.map(String) : [];
       const info = record(await this.#call('server.info'));
       const components = Array.isArray(info.components) ? info.components.map(String) : [];
+      this.#takeWarnings(info);
       const config = record(
         record(await this.#call('printer.objects.query', { objects: { configfile: ['settings'] } }))
           .status,
@@ -325,6 +469,7 @@ class MoonrakerAdapter implements PrinterAdapter {
         if (heaterKind(name) !== null && typeof maxPower === 'number')
           this.#heaterMaxPower[name] = maxPower;
       }
+      this.#sensorKinds = sensorKinds(objects, settings);
       const capabilities: Set<Capability> = capabilitiesFrom(
         objects,
         components,
@@ -339,6 +484,8 @@ class MoonrakerAdapter implements PrinterAdapter {
       };
       for (const name of objects) {
         if (heaterKind(name) !== null) subscription[name] = ['temperature', 'target', 'power'];
+        if (isTemperatureSensor(name)) subscription[name] = ['temperature'];
+        if (driverStepper(name) !== null) subscription[name] = ['drv_status', 'temperature'];
         if (
           name.startsWith('filament_switch_sensor ') ||
           name.startsWith('filament_motion_sensor ')
@@ -361,10 +508,122 @@ class MoonrakerAdapter implements PrinterAdapter {
       this.#emitSnapshot();
       this.#scheduleLiveness();
       await this.#refreshMetadata();
+      await this.#readPrinterInfo(false);
+      if (await this.#refreshHost(generation)) this.#emitSnapshot();
+      await this.#backfillTemperatures(generation);
     } catch (error) {
       this.#pendingUpdates = null;
       if (generation === this.#generation) this.#onRequestError(error);
     }
+  }
+
+  /** Takes Moonraker's version and own warnings from a `server.info` answer; true when they changed. */
+  #takeWarnings(info: Record<string, unknown>): boolean {
+    if (typeof info.moonraker_version === 'string' && info.moonraker_version !== '') {
+      this.#moonrakerVersion = info.moonraker_version;
+    }
+    const warnings = strings(info.warnings);
+    if (sameStrings(warnings, this.#softwareWarnings)) return false;
+    this.#softwareWarnings = warnings;
+    return true;
+  }
+
+  /**
+   * Takes a shutdown or error and Klipper's reason from a `webhooks` status update, which may arrive
+   * before the `printer.info` answer, so no snapshot reports the shutdown without its reason.
+   */
+  #takeWebhooks(webhooks: Record<string, unknown>): void {
+    const state = webhooks.state;
+    if (state !== 'shutdown' && state !== 'error') return;
+    this.#klippy = state;
+    const message = webhooks.state_message;
+    if (typeof message === 'string' && message.trim() !== '') this.#stateMessage = message.trim();
+  }
+
+  /**
+   * Reads `printer.info`: Klipper's version and host name, and with `takeMessage` why Klipper
+   * stopped, in its own words. What it does not answer stays as it was.
+   */
+  async #readPrinterInfo(takeMessage = true): Promise<void> {
+    try {
+      const info = record(await this.#call('printer.info'));
+      if (takeMessage && typeof info.state_message === 'string' && info.state_message !== '') {
+        this.#stateMessage = info.state_message.trim();
+      }
+      if (typeof info.software_version === 'string' && info.software_version !== '') {
+        this.#klipperVersion = info.software_version;
+      }
+      if (typeof info.hostname === 'string' && info.hostname !== '') this.#hostname = info.hostname;
+    } catch {
+      // The poll that follows finds out whether the link still works.
+    }
+  }
+
+  /**
+   * Reads the host's temperature and throttling (`machine.proc_stats`); notifications keep it current
+   * afterwards. A Moonraker that does not answer leaves it as it was. True when it was read; the
+   * caller sends the snapshot.
+   */
+  async #refreshHost(generation: number): Promise<boolean> {
+    const updates = this.#hostUpdates;
+    let stats: unknown;
+    try {
+      stats = await this.#call('machine.proc_stats');
+    } catch {
+      return false;
+    }
+    if (generation !== this.#generation || this.#stopped) return false;
+    const host = hostFrom(stats);
+    if (host === null) return false;
+    // A notification that arrived meanwhile is newer than the answer; only the start time is new.
+    this.#host =
+      updates !== this.#hostUpdates && this.#host !== null
+        ? { ...this.#host, bootedAtS: host.bootedAtS }
+        : host;
+    this.#stats = procStatsFrom(stats);
+    return true;
+  }
+
+  /**
+   * What the host says once per connection (`machine.system_info`) and the disk of the print files
+   * (`server.files.get_directory`). Neither is needed to follow the printer, so a failure is ignored.
+   */
+  async #refreshSystem(generation: number): Promise<void> {
+    try {
+      const system = systemFrom(await this.#call('machine.system_info'));
+      if (generation === this.#generation && !this.#stopped) this.#system = system;
+    } catch {
+      // Older Moonraker or a busy host: the details stay as they were.
+    }
+    await this.#refreshDisk();
+  }
+
+  async #refreshDisk(): Promise<void> {
+    try {
+      const disk = diskFrom(await this.#call('server.files.get_directory', { path: 'gcodes' }));
+      if (disk !== null) this.#disk = disk;
+    } catch {
+      // The disk stays as it was.
+    }
+  }
+
+  /**
+   * Sends what the printer's own temperature store holds (1 Hz, about 20 minutes), so the history has
+   * no hole where the manager was away. A printer without it simply has none.
+   */
+  async #backfillTemperatures(generation: number): Promise<void> {
+    let store: unknown;
+    try {
+      store = await this.#call('server.temperature_store', { include_monitors: false });
+    } catch {
+      return;
+    }
+    if (generation !== this.#generation || this.#stopped) return;
+    const series = historyFrom(store, {
+      heaterMaxPower: this.#heaterMaxPower,
+      sensorKinds: this.#sensorKinds,
+    });
+    if (series.length > 0) this.#emit({ type: 'temperature_history', intervalS: 1, series });
   }
 
   async #refreshMetadata(): Promise<void> {
@@ -394,20 +653,62 @@ class MoonrakerAdapter implements PrinterAdapter {
           break;
         }
         this.#status = mergeStatus(this.#status, record(params[0]) as ObjectState);
+        this.#takeWebhooks(record(record(params[0]).webhooks));
         this.#emitSnapshot();
+        // A finished job may have left files behind, such as a timelapse.
+        if (
+          ['complete', 'cancelled', 'error'].includes(
+            String(record(record(params[0]).print_stats).state),
+          )
+        ) {
+          void this.#refreshDisk();
+        }
         void this.#refreshMetadata();
         break;
       case 'notify_klippy_ready':
         void this.#onReady();
         break;
-      case 'notify_klippy_shutdown':
+      case 'notify_klippy_shutdown': {
+        // The snapshot waits for Klipper's reason, so the shutdown is reported with it.
+        const generation = ++this.#generation;
+        this.#clearLiveness();
+        this.#klippy = 'shutdown';
+        void this.#readPrinterInfo().then(() => {
+          if (generation !== this.#generation || this.#stopped) return;
+          this.#emitSnapshot();
+          this.#schedule(this.#pollMs, () => void this.#pollUntilReady());
+        });
+        break;
+      }
       case 'notify_klippy_disconnected':
         this.#generation++;
         this.#clearLiveness();
-        this.#klippy = method === 'notify_klippy_shutdown' ? 'shutdown' : 'disconnected';
+        this.#klippy = 'disconnected';
+        this.#stateMessage = null;
         this.#emitSnapshot();
         this.#schedule(this.#pollMs, () => void this.#pollUntilReady());
         break;
+      // Until `machine.proc_stats` has answered, the rest of the host is unknown, so a notification
+      // alone would claim a healthy host.
+      case 'notify_proc_stat_update': {
+        this.#stats = procStatsFrom(params[0]);
+        const host = this.#host;
+        const cpu = hostFrom(params[0])?.cpuTemperature ?? null;
+        if (host === null || cpu === host.cpuTemperature) break;
+        this.#hostUpdates++;
+        this.#host = { ...host, cpuTemperature: cpu };
+        this.#emitSnapshot();
+        break;
+      }
+      case 'notify_cpu_throttled': {
+        const host = this.#host;
+        const bits = record(params[0]).bits;
+        if (host === null || typeof bits !== 'number') break;
+        this.#hostUpdates++;
+        this.#host = { ...host, ...throttleFlags(bits) };
+        this.#emitSnapshot();
+        break;
+      }
       case 'notify_gcode_response':
         if (typeof params[0] === 'string') this.#emit({ type: 'console', line: params[0] });
         break;

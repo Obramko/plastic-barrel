@@ -1,10 +1,20 @@
 import type {
   Capability,
   ConnectionState,
+  DriverFault,
+  DriverReading,
   HeaterReading,
+  HostHealth,
+  HostInfo,
+  HostNetworkInterface,
   JobState,
   KlippyState,
+  PrinterFile,
   PrinterSnapshot,
+  SensorReading,
+  SeriesKind,
+  TemperatureSeries,
+  ThrottleFlag,
 } from '@plastic-barrel/core';
 
 /** Klipper printer objects as Moonraker reports them: object name → field → value. */
@@ -16,7 +26,13 @@ export interface SnapshotMeta {
   stateMessage: string | null;
   /** `max_power` per heater object from the printer config; missing means unknown. */
   heaterMaxPower: Record<string, number>;
+  /** What each temperature sensor measures, from the config; missing means `other`. */
+  sensorKinds: Record<string, SensorReading['kind']>;
   estimatedTotalS: number | null;
+  /** From `machine.proc_stats` and its notifications; null when Moonraker did not say. */
+  host: HostHealth | null;
+  /** `server.info` warnings. */
+  softwareWarnings: string[];
 }
 
 /** Status updates carry only changed fields, so they are merged field by field. */
@@ -55,6 +71,123 @@ export function heaterKind(objectName: string): HeaterReading['kind'] | null {
   return null;
 }
 
+/** Temperature sensors that are not heaters: `temperature_sensor` and `temperature_fan` objects. */
+export function isTemperatureSensor(objectName: string): boolean {
+  return objectName.startsWith('temperature_sensor ') || objectName.startsWith('temperature_fan ');
+}
+
+const SENSOR_TYPES: Record<string, SensorReading['kind']> = {
+  temperature_mcu: 'mcu',
+  temperature_host: 'host',
+};
+
+/**
+ * What each temperature sensor measures, from its `sensor_type` in the config settings (whose
+ * section names are lower case): the MCU, the host or something else.
+ */
+export function sensorKinds(
+  objects: string[],
+  settings: Record<string, unknown>,
+): Record<string, SensorReading['kind']> {
+  const kinds: Record<string, SensorReading['kind']> = {};
+  for (const name of objects) {
+    if (!isTemperatureSensor(name)) continue;
+    const section = settings[name.toLowerCase()];
+    const type =
+      typeof section === 'object' && section !== null
+        ? (section as Record<string, unknown>).sensor_type
+        : undefined;
+    kinds[name] = (typeof type === 'string' ? SENSOR_TYPES[type] : undefined) ?? 'other';
+  }
+  return kinds;
+}
+
+/** TMC stepper drivers, such as `tmc2209 stepper_x`; the result is the stepper's name. */
+export function driverStepper(objectName: string): string | null {
+  return /^tmc\w+ (.+)$/.exec(objectName)?.[1] ?? null;
+}
+
+/** `drv_status` holds only the flags that are set (Klipper drops zero fields). */
+const DRIVER_FLAGS: Array<[string, DriverFault]> = [
+  ['otpw', 'overheating'],
+  ['ot', 'overheated'],
+  ['s2ga', 'short_circuit'],
+  ['s2gb', 'short_circuit'],
+  ['s2vsa', 'short_circuit'],
+  ['s2vsb', 'short_circuit'],
+];
+
+function driverFaults(status: unknown): DriverFault[] {
+  if (typeof status !== 'object' || status === null) return [];
+  const flags = status as Record<string, unknown>;
+  const faults: DriverFault[] = [];
+  for (const [flag, fault] of DRIVER_FLAGS) {
+    if (typeof flags[flag] === 'number' && flags[flag] !== 0 && !faults.includes(fault)) {
+      faults.push(fault);
+    }
+  }
+  return faults;
+}
+
+/** Bits of a Raspberry Pi's throttled state: 0-3 in force now, 16-19 since the host started. */
+const THROTTLE_BITS: Array<[number, ThrottleFlag]> = [
+  [0, 'under_voltage'],
+  [1, 'frequency_capped'],
+  [2, 'throttled'],
+  [3, 'temperature_limited'],
+];
+
+/**
+ * When the host started, in Unix seconds of its own clock: the time of Moonraker's latest sample
+ * (`moonraker_stats[].time`) less `system_uptime`. Null when either is missing.
+ */
+function bootedAtS(fields: Record<string, unknown>): number | null {
+  const samples = fields.moonraker_stats;
+  const latest = Array.isArray(samples) ? samples.at(-1) : undefined;
+  const time =
+    typeof latest === 'object' && latest !== null
+      ? num((latest as Record<string, unknown>).time)
+      : null;
+  const uptime = num(fields.system_uptime);
+  return time === null || uptime === null ? null : Math.round(time - uptime);
+}
+
+/**
+ * The host from `machine.proc_stats` (`cpu_temp`, `throttled_state.bits`, the start time); null for
+ * nonsense.
+ */
+export function hostFrom(stats: unknown): HostHealth | null {
+  if (typeof stats !== 'object' || stats === null) return null;
+  const fields = stats as Record<string, unknown>;
+  const cpu = num(fields.cpu_temp);
+  const state = fields.throttled_state;
+  const bits =
+    typeof state === 'object' && state !== null
+      ? (num((state as Record<string, unknown>).bits) ?? 0)
+      : 0;
+  return {
+    cpuTemperature: cpu === null ? null : Math.round(cpu * 10) / 10,
+    ...throttleFlags(bits),
+    bootedAtS: bootedAtS(fields),
+  };
+}
+
+/** The throttle flags in a throttled state's `bits`. */
+export function throttleFlags(bits: number): Pick<HostHealth, 'throttled' | 'throttledSinceBoot'> {
+  const set = (bit: number) => Math.floor(bits / 2 ** bit) % 2 === 1;
+  return {
+    throttled: THROTTLE_BITS.filter(([bit]) => set(bit)).map(([, flag]) => flag),
+    throttledSinceBoot: THROTTLE_BITS.filter(([bit]) => set(bit) || set(bit + 16)).map(
+      ([, flag]) => flag,
+    ),
+  };
+}
+
+function normalisedPower(raw: number | null, maxPower: number | null): number | null {
+  if (raw === null) return null;
+  return maxPower !== null && maxPower > 0 ? raw / maxPower : raw;
+}
+
 export function toSnapshot(status: ObjectState, meta: SnapshotMeta): PrinterSnapshot {
   const printStats = status.print_stats ?? {};
   const rawState = String(printStats.state ?? 'standby');
@@ -69,20 +202,32 @@ export function toSnapshot(status: ObjectState, meta: SnapshotMeta): PrinterSnap
     const kind = heaterKind(id);
     if (kind === null) continue;
     const maxPower = meta.heaterMaxPower[id] ?? null;
-    const rawPower = num(fields.power);
     heaters.push({
       id,
       kind,
       temperature: num(fields.temperature) ?? 0,
       target: num(fields.target) ?? 0,
-      power:
-        rawPower === null
-          ? null
-          : maxPower !== null && maxPower > 0
-            ? rawPower / maxPower
-            : rawPower,
+      power: normalisedPower(num(fields.power), maxPower),
       maxPower,
     });
+  }
+
+  const drivers: DriverReading[] = [];
+  for (const [name, fields] of Object.entries(status)) {
+    const stepper = driverStepper(name);
+    if (stepper === null) continue;
+    drivers.push({
+      id: stepper,
+      temperature: num(fields.temperature),
+      faults: driverFaults(fields.drv_status),
+    });
+  }
+
+  const sensors: SensorReading[] = [];
+  for (const [id, fields] of Object.entries(status)) {
+    const temperature = num(fields.temperature);
+    if (!isTemperatureSensor(id) || temperature === null) continue;
+    sensors.push({ id, kind: meta.sensorKinds[id] ?? 'other', temperature });
   }
 
   return {
@@ -97,7 +242,66 @@ export function toSnapshot(status: ObjectState, meta: SnapshotMeta): PrinterSnap
       estimatedTotalS: meta.estimatedTotalS,
     },
     heaters,
+    sensors,
+    health: { host: meta.host, drivers, softwareWarnings: meta.softwareWarnings },
   };
+}
+
+const HEATER_SERIES: Record<HeaterReading['kind'], SeriesKind> = {
+  bed: 'bed',
+  extruder: 'extruder',
+  other: 'heater',
+};
+
+const SENSOR_SERIES: Record<SensorReading['kind'], SeriesKind> = {
+  mcu: 'mcu',
+  host: 'host',
+  other: 'sensor',
+};
+
+function numbers(value: unknown): Array<number | null> | null {
+  return Array.isArray(value) ? value.map(num) : null;
+}
+
+/**
+ * Series from `server.temperature_store`: per object `temperatures`, and for heaters `targets` and
+ * `powers`, one value per second with the newest last. Objects that are neither heaters nor
+ * temperature sensors, and malformed entries, are left out.
+ */
+export function historyFrom(
+  store: unknown,
+  meta: Pick<SnapshotMeta, 'heaterMaxPower' | 'sensorKinds'>,
+): TemperatureSeries[] {
+  if (typeof store !== 'object' || store === null) return [];
+  const series: TemperatureSeries[] = [];
+  for (const [id, raw] of Object.entries(store as Record<string, unknown>)) {
+    if (typeof raw !== 'object' || raw === null) continue;
+    const fields = raw as Record<string, unknown>;
+    const temperatures = numbers(fields.temperatures);
+    if (temperatures === null) continue;
+    const heater = heaterKind(id);
+    if (heater !== null) {
+      const maxPower = meta.heaterMaxPower[id] ?? null;
+      series.push({
+        id,
+        kind: HEATER_SERIES[heater],
+        temperatures,
+        targets: numbers(fields.targets) ?? temperatures.map(() => null),
+        powers: (numbers(fields.powers) ?? temperatures.map(() => null)).map((power) =>
+          normalisedPower(power, maxPower),
+        ),
+      });
+    } else if (isTemperatureSensor(id)) {
+      series.push({
+        id,
+        kind: SENSOR_SERIES[meta.sensorKinds[id] ?? 'other'],
+        temperatures,
+        targets: null,
+        powers: null,
+      });
+    }
+  }
+  return series;
 }
 
 /**
@@ -121,4 +325,179 @@ export function capabilitiesFrom(
   if (components.includes('webcam')) capabilities.add('webcams');
   if (components.includes('spoolman')) capabilities.add('spoolman');
   return capabilities;
+}
+
+function fields(value: unknown): Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+function text(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
+}
+
+/** What `machine.system_info` says once: the CPU, the OS and the addresses of each interface. */
+export interface SystemFacts {
+  distribution: string | null;
+  cpuModel: string | null;
+  cores: number | null;
+  addresses: Array<{ name: string; addresses: string[] }>;
+}
+
+/** Addresses of an interface without link-local ones, IPv4 first. */
+function addressesOf(value: unknown): string[] {
+  const list = Array.isArray(value) ? value.map(fields) : [];
+  const usable = list.filter(
+    (entry) => entry.is_link_local !== true && text(entry.address) !== null,
+  );
+  const family = (entry: Record<string, unknown>) => (entry.family === 'ipv4' ? 0 : 1);
+  return usable.sort((a, b) => family(a) - family(b)).map((entry) => text(entry.address) as string);
+}
+
+export function systemFrom(answer: unknown): SystemFacts {
+  const info = fields(fields(answer).system_info);
+  const cpu = fields(info.cpu_info);
+  return {
+    distribution: text(fields(info.distribution).name),
+    cpuModel: text(cpu.model) ?? text(cpu.cpu_desc) ?? text(cpu.processor),
+    cores: num(cpu.cpu_count),
+    addresses: Object.entries(fields(info.network)).map(([name, iface]) => ({
+      name,
+      addresses: addressesOf(fields(iface).ip_addresses),
+    })),
+  };
+}
+
+/** What `machine.proc_stats` and `notify_proc_stat_update` say about the moment. */
+export interface ProcStats {
+  usagePercent: number | null;
+  coreUsagePercent: number[];
+  memory: HostInfo['memory'];
+  traffic: Array<{
+    name: string;
+    rxBytes: number | null;
+    txBytes: number | null;
+    bandwidth: number | null;
+  }>;
+  /** The host's clock at the latest sample, in Unix seconds. */
+  hostTimeS: number | null;
+}
+
+function percent(value: unknown): number | null {
+  const n = num(value);
+  return n === null ? null : Math.round(n * 10) / 10;
+}
+
+export function procStatsFrom(stats: unknown): ProcStats {
+  const all = fields(stats);
+  const usage = fields(all.system_cpu_usage);
+  const cores = Object.keys(usage)
+    .filter((key) => /^cpu\d+$/.test(key))
+    .sort((a, b) => Number(a.slice(3)) - Number(b.slice(3)))
+    .map((key) => percent(usage[key]))
+    .filter((value): value is number => value !== null);
+  const memory = fields(all.system_memory);
+  const total = num(memory.total);
+  const used = num(memory.used);
+  const available = num(memory.available);
+  const samples = all.moonraker_stats;
+  const latest = fields(Array.isArray(samples) ? samples.at(-1) : samples);
+  return {
+    usagePercent: percent(usage.cpu),
+    coreUsagePercent: cores,
+    memory:
+      total === null || used === null || available === null
+        ? null
+        : { totalKb: total, usedKb: used, availableKb: available },
+    traffic: Object.entries(fields(all.network))
+      .filter(([name]) => name !== 'lo')
+      .map(([name, iface]) => {
+        const entry = fields(iface);
+        return {
+          name,
+          rxBytes: num(entry.rx_bytes),
+          txBytes: num(entry.tx_bytes),
+          bandwidth: num(entry.bandwidth),
+        };
+      }),
+    hostTimeS: num(latest.time),
+  };
+}
+
+/** The disk of the print files, from a `server.files.get_directory` answer. */
+export function diskFrom(answer: unknown): HostInfo['disk'] {
+  const usage = fields(fields(answer).disk_usage);
+  const total = num(usage.total);
+  const used = num(usage.used);
+  const free = num(usage.free);
+  return total === null || used === null || free === null
+    ? null
+    : { totalBytes: total, usedBytes: used, freeBytes: free };
+}
+
+export function hostInfoFrom(parts: {
+  system: SystemFacts;
+  stats: ProcStats;
+  disk: HostInfo['disk'];
+  hostname: string | null;
+  klipperVersion: string | null;
+  moonrakerVersion: string | null;
+  host: HostHealth | null;
+}): HostInfo {
+  const { system, stats, host } = parts;
+  const network: HostNetworkInterface[] = system.addresses.map(({ name, addresses }) => {
+    const traffic = stats.traffic.find((entry) => entry.name === name);
+    return {
+      name,
+      addresses,
+      rxBytes: traffic?.rxBytes ?? null,
+      txBytes: traffic?.txBytes ?? null,
+      bytesPerSecond: traffic?.bandwidth ?? null,
+    };
+  });
+  for (const traffic of stats.traffic) {
+    if (network.some((entry) => entry.name === traffic.name)) continue;
+    network.push({
+      name: traffic.name,
+      addresses: [],
+      rxBytes: traffic.rxBytes,
+      txBytes: traffic.txBytes,
+      bytesPerSecond: traffic.bandwidth,
+    });
+  }
+  const bootedAtS = host?.bootedAtS ?? null;
+  return {
+    hostname: parts.hostname,
+    distribution: system.distribution,
+    versions: { klipper: parts.klipperVersion, moonraker: parts.moonrakerVersion },
+    cpu: {
+      model: system.cpuModel,
+      cores: system.cores,
+      usagePercent: stats.usagePercent,
+      coreUsagePercent: stats.coreUsagePercent,
+      temperature: host?.cpuTemperature ?? null,
+    },
+    memory: stats.memory,
+    disk: parts.disk,
+    network,
+    uptimeS:
+      stats.hostTimeS === null || bootedAtS === null
+        ? null
+        : Math.max(0, Math.round(stats.hostTimeS - bootedAtS)),
+  };
+}
+
+/** The files of a `server.files.list` answer, by path; malformed entries are left out. */
+export function configFilesFrom(answer: unknown): PrinterFile[] {
+  if (!Array.isArray(answer)) return [];
+  const files: PrinterFile[] = [];
+  for (const entry of answer.map(fields)) {
+    const path = text(entry.path);
+    const size = num(entry.size);
+    const modified = num(entry.modified);
+    if (path === null || size === null || modified === null) continue;
+    files.push({ path, sizeBytes: size, modifiedAt: new Date(Math.round(modified * 1000)) });
+  }
+  return files.sort((a, b) => a.path.localeCompare(b.path));
 }

@@ -17,6 +17,7 @@ const printer: PrinterView = {
   remainingS: null,
   endsAt: null,
   waitingSince: null,
+  warnings: [],
 };
 
 describe('callSafely', () => {

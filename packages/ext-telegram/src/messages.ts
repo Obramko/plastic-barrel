@@ -110,6 +110,37 @@ const NOTIFICATIONS: Record<Language, Record<string, (printer: string) => string
   },
 };
 
+/** What a `printer_warning` is about, by its condition (spec 4.13). */
+const WARNINGS: Record<Language, Record<string, string>> = {
+  en: {
+    host_under_voltage: 'low voltage on the host board',
+    host_under_voltage_since_boot: 'the host board had low voltage since it started',
+    host_throttled: 'the host board is throttling',
+    host_overheating: 'the host board is overheating',
+    mcu_overheating: 'the MCU board is overheating',
+    driver_overheating: 'a stepper driver is overheating',
+    driver_overheated: 'a stepper driver overheated',
+    driver_short_circuit: 'a stepper driver reports a short circuit',
+    software_warning: 'the printer software warns about something',
+  },
+  uk: {
+    host_under_voltage: 'низька напруга живлення плати хоста',
+    host_under_voltage_since_boot: 'напруга живлення плати хоста просідала після запуску',
+    host_throttled: 'плата хоста знижує частоту (тротлінг)',
+    host_overheating: 'плата хоста перегрівається',
+    mcu_overheating: 'плата MCU перегрівається',
+    driver_overheating: 'драйвер крокового двигуна перегрівається',
+    driver_overheated: 'драйвер крокового двигуна перегрівся',
+    driver_short_circuit: 'драйвер крокового двигуна повідомляє про коротке замикання',
+    software_warning: 'програма принтера про щось попереджає',
+  },
+};
+
+const OTHER_WARNING: Record<Language, string> = {
+  en: 'a hardware warning',
+  uk: 'попередження про обладнання',
+};
+
 /** Notifications about the farm rather than one printer, by kind and reason. */
 const FARM_NOTIFICATIONS: Record<Language, Record<string, (reason: string | null) => string>> = {
   en: {
@@ -132,6 +163,11 @@ export function notificationLine(
   printer: string,
   reason: string | null = null,
 ): string {
+  if (kind === 'printer_warning') {
+    const what =
+      (reason === null ? undefined : WARNINGS[language][reason]) ?? OTHER_WARNING[language];
+    return `${printer}: ${what}`;
+  }
   const farm = FARM_NOTIFICATIONS[language][kind];
   if (farm !== undefined) return farm(reason);
   return NOTIFICATIONS[language][kind]?.(printer) ?? `${printer}: ${kind}`;

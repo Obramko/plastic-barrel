@@ -9,14 +9,34 @@ import {
   type StoredPrinter,
   type StoredRuntime,
 } from './farm.ts';
+import { type OpenWarning, type PrinterWarning, WARNING_QUIET_S } from './health.ts';
 import { type ClearingHold, HoldRuleError } from './hold.ts';
 import { createFarmHooks, type FarmNotification, type PrinterView } from './hooks.ts';
+import { emptyHostInfo, type HostInfo, type PrinterFile, PrinterFileError } from './host.ts';
 import type { JobState, PrinterSnapshot } from './printer.ts';
 import { nextVisits } from './visit.ts';
 
 class FakeAdapter implements PrinterAdapter {
   started = false;
   stopped = false;
+  host: HostInfo = { ...emptyHostInfo(), hostname: 'mittens' };
+  files = new Map<string, string>([['printer.cfg', '[printer]\n']]);
+  hostInfo(): HostInfo {
+    return this.host;
+  }
+  async configFiles(): Promise<PrinterFile[]> {
+    return [...this.files].map(([path, content]) => ({
+      path,
+      sizeBytes: content.length,
+      modifiedAt: new Date('2026-10-25T12:00:00Z'),
+    }));
+  }
+  async readConfigFile(path: string, maxBytes: number): Promise<string> {
+    const content = this.files.get(path);
+    if (content === undefined) throw new PrinterFileError('not_found', path);
+    if (content.length > maxBytes) throw new PrinterFileError('too_large', path);
+    return content;
+  }
   #listeners = new Set<(event: AdapterEvent) => void>();
   start(): void {
     this.started = true;
@@ -29,7 +49,10 @@ class FakeAdapter implements PrinterAdapter {
     return () => this.#listeners.delete(listener);
   }
   push(snapshot: PrinterSnapshot): void {
-    for (const listener of this.#listeners) listener({ type: 'snapshot', snapshot });
+    this.emit({ type: 'snapshot', snapshot });
+  }
+  emit(event: AdapterEvent): void {
+    for (const listener of this.#listeners) listener(event);
   }
 }
 
@@ -86,6 +109,19 @@ class MemoryStore implements FarmStore {
     const stored = { ...notification, id: `n${this.notifications.length + 1}` };
     this.notifications.push(stored);
     return stored;
+  }
+  log: Array<OpenWarning & { printerId: string; clearedAt: Date | null }> = [];
+  async openWarnings(): Promise<Array<OpenWarning & { printerId: string }>> {
+    return this.log.filter((entry) => entry.clearedAt === null);
+  }
+  async addWarning(printerId: string, warning: PrinterWarning, raisedAt: Date): Promise<string> {
+    const id = `w${this.log.length + 1}`;
+    this.log.push({ ...warning, id, printerId, raisedAt, clearedAt: null });
+    return id;
+  }
+  async clearWarning(id: string, clearedAt: Date): Promise<void> {
+    const entry = this.log.find((candidate) => candidate.id === id);
+    if (entry !== undefined) entry.clearedAt = clearedAt;
   }
 }
 
@@ -520,6 +556,283 @@ describe('FarmRuntime', () => {
     await farm.clearNeedsCheck(['a']);
     expect(seen).toEqual([new Date('2026-10-26T01:00:00Z')]);
   });
+  describe('temperature history', () => {
+    function warm(bed: number): PrinterSnapshot {
+      return {
+        ...online(),
+        heaters: [
+          { id: 'heater_bed', kind: 'bed', temperature: bed, target: 60, power: 1, maxPower: 1 },
+        ],
+      };
+    }
+
+    it('records readings of a ready printer and leaves a gap while it is offline', async () => {
+      const { adapters, farm, clock } = await setup([printer('a', { everConnected: true })]);
+      const adapter = adapters.get('a');
+      adapter?.push(warm(30));
+      await farm.whenIdle();
+      clock.advance(10_000);
+      adapter?.push(warm(40));
+      await farm.whenIdle();
+      clock.advance(5_000);
+      adapter?.push(emptySnapshot('unreachable'));
+      await farm.whenIdle();
+      clock.advance(10_000);
+      const history = farm.temperatures('a', 3600);
+      expect(history?.from).toEqual(new Date('2026-10-26T01:00:00Z'));
+      expect(history?.series[0]?.temperatures).toEqual([30, 30, 40, null, null, null]);
+      expect(farm.temperatures('unknown', 3600)).toBeNull();
+    });
+
+    it('leaves the time Klipper was down empty after a restart backfills', async () => {
+      const { adapters, farm, clock } = await setup([printer('a', { everConnected: true })]);
+      const adapter = adapters.get('a');
+      adapter?.push(warm(250));
+      await farm.whenIdle();
+      clock.advance(60_000);
+      const down: PrinterSnapshot = {
+        ...online(),
+        klippy: 'shutdown',
+        stateMessage: 'Heater heater_bed not heating at expected rate',
+      };
+      // The adapter polls while Klipper is down, about every two seconds.
+      for (let i = 0; i < 90; i++) {
+        adapter?.push(down);
+        await farm.whenIdle();
+        clock.advance(2_000);
+      }
+      adapter?.push(warm(40));
+      const temperatures = Array.from({ length: 241 }, (_, i) => (i < 240 ? 250 : 40));
+      adapter?.emit({
+        type: 'temperature_history',
+        intervalS: 1,
+        series: [{ id: 'heater_bed', kind: 'bed', temperatures, targets: null, powers: null }],
+      });
+      await farm.whenIdle();
+      const values = farm.temperatures('a', 3600)?.series[0]?.temperatures ?? [];
+      expect(values.slice(0, 12)).toEqual(Array.from({ length: 12 }, () => 250));
+      expect(values.slice(12, 48)).toEqual(Array.from({ length: 36 }, () => null));
+      expect(values.at(-1)).toBe(40);
+    });
+
+    it('fills the time before the connection from the history the printer kept', async () => {
+      const { adapters, farm, clock } = await setup([printer('a', { everConnected: true })]);
+      clock.advance(10_000);
+      adapters.get('a')?.emit({
+        type: 'temperature_history',
+        intervalS: 5,
+        series: [
+          {
+            id: 'heater_bed',
+            kind: 'bed',
+            temperatures: [20, 25, 28],
+            targets: [60, 60, 60],
+            powers: [1, 1, 1],
+          },
+        ],
+      });
+      adapters.get('a')?.push(warm(30));
+      await farm.whenIdle();
+      expect(farm.temperatures('a', 3600)?.series[0]?.temperatures).toEqual([20, 25, 30]);
+    });
+  });
+
+  describe('host details and config files', () => {
+    it('asks the printer for them, and knows nothing of an unknown printer', async () => {
+      const { farm } = await setup([printer('a', { everConnected: true })]);
+      expect(farm.hostInfo('a')?.hostname).toBe('mittens');
+      expect(await farm.configFiles('a')).toEqual([
+        { path: 'printer.cfg', sizeBytes: 10, modifiedAt: new Date('2026-10-25T12:00:00Z') },
+      ]);
+      expect(await farm.readConfigFile('a', 'printer.cfg', 1024)).toBe('[printer]\n');
+      await expect(farm.readConfigFile('a', 'printer.cfg', 3)).rejects.toMatchObject({
+        problem: 'too_large',
+      });
+      expect(farm.hostInfo('unknown')).toBeNull();
+      expect(await farm.configFiles('unknown')).toBeNull();
+      expect(await farm.readConfigFile('unknown', 'printer.cfg', 1024)).toBeNull();
+    });
+  });
+
+  describe('printer warnings', () => {
+    function hot(cpuTemperature: number): PrinterSnapshot {
+      const snapshot = online();
+      return {
+        ...snapshot,
+        health: {
+          ...snapshot.health,
+          host: { cpuTemperature, throttled: [], throttledSinceBoot: [], bootedAtS: null },
+        },
+      };
+    }
+
+    it('logs and notifies a warning once, and clears it after a quiet period', async () => {
+      const { store, adapters, farm, clock } = await setup([printer('a', { everConnected: true })]);
+      const adapter = adapters.get('a');
+      adapter?.push(hot(85));
+      adapter?.push(hot(86));
+      await farm.whenIdle();
+      expect(store.notifications.map((n) => [n.kind, n.reason])).toEqual([
+        ['printer_warning', 'host_overheating'],
+      ]);
+      expect(store.log).toMatchObject([
+        { printerId: 'a', condition: 'host_overheating', value: 85, clearedAt: null },
+      ]);
+      expect(farm.view('a')?.warnings).toEqual([
+        {
+          id: 'w1',
+          condition: 'host_overheating',
+          subject: null,
+          severity: 'warning',
+          message: null,
+          value: 85,
+          raisedAt: new Date('2026-10-26T01:00:00Z'),
+        },
+      ]);
+
+      adapter?.push(hot(60));
+      await farm.whenIdle();
+      expect(farm.view('a')?.warnings).toHaveLength(1);
+      clock.advance(WARNING_QUIET_S * 1000);
+      adapter?.push(hot(60));
+      await farm.whenIdle();
+      expect(farm.view('a')?.warnings).toEqual([]);
+      expect(store.log[0]?.clearedAt).toEqual(clock.now());
+      expect(store.notifications).toHaveLength(1);
+    });
+
+    it('logs a Klipper shutdown without a second notification next to the check', async () => {
+      const { store, adapters, farm } = await setup([printer('a', { everConnected: true })]);
+      adapters.get('a')?.push({
+        ...online(),
+        klippy: 'shutdown',
+        stateMessage: "MCU 'mcu' shutdown: Timer too close",
+      });
+      await farm.whenIdle();
+      expect(store.notifications.map((n) => n.kind)).toEqual(['needs_check']);
+      expect(store.log).toMatchObject([
+        { condition: 'klipper_shutdown', message: "MCU 'mcu' shutdown: Timer too close" },
+      ]);
+    });
+
+    it('logs each Klipper shutdown, even two within the quiet period', async () => {
+      const { store, adapters, farm, clock } = await setup([printer('a', { everConnected: true })]);
+      const adapter = adapters.get('a');
+      const shutdown = (stateMessage: string): PrinterSnapshot => ({
+        ...online(),
+        klippy: 'shutdown',
+        stateMessage,
+      });
+      adapter?.push(shutdown('Heater extruder not heating at expected rate'));
+      await farm.whenIdle();
+      clock.advance(60_000);
+      adapter?.push(online());
+      await farm.whenIdle();
+      expect(store.log[0]?.clearedAt).toEqual(clock.now());
+      clock.advance(60_000);
+      adapter?.push(shutdown("MCU 'mcu' shutdown: Timer too close"));
+      await farm.whenIdle();
+      clock.advance(60_000);
+      // Firmware restarted from the shutdown into another one, with no ready moment between.
+      adapter?.push(shutdown('Lost communication with MCU'));
+      await farm.whenIdle();
+      expect(store.log.map((entry) => [entry.message, entry.clearedAt !== null])).toEqual([
+        ['Heater extruder not heating at expected rate', true],
+        ["MCU 'mcu' shutdown: Timer too close", true],
+        ['Lost communication with MCU', false],
+      ]);
+    });
+
+    it('still publishes and notifies when the error log cannot be written', async () => {
+      const { store, adapters, farm, hooks } = await setup([printer('a', { everConnected: true })]);
+      const errors: string[] = [];
+      farm.setHookErrorHandler((error, tap) => errors.push(`${tap}: ${String(error)}`));
+      store.addWarning = async () => {
+        throw new Error('the database is napping');
+      };
+      const published: string[] = [];
+      hooks.printerUpdated.tap('test', (view) => {
+        published.push(view.state);
+      });
+      adapters.get('a')?.push({ ...online(), klippy: 'shutdown', stateMessage: 'Purr' });
+      await farm.whenIdle();
+      adapters.get('a')?.push(emptySnapshot('unreachable'));
+      await farm.whenIdle();
+      expect(store.notifications.map((n) => n.kind)).toEqual(['needs_check', 'printer_offline']);
+      expect(published.length).toBeGreaterThanOrEqual(2);
+      expect(errors).toContain('printer-log: Error: the database is napping');
+    });
+
+    it('does not raise a warning again after a restart', async () => {
+      const { store, adapters, farm } = await setup(
+        [printer('a', { everConnected: true })],
+        (s) => {
+          s.log.push({
+            id: 'w1',
+            printerId: 'a',
+            condition: 'host_overheating',
+            subject: null,
+            severity: 'warning',
+            message: null,
+            value: 85,
+            raisedAt: new Date('2026-10-25T22:00:00Z'),
+            clearedAt: null,
+          });
+        },
+      );
+      expect(farm.view('a')?.warnings.map((warning) => warning.id)).toEqual(['w1']);
+      adapters.get('a')?.push(hot(85));
+      await farm.whenIdle();
+      expect(store.notifications).toEqual([]);
+      expect(store.log).toHaveLength(1);
+    });
+
+    it('logs and notifies a dip since boot once, without showing it as active', async () => {
+      const { store, adapters, farm, clock } = await setup([printer('a', { everConnected: true })]);
+      const dipped: PrinterSnapshot = {
+        ...online(),
+        health: {
+          ...online().health,
+          host: {
+            cpuTemperature: 50,
+            throttled: [],
+            throttledSinceBoot: ['under_voltage'],
+            bootedAtS: 1_793_070_000,
+          },
+        },
+      };
+      adapters.get('a')?.push(dipped);
+      clock.advance(WARNING_QUIET_S * 3000);
+      adapters.get('a')?.push(dipped);
+      await farm.whenIdle();
+      expect(store.notifications.map((n) => [n.kind, n.reason])).toEqual([
+        ['printer_warning', 'host_under_voltage_since_boot'],
+      ]);
+      expect(store.log).toMatchObject([
+        { condition: 'host_under_voltage_since_boot', value: 1_793_070_000 },
+      ]);
+      expect(farm.view('a')?.warnings).toEqual([]);
+    });
+
+    it('judges against the limits it is given', async () => {
+      const { store, adapters, farm } = await setup([printer('a', { everConnected: true })]);
+      farm.setHealthLimits({ hostTemperatureC: 90, mcuTemperatureC: 90 });
+      adapters.get('a')?.push(hot(85));
+      await farm.whenIdle();
+      expect(store.log).toEqual([]);
+    });
+
+    it('keeps open warnings when a printer reconnects with a new address', async () => {
+      const { adapters, farm } = await setup([printer('a', { everConnected: true })]);
+      adapters.get('a')?.push(hot(85));
+      await farm.whenIdle();
+      await farm.reload('a');
+      expect(farm.view('a')?.warnings.map((warning) => warning.condition)).toEqual([
+        'host_overheating',
+      ]);
+    });
+  });
+
   describe('clearing plates', () => {
     /** A printer whose print has finished and whose plate waits to be cleared. */
     function finished(id: string, overrides: Partial<StoredPrinter> = {}): StoredPrinter {

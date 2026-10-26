@@ -1,12 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { capabilitiesFrom, mergeStatus, toSnapshot } from './normalize.ts';
+import {
+  capabilitiesFrom,
+  configFilesFrom,
+  diskFrom,
+  historyFrom,
+  hostFrom,
+  hostInfoFrom,
+  mergeStatus,
+  procStatsFrom,
+  sensorKinds,
+  systemFrom,
+  toSnapshot,
+} from './normalize.ts';
 
 const meta = {
   connection: 'online' as const,
   klippy: 'ready' as const,
   stateMessage: null,
   heaterMaxPower: {},
+  sensorKinds: {},
   estimatedTotalS: null,
+  host: null,
+  softwareWarnings: [],
 };
 
 describe('mergeStatus', () => {
@@ -85,6 +100,145 @@ describe('toSnapshot', () => {
   });
 });
 
+describe('temperature sensors', () => {
+  it('tells MCU and host sensors from the config', () => {
+    expect(
+      sensorKinds(
+        ['temperature_sensor mcu_temp', 'temperature_sensor Pi', 'temperature_fan chamber', 'fan'],
+        {
+          'temperature_sensor mcu_temp': { sensor_type: 'temperature_mcu' },
+          'temperature_sensor pi': { sensor_type: 'temperature_host' },
+          'temperature_fan chamber': { sensor_type: 'ATC Semitec 104GT-2' },
+        },
+      ),
+    ).toEqual({
+      'temperature_sensor mcu_temp': 'mcu',
+      'temperature_sensor Pi': 'host',
+      'temperature_fan chamber': 'other',
+    });
+  });
+
+  it('reports sensors next to the heaters', () => {
+    const snapshot = toSnapshot(
+      {
+        'temperature_sensor mcu_temp': { temperature: 41.5 },
+        'temperature_fan chamber': { temperature: 30, target: 35, speed: 0.4 },
+        'temperature_sensor broken': {},
+      },
+      { ...meta, sensorKinds: { 'temperature_sensor mcu_temp': 'mcu' } },
+    );
+    expect(snapshot.sensors).toEqual([
+      { id: 'temperature_sensor mcu_temp', kind: 'mcu', temperature: 41.5 },
+      { id: 'temperature_fan chamber', kind: 'other', temperature: 30 },
+    ]);
+  });
+});
+
+describe('health', () => {
+  it('reads stepper driver faults from TMC objects', () => {
+    const snapshot = toSnapshot(
+      {
+        'tmc2209 stepper_x': { drv_status: { otpw: 1, cs_actual: 16 }, temperature: null },
+        'tmc2240 stepper_y': {
+          drv_status: { ot: 1, otpw: 1, s2ga: 1, s2vsb: 1 },
+          temperature: 151.2,
+        },
+        'tmc5160 stepper_z': { drv_status: null },
+        'tmc2130 extruder': {},
+      },
+      meta,
+    );
+    expect(snapshot.health.drivers).toEqual([
+      { id: 'stepper_x', temperature: null, faults: ['overheating'] },
+      {
+        id: 'stepper_y',
+        temperature: 151.2,
+        faults: ['overheating', 'overheated', 'short_circuit'],
+      },
+      { id: 'stepper_z', temperature: null, faults: [] },
+      { id: 'extruder', temperature: null, faults: [] },
+    ]);
+  });
+
+  it('passes the host and the software warnings through', () => {
+    const host = { cpuTemperature: 61.2, throttled: [], throttledSinceBoot: [], bootedAtS: null };
+    const snapshot = toSnapshot({}, { ...meta, host, softwareWarnings: ['Purr'] });
+    expect(snapshot.health).toEqual({ host, drivers: [], softwareWarnings: ['Purr'] });
+  });
+
+  it('reads the host temperature and throttle flags from proc_stats', () => {
+    expect(
+      hostFrom({
+        moonraker_stats: [
+          { time: 1_793_073_598.2, cpu_usage: 1 },
+          { time: 1_793_073_599.4, cpu_usage: 1 },
+        ],
+        cpu_temp: 71.33,
+        system_uptime: 3599.1,
+        throttled_state: { bits: 0xd0005, flags: ['Under-Voltage Detected'] },
+      }),
+    ).toEqual({
+      cpuTemperature: 71.3,
+      throttled: ['under_voltage', 'throttled'],
+      throttledSinceBoot: ['under_voltage', 'throttled', 'temperature_limited'],
+      bootedAtS: 1_793_070_000,
+    });
+    expect(hostFrom({ cpu_temp: null, moonraker_stats: [], system_uptime: 12 })).toEqual({
+      cpuTemperature: null,
+      throttled: [],
+      throttledSinceBoot: [],
+      bootedAtS: null,
+    });
+    expect(hostFrom('nonsense')).toBeNull();
+  });
+});
+
+describe('historyFrom', () => {
+  it('turns the temperature store into series with normalised power', () => {
+    expect(
+      historyFrom(
+        {
+          heater_bed: { temperatures: [20, 21], targets: [60, 60], powers: [0.5, 0.25] },
+          'temperature_sensor mcu_temp': { temperatures: [40, 41] },
+          'temperature_fan chamber': { temperatures: [30, 'x'], targets: [35, 35], speeds: [1, 1] },
+          'heater_generic dryer': { temperatures: 'broken' },
+          'filament_switch_sensor runout': { temperatures: [1] },
+        },
+        {
+          heaterMaxPower: { heater_bed: 0.5 },
+          sensorKinds: { 'temperature_sensor mcu_temp': 'mcu' },
+        },
+      ),
+    ).toEqual([
+      {
+        id: 'heater_bed',
+        kind: 'bed',
+        temperatures: [20, 21],
+        targets: [60, 60],
+        powers: [1, 0.5],
+      },
+      {
+        id: 'temperature_sensor mcu_temp',
+        kind: 'mcu',
+        temperatures: [40, 41],
+        targets: null,
+        powers: null,
+      },
+      {
+        id: 'temperature_fan chamber',
+        kind: 'sensor',
+        temperatures: [30, null],
+        targets: null,
+        powers: null,
+      },
+    ]);
+  });
+
+  it('reads nothing from an unexpected answer', () => {
+    expect(historyFrom(null, { heaterMaxPower: {}, sensorKinds: {} })).toEqual([]);
+  });
+});
+
 describe('capabilitiesFrom', () => {
   it('maps objects, components and config sections', () => {
     const capabilities = capabilitiesFrom(
@@ -111,5 +265,120 @@ describe('capabilitiesFrom', () => {
 
   it('reports only status for a bare printer', () => {
     expect([...capabilitiesFrom([], [], [])]).toEqual(['status']);
+  });
+});
+
+describe('host details', () => {
+  const system = systemFrom({
+    system_info: {
+      cpu_info: { cpu_count: 4, model: 'Cat board 4 Rev 1.0', total_memory: 3_884_836 },
+      distribution: { name: 'Debian GNU/Linux 12 (bookworm)' },
+      network: {
+        wlan0: {
+          ip_addresses: [
+            { family: 'ipv6', address: 'fe80::31', is_link_local: true },
+            { family: 'ipv6', address: '2001:db8::31', is_link_local: false },
+            { family: 'ipv4', address: '192.0.2.31', is_link_local: false },
+          ],
+        },
+      },
+    },
+  });
+
+  it('reads the system, the live stats and the disk, and puts them together', () => {
+    const stats = procStatsFrom({
+      moonraker_stats: { time: 1_793_073_600.6 },
+      network: {
+        lo: { rx_bytes: 1, tx_bytes: 1, bandwidth: 0 },
+        wlan0: { rx_bytes: 123_456, tx_bytes: 654_321, bandwidth: 2048.5 },
+        eth0: { rx_bytes: 0, tx_bytes: 0, bandwidth: 0 },
+      },
+      system_cpu_usage: { cpu: 37.52, cpu0: 50, cpu1: 25.04 },
+      system_memory: { total: 3_884_836, available: 3_000_000, used: 884_836 },
+    });
+    const disk = diskFrom({ disk_usage: { total: 31e9, used: 6.2e9, free: 24.8e9 } });
+    expect(
+      hostInfoFrom({
+        system,
+        stats,
+        disk,
+        hostname: 'mittens',
+        klipperVersion: 'v0.12.0-sim',
+        moonrakerVersion: 'v0.9.3-sim',
+        host: {
+          cpuTemperature: 45.2,
+          throttled: [],
+          throttledSinceBoot: [],
+          bootedAtS: 1_793_070_000,
+        },
+      }),
+    ).toEqual({
+      hostname: 'mittens',
+      distribution: 'Debian GNU/Linux 12 (bookworm)',
+      versions: { klipper: 'v0.12.0-sim', moonraker: 'v0.9.3-sim' },
+      cpu: {
+        model: 'Cat board 4 Rev 1.0',
+        cores: 4,
+        usagePercent: 37.5,
+        coreUsagePercent: [50, 25],
+        temperature: 45.2,
+      },
+      memory: { totalKb: 3_884_836, usedKb: 884_836, availableKb: 3_000_000 },
+      disk: { totalBytes: 31e9, usedBytes: 6.2e9, freeBytes: 24.8e9 },
+      network: [
+        {
+          name: 'wlan0',
+          addresses: ['192.0.2.31', '2001:db8::31'],
+          rxBytes: 123_456,
+          txBytes: 654_321,
+          bytesPerSecond: 2048.5,
+        },
+        { name: 'eth0', addresses: [], rxBytes: 0, txBytes: 0, bytesPerSecond: 0 },
+      ],
+      uptimeS: 3601,
+    });
+  });
+
+  it('knows nothing from nothing', () => {
+    expect(
+      hostInfoFrom({
+        system: systemFrom('nonsense'),
+        stats: procStatsFrom(null),
+        disk: diskFrom({}),
+        hostname: null,
+        klipperVersion: null,
+        moonrakerVersion: null,
+        host: null,
+      }),
+    ).toEqual({
+      hostname: null,
+      distribution: null,
+      versions: { klipper: null, moonraker: null },
+      cpu: {
+        model: null,
+        cores: null,
+        usagePercent: null,
+        coreUsagePercent: [],
+        temperature: null,
+      },
+      memory: null,
+      disk: null,
+      network: [],
+      uptimeS: null,
+    });
+  });
+
+  it('lists config files by path and leaves out nonsense', () => {
+    expect(
+      configFilesFrom([
+        { path: 'printer.cfg', modified: 1_793_000_000.5, size: 29, permissions: 'rw' },
+        { path: 'macros/purr.cfg', modified: 1_793_000_000, size: 0 },
+        { path: 7 },
+      ]),
+    ).toEqual([
+      { path: 'macros/purr.cfg', sizeBytes: 0, modifiedAt: new Date(1_793_000_000_000) },
+      { path: 'printer.cfg', sizeBytes: 29, modifiedAt: new Date(1_793_000_000_500) },
+    ]);
+    expect(configFilesFrom({ nope: true })).toEqual([]);
   });
 });

@@ -15,6 +15,7 @@ import {
   ImageRepository,
   NotificationRepository,
   PlaceRepository,
+  PrinterLogRepository,
   PrinterModelRepository,
   PrinterRepository,
   SettingsRepository,
@@ -38,6 +39,7 @@ export interface TestApp {
   images: ImageRepository;
   secrets: FarmSecretRepository;
   notifications: NotificationRepository;
+  printerLog: PrinterLogRepository;
   settings: SettingsRepository;
   farm: FarmRuntime;
   hooks: FarmHooks;
@@ -72,10 +74,11 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const system = new SystemStateRepository(database.db);
   const holds = new HoldRepository(database.db);
   const settings = new SettingsRepository(database.db);
+  const printerLog = new PrinterLogRepository(database.db);
   const clock = new FakeClock(new Date('2026-10-26T03:00:00Z'));
   const hooks = createFarmHooks();
   const farm = new FarmRuntime({
-    store: createFarmStore({ printers, notifications, system, holds }),
+    store: createFarmStore({ printers, notifications, system, printerLog, holds }),
     hooks,
     clock,
     adapters: (printer, secret) =>
@@ -103,6 +106,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     secrets,
     catalogs: options.catalogs?.({ secrets, clock }) ?? [],
     notifications,
+    printerLog,
     settings,
     clock,
     cookieSecure: false,
@@ -121,6 +125,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     images,
     secrets,
     notifications,
+    printerLog,
     settings,
     farm,
     hooks,

@@ -78,13 +78,29 @@ fetches `GET /api/auth/me` again and refetches whatever it shows, since what the
 changed.
 
 Notification kinds: `print_finished`, `print_failed`, `print_cancelled`, `needs_check`,
-`printer_offline`, `printer_online`, `catalog_rate_limited` for an import from a printer database
-that the source's rate limit stopped, and for the clearing hold `clearing_hold_set`,
-`clearing_hold_changed` and `clearing_hold_ended`. These are about the farm: `printerId` is `null`
-and `printerName` is empty. For `catalog_rate_limited`, `reason` is `token` or `anonymous`, for
-whether the refused requests carried a GitHub token. A hold notification has `hold` set to
-`{ by, note, endsAt }`, where `by` is who set, changed or ended the hold, or `null` when it ran out
-at its end time. Every other kind has `hold: null`.
+`printer_offline`, `printer_online`, `printer_warning`, `catalog_rate_limited` for an import from a
+printer database that the source's rate limit stopped, and for the clearing hold `clearing_hold_set`,
+`clearing_hold_changed` and `clearing_hold_ended`. The last four are about the farm: `printerId` is
+`null` and `printerName` is empty. A hold notification has `hold` set to `{ by, note, endsAt }`, where
+`by` is who set, changed or ended the hold, or `null` when it ran out at its end time. Every other
+kind has `hold: null`.
+
+`reason` says why for three kinds. For `needs_check` it is the reason for the check, such as
+`first_connection` or `emergency_stop`. For `catalog_rate_limited` it is `token` or `anonymous`, for
+whether the refused requests carried a GitHub token. For `printer_warning` it is the condition the
+printer reported (spec 4.13): `host_under_voltage`, `host_under_voltage_since_boot`, `host_throttled`,
+`host_overheating`, `mcu_overheating`, `driver_overheating`, `driver_overheated`,
+`driver_short_circuit` or `software_warning`. A warning notifies once, when it begins; it stays open
+while the condition lasts and clears after five quiet minutes, and a restart of the server does not
+notify it again. `host_under_voltage_since_boot` is a dip the host recorded since it started: it
+notifies once per boot of the host and goes to the log, but is not among the open `warnings`. Klipper shutdowns and errors go to the
+printer's error log (`GET /api/printers/{id}/log`) without a `printer_warning`, since they already
+bring a `needs_check`; each one clears as soon as Klipper is no longer down, and one with another
+reason is a new entry. For every other kind `reason` is `null`.
+
+Open warnings are also part of each `printer` message (`warnings`), so a client sees one begin or
+clear without polling. Temperature history is not on the stream: a client that draws it asks
+`GET /api/printers/{id}/temperatures` again every few seconds.
 
 ```yaml
 asyncapi: 3.0.0
@@ -135,12 +151,12 @@ channels:
               properties:
                 id: { type: string, format: uuid }
                 kind:
-                  enum: [print_finished, print_failed, print_cancelled, needs_check, printer_offline, printer_online, catalog_rate_limited, clearing_hold_set, clearing_hold_changed, clearing_hold_ended]
+                  enum: [print_finished, print_failed, print_cancelled, needs_check, printer_offline, printer_online, printer_warning, catalog_rate_limited, clearing_hold_set, clearing_hold_changed, clearing_hold_ended]
                 printerId: { type: [string, 'null'], format: uuid }
                 printerName: { type: string }
                 reason:
                   type: [string, 'null']
-                  description: Why the printer needs a check (needs_check), such as first_connection; token or anonymous for catalog_rate_limited; null for other kinds.
+                  description: Why. For needs_check the reason for the check, such as first_connection; for printer_warning the condition, such as driver_overheated; token or anonymous for catalog_rate_limited; null for other kinds.
                 hold:
                   description: The clearing hold, for the clearing_hold_* kinds; null for other kinds.
                   oneOf:

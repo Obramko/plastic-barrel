@@ -179,6 +179,18 @@ export interface UserSettingsTable {
   value: unknown;
 }
 
+export interface PrinterLogTable {
+  id: Generated<string>;
+  printer_id: string;
+  condition: string;
+  subject: string | null;
+  severity: string;
+  message: string | null;
+  value: number | null;
+  raised_at: Date;
+  cleared_at: Date | null;
+}
+
 export interface ClearingHoldsTable {
   id: Generated<string>;
   note: string;
@@ -206,6 +218,7 @@ export interface Database {
   channel_bots: ChannelBotsTable;
   farm_settings: FarmSettingsTable;
   user_settings: UserSettingsTable;
+  printer_log: PrinterLogTable;
   images: ImagesTable;
   printer_models: PrinterModelsTable;
   printer_profiles: PrinterProfilesTable;

@@ -9,7 +9,10 @@ export interface FarmEvent {
   kind: string;
   printerId: string | null;
   printerName: string;
-  /** Why it happened, for the kinds that say, such as `token` for `catalog_rate_limited`. */
+  /**
+   * Why it happened, for the kinds that say, such as the condition of a `printer_warning` or `token`
+   * for `catalog_rate_limited`; missing from older servers.
+   */
   reason?: string | null;
   /** What a `clearing_hold_*` notification says; null or missing for every other kind. */
   hold?: { by: string | null; note: string; endsAt: string | null } | null;

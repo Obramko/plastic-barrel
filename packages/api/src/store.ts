@@ -2,6 +2,7 @@ import type { FarmNotification, FarmStore, NotificationKind } from '@plastic-bar
 import type {
   HoldRepository,
   NotificationRepository,
+  PrinterLogRepository,
   PrinterRepository,
   SystemStateRepository,
 } from '@plastic-barrel/db';
@@ -11,6 +12,7 @@ export function createFarmStore(deps: {
   printers: PrinterRepository;
   notifications: NotificationRepository;
   system: SystemStateRepository;
+  printerLog: PrinterLogRepository;
   holds: HoldRepository;
 }): FarmStore {
   return {
@@ -21,6 +23,9 @@ export function createFarmStore(deps: {
     markStopped: () => deps.system.markStopped(),
     lastVisitAt: () => deps.system.lastVisitAt(),
     saveLastVisitAt: (at) => deps.system.saveLastVisitAt(at),
+    openWarnings: () => deps.printerLog.open(),
+    addWarning: (printerId, warning, raisedAt) => deps.printerLog.add(printerId, warning, raisedAt),
+    clearWarning: (id, clearedAt) => deps.printerLog.clear(id, clearedAt),
     openHold: () => deps.holds.open(),
     startHold: (hold) => deps.holds.start(hold),
     changeHold: (id, changes) => deps.holds.change(id, changes),

@@ -2,6 +2,34 @@ import { describe, expect, it } from 'vitest';
 import { notificationLine } from './messages.ts';
 
 describe('notificationLine', () => {
+  it('says what a printer warning is about, in both languages', () => {
+    expect(notificationLine('en', 'printer_warning', 'Mittens', 'driver_overheated')).toBe(
+      'Mittens: a stepper driver overheated',
+    );
+    expect(notificationLine('uk', 'printer_warning', 'Mittens', 'host_under_voltage')).toBe(
+      'Mittens: низька напруга живлення плати хоста',
+    );
+    expect(
+      notificationLine('en', 'printer_warning', 'Mittens', 'host_under_voltage_since_boot'),
+    ).toBe('Mittens: the host board had low voltage since it started');
+    expect(
+      notificationLine('uk', 'printer_warning', 'Mittens', 'host_under_voltage_since_boot'),
+    ).toBe('Mittens: напруга живлення плати хоста просідала після запуску');
+    expect(notificationLine('en', 'printer_warning', 'Mittens', 'host_throttled')).toBe(
+      'Mittens: the host board is throttling',
+    );
+    expect(notificationLine('uk', 'printer_warning', 'Mittens', 'host_throttled')).toBe(
+      'Mittens: плата хоста знижує частоту (тротлінг)',
+    );
+  });
+
+  it('still reads for a condition from a newer server', () => {
+    expect(notificationLine('en', 'printer_warning', 'Socks', 'cat_on_the_bed')).toBe(
+      'Socks: a hardware warning',
+    );
+    expect(notificationLine('en', 'print_finished', 'Socks')).toBe('Socks: print finished');
+  });
+
   it('names the printer for printer notifications', () => {
     expect(notificationLine('en', 'print_finished', 'Mittens')).toBe('Mittens: print finished');
   });

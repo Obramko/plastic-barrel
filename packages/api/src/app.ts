@@ -1,6 +1,12 @@
 import cookie from '@fastify/cookie';
 import swagger from '@fastify/swagger';
-import type { CatalogSource, Clock, FarmHooks, FarmRuntime } from '@plastic-barrel/core';
+import {
+  type CatalogSource,
+  type Clock,
+  effectiveSettings,
+  type FarmHooks,
+  type FarmRuntime,
+} from '@plastic-barrel/core';
 import type {
   AccountRepository,
   ChannelRepository,
@@ -8,6 +14,7 @@ import type {
   ImageRepository,
   NotificationRepository,
   PlaceRepository,
+  PrinterLogRepository,
   PrinterModelRepository,
   PrinterRepository,
   SettingsRepository,
@@ -53,6 +60,7 @@ export interface AppDeps {
   /** Printer databases models can be imported from (ADR 0012); none by default. */
   catalogs?: CatalogSource[];
   notifications: NotificationRepository;
+  printerLog: PrinterLogRepository;
   settings: SettingsRepository;
   clock: Clock;
   /** Set the Secure flag on the session cookie (behind HTTPS). */
@@ -62,6 +70,29 @@ export interface AppDeps {
   eventsRecheckMs?: number;
   /** A built web app to serve at `/`, or null to serve only the API. */
   webDist?: string | null;
+}
+
+/** Keeps the farm's health limits equal to the farm settings, now and after every change. */
+async function followHealthLimits(
+  app: FastifyInstance,
+  farm: FarmRuntime,
+  settings: SettingsService,
+): Promise<void> {
+  const apply = async () => {
+    const effective = effectiveSettings(await settings.farm(), {});
+    farm.setHealthLimits({
+      hostTemperatureC: effective.hostTemperatureLimitC,
+      mcuTemperatureC: effective.mcuTemperatureLimitC,
+    });
+  };
+  await apply();
+  const stop = settings.onChange((change) => {
+    if (change.userId !== null) return;
+    apply().catch((error: unknown) =>
+      app.log.warn({ error }, 'Could not apply the new health limits'),
+    );
+  });
+  app.addHook('onClose', async () => stop());
 }
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
@@ -87,6 +118,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   registerErrorHandler(app);
   registerSecurityHeaders(app);
   registerAuth(app, deps.accounts, deps.clock);
+  await followHealthLimits(app, deps.farm, settings);
   registerImageParser(app);
 
   app.get(

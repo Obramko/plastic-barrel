@@ -1,4 +1,4 @@
-import { createServer, type Server } from 'node:http';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { KlippyState } from '@plastic-barrel/core';
 import { type WebSocket, WebSocketServer } from 'ws';
@@ -22,6 +22,34 @@ class RpcError extends Error {
   }
 }
 
+/** Names of the Raspberry Pi throttle bits, as Moonraker reports them in `flags`. */
+const THROTTLE_FLAGS: Array<[number, string]> = [
+  [0, 'Under-Voltage Detected'],
+  [1, 'Frequency Capped'],
+  [2, 'Currently Throttled'],
+  [3, 'Temperature Limit Active'],
+  [16, 'Previously Under-Volted'],
+  [17, 'Previously Frequency Capped'],
+  [18, 'Previously Throttled'],
+  [19, 'Previously Temperature Limited'],
+];
+
+/** The host side of the simulated printer: its CPU, throttle bits and start time. */
+export interface SimHost {
+  cpuTemp: number | null;
+  /** Share of the CPU in use, 0 to 100; every core reports the same. */
+  cpuUsage: number;
+  throttledBits: number;
+  /** When the host started, in Unix seconds; a new value is a reboot. */
+  bootedAtS: number;
+}
+
+/** How many one-second samples the temperature store keeps, as Moonraker does by default. */
+const STORE_S = 1200;
+
+/** How long the simulated host has been up when `machine.proc_stats` is read. */
+const UPTIME_S = 3600;
+
 /** Methods the simulator answers. Anything else gets JSON-RPC error -32601. */
 const METHODS = new Set([
   'server.connection.identify',
@@ -32,7 +60,70 @@ const METHODS = new Set([
   'printer.objects.subscribe',
   'server.files.metadata',
   'server.webcams.list',
+  'server.temperature_store',
+  'machine.proc_stats',
+  'machine.system_info',
+  'server.files.list',
+  'server.files.get_directory',
 ]);
+
+/** When every simulated config file was last changed, in Unix seconds. */
+const CONFIG_MODIFIED_S = 1_793_000_000;
+
+/** What `machine.system_info` answers. */
+const SYSTEM_INFO = {
+  cpu_info: {
+    cpu_count: 4,
+    bits: '64bit',
+    processor: 'aarch64',
+    cpu_desc: '',
+    serial_number: '',
+    hardware_desc: '',
+    model: 'Cat board 4 Rev 1.0',
+    total_memory: 3_884_836,
+    memory_units: 'kB',
+  },
+  sd_info: {},
+  distribution: {
+    name: 'Debian GNU/Linux 12 (bookworm)',
+    id: 'debian',
+    version: '12',
+    version_parts: { major: '12', minor: '', build_number: '' },
+    like: '',
+    codename: 'bookworm',
+  },
+  available_services: ['klipper', 'moonraker'],
+  instance_ids: { moonraker: 'moonraker', klipper: 'klipper' },
+  service_state: {},
+  virtualization: { virt_type: 'none', virt_identifier: 'none' },
+  python: { version: [3, 11, 2, 'final', 0], version_string: '3.11.2' },
+  network: {
+    wlan0: {
+      mac_address: '02:00:00:00:00:31',
+      ip_addresses: [
+        { family: 'ipv4', address: '192.0.2.31', is_link_local: false },
+        { family: 'ipv6', address: '2001:db8::31', is_link_local: false },
+        { family: 'ipv6', address: 'fe80::31', is_link_local: true },
+      ],
+    },
+  },
+  canbus: {},
+};
+
+/** What `machine.proc_stats` reports for the network, per interface. */
+const NETWORK_STATS = {
+  lo: { rx_bytes: 1000, tx_bytes: 1000, rx_packets: 10, tx_packets: 10, bandwidth: 0 },
+  wlan0: {
+    rx_bytes: 123_456,
+    tx_bytes: 654_321,
+    rx_packets: 99,
+    tx_packets: 77,
+    bandwidth: 2048.5,
+  },
+};
+
+/** What `machine.proc_stats` reports for memory, in kB. */
+const SYSTEM_MEMORY = { total: 3_884_836, available: 3_000_000, used: 884_836 };
 
 function defaultObjects(): ObjectState {
   return {
@@ -42,7 +133,20 @@ function defaultObjects(): ObjectState {
     display_status: { progress: 0, message: null },
     heater_bed: { temperature: 22, target: 0, power: 0 },
     extruder: { temperature: 22, target: 0, power: 0 },
-    configfile: { settings: { heater_bed: { max_power: 1 }, extruder: { max_power: 1 } } },
+    'temperature_sensor mcu_temp': {
+      temperature: 38,
+      measured_min_temp: 30,
+      measured_max_temp: 40,
+    },
+    'tmc2209 stepper_x': { drv_status: { cs_actual: 16, stst: 1 }, temperature: null },
+    configfile: {
+      settings: {
+        heater_bed: { max_power: 1 },
+        extruder: { max_power: 1 },
+        'temperature_sensor mcu_temp': { sensor_type: 'temperature_mcu' },
+        'tmc2209 stepper_x': { run_current: 0.8 },
+      },
+    },
   };
 }
 
@@ -74,9 +178,19 @@ export class MoonrakerSim {
   #connections = new Set<Connection>();
   #eventtime = 0;
   #ignored = new Set<string>();
+  #delays = new Map<string, number>();
   #frozen = false;
   #onSubscribe: ObjectState | null = null;
   #lenientIdentify = false;
+  /** What `server.temperature_store` answers; undefined builds it from the samples taken. */
+  #temperatureStore: Record<string, Record<string, unknown[]>> | null | undefined;
+  /** Samples taken by `sampleTemperatures`, oldest first; empty answers with the live state. */
+  #samples: Record<string, Record<string, unknown[]>> = {};
+  #host: SimHost = { cpuTemp: 45.2, cpuUsage: 12.5, throttledBits: 0, bootedAtS: 1_793_070_000 };
+  #configFiles = new Map<string, string>([['printer.cfg', '[printer]\nkinematics: corexy\n']]);
+  /** Every HTTP request, as `METHOD /path`. */
+  readonly httpRequests: string[] = [];
+  #warnings: string[] = [];
 
   readonly #server: Server;
   readonly #wss: WebSocketServer;
@@ -91,9 +205,7 @@ export class MoonrakerSim {
   static async start(
     options: { apiKey?: string; port?: number; lenientIdentify?: boolean } = {},
   ): Promise<MoonrakerSim> {
-    const server = createServer((_req, res) => {
-      res.writeHead(404).end();
-    });
+    const server = createServer((req, res) => sim.#serveHttp(req, res));
     const wss = new WebSocketServer({ noServer: true });
     const sim = new MoonrakerSim(server, wss, options.apiKey ?? null);
     sim.#lenientIdentify = options.lenientIdentify ?? false;
@@ -123,6 +235,8 @@ export class MoonrakerSim {
       this.#broadcast('notify_klippy_disconnected', []);
     } else if (state === 'shutdown') {
       this.#broadcast('notify_klippy_shutdown', []);
+      // Subscribers to `webhooks` also get the new state with Klipper's reason, as from Moonraker.
+      this.setStatus({ webhooks: { state, state_message: this.#stateMessage } });
     } else if (state === 'ready') {
       this.#broadcast('notify_klippy_ready', []);
     }
@@ -163,6 +277,81 @@ export class MoonrakerSim {
 
   setFileMetadata(filename: string, metadata: Record<string, unknown>): void {
     this.#metadata.set(filename, { filename, ...metadata });
+  }
+
+  /**
+   * Sets what `server.temperature_store` answers: per object `temperatures` (and for heaters
+   * `targets` and `powers`), one value per second, newest last. `null` answers with an error.
+   */
+  setTemperatureStore(store: Record<string, Record<string, unknown[]>> | null): void {
+    this.#temperatureStore = store;
+  }
+
+  /**
+   * Takes `seconds` samples of the store, one per second, from the current state. Like Moonraker it
+   * keeps sampling while Klipper is down, so the last values repeat there. It keeps 20 minutes.
+   */
+  sampleTemperatures(seconds = 1): void {
+    for (const [name, fields] of Object.entries(this.#objects)) {
+      if (typeof fields.temperature !== 'number') continue;
+      const heater = 'target' in fields && 'power' in fields;
+      const series =
+        this.#samples[name] ??
+        (heater ? { temperatures: [], targets: [], powers: [] } : { temperatures: [] });
+      this.#samples[name] = series;
+      for (let i = 0; i < seconds; i++) {
+        series.temperatures?.push(fields.temperature);
+        if (heater) {
+          series.targets?.push(fields.target);
+          series.powers?.push(fields.power);
+        }
+      }
+      for (const values of Object.values(series)) values.splice(0, values.length - STORE_S);
+    }
+  }
+
+  /**
+   * Changes the host: Moonraker reports its CPU temperature about once a second
+   * (`notify_proc_stat_update`) and every change of the throttle bits (`notify_cpu_throttled`).
+   */
+  setHost(change: Partial<SimHost>): void {
+    const previous = this.#host;
+    this.#host = { ...previous, ...change };
+    this.#broadcast('notify_proc_stat_update', [
+      {
+        moonraker_stats: this.#moonrakerStats(),
+        cpu_temp: this.#host.cpuTemp,
+        network: NETWORK_STATS,
+        system_cpu_usage: this.#cpuUsage(),
+        system_memory: SYSTEM_MEMORY,
+        websocket_connections: this.#connections.size,
+      },
+    ]);
+    if (this.#host.throttledBits !== previous.throttledBits) {
+      this.#broadcast('notify_cpu_throttled', [this.#throttledState()]);
+    }
+  }
+
+  /** Replaces the configuration files: path relative to the config folder → content. */
+  setConfigFiles(files: Record<string, string>): void {
+    this.#configFiles = new Map(Object.entries(files));
+  }
+
+  /** What `server.info` lists as Moonraker's own warnings. */
+  setWarnings(warnings: string[]): void {
+    this.#warnings = [...warnings];
+  }
+
+  /** Sets the `drv_status` of a TMC driver, such as `{ otpw: 1 }` for an overheating warning. */
+  setDriverStatus(stepper: string, drvStatus: Record<string, number> | null): void {
+    this.setStatus({ [`tmc2209 ${stepper}`]: { drv_status: drvStatus } });
+  }
+
+  /**
+   * Answers one method `ms` late, with what was true when the request arrived, as a busy host does.
+   */
+  delay(method: string, ms: number): void {
+    this.#delays.set(method, ms);
   }
 
   /** Stops answering one method, as an overloaded or wedged host would. */
@@ -224,7 +413,13 @@ export class MoonrakerSim {
           method,
           (request.params ?? {}) as Record<string, unknown>,
         );
-        this.#send(connection, { id: request.id, result });
+        const delay = this.#delays.get(method);
+        if (delay === undefined) this.#send(connection, { id: request.id, result });
+        else
+          setTimeout(() => {
+            if (socket.readyState === socket.OPEN)
+              this.#send(connection, { id: request.id, result });
+          }, delay);
       } catch (error) {
         const { code, message } =
           error instanceof RpcError ? error : new RpcError(500, String(error));
@@ -257,12 +452,39 @@ export class MoonrakerSim {
           klippy_state: this.#klippy,
           components: ['webcam', 'history', 'file_manager'],
           failed_components: [],
+          warnings: [...this.#warnings],
           moonraker_version: 'v0.9.3-sim',
           api_version: [1, 5, 0],
           api_version_string: '1.5.0',
         };
       case 'printer.info':
-        return { state: this.#klippy, state_message: this.#stateMessage };
+        return {
+          state: this.#klippy,
+          state_message: this.#stateMessage,
+          hostname: 'mittens',
+          software_version: 'v0.12.0-sim',
+          cpu_info: '4 core ARM',
+        };
+      case 'machine.system_info':
+        return { system_info: SYSTEM_INFO };
+      case 'server.files.list': {
+        if (params.root !== 'config') return [];
+        return [...this.#configFiles]
+          .map(([path, content]) => ({
+            path,
+            modified: CONFIG_MODIFIED_S,
+            size: Buffer.byteLength(content),
+            permissions: 'rw',
+          }))
+          .sort((a, b) => a.path.localeCompare(b.path));
+      }
+      case 'server.files.get_directory':
+        return {
+          dirs: [],
+          files: [],
+          disk_usage: { total: 31_000_000_000, used: 6_200_000_000, free: 24_800_000_000 },
+          root_info: { name: 'gcodes', permissions: 'rw' },
+        };
       case 'printer.objects.list':
         return { objects: this.#objectNames ?? Object.keys(this.#objects) };
       case 'printer.objects.query':
@@ -291,9 +513,82 @@ export class MoonrakerSim {
       }
       case 'server.webcams.list':
         return { webcams: [] };
+      case 'server.temperature_store':
+        return this.#temperatureStoreReply();
+      case 'machine.proc_stats':
+        return {
+          moonraker_stats: [this.#moonrakerStats()],
+          throttled_state: this.#throttledState(),
+          cpu_temp: this.#host.cpuTemp,
+          network: NETWORK_STATS,
+          system_cpu_usage: this.#cpuUsage(),
+          system_memory: SYSTEM_MEMORY,
+          system_uptime: UPTIME_S,
+          websocket_connections: this.#connections.size,
+        };
       default:
         throw new RpcError(-32601, `Method not found: ${method}`);
     }
+  }
+
+  #moonrakerStats(): Record<string, unknown> {
+    return {
+      time: this.#host.bootedAtS + UPTIME_S,
+      cpu_usage: 1.5,
+      memory: 42000,
+      mem_units: 'kB',
+    };
+  }
+
+  #cpuUsage(): Record<string, number> {
+    const usage = this.#host.cpuUsage;
+    return { cpu: usage, cpu0: usage, cpu1: usage, cpu2: usage, cpu3: usage };
+  }
+
+  /** Moonraker's file download: `GET /server/files/config/{path}` with the API key, if one is set. */
+  #serveHttp(req: IncomingMessage, res: ServerResponse): void {
+    const url = new URL(req.url ?? '/', 'http://sim');
+    this.httpRequests.push(`${req.method} ${url.pathname}`);
+    const prefix = '/server/files/config/';
+    if (req.method !== 'GET' || !url.pathname.startsWith(prefix)) {
+      res.writeHead(404).end();
+      return;
+    }
+    if (this.#apiKey !== null && req.headers['x-api-key'] !== this.#apiKey) {
+      res.writeHead(401).end();
+      return;
+    }
+    const content = this.#configFiles.get(decodeURIComponent(url.pathname.slice(prefix.length)));
+    if (content === undefined) {
+      res.writeHead(404).end();
+      return;
+    }
+    res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' }).end(content);
+  }
+
+  #throttledState(): { bits: number; flags: string[] } {
+    const bits = this.#host.throttledBits;
+    return {
+      bits,
+      flags: THROTTLE_FLAGS.filter(([bit]) => Math.floor(bits / 2 ** bit) % 2 === 1).map(
+        ([, flag]) => flag,
+      ),
+    };
+  }
+
+  #temperatureStoreReply(): Record<string, Record<string, unknown[]>> {
+    if (this.#temperatureStore === null) throw new RpcError(404, 'No temperature data');
+    if (this.#temperatureStore !== undefined) return this.#temperatureStore;
+    if (Object.keys(this.#samples).length > 0) return structuredClone(this.#samples);
+    const store: Record<string, Record<string, unknown[]>> = {};
+    for (const [name, fields] of Object.entries(this.#objects)) {
+      if (typeof fields.temperature !== 'number') continue;
+      const heater = 'target' in fields && 'power' in fields;
+      store[name] = heater
+        ? { temperatures: [fields.temperature], targets: [fields.target], powers: [fields.power] }
+        : { temperatures: [fields.temperature] };
+    }
+    return store;
   }
 
   #subscriptionParam(params: Record<string, unknown>): Subscription {

@@ -107,6 +107,24 @@ describe('MoonrakerSim', () => {
     });
   });
 
+  it('announces a shutdown, then sends the webhooks state with the reason', async () => {
+    const { sim, client } = await setup();
+    await client.call('server.connection.identify', { api_key: 'cat-key' });
+    await client.call('printer.objects.subscribe', { objects: { webhooks: null } });
+    sim.setKlippy('shutdown', 'Heater extruder not heating at expected rate');
+    await client.flush();
+    expect(client.notifications.map((n) => n.method)).toEqual([
+      'notify_klippy_shutdown',
+      'notify_status_update',
+    ]);
+    expect(client.notifications[1]?.params[0]).toEqual({
+      webhooks: {
+        state: 'shutdown',
+        state_message: 'Heater extruder not heating at expected rate',
+      },
+    });
+  });
+
   it('sends only changed fields and keeps the rest of the state', async () => {
     const { sim, client } = await setup();
     await client.call('server.connection.identify', { api_key: 'cat-key' });
@@ -152,6 +170,127 @@ describe('MoonrakerSim', () => {
     expect(sim.received.map((r) => r.method)).toEqual([
       'server.connection.identify',
       'printer.print.start',
+    ]);
+  });
+
+  it('serves the temperature store, built from the live state unless set', async () => {
+    const { sim, client } = await setup();
+    await client.call('server.connection.identify', { api_key: 'cat-key' });
+    sim.setStatus({ 'temperature_sensor mcu_temp': { temperature: 40 } });
+    expect((await client.call('server.temperature_store')).result).toEqual({
+      heater_bed: { temperatures: [22], targets: [0], powers: [0] },
+      extruder: { temperatures: [22], targets: [0], powers: [0] },
+      'temperature_sensor mcu_temp': { temperatures: [40] },
+    });
+    sim.setTemperatureStore({ extruder: { temperatures: [1, 2] } });
+    expect((await client.call('server.temperature_store')).result).toEqual({
+      extruder: { temperatures: [1, 2] },
+    });
+    sim.setTemperatureStore(null);
+    expect((await client.call('server.temperature_store')).error?.code).toBe(404);
+  });
+
+  it('keeps sampling the temperature store while Klipper is down, repeating the last values', async () => {
+    const { sim, client } = await setup();
+    await client.call('server.connection.identify', { api_key: 'cat-key' });
+    sim.setStatus({ heater_bed: { temperature: 250, target: 250, power: 0.8 } });
+    sim.sampleTemperatures(2);
+    sim.setKlippy('shutdown', 'Heater heater_bed not heating at expected rate');
+    sim.sampleTemperatures(3);
+    sim.setKlippy('ready');
+    sim.setStatus({ heater_bed: { temperature: 40, target: 0, power: 0 } });
+    sim.sampleTemperatures(1);
+    const store = (await client.call('server.temperature_store')).result as Record<
+      string,
+      Record<string, unknown[]>
+    >;
+    expect(store.heater_bed).toEqual({
+      temperatures: [250, 250, 250, 250, 250, 40],
+      targets: [250, 250, 250, 250, 250, 0],
+      powers: [0.8, 0.8, 0.8, 0.8, 0.8, 0],
+    });
+  });
+
+  it('reports the host and its throttling, and Moonraker warnings', async () => {
+    const { sim, client } = await setup();
+    await client.call('server.connection.identify', { api_key: 'cat-key' });
+    sim.setWarnings(['Moonraker purrs too loudly']);
+    expect(((await client.call('server.info')).result as { warnings: string[] }).warnings).toEqual([
+      'Moonraker purrs too loudly',
+    ]);
+    sim.setHost({ cpuTemp: 81, throttledBits: 0x10001 });
+    await client.flush();
+    expect(client.notifications.map((n) => n.method)).toEqual([
+      'notify_proc_stat_update',
+      'notify_cpu_throttled',
+    ]);
+    expect(client.notifications[1]?.params).toEqual([
+      { bits: 0x10001, flags: ['Under-Voltage Detected', 'Previously Under-Volted'] },
+    ]);
+    expect((await client.call('machine.proc_stats')).result).toMatchObject({
+      cpu_temp: 81,
+      throttled_state: { bits: 0x10001 },
+    });
+  });
+
+  it('tells about the host and the printer software', async () => {
+    const { sim, client } = await setup();
+    await client.call('server.connection.identify', { api_key: 'cat-key' });
+    expect((await client.call('machine.system_info')).result).toMatchObject({
+      system_info: {
+        cpu_info: { cpu_count: 4, model: 'Cat board 4 Rev 1.0' },
+        distribution: { name: 'Debian GNU/Linux 12 (bookworm)' },
+        network: {
+          wlan0: {
+            ip_addresses: expect.arrayContaining([
+              expect.objectContaining({ family: 'ipv4', address: '192.0.2.31' }),
+            ]),
+          },
+        },
+      },
+    });
+    expect((await client.call('printer.info')).result).toMatchObject({
+      hostname: 'mittens',
+      software_version: 'v0.12.0-sim',
+    });
+    expect(
+      (await client.call('server.files.get_directory', { path: 'gcodes' })).result,
+    ).toMatchObject({ disk_usage: { total: 31_000_000_000, used: 6_200_000_000 } });
+    sim.setHost({ cpuUsage: 37.5 });
+    expect((await client.call('machine.proc_stats')).result).toMatchObject({
+      system_cpu_usage: { cpu: 37.5, cpu0: 37.5 },
+      system_memory: { total: 3_884_836, used: 884_836 },
+      network: { wlan0: { rx_bytes: 123_456, tx_bytes: 654_321 } },
+    });
+    await client.flush();
+    expect(client.notifications.at(-1)?.params[0]).toMatchObject({
+      system_cpu_usage: { cpu: 37.5 },
+      moonraker_stats: { time: 1_793_073_600 },
+    });
+  });
+
+  it('lists config files and serves them over HTTP to a client with the key', async () => {
+    const { sim, client } = await setup();
+    await client.call('server.connection.identify', { api_key: 'cat-key' });
+    sim.setConfigFiles({ 'printer.cfg': '[printer]\nkinematics: corexy\n', 'macros/purr.cfg': '' });
+    expect((await client.call('server.files.list', { root: 'config' })).result).toEqual([
+      { path: 'macros/purr.cfg', modified: 1_793_000_000, size: 0, permissions: 'rw' },
+      { path: 'printer.cfg', modified: 1_793_000_000, size: 29, permissions: 'rw' },
+    ]);
+    const file = await fetch(`${sim.url}/server/files/config/printer.cfg`, {
+      headers: { 'X-Api-Key': 'cat-key' },
+    });
+    expect(file.status).toBe(200);
+    expect(await file.text()).toBe('[printer]\nkinematics: corexy\n');
+    expect((await fetch(`${sim.url}/server/files/config/printer.cfg`)).status).toBe(401);
+    const missing = await fetch(`${sim.url}/server/files/config/dog.cfg`, {
+      headers: { 'X-Api-Key': 'cat-key' },
+    });
+    expect(missing.status).toBe(404);
+    expect(sim.httpRequests).toEqual([
+      'GET /server/files/config/printer.cfg',
+      'GET /server/files/config/printer.cfg',
+      'GET /server/files/config/dog.cfg',
     ]);
   });
 

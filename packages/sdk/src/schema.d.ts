@@ -757,11 +757,53 @@ export interface paths {
                                     power: number | null;
                                     maxPower: number | null;
                                 }[];
+                                sensors: {
+                                    id: string;
+                                    kind: "mcu" | "host" | "other";
+                                    temperature: number;
+                                }[];
+                                /** @description What the printer reports about its own hardware and software; `warnings` holds what the farm makes of it. `host` is null when the printer does not report on its host. */
+                                health: {
+                                    host: {
+                                        cpuTemperature: number | null;
+                                        /** @description Limits in force now. */
+                                        throttled: ("under_voltage" | "frequency_capped" | "throttled" | "temperature_limited")[];
+                                        /** @description Limits the host has run into since it started, those of now included. */
+                                        throttledSinceBoot: ("under_voltage" | "frequency_capped" | "throttled" | "temperature_limited")[];
+                                        bootedAtS: number | null;
+                                    } | null;
+                                    drivers: {
+                                        /** @description The stepper it drives, such as `stepper_x`. */
+                                        id: string;
+                                        temperature: number | null;
+                                        faults: ("overheating" | "overheated" | "short_circuit")[];
+                                    }[];
+                                    softwareWarnings: string[];
+                                };
                             };
                             capabilities: string[];
                             remainingS: number | null;
                             endsAt: string | null;
                             waitingSince: string | null;
+                            /** @description Trouble the printer reports about itself that has not cleared yet, oldest first. */
+                            warnings: {
+                                /**
+                                 * Format: uuid
+                                 * @description The entry in the printer log.
+                                 */
+                                id: string;
+                                /**
+                                 * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
+                                 * @enum {string}
+                                 */
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error";
+                                subject: string | null;
+                                severity: "warning" | "critical";
+                                message: string | null;
+                                value: number | null;
+                                /** Format: date-time */
+                                raisedAt: string;
+                            }[];
                         }[];
                     };
                 };
@@ -841,11 +883,53 @@ export interface paths {
                                     power: number | null;
                                     maxPower: number | null;
                                 }[];
+                                sensors: {
+                                    id: string;
+                                    kind: "mcu" | "host" | "other";
+                                    temperature: number;
+                                }[];
+                                /** @description What the printer reports about its own hardware and software; `warnings` holds what the farm makes of it. `host` is null when the printer does not report on its host. */
+                                health: {
+                                    host: {
+                                        cpuTemperature: number | null;
+                                        /** @description Limits in force now. */
+                                        throttled: ("under_voltage" | "frequency_capped" | "throttled" | "temperature_limited")[];
+                                        /** @description Limits the host has run into since it started, those of now included. */
+                                        throttledSinceBoot: ("under_voltage" | "frequency_capped" | "throttled" | "temperature_limited")[];
+                                        bootedAtS: number | null;
+                                    } | null;
+                                    drivers: {
+                                        /** @description The stepper it drives, such as `stepper_x`. */
+                                        id: string;
+                                        temperature: number | null;
+                                        faults: ("overheating" | "overheated" | "short_circuit")[];
+                                    }[];
+                                    softwareWarnings: string[];
+                                };
                             };
                             capabilities: string[];
                             remainingS: number | null;
                             endsAt: string | null;
                             waitingSince: string | null;
+                            /** @description Trouble the printer reports about itself that has not cleared yet, oldest first. */
+                            warnings: {
+                                /**
+                                 * Format: uuid
+                                 * @description The entry in the printer log.
+                                 */
+                                id: string;
+                                /**
+                                 * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
+                                 * @enum {string}
+                                 */
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error";
+                                subject: string | null;
+                                severity: "warning" | "critical";
+                                message: string | null;
+                                value: number | null;
+                                /** Format: date-time */
+                                raisedAt: string;
+                            }[];
                         };
                     };
                 };
@@ -973,11 +1057,53 @@ export interface paths {
                                     power: number | null;
                                     maxPower: number | null;
                                 }[];
+                                sensors: {
+                                    id: string;
+                                    kind: "mcu" | "host" | "other";
+                                    temperature: number;
+                                }[];
+                                /** @description What the printer reports about its own hardware and software; `warnings` holds what the farm makes of it. `host` is null when the printer does not report on its host. */
+                                health: {
+                                    host: {
+                                        cpuTemperature: number | null;
+                                        /** @description Limits in force now. */
+                                        throttled: ("under_voltage" | "frequency_capped" | "throttled" | "temperature_limited")[];
+                                        /** @description Limits the host has run into since it started, those of now included. */
+                                        throttledSinceBoot: ("under_voltage" | "frequency_capped" | "throttled" | "temperature_limited")[];
+                                        bootedAtS: number | null;
+                                    } | null;
+                                    drivers: {
+                                        /** @description The stepper it drives, such as `stepper_x`. */
+                                        id: string;
+                                        temperature: number | null;
+                                        faults: ("overheating" | "overheated" | "short_circuit")[];
+                                    }[];
+                                    softwareWarnings: string[];
+                                };
                             };
                             capabilities: string[];
                             remainingS: number | null;
                             endsAt: string | null;
                             waitingSince: string | null;
+                            /** @description Trouble the printer reports about itself that has not cleared yet, oldest first. */
+                            warnings: {
+                                /**
+                                 * Format: uuid
+                                 * @description The entry in the printer log.
+                                 */
+                                id: string;
+                                /**
+                                 * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
+                                 * @enum {string}
+                                 */
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error";
+                                subject: string | null;
+                                severity: "warning" | "critical";
+                                message: string | null;
+                                value: number | null;
+                                /** Format: date-time */
+                                raisedAt: string;
+                            }[];
                         };
                     };
                 };
@@ -1116,11 +1242,53 @@ export interface paths {
                                     power: number | null;
                                     maxPower: number | null;
                                 }[];
+                                sensors: {
+                                    id: string;
+                                    kind: "mcu" | "host" | "other";
+                                    temperature: number;
+                                }[];
+                                /** @description What the printer reports about its own hardware and software; `warnings` holds what the farm makes of it. `host` is null when the printer does not report on its host. */
+                                health: {
+                                    host: {
+                                        cpuTemperature: number | null;
+                                        /** @description Limits in force now. */
+                                        throttled: ("under_voltage" | "frequency_capped" | "throttled" | "temperature_limited")[];
+                                        /** @description Limits the host has run into since it started, those of now included. */
+                                        throttledSinceBoot: ("under_voltage" | "frequency_capped" | "throttled" | "temperature_limited")[];
+                                        bootedAtS: number | null;
+                                    } | null;
+                                    drivers: {
+                                        /** @description The stepper it drives, such as `stepper_x`. */
+                                        id: string;
+                                        temperature: number | null;
+                                        faults: ("overheating" | "overheated" | "short_circuit")[];
+                                    }[];
+                                    softwareWarnings: string[];
+                                };
                             };
                             capabilities: string[];
                             remainingS: number | null;
                             endsAt: string | null;
                             waitingSince: string | null;
+                            /** @description Trouble the printer reports about itself that has not cleared yet, oldest first. */
+                            warnings: {
+                                /**
+                                 * Format: uuid
+                                 * @description The entry in the printer log.
+                                 */
+                                id: string;
+                                /**
+                                 * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
+                                 * @enum {string}
+                                 */
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error";
+                                subject: string | null;
+                                severity: "warning" | "critical";
+                                message: string | null;
+                                value: number | null;
+                                /** Format: date-time */
+                                raisedAt: string;
+                            }[];
                         };
                     };
                 };
@@ -1177,6 +1345,421 @@ export interface paths {
                 };
             };
         };
+        trace?: never;
+    };
+    "/api/printers/{id}/temperatures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Heaters and temperature sensors over the last minutes, one point every few seconds. The server keeps two hours in memory; after a restart it starts from what the printer kept itself (about 20 minutes on Moonraker). */
+        get: {
+            parameters: {
+                query?: {
+                    minutes?: number;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Recent temperatures of one printer, on a regular time grid. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description Seconds between two points. */
+                            intervalS: number;
+                            /**
+                             * Format: date-time
+                             * @description When the first point begins; point `i` begins `i * intervalS` seconds later.
+                             */
+                            from: string;
+                            /** @description One value per point in every array; null where nothing is known. Sensors have no targets or powers. Power is a share of the heater's maximum, 0 to 1. */
+                            series: {
+                                /** @description The heater or sensor, as the printer names it. */
+                                id: string;
+                                kind: "bed" | "extruder" | "heater" | "mcu" | "host" | "sensor";
+                                temperatures: (number | null)[];
+                                targets: (number | null)[] | null;
+                                powers: (number | null)[] | null;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/printers/{id}/log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The printer's error log, newest first: each warning it reported (a hot or throttled host, a hot MCU, a stepper driver fault, a Klipper shutdown and more) from when it was raised until it cleared. To page, pass the id of the last entry as `before`. */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number;
+                    /** @description Only entries after this one. */
+                    before?: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /**
+                             * Format: uuid
+                             * @description The entry in the printer log.
+                             */
+                            id: string;
+                            /**
+                             * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
+                             * @enum {string}
+                             */
+                            condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error";
+                            subject: string | null;
+                            severity: "warning" | "critical";
+                            message: string | null;
+                            value: number | null;
+                            /** Format: date-time */
+                            raisedAt: string;
+                            clearedAt: string | null;
+                        }[];
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/printers/{id}/host": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What the computer that runs the printer software reports about itself: OS, versions, CPU, memory, disk, network and uptime. The live parts follow the printer about once a second; ask again every few seconds to follow them. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description What the computer that runs the printer software reports about itself. A part is null, or empty, until the printer has said it; the live parts are what it said last. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            hostname: string | null;
+                            distribution: string | null;
+                            versions: {
+                                klipper: string | null;
+                                moonraker: string | null;
+                            };
+                            cpu: {
+                                model: string | null;
+                                cores: number | null;
+                                usagePercent: number | null;
+                                /** @description The same per core. The printer software reports no load average. */
+                                coreUsagePercent: number[];
+                                temperature: number | null;
+                            };
+                            memory: {
+                                totalKb: number;
+                                usedKb: number;
+                                availableKb: number;
+                            } | null;
+                            disk: {
+                                totalBytes: number;
+                                usedBytes: number;
+                                freeBytes: number;
+                            } | null;
+                            network: {
+                                /** @description Such as `wlan0`. */
+                                name: string;
+                                /** @description IPv4 first; no link-local ones. */
+                                addresses: string[];
+                                rxBytes: number | null;
+                                txBytes: number | null;
+                                bytesPerSecond: number | null;
+                            }[];
+                            uptimeS: number | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/printers/{id}/config-files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The printer's configuration files, by path, as the printer lists them now. Only the names, sizes and times; the content needs `printers.manage`. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description Relative to the configuration folder, such as `printer.cfg`. */
+                            path: string;
+                            sizeBytes: number;
+                            /** Format: date-time */
+                            modifiedAt: string;
+                        }[];
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/printers/{id}/config-files/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description One configuration file as text, read from the printer now and never written. Config files may hold secrets such as API keys, so this needs `printers.manage`. Only a path the printer lists (404 otherwise) of at most 1048576 bytes (413). */
+        get: {
+            parameters: {
+                query: {
+                    /** @description As `GET /api/printers/{id}/config-files` lists it. */
+                    path: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            path: string;
+                            /** @description The file as UTF-8 text, as the printer holds it. */
+                            content: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/printers/{id}/connection": {
@@ -1311,11 +1894,53 @@ export interface paths {
                                     power: number | null;
                                     maxPower: number | null;
                                 }[];
+                                sensors: {
+                                    id: string;
+                                    kind: "mcu" | "host" | "other";
+                                    temperature: number;
+                                }[];
+                                /** @description What the printer reports about its own hardware and software; `warnings` holds what the farm makes of it. `host` is null when the printer does not report on its host. */
+                                health: {
+                                    host: {
+                                        cpuTemperature: number | null;
+                                        /** @description Limits in force now. */
+                                        throttled: ("under_voltage" | "frequency_capped" | "throttled" | "temperature_limited")[];
+                                        /** @description Limits the host has run into since it started, those of now included. */
+                                        throttledSinceBoot: ("under_voltage" | "frequency_capped" | "throttled" | "temperature_limited")[];
+                                        bootedAtS: number | null;
+                                    } | null;
+                                    drivers: {
+                                        /** @description The stepper it drives, such as `stepper_x`. */
+                                        id: string;
+                                        temperature: number | null;
+                                        faults: ("overheating" | "overheated" | "short_circuit")[];
+                                    }[];
+                                    softwareWarnings: string[];
+                                };
                             };
                             capabilities: string[];
                             remainingS: number | null;
                             endsAt: string | null;
                             waitingSince: string | null;
+                            /** @description Trouble the printer reports about itself that has not cleared yet, oldest first. */
+                            warnings: {
+                                /**
+                                 * Format: uuid
+                                 * @description The entry in the printer log.
+                                 */
+                                id: string;
+                                /**
+                                 * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
+                                 * @enum {string}
+                                 */
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error";
+                                subject: string | null;
+                                severity: "warning" | "critical";
+                                message: string | null;
+                                value: number | null;
+                                /** Format: date-time */
+                                raisedAt: string;
+                            }[];
                         };
                     };
                 };
@@ -1415,11 +2040,53 @@ export interface paths {
                                     power: number | null;
                                     maxPower: number | null;
                                 }[];
+                                sensors: {
+                                    id: string;
+                                    kind: "mcu" | "host" | "other";
+                                    temperature: number;
+                                }[];
+                                /** @description What the printer reports about its own hardware and software; `warnings` holds what the farm makes of it. `host` is null when the printer does not report on its host. */
+                                health: {
+                                    host: {
+                                        cpuTemperature: number | null;
+                                        /** @description Limits in force now. */
+                                        throttled: ("under_voltage" | "frequency_capped" | "throttled" | "temperature_limited")[];
+                                        /** @description Limits the host has run into since it started, those of now included. */
+                                        throttledSinceBoot: ("under_voltage" | "frequency_capped" | "throttled" | "temperature_limited")[];
+                                        bootedAtS: number | null;
+                                    } | null;
+                                    drivers: {
+                                        /** @description The stepper it drives, such as `stepper_x`. */
+                                        id: string;
+                                        temperature: number | null;
+                                        faults: ("overheating" | "overheated" | "short_circuit")[];
+                                    }[];
+                                    softwareWarnings: string[];
+                                };
                             };
                             capabilities: string[];
                             remainingS: number | null;
                             endsAt: string | null;
                             waitingSince: string | null;
+                            /** @description Trouble the printer reports about itself that has not cleared yet, oldest first. */
+                            warnings: {
+                                /**
+                                 * Format: uuid
+                                 * @description The entry in the printer log.
+                                 */
+                                id: string;
+                                /**
+                                 * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
+                                 * @enum {string}
+                                 */
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error";
+                                subject: string | null;
+                                severity: "warning" | "critical";
+                                message: string | null;
+                                value: number | null;
+                                /** Format: date-time */
+                                raisedAt: string;
+                            }[];
                         };
                     };
                 };
@@ -1519,11 +2186,53 @@ export interface paths {
                                     power: number | null;
                                     maxPower: number | null;
                                 }[];
+                                sensors: {
+                                    id: string;
+                                    kind: "mcu" | "host" | "other";
+                                    temperature: number;
+                                }[];
+                                /** @description What the printer reports about its own hardware and software; `warnings` holds what the farm makes of it. `host` is null when the printer does not report on its host. */
+                                health: {
+                                    host: {
+                                        cpuTemperature: number | null;
+                                        /** @description Limits in force now. */
+                                        throttled: ("under_voltage" | "frequency_capped" | "throttled" | "temperature_limited")[];
+                                        /** @description Limits the host has run into since it started, those of now included. */
+                                        throttledSinceBoot: ("under_voltage" | "frequency_capped" | "throttled" | "temperature_limited")[];
+                                        bootedAtS: number | null;
+                                    } | null;
+                                    drivers: {
+                                        /** @description The stepper it drives, such as `stepper_x`. */
+                                        id: string;
+                                        temperature: number | null;
+                                        faults: ("overheating" | "overheated" | "short_circuit")[];
+                                    }[];
+                                    softwareWarnings: string[];
+                                };
                             };
                             capabilities: string[];
                             remainingS: number | null;
                             endsAt: string | null;
                             waitingSince: string | null;
+                            /** @description Trouble the printer reports about itself that has not cleared yet, oldest first. */
+                            warnings: {
+                                /**
+                                 * Format: uuid
+                                 * @description The entry in the printer log.
+                                 */
+                                id: string;
+                                /**
+                                 * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
+                                 * @enum {string}
+                                 */
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error";
+                                subject: string | null;
+                                severity: "warning" | "critical";
+                                message: string | null;
+                                value: number | null;
+                                /** Format: date-time */
+                                raisedAt: string;
+                            }[];
                         };
                     };
                 };
@@ -1624,11 +2333,53 @@ export interface paths {
                                     power: number | null;
                                     maxPower: number | null;
                                 }[];
+                                sensors: {
+                                    id: string;
+                                    kind: "mcu" | "host" | "other";
+                                    temperature: number;
+                                }[];
+                                /** @description What the printer reports about its own hardware and software; `warnings` holds what the farm makes of it. `host` is null when the printer does not report on its host. */
+                                health: {
+                                    host: {
+                                        cpuTemperature: number | null;
+                                        /** @description Limits in force now. */
+                                        throttled: ("under_voltage" | "frequency_capped" | "throttled" | "temperature_limited")[];
+                                        /** @description Limits the host has run into since it started, those of now included. */
+                                        throttledSinceBoot: ("under_voltage" | "frequency_capped" | "throttled" | "temperature_limited")[];
+                                        bootedAtS: number | null;
+                                    } | null;
+                                    drivers: {
+                                        /** @description The stepper it drives, such as `stepper_x`. */
+                                        id: string;
+                                        temperature: number | null;
+                                        faults: ("overheating" | "overheated" | "short_circuit")[];
+                                    }[];
+                                    softwareWarnings: string[];
+                                };
                             };
                             capabilities: string[];
                             remainingS: number | null;
                             endsAt: string | null;
                             waitingSince: string | null;
+                            /** @description Trouble the printer reports about itself that has not cleared yet, oldest first. */
+                            warnings: {
+                                /**
+                                 * Format: uuid
+                                 * @description The entry in the printer log.
+                                 */
+                                id: string;
+                                /**
+                                 * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
+                                 * @enum {string}
+                                 */
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error";
+                                subject: string | null;
+                                severity: "warning" | "critical";
+                                message: string | null;
+                                value: number | null;
+                                /** Format: date-time */
+                                raisedAt: string;
+                            }[];
                         }[];
                     };
                 };
@@ -1729,11 +2480,53 @@ export interface paths {
                                     power: number | null;
                                     maxPower: number | null;
                                 }[];
+                                sensors: {
+                                    id: string;
+                                    kind: "mcu" | "host" | "other";
+                                    temperature: number;
+                                }[];
+                                /** @description What the printer reports about its own hardware and software; `warnings` holds what the farm makes of it. `host` is null when the printer does not report on its host. */
+                                health: {
+                                    host: {
+                                        cpuTemperature: number | null;
+                                        /** @description Limits in force now. */
+                                        throttled: ("under_voltage" | "frequency_capped" | "throttled" | "temperature_limited")[];
+                                        /** @description Limits the host has run into since it started, those of now included. */
+                                        throttledSinceBoot: ("under_voltage" | "frequency_capped" | "throttled" | "temperature_limited")[];
+                                        bootedAtS: number | null;
+                                    } | null;
+                                    drivers: {
+                                        /** @description The stepper it drives, such as `stepper_x`. */
+                                        id: string;
+                                        temperature: number | null;
+                                        faults: ("overheating" | "overheated" | "short_circuit")[];
+                                    }[];
+                                    softwareWarnings: string[];
+                                };
                             };
                             capabilities: string[];
                             remainingS: number | null;
                             endsAt: string | null;
                             waitingSince: string | null;
+                            /** @description Trouble the printer reports about itself that has not cleared yet, oldest first. */
+                            warnings: {
+                                /**
+                                 * Format: uuid
+                                 * @description The entry in the printer log.
+                                 */
+                                id: string;
+                                /**
+                                 * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
+                                 * @enum {string}
+                                 */
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error";
+                                subject: string | null;
+                                severity: "warning" | "critical";
+                                message: string | null;
+                                value: number | null;
+                                /** Format: date-time */
+                                raisedAt: string;
+                            }[];
                         }[];
                     };
                 };
@@ -4544,6 +5337,10 @@ export interface paths {
                                 visitIdleAllowance: number;
                                 /** @description How long notifications are collected into one message in every linked chat, in seconds. */
                                 telegramGroupS: number;
+                                /** @description A printer's host board counts as overheating from this temperature, in °C (`printer_warning`). */
+                                hostTemperatureLimitC: number;
+                                /** @description A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`). */
+                                mcuTemperatureLimitC: number;
                             };
                             mine: {
                                 /** @enum {string} */
@@ -4570,6 +5367,10 @@ export interface paths {
                                 visitIdleAllowance: number;
                                 /** @description How long notifications are collected into one message in every linked chat, in seconds. */
                                 telegramGroupS: number;
+                                /** @description A printer's host board counts as overheating from this temperature, in °C (`printer_warning`). */
+                                hostTemperatureLimitC: number;
+                                /** @description A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`). */
+                                mcuTemperatureLimitC: number;
                             };
                         };
                     };
@@ -4615,6 +5416,10 @@ export interface paths {
                         visitIdleAllowance?: number | null;
                         /** @description How long notifications are collected into one message in every linked chat, in seconds. */
                         telegramGroupS?: number | null;
+                        /** @description A printer's host board counts as overheating from this temperature, in °C (`printer_warning`). */
+                        hostTemperatureLimitC?: number | null;
+                        /** @description A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`). */
+                        mcuTemperatureLimitC?: number | null;
                     };
                 };
             };
@@ -4639,6 +5444,10 @@ export interface paths {
                                 visitIdleAllowance: number;
                                 /** @description How long notifications are collected into one message in every linked chat, in seconds. */
                                 telegramGroupS: number;
+                                /** @description A printer's host board counts as overheating from this temperature, in °C (`printer_warning`). */
+                                hostTemperatureLimitC: number;
+                                /** @description A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`). */
+                                mcuTemperatureLimitC: number;
                             };
                             mine: {
                                 /** @enum {string} */
@@ -4665,6 +5474,10 @@ export interface paths {
                                 visitIdleAllowance: number;
                                 /** @description How long notifications are collected into one message in every linked chat, in seconds. */
                                 telegramGroupS: number;
+                                /** @description A printer's host board counts as overheating from this temperature, in °C (`printer_warning`). */
+                                hostTemperatureLimitC: number;
+                                /** @description A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`). */
+                                mcuTemperatureLimitC: number;
                             };
                         };
                     };
@@ -4748,6 +5561,10 @@ export interface paths {
                                 visitIdleAllowance: number;
                                 /** @description How long notifications are collected into one message in every linked chat, in seconds. */
                                 telegramGroupS: number;
+                                /** @description A printer's host board counts as overheating from this temperature, in °C (`printer_warning`). */
+                                hostTemperatureLimitC: number;
+                                /** @description A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`). */
+                                mcuTemperatureLimitC: number;
                             };
                             mine: {
                                 /** @enum {string} */
@@ -4774,6 +5591,10 @@ export interface paths {
                                 visitIdleAllowance: number;
                                 /** @description How long notifications are collected into one message in every linked chat, in seconds. */
                                 telegramGroupS: number;
+                                /** @description A printer's host board counts as overheating from this temperature, in °C (`printer_warning`). */
+                                hostTemperatureLimitC: number;
+                                /** @description A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`). */
+                                mcuTemperatureLimitC: number;
                             };
                         };
                     };

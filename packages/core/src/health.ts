@@ -1,0 +1,280 @@
+import type { DriverFault, PrinterSnapshot } from './printer.ts';
+
+/** A kind of trouble a printer reports about itself (spec 4.13). */
+export type WarningCondition =
+  | 'host_under_voltage'
+  | 'host_under_voltage_since_boot'
+  | 'host_throttled'
+  | 'host_overheating'
+  | 'mcu_overheating'
+  | 'driver_overheating'
+  | 'driver_overheated'
+  | 'driver_short_circuit'
+  | 'software_warning'
+  | 'klipper_shutdown'
+  | 'klipper_error';
+
+export type WarningSeverity = 'warning' | 'critical';
+
+/**
+ * Where the facts behind a condition come from. A snapshot that cannot know a source (the printer is
+ * offline, or Klipper is down and its sensors are stale) neither raises nor clears its conditions.
+ */
+export type WarningSource = 'host' | 'software' | 'klippy' | 'klipper';
+
+export interface PrinterWarning {
+  condition: WarningCondition;
+  /** What it is about when a printer can have several, such as the stepper or the sensor. */
+  subject: string | null;
+  severity: WarningSeverity;
+  /** The printer's own words, when it gives any. */
+  message: string | null;
+  /** The measured value, such as a temperature, when there is one. */
+  value: number | null;
+}
+
+/** A warning from the moment it was raised until it is cleared: one entry of the error log. */
+export interface OpenWarning extends PrinterWarning {
+  id: string;
+  raisedAt: Date;
+}
+
+interface ConditionRule {
+  severity: WarningSeverity;
+  source: WarningSource;
+  /**
+   * Whether it raises a notification. A Klipper shutdown or error does not: it latches the needs-check
+   * state, which already notifies with the reason.
+   */
+  notifies: boolean;
+  /**
+   * Whether it must stay away for the quiet period before it clears. A condition that cannot flicker
+   * clears on the first snapshot that no longer shows it.
+   */
+  quiet: boolean;
+  /**
+   * Whether it is among the printer's warnings while it is open. A past event, such as a dip in
+   * voltage since the host started, goes to the log and notifies but is not trouble of the moment.
+   */
+  shown: boolean;
+  /**
+   * Whether a repeat belongs to the open occurrence; a repeat that does not ends it and starts a new
+   * one. Without it, every repeat does.
+   */
+  same?: (open: PrinterWarning, next: PrinterWarning) => boolean;
+}
+
+/** How far two readings of a host's start time may be apart and still name the same boot. */
+const SAME_BOOT_S = 60;
+
+function sameBoot(open: PrinterWarning, next: PrinterWarning): boolean {
+  return (
+    open.value === null || next.value === null || Math.abs(open.value - next.value) <= SAME_BOOT_S
+  );
+}
+
+function sameMessage(open: PrinterWarning, next: PrinterWarning): boolean {
+  return open.message === next.message;
+}
+
+const STATE = { quiet: true, shown: true } as const;
+const EVENT = { quiet: false, shown: true, same: sameMessage } as const;
+
+export const WARNING_CONDITIONS: { readonly [C in WarningCondition]: ConditionRule } = {
+  host_under_voltage: { severity: 'critical', source: 'host', notifies: true, ...STATE },
+  // `value` is when the host started, so a dip notifies once per boot and a brown-out reboot again.
+  host_under_voltage_since_boot: {
+    severity: 'warning',
+    source: 'host',
+    notifies: true,
+    quiet: false,
+    shown: false,
+    same: sameBoot,
+  },
+  host_throttled: { severity: 'warning', source: 'host', notifies: true, ...STATE },
+  host_overheating: { severity: 'warning', source: 'host', notifies: true, ...STATE },
+  mcu_overheating: { severity: 'warning', source: 'klipper', notifies: true, ...STATE },
+  driver_overheating: { severity: 'warning', source: 'klipper', notifies: true, ...STATE },
+  driver_overheated: { severity: 'critical', source: 'klipper', notifies: true, ...STATE },
+  driver_short_circuit: { severity: 'critical', source: 'klipper', notifies: true, ...STATE },
+  software_warning: { severity: 'warning', source: 'software', notifies: true, ...STATE },
+  // A shutdown is a discrete event: it ends when Klipper runs again, and another reason is another.
+  klipper_shutdown: { severity: 'critical', source: 'klippy', notifies: false, ...EVENT },
+  klipper_error: { severity: 'critical', source: 'klippy', notifies: false, ...EVENT },
+};
+
+/** Temperatures at or above which a board counts as overheating (spec 13.5: farm settings). */
+export interface HealthLimits {
+  hostTemperatureC: number;
+  mcuTemperatureC: number;
+}
+
+export const DEFAULT_HEALTH_LIMITS: HealthLimits = { hostTemperatureC: 80, mcuTemperatureC: 80 };
+
+/**
+ * How long a condition must stay away before its warning counts as cleared, so a temperature that
+ * hovers at the limit or a flag that flickers makes one log entry and one notification, not dozens.
+ */
+export const WARNING_QUIET_S = 5 * 60;
+
+export interface Detection {
+  warnings: PrinterWarning[];
+  /** What this snapshot could tell; conditions from other sources keep their state. */
+  sources: ReadonlySet<WarningSource>;
+}
+
+const DRIVER_CONDITIONS: Record<DriverFault, WarningCondition> = {
+  overheating: 'driver_overheating',
+  overheated: 'driver_overheated',
+  short_circuit: 'driver_short_circuit',
+};
+
+function make(
+  condition: WarningCondition,
+  details: { subject?: string | null; message?: string | null; value?: number | null } = {},
+): PrinterWarning {
+  return {
+    condition,
+    subject: details.subject ?? null,
+    severity: WARNING_CONDITIONS[condition].severity,
+    message: details.message ?? null,
+    value: details.value ?? null,
+  };
+}
+
+/** The trouble a snapshot shows, judged against `limits`. */
+export function detectWarnings(snapshot: PrinterSnapshot, limits: HealthLimits): Detection {
+  const warnings: PrinterWarning[] = [];
+  const sources = new Set<WarningSource>();
+  if (snapshot.connection !== 'online') return { warnings, sources };
+
+  const { host, drivers, softwareWarnings } = snapshot.health;
+  if (host !== null) {
+    sources.add('host');
+    if (host.throttled.includes('under_voltage')) warnings.push(make('host_under_voltage'));
+    // A short dip shows only in the since-boot flags, so they count too: once per boot.
+    if (host.throttledSinceBoot.includes('under_voltage')) {
+      warnings.push(make('host_under_voltage_since_boot', { value: host.bootedAtS }));
+    }
+    // Which limits apply is in the snapshot's host health; `message` is kept for the printer's words.
+    if (host.throttled.some((flag) => flag !== 'under_voltage')) {
+      warnings.push(make('host_throttled'));
+    }
+    if (host.cpuTemperature !== null && host.cpuTemperature >= limits.hostTemperatureC) {
+      warnings.push(make('host_overheating', { value: host.cpuTemperature }));
+    }
+  }
+
+  sources.add('software');
+  for (const text of softwareWarnings) {
+    warnings.push(make('software_warning', { subject: text, message: text }));
+  }
+
+  if (snapshot.klippy !== null) {
+    sources.add('klippy');
+    if (snapshot.klippy === 'shutdown' || snapshot.klippy === 'error') {
+      warnings.push(
+        make(snapshot.klippy === 'shutdown' ? 'klipper_shutdown' : 'klipper_error', {
+          message: snapshot.stateMessage,
+        }),
+      );
+    }
+  }
+
+  if (snapshot.klippy === 'ready') {
+    sources.add('klipper');
+    // proc_stats measures the same host as a `temperature_host` sensor, so it wins when it reports.
+    const hostMeasured = host !== null && host.cpuTemperature !== null;
+    for (const sensor of snapshot.sensors) {
+      if (sensor.kind === 'host' && hostMeasured) continue;
+      const limit =
+        sensor.kind === 'mcu'
+          ? limits.mcuTemperatureC
+          : sensor.kind === 'host'
+            ? limits.hostTemperatureC
+            : null;
+      if (limit !== null && sensor.temperature >= limit) {
+        warnings.push(
+          make(sensor.kind === 'mcu' ? 'mcu_overheating' : 'host_overheating', {
+            subject: sensor.id,
+            value: sensor.temperature,
+          }),
+        );
+      }
+    }
+    for (const driver of drivers) {
+      for (const fault of driver.faults) {
+        warnings.push(
+          make(DRIVER_CONDITIONS[fault], { subject: driver.id, value: driver.temperature }),
+        );
+      }
+    }
+  }
+  return { warnings, sources };
+}
+
+function keyOf(warning: PrinterWarning): string {
+  return `${warning.condition}\u0000${warning.subject ?? ''}`;
+}
+
+/**
+ * The open warnings of one printer. Each condition is one occurrence from when it appears until it
+ * has stayed away for `quietS`, however often snapshots repeat it in between.
+ */
+export class WarningTracker {
+  readonly #open = new Map<string, { warning: OpenWarning; seenAt: Date }>();
+  readonly #quietMs: number;
+
+  /** `open` are warnings still open from before, such as after a restart, seen last at `seenAt`. */
+  constructor(open: OpenWarning[] = [], seenAt: Date | null = null, quietS = WARNING_QUIET_S) {
+    this.#quietMs = quietS * 1000;
+    for (const warning of open) {
+      this.#open.set(keyOf(warning), { warning, seenAt: seenAt ?? warning.raisedAt });
+    }
+  }
+
+  /**
+   * Folds one detection in. `raised` are new warnings; record each and pass it to `open`. `cleared`
+   * have stayed away long enough and are no longer open.
+   */
+  update(now: Date, detection: Detection): { raised: PrinterWarning[]; cleared: OpenWarning[] } {
+    const present = new Set<string>();
+    const raised: PrinterWarning[] = [];
+    const cleared: OpenWarning[] = [];
+    for (const warning of detection.warnings) {
+      const key = keyOf(warning);
+      if (present.has(key)) continue;
+      present.add(key);
+      const open = this.#open.get(key);
+      const same = WARNING_CONDITIONS[warning.condition].same;
+      if (open !== undefined && same !== undefined && !same(open.warning, warning)) {
+        this.#open.delete(key);
+        cleared.push(open.warning);
+        raised.push(warning);
+      } else if (open === undefined) raised.push(warning);
+      else open.seenAt = now;
+    }
+    for (const [key, open] of this.#open) {
+      if (present.has(key)) continue;
+      const rule = WARNING_CONDITIONS[open.warning.condition];
+      if (!detection.sources.has(rule.source)) continue;
+      if (rule.quiet && now.getTime() - open.seenAt.getTime() < this.#quietMs) continue;
+      this.#open.delete(key);
+      cleared.push(open.warning);
+    }
+    return { raised, cleared };
+  }
+
+  /** Starts an occurrence after it was recorded under `id`. */
+  open(warning: PrinterWarning, id: string, raisedAt: Date): void {
+    this.#open.set(keyOf(warning), { warning: { ...warning, id, raisedAt }, seenAt: raisedAt });
+  }
+
+  /** The open warnings to show, oldest first; past events are left out (see `shown`). */
+  list(): OpenWarning[] {
+    return [...this.#open.values()]
+      .map((open) => open.warning)
+      .filter((warning) => WARNING_CONDITIONS[warning.condition].shown)
+      .sort((a, b) => a.raisedAt.getTime() - b.raisedAt.getTime());
+  }
+}

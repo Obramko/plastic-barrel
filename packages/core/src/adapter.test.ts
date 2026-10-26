@@ -15,6 +15,8 @@ describe('emptySnapshot', () => {
         estimatedTotalS: null,
       },
       heaters: [],
+      sensors: [],
+      health: { host: null, drivers: [], softwareWarnings: [] },
     });
   });
 

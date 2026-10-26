@@ -1,9 +1,10 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { type FarmRuntime, PlateInUseError } from '@plastic-barrel/core';
+import { type FarmRuntime, PlateInUseError, PrinterFileError } from '@plastic-barrel/core';
 import {
   type ImageRepository,
   ModelRuleError,
   PlaceRuleError,
+  type PrinterLogRepository,
   type PrinterRepository,
 } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
@@ -15,10 +16,15 @@ import {
   BaseUrl,
   DisplayName,
   ErrorBody,
+  HostInfo,
   IdParams,
   Placement,
+  PrinterFile,
+  PrinterFileContent,
+  PrinterLogEntry,
   PrinterView,
   Tags,
+  TemperatureHistory,
 } from '../schemas.ts';
 import { placeRuleStatus } from './places.ts';
 import { modelRuleStatus } from './printer-models.ts';
@@ -29,9 +35,24 @@ const ProfileId = Type.Union([Type.String({ format: 'uuid' }), Type.Null()], {
   description: 'The printer’s profile (spec 3.2b); null for none.',
 });
 
+/** The largest config file the API shows; larger ones are refused rather than cut. */
+export const CONFIG_FILE_MAX_BYTES = 1024 * 1024;
+
+const FILE_PROBLEM_STATUS = { not_found: 404, too_large: 413, unavailable: 503 } as const;
+const FILE_PROBLEM_TEXT = {
+  not_found: 'The printer has no such config file',
+  too_large: `The file is larger than ${CONFIG_FILE_MAX_BYTES} bytes`,
+  unavailable: 'The printer cannot be asked right now',
+} as const;
+
 export function printerRoutes(
   app: FastifyInstance,
-  deps: { farm: FarmRuntime; printers: PrinterRepository; images: ImageRepository },
+  deps: {
+    farm: FarmRuntime;
+    printers: PrinterRepository;
+    printerLog: PrinterLogRepository;
+    images: ImageRepository;
+  },
 ): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
   const tags = ['printers'];
@@ -52,6 +73,143 @@ export function printerRoutes(
       schema: { tags, params: IdParams, response: { 200: PrinterView, 404: ErrorBody } },
     },
     async (request, reply) => deps.farm.view(request.params.id) ?? reply.code(404).send(NotFound),
+  );
+
+  api.get(
+    '/api/printers/:id/temperatures',
+    {
+      config: { permission: 'printers.view' },
+      schema: {
+        tags,
+        description:
+          'Heaters and temperature sensors over the last minutes, one point every few seconds. ' +
+          'The server keeps two hours in memory; after a restart it starts from what the printer ' +
+          'kept itself (about 20 minutes on Moonraker).',
+        params: IdParams,
+        querystring: Type.Object({
+          minutes: Type.Optional(Type.Integer({ minimum: 1, maximum: 120, default: 60 })),
+        }),
+        response: { 200: TemperatureHistory, 404: ErrorBody },
+      },
+    },
+    async (request, reply) =>
+      deps.farm.temperatures(request.params.id, (request.query.minutes ?? 60) * 60) ??
+      reply.code(404).send(NotFound),
+  );
+
+  api.get(
+    '/api/printers/:id/log',
+    {
+      config: { permission: 'printers.view' },
+      schema: {
+        tags,
+        description:
+          "The printer's error log, newest first: each warning it reported (a hot or throttled " +
+          'host, a hot MCU, a stepper driver fault, a Klipper shutdown and more) from when it was ' +
+          'raised until it cleared. To page, pass the id of the last entry as `before`.',
+        params: IdParams,
+        querystring: Type.Object({
+          limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 200, default: 50 })),
+          before: Type.Optional(
+            Type.String({ format: 'uuid', description: 'Only entries after this one.' }),
+          ),
+        }),
+        response: { 200: Type.Array(PrinterLogEntry), 404: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      if (deps.farm.view(request.params.id) === null) return reply.code(404).send(NotFound);
+      const entries = await deps.printerLog.list(request.params.id, {
+        limit: request.query.limit ?? 50,
+        before: request.query.before,
+      });
+      return entries.map(({ printerId: _printer, ...entry }) => entry);
+    },
+  );
+
+  api.get(
+    '/api/printers/:id/host',
+    {
+      config: { permission: 'printers.view' },
+      schema: {
+        tags,
+        description:
+          'What the computer that runs the printer software reports about itself: OS, versions, ' +
+          'CPU, memory, disk, network and uptime. The live parts follow the printer about once a ' +
+          'second; ask again every few seconds to follow them.',
+        params: IdParams,
+        response: { 200: HostInfo, 404: ErrorBody },
+      },
+    },
+    async (request, reply) =>
+      deps.farm.hostInfo(request.params.id) ?? reply.code(404).send(NotFound),
+  );
+
+  api.get(
+    '/api/printers/:id/config-files',
+    {
+      config: { permission: 'printers.view' },
+      schema: {
+        tags,
+        description:
+          "The printer's configuration files, by path, as the printer lists them now. Only the " +
+          'names, sizes and times; the content needs `printers.manage`.',
+        params: IdParams,
+        response: { 200: Type.Array(PrinterFile), 404: ErrorBody, 503: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      try {
+        return (await deps.farm.configFiles(request.params.id)) ?? reply.code(404).send(NotFound);
+      } catch (error) {
+        if (!(error instanceof PrinterFileError)) throw error;
+        return reply.code(503).send({ error: FILE_PROBLEM_TEXT.unavailable });
+      }
+    },
+  );
+
+  api.get(
+    '/api/printers/:id/config-files/content',
+    {
+      config: { permission: 'printers.manage' },
+      schema: {
+        tags,
+        description:
+          'One configuration file as text, read from the printer now and never written. Config ' +
+          'files may hold secrets such as API keys, so this needs `printers.manage`. Only a path ' +
+          `the printer lists (404 otherwise) of at most ${CONFIG_FILE_MAX_BYTES} bytes (413).`,
+        params: IdParams,
+        querystring: Type.Object({
+          path: Type.String({
+            minLength: 1,
+            maxLength: 1024,
+            description: 'As `GET /api/printers/{id}/config-files` lists it.',
+          }),
+        }),
+        response: {
+          200: PrinterFileContent,
+          404: ErrorBody,
+          413: ErrorBody,
+          503: ErrorBody,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { path } = request.query;
+      try {
+        const content = await deps.farm.readConfigFile(
+          request.params.id,
+          path,
+          CONFIG_FILE_MAX_BYTES,
+        );
+        return content === null ? reply.code(404).send(NotFound) : { path, content };
+      } catch (error) {
+        if (!(error instanceof PrinterFileError)) throw error;
+        return reply
+          .code(FILE_PROBLEM_STATUS[error.problem])
+          .send({ error: FILE_PROBLEM_TEXT[error.problem] });
+      }
+    },
   );
 
   api.get(

@@ -93,6 +93,17 @@ erDiagram
     integer sort
     timestamptz created_at
   }
+  printer_log {
+    uuid id PK
+    uuid printer_id FK
+    text condition
+    text subject
+    text severity
+    text message
+    double_precision value
+    timestamptz raised_at
+    timestamptz cleared_at
+  }
   printer_models {
     uuid id PK
     text vendor
@@ -181,6 +192,7 @@ erDiagram
   notifications ||--o{ notification_reads : "notification_id"
   users ||--o{ notification_reads : "user_id"
   printers |o--o{ notifications : "printer_id"
+  printers ||--o{ printer_log : "printer_id"
   images |o--o{ printer_models : "image_id"
   printer_models ||--o{ printer_profiles : "model_id"
   images |o--o{ printers : "image_id"
@@ -340,7 +352,7 @@ Events shown in the notification centre and sent to channels.
 | `printer_id` | `uuid` | yes |  | The printer it is about; null after the printer is deleted. |
 | `printer_name` | `text` | no |  | Printer name at the time, kept when the printer is deleted; empty for notifications about the whole farm, such as a clearing hold. |
 | `created_at` | `timestamp with time zone` | no |  | When it happened. |
-| `reason` | `text` | yes |  | Why the printer needs a check, for `needs_check` (such as `first_connection`); null for other kinds and for notifications stored before it was recorded. |
+| `reason` | `text` | yes |  | Why: for `needs_check` the reason for the check (such as `first_connection`), for `printer_warning` the condition (such as `driver_overheated`); null for other kinds and for notifications stored before it was recorded. |
 | `hold_note` | `text` | yes |  | For `clearing_hold_set`, `clearing_hold_changed` and `clearing_hold_ended`: the hold’s note; null for other kinds. |
 | `hold_by` | `text` | yes |  | For the clearing hold kinds: who set, changed or ended the hold; null for other kinds and when the hold ran out at its end time. |
 | `hold_ends_at` | `timestamp with time zone` | yes |  | For the clearing hold kinds: when the hold ends or ended by itself; null for other kinds and for a hold without an end time. |
@@ -368,6 +380,26 @@ A named spot where printers stand: a rack, a table or the floor, with a grid of 
 - Check: `CHECK ((kind = ANY (ARRAY['rack'::text, 'table'::text, 'floor'::text])))`
 - Check: `CHECK (((rows >= 1) AND (rows <= 20)))`
 - Referenced by: [`printers`](#printers)`.place_id`
+
+## printer_log
+
+The error log of each printer: one row per warning, from when it was raised until it cleared.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Log entry id. |
+| `printer_id` | `uuid` | no |  | The printer that reported it. |
+| `condition` | `text` | no |  | What kind of trouble, such as `host_under_voltage`, `driver_overheated` or `klipper_shutdown`. |
+| `subject` | `text` | yes |  | What it is about when a printer can have several, such as the stepper or the sensor; null otherwise. |
+| `severity` | `text` | no |  | `warning` or `critical`. |
+| `message` | `text` | yes |  | The printer's own words, such as Klipper's shutdown reason; null when it gave none. |
+| `value` | `double precision` | yes |  | The measured value, such as a temperature in °C, when there is one. |
+| `raised_at` | `timestamp with time zone` | no |  | When the manager first saw it. |
+| `cleared_at` | `timestamp with time zone` | yes |  | When it had stayed away long enough to count as cleared; null while it is still open. |
+
+- Primary key: `id`
+- `printer_id` → [`printers`](#printers)`.id` (on delete cascade)
+- Check: `CHECK ((severity = ANY (ARRAY['warning'::text, 'critical'::text])))`
 
 ## printer_models
 
@@ -462,7 +494,7 @@ A printer the farm manages, reached through one adapter.
 - Check: `CHECK ((place_column >= 0))`
 - Check: `CHECK ((place_row >= 0))`
 - Check: `CHECK ((((place_row IS NULL) = (place_column IS NULL)) AND ((place_id IS NULL) OR (place_row IS NOT NULL))))`
-- Referenced by: [`notifications`](#notifications)`.printer_id`
+- Referenced by: [`notifications`](#notifications)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`
 
 ## roles
 

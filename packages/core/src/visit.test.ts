@@ -24,6 +24,7 @@ function view(name: string, state: TechnicalState, extra: Partial<PrinterView> =
     remainingS: null,
     endsAt: null,
     waitingSince: null,
+    warnings: [],
     ...extra,
   };
 }

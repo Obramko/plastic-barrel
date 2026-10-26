@@ -101,6 +101,7 @@ describe('access control', () => {
       images: t.images,
       secrets: t.secrets,
       notifications: t.notifications,
+      printerLog: t.printerLog,
       settings: t.settings,
       clock: t.clock,
       cookieSecure: false,

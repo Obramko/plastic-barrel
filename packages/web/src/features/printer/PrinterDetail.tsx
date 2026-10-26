@@ -13,6 +13,9 @@ import { StatusMark } from '../../ui/StatusMark.tsx';
 import { NoPrinterAccess } from '../farm/NoPrinterAccess.tsx';
 import { formatCell, shortCell } from '../farm/position.ts';
 import { useOfflineReason, useOutOfServiceLook, useStateLook } from '../farm/states.tsx';
+import { ConfigFilesPanel } from './ConfigFiles.tsx';
+import { ActiveWarnings, HealthPanel } from './HealthPanel.tsx';
+import { HostPanel } from './HostPanel.tsx';
 import { ModeSwitch } from './ModeSwitch.tsx';
 import {
   CameraStub,
@@ -22,6 +25,7 @@ import {
   PrintPanel,
   RecentEvents,
 } from './panels.tsx';
+import { TemperaturePanel } from './TemperatureChart.tsx';
 
 /** "Cat tower · B2", or only the name where the place has one cell. */
 function placeLine(place: NonNullable<PrinterView['place']>, places: Place[]): string {
@@ -159,12 +163,19 @@ export function PrinterDetail({ printerId }: { printerId: string }) {
         </div>
       </div>
       <LastKnown innerClassName="flex flex-col gap-6">
+        <ActiveWarnings printer={printer} />
         <NeedsCheckPanel printer={printer} canOperate={canOperate} />
         <PlateClearPanel printer={printer} canOperate={canOperate} />
         <PrintPanel printer={printer} now={now} />
         <div className="grid items-start gap-6 desk:grid-cols-2">
           <HeatersPanel printer={printer} />
           {canSeeEvents && <RecentEvents printerId={printer.id} now={now} />}
+        </div>
+        <TemperaturePanel printerId={printer.id} />
+        <HealthPanel printer={printer} />
+        <div className="grid items-start gap-6 desk:grid-cols-2">
+          <HostPanel printerId={printer.id} />
+          <ConfigFilesPanel printerId={printer.id} canManage={canManage} />
         </div>
         <CameraStub />
       </LastKnown>

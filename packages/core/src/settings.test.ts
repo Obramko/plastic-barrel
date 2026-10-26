@@ -21,7 +21,16 @@ describe('settings registry', () => {
       visitIntervalMin: 0,
       visitIdleAllowance: 0,
       telegramGroupS: 30,
+      hostTemperatureLimitC: 80,
+      mcuTemperatureLimitC: 80,
     });
+  });
+
+  it('keeps the health limits for the farm and within sensible temperatures', () => {
+    expect(SETTINGS.hostTemperatureLimitC.scopes).toEqual(['farm']);
+    expect(SETTINGS.mcuTemperatureLimitC.scopes).toEqual(['farm']);
+    expect(isValidSetting('hostTemperatureLimitC', 39)).toBe(false);
+    expect(isValidSetting('mcuTemperatureLimitC', 150)).toBe(true);
   });
 
   it('lets a person override everything but the Telegram grouping window', () => {

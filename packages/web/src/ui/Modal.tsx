@@ -8,11 +8,13 @@ export interface ModalProps {
   title: string;
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Room for wide content such as a text file; narrow by default. */
+  wide?: boolean;
   children: ReactNode;
 }
 
 /** A dialog over the page. Escape and a click outside close it; focus stays inside while it is open. */
-export function Modal({ title, isOpen, onOpenChange, children }: ModalProps) {
+export function Modal({ title, isOpen, onOpenChange, wide = false, children }: ModalProps) {
   const { t } = useLingui();
   return (
     <ModalOverlay
@@ -21,7 +23,9 @@ export function Modal({ title, isOpen, onOpenChange, children }: ModalProps) {
       isDismissable
       className="fixed inset-0 z-20 flex items-end justify-center bg-ground/80 p-0 desk:items-center desk:p-6"
     >
-      <AriaModal className="surface max-h-[92dvh] w-full max-w-[30rem] overflow-y-auto rounded-b-none shadow-surface desk:rounded-b-surface">
+      <AriaModal
+        className={`surface max-h-[92dvh] w-full ${wide ? 'max-w-[60rem]' : 'max-w-[30rem]'} overflow-y-auto rounded-b-none shadow-surface desk:rounded-b-surface`}
+      >
         <Dialog className="flex flex-col gap-4 p-4 outline-none desk:p-6">
           {({ close }) => (
             <>
