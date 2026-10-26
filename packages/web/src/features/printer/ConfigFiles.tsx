@@ -10,6 +10,9 @@ import { Modal } from '../../ui/Modal.tsx';
 import { useBytes } from './HostPanel.tsx';
 import { Panel } from './panels.tsx';
 
+/** Files a printer keeps next to its configuration that are no text: shown in the list, never opened. */
+const BINARY = /\.(zip|gz|tgz|tar|7z|png|jpe?g|gif|webp|bmp|pyc|so|bin|elf)$/i;
+
 function filesQuery(api: Api, id: string) {
   return queryOptions({
     queryKey: [...PRINTERS_KEY, id, 'config-files'] as const,
@@ -143,7 +146,7 @@ export function ConfigFilesPanel({
                     {bytes(file.sizeBytes)} · {modified}
                   </span>
                 </div>
-                {canManage && (
+                {canManage && !BINARY.test(file.path) && (
                   <Button
                     variant="plain"
                     aria-label={t`Show ${file.path}`}

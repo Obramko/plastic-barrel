@@ -60,6 +60,29 @@ describe('config files panel', () => {
     expect(dialog).toHaveTextContent('may hold secrets');
   });
 
+  it('offers no plain-text view of archives, pictures and compiled files', async () => {
+    const binaries = [
+      { path: 'backups/whiskers-20261022.zip', sizeBytes: 9000, modifiedAt: files[0]?.modifiedAt },
+      { path: 'shapers/belts.png', sizeBytes: 9000, modifiedAt: files[0]?.modifiedAt },
+      { path: 'scripts/shaper.pyc', sizeBytes: 9000, modifiedAt: files[0]?.modifiedAt },
+      { path: '.moonraker.conf.bkp', sizeBytes: 900, modifiedAt: files[0]?.modifiedAt },
+    ];
+    const fetch = fakeFetch((_method, path) => {
+      if (path === '/api/auth/me') return { status: 200, body: me() };
+      if (path === `/api/printers/${MITTENS}/config-files`) return { status: 200, body: binaries };
+      return { status: 404, body: { error: 'not here' } };
+    });
+    renderInApp(<ConfigFilesPanel printerId={MITTENS} canManage />, { clock, fetch });
+    const region = await screen.findByRole('region', { name: 'Configuration files' });
+    const items = await within(region).findAllByRole('listitem');
+    expect(items).toHaveLength(4);
+    expect(
+      within(region)
+        .getAllByRole('button')
+        .map((button) => button.ariaLabel),
+    ).toEqual(['Show .moonraker.conf.bkp']);
+  });
+
   it('says when a file is too large to show', async () => {
     renderInApp(<ConfigFilesPanel printerId={MITTENS} canManage />, { clock, fetch: serve(413) });
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Show printer.cfg' }));
