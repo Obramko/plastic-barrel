@@ -46,6 +46,7 @@ const notification: FarmNotification = {
   printerId: '00000000-0000-4000-8000-000000000001',
   printerName: 'Mittens',
   reason: null,
+  hold: null,
   createdAt: new Date('2026-10-26T04:00:00Z'),
 };
 
@@ -427,6 +428,47 @@ describe('event stream', () => {
     const { socket, messages } = await open({ authorization: `Bearer ${created.json().token}` });
     await settle();
     expect(visits(messages)).toEqual([]);
+    socket.close();
+  });
+
+  it('sends the clearing hold on connect and whenever it changes, with a visit that calls nobody', async () => {
+    const tiger = await t.accounts.findUserByUsername('tiger');
+    const by = { userId: tiger?.id ?? '', username: 'tiger' };
+    const holds = (messages: unknown[]) =>
+      messages.filter((m) => (m as { type: string }).type === 'hold') as Array<{
+        hold: { note: string; setBy: string } | null;
+      }>;
+    const { socket, messages } = await open({
+      cookie: `pb_session=${await t.login('socks', 'meow-meow')}`,
+    });
+    await waitFor(() => holds(messages).length === 1, 'the hold on connect');
+    expect(holds(messages)[0]?.hold).toBeNull();
+
+    await t.farm.setHold({ note: 'visitors on site', endsAt: null, by });
+    await waitFor(() => holds(messages).length === 2, 'the hold being set');
+    expect(holds(messages)[1]?.hold).toMatchObject({ note: 'visitors on site', setBy: 'tiger' });
+    await waitFor(
+      () => (visits(messages).at(-1)?.visit as { onHold?: boolean } | undefined)?.onHold === true,
+      'a visit on hold',
+    );
+
+    await t.farm.endHold(by);
+    await waitFor(() => holds(messages).length === 3, 'the hold ending');
+    expect(holds(messages)[2]?.hold).toBeNull();
+    socket.close();
+  });
+
+  it('sends no hold to a token without printers.view', async () => {
+    const cookie = await t.login('tiger', 'roar-roar');
+    const created = await t.app.inject({
+      method: 'POST',
+      url: '/api/tokens',
+      cookies: { pb_session: cookie },
+      payload: { name: 'hold-less', permissions: ['notifications.view'] },
+    });
+    const { socket, messages } = await open({ authorization: `Bearer ${created.json().token}` });
+    await settle();
+    expect(messages.some((m) => (m as { type: string }).type === 'hold')).toBe(false);
     socket.close();
   });
 });

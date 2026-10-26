@@ -18,6 +18,7 @@ export {
 } from './channels.ts';
 export { createDatabase, type Database } from './database.ts';
 export { type FarmSecretKey, FarmSecretRepository } from './farm-secrets.ts';
+export { HoldRepository } from './holds.ts';
 export {
   detectImageType,
   IMAGE_MEDIA_TYPES,
@@ -26,7 +27,11 @@ export {
   type StoredImage,
 } from './images.ts';
 export { type MigrateOptions, migrateToLatest } from './migrations.ts';
-export { type NotificationRecord, NotificationRepository } from './notifications.ts';
+export {
+  type NotificationHold,
+  type NotificationRecord,
+  NotificationRepository,
+} from './notifications.ts';
 export {
   type NewPlace,
   PLACE_KINDS,

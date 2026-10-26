@@ -293,6 +293,59 @@ describe('notifications', () => {
     expect(screen.queryByRole('button', { name: 'Delete all' })).toBeNull();
   });
 
+  it('names the farm, who and why for a clearing hold, and keeps each hold on its own line', async () => {
+    const hold = (index: number, kind: string, by: string | null, endsAt: string | null) =>
+      notification({
+        id: idFor(7, index),
+        kind,
+        printerId: null,
+        printerName: '',
+        hold: { by, note: 'visitors on site', endsAt },
+        createdAt: `2026-10-26T23:0${index}:00.000Z`,
+      });
+    renderNotifications(
+      serve([
+        hold(1, 'clearing_hold_set', 'whiskers', '2026-10-26T23:55:00.000Z'),
+        hold(2, 'clearing_hold_changed', 'mittens', null),
+        hold(3, 'clearing_hold_set', 'whiskers', null),
+        hold(4, 'clearing_hold_ended', null, '2026-10-26T23:55:00.000Z'),
+      ]),
+    );
+    const list = await screen.findByRole('region', { name: 'Notification list' });
+    await within(list).findByText(
+      'Clearing on hold until 23:55, set by whiskers: visitors on site',
+    );
+    expect(within(list).getAllByText('Farm')).toHaveLength(4);
+    expect(
+      within(list).getByText(
+        'Clearing hold changed by mittens: visitors on site, until someone ends it',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(list).getByText('Clearing on hold, set by whiskers: visitors on site'),
+    ).toBeVisible();
+    expect(within(list).getByText('Clearing hold over at its end time')).toBeVisible();
+  });
+
+  it('names the day of a hold end that is not today', async () => {
+    renderNotifications(
+      serve([
+        notification({
+          id: idFor(8, 1),
+          kind: 'clearing_hold_set',
+          printerId: null,
+          printerName: '',
+          hold: { by: 'whiskers', note: 'open day', endsAt: '2026-10-28T09:00:00.000Z' },
+          createdAt: '2026-10-26T23:01:00.000Z',
+        }),
+      ]),
+    );
+    const list = await screen.findByRole('region', { name: 'Notification list' });
+    expect(
+      await within(list).findByText('Clearing on hold until Wed 09:00, set by whiskers: open day'),
+    ).toBeVisible();
+  });
+
   it('collapses repeats of the same kind for the same printer within a day', async () => {
     renderNotifications(serve([...mittensFailed, tiger]));
 

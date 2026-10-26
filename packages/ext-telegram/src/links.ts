@@ -13,6 +13,8 @@ export interface TelegramLink {
   chatKind: 'private' | 'group';
   /** What to write in: the user's language in a private chat, the farm's in a group (spec 4.8.4a). */
   language: Language;
+  /** The time zone to write times in, by the same rule as `language`. */
+  timeZone: string;
 }
 
 /**
@@ -64,6 +66,7 @@ export class LinkCache {
       locale: link.locale,
       chatKind: link.chatKind,
       language: languageOf(link.language),
+      timeZone: link.timeZone,
     }));
     this.#groupS = settings.data.farm.telegramGroupS;
     this.#fetchedAt = performance.now();

@@ -5,9 +5,14 @@ import {
   ConnectionSignalOff,
   MisuseOutline,
   Notification as NotificationIcon,
+  PauseOutline,
+  PlayOutline,
   WarningAlt,
 } from '@carbon/icons-react';
 import { useLingui } from '@lingui/react/macro';
+import type { Notification } from '../../app/api.ts';
+import { useNow } from '../../app/clock.ts';
+import { useHoldEnd } from '../../app/hold.ts';
 
 export interface KindLook {
   /** What happened, as a short sentence after the printer's name. */
@@ -36,20 +41,58 @@ export function useKindLook(): (kind: string) => KindLook {
       icon: WarningAlt,
       tone: 'text-check',
     },
+    clearing_hold_set: { text: t`Clearing on hold`, icon: PauseOutline, tone: 'text-check' },
+    clearing_hold_changed: {
+      text: t`Clearing hold changed`,
+      icon: PauseOutline,
+      tone: 'text-check',
+    },
+    clearing_hold_ended: { text: t`Clearing hold ended`, icon: PlayOutline, tone: 'text-done' },
   };
   return (kind) => looks[kind] ?? { text: kind, icon: NotificationIcon, tone: 'text-muted' };
 }
 
+/** What a notification is about: the printer's name, or "Farm" for the whole farm, such as a hold. */
 /**
- * What happened, in plain words: the kind's text, and for a check also why ("Needs a check after an
- * emergency stop"). A reason from a newer server falls back to the plain kind text.
+ * "Set by whiskers until 17:00: visitors on site" and the like, for a clearing hold notification;
+ * an end on another day than today names the day, as the banner does.
  */
-export function useNotificationText(): (notification: {
-  kind: string;
-  reason: string | null;
-}) => string {
+function useHoldText(): (notification: Pick<Notification, 'kind' | 'hold'>) => string | null {
+  const { t } = useLingui();
+  const end = useHoldEnd();
+  const now = useNow();
+  return ({ kind, hold }) => {
+    if (hold === null) return null;
+    const { note } = hold;
+    const by = hold.by ?? '';
+    const until = hold.endsAt === null ? null : end(hold.endsAt, now);
+    if (kind === 'clearing_hold_ended') {
+      return hold.by === null
+        ? t`Clearing hold over at its end time`
+        : t`Clearing hold ended by ${by}`;
+    }
+    if (kind === 'clearing_hold_changed') {
+      return until === null
+        ? t`Clearing hold changed by ${by}: ${note}, until someone ends it`
+        : t`Clearing hold changed by ${by}: ${note}, until ${until}`;
+    }
+    return until === null
+      ? t`Clearing on hold, set by ${by}: ${note}`
+      : t`Clearing on hold until ${until}, set by ${by}: ${note}`;
+  };
+}
+
+/**
+ * What happened, in plain words: the kind's text, for a check also why ("Needs a check after an
+ * emergency stop"), and for a clearing hold who, why and until when. A reason from a newer server
+ * falls back to the plain kind text.
+ */
+export function useNotificationText(): (
+  notification: Pick<Notification, 'kind' | 'reason'> & Partial<Pick<Notification, 'hold'>>,
+) => string {
   const { t } = useLingui();
   const look = useKindLook();
+  const holdText = useHoldText();
   const checks: Record<string, string> = {
     first_connection: t`Needs a check: connected for the first time`,
     klipper_error: t`Needs a check after a Klipper error`,
@@ -63,14 +106,16 @@ export function useNotificationText(): (notification: {
     anonymous: t`GitHub limited the printer database import. A GitHub token in Farm settings raises the limit.`,
     token: t`GitHub limited the printer database import, even with the farm’s GitHub token. Try again later.`,
   };
-  return ({ kind, reason }) =>
+  return ({ kind, reason, hold }) =>
     (reason === null
       ? undefined
       : kind === 'needs_check'
         ? checks[reason]
         : kind === 'catalog_rate_limited'
           ? limits[reason]
-          : undefined) ?? look(kind).text;
+          : undefined) ??
+    holdText({ kind, hold: hold ?? null }) ??
+    look(kind).text;
 }
 
 /** Who a notification is about: the printer, or the farm part it concerns when it names none. */

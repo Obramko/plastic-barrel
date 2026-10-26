@@ -47,6 +47,11 @@ export const VisitPlanSchema = Type.Object({
   intervalMin: Type.Integer(),
   idleAllowance: Type.Integer(),
   idleWithinAllowance: Type.Array(VisitPrinterSchema),
+  onHold: Type.Boolean({
+    description:
+      'A clearing hold is in force (`GET /api/hold`): nobody is called, so every `shouldGoAt` is ' +
+      '`null`, while `canGoAt` still says when the printers are ready.',
+  }),
   lastVisitAt: Type.Union([DateTime, Type.Null()]),
 });
 
@@ -57,6 +62,7 @@ export interface VisitBody {
   intervalMin: number;
   idleAllowance: number;
   idleWithinAllowance: VisitPrinterOut[];
+  onHold: boolean;
   lastVisitAt: Date | null;
 }
 
@@ -95,16 +101,15 @@ function visitOut(visit: Visit): VisitOut {
   };
 }
 
-function planFor(
-  farm: Pick<FarmRuntime, 'views' | 'lastVisitAt'>,
-  now: Date,
-  settings: VisitSettings,
-) {
+type PlannedFarm = Pick<FarmRuntime, 'views' | 'lastVisitAt' | 'hold'>;
+
+function planFor(farm: PlannedFarm, now: Date, settings: VisitSettings) {
   return nextVisits(farm.views(), now, {
     toleranceS: settings.visitToleranceMin * 60,
     intervalS: settings.visitIntervalMin * 60,
     lastVisitAt: farm.lastVisitAt(),
     idleAllowance: settings.visitIdleAllowance,
+    onHold: farm.hold() !== null,
   });
 }
 
@@ -112,11 +117,7 @@ function planFor(
  * The farm's next two visits for one person's settings, as the API sends them, for `GET /api/visit`
  * and the event stream.
  */
-export function visitPlan(
-  farm: Pick<FarmRuntime, 'views' | 'lastVisitAt'>,
-  clock: Clock,
-  settings: VisitSettings,
-): VisitBody {
+export function visitPlan(farm: PlannedFarm, clock: Clock, settings: VisitSettings): VisitBody {
   const lastVisitAt = farm.lastVisitAt();
   const plan = planFor(farm, clock.now(), settings);
   return {
@@ -126,6 +127,7 @@ export function visitPlan(
     intervalMin: settings.visitIntervalMin,
     idleAllowance: settings.visitIdleAllowance,
     idleWithinAllowance: printersOut(plan.idleWithinAllowance),
+    onHold: farm.hold() !== null,
     lastVisitAt,
   };
 }
@@ -152,6 +154,7 @@ export function visitPlanKey(body: VisitBody): string {
     body.toleranceMin,
     body.intervalMin,
     body.idleAllowance,
+    body.onHold,
     body.lastVisitAt?.getTime() ?? null,
   ]);
 }
@@ -191,7 +194,8 @@ export function visitRoutes(
           'its next visit has come, with the printers that wait, unless that time is the last ' +
           'visit itself and every printer in it already waited then. Chats whose user cannot see ' +
           'printers are left out. The list says what is due; the extension sends each reminder ' +
-          'once, keyed by the chat, the should-go minute and the printers.',
+          'once, keyed by the chat, the should-go minute and the printers. During a clearing hold ' +
+          'nobody is called, so the list is empty.',
         querystring: Type.Object({ channel: Type.String({ pattern: '^[a-z][a-z0-9-]{0,31}$' }) }),
         response: { 200: Type.Array(ReminderSchema) },
       },
@@ -237,7 +241,8 @@ export function visitRoutes(
           'the ones after it, and when it never has enough, `shouldGoAt` is `null` and its waiting ' +
           'printers are listed in `idleWithinAllowance`. The interval and the allowance never move ' +
           '`canGoAt`. Tolerance, interval and allowance are the caller’s effective ' +
-          '`visitToleranceMin`, `visitIntervalMin` and `visitIdleAllowance` settings.',
+          '`visitToleranceMin`, `visitIntervalMin` and `visitIdleAllowance` settings. During a ' +
+          'clearing hold (`onHold`) nobody is called: every `shouldGoAt` is `null`.',
         response: { 200: VisitPlanSchema },
       },
     },

@@ -27,6 +27,8 @@ export interface NotificationDay {
  * the same reason collapses.
  */
 function repeatKey(item: Notification): string {
+  // Each hold notification says something of its own, so none of them collapse into another.
+  if (item.hold !== null) return `hold:${item.id}`;
   return `${item.printerId ?? `name:${item.printerName}`}|${item.kind}|${item.reason ?? ''}`;
 }
 

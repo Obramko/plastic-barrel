@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { printer, visitPlan } from '../test/fixtures.ts';
 import type { PrinterView } from './api.ts';
 import { backoffMs, type EventSocket, mergePrinter, useEvents } from './events.ts';
+import { HOLD_KEY } from './hold.ts';
 import { connectionKey, PRINTERS_KEY, VISIT_KEY } from './printers.ts';
 
 describe('mergePrinter', () => {
@@ -154,6 +155,22 @@ describe('useEvents', () => {
     });
     act(() => sockets[0]?.send({ type: 'visit', visit: plan }));
     expect(queryClient.getQueryData(VISIT_KEY)).toEqual(plan);
+  });
+
+  it('puts the clearing hold from a hold message into the hold query', () => {
+    render();
+    act(() => sockets[0]?.open());
+    const hold = {
+      id: 'h1',
+      note: 'visitors on site',
+      setBy: 'whiskers',
+      startedAt: '2026-10-26T23:00:00.000Z',
+      endsAt: null,
+    };
+    act(() => sockets[0]?.send({ type: 'hold', hold }));
+    expect(queryClient.getQueryData(HOLD_KEY)).toEqual({ hold });
+    act(() => sockets[0]?.send({ type: 'hold', hold: null }));
+    expect(queryClient.getQueryData(HOLD_KEY)).toEqual({ hold: null });
   });
 
   it('makes notifications stale on a notification message', () => {

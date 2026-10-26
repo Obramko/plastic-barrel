@@ -200,6 +200,27 @@ describe('channel links', () => {
     // Clearing the override falls back to the farm language at once.
     await setMine(null);
     expect(await languages()).toEqual({ '2001': 'private:uk', '-2002': 'group:uk' });
+
+    // Times are written in the same way: the user's time zone in private, the farm's in a group.
+    await t.app.inject({
+      method: 'PUT',
+      url: '/api/settings/mine',
+      cookies: { pb_session: viewer },
+      payload: { timeZone: 'America/New_York' },
+    });
+    const zones = await t.app.inject({
+      method: 'GET',
+      url: '/api/channel-links?channel=telegram',
+      headers: asExtension(),
+    });
+    expect(
+      Object.fromEntries(
+        zones
+          .json()
+          .filter((entry: { address: string }) => ['2001', '-2002'].includes(entry.address))
+          .map((entry: { address: string; timeZone: string }) => [entry.address, entry.timeZone]),
+      ),
+    ).toEqual({ '2001': 'America/New_York', '-2002': 'UTC' });
   });
 
   it('refuses an unknown chat kind', async () => {

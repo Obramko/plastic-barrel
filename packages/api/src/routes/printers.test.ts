@@ -152,6 +152,34 @@ describe('printer routes', () => {
     expect(t.farm.lastVisitAt()).toEqual(t.clock.now());
   });
 
+  it('records a plate cleared during a clearing hold, as a visit', async () => {
+    sim.setStatus({ print_stats: { state: 'printing', filename: 'laser-mouse.gcode' } });
+    for (let i = 0; i < 200 && t.farm.view(id)?.state !== 'printing'; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    sim.setStatus({ print_stats: { state: 'complete' } });
+    for (let i = 0; i < 200 && t.farm.view(id)?.state !== 'awaiting_clear'; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    const whiskers = await t.accounts.findUserByUsername('whiskers');
+    await t.farm.setHold({
+      note: 'visitors on site',
+      endsAt: new Date('2026-10-26T17:00:00Z'),
+      by: { userId: whiskers?.id ?? '', username: 'whiskers' },
+    });
+
+    const recorded = await t.app.inject({
+      method: 'POST',
+      url: '/api/printers/plate-cleared',
+      cookies: { pb_session: operator },
+      payload: { ids: [id] },
+    });
+    expect(recorded.statusCode).toBe(200);
+    expect(recorded.json()).toMatchObject([{ id, state: 'idle' }]);
+    expect(t.farm.lastVisitAt()).toEqual(t.clock.now());
+    expect(t.farm.hold()?.note).toBe('visitors on site');
+  });
+
   it('names unknown printers when clearing plates', async () => {
     const missing = '00000000-0000-4000-8000-0000000000ff';
     const response = await t.app.inject({

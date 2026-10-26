@@ -19,6 +19,10 @@ export type SettingsBody =
   paths['/api/settings']['get']['responses'][200]['content']['application/json'];
 export type Notification =
   paths['/api/notifications']['get']['responses'][200]['content']['application/json'][number];
+/** `GET /api/hold`: the clearing hold in force, or `{ hold: null }`. */
+export type HoldBody = paths['/api/hold']['get']['responses'][200]['content']['application/json'];
+/** A clearing hold (spec 4.2.15): while it lasts, nobody clears plates and nobody is called. */
+export type ClearingHold = NonNullable<HoldBody['hold']>;
 /** Where the core reaches a printer (`printers.manage`); the API key itself never leaves the server. */
 export type PrinterConnection =
   paths['/api/printers/{id}/connection']['get']['responses'][200]['content']['application/json'];

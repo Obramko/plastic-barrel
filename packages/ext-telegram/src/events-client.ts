@@ -11,6 +11,8 @@ export interface FarmEvent {
   printerName: string;
   /** Why it happened, for the kinds that say, such as `token` for `catalog_rate_limited`. */
   reason?: string | null;
+  /** What a `clearing_hold_*` notification says; null or missing for every other kind. */
+  hold?: { by: string | null; note: string; endsAt: string | null } | null;
   createdAt: string;
 }
 

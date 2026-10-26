@@ -124,6 +124,9 @@ export interface NotificationsTable {
   printer_id: string | null;
   printer_name: string;
   reason: string | null;
+  hold_note: string | null;
+  hold_by: string | null;
+  hold_ends_at: Date | null;
   created_at: Date;
 }
 
@@ -176,6 +179,17 @@ export interface UserSettingsTable {
   value: unknown;
 }
 
+export interface ClearingHoldsTable {
+  id: Generated<string>;
+  note: string;
+  set_by_id: string | null;
+  set_by_name: string;
+  started_at: Date;
+  ends_at: Date | null;
+  ended_at: Date | null;
+  ended_by_name: string | null;
+}
+
 export interface Database {
   printers: PrintersTable;
   places: PlacesTable;
@@ -196,6 +210,7 @@ export interface Database {
   printer_models: PrinterModelsTable;
   printer_profiles: PrinterProfilesTable;
   farm_secrets: FarmSecretsTable;
+  clearing_holds: ClearingHoldsTable;
 }
 
 export function createDatabase(connectionString: string): Kysely<Database> {

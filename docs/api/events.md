@@ -20,14 +20,18 @@ The server only sends; it ignores incoming messages. Every message is one JSON o
 |---|---|---|
 | `printer` | principals with `printers.view` | `printer`: a `PrinterView`, the same shape as `GET /api/printers/{id}` |
 | `printer_removed` | principals with `printers.view` | `printerId`: the id of a printer that was deleted |
+| `hold` | principals with `printers.view` | `hold`: the clearing hold in force or `null`, the same shape as `GET /api/hold` |
 | `visit` | principals with `printers.view` | `visit`: the next visit plan, the same shape as `GET /api/visit` |
-| `notification` | principals with `notifications.view` | `notification`: `{ id, kind, printerId, printerName, reason, createdAt }` |
+| `notification` | principals with `notifications.view` | `notification`: `{ id, kind, printerId, printerName, reason, hold, createdAt }` |
 | `notifications_changed` | principals with `notifications.view` | none |
 | `me_changed` | every principal | none |
 
-On connect the server sends one `printer` message per printer, then one `visit` message. After that,
-`printer` messages for one printer are throttled to at most one per 500 ms per client; when updates
-arrive faster, the client gets the latest state at the end of each window.
+On connect the server sends one `printer` message per printer, one `hold` message, then one `visit`
+message. After that, `printer` messages for one printer are throttled to at most one per 500 ms per
+client; when updates arrive faster, the client gets the latest state at the end of each window.
+
+A `hold` message follows every time a clearing hold is set, changed or ended, by hand or at its end
+time; `hold: null` means the hold is over. Hold messages are not throttled.
 
 `printer_removed` says that a printer is gone; the client drops it from its list. No `printer` message
 for that printer follows, not even one held back by the throttle. A `visit` message follows when the
@@ -41,7 +45,7 @@ a printer joins or leaves a visit, is renamed, a can-go, should-go or ready time
 minute, a check is confirmed, a plate is cleared, or the tolerance, interval or idle allowance changes.
 An estimate that drifts by seconds does not send one. `visit` messages are throttled the same way, to
 one per 500 ms per client. The plan is
-`{ next, after, toleranceMin, intervalMin, idleAllowance, idleWithinAllowance, lastVisitAt }`, where
+`{ next, after, toleranceMin, intervalMin, idleAllowance, idleWithinAllowance, onHold, lastVisitAt }`, where
 `next` and `after` are each `null` or `{ canGoAt, shouldGoAt, printers: [{ id, name, readyAt }] }`.
 
 - `canGoAt` is when a person can go: the last ready time among the printers ready within the tolerance
@@ -53,6 +57,10 @@ one per 500 ms per client. The plan is
   after it, holds no more than `idleAllowance` printers.
 - `after` is the visit after `next`, assuming the person goes at `next.shouldGoAt`; printers ready by
   then belong to `next`.
+
+`onHold` is `true` while a clearing hold is in force: nobody is called, so every `shouldGoAt` is
+`null` and `idleWithinAllowance` is empty, while `canGoAt` still says when the printers are ready.
+Setting or ending a hold sends every client a new `visit`.
 
 `idleWithinAllowance` lists the waiting printers `[{ id, name, readyAt }]` of `next` when its
 `shouldGoAt` is `null`. `lastVisitAt` is the last time anyone confirmed a check or cleared a plate on a
@@ -70,10 +78,13 @@ fetches `GET /api/auth/me` again and refetches whatever it shows, since what the
 changed.
 
 Notification kinds: `print_finished`, `print_failed`, `print_cancelled`, `needs_check`,
-`printer_offline`, `printer_online`, and `catalog_rate_limited` for an import from a printer
-database that the source's rate limit stopped. That one is about the farm: its `printerId` is null,
-its `printerName` empty, and its `reason` is `token` or `anonymous`, for whether the refused
-requests carried a GitHub token.
+`printer_offline`, `printer_online`, `catalog_rate_limited` for an import from a printer database
+that the source's rate limit stopped, and for the clearing hold `clearing_hold_set`,
+`clearing_hold_changed` and `clearing_hold_ended`. These are about the farm: `printerId` is `null`
+and `printerName` is empty. For `catalog_rate_limited`, `reason` is `token` or `anonymous`, for
+whether the refused requests carried a GitHub token. A hold notification has `hold` set to
+`{ by, note, endsAt }`, where `by` is who set, changed or ended the hold, or `null` when it ran out
+at its end time. Every other kind has `hold: null`.
 
 ```yaml
 asyncapi: 3.0.0
@@ -98,6 +109,13 @@ channels:
           properties:
             type: { const: printer_removed }
             printerId: { type: string, format: uuid }
+      hold:
+        payload:
+          type: object
+          required: [type, hold]
+          properties:
+            type: { const: hold }
+            hold: { $ref: '/api/openapi.json#/paths/~1api~1hold/get/responses/200/content/application~1json/schema/properties/hold' }
       visit:
         payload:
           type: object
@@ -113,16 +131,26 @@ channels:
             type: { const: notification }
             notification:
               type: object
-              required: [id, kind, printerId, printerName, reason, createdAt]
+              required: [id, kind, printerId, printerName, reason, hold, createdAt]
               properties:
                 id: { type: string, format: uuid }
                 kind:
-                  enum: [print_finished, print_failed, print_cancelled, needs_check, printer_offline, printer_online, catalog_rate_limited]
+                  enum: [print_finished, print_failed, print_cancelled, needs_check, printer_offline, printer_online, catalog_rate_limited, clearing_hold_set, clearing_hold_changed, clearing_hold_ended]
                 printerId: { type: [string, 'null'], format: uuid }
                 printerName: { type: string }
                 reason:
                   type: [string, 'null']
                   description: Why the printer needs a check (needs_check), such as first_connection; token or anonymous for catalog_rate_limited; null for other kinds.
+                hold:
+                  description: The clearing hold, for the clearing_hold_* kinds; null for other kinds.
+                  oneOf:
+                    - type: 'null'
+                    - type: object
+                      required: [by, note, endsAt]
+                      properties:
+                        by: { type: [string, 'null'] }
+                        note: { type: string }
+                        endsAt: { type: [string, 'null'], format: date-time }
                 createdAt: { type: string, format: date-time }
       notificationsChanged:
         payload:

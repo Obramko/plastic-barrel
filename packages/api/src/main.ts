@@ -13,6 +13,7 @@ import {
   ChannelRepository,
   createDatabase,
   FarmSecretRepository,
+  HoldRepository,
   ImageRepository,
   migrateToLatest,
   NotificationRepository,
@@ -46,6 +47,7 @@ const orca = new OrcaCatalogSource(
     ? githubTransport({ clock: systemClock, token: () => secrets.get('github_token') })
     : folderTransport(config.orcaProfilesDir),
 );
+const holds = new HoldRepository(db);
 
 if (config.bootstrapAdmin !== null && (await accounts.countUsers()) === 0) {
   await accounts.createUser(
@@ -64,7 +66,7 @@ if (config.webDist !== null && !webBuilt) {
 
 const hooks = createFarmHooks();
 const farm = new FarmRuntime({
-  store: createFarmStore({ printers, notifications, system }),
+  store: createFarmStore({ printers, notifications, system, holds }),
   hooks,
   clock: systemClock,
   adapters: (printer, secret) =>

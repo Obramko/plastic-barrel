@@ -125,7 +125,9 @@ export function NextVisit({ printers, now }: NextVisitProps) {
         {remindClock !== null && (
           <p className="m-0 text-meta text-muted">{t`I’ll remind you at ${remindClock}`}</p>
         )}
-        {shouldGoAt === null && (
+        {plan.data.onHold ? (
+          <p className="m-0 text-meta text-muted">{t`Nobody is called while clearing is on hold`}</p>
+        ) : shouldGoAt === null ? (
           <p className="m-0 text-meta text-muted">
             {idle > 0
               ? t({
@@ -136,7 +138,7 @@ export function NextVisit({ printers, now }: NextVisitProps) {
                 })
               : t`Nobody is called, within the idle allowance`}
           </p>
-        )}
+        ) : null}
         {after !== null && (
           <p className="m-0 text-meta text-muted">{t`Then ${thenClock}: ${thenNames}`}</p>
         )}

@@ -1,3 +1,5 @@
+import { endSentence } from '@plastic-barrel/core';
+
 /** Bot texts. Ukrainian and English ship together (spec 2.1.7); there is no Russian. */
 export type Language = 'en' | 'uk';
 
@@ -133,4 +135,69 @@ export function notificationLine(
   const farm = FARM_NOTIFICATIONS[language][kind];
   if (farm !== undefined) return farm(reason);
   return NOTIFICATIONS[language][kind]?.(printer) ?? `${printer}: ${kind}`;
+}
+
+/** A clearing hold notification as the event stream carries it. */
+export interface HoldMessage {
+  kind: string;
+  hold: { by: string | null; note: string; endsAt: string | null };
+  /** When it was raised; an end time on the same day is written as the time alone. */
+  createdAt: string;
+}
+
+const LOCALES: Record<Language, string> = { en: 'en-GB', uk: 'uk' };
+
+/** "17:00" on the day of `reference`, "27 Oct, 09:00" on another day, in `timeZone`. */
+function endTime(language: Language, timeZone: string, at: string, reference: string): string {
+  const day = (iso: string) =>
+    new Intl.DateTimeFormat('en-CA', { timeZone, dateStyle: 'short' }).format(Date.parse(iso));
+  const sameDay = day(at) === day(reference);
+  return new Intl.DateTimeFormat(LOCALES[language], {
+    timeZone,
+    ...(sameDay ? {} : { day: 'numeric', month: 'short' }),
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(Date.parse(at));
+}
+
+const HOLD = {
+  en: {
+    until: (time: string | null) => (time === null ? 'until further notice' : `until ${time}`),
+    set: (until: string, note: string, by: string) =>
+      `Clearing on hold ${until}: ${endSentence(note)} Set by ${by}. Leave finished prints on the beds.`,
+    changed: (until: string, note: string, by: string) =>
+      `Clearing hold changed: ${until}, ${endSentence(note)} Changed by ${by}.`,
+    endedBy: (by: string) => `Clearing hold ended by ${by}. Plates can be cleared again.`,
+    over: 'Clearing hold is over. Plates can be cleared again.',
+  },
+  uk: {
+    until: (time: string | null) => (time === null ? 'до скасування' : `до ${time}`),
+    set: (until: string, note: string, by: string) =>
+      `Пауза на зняття друку ${until}: ${endSentence(note)} Встановлено користувачем ${by}. Готові друки залишайте на столах.`,
+    changed: (until: string, note: string, by: string) =>
+      `Паузу на зняття друку змінено: ${until}, ${endSentence(note)} Змінено користувачем ${by}.`,
+    endedBy: (by: string) =>
+      `Паузу на зняття друку скасовано користувачем ${by}. Друк знову можна знімати.`,
+    over: 'Пауза на зняття друку закінчилася. Друк знову можна знімати.',
+  },
+} as const;
+
+/** Whether a notification kind announces a clearing hold (spec 4.2.15). */
+export function isHoldKind(kind: string): boolean {
+  return kind.startsWith('clearing_hold_');
+}
+
+/** The announcement of a set, changed or ended clearing hold, with the end time in `timeZone`. */
+export function holdText(language: Language, timeZone: string, message: HoldMessage): string {
+  const texts = HOLD[language];
+  const { by, note, endsAt } = message.hold;
+  const until = texts.until(
+    endsAt === null ? null : endTime(language, timeZone, endsAt, message.createdAt),
+  );
+  if (message.kind === 'clearing_hold_ended') {
+    return by === null ? texts.over : texts.endedBy(by);
+  }
+  if (message.kind === 'clearing_hold_changed') return texts.changed(until, note, by ?? '');
+  return texts.set(until, note, by ?? '');
 }

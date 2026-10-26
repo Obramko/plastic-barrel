@@ -1,7 +1,8 @@
 import { type Clock, systemClock } from '@plastic-barrel/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import type { PrinterView, VisitPlan } from './api.ts';
+import type { ClearingHold, HoldBody, PrinterView, VisitPlan } from './api.ts';
+import { HOLD_KEY } from './hold.ts';
 import { connectionKey, NOTIFICATIONS_KEY, PRINTERS_KEY, VISIT_KEY } from './printers.ts';
 import { ME_KEY } from './session.ts';
 
@@ -32,6 +33,7 @@ export type EventMessage =
   | { type: 'printer'; printer: PrinterView }
   | { type: 'printer_removed'; printerId: string }
   | { type: 'visit'; visit: VisitPlan }
+  | { type: 'hold'; hold: ClearingHold | null }
   | { type: 'notification'; notification: { id: string } }
   | { type: 'notifications_changed' }
   | { type: 'me_changed' };
@@ -40,6 +42,7 @@ const TYPES = new Set<unknown>([
   'printer',
   'printer_removed',
   'visit',
+  'hold',
   'notification',
   'notifications_changed',
   'me_changed',
@@ -96,12 +99,12 @@ export interface UseEventsOptions {
 /**
  * Follows `GET /api/events` and keeps the query cache live: printer messages update the
  * `['printers']` list and printer_removed messages take a printer out of it, visit messages replace
- * `['visit']`, notification and notifications_changed messages (someone read or deleted
- * notifications) make `['notifications']` stale, and me_changed (the user's roles or permissions
- * changed) makes everything stale. Every new connection refetches the printer list,
- * since a printer removed while the stream was down sends nothing. A dropped stream reconnects with
- * backoff and re-checks the session, so an expired one leads back to sign-in. Mount it once, in the
- * signed-in shell.
+ * `['visit']`, hold messages replace `['hold']`, notification and notifications_changed messages
+ * (someone read or deleted notifications) make `['notifications']` stale, and me_changed (the
+ * user's roles or permissions changed) makes everything stale. Every new connection refetches the
+ * printer list, since a printer removed while the stream was down sends nothing. A dropped stream
+ * reconnects with backoff and re-checks the session, so an expired one leads back to sign-in. Mount
+ * it once, in the signed-in shell.
  */
 export function useEvents(options: UseEventsOptions = {}): LiveState {
   const queryClient = useQueryClient();
@@ -160,6 +163,8 @@ export function useEvents(options: UseEventsOptions = {}): LiveState {
           void queryClient.invalidateQueries();
         } else if (message.type === 'visit') {
           queryClient.setQueryData<VisitPlan>(VISIT_KEY, message.visit);
+        } else if (message.type === 'hold') {
+          queryClient.setQueryData<HoldBody>(HOLD_KEY, { hold: message.hold });
         } else {
           void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
         }

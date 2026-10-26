@@ -11,6 +11,7 @@ import {
   AccountRepository,
   ChannelRepository,
   FarmSecretRepository,
+  HoldRepository,
   ImageRepository,
   NotificationRepository,
   PlaceRepository,
@@ -69,11 +70,12 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const images = new ImageRepository(database.db);
   const notifications = new NotificationRepository(database.db);
   const system = new SystemStateRepository(database.db);
+  const holds = new HoldRepository(database.db);
   const settings = new SettingsRepository(database.db);
   const clock = new FakeClock(new Date('2026-10-26T03:00:00Z'));
   const hooks = createFarmHooks();
   const farm = new FarmRuntime({
-    store: createFarmStore({ printers, notifications, system }),
+    store: createFarmStore({ printers, notifications, system, holds }),
     hooks,
     clock,
     adapters: (printer, secret) =>

@@ -357,6 +357,18 @@ describe('nextVisits', () => {
     });
   });
 
+  it('calls nobody during a clearing hold, but still says when a person can go', () => {
+    const views = [view('Luna', 'awaiting_clear'), printing('Ginger', 30)];
+    const plan = nextVisits(views, now, { ...tolerance, idleAllowance: 1, onHold: true });
+    expect(names(plan.next)).toEqual(['Luna']);
+    expect(plan.next?.canGoAt).toEqual(now);
+    expect(plan.next?.shouldGoAt).toBeNull();
+    expect(names(plan.after)).toEqual(['Ginger']);
+    expect(plan.after?.shouldGoAt).toBeNull();
+    expect(plan.idleWithinAllowance).toEqual([]);
+    expect(dueReminder(plan, now, null)).toBeNull();
+  });
+
   it('has nothing to plan for an empty farm', () => {
     expect(nextVisits([], now, tolerance)).toEqual({
       next: null,

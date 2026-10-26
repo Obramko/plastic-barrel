@@ -18,6 +18,11 @@ export interface VisitOptions {
    * default, calls for every printer. It moves only the should-go time.
    */
   idleAllowance?: number;
+  /**
+   * A clearing hold is in force (spec 4.2.15): nobody is called, so every should-go time is null,
+   * while the can-go times still say when the printers are ready.
+   */
+  onHold?: boolean;
 }
 
 export interface VisitPrinter {
@@ -84,6 +89,8 @@ export function waitsForPerson(printer: Pick<PrinterView, 'needsCheck' | 'state'
  * more than `idleAllowance` printers: a smaller group counts the groups after it until it has
  * enough, and the call waits until their last printer is ready. Printers that never make enough
  * call nobody (`shouldGoAt` null), and those of them already waiting are `idleWithinAllowance`.
+ * During a clearing hold (`onHold`) nobody is called at all: every `shouldGoAt` is null and
+ * `idleWithinAllowance` is empty.
  */
 export function nextVisits(views: PrinterView[], now: Date, options: VisitOptions): VisitPlan {
   const ready: VisitPrinter[] = [];
@@ -100,7 +107,9 @@ export function nextVisits(views: PrinterView[], now: Date, options: VisitOption
 
   const toleranceMs = options.toleranceS * 1000;
   const intervalMs = options.intervalS * 1000;
-  const allowance = options.idleAllowance ?? 0;
+  // A hold calls nobody, as if no number of printers were ever enough.
+  const onHold = options.onHold === true;
+  const allowance = onHold ? Number.POSITIVE_INFINITY : (options.idleAllowance ?? 0);
   const readyAt = (index: number) => (ready[index] as VisitPrinter).readyAt.getTime();
   /** Where the tolerance window that opens with printer `start` ends (exclusive). */
   const windowEnd = (start: number) => {
@@ -149,7 +158,7 @@ export function nextVisits(views: PrinterView[], now: Date, options: VisitOption
     next: first.visit,
     after,
     idleWithinAllowance:
-      called === null
+      called === null && !onHold
         ? first.visit.printers.filter((entry) => entry.readyAt.getTime() <= now.getTime())
         : [],
   };

@@ -25,6 +25,7 @@ import { authRoutes } from './routes/auth.ts';
 import { catalogRoutes } from './routes/catalog.ts';
 import { channelRoutes } from './routes/channels.ts';
 import { githubTokenRoutes } from './routes/github-token.ts';
+import { holdRoutes } from './routes/hold.ts';
 import { imageRoutes } from './routes/images.ts';
 import { notificationRoutes } from './routes/notifications.ts';
 import { placeRoutes } from './routes/places.ts';
@@ -105,6 +106,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   roleRoutes(app, { ...deps, accountChanges });
   tokenRoutes(app, { ...deps, accountChanges });
   printerRoutes(app, deps);
+  holdRoutes(app, deps);
   placeRoutes(app, deps);
   printerModelRoutes(app, deps);
   imageRoutes(app, deps);

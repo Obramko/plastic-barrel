@@ -80,6 +80,36 @@ describe('NotificationRepository', () => {
     expect(await notifications.countUnread(socks)).toBe(600);
   });
 
+  it('keeps who set a clearing hold, its note and its end time', async () => {
+    const added = await notifications.add({
+      kind: 'clearing_hold_set',
+      printerId: null,
+      printerName: '',
+      reason: null,
+      hold: { by: 'whiskers', note: 'visitors on site', endsAt: at('17:00') },
+      createdAt: at('03:00'),
+    });
+    expect(added.hold).toEqual({ by: 'whiskers', note: 'visitors on site', endsAt: at('17:00') });
+    await notifications.add({
+      kind: 'clearing_hold_ended',
+      printerId: null,
+      printerName: '',
+      reason: null,
+      hold: { by: null, note: 'visitors on site', endsAt: at('17:00') },
+      createdAt: at('17:00'),
+    });
+    await add('Mittens', '04:00');
+    expect(
+      (await notifications.list({ userId: mittens, limit: 10, unreadOnly: false })).map(
+        (n) => n.hold,
+      ),
+    ).toEqual([
+      { by: null, note: 'visitors on site', endsAt: at('17:00') },
+      null,
+      { by: 'whiskers', note: 'visitors on site', endsAt: at('17:00') },
+    ]);
+  });
+
   it('keeps read state per person', async () => {
     const tiger = await add('Tiger', '01:00');
     const luna = await add('Luna', '02:00');

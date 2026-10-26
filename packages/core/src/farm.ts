@@ -2,6 +2,13 @@ import { type Capability, emptySnapshot, type PrinterAdapter } from './adapter.t
 import type { Clock } from './clock.ts';
 import { estimateRemainingS } from './eta.ts';
 import {
+  type ClearingHold,
+  HOLD_NOTE_MAX,
+  type HoldActor,
+  HoldRuleError,
+  holdActive,
+} from './hold.ts';
+import {
   callSafely,
   type FarmHooks,
   type FarmNotification,
@@ -58,6 +65,26 @@ export interface FarmStore {
   lastVisitAt(): Promise<Date | null>;
   saveLastVisitAt(at: Date): Promise<void>;
   addNotification(notification: Omit<FarmNotification, 'id'>): Promise<FarmNotification>;
+  /** The hold that has not been ended yet, even when its end time has passed; null without one. */
+  openHold(): Promise<ClearingHold | null>;
+  startHold(hold: Omit<ClearingHold, 'id'>): Promise<ClearingHold>;
+  changeHold(id: string, changes: HoldChanges): Promise<ClearingHold>;
+  /** Closes the hold; `endedBy` is null when it ran out at its end time. */
+  endHold(id: string, ended: { endedAt: Date; endedBy: string | null }): Promise<void>;
+}
+
+/** What changing a hold replaces; the start time stays. */
+export type HoldChanges = Pick<ClearingHold, 'note' | 'endsAt' | 'setById' | 'setBy'>;
+
+/** What a person asks for when they set or change the hold. */
+export interface HoldRequest {
+  note: string;
+  /**
+   * When the hold ends by itself; null for a hold only a person ends. Left out, a change keeps the
+   * end of the hold in force, and a new hold has none.
+   */
+  endsAt?: Date | null;
+  by: HoldActor;
 }
 
 /** Refuses to clear plates that hold a running or paused print; nothing was cleared. */
@@ -79,7 +106,11 @@ export interface FarmDeps {
   hooks: FarmHooks;
   clock: Clock;
   onHookError?: (error: unknown, tapName: string) => void;
+  /** How often a hold is checked for having run out; 15 s by default. */
+  holdCheckMs?: number;
 }
+
+const DEFAULT_HOLD_CHECK_MS = 15_000;
 
 interface Entry {
   printer: StoredPrinter;
@@ -144,6 +175,11 @@ export class FarmRuntime {
   readonly #exclusive = new Map<string, Promise<void>>();
   #onHookError: ((error: unknown, tapName: string) => void) | undefined;
   #lastVisitAt: Date | null = null;
+  /** The hold not ended yet; it may have run out by the clock before `expireHold` records that. */
+  #hold: ClearingHold | null = null;
+  /** Hold changes run one at a time, in call order. */
+  #holdQueue: Promise<void> = Promise.resolve();
+  #holdTimer: ReturnType<typeof setInterval> | null = null;
 
   constructor(deps: FarmDeps) {
     this.#deps = deps;
@@ -153,6 +189,8 @@ export class FarmRuntime {
   async start(): Promise<void> {
     const previousRunUnclean = await this.#deps.store.markRunning();
     this.#lastVisitAt = await this.#deps.store.lastVisitAt();
+    this.#hold = await this.#deps.store.openHold();
+    await this.expireHold();
     for (const printer of await this.#deps.store.listPrinters()) {
       const entry = await this.#open(printer);
       if (previousRunUnclean && entry.runtime.needsCheck === null) {
@@ -161,9 +199,16 @@ export class FarmRuntime {
         await this.#deps.store.saveRuntime(printer.id, storedRuntime(entry.runtime));
       }
     }
+    // Last, so a start that fails above leaves no timer behind.
+    this.#holdTimer = setInterval(() => {
+      this.expireHold().catch((error: unknown) => this.#hookError(error, 'farm-runtime'));
+    }, this.#deps.holdCheckMs ?? DEFAULT_HOLD_CHECK_MS);
   }
 
   async stop(): Promise<void> {
+    if (this.#holdTimer !== null) clearInterval(this.#holdTimer);
+    this.#holdTimer = null;
+    await this.#holdQueue;
     await this.whenIdle();
     await Promise.all([...this.#entries.values()].map((entry) => this.#close(entry)));
     this.#entries.clear();
@@ -283,8 +328,10 @@ export class FarmRuntime {
   }
 
   /**
-   * Marks the plates of these printers as cleared (spec 4.2.5); a check they wait for stays. When any
-   * of them is printing or paused, nothing changes and `PlateInUseError` names those printers.
+   * Marks the plates of these printers as cleared (spec 4.2.5); a check they wait for stays. A
+   * clearing hold does not stop it: the hold tells people not to clear, but a plate someone already
+   * cleared is recorded (spec 4.2.15). When any of them is printing or paused, nothing changes and
+   * `PlateInUseError` names those printers.
    * Clearing at least one plate that waited, on a printer in service, records a visit before the
    * printers are published.
    */
@@ -303,6 +350,117 @@ export class FarmRuntime {
     const views: PrinterView[] = [];
     for (const id of ids) views.push(await this.#update(id, clearPlate));
     return views;
+  }
+
+  /**
+   * The clearing hold in force now (spec 4.2.15), or null. It stops holding at its end time by the
+   * clock, even before `expireHold` has recorded the end.
+   */
+  hold(): ClearingHold | null {
+    return holdActive(this.#hold, this.#deps.clock.now()) ? this.#hold : null;
+  }
+
+  /**
+   * Puts the farm on hold, or changes the hold in force: the note and end time are replaced and the
+   * person changing it becomes the one who set it; the start time stays. Without `endsAt` a change
+   * keeps the end it had. The note is trimmed and must not be empty; an end time must be in the
+   * future.
+   */
+  async setHold(request: HoldRequest): Promise<ClearingHold> {
+    return this.#runHold(async () => {
+      const now = this.#deps.clock.now();
+      const note = request.note.trim();
+      if (note.length === 0) throw new HoldRuleError('A hold needs a note saying why');
+      if (note.length > HOLD_NOTE_MAX) {
+        throw new HoldRuleError(`A hold note has at most ${HOLD_NOTE_MAX} characters`);
+      }
+      if (request.endsAt != null && request.endsAt.getTime() <= now.getTime()) {
+        throw new HoldRuleError('The end of a hold must be in the future');
+      }
+      await this.#expire(now);
+      const fields = {
+        note,
+        endsAt: request.endsAt === undefined ? (this.#hold?.endsAt ?? null) : request.endsAt,
+        setById: request.by.userId,
+        setBy: request.by.username,
+      };
+      const changing = this.#hold !== null;
+      const hold =
+        this.#hold === null
+          ? await this.#deps.store.startHold({ ...fields, startedAt: now })
+          : await this.#deps.store.changeHold(this.#hold.id, fields);
+      this.#hold = hold;
+      await this.#publishHold();
+      await this.#notifyHold(
+        changing ? 'clearing_hold_changed' : 'clearing_hold_set',
+        hold,
+        request.by.username,
+      );
+      return hold;
+    });
+  }
+
+  /** Ends the hold in force by hand; returns the hold that ended, or null when there was none. */
+  async endHold(by: HoldActor): Promise<ClearingHold | null> {
+    return this.#runHold(async () => {
+      const now = this.#deps.clock.now();
+      await this.#expire(now);
+      const hold = this.#hold;
+      if (hold === null) return null;
+      await this.#deps.store.endHold(hold.id, { endedAt: now, endedBy: by.username });
+      this.#hold = null;
+      await this.#publishHold();
+      await this.#notifyHold('clearing_hold_ended', hold, by.username);
+      return hold;
+    });
+  }
+
+  /**
+   * Records the end of a hold whose end time has passed and publishes it. The runtime calls this on
+   * start and every `holdCheckMs`; calling it again does nothing.
+   */
+  async expireHold(): Promise<void> {
+    await this.#runHold(() => this.#expire(this.#deps.clock.now()));
+  }
+
+  /** Closes a hold that ran out by `now`, publishes and announces its end. */
+  async #expire(now: Date): Promise<void> {
+    const hold = this.#hold;
+    if (hold === null || hold.endsAt === null || holdActive(hold, now)) return;
+    await this.#deps.store.endHold(hold.id, { endedAt: hold.endsAt, endedBy: null });
+    this.#hold = null;
+    await this.#publishHold();
+    await this.#notifyHold('clearing_hold_ended', hold, null);
+  }
+
+  #runHold<T>(task: () => Promise<T>): Promise<T> {
+    const run = this.#holdQueue.then(task);
+    this.#holdQueue = run.then(
+      () => {},
+      () => {},
+    );
+    return run;
+  }
+
+  async #publishHold(): Promise<void> {
+    await callSafely(this.#deps.hooks.holdChanged, this.hold(), (error, tap) =>
+      this.#hookError(error, tap),
+    );
+  }
+
+  /** Announces a set, changed or ended hold to everyone, as a notification about the whole farm. */
+  async #notifyHold(kind: NotificationKind, hold: ClearingHold, by: string | null): Promise<void> {
+    const notification = await this.#deps.store.addNotification({
+      kind,
+      printerId: null,
+      printerName: '',
+      reason: null,
+      hold: { by, note: hold.note, endsAt: hold.endsAt },
+      createdAt: this.#deps.clock.now(),
+    });
+    await callSafely(this.#deps.hooks.notification, notification, (error, tap) =>
+      this.#hookError(error, tap),
+    );
   }
 
   /** The known printers among `ids` that are not out of service. */
@@ -478,6 +636,7 @@ export class FarmRuntime {
       printerId: entry.printer.id,
       printerName: entry.printer.name,
       reason: kind === 'needs_check' ? (entry.runtime.needsCheck?.reason ?? null) : null,
+      hold: null,
       createdAt: this.#deps.clock.now(),
     });
     await callSafely(this.#deps.hooks.notification, notification, (error, tap) =>
@@ -495,6 +654,7 @@ export class FarmRuntime {
       printerId: null,
       printerName: '',
       reason,
+      hold: null,
       createdAt: this.#deps.clock.now(),
     });
     await callSafely(this.#deps.hooks.notification, notification, (error, tap) =>

@@ -42,6 +42,16 @@ erDiagram
     timestamptz created_at
     text chat_kind
   }
+  clearing_holds {
+    uuid id PK
+    text note
+    uuid set_by_id FK
+    text set_by_name
+    timestamptz started_at
+    timestamptz ends_at
+    timestamptz ended_at
+    text ended_by_name
+  }
   farm_secrets {
     text key PK
     text value_encrypted
@@ -70,6 +80,9 @@ erDiagram
     text printer_name
     timestamptz created_at
     text reason
+    text hold_note
+    text hold_by
+    timestamptz hold_ends_at
   }
   places {
     uuid id PK
@@ -164,6 +177,7 @@ erDiagram
   users ||--o{ api_tokens : "user_id"
   users ||--o{ channel_link_codes : "user_id"
   users ||--o{ channel_links : "user_id"
+  users |o--o{ clearing_holds : "set_by_id"
   notifications ||--o{ notification_reads : "notification_id"
   users ||--o{ notification_reads : "user_id"
   printers |o--o{ notifications : "printer_id"
@@ -243,6 +257,24 @@ Chats or spaces of a messaging channel linked to a user.
 - `user_id` → [`users`](#users)`.id` (on delete cascade)
 - Check: `CHECK ((chat_kind = ANY (ARRAY['private'::text, 'group'::text])))`
 
+## clearing_holds
+
+Clearing holds (spec 4.2.15): while one is open and its end time has not come, people are told to leave finished prints on the beds and nobody is called to the farm. Ended holds stay as history; at most one is open.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
+| `note` | `text` | no |  | Why the farm is on hold, such as "visitors on site". |
+| `set_by_id` | `uuid` | yes |  | Who set the hold or changed it last; null once that account is deleted. |
+| `set_by_name` | `text` | no |  | Their username at the time. |
+| `started_at` | `timestamp with time zone` | no |  | When the hold was first set; changing it keeps this time. |
+| `ends_at` | `timestamp with time zone` | yes |  | When the hold ends by itself; null when only a person ends it. |
+| `ended_at` | `timestamp with time zone` | yes |  | When the hold was ended, by hand or at its end time; null while it is open. |
+| `ended_by_name` | `text` | yes |  | The username of whoever ended it by hand; null while open and when it ran out at its end time. |
+
+- Primary key: `id`
+- `set_by_id` → [`users`](#users)`.id` (on delete set null)
+
 ## farm_secrets
 
 Credentials the farm uses to reach outside services, such as a GitHub token.
@@ -306,9 +338,12 @@ Events shown in the notification centre and sent to channels.
 | `id` | `uuid` | no | `gen_random_uuid()` | Notification id. |
 | `kind` | `text` | no |  | What happened, for example `print_finished` or `needs_check`. |
 | `printer_id` | `uuid` | yes |  | The printer it is about; null after the printer is deleted. |
-| `printer_name` | `text` | no |  | Printer name at the time, kept when the printer is deleted. |
+| `printer_name` | `text` | no |  | Printer name at the time, kept when the printer is deleted; empty for notifications about the whole farm, such as a clearing hold. |
 | `created_at` | `timestamp with time zone` | no |  | When it happened. |
 | `reason` | `text` | yes |  | Why the printer needs a check, for `needs_check` (such as `first_connection`); null for other kinds and for notifications stored before it was recorded. |
+| `hold_note` | `text` | yes |  | For `clearing_hold_set`, `clearing_hold_changed` and `clearing_hold_ended`: the hold’s note; null for other kinds. |
+| `hold_by` | `text` | yes |  | For the clearing hold kinds: who set, changed or ended the hold; null for other kinds and when the hold ran out at its end time. |
+| `hold_ends_at` | `timestamp with time zone` | yes |  | For the clearing hold kinds: when the hold ends or ended by itself; null for other kinds and for a hold without an end time. |
 
 - Primary key: `id`
 - `printer_id` → [`printers`](#printers)`.id` (on delete set null)
@@ -505,4 +540,4 @@ A person who can sign in.
 
 - Primary key: `id`
 - Unique: `username`
-- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`notification_reads`](#notification_reads)`.user_id`, [`sessions`](#sessions)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`
+- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`notification_reads`](#notification_reads)`.user_id`, [`sessions`](#sessions)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`

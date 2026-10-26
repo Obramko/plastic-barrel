@@ -94,6 +94,7 @@ export function visitPlan(overrides: Partial<VisitPlan> = {}): VisitPlan {
     intervalMin: 0,
     idleAllowance: 0,
     idleWithinAllowance: [],
+    onHold: false,
     lastVisitAt: null,
     ...overrides,
   };
@@ -116,6 +117,7 @@ export function notification(overrides: Partial<Notification> = {}): Notificatio
     printerId: '00000000-0000-4000-8000-000000000001',
     printerName: 'Mittens',
     reason: null,
+    hold: null,
     createdAt: '2026-10-26T23:10:00.000Z',
     readAt: null,
     ...overrides,

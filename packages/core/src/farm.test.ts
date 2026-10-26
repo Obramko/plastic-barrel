@@ -1,13 +1,15 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { type AdapterEvent, emptySnapshot, type PrinterAdapter } from './adapter.ts';
 import { FakeClock } from './clock.ts';
 import {
   FarmRuntime,
   type FarmStore,
+  type HoldChanges,
   PlateInUseError,
   type StoredPrinter,
   type StoredRuntime,
 } from './farm.ts';
+import { type ClearingHold, HoldRuleError } from './hold.ts';
 import { createFarmHooks, type FarmNotification, type PrinterView } from './hooks.ts';
 import type { JobState, PrinterSnapshot } from './printer.ts';
 import { nextVisits } from './visit.ts';
@@ -38,6 +40,7 @@ class MemoryStore implements FarmStore {
   previousRunUnclean = false;
   stoppedCleanly = false;
   lastVisit: Date | null = null;
+  holds: Array<ClearingHold & { endedAt: Date | null; endedBy: string | null }> = [];
 
   async listPrinters(): Promise<StoredPrinter[]> {
     return this.printers.map((printer) => ({ ...printer, ...(this.saved.get(printer.id) ?? {}) }));
@@ -60,11 +63,41 @@ class MemoryStore implements FarmStore {
   async saveLastVisitAt(at: Date): Promise<void> {
     this.lastVisit = at;
   }
+  async openHold(): Promise<ClearingHold | null> {
+    const open = this.holds.find((hold) => hold.endedAt === null);
+    return open === undefined ? null : holdOf(open);
+  }
+  async startHold(hold: Omit<ClearingHold, 'id'>): Promise<ClearingHold> {
+    const stored = { ...hold, id: `h${this.holds.length + 1}`, endedAt: null, endedBy: null };
+    this.holds.push(stored);
+    return holdOf(stored);
+  }
+  async changeHold(id: string, changes: HoldChanges): Promise<ClearingHold> {
+    const stored = this.holds.find((hold) => hold.id === id);
+    if (stored === undefined) throw new Error(`Unknown hold ${id}`);
+    Object.assign(stored, changes);
+    return holdOf(stored);
+  }
+  async endHold(id: string, ended: { endedAt: Date; endedBy: string | null }): Promise<void> {
+    const stored = this.holds.find((hold) => hold.id === id);
+    if (stored !== undefined) Object.assign(stored, ended);
+  }
   async addNotification(notification: Omit<FarmNotification, 'id'>): Promise<FarmNotification> {
     const stored = { ...notification, id: `n${this.notifications.length + 1}` };
     this.notifications.push(stored);
     return stored;
   }
+}
+
+function holdOf(stored: ClearingHold): ClearingHold {
+  return {
+    id: stored.id,
+    note: stored.note,
+    setById: stored.setById,
+    setBy: stored.setBy,
+    startedAt: stored.startedAt,
+    endsAt: stored.endsAt,
+  };
 }
 
 function printer(id: string, overrides: Partial<StoredPrinter> = {}): StoredPrinter {
@@ -652,5 +685,254 @@ describe('FarmRuntime', () => {
       await farm.clearPlates(['b']);
       expect(farm.lastVisitAt()).toEqual(new Date('2026-10-26T01:05:00Z'));
     });
+  });
+});
+
+describe('clearing hold', () => {
+  const whiskers = { userId: 'u-whiskers', username: 'whiskers' };
+  const mittens = { userId: 'u-mittens', username: 'mittens' };
+  const at = (time: string) => new Date(`2026-10-26T${time}Z`);
+
+  it('leaves no hold check running when the start fails', async () => {
+    vi.useFakeTimers();
+    try {
+      const store = new MemoryStore();
+      store.listPrinters = () => Promise.reject(new Error('database gone'));
+      const farm = new FarmRuntime({
+        store,
+        hooks: createFarmHooks(),
+        clock: new FakeClock(at('01:00:00')),
+        adapters: () => new FakeAdapter(),
+      });
+      await expect(farm.start()).rejects.toThrow('database gone');
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('has no hold on a new farm', async () => {
+    const { farm } = await setup([]);
+    expect(farm.hold()).toBeNull();
+  });
+
+  it('sets a hold, stores it and publishes it', async () => {
+    const { store, farm, hooks } = await setup([]);
+    const seen: Array<ClearingHold | null> = [];
+    hooks.holdChanged.tap('test', (hold) => {
+      seen.push(hold);
+    });
+    const hold = await farm.setHold({
+      note: '  visitors on site ',
+      endsAt: at('03:00:00'),
+      by: whiskers,
+    });
+    expect(hold).toEqual({
+      id: 'h1',
+      note: 'visitors on site',
+      setById: 'u-whiskers',
+      setBy: 'whiskers',
+      startedAt: at('01:00:00'),
+      endsAt: at('03:00:00'),
+    });
+    expect(farm.hold()).toEqual(hold);
+    expect(store.holds).toHaveLength(1);
+    expect(seen).toEqual([hold]);
+  });
+
+  it('changes the open hold instead of starting another, naming who changed it', async () => {
+    const { store, farm, clock } = await setup([]);
+    await farm.setHold({ note: 'visitors on site', endsAt: null, by: whiskers });
+    clock.advance(10 * 60_000);
+    const changed = await farm.setHold({
+      note: 'film crew',
+      endsAt: at('02:00:00'),
+      by: mittens,
+    });
+    expect(changed).toMatchObject({
+      id: 'h1',
+      note: 'film crew',
+      setBy: 'mittens',
+      setById: 'u-mittens',
+      startedAt: at('01:00:00'),
+      endsAt: at('02:00:00'),
+    });
+    expect(store.holds).toHaveLength(1);
+  });
+
+  it('keeps the end of the hold in force when a change gives none, and clears it on null', async () => {
+    const { farm } = await setup([]);
+    await farm.setHold({ note: 'visitors on site', endsAt: at('03:00:00'), by: whiskers });
+    const kept = await farm.setHold({ note: 'film crew', by: mittens });
+    expect(kept).toMatchObject({ note: 'film crew', endsAt: at('03:00:00') });
+    const open = await farm.setHold({ note: 'film crew', endsAt: null, by: mittens });
+    expect(open.endsAt).toBeNull();
+    await farm.endHold(mittens);
+    expect((await farm.setHold({ note: 'open day', by: whiskers })).endsAt).toBeNull();
+  });
+
+  it('refuses an empty or long note and an end time that is not in the future', async () => {
+    const { farm } = await setup([]);
+    await expect(farm.setHold({ note: '   ', endsAt: null, by: whiskers })).rejects.toBeInstanceOf(
+      HoldRuleError,
+    );
+    await expect(
+      farm.setHold({ note: 'x'.repeat(201), endsAt: null, by: whiskers }),
+    ).rejects.toBeInstanceOf(HoldRuleError);
+    await expect(
+      farm.setHold({ note: 'visitors', endsAt: at('01:00:00'), by: whiskers }),
+    ).rejects.toBeInstanceOf(HoldRuleError);
+    expect(farm.hold()).toBeNull();
+  });
+
+  it('ends a hold by hand and records who ended it', async () => {
+    const { store, farm, hooks, clock } = await setup([]);
+    await farm.setHold({ note: 'visitors on site', endsAt: null, by: whiskers });
+    const seen: Array<ClearingHold | null> = [];
+    hooks.holdChanged.tap('test', (hold) => {
+      seen.push(hold);
+    });
+    clock.advance(30 * 60_000);
+    const ended = await farm.endHold(mittens);
+    expect(ended?.id).toBe('h1');
+    expect(farm.hold()).toBeNull();
+    expect(store.holds[0]).toMatchObject({ endedAt: at('01:30:00'), endedBy: 'mittens' });
+    expect(seen).toEqual([null]);
+    expect(await farm.endHold(mittens)).toBeNull();
+  });
+
+  it('stops holding at its end time and records the end once', async () => {
+    const { store, farm, hooks, clock } = await setup([]);
+    await farm.setHold({ note: 'visitors on site', endsAt: at('02:00:00'), by: whiskers });
+    const seen: Array<ClearingHold | null> = [];
+    hooks.holdChanged.tap('test', (hold) => {
+      seen.push(hold);
+    });
+    clock.set(at('01:59:59'));
+    await farm.expireHold();
+    expect(farm.hold()).not.toBeNull();
+    expect(seen).toEqual([]);
+
+    clock.set(at('02:00:00'));
+    // The effects stop at the end time, before the end is recorded.
+    expect(farm.hold()).toBeNull();
+    await farm.expireHold();
+    await farm.expireHold();
+    expect(store.holds[0]).toMatchObject({ endedAt: at('02:00:00'), endedBy: null });
+    expect(seen).toEqual([null]);
+  });
+
+  it('starts a new hold once the old one has run out', async () => {
+    const { store, farm, clock } = await setup([]);
+    await farm.setHold({ note: 'visitors on site', endsAt: at('02:00:00'), by: whiskers });
+    clock.set(at('02:30:00'));
+    const next = await farm.setHold({ note: 'film crew', endsAt: null, by: mittens });
+    expect(next.id).toBe('h2');
+    expect(store.holds[0]).toMatchObject({ endedAt: at('02:00:00'), endedBy: null });
+  });
+
+  it('keeps a hold across a restart and ends one that ran out while the manager was down', async () => {
+    const kept = await setup([], (store) => {
+      store.holds.push({
+        id: 'h1',
+        note: 'visitors on site',
+        setById: null,
+        setBy: 'whiskers',
+        startedAt: at('00:00:00'),
+        endsAt: null,
+        endedAt: null,
+        endedBy: null,
+      });
+    });
+    expect(kept.farm.hold()?.setBy).toBe('whiskers');
+
+    const ran = await setup([], (store) => {
+      store.holds.push({
+        id: 'h1',
+        note: 'visitors on site',
+        setById: null,
+        setBy: 'whiskers',
+        startedAt: at('00:00:00'),
+        endsAt: at('00:30:00'),
+        endedAt: null,
+        endedBy: null,
+      });
+    });
+    expect(ran.farm.hold()).toBeNull();
+    expect(ran.store.holds[0]).toMatchObject({ endedAt: at('00:30:00'), endedBy: null });
+  });
+
+  it('records a plate cleared during a hold, as a visit: the hold warns, it does not refuse', async () => {
+    const { adapters, farm } = await setup([
+      printer('a', { everConnected: true, plateCleared: false, lastJobState: 'complete' }),
+    ]);
+    adapters.get('a')?.push(online('complete'));
+    await farm.whenIdle();
+    await farm.setHold({ note: 'visitors on site', endsAt: at('02:00:00'), by: whiskers });
+
+    const [cleared] = await farm.clearPlates(['a']);
+    expect(cleared?.state).toBe('idle');
+    expect(farm.lastVisitAt()).toEqual(at('01:00:00'));
+    expect(farm.hold()?.note).toBe('visitors on site');
+  });
+
+  it('still lets a person confirm checks during a hold, as a visit', async () => {
+    const { farm } = await setup([
+      printer('a', { everConnected: true, needsCheck: { reason: 'print_failed' } }),
+    ]);
+    await farm.setHold({ note: 'visitors on site', endsAt: null, by: whiskers });
+    const [checked] = await farm.clearNeedsCheck(['a']);
+    expect(checked?.needsCheck).toBeNull();
+    expect(farm.lastVisitAt()).toEqual(at('01:00:00'));
+  });
+
+  it('announces setting, changing and ending a hold as farm notifications', async () => {
+    const { store, farm, hooks, clock } = await setup([]);
+    const published: string[] = [];
+    hooks.notification.tap('test', (notification) => {
+      published.push(notification.kind);
+    });
+    await farm.setHold({ note: 'visitors on site', endsAt: at('03:00:00'), by: whiskers });
+    await farm.setHold({ note: 'film crew', endsAt: at('04:00:00'), by: mittens });
+    clock.advance(60_000);
+    await farm.endHold(whiskers);
+    await farm.setHold({ note: 'open day', endsAt: at('02:00:00'), by: mittens });
+    clock.set(at('02:00:00'));
+    await farm.expireHold();
+
+    const hold = (by: string | null, note: string, endsAt: Date | null) => ({ by, note, endsAt });
+    expect(store.notifications.map((n) => [n.kind, n.printerId, n.printerName, n.hold])).toEqual([
+      ['clearing_hold_set', null, '', hold('whiskers', 'visitors on site', at('03:00:00'))],
+      ['clearing_hold_changed', null, '', hold('mittens', 'film crew', at('04:00:00'))],
+      ['clearing_hold_ended', null, '', hold('whiskers', 'film crew', at('04:00:00'))],
+      ['clearing_hold_set', null, '', hold('mittens', 'open day', at('02:00:00'))],
+      ['clearing_hold_ended', null, '', hold(null, 'open day', at('02:00:00'))],
+    ]);
+    expect(published).toHaveLength(5);
+    expect(store.notifications.every((n) => n.reason === null)).toBe(true);
+  });
+
+  it('gives printer notifications no hold', async () => {
+    const { store, adapters, farm } = await setup([printer('a')]);
+    adapters.get('a')?.push(online());
+    await farm.whenIdle();
+    expect(store.notifications.map((n) => n.hold)).toEqual([null]);
+  });
+
+  it('checks for a hold that ran out on its own', async () => {
+    const store = new MemoryStore();
+    const clock = new FakeClock(at('01:00:00'));
+    const farm = new FarmRuntime({
+      store,
+      hooks: createFarmHooks(),
+      clock,
+      adapters: () => new FakeAdapter(),
+      holdCheckMs: 5,
+    });
+    await farm.start();
+    await farm.setHold({ note: 'visitors on site', endsAt: at('01:10:00'), by: whiskers });
+    clock.set(at('01:10:00'));
+    await expect.poll(() => store.holds[0]?.endedAt).toEqual(at('01:10:00'));
+    await farm.stop();
   });
 });

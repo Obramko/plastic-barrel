@@ -468,7 +468,7 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        permissions: ("channels.link" | "notifications.manage" | "notifications.view" | "printers.manage" | "printers.operate" | "printers.view" | "roles.manage" | "settings.manage" | "tokens.own" | "users.manage")[];
+                        permissions: ("channels.link" | "clearing.hold" | "notifications.manage" | "notifications.view" | "printers.manage" | "printers.operate" | "printers.view" | "roles.manage" | "settings.manage" | "tokens.own" | "users.manage")[];
                     };
                 };
             };
@@ -594,7 +594,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         name: string;
-                        permissions: ("channels.link" | "notifications.manage" | "notifications.view" | "printers.manage" | "printers.operate" | "printers.view" | "roles.manage" | "settings.manage" | "tokens.own" | "users.manage")[];
+                        permissions: ("channels.link" | "clearing.hold" | "notifications.manage" | "notifications.view" | "printers.manage" | "printers.operate" | "printers.view" | "roles.manage" | "settings.manage" | "tokens.own" | "users.manage")[];
                     };
                 };
             };
@@ -1666,7 +1666,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Says that a person took the prints off these printers, so their plates are clear (spec 4.2.5); a check a printer waits for stays. It counts as a visit (`lastVisitAt` of `GET /api/visit`) when at least one plate waited to be cleared. When any printer is printing or paused, nothing is cleared and the answer is 409 naming those printers. */
+        /** @description Says that a person took the prints off these printers, so their plates are clear (spec 4.2.5); a check a printer waits for stays. It counts as a visit (`lastVisitAt` of `GET /api/visit`) when at least one plate waited to be cleared. A clearing hold (`GET /api/hold`) does not refuse it: the hold asks people not to clear, but a plate that was cleared anyway is recorded. When any printer is printing or paused, nothing is cleared and the answer is 409 naming those printers. */
         post: {
             parameters: {
                 query?: never;
@@ -1774,6 +1774,146 @@ export interface paths {
             };
         };
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/hold": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The clearing hold in force, or `null`. While it lasts, people are asked to leave finished prints on the beds and the visit plan calls nobody (`onHold`); a plate cleared anyway is still recorded (`POST /api/printers/plate-cleared`). It stops at `endsAt` by the server clock. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            hold: {
+                                id: string;
+                                /** @description Why the farm is on hold, such as "visitors on site". */
+                                note: string;
+                                /** @description The username of whoever set the hold or changed it last. */
+                                setBy: string;
+                                /** Format: date-time */
+                                startedAt: string;
+                                /** @description When the hold ends by itself; `null` when only a person ends it. */
+                                endsAt: string | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+        /** @description Puts the farm on hold, or changes the hold in force: the note and the end time are replaced, the caller becomes `setBy`, and `startedAt` stays. With `endsAt: null` the hold lasts until someone ends it; without `endsAt` a change keeps the current end and a new hold has none. The note is trimmed; an empty note or an end time that is not in the future answers 400. Setting and changing are announced as `clearing_hold_set` and `clearing_hold_changed` notifications. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        note: string;
+                        /** @description When the hold ends by itself, in the future; `null` for a hold only a person ends. Left out, the current end stays. */
+                        endsAt?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            hold: {
+                                id: string;
+                                /** @description Why the farm is on hold, such as "visitors on site". */
+                                note: string;
+                                /** @description The username of whoever set the hold or changed it last. */
+                                setBy: string;
+                                /** Format: date-time */
+                                startedAt: string;
+                                /** @description When the hold ends by itself; `null` when only a person ends it. */
+                                endsAt: string | null;
+                            } | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** @description Ends the hold in force; it is announced as a `clearing_hold_ended` notification. 404 when there is none. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code";
+                        };
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -3691,8 +3831,14 @@ export interface paths {
                             id: string;
                             kind: string;
                             printerId: string | null;
+                            /** @description The printer’s name; empty for notifications about the whole farm. */
                             printerName: string;
                             reason: string | null;
+                            hold: {
+                                by: string | null;
+                                note: string;
+                                endsAt: string | null;
+                            } | null;
                             /** Format: date-time */
                             createdAt: string;
                             readAt: string | null;
@@ -3991,6 +4137,8 @@ export interface paths {
                              * @enum {string}
                              */
                             language: "en" | "uk";
+                            /** @description The time zone to write times in, by the same rule as `language`: a private chat gets its user’s effective time zone, a group the farm’s. */
+                            timeZone: string;
                         })[];
                     };
                 };
@@ -4680,7 +4828,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The visit each linked chat of a channel should be reminded of now (spec 4.8.6). A private chat is planned with its user’s effective settings, a group chat with the farm settings, as `GET /api/visit` would plan it. A chat is listed once the `shouldGoAt` of its next visit has come, with the printers that wait, unless that time is the last visit itself and every printer in it already waited then. Chats whose user cannot see printers are left out. The list says what is due; the extension sends each reminder once, keyed by the chat, the should-go minute and the printers. */
+        /** @description The visit each linked chat of a channel should be reminded of now (spec 4.8.6). A private chat is planned with its user’s effective settings, a group chat with the farm settings, as `GET /api/visit` would plan it. A chat is listed once the `shouldGoAt` of its next visit has come, with the printers that wait, unless that time is the last visit itself and every printer in it already waited then. Chats whose user cannot see printers are left out. The list says what is due; the extension sends each reminder once, keyed by the chat, the should-go minute and the printers. During a clearing hold nobody is called, so the list is empty. */
         get: {
             parameters: {
                 query: {
@@ -4742,7 +4890,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description When a person can and should next go to the printers and which printers need them then, followed by the visit after that (spec 2.1.8). Printers ready within the tolerance of the first one share a visit; a person can go (`canGoAt`) when the last of them is ready, and then finds every printer ready by that time. The person is called (`shouldGoAt`) no earlier than the minimum interval after the previous visit; the first counts from `lastVisitAt`, the last check confirmed or plate cleared on a printer in service. A call needs more printers than the idle allowance: a smaller group counts the ones after it, and when it never has enough, `shouldGoAt` is `null` and its waiting printers are listed in `idleWithinAllowance`. The interval and the allowance never move `canGoAt`. Tolerance, interval and allowance are the caller’s effective `visitToleranceMin`, `visitIntervalMin` and `visitIdleAllowance` settings. */
+        /** @description When a person can and should next go to the printers and which printers need them then, followed by the visit after that (spec 2.1.8). Printers ready within the tolerance of the first one share a visit; a person can go (`canGoAt`) when the last of them is ready, and then finds every printer ready by that time. The person is called (`shouldGoAt`) no earlier than the minimum interval after the previous visit; the first counts from `lastVisitAt`, the last check confirmed or plate cleared on a printer in service. A call needs more printers than the idle allowance: a smaller group counts the ones after it, and when it never has enough, `shouldGoAt` is `null` and its waiting printers are listed in `idleWithinAllowance`. The interval and the allowance never move `canGoAt`. Tolerance, interval and allowance are the caller’s effective `visitToleranceMin`, `visitIntervalMin` and `visitIdleAllowance` settings. During a clearing hold (`onHold`) nobody is called: every `shouldGoAt` is `null`. */
         get: {
             parameters: {
                 query?: never;
@@ -4798,6 +4946,8 @@ export interface paths {
                                 /** Format: date-time */
                                 readyAt: string;
                             }[];
+                            /** @description A clearing hold is in force (`GET /api/hold`): nobody is called, so every `shouldGoAt` is `null`, while `canGoAt` still says when the printers are ready. */
+                            onHold: boolean;
                             lastVisitAt: string | null;
                         };
                     };

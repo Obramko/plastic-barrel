@@ -43,6 +43,10 @@ export function useDates() {
     calendarDay(day: DayKey, options: Intl.DateTimeFormatOptions): string {
       return i18n.date(new Date(`${day}T12:00:00Z`), { ...options, timeZone: 'UTC' });
     },
+    /** The moment a wall-clock time such as "17:00" comes on `day` in the user's zone. */
+    instant(day: DayKey, time: string): Date {
+      return zonedInstant(day, time, timeZone);
+    },
     /** The day `at` falls on in the user's zone. */
     day(at: Date): DayKey {
       // The Canadian English format is the ISO date.
@@ -52,6 +56,50 @@ export function useDates() {
       ).format(at);
     },
   };
+}
+
+/** The day after `day`, by the calendar. */
+export function dayAfter(day: DayKey): DayKey {
+  const [year, month, date] = day.split('-').map(Number) as [number, number, number];
+  return new Date(Date.UTC(year, month - 1, date + 1)).toISOString().slice(0, 10);
+}
+
+/** How far the wall clock in `timeZone` is ahead of UTC at `at`, in milliseconds. */
+function zoneOffsetMs(at: number, timeZone: string | undefined): number {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    ...(timeZone === undefined ? {} : { timeZone }),
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  }).formatToParts(at);
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find((candidate) => candidate.type === type)?.value);
+  const wall = Date.UTC(
+    part('year'),
+    part('month') - 1,
+    part('day'),
+    part('hour'),
+    part('minute'),
+    part('second'),
+  );
+  return wall - Math.floor(at / 1000) * 1000;
+}
+
+/**
+ * The moment the wall clock in `timeZone` (the browser's when undefined) shows `time` ("17:00") on
+ * `day`.
+ */
+export function zonedInstant(day: DayKey, time: string, timeZone: string | undefined): Date {
+  const [year, month, date] = day.split('-').map(Number) as [number, number, number];
+  const [hours, minutes] = time.split(':').map(Number) as [number, number];
+  const wall = Date.UTC(year, month - 1, date, hours, minutes);
+  // The offset at the first guess may be on the other side of a clock change; a second pass settles it.
+  const first = wall - zoneOffsetMs(wall, timeZone);
+  return new Date(wall - zoneOffsetMs(first, timeZone));
 }
 
 /** The day before `day`, by the calendar. */

@@ -3,7 +3,7 @@ import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { fakeFetch, TEST_NOW } from '../test/fixtures.ts';
 import { renderInApp } from '../test/render.tsx';
-import { useDates } from './dates.ts';
+import { dayAfter, useDates, zonedInstant } from './dates.ts';
 import { useTimeZone } from './settings.ts';
 
 const clock = new FakeClock(TEST_NOW);
@@ -40,5 +40,23 @@ describe('useDates', () => {
     // The server accepted the zone, but this browser's time zone data has no such name yet.
     renderInApp(<Shown />, { clock, fetch: serving('Catland/Purrville') });
     expect(await screen.findByText('Catland/Purrville: 2026-10-26 23:43')).toBeInTheDocument();
+  });
+});
+
+describe('zonedInstant', () => {
+  it('finds the moment a wall-clock time comes in a zone', () => {
+    expect(zonedInstant('2026-10-26', '17:00', 'UTC')).toEqual(new Date('2026-10-26T17:00:00Z'));
+    expect(zonedInstant('2026-10-27', '05:13', 'Asia/Kolkata')).toEqual(TEST_NOW);
+    // New York is still on summer time in late October and back on winter time in November.
+    expect(zonedInstant('2026-10-26', '17:00', 'America/New_York')).toEqual(
+      new Date('2026-10-26T21:00:00Z'),
+    );
+    expect(zonedInstant('2026-11-02', '17:00', 'America/New_York')).toEqual(
+      new Date('2026-11-02T22:00:00Z'),
+    );
+  });
+
+  it('counts the next day across a month end', () => {
+    expect(dayAfter('2026-10-31')).toBe('2026-11-01');
   });
 });

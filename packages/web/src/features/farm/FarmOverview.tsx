@@ -1,4 +1,4 @@
-import { Edit, OverflowMenuVertical } from '@carbon/icons-react';
+import { Edit, OverflowMenuVertical, PauseOutline, PlayOutline } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components';
 import { type PrinterView, useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
+import { useHold } from '../../app/hold.ts';
 import { LastKnown } from '../../app/LastKnown.tsx';
 import { PageHeader } from '../../app/PageHeader.tsx';
 import { isForbidden, placesQuery, printersQuery } from '../../app/printers.ts';
@@ -14,6 +15,7 @@ import { can, useMe } from '../../app/session.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { attentionList } from './attention.ts';
+import { EndHoldDialog, HoldDialog } from './HoldDialog.tsx';
 import { NeedsYou } from './NeedsYou.tsx';
 import { NextVisit } from './NextVisit.tsx';
 import { NoPrinterAccess } from './NoPrinterAccess.tsx';
@@ -37,33 +39,60 @@ function Summary({ printers }: { printers: PrinterView[] }) {
   );
 }
 
-/** The page menu: setup is used rarely, so it waits here rather than on the page (review C5). */
-function FarmMenu() {
+const MENU_ITEM =
+  'flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-3 text-text outline-none data-[focused]:bg-surface-hover';
+
+/**
+ * The page menu: setup and the clearing hold are used rarely, so they wait here rather than on the
+ * page (review C5).
+ */
+function FarmMenu({ canManage, canHold }: { canManage: boolean; canHold: boolean }) {
   const { t } = useLingui();
   const navigate = useNavigate();
+  const hold = useHold();
+  const [dialog, setDialog] = useState<'hold' | 'end' | null>(null);
   return (
-    <MenuTrigger>
-      <Button variant="quiet" size="icon" aria-label={t`Farm menu`}>
-        <OverflowMenuVertical size={20} aria-hidden="true" />
-      </Button>
-      <Popover placement="bottom end" className="surface min-w-48 p-1 shadow-surface">
-        <Menu
-          className="outline-none"
-          onAction={(key) => {
-            if (key === 'edit') void navigate({ to: '/farm/edit' });
-          }}
-        >
-          <MenuItem
-            id="edit"
-            textValue={t`Edit farm`}
-            className="flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-3 text-text outline-none data-[focused]:bg-surface-hover"
+    <>
+      <MenuTrigger>
+        <Button variant="quiet" size="icon" aria-label={t`Farm menu`}>
+          <OverflowMenuVertical size={20} aria-hidden="true" />
+        </Button>
+        <Popover placement="bottom end" className="surface min-w-48 p-1 shadow-surface">
+          <Menu
+            className="outline-none"
+            onAction={(key) => {
+              if (key === 'edit') void navigate({ to: '/farm/edit' });
+              else if (key === 'hold' || key === 'end') setDialog(key);
+            }}
           >
-            <Edit size={16} aria-hidden="true" className="text-muted" />
-            <Trans>Edit farm</Trans>
-          </MenuItem>
-        </Menu>
-      </Popover>
-    </MenuTrigger>
+            {canManage && (
+              <MenuItem id="edit" textValue={t`Edit farm`} className={MENU_ITEM}>
+                <Edit size={16} aria-hidden="true" className="text-muted" />
+                <Trans>Edit farm</Trans>
+              </MenuItem>
+            )}
+            {canHold && (
+              <MenuItem
+                id="hold"
+                textValue={hold === null ? t`Hold clearing…` : t`Change the hold…`}
+                className={MENU_ITEM}
+              >
+                <PauseOutline size={16} aria-hidden="true" className="text-muted" />
+                {hold === null ? <Trans>Hold clearing…</Trans> : <Trans>Change the hold…</Trans>}
+              </MenuItem>
+            )}
+            {canHold && hold !== null && (
+              <MenuItem id="end" textValue={t`End hold`} className={MENU_ITEM}>
+                <PlayOutline size={16} aria-hidden="true" className="text-muted" />
+                <Trans>End hold</Trans>
+              </MenuItem>
+            )}
+          </Menu>
+        </Popover>
+      </MenuTrigger>
+      <HoldDialog hold={hold} isOpen={dialog === 'hold'} onClose={() => setDialog(null)} />
+      <EndHoldDialog isOpen={dialog === 'end'} onClose={() => setDialog(null)} />
+    </>
   );
 }
 
@@ -82,6 +111,7 @@ export function FarmOverview() {
   const [tag, setTag] = useState(ALL);
   const canOperate = me != null && can(me, 'printers.operate');
   const canManage = me != null && can(me, 'printers.manage');
+  const canHold = me != null && can(me, 'clearing.hold');
 
   const all = printers.data ?? [];
   const tags = [...new Set(all.flatMap((printer) => printer.tags))].sort();
@@ -106,7 +136,7 @@ export function FarmOverview() {
         title={t`Farm`}
         summary={printers.data === undefined ? null : <Summary printers={all} />}
         actions={
-          (tags.length > 0 || canManage) && (
+          (tags.length > 0 || canManage || canHold) && (
             <div className="flex flex-wrap items-center gap-2">
               {tags.length > 0 && (
                 <Select
@@ -119,7 +149,7 @@ export function FarmOverview() {
                   ]}
                 />
               )}
-              {canManage && <FarmMenu />}
+              {(canManage || canHold) && <FarmMenu canManage={canManage} canHold={canHold} />}
             </div>
           )
         }

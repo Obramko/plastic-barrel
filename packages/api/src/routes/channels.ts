@@ -166,7 +166,15 @@ export function channelRoutes(
           200: Type.Array(
             Type.Intersect([
               Link,
-              Type.Object({ permissions: Type.Array(Type.String()), language: LinkLanguage }),
+              Type.Object({
+                permissions: Type.Array(Type.String()),
+                language: LinkLanguage,
+                timeZone: Type.String({
+                  description:
+                    'The time zone to write times in, by the same rule as `language`: a private ' +
+                    'chat gets its user’s effective time zone, a group the farm’s.',
+                }),
+              }),
             ]),
           ),
         },
@@ -174,16 +182,18 @@ export function channelRoutes(
     },
     async (request) => {
       const links = await deps.channels.listLinks(request.query.channel);
-      const farmLanguage = effectiveSettings(await deps.settings.farm(), {}).language;
+      const farm = effectiveSettings(await deps.settings.farm(), {});
       return Promise.all(
-        links.map(async (link) => ({
-          ...link,
-          permissions: (await deps.accounts.getUser(link.userId))?.permissions ?? [],
-          language:
-            link.chatKind === 'group'
-              ? farmLanguage
-              : (await deps.settings.effective(link.userId)).language,
-        })),
+        links.map(async (link) => {
+          const settings =
+            link.chatKind === 'group' ? farm : await deps.settings.effective(link.userId);
+          return {
+            ...link,
+            permissions: (await deps.accounts.getUser(link.userId))?.permissions ?? [],
+            language: settings.language,
+            timeZone: settings.timeZone,
+          };
+        }),
       );
     },
   );

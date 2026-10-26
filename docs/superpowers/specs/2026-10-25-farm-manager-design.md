@@ -263,6 +263,33 @@ takes one tap, and rejects can be marked per printer.
 but can never trigger one. A simpler guard works without AI: before a remote start, the manager shows
 the camera snapshot to a person in the UI or a bot and asks whether the bed is clear.
 
+{4.2.15} Clearing hold. A person with the `clearing.hold` permission (granted to admin) puts the
+whole farm on hold, for example while visitors are shown around, with a short note saying why and an
+optional end time. The hold is a warning to the people who work with the printers: leave finished
+prints on the beds until it ends. It concerns clearing only; the farm keeps printing, so visitors see
+it at work.
+
+- "Plate cleared" is still recorded from every source. If someone has already taken a print off, the
+  app has to know, so the core's clear operation does not refuse; the API, and later macros, service
+  files and bots, record the clear as usual, and it counts as a visit. The web app asks first: each
+  "Cleared" button opens a confirmation such as "Clearing is on hold until 17:00: visitors on site.
+  Mark the plate as already cleared?" and records the clear only on confirm.
+- Nobody is called to collect: the visit plan keeps its can-go times, but every should-go time is
+  empty and no visit reminder goes out (4.8.6). When the hold ends, the plan is made again, so a
+  reminder can follow at once for printers that waited through it.
+- Confirming checks works as usual and counts as a visit.
+
+The hold shows on every screen of the web app with its end time, note and who set it. Setting the
+hold again while one is in force changes it: the note and end time are replaced, the person who
+changed it becomes the one who set it, and the start stays. The hold ends by hand or at its end
+time; the end time is exact, and the core records the end within seconds. Setting, changing and
+ending a hold is a farm notification (`clearing_hold_set`, `clearing_hold_changed`,
+`clearing_hold_ended`) that names who did it, the note and the end time. It goes to every
+notification channel and, until schedules exist (M3), to every person allowed to clear plates
+(`printers.operate`): Telegram sends it at once, outside the grouping window, in each chat's language
+and time zone. Once schedules exist, it goes to those on that day's schedule. Ended holds are kept as
+history. A hold covers the whole farm; holding chosen printers only stays in the backlog (12.4b).
+
 ### 4.3 Scheduling
 
 {4.3.1} Candidates. When a printer becomes available, the candidates are plates that belong to an order
@@ -488,7 +515,7 @@ with the farm settings. The server works out which reminders are due
 (`GET /api/channel-links/visit-reminders`); a channel extension asks for them and sends each one once.
 A reminder with the same should-go minute and any of the same printers counts as already sent.
 Reminders do not go into the notification centre. Printers a person has just left waiting bring no
-reminder until the minimum interval has passed.
+reminder until the minimum interval has passed. During a clearing hold (4.2.15) no reminder goes out.
 
 ### 4.9 Cameras
 
@@ -841,13 +868,8 @@ Fluidd's graphs); catching the critical warnings Moonraker reports (overheating 
 stepper drivers, throttled host, low voltage and similar), raising a notification for them and writing
 them to a per-printer error log.
 
-{12.4b} Clearing hold, candidate for M2 next to "plate cleared": a person with a dedicated permission
-puts the farm (or chosen printers) on hold, for example while visitors or journalists are shown around.
-While the hold lasts, finished prints stay on the bed: "plate cleared" is refused from every source,
-the next plate does not start, and nobody is called to collect. The hold shows on every screen, names
-who set it and ends at a set time or by hand. Setting, changing and ending a hold is announced on every
-notification channel (web, Telegram and any other) to every operator who may work that day: those on
-today's schedule once schedules exist (M3), until then everyone with permission to clear plates.
+{12.4b} Clearing hold on chosen printers. The farm-wide hold is built (4.2.15); holding only some
+printers, so the rest of the farm keeps working, is left for later.
 
 {12.4c} Printer models and profiles: moved into the design as 3.2a-3.2c and 4.12, built in M2.1
 (`docs/superpowers/plans/2026-10-27-m2-1-printer-models.md`).

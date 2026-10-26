@@ -144,12 +144,33 @@ export const Notification = Type.Object({
   id: Type.String(),
   kind: Type.String(),
   printerId: Nullable(Type.String()),
-  printerName: Type.String(),
+  printerName: Type.String({
+    description: 'The printer’s name; empty for notifications about the whole farm.',
+  }),
   reason: Nullable(
     Type.String({
       description:
         'Why the printer needs a check (`needs_check`), such as `first_connection`; null for other kinds.',
     }),
+  ),
+  hold: Nullable(
+    Type.Object(
+      {
+        by: Nullable(
+          Type.String({
+            description:
+              'Who set, changed or ended the hold; null when it ran out at its end time.',
+          }),
+        ),
+        note: Type.String(),
+        endsAt: Nullable(DateTime),
+      },
+      {
+        description:
+          'The clearing hold, for `clearing_hold_set`, `clearing_hold_changed` and ' +
+          '`clearing_hold_ended`; null for other kinds.',
+      },
+    ),
   ),
   createdAt: DateTime,
   readAt: Nullable(

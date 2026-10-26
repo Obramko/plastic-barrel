@@ -71,6 +71,7 @@ describe('GET /api/visit', () => {
       intervalMin: 0,
       idleAllowance: 0,
       idleWithinAllowance: [],
+      onHold: false,
       // Starting the prints confirmed their first checks.
       lastVisitAt: '2026-10-26T03:00:00.000Z',
       next: {
@@ -200,5 +201,23 @@ describe('GET /api/visit', () => {
     expect(calm.idleWithinAllowance).toEqual([
       { id: ids.Mittens, name: 'Mittens', readyAt: '2026-10-26T03:00:00.000Z' },
     ]);
+  });
+
+  it('calls nobody during a clearing hold, but still says when a person can go', async () => {
+    const user = await t.accounts.findUserByUsername('socks');
+    const by = { userId: user?.id ?? '', username: 'socks' };
+    const visit = async () =>
+      (
+        await t.app.inject({ method: 'GET', url: '/api/visit', cookies: { pb_session: viewer } })
+      ).json();
+    const before = await visit();
+    expect(before.next.shouldGoAt).not.toBeNull();
+    await t.farm.setHold({ note: 'visitors on site', endsAt: null, by });
+    const plan = await visit();
+    expect(plan.onHold).toBe(true);
+    expect(plan.next.canGoAt).toBe(before.next.canGoAt);
+    expect(plan.next.shouldGoAt).toBeNull();
+    expect(plan.after.shouldGoAt).toBeNull();
+    await t.farm.endHold(by);
   });
 });

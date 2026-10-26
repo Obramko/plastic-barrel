@@ -6,7 +6,8 @@ hold. An API token has the permissions it was created with, narrowed to what its
 | Permission | Allows |
 |---|---|
 | `printers.view` | See printers, their places and their live state, including the event stream; printer models, profiles and their pictures. |
-| `printers.operate` | Change a printer's mode, confirm checks ("checked") and mark plates cleared. |
+| `printers.operate` | Change a printer's mode, confirm checks ("checked") and mark plates cleared, also during a clearing hold. Linked chats of these users get every clearing hold announcement. |
+| `clearing.hold` | Put the farm on a clearing hold, change it and end it (`PUT` and `DELETE /api/hold`). While a hold lasts, everyone is told to leave finished prints on the beds and nobody is called to the farm; a plate cleared anyway is still recorded, and confirming checks still works. Granted to `admin`. Everyone with `printers.view` sees the hold. |
 | `printers.manage` | Add, edit and delete printers, including their API keys and photos, the places they stand in, and printer models and profiles, including importing them from a printer database. |
 | `notifications.view` | Read the notification centre. Read state is per person: marking notifications read applies to you only. An API token reads its owner's read state but cannot mark anything read. |
 | `notifications.manage` | Delete every notification for everyone (`DELETE /api/notifications`). Granted to `admin`. |

@@ -1,5 +1,6 @@
 import type { FarmNotification, FarmStore, NotificationKind } from '@plastic-barrel/core';
 import type {
+  HoldRepository,
   NotificationRepository,
   PrinterRepository,
   SystemStateRepository,
@@ -10,6 +11,7 @@ export function createFarmStore(deps: {
   printers: PrinterRepository;
   notifications: NotificationRepository;
   system: SystemStateRepository;
+  holds: HoldRepository;
 }): FarmStore {
   return {
     listPrinters: () => deps.printers.list(),
@@ -19,12 +21,17 @@ export function createFarmStore(deps: {
     markStopped: () => deps.system.markStopped(),
     lastVisitAt: () => deps.system.lastVisitAt(),
     saveLastVisitAt: (at) => deps.system.saveLastVisitAt(at),
+    openHold: () => deps.holds.open(),
+    startHold: (hold) => deps.holds.start(hold),
+    changeHold: (id, changes) => deps.holds.change(id, changes),
+    endHold: (id, ended) => deps.holds.end(id, ended),
     async addNotification(notification): Promise<FarmNotification> {
       const stored = await deps.notifications.add({
         kind: notification.kind,
         printerId: notification.printerId,
         printerName: notification.printerName,
         reason: notification.reason,
+        hold: notification.hold,
         createdAt: notification.createdAt,
       });
       return {
@@ -33,6 +40,7 @@ export function createFarmStore(deps: {
         printerId: notification.printerId,
         printerName: stored.printerName,
         reason: notification.reason,
+        hold: stored.hold,
         createdAt: stored.createdAt,
       };
     },

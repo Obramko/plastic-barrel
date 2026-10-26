@@ -1,5 +1,6 @@
 import { AsyncParallelHook, AsyncSeriesBailHook } from 'tapable';
 import type { Capability } from './adapter.ts';
+import type { ClearingHold } from './hold.ts';
 import type { NeedsCheckReason, PrinterMode, PrinterSnapshot, TechnicalState } from './printer.ts';
 
 /** The cell a printer stands in (spec 3.1a); `row` and `column` count from 0. */
@@ -55,12 +56,26 @@ export type NotificationKind =
   | 'printer_offline'
   | 'printer_online'
   /** A printer database stopped answering an import because of its rate limit (spec 4.12.5). */
-  | 'catalog_rate_limited';
+  | 'catalog_rate_limited'
+  | 'clearing_hold_set'
+  | 'clearing_hold_changed'
+  | 'clearing_hold_ended';
+
+/** What a notification about the clearing hold says (spec 4.2.15). */
+export interface HoldNotice {
+  /** Who set, changed or ended the hold; null when it ran out at its end time. */
+  by: string | null;
+  note: string;
+  endsAt: Date | null;
+}
 
 export interface FarmNotification {
   id: string;
   kind: NotificationKind;
-  /** The printer it is about; null for one about the farm, such as `catalog_rate_limited`. */
+  /**
+   * The printer it is about; null for one about the farm, such as `catalog_rate_limited` or a
+   * clearing hold.
+   */
   printerId: string | null;
   /** Empty for a notification about the farm. */
   printerName: string;
@@ -69,6 +84,8 @@ export interface FarmNotification {
    * refused requests carried a token and `anonymous` when not; null for every other kind.
    */
   reason: string | null;
+  /** The hold, for the `clearing_hold_*` kinds; null for every other kind. */
+  hold: HoldNotice | null;
   createdAt: Date;
 }
 
@@ -89,6 +106,8 @@ export interface FarmHooks {
   /** A printer the farm ran is gone from storage; no `printerUpdated` follows for it. */
   printerRemoved: AsyncParallelHook<[RemovedPrinter]>;
   notification: AsyncParallelHook<[FarmNotification]>;
+  /** The clearing hold was set, changed or ended; carries the hold now in force, or null. */
+  holdChanged: AsyncParallelHook<[ClearingHold | null]>;
   beforeStart: AsyncSeriesBailHook<[GuardContext], GuardVerdict | undefined>;
 }
 
@@ -97,6 +116,7 @@ export function createFarmHooks(): FarmHooks {
     printerUpdated: new AsyncParallelHook(['printer']),
     printerRemoved: new AsyncParallelHook(['printer']),
     notification: new AsyncParallelHook(['notification']),
+    holdChanged: new AsyncParallelHook(['hold']),
     beforeStart: new AsyncSeriesBailHook(['context']),
   };
 }

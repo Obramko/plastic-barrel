@@ -18,6 +18,7 @@ import { Brand } from './Brand.tsx';
 import { ConnectionBanner } from './ConnectionBanner.tsx';
 import { ClockContext } from './clock.ts';
 import { LiveContext, useEvents } from './events.ts';
+import { HoldBanner } from './HoldBanner.tsx';
 import { SignOutButton } from './SignOutButton.tsx';
 import { can } from './session.ts';
 import { useEffectiveLanguage } from './settings.ts';
@@ -200,6 +201,7 @@ export function Shell({ me }: { me: Me }) {
           className="flex min-w-0 max-w-[100rem] flex-1 flex-col gap-6 px-4 pt-4 pb-[calc(5.25rem+env(safe-area-inset-bottom))] outline-none desk:px-6 desk:pt-6 desk:pb-12"
         >
           <ConnectionBanner />
+          <HoldBanner />
           <Outlet />
         </main>
       </div>

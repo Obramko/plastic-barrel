@@ -9,11 +9,14 @@ import {
 } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
+import { endSentence } from '@plastic-barrel/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { type Place, type PrinterView, useApi } from '../../app/api.ts';
 import { mergePrinter } from '../../app/events.ts';
+import { HoldClearDialog } from '../../app/HoldClearDialog.tsx';
+import { useHold, useHoldSummary } from '../../app/hold.ts';
 import { PRINTERS_KEY, VISIT_KEY } from '../../app/printers.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
@@ -159,6 +162,7 @@ function AttentionRow({
   now,
   canOperate,
   pending,
+  heldBy,
   onCheck,
   onClear,
 }: {
@@ -167,6 +171,8 @@ function AttentionRow({
   now: Date;
   canOperate: boolean;
   pending: boolean;
+  /** During a clearing hold: the id of the line that asks to leave prints on the beds. */
+  heldBy: string | null;
   onCheck: (id: string) => void;
   onClear: (id: string) => void;
 }) {
@@ -225,6 +231,7 @@ function AttentionRow({
           isPending={pending}
           onPress={() => onClear(printer.id)}
           aria-label={t`Mark ${name} as cleared`}
+          {...(heldBy === null ? {} : { 'aria-describedby': heldBy })}
           className="w-full desk:w-auto"
         >
           <CheckmarkOutline size={16} aria-hidden="true" />
@@ -264,6 +271,14 @@ export function NeedsYou({ items, places, now, canOperate }: NeedsYouProps) {
   const plates = useConfirm('/api/printers/plate-cleared');
   const [problem, setProblem] = useState<string | null>(null);
   const checks = items.filter((item) => item.reason === 'check').map((item) => item.printer);
+  const hold = useHold();
+  const summary = useHoldSummary();
+  const holdNoteId = useId();
+  const held = items.filter((item) => item.reason === 'finished').length;
+  const showHold = hold !== null && canOperate && held > 0;
+  /** The printer whose plate waits for "already cleared?" during a hold. */
+  const [asking, setAsking] = useState<string | null>(null);
+  const failedClear = t`Could not mark the plate as cleared. Try again.`;
 
   return (
     <Section
@@ -276,6 +291,19 @@ export function NeedsYou({ items, places, now, canOperate }: NeedsYouProps) {
       }
     >
       {problem !== null && <Alert tone="error">{problem}</Alert>}
+      {showHold && (
+        <div id={holdNoteId}>
+          <Alert tone="warning">
+            {endSentence(summary(hold, now))}{' '}
+            {t({
+              message: plural(held, {
+                one: 'Leave the print on the bed: # printer waits until the hold ends.',
+                other: 'Leave the prints on the beds: # printers wait until the hold ends.',
+              }),
+            })}
+          </Alert>
+        </div>
+      )}
       {items.length === 0 ? (
         <p className="m-0 text-muted">
           <Trans>No printer needs you right now.</Trans>
@@ -290,19 +318,31 @@ export function NeedsYou({ items, places, now, canOperate }: NeedsYouProps) {
               now={now}
               canOperate={canOperate}
               pending={pending.has(item.printer.id) || plates.pending.has(item.printer.id)}
+              heldBy={showHold ? holdNoteId : null}
               onCheck={(id) => {
                 setProblem(null);
                 void clear([id]).then(setProblem);
               }}
               onClear={(id) => {
                 setProblem(null);
-                const failed = t`Could not mark the plate as cleared. Try again.`;
-                void plates.confirm([id]).then((done) => setProblem(done ? null : failed));
+                if (hold !== null) {
+                  setAsking(id);
+                  return;
+                }
+                void plates.confirm([id]).then((done) => setProblem(done ? null : failedClear));
               }}
             />
           ))}
         </ul>
       )}
+      <HoldClearDialog
+        hold={hold}
+        isOpen={asking !== null}
+        onClose={() => setAsking(null)}
+        onConfirm={async () =>
+          asking === null || (await plates.confirm([asking])) ? null : failedClear
+        }
+      />
     </Section>
   );
 }

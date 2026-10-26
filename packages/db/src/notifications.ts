@@ -1,6 +1,14 @@
 import { type Kysely, sql } from 'kysely';
 import type { Database } from './database.ts';
 
+/** What a notification about the clearing hold says. */
+export interface NotificationHold {
+  /** Who set, changed or ended the hold; null when it ran out at its end time. */
+  by: string | null;
+  note: string;
+  endsAt: Date | null;
+}
+
 export interface NotificationRecord {
   id: string;
   kind: string;
@@ -8,6 +16,8 @@ export interface NotificationRecord {
   printerName: string;
   /** Why the printer needs a check, for `needs_check`. */
   reason: string | null;
+  /** The hold, for the `clearing_hold_*` kinds; null for every other kind. */
+  hold: NotificationHold | null;
   createdAt: Date;
   /** When the person the list was read for marked it read; null while it is unread for them. */
   readAt: Date | null;
@@ -34,7 +44,10 @@ export class NotificationRepository {
     this.#db = db;
   }
 
-  async add(input: Omit<NotificationRecord, 'id' | 'readAt'>): Promise<NotificationRecord> {
+  async add(
+    input: Omit<NotificationRecord, 'id' | 'readAt' | 'hold'> & { hold?: NotificationHold | null },
+  ): Promise<NotificationRecord> {
+    const hold = input.hold ?? null;
     const row = await this.#db
       .insertInto('notifications')
       .values({
@@ -42,6 +55,9 @@ export class NotificationRepository {
         printer_id: input.printerId,
         printer_name: input.printerName,
         reason: input.reason,
+        hold_note: hold?.note ?? null,
+        hold_by: hold?.by ?? null,
+        hold_ends_at: hold?.endsAt ?? null,
         created_at: input.createdAt,
       })
       .returningAll()
@@ -121,6 +137,9 @@ function toRecord(row: {
   printer_id: string | null;
   printer_name: string;
   reason: string | null;
+  hold_note: string | null;
+  hold_by: string | null;
+  hold_ends_at: Date | null;
   created_at: Date;
   read_at: Date | null;
 }): NotificationRecord {
@@ -130,6 +149,10 @@ function toRecord(row: {
     printerId: row.printer_id,
     printerName: row.printer_name,
     reason: row.reason,
+    hold:
+      row.hold_note === null
+        ? null
+        : { by: row.hold_by, note: row.hold_note, endsAt: row.hold_ends_at },
     createdAt: row.created_at,
     readAt: row.read_at,
   };

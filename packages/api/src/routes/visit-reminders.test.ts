@@ -132,6 +132,16 @@ describe('GET /api/channel-links/visit-reminders', () => {
     });
   });
 
+  it('reminds nobody during a clearing hold, and again once it has ended', async () => {
+    const user = await t.accounts.findUserByUsername('whiskers');
+    const by = { userId: user?.id ?? '', username: 'whiskers' };
+    const endsAt = new Date(t.clock.now().getTime() + 30 * 60_000);
+    await t.farm.setHold({ note: 'visitors on site', endsAt, by });
+    expect(await reminders()).toEqual([]);
+    t.clock.set(endsAt);
+    expect((await reminders()).map((reminder) => reminder.address)).toEqual(['-3002', '3001']);
+  });
+
   it('leaves out chats whose user cannot see printers', async () => {
     expect((await reminders()).some((reminder) => reminder.address === '3003')).toBe(false);
   });

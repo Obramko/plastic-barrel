@@ -6,6 +6,7 @@
  */
 export const PERMISSIONS = [
   'channels.link',
+  'clearing.hold',
   'notifications.manage',
   'notifications.view',
   'printers.manage',

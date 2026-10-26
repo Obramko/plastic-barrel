@@ -6,6 +6,7 @@ import type { AccountChanges } from './account-changes.ts';
 import type { Principal } from './auth/plugin.ts';
 import { fail } from './errors.ts';
 import type { NotificationChanges } from './notification-changes.ts';
+import { type HoldOut, holdOut } from './routes/hold.ts';
 import {
   type VisitBody,
   type VisitSettings,
@@ -23,6 +24,11 @@ const DEFAULT_RECHECK_MS = 30_000;
 const VISIT_SLOT = 'visit';
 
 type Message = { type: 'printer'; printer: PrinterView } | { type: 'visit'; visit: VisitBody };
+
+function holdMessage(farm: FarmRuntime): { type: 'hold'; hold: HoldOut | null } {
+  const hold = farm.hold();
+  return { type: 'hold', hold: hold === null ? null : holdOut(hold) };
+}
 
 interface Client {
   socket: WebSocket;
@@ -92,7 +98,8 @@ function sendThrottled(client: Client, key: string, message: Message): void {
 
 /**
  * The bridge between core hooks and remote clients (spec 5.3.1): `GET /api/events` streams printer
- * views and removals, the next visit and notifications, each filtered by the client's permissions. Each client
+ * views and removals, the clearing hold, the next visit and notifications, each filtered by the
+ * client's permissions. Each client
  * gets the visit planned with its user's settings, as `GET /api/visit` would return it to them, and
  * again whenever a printer update or a settings change alters it. When someone reads notifications,
  * their own streams hear `notifications_changed`; when notifications are deleted, everyone does. A
@@ -191,6 +198,14 @@ export async function registerEvents(
       );
     }
   });
+  // A hold calls nobody, so it changes every plan.
+  deps.hooks.holdChanged.tapPromise(TAP, async () => {
+    const message = holdMessage(deps.farm);
+    for (const client of clients) {
+      if (client.principal.permissions.has('printers.view')) send(client, message);
+    }
+    await offerVisits(clients);
+  });
   const stopWatchingSettings = deps.settings.onChange((change) => {
     const affected = [...clients].filter(
       (client) => change.userId === null || client.principal.userId === change.userId,
@@ -264,6 +279,7 @@ export async function registerEvents(
       });
       if (principal.permissions.has('printers.view')) {
         for (const printer of deps.farm.views()) send(client, { type: 'printer', printer });
+        send(client, holdMessage(deps.farm));
         offerVisits([client]).catch((error: unknown) =>
           request.log.warn({ error }, 'Could not send the visit to a new event stream'),
         );

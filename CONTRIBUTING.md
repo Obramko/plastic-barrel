@@ -84,8 +84,10 @@ token, like any other client.
 
 The bot only sends to linked chats whose user has `notifications.view`. It answers every other text
 message with a short help text and nothing about the farm. Photos, stickers, voice notes, videos and
-documents get no answer in any chat. A private chat gets messages in its user's
-language; a group chat gets the farm language.
+documents get no answer in any chat. A private chat gets messages in its user's language and time
+zone; a group chat gets the farm's. Setting, changing and ending a clearing hold goes out at once,
+without the grouping window, and also reaches chats whose user has `printers.operate` without
+`notifications.view`.
 
 When the should-go time of the next visit comes, each linked chat gets one "Time to go to the farm"
 reminder naming the waiting printers (spec 4.8.6). The bot asks the server every 30 seconds

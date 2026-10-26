@@ -276,8 +276,10 @@ export function printerRoutes(
         description:
           'Says that a person took the prints off these printers, so their plates are clear (spec ' +
           '4.2.5); a check a printer waits for stays. It counts as a visit (`lastVisitAt` of ' +
-          '`GET /api/visit`) when at least one plate waited to be cleared. When any printer is ' +
-          'printing or paused, nothing is cleared and the answer is 409 naming those printers.',
+          '`GET /api/visit`) when at least one plate waited to be cleared. A clearing hold ' +
+          '(`GET /api/hold`) does not refuse it: the hold asks people not to clear, but a plate ' +
+          'that was cleared anyway is recorded. When any printer is printing or paused, nothing is ' +
+          'cleared and the answer is 409 naming those printers.',
         body: Type.Object({
           ids: Type.Array(Type.String({ format: 'uuid' }), { minItems: 1, maxItems: 500 }),
         }),
