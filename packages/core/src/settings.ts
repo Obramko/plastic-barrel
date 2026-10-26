@@ -34,6 +34,10 @@ export interface Settings {
    * reminded again (spec 4.8.6a).
    */
   onMyWayTimeoutMin: number;
+  /** How often each printer's configuration files are backed up, in hours (spec 4.15). */
+  configBackupIntervalH: number;
+  /** How many versions of each configuration file the backups keep (spec 4.15). */
+  configBackupKeepVersions: number;
   /**
    * How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no
    * cooling (spec 4.1.8).
@@ -115,6 +119,16 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   onMyWayTimeoutMin: {
     type: { kind: 'integer', minimum: 5, maximum: 240 },
     default: 30,
+    scopes: ['farm'],
+  },
+  configBackupIntervalH: {
+    type: { kind: 'integer', minimum: 1, maximum: 168 },
+    default: 24,
+    scopes: ['farm'],
+  },
+  configBackupKeepVersions: {
+    type: { kind: 'integer', minimum: 1, maximum: 1000 },
+    default: 50,
     scopes: ['farm'],
   },
   coolingMin: {

@@ -35,6 +35,10 @@ msgstr "зайнято {0} з {1}, вільно {2}"
 msgid "{0}, per core {1}"
 msgstr "{0}, по ядрах {1}"
 
+#: src/features/printer/ConfigHistory.tsx
+msgid "{added, plural, one {# line added} other {# lines added}}"
+msgstr "{added, plural, one {додано # рядок} few {додано # рядки} many {додано # рядків} other {додано # рядка}}"
+
 #: src/features/farm/farmChanges.ts
 msgid "{count, plural, one {{names} would stand outside {placeName}. Move it first.} other {{names} would stand outside {placeName}. Move them first.}}"
 msgstr "{count, plural, one {{names} опиниться поза місцем «{placeName}». Спершу перемістіть його.} few {{names} опиняться поза місцем «{placeName}». Спершу перемістіть їх.} many {{names} опиняться поза місцем «{placeName}». Спершу перемістіть їх.} other {{names} опиняться поза місцем «{placeName}». Спершу перемістіть їх.}}"
@@ -181,6 +185,18 @@ msgstr "{profiles, plural, one {# профіль} few {# профілі} many {#
 msgid "{reason}. It stays out of auto until someone has looked at it."
 msgstr "{reason}. Принтер не працюватиме в автоматичному режимі, доки хтось його не огляне."
 
+#: src/features/printer/ConfigHistory.tsx
+msgid "{removed, plural, one {# line removed} other {# lines removed}}"
+msgstr "{removed, plural, one {вилучено # рядок} few {вилучено # рядки} many {вилучено # рядків} other {вилучено # рядка}}"
+
+#: src/features/printer/ConfigHistory.tsx
+msgid "{takenAt} · removed"
+msgstr "{takenAt} · видалено"
+
+#: src/features/printer/ConfigHistory.tsx
+msgid "{takenAt} (removed)"
+msgstr "{takenAt} (видалено)"
+
 #: src/features/printer/HostPanel.tsx
 #: src/features/printer/panels.tsx
 #: src/features/printer/TemperatureChart.tsx
@@ -281,6 +297,10 @@ msgstr "На хвилину менше"
 msgid "A minute more"
 msgstr "На хвилину більше"
 
+#: src/features/settings/texts.ts
+msgid "A new version is kept only when a file changes. Older ones are deleted at the next backup."
+msgstr "Нова версія зберігається, лише коли файл змінюється. Старіші видаляються під час наступного резервного копіювання."
+
 #: src/features/printer/PrinterPhotoSection.tsx
 msgid "A photo of this printer."
 msgstr "Фото цього принтера."
@@ -344,6 +364,10 @@ msgstr "Токен задано з {since}."
 #: src/features/settings/GitHubTokenForm.tsx
 msgid "A token is set."
 msgstr "Токен задано."
+
+#: src/features/printer/ConfigHistory.tsx
+msgid "A version is kept each time the file changes. Config files may hold secrets such as API keys."
+msgstr "Версія зберігається щоразу, коли файл змінюється. Файли конфігурації можуть містити секрети, як-от ключі API."
 
 #: src/app/Shell.tsx
 #: src/features/access/AccessView.tsx
@@ -410,6 +434,10 @@ msgstr "додавання, зміна, ключі принтерів"
 msgid "Added"
 msgstr "Додано"
 
+#: src/features/printer/ConfigHistory.tsx
+msgid "Added:"
+msgstr "Додано:"
+
 #: src/features/farm/FarmOverview.tsx
 msgid "All printers"
 msgstr "Усі принтери"
@@ -417,6 +445,14 @@ msgstr "Усі принтери"
 #: src/features/farm/NoPrinterAccess.tsx
 msgid "An administrator can give you a role with the printers.view permission."
 msgstr "Адміністратор може надати вам роль із дозволом printers.view."
+
+#: src/features/settings/FarmSettingsView.tsx
+msgid "An hour less"
+msgstr "На годину менше"
+
+#: src/features/settings/FarmSettingsView.tsx
+msgid "An hour more"
+msgstr "На годину більше"
 
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/printer/PrinterSettings.tsx
@@ -477,6 +513,10 @@ msgstr "Назад до ферми"
 msgid "Back to the printer models"
 msgstr "Назад до моделей принтерів"
 
+#: src/features/printer/ConfigHistory.tsx
+msgid "Back up now"
+msgstr "Створити резервну копію зараз"
+
 #: src/features/models/OrcaPicker.tsx
 msgid "bed"
 msgstr "стіл"
@@ -530,6 +570,10 @@ msgstr "Змінити паузу"
 #: src/features/farm/FarmOverview.tsx
 msgid "Change the hold…"
 msgstr "Змінити паузу…"
+
+#: src/features/printer/ConfigHistory.tsx
+msgid "Changes"
+msgstr "Зміни"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "Changes: {fields}"
@@ -624,9 +668,25 @@ msgstr "Закрити"
 msgid "Columns"
 msgstr "Стовпці"
 
+#: src/features/printer/ConfigHistory.tsx
+msgid "Comparing…"
+msgstr "Порівнюємо…"
+
+#: src/features/settings/texts.ts
+msgid "Configuration backup interval (hours)"
+msgstr "Інтервал резервного копіювання конфігурації (години)"
+
 #: src/features/printer/ConfigFiles.tsx
 msgid "Configuration files"
 msgstr "Файли конфігурації"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "Configuration files changed: {subject}"
+msgstr "Змінилися файли конфігурації: {subject}"
+
+#: src/features/settings/texts.ts
+msgid "Configuration versions kept per file"
+msgstr "Скільки версій кожного файлу конфігурації зберігати"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "connecting"
@@ -680,6 +740,10 @@ msgstr "Копіювати токен"
 msgid "Copy your new token now"
 msgstr "Скопіюйте новий токен зараз"
 
+#: src/features/printer/ConfigHistory.tsx
+msgid "Could not compare the versions."
+msgstr "Не вдалося порівняти версії."
+
 #: src/features/models/OrcaPicker.tsx
 msgid "Could not load Orca Slicer’s printer database."
 msgstr "Не вдалося завантажити базу принтерів Orca Slicer."
@@ -703,6 +767,10 @@ msgstr "Не вдалося завантажити ферму. Спробуйт�
 #: src/features/printer/ConfigFiles.tsx
 msgid "Could not load the file."
 msgstr "Не вдалося завантажити файл."
+
+#: src/features/printer/ConfigHistory.tsx
+msgid "Could not load the history."
+msgstr "Не вдалося завантажити історію."
 
 #: src/features/printer/HostPanel.tsx
 msgid "Could not load the host details."
@@ -1082,6 +1150,10 @@ msgstr "Для всіх, хто не вибрав власну, і для гру
 msgid "formerly {former}"
 msgstr "раніше {former}"
 
+#: src/features/printer/ConfigHistory.tsx
+msgid "From"
+msgstr "Від"
+
 #: src/features/models/OrcaPicker.tsx
 msgid "From {name} {label}"
 msgstr "З {name} {label}"
@@ -1200,6 +1272,14 @@ msgstr "Висота, мм"
 msgid "Highest"
 msgstr "Найвища"
 
+#: src/features/printer/ConfigFiles.tsx
+msgid "History"
+msgstr "Історія"
+
+#: src/features/printer/ConfigFiles.tsx
+msgid "History of {path}"
+msgstr "Історія {path}"
+
 #: src/features/farm/HoldDialog.tsx
 msgid "Hold clearing"
 msgstr "Призупинити зняття друку"
@@ -1231,6 +1311,10 @@ msgstr "Скільки обхід може зачекати, доки допра
 #: src/features/settings/texts.ts
 msgid "How many printers may stand idle before anyone is called. Anyone can still go for them."
 msgstr "Скільки принтерів може простоювати, перш ніж когось покличуть. Піти до них може будь-хто."
+
+#: src/features/settings/texts.ts
+msgid "How often each printer’s configuration files are checked for changes. A printer is also checked whenever it connects."
+msgstr "Як часто перевіряти, чи змінилися файли конфігурації кожного принтера. Принтер також перевіряється щоразу, коли підключається."
 
 #: src/features/models/CatalogStopMessage.tsx
 msgid "How to create a GitHub token"
@@ -1314,6 +1398,10 @@ msgstr "Klipper зупинився з помилкою"
 msgid "Language"
 msgstr "Мова"
 
+#: src/features/printer/ConfigHistory.tsx
+msgid "Last backup {time}"
+msgstr "Остання резервна копія {time}"
+
 #: src/app/ConnectionBanner.tsx
 msgid "Last data at {time}"
 msgstr "Останні дані о {time}"
@@ -1346,6 +1434,10 @@ msgstr "Залиште друк на столі до кінця паузи."
 #: src/app/ConnectionBanner.tsx
 msgid "less than a minute ago"
 msgstr "менше хвилини тому"
+
+#: src/features/printer/ConfigHistory.tsx
+msgid "Line {before} before, line {after} after"
+msgstr "Рядок {before} до, рядок {after} після"
 
 #: src/features/printer/TemperatureChart.tsx
 msgid "Line styles"
@@ -1398,6 +1490,10 @@ msgstr "Завантаження ферми…"
 #: src/features/printer/ConfigFiles.tsx
 msgid "Loading the file…"
 msgstr "Завантажуємо файл…"
+
+#: src/features/printer/ConfigHistory.tsx
+msgid "Loading the history…"
+msgstr "Завантажуємо історію…"
 
 #: src/features/printer/HostPanel.tsx
 msgid "Loading the host details…"
@@ -1667,6 +1763,10 @@ msgstr "Новий токен"
 msgid "Next visit"
 msgstr "Наступний обхід"
 
+#: src/features/printer/ConfigHistory.tsx
+msgid "No backup of this file yet."
+msgstr "Резервної копії цього файлу ще немає."
+
 #: src/features/account/TelegramPanel.tsx
 msgid "No chat is linked yet."
 msgstr "Жоден чат ще не прив’язано."
@@ -1882,9 +1982,21 @@ msgstr "Однієї з ролей уже немає. Оновіть сторі�
 msgid "One per extruder, separated with commas."
 msgstr "По одному на екструдер, через кому."
 
+#: src/features/settings/FarmSettingsView.tsx
+msgid "One version less"
+msgstr "На одну версію менше"
+
+#: src/features/settings/FarmSettingsView.tsx
+msgid "One version more"
+msgstr "На одну версію більше"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "online"
 msgstr "на зв’язку"
+
+#: src/features/printer/ConfigHistory.tsx
+msgid "Only one version so far. A new one appears when the file changes."
+msgstr "Поки що є лише одна версія. Нова з’явиться, коли файл зміниться."
 
 #: src/features/account/TokensPanel.tsx
 msgid "Only your own permissions can be given to a token."
@@ -2149,6 +2261,10 @@ msgstr "Прибрати фото"
 #: src/features/settings/GitHubTokenForm.tsx
 msgid "Remove the token"
 msgstr "Видалити токен"
+
+#: src/features/printer/ConfigHistory.tsx
+msgid "Removed:"
+msgstr "Вилучено:"
 
 #: src/features/models/CatalogStopMessage.tsx
 msgid "Replace or remove it in <0>Farm settings</0>."
@@ -2486,6 +2602,10 @@ msgid "That username is already taken."
 msgstr "Це ім’я користувача вже зайняте."
 
 #: src/app/api.ts
+msgid "That version of the file is no longer kept."
+msgstr "Ця версія файлу вже не зберігається."
+
+#: src/app/api.ts
 msgid "The admin role must keep user and role management."
 msgstr "Роль admin має зберегти керування користувачами й ролями."
 
@@ -2574,6 +2694,7 @@ msgid "The print is done. Nothing starts here until the plate is cleared."
 msgstr "Друк завершено. Поки його не знято, тут нічого не запуститься."
 
 #: src/features/printer/ConfigFiles.tsx
+#: src/features/printer/ConfigHistory.tsx
 msgid "The printer cannot be asked right now."
 msgstr "Зараз не вдається звернутися до принтера."
 
@@ -2791,6 +2912,15 @@ msgstr "Драйвер крокового двигуна {subject} повідо�
 msgid "The token for {createdName} is shown only once. After you close this, nobody can see it again."
 msgstr "Токен для {createdName} показано лише один раз. Після закриття його ніхто більше не побачить."
 
+#: src/features/printer/ConfigHistory.tsx
+msgid "The two versions are the same."
+msgstr "Ці дві версії однакові."
+
+#: src/app/api.ts
+#: src/features/printer/ConfigHistory.tsx
+msgid "The two versions differ too much to compare here."
+msgstr "Ці дві версії надто різні, щоб порівняти їх тут."
+
 #: src/features/farm/NextVisit.tsx
 msgid "Then {thenClock}: {thenNames}"
 msgstr "Потім о {thenClock}: {thenNames}"
@@ -2863,6 +2993,10 @@ msgstr "Часовий пояс"
 #: src/features/settings/FarmSettingsView.tsx
 msgid "Times are shown in this zone to everyone who has not chosen their own."
 msgstr "Час показується в цьому поясі всім, хто не вибрав власний."
+
+#: src/features/printer/ConfigHistory.tsx
+msgid "To"
+msgstr "До"
 
 #: src/features/notifications/NotificationsView.tsx
 msgid "Today"
@@ -3010,6 +3144,10 @@ msgstr "Виробник"
 #: src/features/models/OrcaPicker.tsx
 msgid "Vendors"
 msgstr "Виробники"
+
+#: src/features/printer/ConfigHistory.tsx
+msgid "Versions"
+msgstr "Версії"
 
 #: src/features/settings/texts.ts
 msgid "Visit tolerance (minutes)"

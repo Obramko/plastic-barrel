@@ -56,6 +56,8 @@ const ERROR_TEXTS: Record<ErrorCode, MessageDescriptor> = {
   printer_not_found: msg`That printer is no longer on the farm.`,
   printer_not_started: msg`The printer was added but did not start. Check the server log.`,
   plate_in_use: msg`A print is still on the plate. Wait until it ends.`,
+  config_version_not_found: msg`That version of the file is no longer kept.`,
+  diff_too_large: msg`The two versions differ too much to compare here.`,
   place_not_found: msg`That place no longer exists.`,
   unknown_place: msg`That place or cell no longer exists. Pick another one.`,
   outside: msg`That cell is outside the place. Pick another one.`,

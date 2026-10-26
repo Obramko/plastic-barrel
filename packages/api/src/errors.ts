@@ -24,6 +24,8 @@ export const ERROR_CODES = [
   'printer_not_found',
   'printer_not_started',
   'plate_in_use',
+  'config_version_not_found',
+  'diff_too_large',
   // Places and placement rules
   'place_not_found',
   'unknown_place',

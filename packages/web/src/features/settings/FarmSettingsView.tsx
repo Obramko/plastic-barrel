@@ -150,6 +150,24 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
         decrementLabel={t`A degree less`}
         description={texts.mcuLimitHelp}
       />
+      <NumberField
+        label={texts.backupIntervalLabel}
+        value={draft.configBackupIntervalH}
+        onChange={(value) => set('configBackupIntervalH', value)}
+        {...bounds('configBackupIntervalH')}
+        incrementLabel={t`An hour more`}
+        decrementLabel={t`An hour less`}
+        description={texts.backupIntervalHelp}
+      />
+      <NumberField
+        label={texts.backupKeepLabel}
+        value={draft.configBackupKeepVersions}
+        onChange={(value) => set('configBackupKeepVersions', value)}
+        {...bounds('configBackupKeepVersions')}
+        incrementLabel={t`One version more`}
+        decrementLabel={t`One version less`}
+        description={texts.backupKeepHelp}
+      />
     </SettingsForm>
   );
 }

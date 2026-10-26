@@ -1,5 +1,10 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { type FarmRuntime, PlateInUseError, PrinterFileError } from '@plastic-barrel/core';
+import {
+  CONFIG_FILE_MAX_BYTES,
+  type FarmRuntime,
+  PlateInUseError,
+  PrinterFileError,
+} from '@plastic-barrel/core';
 import {
   type ImageRepository,
   ModelRuleError,
@@ -34,9 +39,6 @@ const NotFound = fail('printer_not_found', 'No such printer');
 const ProfileId = Type.Union([Type.String({ format: 'uuid' }), Type.Null()], {
   description: 'The printer’s profile (spec 3.2b); null for none.',
 });
-
-/** The largest config file the API shows; larger ones are refused rather than cut. */
-export const CONFIG_FILE_MAX_BYTES = 1024 * 1024;
 
 const FILE_PROBLEM_STATUS = { not_found: 404, too_large: 413, unavailable: 503 } as const;
 const FILE_PROBLEM_TEXT = {

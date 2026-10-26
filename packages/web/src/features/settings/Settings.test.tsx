@@ -27,6 +27,9 @@ const FARM = {
   telegramGroupS: 30,
   hostTemperatureLimitC: 80,
   mcuTemperatureLimitC: 80,
+  onMyWayTimeoutMin: 30,
+  configBackupIntervalH: 24,
+  configBackupKeepVersions: 50,
   coolingMin: 0,
 };
 
@@ -301,6 +304,32 @@ describe('settings', () => {
         method: 'PUT',
         path: '/api/settings/farm',
         body: { coolingMin: 15 },
+      }),
+    );
+  }, 15_000);
+
+  it('sets how often configuration files are backed up and how many versions stay', async () => {
+    const fetch = serve();
+    renderAt('/settings', fetch);
+    const user = userEvent.setup();
+
+    const form = await screen.findByRole('form', { name: 'Farm settings' });
+    const interval = within(form).getByRole('textbox', {
+      name: 'Configuration backup interval (hours)',
+    });
+    const keep = within(form).getByRole('textbox', {
+      name: 'Configuration versions kept per file',
+    });
+    await user.clear(interval);
+    await user.type(interval, '12');
+    await user.clear(keep);
+    await user.type(keep, '20');
+    await user.click(within(form).getByRole('button', { name: 'Save farm settings' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/farm',
+        body: { configBackupIntervalH: 12, configBackupKeepVersions: 20 },
       }),
     );
   }, 15_000);

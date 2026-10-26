@@ -214,6 +214,22 @@ export interface OnMyWayTable {
   reminds_again: Generated<boolean>;
 }
 
+export interface ConfigBlobsTable {
+  printer_id: string;
+  sha256: string;
+  content: string;
+}
+
+export interface ConfigVersionsTable {
+  id: Generated<number>;
+  printer_id: string;
+  path: string;
+  sha256: string | null;
+  size_bytes: number | null;
+  modified_at: Date | null;
+  taken_at: Date;
+}
+
 export interface Database {
   printers: PrintersTable;
   places: PlacesTable;
@@ -237,6 +253,8 @@ export interface Database {
   farm_secrets: FarmSecretsTable;
   clearing_holds: ClearingHoldsTable;
   on_my_way: OnMyWayTable;
+  config_blobs: ConfigBlobsTable;
+  config_versions: ConfigVersionsTable;
 }
 
 export function createDatabase(connectionString: string): Kysely<Database> {

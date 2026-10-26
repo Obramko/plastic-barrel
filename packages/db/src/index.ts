@@ -16,6 +16,12 @@ export {
   type ChatDetails,
   type ChatKind,
 } from './channels.ts';
+export {
+  ConfigBackupRepository,
+  type ConfigFileHistory,
+  type ConfigVersionContent,
+  type ConfigVersionRecord,
+} from './config-backups.ts';
 export { createDatabase, type Database } from './database.ts';
 export { type FarmSecretKey, FarmSecretRepository } from './farm-secrets.ts';
 export { HoldRepository } from './holds.ts';
@@ -45,7 +51,9 @@ export {
   PlaceRuleError,
 } from './places.ts';
 export {
+  type OpenLogWarning,
   type PrinterLogEntry,
+  type PrinterLogEventEntry,
   type PrinterLogListOptions,
   PrinterLogRepository,
 } from './printer-log.ts';

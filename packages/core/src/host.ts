@@ -59,6 +59,17 @@ export interface PrinterFile {
   modifiedAt: Date;
 }
 
+/** The largest configuration file the farm reads; larger ones are refused rather than cut. */
+export const CONFIG_FILE_MAX_BYTES = 1024 * 1024;
+
+/** Archives, pictures and compiled files a printer keeps next to its configuration. */
+const BINARY_CONFIG_FILE = /\.(zip|gz|tgz|tar|7z|png|jpe?g|gif|webp|bmp|pyc|so|bin|elf)$/i;
+
+/** Whether a configuration file is no text, so it is neither shown nor backed up. */
+export function isBinaryConfigFile(path: string): boolean {
+  return BINARY_CONFIG_FILE.test(path);
+}
+
 /** Why a configuration file could not be read. */
 export type PrinterFileProblem = 'not_found' | 'too_large' | 'unavailable';
 

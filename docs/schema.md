@@ -52,6 +52,20 @@ erDiagram
     timestamptz ended_at
     text ended_by_name
   }
+  config_blobs {
+    uuid printer_id PK,FK
+    text sha256 PK
+    text content
+  }
+  config_versions {
+    integer id PK
+    uuid printer_id FK
+    text path
+    text sha256 FK
+    integer size_bytes
+    timestamptz modified_at
+    timestamptz taken_at
+  }
   farm_secrets {
     text key PK
     text value_encrypted
@@ -200,6 +214,9 @@ erDiagram
   users ||--o{ channel_link_codes : "user_id"
   users ||--o{ channel_links : "user_id"
   users |o--o{ clearing_holds : "set_by_id"
+  printers ||--o{ config_blobs : "printer_id"
+  printers ||--o{ config_versions : "printer_id"
+  config_blobs |o--o{ config_versions : "printer_id, sha256"
   notifications ||--o{ notification_reads : "notification_id"
   users ||--o{ notification_reads : "user_id"
   printers |o--o{ notifications : "printer_id"
@@ -298,6 +315,38 @@ Clearing holds (spec 4.2.15): while one is open and its end time has not come, p
 
 - Primary key: `id`
 - `set_by_id` → [`users`](#users)`.id` (on delete set null)
+
+## config_blobs
+
+The content of printers' configuration files, stored once per printer and SHA-256 (spec 4.15). A row goes when no version uses it any more.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `printer_id` | `uuid` | no |  | The printer the file came from. |
+| `sha256` | `text` | no |  | SHA-256 of the content as UTF-8, in lowercase hex. |
+| `content` | `text` | no |  | The file as text. Config files may hold secrets such as API keys. |
+
+- Primary key: `printer_id`, `sha256`
+- `printer_id` → [`printers`](#printers)`.id` (on delete cascade)
+- Referenced by: [`config_versions`](#config_versions)`.printer_id, sha256`
+
+## config_versions
+
+Backed-up versions of each printer's configuration files (spec 4.15): one row each time a file's content changed, appeared or went. Only the newest `configBackupKeepVersions` of each file are kept.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `integer` | no |  | Version number, rising over time. |
+| `printer_id` | `uuid` | no |  | The printer the file belongs to. |
+| `path` | `text` | no |  | Relative to the configuration folder, such as `printer.cfg`. |
+| `sha256` | `text` | yes |  | The content, in `config_blobs`; null when the file was gone. |
+| `size_bytes` | `integer` | yes |  | Size of the content in bytes; null when the file was gone. |
+| `modified_at` | `timestamp with time zone` | yes |  | When the printer said the file last changed; null when the file was gone. |
+| `taken_at` | `timestamp with time zone` | no |  | When the backup that found this version ran. |
+
+- Primary key: `id`
+- `printer_id` → [`printers`](#printers)`.id` (on delete cascade)
+- `printer_id`, `sha256` → [`config_blobs`](#config_blobs)`.printer_id, sha256` (on delete no action)
 
 ## farm_secrets
 
@@ -414,23 +463,23 @@ A named spot where printers stand: a rack, a table or the floor, with a grid of 
 
 ## printer_log
 
-The error log of each printer: one row per warning, from when it was raised until it cleared.
+The log of each printer: one row per warning, from when it was raised until it cleared, and one per change of its configuration files.
 
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
 | `id` | `uuid` | no | `gen_random_uuid()` | Log entry id. |
 | `printer_id` | `uuid` | no |  | The printer that reported it. |
-| `condition` | `text` | no |  | What kind of trouble, such as `host_under_voltage`, `driver_overheated` or `klipper_shutdown`. |
-| `subject` | `text` | yes |  | What it is about when a printer can have several, such as the stepper or the sensor; null otherwise. |
-| `severity` | `text` | no |  | `warning` or `critical`. |
+| `condition` | `text` | no |  | What kind of trouble, such as `host_under_voltage`, `driver_overheated` or `klipper_shutdown`; `config_changed` for a change of configuration files. |
+| `subject` | `text` | yes |  | What it is about when a printer can have several, such as the stepper or the sensor; for `config_changed` the paths, comma-separated. Null otherwise. |
+| `severity` | `text` | no |  | `warning` or `critical`; `info` for an entry that is no trouble, such as `config_changed`. |
 | `message` | `text` | yes |  | The printer's own words, such as Klipper's shutdown reason; null when it gave none. |
 | `value` | `double precision` | yes |  | The measured value, such as a temperature in °C, when there is one. |
 | `raised_at` | `timestamp with time zone` | no |  | When the manager first saw it. |
-| `cleared_at` | `timestamp with time zone` | yes |  | When it had stayed away long enough to count as cleared; null while it is still open. |
+| `cleared_at` | `timestamp with time zone` | yes |  | When it had stayed away long enough to count as cleared; null while it is still open. An `info` entry is cleared when it is written. |
 
 - Primary key: `id`
 - `printer_id` → [`printers`](#printers)`.id` (on delete cascade)
-- Check: `CHECK ((severity = ANY (ARRAY['warning'::text, 'critical'::text])))`
+- Check: `CHECK ((severity = ANY (ARRAY['warning'::text, 'critical'::text, 'info'::text])))`
 
 ## printer_models
 
@@ -526,7 +575,7 @@ A printer the farm manages, reached through one adapter.
 - Check: `CHECK ((place_column >= 0))`
 - Check: `CHECK ((place_row >= 0))`
 - Check: `CHECK ((((place_row IS NULL) = (place_column IS NULL)) AND ((place_id IS NULL) OR (place_row IS NOT NULL))))`
-- Referenced by: [`notifications`](#notifications)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`
+- Referenced by: [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`
 
 ## roles
 

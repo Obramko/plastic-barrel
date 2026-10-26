@@ -152,6 +152,28 @@ describe('printer health', () => {
     expect(item).not.toHaveTextContent('still there');
   });
 
+  it('shows a change of the configuration files as a moment that is no trouble', async () => {
+    renderInApp(<HealthPanel printer={printer()} />, {
+      clock,
+      fetch: serve([
+        {
+          ...shutdown,
+          id: '00000000-0000-4000-8000-0000000000a5',
+          condition: 'config_changed',
+          subject: 'printer.cfg, macros/purr.cfg',
+          severity: 'info',
+          message: null,
+          raisedAt: '2026-10-26T21:00:00.000Z',
+          clearedAt: '2026-10-26T21:00:00.000Z',
+        },
+      ]),
+    });
+    const region = await screen.findByRole('region', { name: 'Error log' });
+    const [item] = await within(region).findAllByRole('listitem');
+    expect(item).toHaveTextContent('Configuration files changed: printer.cfg, macros/purr.cfg');
+    expect(item).toHaveTextContent('Noticed Oct 26, 21:00');
+  });
+
   it('says when the printer never reported a problem', async () => {
     renderInApp(<HealthPanel printer={printer()} />, { clock, fetch: serve([]) });
     expect(await screen.findByText('The printer has reported no problems.')).toBeInTheDocument();

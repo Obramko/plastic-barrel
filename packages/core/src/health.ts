@@ -33,6 +33,13 @@ export interface PrinterWarning {
   value: number | null;
 }
 
+/** What the printer log holds besides warnings: a change of its configuration (spec 4.15). */
+export type PrinterLogEvent = 'config_changed';
+/** What an entry of the printer log is about. */
+export type PrinterLogCondition = WarningCondition | PrinterLogEvent;
+/** `info` marks an entry that is no trouble, such as a configuration change. */
+export type PrinterLogSeverity = WarningSeverity | 'info';
+
 /** A warning from the moment it was raised until it is cleared: one entry of the error log. */
 export interface OpenWarning extends PrinterWarning {
   id: string;

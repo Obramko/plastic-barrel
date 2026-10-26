@@ -11,6 +11,7 @@ import { createFarmHooks, FarmRuntime, systemClock } from '@plastic-barrel/core'
 import {
   AccountRepository,
   ChannelRepository,
+  ConfigBackupRepository,
   createDatabase,
   FarmSecretRepository,
   HoldRepository,
@@ -89,6 +90,7 @@ const app = await buildApp({
   catalogs: [orca],
   notifications,
   printerLog,
+  configBackups: new ConfigBackupRepository(db),
   settings: new SettingsRepository(db),
   clock: systemClock,
   cookieSecure: config.cookieSecure,

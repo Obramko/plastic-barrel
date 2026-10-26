@@ -144,6 +144,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -269,6 +271,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -473,6 +477,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -627,6 +633,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -695,6 +703,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -784,6 +794,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -1030,6 +1042,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -1119,6 +1133,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -1407,6 +1423,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -1475,6 +1493,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -2977,6 +2997,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -3045,6 +3067,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -3113,6 +3137,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -3852,6 +3878,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -4674,6 +4702,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -4742,6 +4772,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -4810,6 +4842,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -4899,6 +4933,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -5139,6 +5175,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -5255,15 +5293,16 @@
                           "driver_short_circuit",
                           "software_warning",
                           "klipper_shutdown",
-                          "klipper_error"
+                          "klipper_error",
+                          "config_changed"
                         ],
-                        "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them."
+                        "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them. `config_changed` is no trouble: a backup found changed, new or removed configuration files, named in `subject`."
                       },
                       "subject": {
                         "anyOf": [
                           {
                             "type": "string",
-                            "description": "What it is about when a printer can have several, such as `stepper_x` or a sensor."
+                            "description": "What it is about when a printer can have several, such as `stepper_x` or a sensor; for `config_changed` the paths of the files, comma-separated."
                           },
                           {
                             "type": "null"
@@ -5283,8 +5322,15 @@
                             "enum": [
                               "critical"
                             ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "info"
+                            ]
                           }
-                        ]
+                        ],
+                        "description": "`info` for an entry that is no trouble, such as `config_changed`."
                       },
                       "message": {
                         "anyOf": [
@@ -5317,7 +5363,7 @@
                           {
                             "type": "string",
                             "format": "date-time",
-                            "description": "When it had stayed away long enough to count as cleared; null while open."
+                            "description": "When it had stayed away long enough to count as cleared; null while open. An `info` entry is cleared when it is written."
                           },
                           {
                             "type": "null"
@@ -5361,6 +5407,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -5703,6 +5751,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -5823,6 +5873,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -5891,6 +5943,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -6014,6 +6068,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -6082,6 +6138,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -6150,6 +6208,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -6265,6 +6325,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -7025,6 +7087,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -7093,6 +7157,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -7831,6 +7897,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -8607,6 +8675,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -9362,6 +9432,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -10118,6 +10190,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -10186,6 +10260,1071 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
+                        "place_not_found",
+                        "unknown_place",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "username_taken",
+                        "unknown_roles",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_permissions",
+                        "builtin_role",
+                        "permissions_not_held",
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/printers/{id}/config-backups": {
+      "get": {
+        "tags": [
+          "printers"
+        ],
+        "description": "The backed-up versions of the printer's configuration files, by path, newest first, and what the last backup since the server started found. Only names, times and sizes; the content needs `printers.manage`. A backup runs when the printer connects and every `configBackupIntervalH` hours, and stores a version only when a file changed.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "lastRun",
+                    "files"
+                  ],
+                  "properties": {
+                    "lastRun": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "takenAt",
+                            "changes",
+                            "skipped"
+                          ],
+                          "properties": {
+                            "takenAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "changes": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "path",
+                                  "change"
+                                ],
+                                "properties": {
+                                  "path": {
+                                    "type": "string"
+                                  },
+                                  "change": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "added"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "changed"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "removed"
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                }
+                              },
+                              "description": "Files whose content differs from their last copy, new ones and ones the printer no longer lists. Each got a new version."
+                            },
+                            "skipped": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "path",
+                                  "reason"
+                                ],
+                                "properties": {
+                                  "path": {
+                                    "type": "string"
+                                  },
+                                  "reason": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "binary"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "too_large"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "unreadable"
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                }
+                              },
+                              "description": "Files the backup did not copy: archives, pictures and compiled files, files over 1 MiB, and files that changed while they were read."
+                            }
+                          },
+                          "description": "What one backup of the printer’s configuration files found."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "files": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "versions"
+                        ],
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "versions": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "id",
+                                "takenAt",
+                                "removed",
+                                "sizeBytes",
+                                "modifiedAt"
+                              ],
+                              "properties": {
+                                "id": {
+                                  "type": "integer",
+                                  "description": "The version, rising over time."
+                                },
+                                "takenAt": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                "removed": {
+                                  "type": "boolean",
+                                  "description": "The printer no longer listed the file at this backup."
+                                },
+                                "sizeBytes": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "modifiedAt": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              }
+                            },
+                            "description": "Newest first."
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "missing_permission",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "invalid_setting",
+                        "clearing_range_inverted",
+                        "printer_not_found",
+                        "printer_not_started",
+                        "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
+                        "place_not_found",
+                        "unknown_place",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "username_taken",
+                        "unknown_roles",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_permissions",
+                        "builtin_role",
+                        "permissions_not_held",
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "printers"
+        ],
+        "description": "Backs the printer's configuration files up now, or waits for the backup already running. The printer is only asked to list and send its files. 503 when it cannot be asked; nothing is stored then.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What one backup of the printer’s configuration files found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "takenAt",
+                    "changes",
+                    "skipped"
+                  ],
+                  "properties": {
+                    "takenAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "changes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "change"
+                        ],
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "change": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "added"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "changed"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "removed"
+                                ]
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      "description": "Files whose content differs from their last copy, new ones and ones the printer no longer lists. Each got a new version."
+                    },
+                    "skipped": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "reason"
+                        ],
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "binary"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "too_large"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "unreadable"
+                                ]
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      "description": "Files the backup did not copy: archives, pictures and compiled files, files over 1 MiB, and files that changed while they were read."
+                    }
+                  },
+                  "description": "What one backup of the printer’s configuration files found."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "missing_permission",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "invalid_setting",
+                        "clearing_range_inverted",
+                        "printer_not_found",
+                        "printer_not_started",
+                        "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
+                        "place_not_found",
+                        "unknown_place",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "username_taken",
+                        "unknown_roles",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_permissions",
+                        "builtin_role",
+                        "permissions_not_held",
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "missing_permission",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "invalid_setting",
+                        "clearing_range_inverted",
+                        "printer_not_found",
+                        "printer_not_started",
+                        "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
+                        "place_not_found",
+                        "unknown_place",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "username_taken",
+                        "unknown_roles",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_permissions",
+                        "builtin_role",
+                        "permissions_not_held",
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/printers/{id}/config-backups/versions/{version}": {
+      "get": {
+        "tags": [
+          "printers"
+        ],
+        "description": "One backed-up version of a configuration file with its content. Config files may hold secrets such as API keys, so this needs `printers.manage`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "in": "path",
+            "name": "version",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "path",
+                    "takenAt",
+                    "removed",
+                    "sizeBytes",
+                    "modifiedAt",
+                    "content"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "description": "The version, rising over time."
+                    },
+                    "path": {
+                      "type": "string",
+                      "description": "Relative to the configuration folder, such as `printer.cfg`."
+                    },
+                    "takenAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "removed": {
+                      "type": "boolean",
+                      "description": "The printer no longer listed the file at this backup."
+                    },
+                    "sizeBytes": {
+                      "anyOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "modifiedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "content": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "The file as UTF-8 text; null for a removed file."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "missing_permission",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "invalid_setting",
+                        "clearing_range_inverted",
+                        "printer_not_found",
+                        "printer_not_started",
+                        "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
+                        "place_not_found",
+                        "unknown_place",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "username_taken",
+                        "unknown_roles",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_permissions",
+                        "builtin_role",
+                        "permissions_not_held",
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/printers/{id}/config-backups/diff": {
+      "get": {
+        "tags": [
+          "printers"
+        ],
+        "description": "What changed from one backed-up version to another of the same printer, computed on the server with three lines of context. A removed file compares as an empty one. Needs `printers.manage`, since the lines are content. 422 `diff_too_large` when the two are too different to compare in reasonable time.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "description": "The older version, usually."
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "in": "query",
+            "name": "to",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "from",
+                    "to",
+                    "unified",
+                    "hunks"
+                  ],
+                  "properties": {
+                    "from": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "path",
+                        "takenAt",
+                        "removed",
+                        "sizeBytes",
+                        "modifiedAt"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "description": "The version, rising over time."
+                        },
+                        "path": {
+                          "type": "string",
+                          "description": "Relative to the configuration folder, such as `printer.cfg`."
+                        },
+                        "takenAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "removed": {
+                          "type": "boolean",
+                          "description": "The printer no longer listed the file at this backup."
+                        },
+                        "sizeBytes": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "modifiedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "to": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "path",
+                        "takenAt",
+                        "removed",
+                        "sizeBytes",
+                        "modifiedAt"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "description": "The version, rising over time."
+                        },
+                        "path": {
+                          "type": "string",
+                          "description": "Relative to the configuration folder, such as `printer.cfg`."
+                        },
+                        "takenAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "removed": {
+                          "type": "boolean",
+                          "description": "The printer no longer listed the file at this backup."
+                        },
+                        "sizeBytes": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "modifiedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "unified": {
+                      "type": "string",
+                      "description": "The difference as a unified diff, as `diff -u` writes it; empty when none."
+                    },
+                    "hunks": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "oldStart",
+                          "oldLines",
+                          "newStart",
+                          "newLines",
+                          "lines"
+                        ],
+                        "properties": {
+                          "oldStart": {
+                            "type": "integer"
+                          },
+                          "oldLines": {
+                            "type": "integer"
+                          },
+                          "newStart": {
+                            "type": "integer"
+                          },
+                          "newLines": {
+                            "type": "integer"
+                          },
+                          "lines": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "kind",
+                                "text"
+                              ],
+                              "properties": {
+                                "kind": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "context"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "added"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "removed"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                "text": {
+                                  "type": "string",
+                                  "description": "The line without its end of line."
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "description": "The same difference as lines tagged added, removed or context."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "missing_permission",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "invalid_setting",
+                        "clearing_range_inverted",
+                        "printer_not_found",
+                        "printer_not_started",
+                        "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
+                        "place_not_found",
+                        "unknown_place",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "username_taken",
+                        "unknown_roles",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_permissions",
+                        "builtin_role",
+                        "permissions_not_held",
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "missing_permission",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "invalid_setting",
+                        "clearing_range_inverted",
+                        "printer_not_found",
+                        "printer_not_started",
+                        "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -10425,6 +11564,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -10504,6 +11645,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -10776,6 +11919,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -10982,6 +12127,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -11050,6 +12197,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -11140,6 +12289,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -11727,6 +12878,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -12110,6 +13263,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -12178,6 +13333,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -12268,6 +13425,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -12336,6 +13495,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -12645,6 +13806,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -12713,6 +13876,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -13000,6 +14165,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -13625,6 +14792,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -14036,6 +15205,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -14104,6 +15275,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -14194,6 +15367,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -14262,6 +15437,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -14374,6 +15551,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -14557,6 +15736,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -14624,6 +15805,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -14710,6 +15893,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -14976,6 +16161,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -15043,6 +16230,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -15129,6 +16318,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -15259,6 +16450,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -15326,6 +16519,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -15412,6 +16607,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -15958,6 +17155,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -16025,6 +17224,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -16111,6 +17312,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -16400,6 +17603,8 @@
                                 "printer_not_found",
                                 "printer_not_started",
                                 "plate_in_use",
+                                "config_version_not_found",
+                                "diff_too_large",
                                 "place_not_found",
                                 "unknown_place",
                                 "outside",
@@ -16494,6 +17699,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -16561,6 +17768,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -16647,6 +17856,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -16844,6 +18055,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -17145,6 +18358,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -17264,6 +18479,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -17415,6 +18632,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -17700,6 +18919,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -17972,6 +19193,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -18154,6 +19377,8 @@
                         "hostTemperatureLimitC",
                         "mcuTemperatureLimitC",
                         "onMyWayTimeoutMin",
+                        "configBackupIntervalH",
+                        "configBackupKeepVersions",
                         "coolingMin"
                       ],
                       "properties": {
@@ -18223,6 +19448,18 @@
                           "minimum": 5,
                           "maximum": 240,
                           "description": "How long a person who said they are on their way (`POST /api/visit/on-my-way`) has to record a visit before everyone is reminded again, in minutes."
+                        },
+                        "configBackupIntervalH": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 168,
+                          "description": "How often each connected printer's configuration files are backed up, in hours. A printer is also backed up whenever it connects."
+                        },
+                        "configBackupKeepVersions": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1000,
+                          "description": "How many versions of each configuration file the backups keep; the next backup deletes older ones."
                         },
                         "coolingMin": {
                           "type": "integer",
@@ -18294,6 +19531,8 @@
                         "hostTemperatureLimitC",
                         "mcuTemperatureLimitC",
                         "onMyWayTimeoutMin",
+                        "configBackupIntervalH",
+                        "configBackupKeepVersions",
                         "coolingMin"
                       ],
                       "properties": {
@@ -18363,6 +19602,18 @@
                           "minimum": 5,
                           "maximum": 240,
                           "description": "How long a person who said they are on their way (`POST /api/visit/on-my-way`) has to record a visit before everyone is reminded again, in minutes."
+                        },
+                        "configBackupIntervalH": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 168,
+                          "description": "How often each connected printer's configuration files are backed up, in hours. A printer is also backed up whenever it connects."
+                        },
+                        "configBackupKeepVersions": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1000,
+                          "description": "How many versions of each configuration file the backups keep; the next backup deletes older ones."
                         },
                         "coolingMin": {
                           "type": "integer",
@@ -18494,6 +19745,24 @@
                     "maximum": 240,
                     "description": "How long a person who said they are on their way (`POST /api/visit/on-my-way`) has to record a visit before everyone is reminded again, in minutes."
                   },
+                  "configBackupIntervalH": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 1,
+                    "maximum": 168,
+                    "description": "How often each connected printer's configuration files are backed up, in hours. A printer is also backed up whenever it connects."
+                  },
+                  "configBackupKeepVersions": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 1,
+                    "maximum": 1000,
+                    "description": "How many versions of each configuration file the backups keep; the next backup deletes older ones."
+                  },
                   "coolingMin": {
                     "type": [
                       "integer",
@@ -18535,6 +19804,8 @@
                         "hostTemperatureLimitC",
                         "mcuTemperatureLimitC",
                         "onMyWayTimeoutMin",
+                        "configBackupIntervalH",
+                        "configBackupKeepVersions",
                         "coolingMin"
                       ],
                       "properties": {
@@ -18604,6 +19875,18 @@
                           "minimum": 5,
                           "maximum": 240,
                           "description": "How long a person who said they are on their way (`POST /api/visit/on-my-way`) has to record a visit before everyone is reminded again, in minutes."
+                        },
+                        "configBackupIntervalH": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 168,
+                          "description": "How often each connected printer's configuration files are backed up, in hours. A printer is also backed up whenever it connects."
+                        },
+                        "configBackupKeepVersions": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1000,
+                          "description": "How many versions of each configuration file the backups keep; the next backup deletes older ones."
                         },
                         "coolingMin": {
                           "type": "integer",
@@ -18675,6 +19958,8 @@
                         "hostTemperatureLimitC",
                         "mcuTemperatureLimitC",
                         "onMyWayTimeoutMin",
+                        "configBackupIntervalH",
+                        "configBackupKeepVersions",
                         "coolingMin"
                       ],
                       "properties": {
@@ -18745,6 +20030,18 @@
                           "maximum": 240,
                           "description": "How long a person who said they are on their way (`POST /api/visit/on-my-way`) has to record a visit before everyone is reminded again, in minutes."
                         },
+                        "configBackupIntervalH": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 168,
+                          "description": "How often each connected printer's configuration files are backed up, in hours. A printer is also backed up whenever it connects."
+                        },
+                        "configBackupKeepVersions": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1000,
+                          "description": "How many versions of each configuration file the backups keep; the next backup deletes older ones."
+                        },
                         "coolingMin": {
                           "type": "integer",
                           "minimum": 0,
@@ -18789,6 +20086,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -18939,6 +20238,8 @@
                         "hostTemperatureLimitC",
                         "mcuTemperatureLimitC",
                         "onMyWayTimeoutMin",
+                        "configBackupIntervalH",
+                        "configBackupKeepVersions",
                         "coolingMin"
                       ],
                       "properties": {
@@ -19008,6 +20309,18 @@
                           "minimum": 5,
                           "maximum": 240,
                           "description": "How long a person who said they are on their way (`POST /api/visit/on-my-way`) has to record a visit before everyone is reminded again, in minutes."
+                        },
+                        "configBackupIntervalH": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 168,
+                          "description": "How often each connected printer's configuration files are backed up, in hours. A printer is also backed up whenever it connects."
+                        },
+                        "configBackupKeepVersions": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1000,
+                          "description": "How many versions of each configuration file the backups keep; the next backup deletes older ones."
                         },
                         "coolingMin": {
                           "type": "integer",
@@ -19079,6 +20392,8 @@
                         "hostTemperatureLimitC",
                         "mcuTemperatureLimitC",
                         "onMyWayTimeoutMin",
+                        "configBackupIntervalH",
+                        "configBackupKeepVersions",
                         "coolingMin"
                       ],
                       "properties": {
@@ -19149,6 +20464,18 @@
                           "maximum": 240,
                           "description": "How long a person who said they are on their way (`POST /api/visit/on-my-way`) has to record a visit before everyone is reminded again, in minutes."
                         },
+                        "configBackupIntervalH": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 168,
+                          "description": "How often each connected printer's configuration files are backed up, in hours. A printer is also backed up whenever it connects."
+                        },
+                        "configBackupKeepVersions": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1000,
+                          "description": "How many versions of each configuration file the backups keep; the next backup deletes older ones."
+                        },
                         "coolingMin": {
                           "type": "integer",
                           "minimum": 0,
@@ -19193,6 +20520,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -19261,6 +20590,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -19842,6 +21173,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -19998,6 +21331,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -20066,6 +21401,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",
@@ -20166,6 +21503,8 @@
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
                         "place_not_found",
                         "unknown_place",
                         "outside",

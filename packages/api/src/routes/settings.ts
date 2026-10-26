@@ -93,6 +93,18 @@ const FARM_FIELDS = {
     description:
       'How long a person who said they are on their way (`POST /api/visit/on-my-way`) has to record a visit before everyone is reminded again, in minutes.',
   },
+  configBackupIntervalH: {
+    type: 'integer',
+    ...bounds('configBackupIntervalH'),
+    description:
+      "How often each connected printer's configuration files are backed up, in hours. A printer is also backed up whenever it connects.",
+  },
+  configBackupKeepVersions: {
+    type: 'integer',
+    ...bounds('configBackupKeepVersions'),
+    description:
+      'How many versions of each configuration file the backups keep; the next backup deletes older ones.',
+  },
   coolingMin: {
     type: 'integer',
     ...bounds('coolingMin'),
@@ -134,6 +146,8 @@ const AllSettings = Type.Object({
   hostTemperatureLimitC: field<'hostTemperatureLimitC'>(FARM_FIELDS.hostTemperatureLimitC),
   mcuTemperatureLimitC: field<'mcuTemperatureLimitC'>(FARM_FIELDS.mcuTemperatureLimitC),
   onMyWayTimeoutMin: field<'onMyWayTimeoutMin'>(FARM_FIELDS.onMyWayTimeoutMin),
+  configBackupIntervalH: field<'configBackupIntervalH'>(FARM_FIELDS.configBackupIntervalH),
+  configBackupKeepVersions: field<'configBackupKeepVersions'>(FARM_FIELDS.configBackupKeepVersions),
   coolingMin: field<'coolingMin'>(FARM_FIELDS.coolingMin),
 });
 /** Settings only the farm has; a person cannot override them. */
@@ -142,6 +156,8 @@ const FARM_ONLY = [
   'hostTemperatureLimitC',
   'mcuTemperatureLimitC',
   'onMyWayTimeoutMin',
+  'configBackupIntervalH',
+  'configBackupKeepVersions',
   'coolingMin',
 ] as const;
 const Overrides = Type.Partial(Type.Omit(AllSettings, FARM_ONLY));
@@ -163,6 +179,10 @@ const FarmChanges = Type.Object({
   hostTemperatureLimitC: nullable<'hostTemperatureLimitC'>(FARM_FIELDS.hostTemperatureLimitC),
   mcuTemperatureLimitC: nullable<'mcuTemperatureLimitC'>(FARM_FIELDS.mcuTemperatureLimitC),
   onMyWayTimeoutMin: nullable<'onMyWayTimeoutMin'>(FARM_FIELDS.onMyWayTimeoutMin),
+  configBackupIntervalH: nullable<'configBackupIntervalH'>(FARM_FIELDS.configBackupIntervalH),
+  configBackupKeepVersions: nullable<'configBackupKeepVersions'>(
+    FARM_FIELDS.configBackupKeepVersions,
+  ),
   coolingMin: nullable<'coolingMin'>(FARM_FIELDS.coolingMin),
 });
 const OverrideChanges = Type.Omit(FarmChanges, FARM_ONLY);

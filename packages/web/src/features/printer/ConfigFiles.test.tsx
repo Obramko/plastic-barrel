@@ -79,8 +79,8 @@ describe('config files panel', () => {
     expect(
       within(region)
         .getAllByRole('button')
-        .map((button) => button.ariaLabel),
-    ).toEqual(['Show .moonraker.conf.bkp']);
+        .map((button) => button.ariaLabel ?? button.textContent),
+    ).toEqual(['Back up now', 'History of .moonraker.conf.bkp', 'Show .moonraker.conf.bkp']);
   });
 
   it('says when a file is too large to show', async () => {

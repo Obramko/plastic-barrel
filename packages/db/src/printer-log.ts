@@ -1,12 +1,31 @@
-import type { OpenWarning, PrinterWarning, WarningCondition } from '@plastic-barrel/core';
+import type {
+  OpenWarning,
+  PrinterLogCondition,
+  PrinterLogEvent,
+  PrinterLogSeverity,
+  PrinterWarning,
+  WarningCondition,
+} from '@plastic-barrel/core';
 import { type Kysely, sql } from 'kysely';
 import type { Database } from './database.ts';
 
-/** One warning of one printer, from when it was raised until it cleared. */
-export interface PrinterLogEntry extends OpenWarning {
+/** One entry of a printer's log: a warning from when it was raised until it cleared, or an event. */
+export interface PrinterLogEntry extends Omit<OpenWarning, 'condition' | 'severity'> {
+  condition: PrinterLogCondition;
+  severity: PrinterLogSeverity;
   printerId: string;
-  /** Null while the warning is still open. */
+  /** Null while the warning is still open; an event is cleared when it is written. */
   clearedAt: Date | null;
+}
+
+/** A warning still open, of any printer. */
+export type OpenLogWarning = OpenWarning & { printerId: string; clearedAt: null };
+
+/** Something that happened to a printer that is no trouble, such as a change of its configuration. */
+export interface PrinterLogEventEntry {
+  condition: PrinterLogEvent;
+  /** What it is about, such as the paths of the changed files. */
+  subject: string | null;
 }
 
 export interface PrinterLogListOptions {
@@ -31,9 +50,9 @@ function toEntry(row: Row): PrinterLogEntry {
   return {
     id: row.id,
     printerId: row.printer_id,
-    condition: row.condition as WarningCondition,
+    condition: row.condition as PrinterLogCondition,
     subject: row.subject,
-    severity: row.severity === 'critical' ? 'critical' : 'warning',
+    severity: row.severity as PrinterLogSeverity,
     message: row.message,
     value: row.value,
     raisedAt: row.raised_at,
@@ -66,6 +85,25 @@ export class PrinterLogRepository {
     return row.id;
   }
 
+  /** Writes an event, cleared at once since it is a moment rather than lasting trouble. */
+  async addEvent(printerId: string, event: PrinterLogEventEntry, at: Date): Promise<string> {
+    const row = await this.#db
+      .insertInto('printer_log')
+      .values({
+        printer_id: printerId,
+        condition: event.condition,
+        subject: event.subject,
+        severity: 'info',
+        message: null,
+        value: null,
+        raised_at: at,
+        cleared_at: at,
+      })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    return row.id;
+  }
+
   /** Closes an open entry; one that is already closed keeps its time. */
   async clear(id: string, clearedAt: Date): Promise<void> {
     await this.#db
@@ -76,16 +114,22 @@ export class PrinterLogRepository {
       .execute();
   }
 
-  /** Every entry still open, of every printer, oldest first. */
-  async open(): Promise<PrinterLogEntry[]> {
+  /** Every warning still open, of every printer, oldest first. Events are never open. */
+  async open(): Promise<OpenLogWarning[]> {
     const rows = await this.#db
       .selectFrom('printer_log')
       .selectAll()
       .where('cleared_at', 'is', null)
+      .where('severity', '<>', 'info')
       .orderBy('raised_at')
       .orderBy('id')
       .execute();
-    return rows.map(toEntry);
+    return rows.map((row) => ({
+      ...toEntry(row),
+      condition: row.condition as WarningCondition,
+      severity: row.severity === 'critical' ? 'critical' : 'warning',
+      clearedAt: null,
+    }));
   }
 
   /** One printer's entries, newest first (ties by id). */

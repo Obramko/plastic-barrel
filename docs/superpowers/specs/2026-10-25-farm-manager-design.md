@@ -729,6 +729,40 @@ ones follow what Moonraker already streams, and the page asks again every 10 sec
 files may hold secrets such as API keys, so seeing their content needs that permission. Only a file
 the printer lists, of at most 1 MiB, is read, and the adapter sends no other HTTP request.
 
+### 4.15 Configuration backups
+
+Implemented after M2.1 (plan `docs/superpowers/plans/2026-10-27-config-backups.md`); this section
+replaces backlog item 12.4j.
+
+{4.15.1} The farm keeps copies of each printer's configuration files. It backs a printer up when the
+printer connects, every `configBackupIntervalH` hours while it stays online (farm setting, 1 to 168,
+24 by default) and when a person with `printers.manage` asks. A backup only lists and reads files,
+the same two read-only calls as 4.14.2, so the printer stays read-only. One printer runs one backup at
+a time; asking during a run waits for it.
+
+{4.15.2} A backup copies every file the printer lists except archives, pictures and compiled files and
+files over 1 MiB. It stores a new version of a file only when the file's SHA-256 differs from the last
+copy, and marks a file the printer no longer lists as removed. A file it could not copy this time,
+because it grew past the limit or changed during the read, is skipped and never counts as removed. A
+printer that cannot be asked fails the backup, and nothing is stored.
+
+{4.15.3} Content is stored once per printer and hash. The farm keeps the newest
+`configBackupKeepVersions` versions of each file (farm setting, 1 to 1000, 50 by default) and deletes
+older ones, with content nothing uses any more, at each backup. A printer's copies go when it is
+deleted.
+
+{4.15.4} A backup that found a changed, new or removed file writes one entry to the printer log, such
+as "Configuration files changed: printer.cfg", as an `info` entry that is no trouble. A printer's first
+backup writes none. A change raises no notification: the person who edits a printer's configuration
+almost always does it on purpose and knows, and telling every chat about it would be noise. The log
+and the history are there for whoever wonders later what changed.
+
+{4.15.5} The printer page shows each text file's history: its versions with times and sizes, and the
+difference between any two, the last two by default. The server computes the difference as a unified
+diff with three lines of context; added and removed lines are marked in words for screen readers as
+well as in colour. Anyone who sees the printer may list the versions; reading a version or a
+difference needs `printers.manage`, as in 4.14.2.
+
 ## 5. Architecture
 
 ### 5.1 Core and hooks
@@ -1011,9 +1045,7 @@ and warns when it is far over the limit. An optional controlled measurement betw
 bed temperature, runs only when the scheduler has time to spare; it would be the first command the
 manager sends to a printer, so it needs its own opt-in. A separate design is being written.
 
-{12.4j} Printer configuration backups. The farm keeps copies of each printer's configuration files,
-checks them for changes on a schedule, keeps the history and can show what changed between two copies.
-Reading the files is built (4.14); keeping and comparing them is not.
+{12.4j} Printer configuration backups: implemented, see 4.15.
 
 {12.4k} Statistics per printer: prints, hours, failures, idle time, how long its bed measurement takes
 and how its bed deviation drifts.

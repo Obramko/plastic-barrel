@@ -1,5 +1,6 @@
 import { Document } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
+import { isBinaryConfigFile } from '@plastic-barrel/core';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { type Api, ApiError, useApi } from '../../app/api.ts';
@@ -7,11 +8,9 @@ import { useDates } from '../../app/dates.ts';
 import { PRINTERS_KEY } from '../../app/printers.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Modal } from '../../ui/Modal.tsx';
+import { BackUpNow, ConfigHistory } from './ConfigHistory.tsx';
 import { useBytes } from './HostPanel.tsx';
 import { Panel } from './panels.tsx';
-
-/** Files a printer keeps next to its configuration that are no text: shown in the list, never opened. */
-const BINARY = /\.(zip|gz|tgz|tar|7z|png|jpe?g|gif|webp|bmp|pyc|so|bin|elf)$/i;
 
 function filesQuery(api: Api, id: string) {
   return queryOptions({
@@ -101,9 +100,14 @@ export function ConfigFilesPanel({
   const bytes = useBytes();
   const files = useQuery(filesQuery(useApi(), printerId));
   const [open, setOpen] = useState<string | null>(null);
+  const [history, setHistory] = useState<string | null>(null);
+  const historyOf = (path: string) => t`History of ${path}`;
 
   return (
-    <Panel title={t`Configuration files`}>
+    <Panel
+      title={t`Configuration files`}
+      aside={canManage ? <BackUpNow printerId={printerId} /> : undefined}
+    >
       {files.data === undefined ? (
         files.isError ? (
           files.error instanceof ApiError && files.error.status === 503 ? (
@@ -146,14 +150,23 @@ export function ConfigFilesPanel({
                     {bytes(file.sizeBytes)} · {modified}
                   </span>
                 </div>
-                {canManage && !BINARY.test(file.path) && (
-                  <Button
-                    variant="plain"
-                    aria-label={t`Show ${file.path}`}
-                    onPress={() => setOpen(file.path)}
-                  >
-                    <Trans>Show</Trans>
-                  </Button>
+                {canManage && !isBinaryConfigFile(file.path) && (
+                  <div className="flex shrink-0 gap-2">
+                    <Button
+                      variant="plain"
+                      aria-label={historyOf(file.path)}
+                      onPress={() => setHistory(file.path)}
+                    >
+                      <Trans>History</Trans>
+                    </Button>
+                    <Button
+                      variant="plain"
+                      aria-label={t`Show ${file.path}`}
+                      onPress={() => setOpen(file.path)}
+                    >
+                      <Trans>Show</Trans>
+                    </Button>
+                  </div>
                 )}
               </li>
             );
@@ -163,6 +176,16 @@ export function ConfigFilesPanel({
       {open !== null && (
         <Modal title={open} isOpen wide onOpenChange={(isOpen) => !isOpen && setOpen(null)}>
           <FileView printerId={printerId} path={open} />
+        </Modal>
+      )}
+      {history !== null && (
+        <Modal
+          title={historyOf(history)}
+          isOpen
+          wide
+          onOpenChange={(isOpen) => !isOpen && setHistory(null)}
+        >
+          <ConfigHistory printerId={printerId} path={history} />
         </Modal>
       )}
     </Panel>

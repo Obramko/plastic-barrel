@@ -10,6 +10,7 @@ import {
 import {
   AccountRepository,
   ChannelRepository,
+  ConfigBackupRepository,
   FarmSecretRepository,
   HoldRepository,
   ImageRepository,
@@ -41,6 +42,7 @@ export interface TestApp {
   secrets: FarmSecretRepository;
   notifications: NotificationRepository;
   printerLog: PrinterLogRepository;
+  configBackups: ConfigBackupRepository;
   settings: SettingsRepository;
   farm: FarmRuntime;
   hooks: FarmHooks;
@@ -77,6 +79,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const ways = new OnMyWayRepository(database.db);
   const settings = new SettingsRepository(database.db);
   const printerLog = new PrinterLogRepository(database.db);
+  const configBackups = new ConfigBackupRepository(database.db);
   const clock = new FakeClock(new Date('2026-10-26T03:00:00Z'));
   const hooks = createFarmHooks();
   const farm = new FarmRuntime({
@@ -109,6 +112,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     catalogs: options.catalogs?.({ secrets, clock }) ?? [],
     notifications,
     printerLog,
+    configBackups,
     settings,
     clock,
     cookieSecure: false,
@@ -128,6 +132,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     secrets,
     notifications,
     printerLog,
+    configBackups,
     settings,
     farm,
     hooks,

@@ -39,6 +39,8 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `printer_not_found` | 404 | No printer with that id; for a list of ids, `error` names the unknown ones. |
 | `printer_not_started` | 500 | The printer was stored but the core could not start it. |
 | `plate_in_use` | 409 | A plate cannot be cleared while a print is on it; nothing was cleared. |
+| `config_version_not_found` | 404 | The printer has no backed-up configuration version with that number. |
+| `diff_too_large` | 422 | Two configuration versions differ too much to compare in reasonable time. |
 | `place_not_found` | 404 | No place with that id. |
 | `unknown_place` | 400 | A placement names a place that does not exist. |
 | `outside` | 400 | A placement's cell lies outside its place. |

@@ -38,6 +38,9 @@ beforeAll(async () => {
     const host = t.farm.hostInfo(id);
     return host?.disk != null && host.versions.klipper !== null;
   });
+  // The backup on connect reads the file too; the tests below count only their own reads.
+  await until('the first configuration backup', () => sim.httpRequests.length > 0);
+  sim.httpRequests.length = 0;
 });
 
 afterAll(async () => {

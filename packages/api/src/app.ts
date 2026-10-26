@@ -3,6 +3,7 @@ import swagger from '@fastify/swagger';
 import {
   type CatalogSource,
   type Clock,
+  ConfigBackups,
   effectiveSettings,
   type FarmHooks,
   type FarmRuntime,
@@ -10,6 +11,7 @@ import {
 import type {
   AccountRepository,
   ChannelRepository,
+  ConfigBackupRepository,
   FarmSecretRepository,
   ImageRepository,
   NotificationRepository,
@@ -31,6 +33,7 @@ import { NotificationChanges } from './notification-changes.ts';
 import { authRoutes } from './routes/auth.ts';
 import { catalogRoutes } from './routes/catalog.ts';
 import { channelRoutes } from './routes/channels.ts';
+import { configBackupRoutes } from './routes/config-backups.ts';
 import { githubTokenRoutes } from './routes/github-token.ts';
 import { holdRoutes } from './routes/hold.ts';
 import { imageRoutes } from './routes/images.ts';
@@ -61,6 +64,7 @@ export interface AppDeps {
   catalogs?: CatalogSource[];
   notifications: NotificationRepository;
   printerLog: PrinterLogRepository;
+  configBackups: ConfigBackupRepository;
   settings: SettingsRepository;
   clock: Clock;
   /** Set the Secure flag on the session cookie (behind HTTPS). */
@@ -70,6 +74,8 @@ export interface AppDeps {
   eventsRecheckMs?: number;
   /** A built web app to serve at `/`, or null to serve only the API. */
   webDist?: string | null;
+  /** How often the configuration backup schedule is checked; once a minute by default. */
+  configBackupCheckMs?: number;
 }
 
 /**
@@ -99,6 +105,57 @@ async function followFarmSettings(
   app.addHook('onClose', async () => stop());
 }
 
+/**
+ * Backs up every printer's configuration files (spec 4.15) on the farm's schedule, now and after every
+ * change of the farm settings, until the app closes.
+ */
+async function startConfigBackups(
+  app: FastifyInstance,
+  deps: AppDeps,
+  settings: SettingsService,
+): Promise<ConfigBackups> {
+  const backups = new ConfigBackups({
+    files: deps.farm,
+    store: {
+      latest: (printerId) => deps.configBackups.latest(printerId),
+      save: (printerId, takenAt, versions, keep) =>
+        deps.configBackups.save(printerId, takenAt, versions, keep),
+      logChange: async (printerId, paths, at) => {
+        await deps.printerLog.addEvent(
+          printerId,
+          { condition: 'config_changed', subject: paths.join(', ') },
+          at,
+        );
+      },
+    },
+    hooks: deps.hooks,
+    clock: deps.clock,
+    onError: (error, printerId) =>
+      app.log.warn({ err: error, printerId }, 'Could not back up the configuration files'),
+    ...(deps.configBackupCheckMs === undefined ? {} : { checkMs: deps.configBackupCheckMs }),
+  });
+  const apply = async () => {
+    const effective = effectiveSettings(await settings.farm(), {});
+    backups.setSchedule({
+      intervalH: effective.configBackupIntervalH,
+      keepVersions: effective.configBackupKeepVersions,
+    });
+  };
+  await apply();
+  const stop = settings.onChange((change) => {
+    if (change.userId !== null) return;
+    apply().catch((error: unknown) =>
+      app.log.warn({ error }, 'Could not apply the new backup schedule'),
+    );
+  });
+  backups.start();
+  app.addHook('onClose', async () => {
+    stop();
+    await backups.stop();
+  });
+  return backups;
+}
+
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const app = Fastify({ logger: deps.logger ?? false });
   const settings = new SettingsService(deps.settings, deps.clock);
@@ -123,6 +180,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   registerSecurityHeaders(app);
   registerAuth(app, deps.accounts, deps.clock);
   await followFarmSettings(app, deps.farm, settings);
+  const backups = await startConfigBackups(app, deps, settings);
   registerImageParser(app);
 
   app.get(
@@ -142,6 +200,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   roleRoutes(app, { ...deps, accountChanges });
   tokenRoutes(app, { ...deps, accountChanges });
   printerRoutes(app, deps);
+  configBackupRoutes(app, { ...deps, backups });
   holdRoutes(app, deps);
   placeRoutes(app, deps);
   printerModelRoutes(app, deps);

@@ -1,4 +1,8 @@
-import { WARNING_CONDITIONS, type WarningCondition } from '@plastic-barrel/core';
+import {
+  type PrinterLogCondition,
+  WARNING_CONDITIONS,
+  type WarningCondition,
+} from '@plastic-barrel/core';
 import Type from 'typebox';
 import { PERMISSIONS } from './permissions.ts';
 
@@ -133,14 +137,35 @@ const WarningFields = {
 /** A warning that has not cleared yet. */
 export const OpenWarning = Type.Object(WarningFields);
 
-/** One entry of a printer's error log. */
+/** One entry of a printer's log: a warning, or a change of its configuration files. */
 export const PrinterLogEntry = Type.Object({
   ...WarningFields,
+  condition: Type.Unsafe<PrinterLogCondition>({
+    type: 'string',
+    enum: [...CONDITIONS, 'config_changed'],
+    description:
+      'What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a ' +
+      '`printer_warning` notification, since the needs-check notification covers them. ' +
+      '`config_changed` is no trouble: a backup found changed, new or removed configuration ' +
+      'files, named in `subject`.',
+  }),
+  subject: Nullable(
+    Type.String({
+      description:
+        'What it is about when a printer can have several, such as `stepper_x` or a sensor; for ' +
+        '`config_changed` the paths of the files, comma-separated.',
+    }),
+  ),
+  severity: Type.Union([Type.Literal('warning'), Type.Literal('critical'), Type.Literal('info')], {
+    description: '`info` for an entry that is no trouble, such as `config_changed`.',
+  }),
   clearedAt: Nullable(
     Type.Unsafe<Date>({
       type: 'string',
       format: 'date-time',
-      description: 'When it had stayed away long enough to count as cleared; null while open.',
+      description:
+        'When it had stayed away long enough to count as cleared; null while open. An `info` ' +
+        'entry is cleared when it is written.',
     }),
   ),
 });

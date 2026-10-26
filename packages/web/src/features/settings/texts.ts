@@ -30,6 +30,8 @@ export function useSettingTexts() {
     hostLimitLabel: t`Host board warning temperature (°C)`,
     mcuLimitLabel: t`MCU board warning temperature (°C)`,
     onMyWayLabel: t`Time to arrive after “I’m going” (minutes)`,
+    backupIntervalLabel: t`Configuration backup interval (hours)`,
+    backupKeepLabel: t`Configuration versions kept per file`,
     coolingLabel: t`Cooling before clearing (minutes)`,
     toleranceHelp: t`How long a visit may wait for more printers to finish, so one trip covers them.`,
     intervalHelp: t`Never call people more often than this. Anyone can still go earlier, once the printers are ready. 0 means no limit.`,
@@ -41,5 +43,7 @@ export function useSettingTexts() {
     mcuLimitHelp: t`A printer warns once when its controller board gets this hot.`,
     coolingHelp: t`How long a print cools on the bed after it ends before it is ready to clear. The next visit and its reminders wait for it. 0 turns cooling off.`,
     onMyWayHelp: t`Someone who answers “I’m going” to a visit reminder has this long to clear a plate or confirm a check. After that, everyone is reminded again.`,
+    backupIntervalHelp: t`How often each printer’s configuration files are checked for changes. A printer is also checked whenever it connects.`,
+    backupKeepHelp: t`A new version is kept only when a file changes. Older ones are deleted at the next backup.`,
   };
 }

@@ -27,8 +27,22 @@ describe('settings registry', () => {
       hostTemperatureLimitC: 80,
       mcuTemperatureLimitC: 80,
       onMyWayTimeoutMin: 30,
+      configBackupIntervalH: 24,
+      configBackupKeepVersions: 50,
       coolingMin: 0,
     });
+  });
+
+  it('keeps the configuration backup schedule and history for the farm', () => {
+    expect(SETTINGS.configBackupIntervalH.scopes).toEqual(['farm']);
+    expect(SETTINGS.configBackupKeepVersions.scopes).toEqual(['farm']);
+    expect(isValidSetting('configBackupIntervalH', 0)).toBe(false);
+    expect(isValidSetting('configBackupIntervalH', 1)).toBe(true);
+    expect(isValidSetting('configBackupIntervalH', 168)).toBe(true);
+    expect(isValidSetting('configBackupIntervalH', 169)).toBe(false);
+    expect(isValidSetting('configBackupKeepVersions', 0)).toBe(false);
+    expect(isValidSetting('configBackupKeepVersions', 1000)).toBe(true);
+    expect(isValidSetting('configBackupKeepVersions', 1001)).toBe(false);
   });
 
   it('keeps the cooling time for the farm, off by default and at most 2 hours', () => {

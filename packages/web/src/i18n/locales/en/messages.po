@@ -35,6 +35,10 @@ msgstr "{0} of {1} used, {2} free"
 msgid "{0}, per core {1}"
 msgstr "{0}, per core {1}"
 
+#: src/features/printer/ConfigHistory.tsx
+msgid "{added, plural, one {# line added} other {# lines added}}"
+msgstr "{added, plural, one {# line added} other {# lines added}}"
+
 #: src/features/farm/farmChanges.ts
 msgid "{count, plural, one {{names} would stand outside {placeName}. Move it first.} other {{names} would stand outside {placeName}. Move them first.}}"
 msgstr "{count, plural, one {{names} would stand outside {placeName}. Move it first.} other {{names} would stand outside {placeName}. Move them first.}}"
@@ -181,6 +185,18 @@ msgstr "{profiles, plural, one {# profile} other {# profiles}}"
 msgid "{reason}. It stays out of auto until someone has looked at it."
 msgstr "{reason}. It stays out of auto until someone has looked at it."
 
+#: src/features/printer/ConfigHistory.tsx
+msgid "{removed, plural, one {# line removed} other {# lines removed}}"
+msgstr "{removed, plural, one {# line removed} other {# lines removed}}"
+
+#: src/features/printer/ConfigHistory.tsx
+msgid "{takenAt} · removed"
+msgstr "{takenAt} · removed"
+
+#: src/features/printer/ConfigHistory.tsx
+msgid "{takenAt} (removed)"
+msgstr "{takenAt} (removed)"
+
 #: src/features/printer/HostPanel.tsx
 #: src/features/printer/panels.tsx
 #: src/features/printer/TemperatureChart.tsx
@@ -281,6 +297,10 @@ msgstr "A minute less"
 msgid "A minute more"
 msgstr "A minute more"
 
+#: src/features/settings/texts.ts
+msgid "A new version is kept only when a file changes. Older ones are deleted at the next backup."
+msgstr "A new version is kept only when a file changes. Older ones are deleted at the next backup."
+
 #: src/features/printer/PrinterPhotoSection.tsx
 msgid "A photo of this printer."
 msgstr "A photo of this printer."
@@ -344,6 +364,10 @@ msgstr "A token is set since {since}."
 #: src/features/settings/GitHubTokenForm.tsx
 msgid "A token is set."
 msgstr "A token is set."
+
+#: src/features/printer/ConfigHistory.tsx
+msgid "A version is kept each time the file changes. Config files may hold secrets such as API keys."
+msgstr "A version is kept each time the file changes. Config files may hold secrets such as API keys."
 
 #: src/app/Shell.tsx
 #: src/features/access/AccessView.tsx
@@ -410,6 +434,10 @@ msgstr "add, edit, printer keys"
 msgid "Added"
 msgstr "Added"
 
+#: src/features/printer/ConfigHistory.tsx
+msgid "Added:"
+msgstr "Added:"
+
 #: src/features/farm/FarmOverview.tsx
 msgid "All printers"
 msgstr "All printers"
@@ -417,6 +445,14 @@ msgstr "All printers"
 #: src/features/farm/NoPrinterAccess.tsx
 msgid "An administrator can give you a role with the printers.view permission."
 msgstr "An administrator can give you a role with the printers.view permission."
+
+#: src/features/settings/FarmSettingsView.tsx
+msgid "An hour less"
+msgstr "An hour less"
+
+#: src/features/settings/FarmSettingsView.tsx
+msgid "An hour more"
+msgstr "An hour more"
 
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/printer/PrinterSettings.tsx
@@ -477,6 +513,10 @@ msgstr "Back to the farm"
 msgid "Back to the printer models"
 msgstr "Back to the printer models"
 
+#: src/features/printer/ConfigHistory.tsx
+msgid "Back up now"
+msgstr "Back up now"
+
 #: src/features/models/OrcaPicker.tsx
 msgid "bed"
 msgstr "bed"
@@ -530,6 +570,10 @@ msgstr "Change the hold"
 #: src/features/farm/FarmOverview.tsx
 msgid "Change the hold…"
 msgstr "Change the hold…"
+
+#: src/features/printer/ConfigHistory.tsx
+msgid "Changes"
+msgstr "Changes"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "Changes: {fields}"
@@ -624,9 +668,25 @@ msgstr "Close"
 msgid "Columns"
 msgstr "Columns"
 
+#: src/features/printer/ConfigHistory.tsx
+msgid "Comparing…"
+msgstr "Comparing…"
+
+#: src/features/settings/texts.ts
+msgid "Configuration backup interval (hours)"
+msgstr "Configuration backup interval (hours)"
+
 #: src/features/printer/ConfigFiles.tsx
 msgid "Configuration files"
 msgstr "Configuration files"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "Configuration files changed: {subject}"
+msgstr "Configuration files changed: {subject}"
+
+#: src/features/settings/texts.ts
+msgid "Configuration versions kept per file"
+msgstr "Configuration versions kept per file"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "connecting"
@@ -680,6 +740,10 @@ msgstr "Copy token"
 msgid "Copy your new token now"
 msgstr "Copy your new token now"
 
+#: src/features/printer/ConfigHistory.tsx
+msgid "Could not compare the versions."
+msgstr "Could not compare the versions."
+
 #: src/features/models/OrcaPicker.tsx
 msgid "Could not load Orca Slicer’s printer database."
 msgstr "Could not load Orca Slicer’s printer database."
@@ -703,6 +767,10 @@ msgstr "Could not load the farm. Try again in a moment."
 #: src/features/printer/ConfigFiles.tsx
 msgid "Could not load the file."
 msgstr "Could not load the file."
+
+#: src/features/printer/ConfigHistory.tsx
+msgid "Could not load the history."
+msgstr "Could not load the history."
 
 #: src/features/printer/HostPanel.tsx
 msgid "Could not load the host details."
@@ -1082,6 +1150,10 @@ msgstr "For everyone who has not chosen their own, and for group chats."
 msgid "formerly {former}"
 msgstr "formerly {former}"
 
+#: src/features/printer/ConfigHistory.tsx
+msgid "From"
+msgstr "From"
+
 #: src/features/models/OrcaPicker.tsx
 msgid "From {name} {label}"
 msgstr "From {name} {label}"
@@ -1200,6 +1272,14 @@ msgstr "Height, mm"
 msgid "Highest"
 msgstr "Highest"
 
+#: src/features/printer/ConfigFiles.tsx
+msgid "History"
+msgstr "History"
+
+#: src/features/printer/ConfigFiles.tsx
+msgid "History of {path}"
+msgstr "History of {path}"
+
 #: src/features/farm/HoldDialog.tsx
 msgid "Hold clearing"
 msgstr "Hold clearing"
@@ -1231,6 +1311,10 @@ msgstr "How long a visit may wait for more printers to finish, so one trip cover
 #: src/features/settings/texts.ts
 msgid "How many printers may stand idle before anyone is called. Anyone can still go for them."
 msgstr "How many printers may stand idle before anyone is called. Anyone can still go for them."
+
+#: src/features/settings/texts.ts
+msgid "How often each printer’s configuration files are checked for changes. A printer is also checked whenever it connects."
+msgstr "How often each printer’s configuration files are checked for changes. A printer is also checked whenever it connects."
 
 #: src/features/models/CatalogStopMessage.tsx
 msgid "How to create a GitHub token"
@@ -1314,6 +1398,10 @@ msgstr "Klipper stopped with an error"
 msgid "Language"
 msgstr "Language"
 
+#: src/features/printer/ConfigHistory.tsx
+msgid "Last backup {time}"
+msgstr "Last backup {time}"
+
 #: src/app/ConnectionBanner.tsx
 msgid "Last data at {time}"
 msgstr "Last data at {time}"
@@ -1346,6 +1434,10 @@ msgstr "Leave the print on the bed until the hold ends."
 #: src/app/ConnectionBanner.tsx
 msgid "less than a minute ago"
 msgstr "less than a minute ago"
+
+#: src/features/printer/ConfigHistory.tsx
+msgid "Line {before} before, line {after} after"
+msgstr "Line {before} before, line {after} after"
 
 #: src/features/printer/TemperatureChart.tsx
 msgid "Line styles"
@@ -1398,6 +1490,10 @@ msgstr "Loading the farm…"
 #: src/features/printer/ConfigFiles.tsx
 msgid "Loading the file…"
 msgstr "Loading the file…"
+
+#: src/features/printer/ConfigHistory.tsx
+msgid "Loading the history…"
+msgstr "Loading the history…"
 
 #: src/features/printer/HostPanel.tsx
 msgid "Loading the host details…"
@@ -1667,6 +1763,10 @@ msgstr "New token"
 msgid "Next visit"
 msgstr "Next visit"
 
+#: src/features/printer/ConfigHistory.tsx
+msgid "No backup of this file yet."
+msgstr "No backup of this file yet."
+
 #: src/features/account/TelegramPanel.tsx
 msgid "No chat is linked yet."
 msgstr "No chat is linked yet."
@@ -1882,9 +1982,21 @@ msgstr "One of the roles no longer exists. Reload the page."
 msgid "One per extruder, separated with commas."
 msgstr "One per extruder, separated with commas."
 
+#: src/features/settings/FarmSettingsView.tsx
+msgid "One version less"
+msgstr "One version less"
+
+#: src/features/settings/FarmSettingsView.tsx
+msgid "One version more"
+msgstr "One version more"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "online"
 msgstr "online"
+
+#: src/features/printer/ConfigHistory.tsx
+msgid "Only one version so far. A new one appears when the file changes."
+msgstr "Only one version so far. A new one appears when the file changes."
 
 #: src/features/account/TokensPanel.tsx
 msgid "Only your own permissions can be given to a token."
@@ -2149,6 +2261,10 @@ msgstr "Remove the photo"
 #: src/features/settings/GitHubTokenForm.tsx
 msgid "Remove the token"
 msgstr "Remove the token"
+
+#: src/features/printer/ConfigHistory.tsx
+msgid "Removed:"
+msgstr "Removed:"
 
 #: src/features/models/CatalogStopMessage.tsx
 msgid "Replace or remove it in <0>Farm settings</0>."
@@ -2486,6 +2602,10 @@ msgid "That username is already taken."
 msgstr "That username is already taken."
 
 #: src/app/api.ts
+msgid "That version of the file is no longer kept."
+msgstr "That version of the file is no longer kept."
+
+#: src/app/api.ts
 msgid "The admin role must keep user and role management."
 msgstr "The admin role must keep user and role management."
 
@@ -2574,6 +2694,7 @@ msgid "The print is done. Nothing starts here until the plate is cleared."
 msgstr "The print is done. Nothing starts here until the plate is cleared."
 
 #: src/features/printer/ConfigFiles.tsx
+#: src/features/printer/ConfigHistory.tsx
 msgid "The printer cannot be asked right now."
 msgstr "The printer cannot be asked right now."
 
@@ -2791,6 +2912,15 @@ msgstr "The stepper driver of {subject} reports a short circuit"
 msgid "The token for {createdName} is shown only once. After you close this, nobody can see it again."
 msgstr "The token for {createdName} is shown only once. After you close this, nobody can see it again."
 
+#: src/features/printer/ConfigHistory.tsx
+msgid "The two versions are the same."
+msgstr "The two versions are the same."
+
+#: src/app/api.ts
+#: src/features/printer/ConfigHistory.tsx
+msgid "The two versions differ too much to compare here."
+msgstr "The two versions differ too much to compare here."
+
 #: src/features/farm/NextVisit.tsx
 msgid "Then {thenClock}: {thenNames}"
 msgstr "Then {thenClock}: {thenNames}"
@@ -2863,6 +2993,10 @@ msgstr "Time zone"
 #: src/features/settings/FarmSettingsView.tsx
 msgid "Times are shown in this zone to everyone who has not chosen their own."
 msgstr "Times are shown in this zone to everyone who has not chosen their own."
+
+#: src/features/printer/ConfigHistory.tsx
+msgid "To"
+msgstr "To"
 
 #: src/features/notifications/NotificationsView.tsx
 msgid "Today"
@@ -3010,6 +3144,10 @@ msgstr "Vendor"
 #: src/features/models/OrcaPicker.tsx
 msgid "Vendors"
 msgstr "Vendors"
+
+#: src/features/printer/ConfigHistory.tsx
+msgid "Versions"
+msgstr "Versions"
 
 #: src/features/settings/texts.ts
 msgid "Visit tolerance (minutes)"

@@ -1,4 +1,4 @@
-import { CheckmarkOutline, MisuseOutline, WarningAlt } from '@carbon/icons-react';
+import { CheckmarkOutline, DocumentView, MisuseOutline, WarningAlt } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import type { paths } from '@plastic-barrel/sdk';
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -13,9 +13,11 @@ import { Panel } from './panels.tsx';
 export type PrinterLogEntry =
   paths['/api/printers/{id}/log']['get']['responses'][200]['content']['application/json'][number];
 type Warning = PrinterView['warnings'][number];
+type LogItem = Omit<Warning, 'id' | 'raisedAt' | 'condition' | 'severity'> &
+  Pick<PrinterLogEntry, 'condition' | 'severity'>;
 
 /** Conditions that are a moment in the log rather than trouble that lasts, as the core rules. */
-const MOMENTS: ReadonlySet<string> = new Set(['host_under_voltage_since_boot']);
+const MOMENTS: ReadonlySet<string> = new Set(['host_under_voltage_since_boot', 'config_changed']);
 
 /** How many log entries the printer page shows. */
 const LOG_SHOWN = 20;
@@ -41,7 +43,7 @@ export function logQuery(api: Api, id: string) {
 }
 
 /** A warning in plain words, naming the stepper or the measured temperature where there is one. */
-export function useWarningText(): (warning: Omit<Warning, 'id' | 'raisedAt'>) => string {
+export function useWarningText(): (warning: LogItem) => string {
   const { i18n, t } = useLingui();
   return (warning) => {
     const subject = warning.subject ?? '';
@@ -76,6 +78,8 @@ export function useWarningText(): (warning: Omit<Warning, 'id' | 'raisedAt'>) =>
         return t`Klipper shut down`;
       case 'klipper_error':
         return t`Klipper stopped with an error`;
+      case 'config_changed':
+        return t`Configuration files changed: ${subject}`;
       default:
         return t`A hardware warning`;
     }
@@ -159,9 +163,14 @@ export function HealthPanel({ printer }: { printer: PrinterView }) {
       ) : (
         <ul className="m-0 flex list-none flex-col p-0">
           {log.data.map((entry) => {
-            const Icon = entry.severity === 'critical' ? MisuseOutline : WarningAlt;
+            const Icon =
+              entry.severity === 'critical'
+                ? MisuseOutline
+                : entry.severity === 'info'
+                  ? DocumentView
+                  : WarningAlt;
             const tone =
-              entry.clearedAt !== null
+              entry.clearedAt !== null || entry.severity === 'info'
                 ? 'text-muted'
                 : entry.severity === 'critical'
                   ? 'text-err'
