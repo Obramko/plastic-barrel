@@ -923,6 +923,45 @@ printers, so the rest of the farm keeps working, is left for later.
 sends the bot a photo of it, and the bot reads the code from the picture. Until then the bot ignores
 photos (4.8.4b).
 
+{12.4e} Print block windows. A farm-wide period when no new print may start, set ahead of time (a
+planned power cut, a move, maintenance) or as a weekly pattern. Each window has a policy: whether a
+print may run on into the window and for how long (for example, finish if it ends within 30 minutes of
+the start, but start nothing new), whether beds may be heated, whether the scheduler may plan prints
+that would reach into it. When a window ends, the scheduler may start prints on its own. The scheduler
+draft (`docs/superpowers/specs/2026-10-27-scheduler-draft.md` on the research branch) explores this.
+
+{12.4f} Preferred print windows: the soft opposite of a block window. The scheduler tries to place as
+much printing as it can inside them. With a free stretch from 22:00 to 10:00, 8 hours of printing and a
+preferred window from 00:00 to 06:00, most of the 8 hours should land in the window. The reason (cheaper
+power, for example) is the farm's business; the setting only names the hours.
+
+{12.4g} Cooling before clearing. An optional cooling time after a print ends, for people who do not
+take plates off hot. While it lasts the printer shows a cooling state between printing and ready to
+clear, and the next visit, rounds and the scheduler count readiness from the end of cooling. Set for the
+farm, with a model or printer override.
+
+{12.4h} "On my way" on visit reminders. A person who gets a reminder can answer "I'm going". The
+reminder in everyone else's chats then says who is on the way, and the others are not called. If no
+plate is cleared within a set time after the answer, everyone is reminded again.
+
+{12.4i} Bed level check. A limit for the bed's deviation (the highest minus the lowest probed point),
+set for the farm, a model or a printer. The farm reads the mesh a printer probed for its current print
+and warns when it is far over the limit. An optional controlled measurement between prints, at a set
+bed temperature, runs only when the scheduler has time to spare; it would be the first command the
+manager sends to a printer, so it needs its own opt-in. A separate design is being written.
+
+{12.4j} Printer configuration backups. The farm keeps copies of each printer's configuration files,
+checks them for changes on a schedule, keeps the history and can show what changed between two copies.
+Reading the files is built (4.14); keeping and comparing them is not.
+
+{12.4k} Statistics per printer: prints, hours, failures, idle time, how long its bed measurement takes
+and how its bed deviation drifts.
+
+{12.4l} Clearing time as a range. Clearing slack (4.3.4) becomes a range per printer, by default 15
+seconds to 1.5 minutes, set for the farm with a personal override. The next visit can then call a person
+earlier by the shortest clearing time of the printers already waiting, so the last print finishes while
+they clear the others; the scheduler keeps using the longest time when it promises a start.
+
 {12.5} Doubtful: a customer portal.
 
 ## 13. Left to the builder
