@@ -72,6 +72,41 @@ describe('ChannelRepository', () => {
   });
 });
 
+describe('channel bots', () => {
+  const cat = { username: 'cat_bot', reportedBy: 'telegram', reportedAt: now };
+  const mittens = { username: 'mittens_bot', reportedBy: 'laser-mouse', reportedAt: later };
+
+  it('stores the first report and ignores the same username again', async () => {
+    expect(await channels.bot('telegram')).toBeNull();
+    expect(await channels.reportBot('telegram', cat)).toBe('stored');
+    expect(await channels.reportBot('telegram', { ...cat, reportedAt: later })).toBe('unchanged');
+    expect(await channels.bot('telegram')).toEqual({ ...cat, pending: null });
+    expect(await channels.bot('google-chat')).toBeNull();
+  });
+
+  it('keeps a different username as a pending change until it is accepted', async () => {
+    expect(await channels.reportBot('telegram', mittens)).toBe('pending');
+    // The old bot restarting changes nothing, and the pending change stays.
+    expect(await channels.reportBot('telegram', cat)).toBe('unchanged');
+    expect(await channels.bot('telegram')).toEqual({ ...cat, pending: mittens });
+
+    expect(await channels.acceptPendingBot('telegram', 'socks_bot')).toBe(false);
+    expect(await channels.acceptPendingBot('telegram', 'mittens_bot')).toBe(true);
+    expect(await channels.bot('telegram')).toEqual({ ...mittens, pending: null });
+    expect(await channels.acceptPendingBot('telegram', 'mittens_bot')).toBe(false);
+  });
+
+  it('dismisses a pending change and forgets the bot when it is cleared', async () => {
+    await channels.reportBot('telegram', cat);
+    await channels.dismissPendingBot('telegram');
+    expect(await channels.bot('telegram')).toEqual({ ...mittens, pending: null });
+
+    await channels.deleteBot('telegram');
+    expect(await channels.bot('telegram')).toBeNull();
+    expect(await channels.reportBot('telegram', cat)).toBe('stored');
+  });
+});
+
 describe('the chat kind migration', () => {
   it('marks old Telegram links with a negative chat id as groups', async () => {
     const old = await createTestDatabase({ migrateTo: '0005-places' });

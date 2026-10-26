@@ -23,6 +23,28 @@ export interface ChatDetails {
   chatKind?: ChatKind;
 }
 
+/** One report of the bot account a channel extension speaks as. */
+export interface BotReport {
+  username: string;
+  /** The API token's name, or the user's name for a signed-in session. */
+  reportedBy: string;
+  reportedAt: Date;
+}
+
+/**
+ * The bot account a channel extension speaks as (spec 4.8.4b): the username in use, and a different
+ * one reported later that waits for an admin, if any.
+ */
+export interface ChannelBot extends BotReport {
+  pending: BotReport | null;
+}
+
+/**
+ * What a report did: `stored` as the first username, `unchanged` because it is the username in use,
+ * or `pending` because it differs and waits for an admin.
+ */
+export type BotReportOutcome = 'stored' | 'unchanged' | 'pending';
+
 const LINK_COLUMNS = [
   'channel',
   'address',
@@ -149,5 +171,98 @@ export class ChannelRepository {
       .where('address', '=', address)
       .where('user_id', '=', userId)
       .execute();
+  }
+
+  /** The channel's bot with its pending change, or null before any report. */
+  async bot(channel: string): Promise<ChannelBot | null> {
+    const row = await this.#db
+      .selectFrom('channel_bots')
+      .selectAll()
+      .where('channel', '=', channel)
+      .executeTakeFirst();
+    if (row === undefined) return null;
+    const pending =
+      row.pending_username === null ||
+      row.pending_reported_by === null ||
+      row.pending_reported_at === null
+        ? null
+        : {
+            username: row.pending_username,
+            reportedBy: row.pending_reported_by,
+            reportedAt: row.pending_reported_at,
+          };
+    return {
+      username: row.username,
+      reportedBy: row.reported_by,
+      reportedAt: row.reported_at,
+      pending,
+    };
+  }
+
+  /**
+   * Records a report. The first one is stored; the username in use again changes nothing; a
+   * different one becomes the pending change, replacing an earlier pending one.
+   */
+  async reportBot(channel: string, report: BotReport): Promise<BotReportOutcome> {
+    const stored = await this.#db
+      .insertInto('channel_bots')
+      .values({
+        channel,
+        username: report.username,
+        reported_by: report.reportedBy,
+        reported_at: report.reportedAt,
+      })
+      .onConflict((oc) => oc.column('channel').doNothing())
+      .returning('channel')
+      .executeTakeFirst();
+    if (stored !== undefined) return 'stored';
+    const pending = await this.#db
+      .updateTable('channel_bots')
+      .set({
+        pending_username: report.username,
+        pending_reported_by: report.reportedBy,
+        pending_reported_at: report.reportedAt,
+      })
+      .where('channel', '=', channel)
+      .where('username', '<>', report.username)
+      .returning('channel')
+      .executeTakeFirst();
+    return pending === undefined ? 'unchanged' : 'pending';
+  }
+
+  /**
+   * Makes the pending username the one in use. `username` must match the pending one, so an admin
+   * never accepts a change that was replaced after they looked; false when it does not.
+   */
+  async acceptPendingBot(channel: string, username: string): Promise<boolean> {
+    const accepted = await this.#db
+      .updateTable('channel_bots')
+      .set((eb) => ({
+        username,
+        reported_by: eb.fn.coalesce('pending_reported_by', 'reported_by'),
+        reported_at: eb.fn.coalesce('pending_reported_at', 'reported_at'),
+        pending_username: null,
+        pending_reported_by: null,
+        pending_reported_at: null,
+      }))
+      .where('channel', '=', channel)
+      .where('pending_username', '=', username)
+      .returning('channel')
+      .executeTakeFirst();
+    return accepted !== undefined;
+  }
+
+  /** Drops the pending change and keeps the username in use. */
+  async dismissPendingBot(channel: string): Promise<void> {
+    await this.#db
+      .updateTable('channel_bots')
+      .set({ pending_username: null, pending_reported_by: null, pending_reported_at: null })
+      .where('channel', '=', channel)
+      .execute();
+  }
+
+  /** Forgets the bot; the next report is stored as the first. */
+  async deleteBot(channel: string): Promise<void> {
+    await this.#db.deleteFrom('channel_bots').where('channel', '=', channel).execute();
   }
 }

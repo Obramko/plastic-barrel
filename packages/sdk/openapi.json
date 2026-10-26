@@ -12877,6 +12877,405 @@
         }
       }
     },
+    "/api/channel-links/{channel}/bot": {
+      "put": {
+        "tags": [
+          "channels"
+        ],
+        "description": "Reports the bot account the channel extension speaks as, for example the Telegram bot username from `getMe`; an extension reports it when it starts. The first report is stored. The same username again changes nothing. A different username is not used: it waits as a pending change until someone with `settings.manage` accepts it, so a token cannot move everyone’s links to another bot (spec 4.8.4b). Telegram usernames must also match `^[A-Za-z][A-Za-z0-9_]{3,31}$`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "username"
+                ],
+                "properties": {
+                  "username": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$",
+                    "description": "The bot’s username on the channel, without `@`, for example `cat_bot`."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,31}$"
+            },
+            "in": "path",
+            "name": "channel",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "outcome"
+                  ],
+                  "properties": {
+                    "outcome": {
+                      "type": "string",
+                      "enum": [
+                        "stored",
+                        "unchanged",
+                        "pending"
+                      ],
+                      "description": "`stored` for the first report, `unchanged` for the username already in use, `pending` when a different username now waits for an admin."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "missing_permission",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "invalid_setting",
+                        "printer_not_found",
+                        "printer_not_started",
+                        "plate_in_use",
+                        "place_not_found",
+                        "unknown_place",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "username_taken",
+                        "unknown_roles",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_permissions",
+                        "builtin_role",
+                        "permissions_not_held",
+                        "invalid_link_code"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "channels"
+        ],
+        "description": "The bot account people link their chats to, so a client can link to the bot (for Telegram, `https://t.me/<username>?start=<code>`). Both fields are null until the channel extension has reported its bot. A pending change is not shown here.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,31}$"
+            },
+            "in": "path",
+            "name": "channel",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "username",
+                    "reportedAt"
+                  ],
+                  "properties": {
+                    "username": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$",
+                          "description": "The bot’s username on the channel, without `@`, for example `cat_bot`."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "reportedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "channels"
+        ],
+        "description": "Forgets the bot and any pending change. Clients offer only the code to type until the extension reports again, and that next report is stored as the first.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,31}$"
+            },
+            "in": "path",
+            "name": "channel",
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/channel-links/{channel}/bot/pending": {
+      "get": {
+        "tags": [
+          "channels"
+        ],
+        "description": "A different bot username reported after the one in use, with who reported it and when; null when nothing waits.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,31}$"
+            },
+            "in": "path",
+            "name": "channel",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "username",
+                        "reportedBy",
+                        "reportedAt"
+                      ],
+                      "properties": {
+                        "username": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$",
+                          "description": "The bot’s username on the channel, without `@`, for example `cat_bot`."
+                        },
+                        "reportedBy": {
+                          "type": "string",
+                          "description": "The API token’s name, or the user’s name when reported from a signed-in session."
+                        },
+                        "reportedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "channels"
+        ],
+        "description": "Drops the pending change and keeps the bot in use.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,31}$"
+            },
+            "in": "path",
+            "name": "channel",
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/channel-links/{channel}/bot/accept": {
+      "post": {
+        "tags": [
+          "channels"
+        ],
+        "description": "Makes the pending username the bot in use. `username` must be the pending one, so a change replaced after you looked is not accepted; otherwise the answer is 409.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "username"
+                ],
+                "properties": {
+                  "username": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$",
+                    "description": "The bot’s username on the channel, without `@`, for example `cat_bot`."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,31}$"
+            },
+            "in": "path",
+            "name": "channel",
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Default Response"
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "missing_permission",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "invalid_setting",
+                        "printer_not_found",
+                        "printer_not_started",
+                        "plate_in_use",
+                        "place_not_found",
+                        "unknown_place",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "username_taken",
+                        "unknown_roles",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_permissions",
+                        "builtin_role",
+                        "permissions_not_held",
+                        "invalid_link_code"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/channel-links/mine": {
       "get": {
         "tags": [

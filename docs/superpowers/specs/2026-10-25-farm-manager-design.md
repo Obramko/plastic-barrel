@@ -460,6 +460,23 @@ chats, and bot actions run with the linked user's permissions. (C8)
 {4.8.4a} Language of bot messages: a private chat uses its linked user's language; a group chat uses
 the farm's default language. The bot records the chat kind when the chat is linked.
 
+{4.8.4b} Linking without typing. A channel extension reports the bot account it speaks as when it
+starts (`PUT /api/channel-links/{channel}/bot`). Once the Telegram bot has reported its username, the
+account page links to the bot and shows a QR code of that link. With a code, it shows a deep link
+`https://t.me/<bot>?start=<code>` as a button and as a QR code: a phone camera opens the bot, "Start"
+sends `/start <code>`, and the bot redeems it exactly like `/link <code>`. `/link <code>` keeps
+working, and until the bot has reported, the page offers only the code. The bot answers text only:
+photos, stickers, voice notes, videos and documents get no reply in any chat.
+
+The first report is stored. A later report of the same username, as after a restart, changes
+nothing. A different username is not used: any token with `channels.link` could otherwise move
+everyone's deep links to a bot it controls. The server keeps it as a pending change, with who
+reported it (the token's name) and when, and the page keeps linking to the stored bot. People with
+`settings.manage` see the stored and the pending username on the account page and either use the new
+one (`POST /api/channel-links/{channel}/bot/accept` with the pending username), keep the old one
+(`DELETE /api/channel-links/{channel}/bot/pending`), or clear the bot
+(`DELETE /api/channel-links/{channel}/bot`), after which the next report is stored again.
+
 {4.8.5} Notifications are grouped. Events that arrive within a short window go out as one message, and
 printers finishing in the same round produce one "round ready" message instead of one per printer. A
 phone should not buzz every minute because eight printers finished one after another.
@@ -834,6 +851,10 @@ today's schedule once schedules exist (M3), until then everyone with permission 
 
 {12.4c} Printer models and profiles: moved into the design as 3.2a-3.2c and 4.12, built in M2.1
 (`docs/superpowers/plans/2026-10-27-m2-1-printer-models.md`).
+
+{12.4d} Telegram linking from a photo: a person who cannot scan the deep-link QR code with their phone
+sends the bot a photo of it, and the bot reads the code from the picture. Until then the bot ignores
+photos (4.8.4b).
 
 {12.5} Doubtful: a customer portal.
 

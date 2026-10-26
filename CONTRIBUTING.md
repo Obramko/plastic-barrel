@@ -70,13 +70,21 @@ token, like any other client.
    How long notifications are collected before one message goes out is the farm setting
    `telegramGroupS` (`PUT /api/settings/farm`, 30 seconds by default).
 
-4. `pnpm dev:telegram`. To link a chat, create a link code as the user who should get the messages
-   (`POST /api/channel-links/codes` with `{"channel":"telegram"}`) and send `/link <code>` to the bot.
-   The code is valid for 10 minutes and works once. `/status` shows printer states, `/unlink` stops
-   the messages.
+4. `pnpm dev:telegram`. At start the bot reports its username to the server
+   (`PUT /api/channel-links/telegram/bot`, which needs `channels.link`); the log says so if the server
+   refused. The server keeps the first username it hears. If you switch to another bot, an admin
+   accepts the new username on the account page.
+5. To link a chat, open your account page in the web app and press "Get a link code". Scan the QR code
+   with a phone or press "Open in Telegram", then press Start in Telegram: the link
+   `https://t.me/<bot>?start=<code>` sends `/start <code>`, which the bot redeems. Sending
+   `/link <code>` works too, and it is the only way shown until the bot has reported its username.
+   Without the web app, create the code with `POST /api/channel-links/codes` and `{"channel":"telegram"}`
+   as the user who should get the messages. The code is valid for 10 minutes and works once.
+   `/status` shows printer states, `/unlink` stops the messages.
 
-The bot only sends to linked chats whose user has `notifications.view`. It answers every other chat
-with a short help text and nothing about the farm. A private chat gets messages in its user's
+The bot only sends to linked chats whose user has `notifications.view`. It answers every other text
+message with a short help text and nothing about the farm. Photos, stickers, voice notes, videos and
+documents get no answer in any chat. A private chat gets messages in its user's
 language; a group chat gets the farm language.
 
 When the should-go time of the next visit comes, each linked chat gets one "Time to go to the farm"

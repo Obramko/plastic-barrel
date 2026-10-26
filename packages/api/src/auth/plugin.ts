@@ -13,6 +13,8 @@ export interface Principal {
   roles: string[];
   permissions: Set<string>;
   via: 'session' | 'token';
+  /** The API token's name when the request came with a token, else null. */
+  tokenName: string | null;
   sessionHash: string | null;
 }
 
@@ -70,6 +72,7 @@ async function resolvePrincipal(
       // A token never has more rights than its owner has right now.
       permissions: new Set(token.permissions.filter((p) => ownerPermissions.has(p))),
       via: 'token',
+      tokenName: token.name,
       sessionHash: null,
     };
   }
@@ -86,6 +89,7 @@ async function resolvePrincipal(
     roles: user.roles,
     permissions: new Set(user.permissions),
     via: 'session',
+    tokenName: null,
     sessionHash,
   };
 }

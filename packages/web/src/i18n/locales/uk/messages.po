@@ -108,6 +108,10 @@ msgstr "{models, plural, one {# модель} few {# моделі} many {# мо�
 msgid "{name} settings"
 msgstr "Налаштування {name}"
 
+#: src/features/account/TelegramPanel.tsx
+msgid "{next} was reported by {by} on {day} at {time} and is not used until you accept it."
+msgstr "Ім’я {next} надійшло від {by} {day} о {time} і не використовується, доки ви його не приймете."
+
 #: src/features/farm/FarmEdit.tsx
 msgid "{only} stays on the farm without a place."
 msgstr "{only} залишиться на фермі без місця."
@@ -448,6 +452,10 @@ msgstr "Перевірено, можна запускати"
 #: src/features/account/TokensPanel.tsx
 msgid "Choose at least one permission."
 msgstr "Виберіть хоча б один дозвіл."
+
+#: src/features/account/TelegramPanel.tsx
+msgid "Clear the bot"
+msgstr "Забути бота"
 
 #: src/features/farm/NeedsYou.tsx
 #: src/features/printer/panels.tsx
@@ -988,6 +996,10 @@ msgstr "Для імпорту моделей принтерів потрібен
 msgid "in {hours} h {padded} min"
 msgstr "за {hours} год {padded} хв"
 
+#: src/features/account/TelegramPanel.tsx
+msgid "Keep {stored}"
+msgstr "Залишити {stored}"
+
 #: src/features/farm/PlaceDialog.tsx
 msgid "Kind"
 msgstr "Вид"
@@ -1050,6 +1062,14 @@ msgstr "Прив’язані чати"
 #: src/features/account/TelegramPanel.tsx
 msgid "Linked on {date}"
 msgstr "Прив’язано {date}"
+
+#: src/features/account/TelegramPanel.tsx
+msgid "Linked: {linkedName}"
+msgstr "Прив’язано: {linkedName}"
+
+#: src/features/account/TelegramPanel.tsx
+msgid "Links point to {stored}."
+msgstr "Посилання ведуть до {stored}."
 
 #: src/app/LiveIndicator.tsx
 msgid "live"
@@ -1503,6 +1523,10 @@ msgstr "Відкрити"
 msgid "Open {name}"
 msgstr "Відкрити {name}"
 
+#: src/features/account/TelegramPanel.tsx
+msgid "Open in Telegram"
+msgstr "Відкрити в Telegram"
+
 #: src/features/farm/states.tsx
 #: src/features/printer/ModeSwitch.tsx
 msgid "Out of service"
@@ -1673,6 +1697,10 @@ msgstr "Профіль"
 msgid "Progress"
 msgstr "Прогрес"
 
+#: src/features/account/TelegramPanel.tsx
+msgid "QR code of {url}"
+msgstr "QR-код посилання {url}"
+
 #: src/features/farm/PlaceDialog.tsx
 msgid "Rack"
 msgstr "Стелаж"
@@ -1809,6 +1837,10 @@ msgstr "Збережено."
 #: src/features/models/ModelDialog.tsx
 msgid "Say who makes the printer."
 msgstr "Вкажіть, хто виробляє принтер."
+
+#: src/features/account/TelegramPanel.tsx
+msgid "Scan the QR code with your phone or open the link, then press Start in Telegram. Or send <0>{command}</0> to <1>{handle}</1> by <2>{until}</2>."
+msgstr "Відскануйте QR-код телефоном або відкрийте посилання, потім натисніть «Почати» в Telegram. Або надішліть <0>{command}</0> боту <1>{handle}</1> до <2>{until}</2>."
 
 #: src/features/models/OrcaPicker.tsx
 msgid "Search"
@@ -2007,12 +2039,20 @@ msgid "The bed has a shaped outline from its source. Changing its size here make
 msgstr "Стіл має фігурний контур із джерела. Якщо змінити розмір тут, він стане звичайним прямокутником або колом."
 
 #: src/features/account/TelegramPanel.tsx
+msgid "The bot reported a new username."
+msgstr "Бот повідомив нове ім’я."
+
+#: src/features/account/TelegramPanel.tsx
 msgid "The code has expired. Get a new one."
 msgstr "Термін дії коду минув. Отримайте новий."
 
 #: src/app/api.ts
 msgid "The code is unknown, used or expired."
 msgstr "Код невідомий, уже використаний або прострочений."
+
+#: src/features/account/TelegramPanel.tsx
+msgid "The farm’s bot: <0>{handle}</0>"
+msgstr "Бот ферми: <0>{handle}</0>"
 
 #: src/features/settings/MySettings.tsx
 msgid "The farm’s value: {farmValue}"
@@ -2102,6 +2142,10 @@ msgstr "Сервер не прийняв запит. Перевірте поля
 #: src/app/api.ts
 msgid "The server did not accept this value. Check the field."
 msgstr "Сервер не прийняв це значення. Перевірте поле."
+
+#: src/features/account/TelegramPanel.tsx
+msgid "The server did not change the bot."
+msgstr "Сервер не змінив бота."
 
 #: src/features/printer/ModeSwitch.tsx
 msgid "The server did not change the mode."
@@ -2337,6 +2381,10 @@ msgstr "Завантажити фото"
 #: src/features/models/PrinterModelsView.tsx
 msgid "Upload a picture"
 msgstr "Завантажити зображення"
+
+#: src/features/account/TelegramPanel.tsx
+msgid "Use {next}"
+msgstr "Використати {next}"
 
 #: src/features/access/UsersPanel.tsx
 msgid "Use at least 8 characters."

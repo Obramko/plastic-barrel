@@ -1,6 +1,12 @@
 import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
+/** Messages without text that tests can send to the bot. */
+export type MediaKind = 'photo' | 'sticker' | 'voice' | 'video' | 'document';
+
+/** Where a queued message comes from; a channel's messages arrive as channel posts. */
+export type ChatType = 'private' | 'group' | 'channel';
+
 interface SentMessage {
   chatId: number;
   text: string;
@@ -53,25 +59,102 @@ export class FakeTelegram {
     chatType: 'private' | 'group' = 'private',
   ): void {
     const command = text.startsWith('/') ? (text.split(' ')[0] ?? text) : null;
-    this.#updates.push({
-      update_id: this.#nextUpdate++,
-      message: {
-        message_id: this.#nextUpdate,
-        date: 1_790_000_000,
-        chat:
-          chatType === 'private'
-            ? { id: chatId, type: 'private' }
-            : { id: chatId, type: 'group', title: 'Cat café' },
-        from: {
-          id: chatType === 'private' ? chatId : 1,
-          is_bot: false,
-          first_name: 'Cat',
-          language_code: languageCode,
-        },
+    this.#push(chatId, languageCode, chatType, {
+      text,
+      ...(command === null
+        ? {}
+        : { entities: [{ offset: 0, length: command.length, type: 'bot_command' }] }),
+    });
+  }
+
+  /** Queues an edit of an earlier text message in a private chat, as an `edited_message` update. */
+  editMessage(chatId: number, text: string): void {
+    const command = text.startsWith('/') ? (text.split(' ')[0] ?? text) : null;
+    this.#push(
+      chatId,
+      'en',
+      'private',
+      {
         text,
+        edit_date: 1_790_000_060,
         ...(command === null
           ? {}
           : { entities: [{ offset: 0, length: command.length, type: 'bot_command' }] }),
+      },
+      'edited_message',
+    );
+  }
+
+  /**
+   * Queues a message without text: a photo, sticker, voice note, video or document. A caption that
+   * starts with `/` gets a bot_command caption entity, as Telegram sends it. In a `channel` it is a
+   * channel post.
+   */
+  sendMedia(
+    chatId: number,
+    kind: MediaKind,
+    options: { caption?: string; chatType?: ChatType } = {},
+  ): void {
+    const { caption, chatType = 'private' } = options;
+    const file = { file_id: `${kind}-file`, file_unique_id: `${kind}-unique` };
+    const media = {
+      photo: { photo: [{ ...file, width: 90, height: 90 }] },
+      sticker: {
+        sticker: {
+          ...file,
+          type: 'regular',
+          width: 512,
+          height: 512,
+          is_animated: false,
+          is_video: false,
+        },
+      },
+      voice: { voice: { ...file, duration: 3 } },
+      video: { video: { ...file, width: 640, height: 480, duration: 3 } },
+      document: { document: { ...file, file_name: 'scratching-post.gcode' } },
+    }[kind];
+    const command = caption?.startsWith('/') ? (caption.split(' ')[0] ?? caption) : null;
+    this.#push(chatId, 'en', chatType, {
+      ...media,
+      ...(caption === undefined ? {} : { caption }),
+      ...(command === null
+        ? {}
+        : { caption_entities: [{ offset: 0, length: command.length, type: 'bot_command' }] }),
+    });
+  }
+
+  #push(
+    chatId: number,
+    languageCode: string,
+    chatType: ChatType,
+    content: Record<string, unknown>,
+    kind: 'message' | 'edited_message' = 'message',
+  ): void {
+    const chat = {
+      private: { id: chatId, type: 'private' },
+      group: { id: chatId, type: 'group', title: 'Cat café' },
+      channel: { id: chatId, type: 'channel', title: 'Cat toy news' },
+    }[chatType];
+    // A channel post has no sender, only the channel it was posted in.
+    const sender =
+      chatType === 'channel'
+        ? { sender_chat: chat }
+        : {
+            from: {
+              id: chatType === 'private' ? chatId : 1,
+              is_bot: false,
+              first_name: 'Cat',
+              language_code: languageCode,
+            },
+          };
+    this.#updates.push({
+      update_id: this.#nextUpdate++,
+      [chatType === 'channel' ? 'channel_post' : kind]: {
+        message_id: this.#nextUpdate,
+        date: 1_790_000_000,
+        chat,
+        ...sender,
+        ...content,
       },
     });
   }

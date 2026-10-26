@@ -17,9 +17,10 @@ export interface BotDeps {
 const STATE_ORDER = ['printing', 'heating', 'paused', 'awaiting_clear', 'idle', 'error', 'offline'];
 
 /**
- * Chat commands: /start, /link CODE, /unlink, /status. Chats that are not linked only ever get the
- * help text, never anything about the farm. A chat links as `private` or `group` from its Telegram
- * chat type.
+ * Chat commands: /start, /start CODE (a deep link), /link CODE, /unlink, /status. Chats that are not
+ * linked only ever get the help text, never anything about the farm. Messages without text, edited
+ * messages and channel posts with media get no answer at all. A chat links as `private` or `group`
+ * from its Telegram chat type.
  */
 export function createBot(deps: BotDeps): Bot {
   const bot = new Bot(
@@ -30,11 +31,8 @@ export function createBot(deps: BotDeps): Bot {
   const address = (ctx: Context) => String(ctx.chat?.id ?? '');
 
   const help = (ctx: Context) => ctx.reply(t(ctx).help);
-  bot.command(['start', 'help'], help);
 
-  bot.command('link', async (ctx) => {
-    const code = ctx.match.trim();
-    if (code === '') return help(ctx);
+  const link = async (ctx: Context, code: string) => {
     const { data, response } = await deps.client.POST('/api/channel-links/redeem', {
       body: {
         channel: 'telegram',
@@ -47,6 +45,19 @@ export function createBot(deps: BotDeps): Bot {
     deps.links.invalidate();
     if (data !== undefined) return ctx.reply(t(ctx).linked(data.username));
     return ctx.reply(response.status === 400 ? t(ctx).badCode : t(ctx).apiDown);
+  };
+
+  // A deep link `https://t.me/<bot>?start=CODE` arrives as `/start CODE` (spec 4.8.4b), so a code
+  // after /start links the chat exactly like /link CODE.
+  bot.command('start', (ctx) => {
+    const code = ctx.match.trim();
+    return code === '' ? help(ctx) : link(ctx, code);
+  });
+  bot.command('help', help);
+
+  bot.command('link', (ctx) => {
+    const code = ctx.match.trim();
+    return code === '' ? help(ctx) : link(ctx, code);
   });
 
   bot.command('unlink', async (ctx) => {
@@ -77,7 +88,9 @@ export function createBot(deps: BotDeps): Bot {
     return ctx.reply(text(language).status(parts));
   });
 
-  bot.on('message', help);
+  // Any other text gets the help text. Photos, stickers, voice, video and documents get nothing,
+  // linked chat or not: a group shares them all day, and a command in a caption is not a command.
+  bot.on('message:text', help);
   bot.catch((error) => deps.onError?.(error));
   return bot;
 }

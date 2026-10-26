@@ -19,6 +19,15 @@ erDiagram
     timestamptz created_at
     timestamptz last_used_at
   }
+  channel_bots {
+    text channel PK
+    text username
+    text reported_by
+    timestamptz reported_at
+    text pending_username
+    text pending_reported_by
+    timestamptz pending_reported_at
+  }
   channel_link_codes {
     text code_hash PK
     uuid user_id FK
@@ -186,6 +195,22 @@ Bearer tokens for extensions and scripts.
 - Primary key: `id`
 - Unique: `token_hash`
 - `user_id` → [`users`](#users)`.id` (on delete cascade)
+
+## channel_bots
+
+The bot account each messaging channel extension speaks as. The first report is kept; a different username waits as a pending change until an admin accepts it.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `channel` | `text` | no |  | Channel kind, for example `telegram`. |
+| `username` | `text` | no |  | The bot’s username on that channel; the web builds links to the bot from it, such as a Telegram deep link. |
+| `reported_by` | `text` | no |  | Who reported the username: the API token’s name, or the user’s name for a signed-in session. |
+| `reported_at` | `timestamp with time zone` | no |  | When the username was reported. |
+| `pending_username` | `text` | yes |  | A different username reported later and not yet accepted; null when nothing waits. |
+| `pending_reported_by` | `text` | yes |  | Who reported the pending username, as in `reported_by`. |
+| `pending_reported_at` | `timestamp with time zone` | yes |  | When the pending username was last reported. |
+
+- Primary key: `channel`
 
 ## channel_link_codes
 

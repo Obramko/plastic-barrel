@@ -108,6 +108,10 @@ msgstr "{models, plural, one {# model} other {# models}}"
 msgid "{name} settings"
 msgstr "{name} settings"
 
+#: src/features/account/TelegramPanel.tsx
+msgid "{next} was reported by {by} on {day} at {time} and is not used until you accept it."
+msgstr "{next} was reported by {by} on {day} at {time} and is not used until you accept it."
+
 #: src/features/farm/FarmEdit.tsx
 msgid "{only} stays on the farm without a place."
 msgstr "{only} stays on the farm without a place."
@@ -448,6 +452,10 @@ msgstr "Checked, ready to run"
 #: src/features/account/TokensPanel.tsx
 msgid "Choose at least one permission."
 msgstr "Choose at least one permission."
+
+#: src/features/account/TelegramPanel.tsx
+msgid "Clear the bot"
+msgstr "Clear the bot"
 
 #: src/features/farm/NeedsYou.tsx
 #: src/features/printer/panels.tsx
@@ -988,6 +996,10 @@ msgstr "Importing printer models needs the printers.manage permission."
 msgid "in {hours} h {padded} min"
 msgstr "in {hours} h {padded} min"
 
+#: src/features/account/TelegramPanel.tsx
+msgid "Keep {stored}"
+msgstr "Keep {stored}"
+
 #: src/features/farm/PlaceDialog.tsx
 msgid "Kind"
 msgstr "Kind"
@@ -1050,6 +1062,14 @@ msgstr "Linked chats"
 #: src/features/account/TelegramPanel.tsx
 msgid "Linked on {date}"
 msgstr "Linked on {date}"
+
+#: src/features/account/TelegramPanel.tsx
+msgid "Linked: {linkedName}"
+msgstr "Linked: {linkedName}"
+
+#: src/features/account/TelegramPanel.tsx
+msgid "Links point to {stored}."
+msgstr "Links point to {stored}."
 
 #: src/app/LiveIndicator.tsx
 msgid "live"
@@ -1503,6 +1523,10 @@ msgstr "Open"
 msgid "Open {name}"
 msgstr "Open {name}"
 
+#: src/features/account/TelegramPanel.tsx
+msgid "Open in Telegram"
+msgstr "Open in Telegram"
+
 #: src/features/farm/states.tsx
 #: src/features/printer/ModeSwitch.tsx
 msgid "Out of service"
@@ -1673,6 +1697,10 @@ msgstr "Profile"
 msgid "Progress"
 msgstr "Progress"
 
+#: src/features/account/TelegramPanel.tsx
+msgid "QR code of {url}"
+msgstr "QR code of {url}"
+
 #: src/features/farm/PlaceDialog.tsx
 msgid "Rack"
 msgstr "Rack"
@@ -1809,6 +1837,10 @@ msgstr "Saved."
 #: src/features/models/ModelDialog.tsx
 msgid "Say who makes the printer."
 msgstr "Say who makes the printer."
+
+#: src/features/account/TelegramPanel.tsx
+msgid "Scan the QR code with your phone or open the link, then press Start in Telegram. Or send <0>{command}</0> to <1>{handle}</1> by <2>{until}</2>."
+msgstr "Scan the QR code with your phone or open the link, then press Start in Telegram. Or send <0>{command}</0> to <1>{handle}</1> by <2>{until}</2>."
 
 #: src/features/models/OrcaPicker.tsx
 msgid "Search"
@@ -2007,12 +2039,20 @@ msgid "The bed has a shaped outline from its source. Changing its size here make
 msgstr "The bed has a shaped outline from its source. Changing its size here makes it a plain rectangle or circle."
 
 #: src/features/account/TelegramPanel.tsx
+msgid "The bot reported a new username."
+msgstr "The bot reported a new username."
+
+#: src/features/account/TelegramPanel.tsx
 msgid "The code has expired. Get a new one."
 msgstr "The code has expired. Get a new one."
 
 #: src/app/api.ts
 msgid "The code is unknown, used or expired."
 msgstr "The code is unknown, used or expired."
+
+#: src/features/account/TelegramPanel.tsx
+msgid "The farm’s bot: <0>{handle}</0>"
+msgstr "The farm’s bot: <0>{handle}</0>"
 
 #: src/features/settings/MySettings.tsx
 msgid "The farm’s value: {farmValue}"
@@ -2102,6 +2142,10 @@ msgstr "The server did not accept the request. Check the fields."
 #: src/app/api.ts
 msgid "The server did not accept this value. Check the field."
 msgstr "The server did not accept this value. Check the field."
+
+#: src/features/account/TelegramPanel.tsx
+msgid "The server did not change the bot."
+msgstr "The server did not change the bot."
 
 #: src/features/printer/ModeSwitch.tsx
 msgid "The server did not change the mode."
@@ -2337,6 +2381,10 @@ msgstr "Upload a photo"
 #: src/features/models/PrinterModelsView.tsx
 msgid "Upload a picture"
 msgstr "Upload a picture"
+
+#: src/features/account/TelegramPanel.tsx
+msgid "Use {next}"
+msgstr "Use {next}"
 
 #: src/features/access/UsersPanel.tsx
 msgid "Use at least 8 characters."

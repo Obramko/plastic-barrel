@@ -154,6 +154,16 @@ export interface ChannelLinksTable {
   created_at: Date;
 }
 
+export interface ChannelBotsTable {
+  channel: string;
+  username: string;
+  reported_by: string;
+  reported_at: Date;
+  pending_username: string | null;
+  pending_reported_by: string | null;
+  pending_reported_at: Date | null;
+}
+
 export interface FarmSettingsTable {
   key: string;
   value: unknown;
@@ -179,6 +189,7 @@ export interface Database {
   system_state: SystemStateTable;
   channel_link_codes: ChannelLinkCodesTable;
   channel_links: ChannelLinksTable;
+  channel_bots: ChannelBotsTable;
   farm_settings: FarmSettingsTable;
   user_settings: UserSettingsTable;
   images: ImagesTable;

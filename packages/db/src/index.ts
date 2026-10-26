@@ -7,7 +7,10 @@ export {
   type UserRecord,
 } from './accounts.ts';
 export {
+  type BotReport,
+  type BotReportOutcome,
   CHAT_KINDS,
+  type ChannelBot,
   type ChannelLink,
   ChannelRepository,
   type ChatDetails,

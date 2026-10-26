@@ -29,6 +29,20 @@ export interface ButtonProps extends Omit<AriaButtonProps, 'className' | 'childr
   className?: string;
 }
 
+const BASE =
+  'inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-control font-medium outline-brass-hi data-[disabled]:cursor-default data-[pending]:cursor-progress data-[disabled]:opacity-60 data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2';
+
+/**
+ * The look of a button for something that is not one, such as a link that leaves the app. Links do
+ * not get React Aria's focus attributes, so focus uses `focus-visible:` here.
+ */
+export function buttonClass(
+  variant: keyof typeof VARIANTS = 'plain',
+  size: keyof typeof SIZES = 'md',
+) {
+  return `${BASE} focus-visible:outline-2 focus-visible:outline-offset-2 no-underline ${SIZES[size]} ${VARIANTS[variant]}`;
+}
+
 function Spinner() {
   return (
     <svg
@@ -66,10 +80,7 @@ export function Button({
   ...props
 }: ButtonProps) {
   return (
-    <AriaButton
-      {...props}
-      className={`inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-control font-medium outline-brass-hi data-[disabled]:cursor-default data-[pending]:cursor-progress data-[disabled]:opacity-60 data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2 ${SIZES[size]} ${VARIANTS[variant]} ${className}`}
-    >
+    <AriaButton {...props} className={`${BASE} ${SIZES[size]} ${VARIANTS[variant]} ${className}`}>
       {({ isPending }) => (
         <>
           {isPending && <Spinner />}

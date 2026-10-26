@@ -1,7 +1,7 @@
 import { createHash, randomInt } from 'node:crypto';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import { type Clock, effectiveSettings, LANGUAGES, type Language } from '@plastic-barrel/core';
-import type { AccountRepository, ChannelRepository } from '@plastic-barrel/db';
+import type { AccountRepository, BotReportOutcome, ChannelRepository } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
@@ -26,6 +26,29 @@ const Link = Type.Object({
   chatKind: ChatKind,
   createdAt: DateTime,
 });
+/** Letters, digits, `_`, `.` and `-`: safe in a URL path without escaping, as bot usernames are. */
+const BotUsername = Type.String({
+  pattern: '^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$',
+  description: 'The bot’s username on the channel, without `@`, for example `cat_bot`.',
+});
+/**
+ * Stricter username rules for channels that have them; any other channel gets `BotUsername` only.
+ * A Telegram username starts with a letter and has only letters, digits and `_`.
+ */
+const CHANNEL_BOT_USERNAMES: Record<string, { pattern: RegExp; rule: string }> = {
+  telegram: {
+    pattern: /^[A-Za-z][A-Za-z0-9_]{3,31}$/,
+    rule: 'A Telegram username has 4 to 32 letters, digits and _ and starts with a letter',
+  },
+};
+
+const PendingBot = Type.Object({
+  username: BotUsername,
+  reportedBy: Type.String({
+    description: 'The API token’s name, or the user’s name when reported from a signed-in session.',
+  }),
+  reportedAt: DateTime,
+});
 const LinkLanguage = Type.Unsafe<Language>({
   type: 'string',
   enum: [...LANGUAGES],
@@ -45,7 +68,8 @@ function hashCode(code: string): string {
 /**
  * Links chats of any messaging channel to users (spec 4.8.4). Users ask for a code; a channel
  * extension holding `channels.link` redeems it for a chat address and later lists the links with
- * each user's current permissions.
+ * each user's current permissions. The extension also reports its bot account, so the web can link
+ * people straight to the bot; a later, different account waits for an admin (spec 4.8.4b).
  */
 export function channelRoutes(
   app: FastifyInstance,
@@ -60,6 +84,7 @@ export function channelRoutes(
   const tags = ['channels'];
   const extension = { permission: 'channels.link' as const };
   const signedIn = { permission: 'authenticated' as const };
+  const manage = { permission: 'settings.manage' as const };
 
   api.post(
     '/api/channel-links/codes',
@@ -175,6 +200,153 @@ export function channelRoutes(
     },
     async (request, reply) => {
       await deps.channels.deleteLink(request.params.channel, request.params.address);
+      return reply.code(204).send(null);
+    },
+  );
+
+  api.put(
+    '/api/channel-links/:channel/bot',
+    {
+      config: extension,
+      schema: {
+        tags,
+        description:
+          'Reports the bot account the channel extension speaks as, for example the Telegram bot ' +
+          'username from `getMe`; an extension reports it when it starts. The first report is ' +
+          'stored. The same username again changes nothing. A different username is not used: ' +
+          'it waits as a pending change until someone with `settings.manage` accepts it, so a ' +
+          'token cannot move everyone’s links to another bot (spec 4.8.4b). Telegram usernames ' +
+          'must also match `^[A-Za-z][A-Za-z0-9_]{3,31}$`.',
+        params: Type.Object({ channel: Channel }),
+        body: Type.Object({ username: BotUsername }),
+        response: {
+          200: Type.Object({
+            outcome: Type.Unsafe<BotReportOutcome>({
+              type: 'string',
+              enum: ['stored', 'unchanged', 'pending'],
+              description:
+                '`stored` for the first report, `unchanged` for the username already in use, ' +
+                '`pending` when a different username now waits for an admin.',
+            }),
+          }),
+          400: ErrorBody,
+        },
+      },
+    },
+    async (request, reply) => {
+      const rule = CHANNEL_BOT_USERNAMES[request.params.channel];
+      if (rule !== undefined && !rule.pattern.test(request.body.username)) {
+        return reply.code(400).send({ error: rule.rule });
+      }
+      const principal = request.principal;
+      const outcome = await deps.channels.reportBot(request.params.channel, {
+        username: request.body.username,
+        reportedBy: principal?.tokenName ?? principal?.username ?? '',
+        reportedAt: deps.clock.now(),
+      });
+      return { outcome };
+    },
+  );
+
+  api.get(
+    '/api/channel-links/:channel/bot',
+    {
+      config: signedIn,
+      schema: {
+        tags,
+        description:
+          'The bot account people link their chats to, so a client can link to the bot (for ' +
+          'Telegram, `https://t.me/<username>?start=<code>`). Both fields are null until the ' +
+          'channel extension has reported its bot. A pending change is not shown here.',
+        params: Type.Object({ channel: Channel }),
+        response: {
+          200: Type.Object({
+            username: Type.Union([BotUsername, Type.Null()]),
+            reportedAt: Type.Union([DateTime, Type.Null()]),
+          }),
+        },
+      },
+    },
+    async (request) => {
+      const bot = await deps.channels.bot(request.params.channel);
+      return { username: bot?.username ?? null, reportedAt: bot?.reportedAt ?? null };
+    },
+  );
+
+  api.get(
+    '/api/channel-links/:channel/bot/pending',
+    {
+      config: manage,
+      schema: {
+        tags,
+        description:
+          'A different bot username reported after the one in use, with who reported it and ' +
+          'when; null when nothing waits.',
+        params: Type.Object({ channel: Channel }),
+        response: { 200: Type.Union([PendingBot, Type.Null()]) },
+      },
+    },
+    async (request) => (await deps.channels.bot(request.params.channel))?.pending ?? null,
+  );
+
+  api.post(
+    '/api/channel-links/:channel/bot/accept',
+    {
+      config: manage,
+      schema: {
+        tags,
+        description:
+          'Makes the pending username the bot in use. `username` must be the pending one, so a ' +
+          'change replaced after you looked is not accepted; otherwise the answer is 409.',
+        params: Type.Object({ channel: Channel }),
+        body: Type.Object({ username: BotUsername }),
+        response: { 204: Type.Null(), 409: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const accepted = await deps.channels.acceptPendingBot(
+        request.params.channel,
+        request.body.username,
+      );
+      if (!accepted) {
+        return reply.code(409).send({ error: `No pending bot username ${request.body.username}` });
+      }
+      return reply.code(204).send(null);
+    },
+  );
+
+  api.delete(
+    '/api/channel-links/:channel/bot/pending',
+    {
+      config: manage,
+      schema: {
+        tags,
+        description: 'Drops the pending change and keeps the bot in use.',
+        params: Type.Object({ channel: Channel }),
+        response: { 204: Type.Null() },
+      },
+    },
+    async (request, reply) => {
+      await deps.channels.dismissPendingBot(request.params.channel);
+      return reply.code(204).send(null);
+    },
+  );
+
+  api.delete(
+    '/api/channel-links/:channel/bot',
+    {
+      config: manage,
+      schema: {
+        tags,
+        description:
+          'Forgets the bot and any pending change. Clients offer only the code to type until the ' +
+          'extension reports again, and that next report is stored as the first.',
+        params: Type.Object({ channel: Channel }),
+        response: { 204: Type.Null() },
+      },
+    },
+    async (request, reply) => {
+      await deps.channels.deleteBot(request.params.channel);
       return reply.code(204).send(null);
     },
   );

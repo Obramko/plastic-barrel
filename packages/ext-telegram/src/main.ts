@@ -9,6 +9,7 @@ import { EventsClient } from './events-client.ts';
 import { LinkCache } from './links.ts';
 import { Notifier } from './notifier.ts';
 import { VisitReminders } from './reminders.ts';
+import { announceBot } from './report.ts';
 
 /** Linked chats, their permissions and languages, and the group window are re-read at least this often. */
 const LINKS_TTL_MS = 60_000;
@@ -108,9 +109,11 @@ async function shutdown(reason: string, exitCode: number): Promise<void> {
 process.on('SIGINT', () => void shutdown('SIGINT', 0));
 process.on('SIGTERM', () => void shutdown('SIGTERM', 0));
 
+let username: string;
 try {
   const me = await bot.api.getMe();
-  log(`signed in to Telegram as @${me.username}`);
+  username = me.username;
+  log(`signed in to Telegram as @${username}`);
 } catch (error) {
   log('could not reach Telegram', error);
   process.exit(1);
@@ -122,4 +125,7 @@ bot.start({ onStart: () => log('polling for messages') }).catch((error: unknown)
 });
 await events.start();
 log(`following events from ${config.apiUrl}`);
+// Reported in the background, so visit reminders do not wait for the core to answer. Without the
+// report the account page offers only the code to type.
+void announceBot(client, username, { log });
 await reminders.start();

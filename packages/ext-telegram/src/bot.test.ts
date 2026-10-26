@@ -3,7 +3,7 @@ import { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import type { Bot } from 'grammy';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createBot } from './bot.ts';
-import { FakeTelegram } from './fake-telegram.ts';
+import { FakeTelegram, type MediaKind } from './fake-telegram.ts';
 import { LinkCache } from './links.ts';
 
 let t: TestApp;
@@ -35,6 +35,27 @@ async function reply(
     await new Promise((resolve) => setTimeout(resolve, 10));
   }
   throw new Error(`No reply to "${text}"`);
+}
+
+const MEDIA: MediaKind[] = ['photo', 'sticker', 'voice', 'video', 'document'];
+
+/**
+ * Everything the bot sent to the chat after `send` ran. A /help sent last marks the end: updates
+ * are handled in order, so once its answer arrives, the bot has handled whatever came before.
+ */
+async function answersTo(
+  chatId: number,
+  send: () => void,
+  chatType: 'private' | 'group' = 'private',
+): Promise<string[]> {
+  const before = telegram.sent.length;
+  send();
+  await reply(chatId, '/help', 'en', chatType);
+  return telegram.sent
+    .slice(before)
+    .filter((m) => m.chatId === chatId)
+    .map((m) => m.text)
+    .slice(0, -1);
 }
 
 beforeAll(async () => {
@@ -91,6 +112,20 @@ describe('bot commands', () => {
     expect(links.find((link) => link.address === '-507')?.chatKind).toBe('group');
   });
 
+  it('links a chat from a deep link, which arrives as /start CODE', async () => {
+    const code = await codeFor(viewerCookie);
+    expect(await reply(514, `/start ${code}`, 'uk')).toMatch(/socks/);
+    const link = (await t.channels.listLinks('telegram')).find((l) => l.address === '514');
+    expect(link).toMatchObject({ chatKind: 'private', locale: 'uk' });
+    expect(await reply(515, `/start ${code}`)).toMatch(/unknown|expired/i);
+  });
+
+  it('answers a plain /start with the help text', async () => {
+    const text = await reply(516, '/start');
+    expect(text).toMatch(/\/link/);
+    expect(text).not.toMatch(/unknown|expired/i);
+  });
+
   it('rejects a wrong code', async () => {
     expect(await reply(503, '/link AAAAAAAA')).toMatch(/unknown|expired/i);
   });
@@ -138,5 +173,54 @@ describe('bot commands', () => {
   it('unlinks a chat', async () => {
     expect(await reply(502, '/unlink')).toMatch(/unlinked/i);
     expect(await reply(502, '/status')).toMatch(/\/link/);
+  });
+
+  it('says nothing to photos, stickers, voice, video or documents in an unknown chat', async () => {
+    for (const kind of MEDIA) {
+      expect(await answersTo(509, () => telegram.sendMedia(509, kind)), kind).toEqual([]);
+    }
+  });
+
+  it('says nothing to photos, stickers, voice, video or documents in a linked chat', async () => {
+    const code = await codeFor(viewerCookie);
+    await reply(510, `/link ${code}`);
+    for (const kind of MEDIA) {
+      expect(await answersTo(510, () => telegram.sendMedia(510, kind)), kind).toEqual([]);
+    }
+    const group = await codeFor(viewerCookie);
+    await reply(-511, `/link ${group}`, 'en', 'group');
+    expect(
+      await answersTo(
+        -511,
+        () => telegram.sendMedia(-511, 'sticker', { chatType: 'group' }),
+        'group',
+      ),
+    ).toEqual([]);
+  });
+
+  it('does not take a command from a photo caption', async () => {
+    expect(
+      await answersTo(512, () => telegram.sendMedia(512, 'photo', { caption: '/status' })),
+    ).toEqual([]);
+  });
+
+  it('says nothing when a message is edited, even into a command', async () => {
+    for (const text of ['hello again, cat bot', '/start', '/status']) {
+      expect(await answersTo(514, () => telegram.editMessage(514, text)), text).toEqual([]);
+    }
+  });
+
+  it('says nothing to channel posts with photos, stickers, voice, video or documents', async () => {
+    for (const kind of MEDIA) {
+      const post = () => telegram.sendMedia(-100515, kind, { chatType: 'channel' });
+      expect(await answersTo(-100515, post), kind).toEqual([]);
+    }
+    const captioned = () =>
+      telegram.sendMedia(-100515, 'photo', { caption: '/status', chatType: 'channel' });
+    expect(await answersTo(-100515, captioned)).toEqual([]);
+  });
+
+  it('still answers plain text with the help text', async () => {
+    expect(await reply(513, 'hello, cat bot')).toMatch(/\/link/);
   });
 });

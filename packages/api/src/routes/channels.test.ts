@@ -3,21 +3,27 @@ import { createTestApp, type TestApp } from '../test-app.ts';
 
 let t: TestApp;
 let viewer: string;
+let admin: string;
 let extensionToken: string;
+let otherToken: string;
 
 beforeAll(async () => {
   t = await createTestApp();
   await t.createUser('whiskers', 'purr-purr', ['admin']);
   await t.createUser('socks', 'meow-meow', ['viewer']);
   viewer = await t.login('socks', 'meow-meow');
-  const admin = await t.login('whiskers', 'purr-purr');
-  const token = await t.app.inject({
-    method: 'POST',
-    url: '/api/tokens',
-    cookies: { pb_session: admin },
-    payload: { name: 'telegram', permissions: ['channels.link', 'notifications.view'] },
-  });
-  extensionToken = token.json().token;
+  admin = await t.login('whiskers', 'purr-purr');
+  const token = async (name: string) =>
+    (
+      await t.app.inject({
+        method: 'POST',
+        url: '/api/tokens',
+        cookies: { pb_session: admin },
+        payload: { name, permissions: ['channels.link', 'notifications.view'] },
+      })
+    ).json().token as string;
+  extensionToken = await token('telegram');
+  otherToken = await token('laser-mouse');
 });
 
 afterAll(async () => {
@@ -25,6 +31,7 @@ afterAll(async () => {
 });
 
 const asExtension = () => ({ authorization: `Bearer ${extensionToken}` });
+const asOtherExtension = () => ({ authorization: `Bearer ${otherToken}` });
 
 describe('channel links', () => {
   let code: string;
@@ -137,7 +144,6 @@ describe('channel links', () => {
   });
 
   it('speaks the user’s language in a private chat and the farm language in a group', async () => {
-    const admin = await t.login('whiskers', 'purr-purr');
     const link = async (address: string, chatKind: 'private' | 'group') => {
       const created = await t.app.inject({
         method: 'POST',
@@ -204,5 +210,160 @@ describe('channel links', () => {
       payload: { channel: 'telegram', address: '2003', code: 'AAAAAAAA', chatKind: 'supergroup' },
     });
     expect(response.statusCode).toBe(400);
+  });
+});
+
+describe('channel bot', () => {
+  const report = (username: string, headers: Record<string, string> = asExtension()) =>
+    t.app.inject({
+      method: 'PUT',
+      url: '/api/channel-links/telegram/bot',
+      headers,
+      payload: { username },
+    });
+  const read = (channel = 'telegram') =>
+    t.app.inject({
+      method: 'GET',
+      url: `/api/channel-links/${channel}/bot`,
+      cookies: { pb_session: viewer },
+    });
+  const as = (cookie?: string, headers: Record<string, string> = {}) => ({
+    headers,
+    ...(cookie === undefined ? {} : { cookies: { pb_session: cookie } }),
+  });
+  const pending = (cookie?: string, headers?: Record<string, string>) =>
+    t.app.inject({
+      method: 'GET',
+      url: '/api/channel-links/telegram/bot/pending',
+      ...as(cookie, headers),
+    });
+  const accept = (username: string, cookie?: string, headers?: Record<string, string>) =>
+    t.app.inject({
+      method: 'POST',
+      url: '/api/channel-links/telegram/bot/accept',
+      payload: { username },
+      ...as(cookie, headers),
+    });
+  const dismiss = (cookie?: string, headers?: Record<string, string>) =>
+    t.app.inject({
+      method: 'DELETE',
+      url: '/api/channel-links/telegram/bot/pending',
+      ...as(cookie, headers),
+    });
+  const clear = (cookie?: string, headers?: Record<string, string>) =>
+    t.app.inject({
+      method: 'DELETE',
+      url: '/api/channel-links/telegram/bot',
+      ...as(cookie, headers),
+    });
+
+  it('is unknown until the extension reports it', async () => {
+    const response = await read();
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ username: null, reportedAt: null });
+  });
+
+  it('keeps the first reported bot and lets every signed-in user read it', async () => {
+    const first = await report('cat_bot');
+    expect(first.statusCode).toBe(200);
+    expect(first.json()).toEqual({ outcome: 'stored' });
+    // A restart reports the same username again and changes nothing.
+    t.clock.advance(60_000);
+    expect((await report('cat_bot')).json()).toEqual({ outcome: 'unchanged' });
+    expect((await read()).json()).toEqual({
+      username: 'cat_bot',
+      reportedAt: new Date(t.clock.now().getTime() - 60_000).toISOString(),
+    });
+    expect((await read('google-chat')).json()).toEqual({ username: null, reportedAt: null });
+  });
+
+  it('does not take a different username from another token, but keeps it for an admin', async () => {
+    const response = await report('mittens_bot', asOtherExtension());
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ outcome: 'pending' });
+    expect((await read()).json()).toMatchObject({ username: 'cat_bot' });
+    // The old bot restarting leaves the pending change in place.
+    expect((await report('cat_bot')).json()).toEqual({ outcome: 'unchanged' });
+
+    expect((await pending(admin)).json()).toEqual({
+      username: 'mittens_bot',
+      reportedBy: 'laser-mouse',
+      reportedAt: t.clock.now().toISOString(),
+    });
+  });
+
+  it('shows and resolves a pending change to admins only', async () => {
+    expect((await pending(viewer)).statusCode).toBe(403);
+    expect((await pending(undefined, asExtension())).statusCode).toBe(403);
+    expect((await accept('mittens_bot', viewer)).statusCode).toBe(403);
+    expect((await accept('mittens_bot', undefined, asExtension())).statusCode).toBe(403);
+    expect((await dismiss(viewer)).statusCode).toBe(403);
+    expect((await clear(viewer)).statusCode).toBe(403);
+    expect((await clear(undefined, asExtension())).statusCode).toBe(403);
+    expect((await read()).json()).toMatchObject({ username: 'cat_bot' });
+  });
+
+  it('lets an admin accept the pending username it saw', async () => {
+    // A change replaced after the admin looked is not accepted blindly.
+    expect((await accept('socks_bot', admin)).statusCode).toBe(409);
+    expect((await accept('mittens_bot', admin)).statusCode).toBe(204);
+    expect((await read()).json()).toEqual({
+      username: 'mittens_bot',
+      reportedAt: t.clock.now().toISOString(),
+    });
+    expect((await pending(admin)).json()).toBeNull();
+    expect((await accept('mittens_bot', admin)).statusCode).toBe(409);
+  });
+
+  it('lets an admin dismiss a pending change and keep the bot in use', async () => {
+    expect((await report('cat_bot')).json()).toEqual({ outcome: 'pending' });
+    expect((await dismiss(admin)).statusCode).toBe(204);
+    expect((await pending(admin)).json()).toBeNull();
+    expect((await read()).json()).toMatchObject({ username: 'mittens_bot' });
+  });
+
+  it('lets an admin clear the bot, after which the next report is stored', async () => {
+    expect((await clear(admin)).statusCode).toBe(204);
+    expect((await read()).json()).toEqual({ username: null, reportedAt: null });
+    expect((await report('cat_bot')).json()).toEqual({ outcome: 'stored' });
+    expect((await read()).json()).toMatchObject({ username: 'cat_bot' });
+  });
+
+  it('does not let an ordinary user report the bot', async () => {
+    const response = await t.app.inject({
+      method: 'PUT',
+      url: '/api/channel-links/telegram/bot',
+      cookies: { pb_session: viewer },
+      payload: { username: 'laser_mouse_bot' },
+    });
+    expect(response.statusCode).toBe(403);
+    expect((await read()).json()).toMatchObject({ username: 'cat_bot' });
+  });
+
+  it('refuses a username that cannot go into a link', async () => {
+    for (const username of ['', 'cat bot', 'cat_bot?start=x', 'cat/../bot', 'x'.repeat(65)]) {
+      expect((await report(username)).statusCode, username).toBe(400);
+    }
+  });
+
+  it('holds a Telegram bot to Telegram’s username rules and other channels to the generic one', async () => {
+    for (const username of ['cat', '1cat_bot', '_cat_bot', 'cat.bot', 'cat-bot', 'c'.repeat(33)]) {
+      const response = await report(username);
+      expect(response.statusCode, username).toBe(400);
+      expect(response.json().error, username).toMatch(/Telegram/);
+    }
+    expect((await report('c'.repeat(32))).statusCode).toBe(200);
+    const other = await t.app.inject({
+      method: 'PUT',
+      url: '/api/channel-links/cat-chat/bot',
+      headers: asExtension(),
+      payload: { username: 'spaces.cat-bot' },
+    });
+    expect(other.json()).toEqual({ outcome: 'stored' });
+  });
+
+  it('is not shown to anyone signed out', async () => {
+    const response = await t.app.inject({ method: 'GET', url: '/api/channel-links/telegram/bot' });
+    expect(response.statusCode).toBe(401);
   });
 });
