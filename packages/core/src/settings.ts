@@ -13,6 +13,16 @@ export interface Settings {
   visitIntervalMin: number;
   /** How many printers may stand idle before anyone is called (spec 2.1.8); 0 calls for every one. */
   visitIdleAllowance: number;
+  /**
+   * The shortest time a person takes to clear one printer, in seconds. The next visit uses it: a
+   * person can go earlier by this much for each printer already waiting (spec 2.1.8).
+   */
+  clearMinS: number;
+  /**
+   * The longest time a person takes to clear one printer, in seconds. The scheduler will use it to
+   * plan starts within a round (spec 4.3.4); nothing reads it yet.
+   */
+  clearMaxS: number;
   /** How long notifications are collected into one message, in every linked chat. */
   telegramGroupS: number;
   /** A printer's host board counts as overheating from this temperature (spec 4.13). */
@@ -30,7 +40,9 @@ export type UserSettingKey =
   | 'timeZone'
   | 'visitToleranceMin'
   | 'visitIntervalMin'
-  | 'visitIdleAllowance';
+  | 'visitIdleAllowance'
+  | 'clearMinS'
+  | 'clearMaxS';
 export type UserSettings = Pick<Settings, UserSettingKey>;
 
 export type SettingType =
@@ -63,6 +75,16 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   visitIdleAllowance: {
     type: { kind: 'integer', minimum: 0, maximum: 100 },
     default: 0,
+    scopes: BOTH,
+  },
+  clearMinS: {
+    type: { kind: 'integer', minimum: 0, maximum: 600 },
+    default: 15,
+    scopes: BOTH,
+  },
+  clearMaxS: {
+    type: { kind: 'integer', minimum: 0, maximum: 1800 },
+    default: 90,
     scopes: BOTH,
   },
   telegramGroupS: {
@@ -150,12 +172,37 @@ export function readSettings(
   return result as Partial<Settings>;
 }
 
-/** What applies to a person: their override, else the farm value, else the default. */
-export function effectiveSettings(farm: Partial<Settings>, user: Partial<Settings>): Settings {
+/** Each setting from the person's override, else the farm value, else the default. */
+function layered(farm: Partial<Settings>, user: Partial<Settings>): Settings {
   const result: Record<string, unknown> = {};
   for (const key of SETTING_KEYS) {
     const own = SETTINGS[key].scopes.includes('user') ? user[key] : undefined;
     result[key] = own ?? farm[key] ?? SETTINGS[key].default;
   }
   return result as unknown as Settings;
+}
+
+/**
+ * Whether these layers leave the shortest clearing time above the longest. A change that does so is
+ * refused, for the farm with the farm layer alone and for a person with their overrides on top.
+ */
+export function clearingRangeInverted(farm: Partial<Settings>, user: Partial<Settings>): boolean {
+  const settings = layered(farm, user);
+  return settings.clearMinS > settings.clearMaxS;
+}
+
+/**
+ * What applies to a person: their override, else the farm value, else the default. A farm change
+ * may leave a person's own clearing time outside the farm's range (their shortest above the farm's
+ * longest, say); their own value then stands and the other end of the range moves to it. When neither
+ * end comes from the person, the shortest time stands.
+ */
+export function effectiveSettings(farm: Partial<Settings>, user: Partial<Settings>): Settings {
+  const result = layered(farm, user);
+  if (result.clearMinS > result.clearMaxS) {
+    const ownMax = user.clearMaxS !== undefined && user.clearMinS === undefined;
+    if (ownMax) result.clearMinS = result.clearMaxS;
+    else result.clearMaxS = result.clearMinS;
+  }
+  return result;
 }

@@ -52,6 +52,7 @@ const ERROR_TEXTS: Record<ErrorCode, MessageDescriptor> = {
   unknown_setting: msg`The server does not know this setting.`,
   farm_only_setting: msg`This setting is set for the whole farm only.`,
   invalid_setting: msg`The server did not accept this value. Check the field.`,
+  clearing_range_inverted: msg`The shortest clearing time cannot be longer than the longest.`,
   printer_not_found: msg`That printer is no longer on the farm.`,
   printer_not_started: msg`The printer was added but did not start. Check the server log.`,
   plate_in_use: msg`A print is still on the plate. Wait until it ends.`,

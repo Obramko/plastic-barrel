@@ -11,6 +11,8 @@ const DEFAULTS = {
   visitToleranceMin: 20,
   visitIntervalMin: 0,
   visitIdleAllowance: 0,
+  clearMinS: 15,
+  clearMaxS: 90,
   telegramGroupS: 30,
   hostTemperatureLimitC: 80,
   mcuTemperatureLimitC: 80,
@@ -86,6 +88,8 @@ describe('settings API', () => {
     ['a tolerance over 240 minutes', 'mine', { visitToleranceMin: 241 }],
     ['a negative interval', 'farm', { visitIntervalMin: -1 }],
     ['an idle allowance over 100', 'mine', { visitIdleAllowance: 101 }],
+    ['a shortest clearing time over 600 seconds', 'mine', { clearMinS: 601 }],
+    ['a longest clearing time over 1800 seconds', 'farm', { clearMaxS: 1801 }],
     ['a fractional grouping window', 'farm', { telegramGroupS: 2.5 }],
     ['null for a farm value', 'farm', { language: null }],
   ] as const)('refuses %s', async (_, layer, payload) => {
@@ -99,6 +103,8 @@ describe('settings API', () => {
     'visitToleranceMin',
     'visitIntervalMin',
     'visitIdleAllowance',
+    'clearMinS',
+    'clearMaxS',
     'telegramGroupS',
   ])('refuses null for the farm %s and keeps the stored value', async (key) => {
     const before = (await get(admin)).json().farm;
@@ -144,5 +150,38 @@ describe('settings API', () => {
     });
     expect(response.statusCode).toBe(403);
     expect((await get(admin)).json().mine).toEqual({ visitToleranceMin: 5 });
+  });
+
+  describe('the clearing time range', () => {
+    it('refuses a farm shortest time above the farm longest', async () => {
+      const response = await put(admin, 'farm', { clearMinS: 120 });
+      expect(response.statusCode).toBe(400);
+      expect(response.json().code).toBe('clearing_range_inverted');
+      expect((await get(admin)).json().farm.clearMinS).toBe(15);
+      expect((await put(admin, 'farm', { clearMinS: 120, clearMaxS: 150 })).statusCode).toBe(200);
+    });
+
+    it('refuses a personal range that is inverted over the farm values', async () => {
+      const response = await put(viewer, 'mine', { clearMaxS: 60 });
+      expect(response.statusCode).toBe(400);
+      expect(response.json().code).toBe('clearing_range_inverted');
+      expect((await get(viewer)).json().mine.clearMaxS).toBeUndefined();
+    });
+
+    it('accepts a farm change that inverts a person’s range, and the person’s value stands', async () => {
+      expect((await put(viewer, 'mine', { clearMinS: 140 })).statusCode).toBe(200);
+      const lowered = await put(admin, 'farm', { clearMinS: 15, clearMaxS: 90 });
+      expect(lowered.statusCode).toBe(200);
+      const settings = (await get(viewer)).json();
+      expect(settings.farm).toMatchObject({ clearMinS: 15, clearMaxS: 90 });
+      expect(settings.mine.clearMinS).toBe(140);
+      expect(settings.effective).toMatchObject({ clearMinS: 140, clearMaxS: 140 });
+    });
+
+    it('does not check the range on a change that leaves it alone', async () => {
+      const response = await put(viewer, 'mine', { visitToleranceMin: 25 });
+      expect(response.statusCode).toBe(200);
+      expect((await put(viewer, 'mine', { clearMinS: null })).statusCode).toBe(200);
+    });
   });
 });

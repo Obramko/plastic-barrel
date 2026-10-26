@@ -24,6 +24,8 @@ const KEYS: UserSettingKey[] = [
   'visitToleranceMin',
   'visitIntervalMin',
   'visitIdleAllowance',
+  'clearMinS',
+  'clearMaxS',
 ];
 
 function draftOf(mine: SettingsBody['mine']): Draft {
@@ -33,6 +35,8 @@ function draftOf(mine: SettingsBody['mine']): Draft {
     visitToleranceMin: mine.visitToleranceMin ?? null,
     visitIntervalMin: mine.visitIntervalMin ?? null,
     visitIdleAllowance: mine.visitIdleAllowance ?? null,
+    clearMinS: mine.clearMinS ?? null,
+    clearMaxS: mine.clearMaxS ?? null,
   };
 }
 
@@ -71,7 +75,7 @@ function MySettingsForm({ settings }: { settings: SettingsBody }) {
   const texts = useSettingTexts();
   const save = useSaveSettings();
   const now = useNow(60 * 60 * 1000);
-  const { farm, mine } = settings;
+  const { farm, mine, effective } = settings;
   const [draft, setDraft] = useState<Draft>(() => draftOf(mine));
   const [state, setState] = useState<SaveState>('idle');
 
@@ -89,6 +93,45 @@ function MySettingsForm({ settings }: { settings: SettingsBody }) {
   }
 
   const minutes = (count: number) => texts.minutes(count);
+  /**
+   * A farm change can leave one end of a person's clearing range outside their own other end; the
+   * server then moves it (spec 9.4a). Says so, for the stored values, until the person saves.
+   */
+  const moved = (key: 'clearMinS' | 'clearMaxS') => {
+    const applied = effective[key];
+    const value = texts.seconds(applied);
+    return applied === (mine[key] ?? farm[key])
+      ? null
+      : t`${value} applies to you, to fit your own clearing time.`;
+  };
+  const clearing = (key: 'clearMinS' | 'clearMaxS', label: string, help: string, reset: string) => {
+    const note = moved(key);
+    return (
+      <Personal
+        own={draft[key] !== null}
+        farmValue={texts.seconds(farm[key])}
+        resetLabel={reset}
+        onReset={() => set(key, null)}
+        control={(source) => (
+          <NumberField
+            label={label}
+            value={draft[key] ?? (mine[key] === undefined ? effective[key] : farm[key])}
+            onChange={(value) => set(key, value)}
+            {...bounds(key)}
+            incrementLabel={t`A second more`}
+            decrementLabel={t`A second less`}
+            description={
+              <>
+                <span>{help}</span>
+                <span>{source}</span>
+                {note !== null && <span>{note}</span>}
+              </>
+            }
+          />
+        )}
+      />
+    );
+  };
 
   return (
     <SettingsForm
@@ -191,6 +234,18 @@ function MySettingsForm({ settings }: { settings: SettingsBody }) {
           />
         )}
       />
+      {clearing(
+        'clearMinS',
+        texts.clearMinLabel,
+        texts.clearMinHelp,
+        t`Use the farm’s shortest clearing time`,
+      )}
+      {clearing(
+        'clearMaxS',
+        texts.clearMaxLabel,
+        texts.clearMaxHelp,
+        t`Use the farm’s longest clearing time`,
+      )}
     </SettingsForm>
   );
 }

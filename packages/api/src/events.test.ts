@@ -82,6 +82,7 @@ type VisitMessage = {
     toleranceMin: number;
     intervalMin: number;
     idleAllowance: number;
+    clearMinS: number;
   };
 };
 
@@ -358,6 +359,27 @@ describe('event stream', () => {
     );
     expect(visits(other.messages)[0]?.visit.idleAllowance).toBe(0);
     expect(visits(own.messages)[0]?.visit.idleAllowance).toBe(3);
+    own.socket.close();
+    other.socket.close();
+  });
+
+  it('keeps apart clients that differ only in their shortest clearing time', async () => {
+    await t.createUser('pounce', 'mew-mew-purr', ['viewer']);
+    const pounce = await t.login('pounce', 'mew-mew-purr');
+    await t.app.inject({
+      method: 'PUT',
+      url: '/api/settings/mine',
+      cookies: { pb_session: pounce },
+      payload: { clearMinS: 45 },
+    });
+    const other = await open({ cookie: `pb_session=${await t.login('oreo', 'mrow-mrow')}` });
+    const own = await open({ cookie: `pb_session=${pounce}` });
+    await waitFor(
+      () => visits(own.messages).length === 1 && visits(other.messages).length === 1,
+      'both visits on connect',
+    );
+    expect(visits(other.messages)[0]?.visit.clearMinS).toBe(15);
+    expect(visits(own.messages)[0]?.visit.clearMinS).toBe(45);
     own.socket.close();
     other.socket.close();
   });

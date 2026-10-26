@@ -96,6 +96,7 @@ export function visitPlan(overrides: Partial<VisitPlan> = {}): VisitPlan {
     toleranceMin: 20,
     intervalMin: 0,
     idleAllowance: 0,
+    clearMinS: 15,
     idleWithinAllowance: [],
     onHold: false,
     lastVisitAt: null,

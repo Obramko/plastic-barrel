@@ -358,6 +358,138 @@ describe('nextVisits', () => {
     });
   });
 
+  describe('with a shortest clearing time', () => {
+    const minute = (count: number) => new Date(now.getTime() + count * MIN * 1000);
+    const nine = [
+      'Luna',
+      'Nala',
+      'Ginger',
+      'Mittens',
+      'Socks',
+      'Tiger',
+      'Oreo',
+      'Biscuit',
+      'Smokey',
+    ];
+    const nineWaiting = () =>
+      nine.map((name) => view(name, 'awaiting_clear', { waitingSince: minute(-3) }));
+    const oneMinute = { ...tolerance, clearMinS: 60 };
+
+    it('lets a person go 9 minutes early to clear 9 waiting printers while the last one ends', () => {
+      const plan = nextVisits([...nineWaiting(), printing('Pumpkin', 10)], now, oneMinute);
+      expect(names(plan.next)).toEqual([...nine, 'Pumpkin']);
+      expect(plan.next?.canGoAt).toEqual(minute(1));
+      expect(plan.next?.shouldGoAt).toEqual(minute(1));
+    });
+
+    it('counts the printers that will be ready by then when none is ready yet', () => {
+      // Ready at 5, 10 and 12 minutes: arriving at 10 clears the first two by 12.
+      const plan = nextVisits(
+        [printing('Luna', 5), printing('Nala', 10), printing('Ginger', 12)],
+        now,
+        oneMinute,
+      );
+      expect(plan.next?.canGoAt).toEqual(minute(10));
+      expect(plan.next?.shouldGoAt).toEqual(minute(10));
+    });
+
+    it('does not send a person so early that they wait for a printer between the others', () => {
+      // Socks and Tiger end at 9.5 minutes. Arriving at 7 would clear Luna and then stand idle;
+      // arriving at 8.5 finishes all four at the same time without waiting.
+      const plan = nextVisits(
+        [
+          view('Luna', 'awaiting_clear', { waitingSince: now }),
+          view('Socks', 'printing', { remainingS: 9.5 * MIN }),
+          view('Tiger', 'printing', { remainingS: 9.5 * MIN }),
+          printing('Pumpkin', 10),
+        ],
+        now,
+        oneMinute,
+      );
+      expect(plan.next?.canGoAt).toEqual(new Date(now.getTime() + 8.5 * MIN * 1000));
+    });
+
+    it('never says to go earlier than now', () => {
+      const plan = nextVisits([...nineWaiting(), printing('Pumpkin', 10)], now, {
+        ...tolerance,
+        clearMinS: 2 * MIN,
+      });
+      expect(plan.next?.canGoAt).toEqual(now);
+      // The call stays in the past, at the first ready time: 3 minutes ago.
+      expect(plan.next?.shouldGoAt).toEqual(minute(-3));
+    });
+
+    it('never says to go before the first printer is ready', () => {
+      const plan = nextVisits([printing('Luna', 2), printing('Nala', 10)], now, {
+        ...tolerance,
+        clearMinS: 10 * MIN,
+      });
+      expect(plan.next?.canGoAt).toEqual(minute(2));
+      expect(plan.next?.shouldGoAt).toEqual(minute(2));
+    });
+
+    it('changes nothing when every printer of the visit already waits', () => {
+      const plan = nextVisits([...nineWaiting(), printing('Pumpkin', 40)], now, oneMinute);
+      expect(names(plan.next)).toEqual(nine);
+      expect(plan.next?.canGoAt).toEqual(now);
+      expect(plan.next?.shouldGoAt).toEqual(minute(-3));
+      expect(plan.after?.canGoAt).toEqual(minute(40));
+    });
+
+    it('still calls no earlier than the minimum interval after the last visit', () => {
+      const plan = nextVisits([...nineWaiting(), printing('Pumpkin', 10)], now, {
+        ...oneMinute,
+        intervalS: 15 * MIN,
+        lastVisitAt: minute(-5),
+      });
+      expect(plan.next?.canGoAt).toEqual(minute(1));
+      expect(plan.next?.shouldGoAt).toEqual(minute(10));
+    });
+
+    it('moves the call for a merged visit by the printers counted for it', () => {
+      // Luna and Nala are within the allowance; Tiger, past the tolerance, joins them for the call.
+      const plan = nextVisits(
+        [view('Luna', 'awaiting_clear'), view('Nala', 'paused'), printing('Tiger', 72)],
+        now,
+        { ...oneMinute, idleAllowance: 2 },
+      );
+      expect(names(plan.next)).toEqual(['Luna', 'Nala']);
+      expect(plan.next?.canGoAt).toEqual(now);
+      expect(plan.next?.shouldGoAt).toEqual(minute(70));
+    });
+
+    it('plans exactly as without it when the shortest time is 0', () => {
+      const scenarios: [PrinterView[], VisitOptions][] = [
+        [[...nineWaiting(), printing('Pumpkin', 10)], tolerance],
+        [[printing('Luna', 5), printing('Nala', 10), printing('Ginger', 72)], tolerance],
+        [
+          [view('Luna', 'awaiting_clear'), view('Nala', 'paused'), printing('Tiger', 72)],
+          { ...tolerance, idleAllowance: 2, intervalS: 30 * MIN, lastVisitAt: minute(-10) },
+        ],
+      ];
+      for (const [views, options] of scenarios) {
+        expect(nextVisits(views, now, { ...options, clearMinS: 0 })).toEqual(
+          nextVisits(views, now, options),
+        );
+      }
+    });
+
+    it('reminds once while the last print still runs, and the call stays when it ends', () => {
+      const start = minute(0);
+      const at = (count: number) => new Date(start.getTime() + count * MIN * 1000);
+      const waiting = nine.map((name) => view(name, 'awaiting_clear', { waitingSince: start }));
+
+      const early = nextVisits([...waiting, printing('Pumpkin', 9)], at(1), oneMinute);
+      const due = dueReminder(early, at(1), null);
+      expect(names(due)).toEqual(nine);
+      expect(due?.shouldGoAt).toEqual(at(1));
+
+      const done = view('Pumpkin', 'awaiting_clear', { waitingSince: at(10) });
+      const later = nextVisits([...waiting, done], at(10), oneMinute);
+      expect(dueReminder(later, at(10), null)?.shouldGoAt).toEqual(at(1));
+    });
+  });
+
   it('calls nobody during a clearing hold, but still says when a person can go', () => {
     const views = [view('Luna', 'awaiting_clear'), printing('Ginger', 30)];
     const plan = nextVisits(views, now, { ...tolerance, idleAllowance: 1, onHold: true });

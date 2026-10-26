@@ -195,6 +195,10 @@ msgstr "{title} · {printersText}, {needsText}"
 msgid "{total, plural, one {# printer, {online} online} other {# printers, {online} online}}"
 msgstr "{total, plural, one {# printer, {online} online} other {# printers, {online} online}}"
 
+#: src/features/settings/MySettings.tsx
+msgid "{value} applies to you, to fit your own clearing time."
+msgstr "{value} applies to you, to fit your own clearing time."
+
 #: src/features/models/OrcaPicker.tsx
 msgid "{variant} mm nozzle"
 msgstr "{variant} mm nozzle"
@@ -300,10 +304,12 @@ msgid "A printer warns once when the computer it runs on gets this hot."
 msgstr "A printer warns once when the computer it runs on gets this hot."
 
 #: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/MySettings.tsx
 msgid "A second less"
 msgstr "A second less"
 
 #: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/MySettings.tsx
 msgid "A second more"
 msgstr "A second more"
 
@@ -1427,6 +1433,10 @@ msgstr "Loading the users…"
 msgid "Loading…"
 msgstr "Loading…"
 
+#: src/features/settings/texts.ts
+msgid "Longest clearing time (seconds)"
+msgstr "Longest clearing time (seconds)"
+
 #: src/features/notifications/kinds.tsx
 #: src/features/printer/HealthPanel.tsx
 msgid "Low voltage on the host board"
@@ -2259,6 +2269,10 @@ msgstr "Settings of {name}"
 msgid "Setup"
 msgstr "Setup"
 
+#: src/features/settings/texts.ts
+msgid "Shortest clearing time (seconds)"
+msgstr "Shortest clearing time (seconds)"
+
 #: src/features/printer/ConfigFiles.tsx
 msgid "Show"
 msgstr "Show"
@@ -2571,6 +2585,10 @@ msgstr "The printer was added but did not start. Check the server log."
 msgid "The profile is removed from its model. This cannot be undone."
 msgstr "The profile is removed from its model. This cannot be undone."
 
+#: src/features/settings/texts.ts
+msgid "The quickest a printer is cleared. A visit starts earlier by this for each printer already waiting: with 9 printers waiting and 60 seconds each, 9 minutes before the last print ends."
+msgstr "The quickest a printer is cleared. A visit starts earlier by this for each printer already waiting: with 9 printers waiting and 60 seconds each, 9 minutes before the last print ends."
+
 #: src/features/access/UsersPanel.tsx
 msgid "The server did not accept the change."
 msgstr "The server did not accept the change."
@@ -2707,6 +2725,14 @@ msgstr "The server refused a connection from another site."
 #: src/features/farm/states.tsx
 msgid "The server stopped unexpectedly"
 msgstr "The server stopped unexpectedly"
+
+#: src/app/api.ts
+msgid "The shortest clearing time cannot be longer than the longest."
+msgstr "The shortest clearing time cannot be longer than the longest."
+
+#: src/features/settings/texts.ts
+msgid "The slowest a printer is cleared, for example 90 seconds. The scheduler will plan the next start with it, so it never promises a start too early."
+msgstr "The slowest a printer is cleared, for example 90 seconds. The scheduler will plan the next start with it, so it never promises a start too early."
 
 #: src/features/printer/HealthPanel.tsx
 msgid "The stepper driver of {subject} is overheating"
@@ -2880,8 +2906,16 @@ msgid "Use the farm’s language"
 msgstr "Use the farm’s language"
 
 #: src/features/settings/MySettings.tsx
+msgid "Use the farm’s longest clearing time"
+msgstr "Use the farm’s longest clearing time"
+
+#: src/features/settings/MySettings.tsx
 msgid "Use the farm’s minimum interval"
 msgstr "Use the farm’s minimum interval"
+
+#: src/features/settings/MySettings.tsx
+msgid "Use the farm’s shortest clearing time"
+msgstr "Use the farm’s shortest clearing time"
 
 #: src/features/settings/MySettings.tsx
 msgid "Use the farm’s time zone"

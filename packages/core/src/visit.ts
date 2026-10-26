@@ -23,6 +23,12 @@ export interface VisitOptions {
    * while the can-go times still say when the printers are ready.
    */
   onHold?: boolean;
+  /**
+   * The shortest time a person takes to clear one printer, in seconds; 0, the default, changes
+   * nothing. A visit starts earlier by this much for each of its printers ready before the last one,
+   * so the last print ends while the person clears the others. It moves both times.
+   */
+  clearMinS?: number;
 }
 
 export interface VisitPrinter {
@@ -36,8 +42,9 @@ export interface VisitPrinter {
 
 export interface Visit {
   /**
-   * When a person can go: the last ready time in the group, so nobody leaves just before a print
-   * ends, or now when everyone in the group already waits. Only the tolerance shapes it.
+   * When a person can go: the last ready time in the group, earlier by the shortest clearing time
+   * of each printer before it, so nobody arrives to wait for a print; or now when that has passed.
+   * The interval and the idle allowance never move it.
    */
   canGoAt: Date;
   /**
@@ -47,7 +54,10 @@ export interface Visit {
    * even counting the groups after it: then nobody is called.
    */
   shouldGoAt: Date | null;
-  /** The printers a person finds ready at `canGoAt`, in the order they became ready. */
+  /**
+   * The printers of the visit, in the order they become ready: those ready at `canGoAt` and those
+   * that finish while the person clears them.
+   */
   printers: VisitPrinter[];
 }
 
@@ -76,15 +86,23 @@ export function waitsForPerson(printer: Pick<PrinterView, 'needsCheck' | 'state'
  * Plans the next two visits (spec 2.1.8) with two times each: when a person can go and when they
  * should go.
  *
- * Can go depends on the tolerance alone. A visit covers the first printer to need a person and every
- * printer that becomes ready within `toleranceS` after it, and a person can go when the last of them
- * is ready. The window is measured from the first printer, from when it began to wait rather than
+ * Can go depends on the tolerance and the shortest clearing time. A visit covers the first printer to
+ * need a person and every printer that becomes ready within `toleranceS` after it, and a person can go
+ * when the last of them is ready. The window is measured from the first printer, from when it began to wait rather than
  * from `now`, so it does not slide while it waits and no printer waits longer than the tolerance
  * for a can-go time. When everyone in the group already waits, a person can go now, and every
  * printer waiting by then comes along. Printing printers without an estimate and printers out of
  * service are left out. From M3 the scheduler's rounds (spec 4.3.4) build on the same grouping.
  *
- * Should go adds the person's limits. It is never earlier than `intervalS` after the previous visit
+ * With a shortest clearing time c (`clearMinS`) a person need not wait for the last printer: they
+ * clear the others while it finishes. For the visit's printers ready at r1 <= r2 <= ... <= rk, a
+ * person arriving at T and clearing them in that order, c each, never waits for one when
+ * T >= ri - (i - 1) * c for every i; the visit's time is the largest of these. It is never before
+ * the first ready time (i = 1), and with c = 0 it is rk. Arriving earlier would not end the visit
+ * sooner. The can-go time is never before now.
+ *
+ * Should go adds the person's limits to the same time over the printers counted for the call. It is
+ * never earlier than `intervalS` after the previous visit
  * (`lastVisitAt` for the first, the should-go time of the first for the one after). A call needs
  * more than `idleAllowance` printers: a smaller group counts the groups after it until it has
  * enough, and the call waits until their last printer is ready. Printers that never make enough
@@ -106,6 +124,7 @@ export function nextVisits(views: PrinterView[], now: Date, options: VisitOption
   ready.sort((a, b) => a.readyAt.getTime() - b.readyAt.getTime());
 
   const toleranceMs = options.toleranceS * 1000;
+  const clearMs = (options.clearMinS ?? 0) * 1000;
   const intervalMs = options.intervalS * 1000;
   // A hold calls nobody, as if no number of printers were ever enough.
   const onHold = options.onHold === true;
@@ -118,16 +137,25 @@ export function nextVisits(views: PrinterView[], now: Date, options: VisitOption
     while (end < ready.length && readyAt(end) <= limit) end += 1;
     return end;
   };
+  /**
+   * The earliest a person can arrive for printers `from` to `to` (exclusive) and, clearing them in
+   * turn in the shortest time, never wait for one.
+   */
+  const arrival = (from: number, to: number) => {
+    let at = Number.NEGATIVE_INFINITY;
+    for (let i = from; i < to; i += 1) at = Math.max(at, readyAt(i) - (i - from) * clearMs);
+    return at;
+  };
   /** The visit that opens with printer `start`, and where the one after it opens. */
   const visitFrom = (start: number, earliest: number): { visit: Visit; following: number } => {
     const end = windowEnd(start);
-    const canGoAt = Math.max(readyAt(end - 1), now.getTime());
+    const canGoAt = Math.max(arrival(start, end), now.getTime());
     let reached = end;
     while (reached < ready.length && readyAt(reached) <= canGoAt) reached += 1;
     let counted = end;
     while (counted - start <= allowance && counted < ready.length) counted = windowEnd(counted);
     const shouldGoAt =
-      counted - start > allowance ? Math.max(readyAt(counted - 1), earliest) : null;
+      counted - start > allowance ? Math.max(arrival(start, counted), earliest) : null;
     let following = reached;
     if (shouldGoAt !== null) {
       following = Math.max(reached, counted);
@@ -166,7 +194,8 @@ export function nextVisits(views: PrinterView[], now: Date, options: VisitOption
 
 /**
  * The visit to remind a person of now (spec 4.8.6): `next`, once its should-go time has come, with
- * the printers that already wait. Null when nobody is called or nothing waits, and when the visit
+ * the printers that already wait. With a shortest clearing time that can be before the last print of
+ * the visit ends; the should-go time stays when it does, so the reminder is the same. Null when nobody is called or nothing waits, and when the visit
  * came due at the last visit itself while all its printers already waited then: the person was
  * there and left them. With a minimum interval the should-go time is always later than the last
  * visit, so printers left waiting are reminded of once the interval has passed.

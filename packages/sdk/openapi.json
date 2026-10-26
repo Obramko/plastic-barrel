@@ -140,6 +140,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -262,6 +263,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -463,6 +465,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -614,6 +617,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -679,6 +683,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -765,6 +770,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -1008,6 +1014,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -1094,6 +1101,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -1379,6 +1387,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -1444,6 +1453,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -2917,6 +2927,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -2982,6 +2993,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -3047,6 +3059,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -3770,6 +3783,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -4576,6 +4590,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -4641,6 +4656,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -4706,6 +4722,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -4792,6 +4809,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -5029,6 +5047,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -5248,6 +5267,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -5587,6 +5607,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -5704,6 +5725,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -5769,6 +5791,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -5889,6 +5912,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -5954,6 +5978,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -6019,6 +6044,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -6131,6 +6157,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -6875,6 +6902,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -6940,6 +6968,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -7662,6 +7691,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -8422,6 +8452,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -9161,6 +9192,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -9901,6 +9933,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -9966,6 +9999,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -10202,6 +10236,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -10278,6 +10313,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -10547,6 +10583,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -10750,6 +10787,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -10815,6 +10853,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -10902,6 +10941,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -11486,6 +11526,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -11866,6 +11907,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -11931,6 +11973,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -12018,6 +12061,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -12083,6 +12127,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -12389,6 +12434,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -12454,6 +12500,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -12738,6 +12785,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -13360,6 +13408,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -13768,6 +13817,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -13833,6 +13883,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -13920,6 +13971,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -13985,6 +14037,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -14094,6 +14147,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -14274,6 +14328,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -14338,6 +14393,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -14421,6 +14477,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -14684,6 +14741,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -14748,6 +14806,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -14831,6 +14890,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -14958,6 +15018,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -15022,6 +15083,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -15105,6 +15167,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -15648,6 +15711,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -15712,6 +15776,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -15795,6 +15860,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -16081,6 +16147,7 @@
                                 "unknown_setting",
                                 "farm_only_setting",
                                 "invalid_setting",
+                                "clearing_range_inverted",
                                 "printer_not_found",
                                 "printer_not_started",
                                 "plate_in_use",
@@ -16172,6 +16239,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -16236,6 +16304,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -16319,6 +16388,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -16513,6 +16583,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -16811,6 +16882,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -16927,6 +16999,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -17075,6 +17148,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -17357,6 +17431,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -17626,6 +17701,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -17803,6 +17879,8 @@
                         "visitToleranceMin",
                         "visitIntervalMin",
                         "visitIdleAllowance",
+                        "clearMinS",
+                        "clearMaxS",
                         "telegramGroupS",
                         "hostTemperatureLimitC",
                         "mcuTemperatureLimitC"
@@ -17838,6 +17916,18 @@
                           "minimum": 0,
                           "maximum": 100,
                           "description": "How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go."
+                        },
+                        "clearMinS": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 600,
+                          "description": "The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`)."
+                        },
+                        "clearMaxS": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1800,
+                          "description": "The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet."
                         },
                         "telegramGroupS": {
                           "type": "integer",
@@ -17892,6 +17982,18 @@
                           "minimum": 0,
                           "maximum": 100,
                           "description": "How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go."
+                        },
+                        "clearMinS": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 600,
+                          "description": "The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`)."
+                        },
+                        "clearMaxS": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1800,
+                          "description": "The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet."
                         }
                       }
                     },
@@ -17903,6 +18005,8 @@
                         "visitToleranceMin",
                         "visitIntervalMin",
                         "visitIdleAllowance",
+                        "clearMinS",
+                        "clearMaxS",
                         "telegramGroupS",
                         "hostTemperatureLimitC",
                         "mcuTemperatureLimitC"
@@ -17939,6 +18043,18 @@
                           "maximum": 100,
                           "description": "How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go."
                         },
+                        "clearMinS": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 600,
+                          "description": "The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`)."
+                        },
+                        "clearMaxS": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1800,
+                          "description": "The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet."
+                        },
                         "telegramGroupS": {
                           "type": "integer",
                           "minimum": 0,
@@ -17972,7 +18088,7 @@
         "tags": [
           "settings"
         ],
-        "description": "Changes farm values. Keys left out keep their value; a farm value cannot be cleared, so null is refused.",
+        "description": "Changes farm values. Keys left out keep their value; a farm value cannot be cleared, so null is refused. A change of `clearMinS` or `clearMaxS` that leaves the shortest clearing time above the longest is refused (`clearing_range_inverted`); a person whose own value it inverts keeps theirs, and the other end moves to it in their effective settings.",
         "requestBody": {
           "required": true,
           "content": {
@@ -18026,6 +18142,24 @@
                     "minimum": 0,
                     "maximum": 100,
                     "description": "How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go."
+                  },
+                  "clearMinS": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 600,
+                    "description": "The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`)."
+                  },
+                  "clearMaxS": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1800,
+                    "description": "The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet."
                   },
                   "telegramGroupS": {
                     "type": [
@@ -18080,6 +18214,8 @@
                         "visitToleranceMin",
                         "visitIntervalMin",
                         "visitIdleAllowance",
+                        "clearMinS",
+                        "clearMaxS",
                         "telegramGroupS",
                         "hostTemperatureLimitC",
                         "mcuTemperatureLimitC"
@@ -18115,6 +18251,18 @@
                           "minimum": 0,
                           "maximum": 100,
                           "description": "How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go."
+                        },
+                        "clearMinS": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 600,
+                          "description": "The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`)."
+                        },
+                        "clearMaxS": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1800,
+                          "description": "The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet."
                         },
                         "telegramGroupS": {
                           "type": "integer",
@@ -18169,6 +18317,18 @@
                           "minimum": 0,
                           "maximum": 100,
                           "description": "How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go."
+                        },
+                        "clearMinS": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 600,
+                          "description": "The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`)."
+                        },
+                        "clearMaxS": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1800,
+                          "description": "The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet."
                         }
                       }
                     },
@@ -18180,6 +18340,8 @@
                         "visitToleranceMin",
                         "visitIntervalMin",
                         "visitIdleAllowance",
+                        "clearMinS",
+                        "clearMaxS",
                         "telegramGroupS",
                         "hostTemperatureLimitC",
                         "mcuTemperatureLimitC"
@@ -18215,6 +18377,18 @@
                           "minimum": 0,
                           "maximum": 100,
                           "description": "How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go."
+                        },
+                        "clearMinS": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 600,
+                          "description": "The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`)."
+                        },
+                        "clearMaxS": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1800,
+                          "description": "The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet."
                         },
                         "telegramGroupS": {
                           "type": "integer",
@@ -18268,6 +18442,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -18314,7 +18489,7 @@
         "tags": [
           "settings"
         ],
-        "description": "Changes your own overrides. Keys left out keep their value; null clears an override, so the farm value applies again. Farm-only settings are refused, and so is an API token: personal settings change from a signed-in session only.",
+        "description": "Changes your own overrides. Keys left out keep their value; null clears an override, so the farm value applies again. Farm-only settings are refused, and so is an API token: personal settings change from a signed-in session only. A change of `clearMinS` or `clearMaxS` that leaves your shortest clearing time above your longest, counting the farm values you follow, is refused (`clearing_range_inverted`).",
         "requestBody": {
           "required": true,
           "content": {
@@ -18368,6 +18543,24 @@
                     "minimum": 0,
                     "maximum": 100,
                     "description": "How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go."
+                  },
+                  "clearMinS": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 600,
+                    "description": "The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`)."
+                  },
+                  "clearMaxS": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1800,
+                    "description": "The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet."
                   }
                 }
               }
@@ -18395,6 +18588,8 @@
                         "visitToleranceMin",
                         "visitIntervalMin",
                         "visitIdleAllowance",
+                        "clearMinS",
+                        "clearMaxS",
                         "telegramGroupS",
                         "hostTemperatureLimitC",
                         "mcuTemperatureLimitC"
@@ -18430,6 +18625,18 @@
                           "minimum": 0,
                           "maximum": 100,
                           "description": "How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go."
+                        },
+                        "clearMinS": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 600,
+                          "description": "The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`)."
+                        },
+                        "clearMaxS": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1800,
+                          "description": "The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet."
                         },
                         "telegramGroupS": {
                           "type": "integer",
@@ -18484,6 +18691,18 @@
                           "minimum": 0,
                           "maximum": 100,
                           "description": "How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go."
+                        },
+                        "clearMinS": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 600,
+                          "description": "The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`)."
+                        },
+                        "clearMaxS": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1800,
+                          "description": "The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet."
                         }
                       }
                     },
@@ -18495,6 +18714,8 @@
                         "visitToleranceMin",
                         "visitIntervalMin",
                         "visitIdleAllowance",
+                        "clearMinS",
+                        "clearMaxS",
                         "telegramGroupS",
                         "hostTemperatureLimitC",
                         "mcuTemperatureLimitC"
@@ -18530,6 +18751,18 @@
                           "minimum": 0,
                           "maximum": 100,
                           "description": "How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go."
+                        },
+                        "clearMinS": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 600,
+                          "description": "The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`)."
+                        },
+                        "clearMaxS": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1800,
+                          "description": "The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet."
                         },
                         "telegramGroupS": {
                           "type": "integer",
@@ -18583,6 +18816,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -18648,6 +18882,7 @@
                         "unknown_setting",
                         "farm_only_setting",
                         "invalid_setting",
+                        "clearing_range_inverted",
                         "printer_not_found",
                         "printer_not_started",
                         "plate_in_use",
@@ -18764,7 +18999,7 @@
                           "canGoAt": {
                             "type": "string",
                             "format": "date-time",
-                            "description": "When a person can go: the last ready time in the visit, or now when every printer in it already waits. Only the tolerance shapes it."
+                            "description": "When a person can go: the last ready time in the visit, or now when every printer in it already waits; earlier by `clearMinS` for each printer ready before the last one, so the last print ends while the person clears the others. Never before now or the first ready time."
                           },
                           "shouldGoAt": {
                             "anyOf": [
@@ -18817,7 +19052,7 @@
         "tags": [
           "printers"
         ],
-        "description": "When a person can and should next go to the printers and which printers need them then, followed by the visit after that (spec 2.1.8). Printers ready within the tolerance of the first one share a visit; a person can go (`canGoAt`) when the last of them is ready, and then finds every printer ready by that time. The person is called (`shouldGoAt`) no earlier than the minimum interval after the previous visit; the first counts from `lastVisitAt`, the last check confirmed or plate cleared on a printer in service. A call needs more printers than the idle allowance: a smaller group counts the ones after it, and when it never has enough, `shouldGoAt` is `null` and its waiting printers are listed in `idleWithinAllowance`. The interval and the allowance never move `canGoAt`. Tolerance, interval and allowance are the caller’s effective `visitToleranceMin`, `visitIntervalMin` and `visitIdleAllowance` settings. During a clearing hold (`onHold`) nobody is called: every `shouldGoAt` is `null`.",
+        "description": "When a person can and should next go to the printers and which printers need them then, followed by the visit after that (spec 2.1.8). Printers ready within the tolerance of the first one share a visit; a person can go (`canGoAt`) when the last of them is ready, earlier by `clearMinS` for each printer ready before the last one: the person clears those while the last print ends. The person is called (`shouldGoAt`) no earlier than the minimum interval after the previous visit; the first counts from `lastVisitAt`, the last check confirmed or plate cleared on a printer in service. A call needs more printers than the idle allowance: a smaller group counts the ones after it, and when it never has enough, `shouldGoAt` is `null` and its waiting printers are listed in `idleWithinAllowance`. The interval and the allowance never move `canGoAt`. Tolerance, interval, allowance and clearing time are the caller’s effective `visitToleranceMin`, `visitIntervalMin`, `visitIdleAllowance` and `clearMinS` settings. During a clearing hold (`onHold`) nobody is called: every `shouldGoAt` is `null`.",
         "responses": {
           "200": {
             "description": "Default Response",
@@ -18831,6 +19066,7 @@
                     "toleranceMin",
                     "intervalMin",
                     "idleAllowance",
+                    "clearMinS",
                     "idleWithinAllowance",
                     "onHold",
                     "lastVisitAt"
@@ -18849,7 +19085,7 @@
                             "canGoAt": {
                               "type": "string",
                               "format": "date-time",
-                              "description": "When a person can go: the last ready time in the visit, or now when every printer in it already waits. Only the tolerance shapes it."
+                              "description": "When a person can go: the last ready time in the visit, or now when every printer in it already waits; earlier by `clearMinS` for each printer ready before the last one, so the last print ends while the person clears the others. Never before now or the first ready time."
                             },
                             "shouldGoAt": {
                               "anyOf": [
@@ -18906,7 +19142,7 @@
                             "canGoAt": {
                               "type": "string",
                               "format": "date-time",
-                              "description": "When a person can go: the last ready time in the visit, or now when every printer in it already waits. Only the tolerance shapes it."
+                              "description": "When a person can go: the last ready time in the visit, or now when every printer in it already waits; earlier by `clearMinS` for each printer ready before the last one, so the last print ends while the person clears the others. Never before now or the first ready time."
                             },
                             "shouldGoAt": {
                               "anyOf": [
@@ -18958,6 +19194,10 @@
                     },
                     "idleAllowance": {
                       "type": "integer"
+                    },
+                    "clearMinS": {
+                      "type": "integer",
+                      "description": "The shortest clearing time per printer, in seconds, the plan was made with."
                     },
                     "idleWithinAllowance": {
                       "type": "array",

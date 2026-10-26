@@ -195,6 +195,10 @@ msgstr "{title} · {printersText}, {needsText}"
 msgid "{total, plural, one {# printer, {online} online} other {# printers, {online} online}}"
 msgstr "{total, plural, one {# принтер, {online} на зв’язку} few {# принтери, {online} на зв’язку} many {# принтерів, {online} на зв’язку} other {# принтера, {online} на зв’язку}}"
 
+#: src/features/settings/MySettings.tsx
+msgid "{value} applies to you, to fit your own clearing time."
+msgstr "Для вас діє {value}, щоб узгодити з вашим власним часом зняття."
+
 #: src/features/models/OrcaPicker.tsx
 msgid "{variant} mm nozzle"
 msgstr "Сопло {variant} мм"
@@ -300,10 +304,12 @@ msgid "A printer warns once when the computer it runs on gets this hot."
 msgstr "Принтер попередить один раз, коли комп'ютер, на якому він працює, нагріється до цієї температури."
 
 #: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/MySettings.tsx
 msgid "A second less"
 msgstr "На секунду менше"
 
 #: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/MySettings.tsx
 msgid "A second more"
 msgstr "На секунду більше"
 
@@ -1427,6 +1433,10 @@ msgstr "Завантаження користувачів…"
 msgid "Loading…"
 msgstr "Завантаження…"
 
+#: src/features/settings/texts.ts
+msgid "Longest clearing time (seconds)"
+msgstr "Найдовший час зняття (секунди)"
+
 #: src/features/notifications/kinds.tsx
 #: src/features/printer/HealthPanel.tsx
 msgid "Low voltage on the host board"
@@ -2259,6 +2269,10 @@ msgstr "Налаштування {name}"
 msgid "Setup"
 msgstr "Керування"
 
+#: src/features/settings/texts.ts
+msgid "Shortest clearing time (seconds)"
+msgstr "Найкоротший час зняття (секунди)"
+
 #: src/features/printer/ConfigFiles.tsx
 msgid "Show"
 msgstr "Показати"
@@ -2571,6 +2585,10 @@ msgstr "Принтер додано, але він не запустився. П
 msgid "The profile is removed from its model. This cannot be undone."
 msgstr "Профіль буде видалено з моделі. Цього не скасувати."
 
+#: src/features/settings/texts.ts
+msgid "The quickest a printer is cleared. A visit starts earlier by this for each printer already waiting: with 9 printers waiting and 60 seconds each, 9 minutes before the last print ends."
+msgstr "Найшвидше, за скільки знімають друк з одного принтера. Обхід починається раніше на цей час за кожен принтер, що вже чекає: якщо чекають 9 принтерів, по 60 секунд на кожен, — за 9 хвилин до кінця останнього друку."
+
 #: src/features/access/UsersPanel.tsx
 msgid "The server did not accept the change."
 msgstr "Сервер не прийняв зміну."
@@ -2707,6 +2725,14 @@ msgstr "Сервер відхилив з’єднання з іншого сай
 #: src/features/farm/states.tsx
 msgid "The server stopped unexpectedly"
 msgstr "Сервер несподівано зупинився"
+
+#: src/app/api.ts
+msgid "The shortest clearing time cannot be longer than the longest."
+msgstr "Найкоротший час зняття не може бути довшим за найдовший."
+
+#: src/features/settings/texts.ts
+msgid "The slowest a printer is cleared, for example 90 seconds. The scheduler will plan the next start with it, so it never promises a start too early."
+msgstr "Найдовше, за скільки знімають друк з одного принтера, наприклад 90 секунд. Планувальник плануватиме за ним наступний старт, щоб ніколи не обіцяти старт зарано."
 
 #: src/features/printer/HealthPanel.tsx
 msgid "The stepper driver of {subject} is overheating"
@@ -2880,8 +2906,16 @@ msgid "Use the farm’s language"
 msgstr "Використати мову ферми"
 
 #: src/features/settings/MySettings.tsx
+msgid "Use the farm’s longest clearing time"
+msgstr "Використати найдовший час зняття ферми"
+
+#: src/features/settings/MySettings.tsx
 msgid "Use the farm’s minimum interval"
 msgstr "Використати найменший проміжок ферми"
+
+#: src/features/settings/MySettings.tsx
+msgid "Use the farm’s shortest clearing time"
+msgstr "Використати найкоротший час зняття ферми"
 
 #: src/features/settings/MySettings.tsx
 msgid "Use the farm’s time zone"

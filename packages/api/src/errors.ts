@@ -19,6 +19,7 @@ export const ERROR_CODES = [
   'unknown_setting',
   'farm_only_setting',
   'invalid_setting',
+  'clearing_range_inverted',
   // Printers
   'printer_not_found',
   'printer_not_started',

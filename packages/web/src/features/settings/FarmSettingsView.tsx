@@ -88,6 +88,24 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
         description={texts.idleHelp}
       />
       <NumberField
+        label={texts.clearMinLabel}
+        value={draft.clearMinS}
+        onChange={(value) => set('clearMinS', value)}
+        {...bounds('clearMinS')}
+        incrementLabel={t`A second more`}
+        decrementLabel={t`A second less`}
+        description={texts.clearMinHelp}
+      />
+      <NumberField
+        label={texts.clearMaxLabel}
+        value={draft.clearMaxS}
+        onChange={(value) => set('clearMaxS', value)}
+        {...bounds('clearMaxS')}
+        incrementLabel={t`A second more`}
+        decrementLabel={t`A second less`}
+        description={texts.clearMaxHelp}
+      />
+      <NumberField
         label={texts.groupLabel}
         value={draft.telegramGroupS}
         onChange={(value) => set('telegramGroupS', value)}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  clearingRangeInverted,
   DEFAULT_SETTINGS,
   effectiveSettings,
   isValidSetting,
@@ -20,6 +21,8 @@ describe('settings registry', () => {
       visitToleranceMin: 20,
       visitIntervalMin: 0,
       visitIdleAllowance: 0,
+      clearMinS: 15,
+      clearMaxS: 90,
       telegramGroupS: 30,
       hostTemperatureLimitC: 80,
       mcuTemperatureLimitC: 80,
@@ -40,6 +43,8 @@ describe('settings registry', () => {
       'visitToleranceMin',
       'visitIntervalMin',
       'visitIdleAllowance',
+      'clearMinS',
+      'clearMaxS',
     ]);
     expect(SETTINGS.telegramGroupS.scopes).toEqual(['farm']);
   });
@@ -78,6 +83,11 @@ describe('settings registry', () => {
     expect(isValidSetting('visitIdleAllowance', 100)).toBe(true);
     expect(isValidSetting('visitIdleAllowance', 101)).toBe(false);
     expect(isValidSetting('visitIdleAllowance', -1)).toBe(false);
+    expect(isValidSetting('clearMinS', 0)).toBe(true);
+    expect(isValidSetting('clearMinS', 600)).toBe(true);
+    expect(isValidSetting('clearMinS', 601)).toBe(false);
+    expect(isValidSetting('clearMaxS', 1800)).toBe(true);
+    expect(isValidSetting('clearMaxS', 1801)).toBe(false);
     expect(isValidSetting('telegramGroupS', 600)).toBe(true);
     expect(isValidSetting('telegramGroupS', 601)).toBe(false);
   });
@@ -105,5 +115,44 @@ describe('effectiveSettings', () => {
 
   it('ignores a personal value for a farm-only setting', () => {
     expect(effectiveSettings({}, { telegramGroupS: 5 }).telegramGroupS).toBe(30);
+  });
+});
+
+describe('the clearing time range', () => {
+  it('lets a person’s own shortest time raise a lower farm maximum', () => {
+    // Set while the farm allowed 180 seconds; the farm later lowered its maximum to 60.
+    const settings = effectiveSettings({ clearMaxS: 60 }, { clearMinS: 120 });
+    expect(settings.clearMinS).toBe(120);
+    expect(settings.clearMaxS).toBe(120);
+  });
+
+  it('lets a person’s own longest time lower a higher farm minimum', () => {
+    const settings = effectiveSettings({ clearMinS: 45 }, { clearMaxS: 30 });
+    expect(settings.clearMinS).toBe(30);
+    expect(settings.clearMaxS).toBe(30);
+  });
+
+  it('keeps the shortest time when a single layer holds an inverted range', () => {
+    expect(effectiveSettings({ clearMinS: 100, clearMaxS: 50 }, {})).toMatchObject({
+      clearMinS: 100,
+      clearMaxS: 100,
+    });
+  });
+
+  it('leaves a range that holds alone', () => {
+    expect(effectiveSettings({ clearMinS: 20 }, { clearMaxS: 40 })).toMatchObject({
+      clearMinS: 20,
+      clearMaxS: 40,
+    });
+  });
+
+  it('finds an inverted range in the values a change would leave, before any resolution', () => {
+    expect(clearingRangeInverted({ clearMinS: 120 }, {})).toBe(true);
+    expect(clearingRangeInverted({ clearMinS: 90 }, {})).toBe(false);
+    expect(clearingRangeInverted({ clearMaxS: 60 }, { clearMinS: 120 })).toBe(true);
+    expect(clearingRangeInverted({ clearMaxS: 60 }, { clearMinS: 120, clearMaxS: 150 })).toBe(
+      false,
+    );
+    expect(clearingRangeInverted({}, { clearMaxS: 10 })).toBe(true);
   });
 });

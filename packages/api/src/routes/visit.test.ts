@@ -70,13 +70,15 @@ describe('GET /api/visit', () => {
       toleranceMin: 20,
       intervalMin: 0,
       idleAllowance: 0,
+      clearMinS: 15,
       idleWithinAllowance: [],
       onHold: false,
       // Starting the prints confirmed their first checks.
       lastVisitAt: '2026-10-26T03:00:00.000Z',
+      // 15 seconds before Socks ends, the default shortest time to clear Mittens.
       next: {
-        canGoAt: '2026-10-26T03:10:00.000Z',
-        shouldGoAt: '2026-10-26T03:10:00.000Z',
+        canGoAt: '2026-10-26T03:09:45.000Z',
+        shouldGoAt: '2026-10-26T03:09:45.000Z',
         printers: [
           { id: ids.Mittens, name: 'Mittens', readyAt: '2026-10-26T03:00:00.000Z' },
           { id: ids.Socks, name: 'Socks', readyAt: '2026-10-26T03:10:00.000Z' },
@@ -152,7 +154,7 @@ describe('GET /api/visit', () => {
     const plan = (await visit(pumpkin)).json();
     expect(plan.intervalMin).toBe(60);
     expect(plan.next).toEqual({
-      canGoAt: '2026-10-26T03:15:00.000Z',
+      canGoAt: '2026-10-26T03:14:45.000Z',
       shouldGoAt: '2026-10-26T04:00:00.000Z',
       printers: [
         { id: ids.Mittens, name: 'Mittens', readyAt: '2026-10-26T03:00:00.000Z' },
@@ -178,20 +180,20 @@ describe('GET /api/visit', () => {
       ).json();
 
     // 03:05 now: Mittens waits since 03:00, Socks is ready at 03:15 and Tiger at 04:05.
-    // Mittens and Socks alone are within an allowance of 2: a person can go at 03:15, and is called
-    // once Tiger is ready too.
+    // Mittens and Socks alone are within an allowance of 2: a person can go just before 03:15, and
+    // is called just before Tiger is ready too, with 15 seconds to clear each of the other two.
     await allow(2);
     const merged = await visit();
     expect(merged.idleAllowance).toBe(2);
-    expect(merged.next.canGoAt).toBe('2026-10-26T03:15:00.000Z');
-    expect(merged.next.shouldGoAt).toBe('2026-10-26T04:05:00.000Z');
+    expect(merged.next.canGoAt).toBe('2026-10-26T03:14:45.000Z');
+    expect(merged.next.shouldGoAt).toBe('2026-10-26T04:04:30.000Z');
     expect(merged.next.printers.map((p: { name: string }) => p.name)).toEqual(['Mittens', 'Socks']);
     expect(merged.after).toBeNull();
     expect(merged.idleWithinAllowance).toEqual([]);
 
     await allow(3);
     const calm = await visit();
-    expect(calm.next.canGoAt).toBe('2026-10-26T03:15:00.000Z');
+    expect(calm.next.canGoAt).toBe('2026-10-26T03:14:45.000Z');
     expect(calm.next.shouldGoAt).toBeNull();
     expect(calm.after).toEqual({
       canGoAt: '2026-10-26T04:05:00.000Z',
@@ -201,6 +203,30 @@ describe('GET /api/visit', () => {
     expect(calm.idleWithinAllowance).toEqual([
       { id: ids.Mittens, name: 'Mittens', readyAt: '2026-10-26T03:00:00.000Z' },
     ]);
+  });
+
+  it('plans with the caller’s shortest clearing time', async () => {
+    await t.createUser('biscuit', 'mrow-purr', ['viewer']);
+    const biscuit = await t.login('biscuit', 'mrow-purr');
+    const plan = async (clearMinS: number) => {
+      await t.app.inject({
+        method: 'PUT',
+        url: '/api/settings/mine',
+        cookies: { pb_session: biscuit },
+        payload: { clearMinS, clearMaxS: 600 },
+      });
+      const response = await t.app.inject({
+        method: 'GET',
+        url: '/api/visit',
+        cookies: { pb_session: biscuit },
+      });
+      return response.json();
+    };
+    // 03:05 now: Mittens waits since 03:00 and Socks is ready at 03:15.
+    const slow = await plan(300);
+    expect(slow.clearMinS).toBe(300);
+    expect(slow.next.canGoAt).toBe('2026-10-26T03:10:00.000Z');
+    expect((await plan(0)).next.canGoAt).toBe('2026-10-26T03:15:00.000Z');
   });
 
   it('calls nobody during a clearing hold, but still says when a person can go', async () => {

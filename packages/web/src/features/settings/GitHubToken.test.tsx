@@ -22,6 +22,8 @@ const FARM = {
   visitToleranceMin: 20,
   visitIntervalMin: 0,
   visitIdleAllowance: 0,
+  clearMinS: 15,
+  clearMaxS: 90,
   telegramGroupS: 30,
 };
 

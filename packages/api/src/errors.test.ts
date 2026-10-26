@@ -96,6 +96,12 @@ describe('error codes', () => {
       'invalid_setting',
     ],
     [
+      'an inverted clearing time range',
+      { method: 'PUT', url: '/api/settings/farm', payload: { clearMinS: 120, clearMaxS: 60 } },
+      400,
+      'clearing_range_inverted',
+    ],
+    [
       'personal settings from a token',
       { method: 'PUT', url: '/api/settings/mine', as: 'token', payload: {} },
       403,

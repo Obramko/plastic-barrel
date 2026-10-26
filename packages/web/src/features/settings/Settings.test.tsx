@@ -22,6 +22,8 @@ const FARM = {
   visitToleranceMin: 20,
   visitIntervalMin: 0,
   visitIdleAllowance: 0,
+  clearMinS: 15,
+  clearMaxS: 90,
   telegramGroupS: 30,
   hostTemperatureLimitC: 80,
   mcuTemperatureLimitC: 80,
@@ -45,6 +47,8 @@ interface Options {
   user?: Me;
   farm?: Record<string, unknown>;
   mine?: Record<string, unknown>;
+  /** Effective values that differ from the overrides on top of the farm values. */
+  effective?: Record<string, unknown>;
   /** Answers every settings change with this error. */
   refuse?: { status: number; error: string };
 }
@@ -53,11 +57,12 @@ function serve({
   user = admin,
   farm: farmChanges = {},
   mine: initialMine = {},
+  effective: adjusted = {},
   refuse,
 }: Options = {}) {
   let farm: Record<string, unknown> = { ...FARM, ...farmChanges };
   let mine: Record<string, unknown> = { ...initialMine };
-  const settings = () => ({ farm, mine, effective: { ...farm, ...mine } });
+  const settings = () => ({ farm, mine, effective: { ...farm, ...mine, ...adjusted } });
   return fakeFetch((method, path, body) => {
     if (path === '/api/auth/me') return { status: 200, body: user };
     if (path === '/api/settings') return { status: 200, body: settings() };
@@ -225,6 +230,52 @@ describe('settings', () => {
       }),
     );
   }, 15_000);
+
+  it('sets the shortest and longest time to clear a printer for the farm', async () => {
+    const fetch = serve();
+    renderAt('/settings', fetch);
+    const user = userEvent.setup();
+
+    const form = await screen.findByRole('form', { name: 'Farm settings' });
+    expect(form).toHaveTextContent(
+      'with 9 printers waiting and 60 seconds each, 9 minutes before the last print ends',
+    );
+    expect(form).toHaveTextContent('so it never promises a start too early');
+    const shortest = within(form).getByRole('textbox', {
+      name: 'Shortest clearing time (seconds)',
+    });
+    const longest = within(form).getByRole('textbox', { name: 'Longest clearing time (seconds)' });
+    expect(shortest).toHaveValue('15');
+    expect(longest).toHaveValue('90');
+    await user.clear(shortest);
+    await user.type(shortest, '20');
+    await user.clear(longest);
+    await user.type(longest, '120');
+    await user.click(within(form).getByRole('button', { name: 'Save farm settings' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/farm',
+        body: { clearMinS: 20, clearMaxS: 120 },
+      }),
+    );
+  }, 15_000);
+
+  it('says when the farm’s clearing time does not apply to me because of my own', async () => {
+    renderAt(
+      '/account',
+      serve({
+        farm: { clearMaxS: 60 },
+        mine: { clearMinS: 120 },
+        effective: { clearMaxS: 120 },
+      }),
+    );
+    const form = await screen.findByRole('form', { name: 'My settings' });
+    const longest = within(form).getByRole('textbox', { name: 'Longest clearing time (seconds)' });
+    await waitFor(() => expect(longest).toHaveValue('120'));
+    expect(form).toHaveTextContent('120 seconds applies to you, to fit your own clearing time.');
+    expect(form).toHaveTextContent('Follows the farm: 60 seconds');
+  });
 
   it('lets me allow my own number of idle printers and go back to the farm’s', async () => {
     const fetch = serve({ farm: { visitIdleAllowance: 1 }, mine: { visitIdleAllowance: 3 } });

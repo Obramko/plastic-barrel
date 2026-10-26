@@ -29,7 +29,9 @@ const VisitSchema = Type.Object({
     format: 'date-time',
     description:
       'When a person can go: the last ready time in the visit, or now when every printer in it ' +
-      'already waits. Only the tolerance shapes it.',
+      'already waits; earlier by `clearMinS` for each printer ready before the last one, so the ' +
+      'last print ends while the person clears the others. Never before now or the first ready ' +
+      'time.',
   }),
   shouldGoAt: Type.Union([DateTime, Type.Null()], {
     description:
@@ -46,6 +48,9 @@ export const VisitPlanSchema = Type.Object({
   toleranceMin: Type.Integer(),
   intervalMin: Type.Integer(),
   idleAllowance: Type.Integer(),
+  clearMinS: Type.Integer({
+    description: 'The shortest clearing time per printer, in seconds, the plan was made with.',
+  }),
   idleWithinAllowance: Type.Array(VisitPrinterSchema),
   onHold: Type.Boolean({
     description:
@@ -61,6 +66,7 @@ export interface VisitBody {
   toleranceMin: number;
   intervalMin: number;
   idleAllowance: number;
+  clearMinS: number;
   idleWithinAllowance: VisitPrinterOut[];
   onHold: boolean;
   lastVisitAt: Date | null;
@@ -69,12 +75,17 @@ export interface VisitBody {
 /** The settings a visit plan depends on. */
 export type VisitSettings = Pick<
   Settings,
-  'visitToleranceMin' | 'visitIntervalMin' | 'visitIdleAllowance'
+  'visitToleranceMin' | 'visitIntervalMin' | 'visitIdleAllowance' | 'clearMinS'
 >;
 
 /** Clients with the same visit settings share one plan. */
 export function visitSettingsKey(settings: VisitSettings): string {
-  return `${settings.visitToleranceMin}/${settings.visitIntervalMin}/${settings.visitIdleAllowance}`;
+  return [
+    settings.visitToleranceMin,
+    settings.visitIntervalMin,
+    settings.visitIdleAllowance,
+    settings.clearMinS,
+  ].join('/');
 }
 
 interface VisitPrinterOut {
@@ -110,6 +121,7 @@ function planFor(farm: PlannedFarm, now: Date, settings: VisitSettings) {
     lastVisitAt: farm.lastVisitAt(),
     idleAllowance: settings.visitIdleAllowance,
     onHold: farm.hold() !== null,
+    clearMinS: settings.clearMinS,
   });
 }
 
@@ -126,6 +138,7 @@ export function visitPlan(farm: PlannedFarm, clock: Clock, settings: VisitSettin
     toleranceMin: settings.visitToleranceMin,
     intervalMin: settings.visitIntervalMin,
     idleAllowance: settings.visitIdleAllowance,
+    clearMinS: settings.clearMinS,
     idleWithinAllowance: printersOut(plan.idleWithinAllowance),
     onHold: farm.hold() !== null,
     lastVisitAt,
@@ -154,6 +167,7 @@ export function visitPlanKey(body: VisitBody): string {
     body.toleranceMin,
     body.intervalMin,
     body.idleAllowance,
+    body.clearMinS,
     body.onHold,
     body.lastVisitAt?.getTime() ?? null,
   ]);
@@ -234,14 +248,16 @@ export function visitRoutes(
           'When a person can and should next go to the printers and which printers need them ' +
           'then, followed by the visit after that (spec 2.1.8). Printers ready within the ' +
           'tolerance of the first one share a visit; a person can go (`canGoAt`) when the last of ' +
-          'them is ready, and then finds every printer ready by that time. The person is called ' +
+          'them is ready, earlier by `clearMinS` for each printer ready before the last one: the ' +
+          'person clears those while the last print ends. The person is called ' +
           '(`shouldGoAt`) no earlier than the minimum interval after the previous visit; the first ' +
           'counts from `lastVisitAt`, the last check confirmed or plate cleared on a printer in ' +
           'service. A call needs more printers than the idle allowance: a smaller group counts ' +
           'the ones after it, and when it never has enough, `shouldGoAt` is `null` and its waiting ' +
           'printers are listed in `idleWithinAllowance`. The interval and the allowance never move ' +
-          '`canGoAt`. Tolerance, interval and allowance are the caller’s effective ' +
-          '`visitToleranceMin`, `visitIntervalMin` and `visitIdleAllowance` settings. During a ' +
+          '`canGoAt`. Tolerance, interval, allowance and clearing time are the caller’s effective ' +
+          '`visitToleranceMin`, `visitIntervalMin`, `visitIdleAllowance` and `clearMinS` ' +
+          'settings. During a ' +
           'clearing hold (`onHold`) nobody is called: every `shouldGoAt` is `null`.',
         response: { 200: VisitPlanSchema },
       },

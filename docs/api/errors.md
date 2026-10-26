@@ -35,6 +35,7 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `unknown_setting` | 400 | A settings body names a key the server does not know. |
 | `farm_only_setting` | 400 | A personal override was sent for a farm-only setting, such as `telegramGroupS`. |
 | `invalid_setting` | 400 | A value the schema cannot check is wrong, such as an unknown time zone, or `null` for a farm value. |
+| `clearing_range_inverted` | 400 | A settings change would leave the shortest clearing time (`clearMinS`) above the longest (`clearMaxS`). A person's change counts the farm values they follow. |
 | `printer_not_found` | 404 | No printer with that id; for a list of ids, `error` names the unknown ones. |
 | `printer_not_started` | 500 | The printer was stored but the core could not start it. |
 | `plate_in_use` | 409 | A plate cannot be cleared while a print is on it; nothing was cleared. |

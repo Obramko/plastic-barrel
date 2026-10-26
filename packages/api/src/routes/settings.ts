@@ -1,5 +1,6 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import {
+  clearingRangeInverted,
   effectiveSettings,
   isSettingKey,
   isValidSetting,
@@ -53,6 +54,18 @@ const USER_FIELDS = {
     description:
       'How many printers may stand idle before anyone is called; a call needs more. 0 calls for every printer. It never moves when a person can go.',
   },
+  clearMinS: {
+    type: 'integer',
+    ...bounds('clearMinS'),
+    description:
+      'The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`).',
+  },
+  clearMaxS: {
+    type: 'integer',
+    ...bounds('clearMaxS'),
+    description:
+      'The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet.',
+  },
 } satisfies Record<UserSettingKey, Field>;
 const FARM_FIELDS = {
   ...USER_FIELDS,
@@ -103,6 +116,8 @@ const AllSettings = Type.Object({
   visitToleranceMin: field<'visitToleranceMin'>(FARM_FIELDS.visitToleranceMin),
   visitIntervalMin: field<'visitIntervalMin'>(FARM_FIELDS.visitIntervalMin),
   visitIdleAllowance: field<'visitIdleAllowance'>(FARM_FIELDS.visitIdleAllowance),
+  clearMinS: field<'clearMinS'>(FARM_FIELDS.clearMinS),
+  clearMaxS: field<'clearMaxS'>(FARM_FIELDS.clearMaxS),
   telegramGroupS: field<'telegramGroupS'>(FARM_FIELDS.telegramGroupS),
   hostTemperatureLimitC: field<'hostTemperatureLimitC'>(FARM_FIELDS.hostTemperatureLimitC),
   mcuTemperatureLimitC: field<'mcuTemperatureLimitC'>(FARM_FIELDS.mcuTemperatureLimitC),
@@ -122,6 +137,8 @@ const FarmChanges = Type.Object({
   visitToleranceMin: nullable<'visitToleranceMin'>(FARM_FIELDS.visitToleranceMin),
   visitIntervalMin: nullable<'visitIntervalMin'>(FARM_FIELDS.visitIntervalMin),
   visitIdleAllowance: nullable<'visitIdleAllowance'>(FARM_FIELDS.visitIdleAllowance),
+  clearMinS: nullable<'clearMinS'>(FARM_FIELDS.clearMinS),
+  clearMaxS: nullable<'clearMaxS'>(FARM_FIELDS.clearMaxS),
   telegramGroupS: nullable<'telegramGroupS'>(FARM_FIELDS.telegramGroupS),
   hostTemperatureLimitC: nullable<'hostTemperatureLimitC'>(FARM_FIELDS.hostTemperatureLimitC),
   mcuTemperatureLimitC: nullable<'mcuTemperatureLimitC'>(FARM_FIELDS.mcuTemperatureLimitC),
@@ -147,6 +164,26 @@ function problem(
   }
   return null;
 }
+
+/** Whether the body sets or clears either end of the clearing time range. */
+function touchesClearingRange(body: Record<string, unknown>): boolean {
+  return 'clearMinS' in body || 'clearMaxS' in body;
+}
+
+/** A layer with the body applied: a value replaces the stored one, null removes it. */
+function withChanges(stored: Partial<Settings>, body: Record<string, unknown>): Partial<Settings> {
+  const result: Record<string, unknown> = { ...stored };
+  for (const [key, value] of Object.entries(body)) {
+    if (value === null) delete result[key];
+    else result[key] = value;
+  }
+  return result as Partial<Settings>;
+}
+
+const INVERTED = fail(
+  'clearing_range_inverted',
+  'The shortest clearing time (clearMinS) would be longer than the longest (clearMaxS)',
+);
 
 /**
  * Settings with a farm default and a personal override (spec 9.4a, ADR 0011). Every answer carries
@@ -185,7 +222,10 @@ export function settingsRoutes(app: FastifyInstance, deps: { settings: SettingsS
         tags,
         description:
           'Changes farm values. Keys left out keep their value; a farm value cannot be cleared, ' +
-          'so null is refused.',
+          'so null is refused. A change of `clearMinS` or `clearMaxS` that leaves the shortest ' +
+          'clearing time above the longest is refused (`clearing_range_inverted`); a person whose ' +
+          'own value it inverts keeps theirs, and the other end moves to it in their effective ' +
+          'settings.',
         body: FarmChanges,
         response: { 200: SettingsBody, 400: ErrorBody },
       },
@@ -193,6 +233,12 @@ export function settingsRoutes(app: FastifyInstance, deps: { settings: SettingsS
     async (request, reply) => {
       const refused = problem(request.body, 'farm');
       if (refused !== null) return reply.code(400).send(refused);
+      if (
+        touchesClearingRange(request.body) &&
+        clearingRangeInverted(withChanges(await deps.settings.farm(), request.body), {})
+      ) {
+        return reply.code(400).send(INVERTED);
+      }
       // problem() refused every null above.
       await deps.settings.setFarm(request.body as Partial<Settings>);
       return answer(request.principal?.userId ?? '');
@@ -208,7 +254,9 @@ export function settingsRoutes(app: FastifyInstance, deps: { settings: SettingsS
         description:
           'Changes your own overrides. Keys left out keep their value; null clears an override, ' +
           'so the farm value applies again. Farm-only settings are refused, and so is an API ' +
-          'token: personal settings change from a signed-in session only.',
+          'token: personal settings change from a signed-in session only. A change of ' +
+          '`clearMinS` or `clearMaxS` that leaves your shortest clearing time above your longest, ' +
+          'counting the farm values you follow, is refused (`clearing_range_inverted`).',
         body: OverrideChanges,
         response: { 200: SettingsBody, 400: ErrorBody, 403: ErrorBody },
       },
@@ -224,6 +272,17 @@ export function settingsRoutes(app: FastifyInstance, deps: { settings: SettingsS
       const refused = problem(request.body, 'user');
       if (refused !== null) return reply.code(400).send(refused);
       const userId = request.principal?.userId ?? '';
+      // Only a change of the person's own range is checked: a farm change may have inverted it
+      // since, and that is resolved in their effective settings (spec 9.4a).
+      if (
+        touchesClearingRange(request.body) &&
+        clearingRangeInverted(
+          await deps.settings.farm(),
+          withChanges(await deps.settings.mine(userId), request.body),
+        )
+      ) {
+        return reply.code(400).send(INVERTED);
+      }
       await deps.settings.setMine(userId, request.body);
       return answer(userId);
     },
