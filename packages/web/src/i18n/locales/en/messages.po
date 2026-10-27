@@ -752,10 +752,6 @@ msgstr "Could not load Orca Slicer’s printer database."
 msgid "Could not load the configuration files."
 msgstr "Could not load the configuration files."
 
-#: src/features/printer/HealthPanel.tsx
-msgid "Could not load the error log."
-msgstr "Could not load the error log."
-
 #: src/features/printer/panels.tsx
 msgid "Could not load the events."
 msgstr "Could not load the events."
@@ -795,6 +791,10 @@ msgstr "Could not load the next visit."
 #: src/features/notifications/NotificationsView.tsx
 msgid "Could not load the notifications."
 msgstr "Could not load the notifications."
+
+#: src/features/printer/HealthPanel.tsx
+msgid "Could not load the printer log."
+msgstr "Could not load the printer log."
 
 #: src/features/models/PrinterModelsView.tsx
 msgid "Could not load the printer models."
@@ -1053,10 +1053,6 @@ msgstr "Enter your username."
 #: src/features/printer/PrinterSettings.tsx
 msgid "error"
 msgstr "error"
-
-#: src/features/printer/HealthPanel.tsx
-msgid "Error log"
-msgstr "Error log"
 
 #: src/features/farm/FarmEdit.tsx
 msgid "Every printer has a place."
@@ -1475,10 +1471,6 @@ msgstr "Loading Orca Slicer’s printer database…"
 msgid "Loading the configuration files…"
 msgstr "Loading the configuration files…"
 
-#: src/features/printer/HealthPanel.tsx
-msgid "Loading the error log…"
-msgstr "Loading the error log…"
-
 #: src/features/printer/panels.tsx
 msgid "Loading the events…"
 msgstr "Loading the events…"
@@ -1514,6 +1506,10 @@ msgstr "Loading the next visit…"
 #: src/features/notifications/NotificationsView.tsx
 msgid "Loading the notifications…"
 msgstr "Loading the notifications…"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "Loading the printer log…"
+msgstr "Loading the printer log…"
 
 #: src/features/models/PrinterModelsView.tsx
 msgid "Loading the printer models…"
@@ -1879,6 +1875,10 @@ msgstr "not supported"
 msgid "Nothing has happened yet."
 msgstr "Nothing has happened yet."
 
+#: src/features/printer/HealthPanel.tsx
+msgid "Nothing logged yet: no problems reported and no configuration changes."
+msgstr "Nothing logged yet: no problems reported and no configuration changes."
+
 #: src/features/farm/NextVisit.tsx
 msgid "Nothing to collect"
 msgstr "Nothing to collect"
@@ -2138,6 +2138,10 @@ msgstr "Printer"
 #: src/features/notifications/kinds.tsx
 msgid "Printer database"
 msgstr "Printer database"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "Printer log"
+msgstr "Printer log"
 
 #: src/app/Shell.tsx
 #: src/features/models/PrinterModelsView.tsx
@@ -2625,6 +2629,10 @@ msgstr "The code has expired. Get a new one."
 msgid "The code is unknown, used or expired."
 msgstr "The code is unknown, used or expired."
 
+#: src/app/api.ts
+msgid "The farm needs no visit right now."
+msgstr "The farm needs no visit right now."
+
 #: src/features/account/TelegramPanel.tsx
 msgid "The farm’s bot: <0>{handle}</0>"
 msgstr "The farm’s bot: <0>{handle}</0>"
@@ -2705,10 +2713,6 @@ msgstr "The printer database could not be reached. Try again in a moment."
 #: src/app/api.ts
 msgid "The printer database no longer has this vendor or model."
 msgstr "The printer database no longer has this vendor or model."
-
-#: src/features/printer/HealthPanel.tsx
-msgid "The printer has reported no problems."
-msgstr "The printer has reported no problems."
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "The printer leaves the farm and its connection settings are removed. Notifications about it stay."

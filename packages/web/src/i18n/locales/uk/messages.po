@@ -325,7 +325,7 @@ msgstr "Принтер попередить один раз, коли його �
 
 #: src/features/settings/texts.ts
 msgid "A printer warns once when the computer it runs on gets this hot."
-msgstr "Принтер попередить один раз, коли комп'ютер, на якому він працює, нагріється до цієї температури."
+msgstr "Принтер попередить один раз, коли комп’ютер, на якому він працює, нагріється до цієї температури."
 
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/MySettings.tsx
@@ -752,10 +752,6 @@ msgstr "Не вдалося завантажити базу принтерів O
 msgid "Could not load the configuration files."
 msgstr "Не вдалося завантажити файли конфігурації."
 
-#: src/features/printer/HealthPanel.tsx
-msgid "Could not load the error log."
-msgstr "Не вдалося завантажити журнал помилок."
-
 #: src/features/printer/panels.tsx
 msgid "Could not load the events."
 msgstr "Не вдалося завантажити події."
@@ -795,6 +791,10 @@ msgstr "Не вдалося завантажити наступний обхід
 #: src/features/notifications/NotificationsView.tsx
 msgid "Could not load the notifications."
 msgstr "Не вдалося завантажити сповіщення."
+
+#: src/features/printer/HealthPanel.tsx
+msgid "Could not load the printer log."
+msgstr "Не вдалося завантажити журнал принтера."
 
 #: src/features/models/PrinterModelsView.tsx
 msgid "Could not load the printer models."
@@ -1054,10 +1054,6 @@ msgstr "Введіть ім’я користувача."
 msgid "error"
 msgstr "помилка"
 
-#: src/features/printer/HealthPanel.tsx
-msgid "Error log"
-msgstr "Журнал помилок"
-
 #: src/features/farm/FarmEdit.tsx
 msgid "Every printer has a place."
 msgstr "Кожен принтер має місце."
@@ -1298,7 +1294,7 @@ msgstr "Температура попередження для плати хос
 
 #: src/features/printer/HostPanel.tsx
 msgid "Host name"
-msgstr "Ім'я хоста"
+msgstr "Ім’я хоста"
 
 #: src/features/settings/texts.ts
 msgid "How long a print cools on the bed after it ends before it is ready to clear. The next visit and its reminders wait for it. 0 turns cooling off."
@@ -1475,10 +1471,6 @@ msgstr "Завантажуємо базу принтерів Orca Slicer…"
 msgid "Loading the configuration files…"
 msgstr "Завантажуємо файли конфігурації…"
 
-#: src/features/printer/HealthPanel.tsx
-msgid "Loading the error log…"
-msgstr "Завантажуємо журнал помилок…"
-
 #: src/features/printer/panels.tsx
 msgid "Loading the events…"
 msgstr "Завантаження подій…"
@@ -1514,6 +1506,10 @@ msgstr "Завантаження наступного обходу…"
 #: src/features/notifications/NotificationsView.tsx
 msgid "Loading the notifications…"
 msgstr "Завантаження сповіщень…"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "Loading the printer log…"
+msgstr "Завантажуємо журнал принтера…"
 
 #: src/features/models/PrinterModelsView.tsx
 msgid "Loading the printer models…"
@@ -1610,7 +1606,7 @@ msgstr "Температура попередження для плати MCU (�
 
 #: src/features/printer/HostPanel.tsx
 msgid "Memory"
-msgstr "Пам'ять"
+msgstr "Пам’ять"
 
 #: src/features/settings/texts.ts
 msgid "Minimum time between visits (minutes)"
@@ -1829,7 +1825,7 @@ msgstr "Без профілю"
 
 #: src/features/printer/TemperatureChart.tsx
 msgid "No temperatures yet. They appear once the printer is connected."
-msgstr "Температур ще немає. Вони з'являться, щойно принтер підключиться."
+msgstr "Температур ще немає. Вони з’являться, щойно принтер підключиться."
 
 #: src/features/settings/GitHubTokenForm.tsx
 msgid "No token is set."
@@ -1878,6 +1874,10 @@ msgstr "не підтримується"
 #: src/features/printer/panels.tsx
 msgid "Nothing has happened yet."
 msgstr "Поки що нічого не сталося."
+
+#: src/features/printer/HealthPanel.tsx
+msgid "Nothing logged yet: no problems reported and no configuration changes."
+msgstr "Поки нічого не записано: ні повідомлень про проблеми, ні змін конфігурації."
 
 #: src/features/farm/NextVisit.tsx
 msgid "Nothing to collect"
@@ -2138,6 +2138,10 @@ msgstr "Принтер"
 #: src/features/notifications/kinds.tsx
 msgid "Printer database"
 msgstr "База принтерів"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "Printer log"
+msgstr "Журнал принтера"
 
 #: src/app/Shell.tsx
 #: src/features/models/PrinterModelsView.tsx
@@ -2625,6 +2629,10 @@ msgstr "Термін дії коду минув. Отримайте новий."
 msgid "The code is unknown, used or expired."
 msgstr "Код невідомий, уже використаний або прострочений."
 
+#: src/app/api.ts
+msgid "The farm needs no visit right now."
+msgstr "Зараз на ферму йти не потрібно."
+
 #: src/features/account/TelegramPanel.tsx
 msgid "The farm’s bot: <0>{handle}</0>"
 msgstr "Бот ферми: <0>{handle}</0>"
@@ -2705,10 +2713,6 @@ msgstr "Не вдалося зв’язатися з базою принтері
 #: src/app/api.ts
 msgid "The printer database no longer has this vendor or model."
 msgstr "У базі принтерів уже немає цього виробника чи моделі."
-
-#: src/features/printer/HealthPanel.tsx
-msgid "The printer has reported no problems."
-msgstr "Принтер не повідомляв про проблеми."
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "The printer leaves the farm and its connection settings are removed. Notifications about it stay."

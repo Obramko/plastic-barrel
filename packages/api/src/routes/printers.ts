@@ -106,9 +106,10 @@ export function printerRoutes(
       schema: {
         tags,
         description:
-          "The printer's error log, newest first: each warning it reported (a hot or throttled " +
-          'host, a hot MCU, a stepper driver fault, a Klipper shutdown and more) from when it was ' +
-          'raised until it cleared. To page, pass the id of the last entry as `before`.',
+          'The printer log, newest first: each warning it reported (a hot or throttled host, a ' +
+          'hot MCU, a stepper driver fault, a Klipper shutdown and more) from when it was raised ' +
+          'until it cleared, and `info` entries such as a change of its configuration files. To ' +
+          'page, pass the id of the last entry as `before`.',
         params: IdParams,
         querystring: Type.Object({
           limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 200, default: 50 })),

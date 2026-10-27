@@ -91,3 +91,46 @@ describe('OnMyWayRepository', () => {
     expect(await ways.open()).toMatchObject({ userId: null, username: 'tiger' });
   });
 });
+
+describe('on_my_way constraints', () => {
+  const row = (values: {
+    ended_at?: Date | null;
+    end_reason?: 'visit' | 'cancelled' | null;
+    until?: Date;
+  }) =>
+    test.db
+      .insertInto('on_my_way')
+      .values({
+        user_id: null,
+        username: 'luna',
+        since: at('14:00:00'),
+        until: at('14:30:00'),
+        ...values,
+      })
+      .execute();
+
+  beforeAll(async () => {
+    // The checks below must fail on their own constraint, not on the one-open index.
+    await test.db
+      .updateTable('on_my_way')
+      .set({ ended_at: at('13:10:00'), end_reason: 'visit' })
+      .where('ended_at', 'is', null)
+      .execute();
+  });
+
+  it('ends with both a time and a reason, or with neither', async () => {
+    await expect(row({ ended_at: at('14:10:00'), end_reason: null })).rejects.toThrow(
+      /on_my_way_ended_check/,
+    );
+    await expect(row({ ended_at: null, end_reason: 'visit' })).rejects.toThrow(
+      /on_my_way_ended_check/,
+    );
+    await row({ ended_at: at('14:10:00'), end_reason: 'cancelled' });
+  });
+
+  it('runs out after it began', async () => {
+    const ended = { ended_at: at('14:10:00'), end_reason: 'visit' as const };
+    await expect(row({ ...ended, until: at('14:00:00') })).rejects.toThrow(/on_my_way_until_check/);
+    await expect(row({ ...ended, until: at('13:59:00') })).rejects.toThrow(/on_my_way_until_check/);
+  });
+});

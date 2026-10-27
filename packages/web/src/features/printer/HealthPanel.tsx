@@ -9,7 +9,7 @@ import { PRINTERS_KEY } from '../../app/printers.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Panel } from './panels.tsx';
 
-/** One entry of a printer's error log (`GET /api/printers/{id}/log`). */
+/** One entry of a printer's log (`GET /api/printers/{id}/log`). */
 export type PrinterLogEntry =
   paths['/api/printers/{id}/log']['get']['responses'][200]['content']['application/json'][number];
 type Warning = PrinterView['warnings'][number];
@@ -125,8 +125,8 @@ export function ActiveWarnings({ printer }: { printer: PrinterView }) {
 }
 
 /**
- * The printer's error log: each warning it reported, when it began and whether it has cleared. A
- * new or cleared warning on the printer brings the log up to date at once.
+ * The printer's log: each warning it reported, when it began and whether it has cleared, and its
+ * configuration changes. A new or cleared warning on the printer brings the log up to date at once.
  */
 export function HealthPanel({ printer }: { printer: PrinterView }) {
   const { t } = useLingui();
@@ -146,19 +146,19 @@ export function HealthPanel({ printer }: { printer: PrinterView }) {
   }, [openIds, printer.id, queryClient]);
 
   return (
-    <Panel title={t`Error log`}>
+    <Panel title={t`Printer log`}>
       {log.data === undefined ? (
         <p className="m-0 text-muted">
           {log.isError ? (
-            <Trans>Could not load the error log.</Trans>
+            <Trans>Could not load the printer log.</Trans>
           ) : (
-            <Trans>Loading the error log…</Trans>
+            <Trans>Loading the printer log…</Trans>
           )}
         </p>
       ) : log.data.length === 0 ? (
         <p className="m-0 flex items-center gap-2 text-muted">
           <CheckmarkOutline size={16} aria-hidden="true" className="text-done" />
-          <Trans>The printer has reported no problems.</Trans>
+          <Trans>Nothing logged yet: no problems reported and no configuration changes.</Trans>
         </p>
       ) : (
         <ul className="m-0 flex list-none flex-col p-0">

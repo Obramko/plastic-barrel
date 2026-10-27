@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { notificationLine, text } from './messages.ts';
+import { notificationLine, statusText, text } from './messages.ts';
 
 describe('notificationLine', () => {
   it('says what a printer warning is about, in both languages', () => {
@@ -51,5 +51,66 @@ describe('on-my-way texts', () => {
     expect(text('uk').cannotOperate).toBe(
       'Ваш акаунт не має права знімати друк і підтверджувати перевірки.',
     );
+  });
+});
+
+describe('statusText', () => {
+  const now = '2026-10-27T21:30:00.000Z';
+  const printer = (state: string, coolingUntil: string | null = null) => ({
+    state,
+    needsCheck: null,
+    coolingUntil,
+  });
+
+  it('counts cooling plates apart from those waiting to be cleared', () => {
+    const printers = [
+      printer('printing'),
+      printer('awaiting_clear'),
+      printer('awaiting_clear', '2026-10-27T21:55:00.000Z'),
+    ];
+    expect(statusText('en', 'UTC', printers, now)).toBe(
+      'Printers: printing 1, waiting to be cleared 1, cooling 1 (ready at 21:55)',
+    );
+    expect(statusText('uk', 'UTC', printers, now)).toBe(
+      'Принтери: друкують 1, чекають зняття 1, остигає 1 (можна зняти о 21:55)',
+    );
+  });
+
+  it('gives the earliest end of cooling for several plates, with the plural', () => {
+    const printers = [
+      printer('awaiting_clear', '2026-10-27T22:10:00.000Z'),
+      printer('awaiting_clear', '2026-10-27T21:55:00.000Z'),
+    ];
+    expect(statusText('en', 'UTC', printers, now)).toBe(
+      'Printers: cooling 2 (the first ready at 21:55)',
+    );
+    expect(statusText('uk', 'UTC', printers, now)).toBe(
+      'Принтери: остигають 2 (перший можна зняти о 21:55)',
+    );
+    const five = Array.from({ length: 5 }, () =>
+      printer('awaiting_clear', '2026-10-27T21:55:00.000Z'),
+    );
+    expect(statusText('uk', 'UTC', five, now)).toBe(
+      'Принтери: остигають 5 (перший можна зняти о 21:55)',
+    );
+  });
+
+  it('counts a plate whose cooling is over as waiting to be cleared', () => {
+    const printers = [printer('awaiting_clear', '2026-10-27T21:00:00.000Z')];
+    expect(statusText('en', 'UTC', printers, now)).toBe('Printers: waiting to be cleared 1');
+  });
+
+  it('writes the end of cooling in the chat’s time zone', () => {
+    const printers = [printer('awaiting_clear', '2026-10-27T21:55:00.000Z')];
+    expect(statusText('uk', 'Etc/GMT-2', printers, now)).toBe(
+      'Принтери: остигає 1 (можна зняти о 23:55)',
+    );
+  });
+
+  it('adds the printers that need a check', () => {
+    const printers = [
+      { state: 'idle', needsCheck: { reason: 'print_failed' }, coolingUntil: null },
+    ];
+    expect(statusText('en', 'UTC', printers, now)).toBe('Printers: idle 1, 1 need a check');
   });
 });

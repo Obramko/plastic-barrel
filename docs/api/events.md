@@ -100,7 +100,7 @@ printer reported (spec 4.13): `host_under_voltage`, `host_under_voltage_since_bo
 while the condition lasts and clears after five quiet minutes, and a restart of the server does not
 notify it again. `host_under_voltage_since_boot` is a dip the host recorded since it started: it
 notifies once per boot of the host and goes to the log, but is not among the open `warnings`. Klipper shutdowns and errors go to the
-printer's error log (`GET /api/printers/{id}/log`) without a `printer_warning`, since they already
+printer log (`GET /api/printers/{id}/log`) without a `printer_warning`, since they already
 bring a `needs_check`; each one clears as soon as Klipper is no longer down, and one with another
 reason is a new entry. For every other kind `reason` is `null`.
 

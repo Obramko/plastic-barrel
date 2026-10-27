@@ -439,7 +439,9 @@ Answers of "I'm going" to visit reminders (spec 4.8.6a): who is on the way to th
 
 - Primary key: `id`
 - `user_id` → [`users`](#users)`.id` (on delete set null)
+- Check: `CHECK (((ended_at IS NULL) = (end_reason IS NULL)))`
 - Check: `CHECK ((end_reason = ANY (ARRAY['visit'::text, 'cancelled'::text, 'timed_out'::text, 'replaced'::text])))`
+- Check: `CHECK ((until > since))`
 
 ## places
 

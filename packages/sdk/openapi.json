@@ -174,7 +174,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -301,7 +302,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -507,7 +509,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -663,7 +666,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -733,7 +737,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -824,7 +829,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -1072,7 +1078,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -1163,7 +1170,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -1453,7 +1461,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -1523,7 +1532,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -3027,7 +3037,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -3097,7 +3108,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -3167,7 +3179,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -3908,7 +3921,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -4732,7 +4746,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -4802,7 +4817,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -4872,7 +4888,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -4963,7 +4980,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -5205,7 +5223,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -5222,7 +5241,7 @@
         "tags": [
           "printers"
         ],
-        "description": "The printer's error log, newest first: each warning it reported (a hot or throttled host, a hot MCU, a stepper driver fault, a Klipper shutdown and more) from when it was raised until it cleared. To page, pass the id of the last entry as `before`.",
+        "description": "The printer log, newest first: each warning it reported (a hot or throttled host, a hot MCU, a stepper driver fault, a Klipper shutdown and more) from when it was raised until it cleared, and `info` entries such as a change of its configuration files. To page, pass the id of the last entry as `before`.",
         "parameters": [
           {
             "schema": {
@@ -5437,7 +5456,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -5781,7 +5801,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -5903,7 +5924,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -5973,7 +5995,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -6098,7 +6121,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -6168,7 +6192,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -6238,7 +6263,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -6355,7 +6381,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -7117,7 +7144,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -7187,7 +7215,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -7927,7 +7956,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -8705,7 +8735,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -9462,7 +9493,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -10220,7 +10252,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -10290,7 +10323,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -10559,7 +10593,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -10746,7 +10781,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -10816,7 +10852,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -10985,7 +11022,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -11283,7 +11321,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -11353,7 +11392,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -11594,7 +11634,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -11675,7 +11716,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -11949,7 +11991,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -12157,7 +12200,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -12227,7 +12271,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -12319,7 +12364,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -12908,7 +12954,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -13293,7 +13340,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -13363,7 +13411,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -13455,7 +13504,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -13525,7 +13575,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -13836,7 +13887,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -13906,7 +13958,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -14195,7 +14248,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -14822,7 +14876,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -15235,7 +15290,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -15305,7 +15361,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -15397,7 +15454,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -15467,7 +15525,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -15581,7 +15640,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -15766,7 +15826,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -15835,7 +15896,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     },
@@ -15923,7 +15985,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     },
@@ -16191,7 +16254,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -16260,7 +16324,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     },
@@ -16348,7 +16413,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     },
@@ -16480,7 +16546,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -16549,7 +16616,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     },
@@ -16637,7 +16705,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     },
@@ -17185,7 +17254,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -17254,7 +17324,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     },
@@ -17342,7 +17413,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     },
@@ -17633,7 +17705,8 @@
                                 "permissions_not_held",
                                 "invalid_link_code",
                                 "link_not_found",
-                                "not_on_my_way"
+                                "not_on_my_way",
+                                "no_visit_planned"
                               ],
                               "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                             },
@@ -17729,7 +17802,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -17798,7 +17872,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     },
@@ -17886,7 +17961,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     },
@@ -18085,7 +18161,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -18388,7 +18465,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -18509,7 +18587,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -18662,7 +18741,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -18949,7 +19029,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -19223,7 +19304,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -20116,7 +20198,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -20550,7 +20633,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -20620,7 +20704,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -21072,7 +21157,7 @@
         "tags": [
           "printers"
         ],
-        "description": "Says the caller is on the way to the farm, for the farm’s `onMyWayTimeoutMin` (spec 4.8.6a). It ends when anyone confirms a check or clears a plate on a printer in service; if nobody does by `until`, everyone is reminded again. Answering while someone else is on the way replaces them. Every screen hears it on the event stream (`on_my_way`).",
+        "description": "Says the caller is on the way to the farm, for the farm’s `onMyWayTimeoutMin` (spec 4.8.6a). It ends when anyone confirms a check or clears a plate on a printer in service; if nobody does by `until`, everyone is reminded again. Answering while someone else is on the way replaces them. Every screen hears it on the event stream (`on_my_way`). 409 `no_visit_planned` when no visit is due or planned (`next` of `GET /api/visit` is null), so an old button cannot silence the next reminders.",
         "responses": {
           "200": {
             "description": "Default Response",
@@ -21125,6 +21210,77 @@
                           "type": "null"
                         }
                       ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "missing_permission",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "invalid_setting",
+                        "clearing_range_inverted",
+                        "printer_not_found",
+                        "printer_not_started",
+                        "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
+                        "place_not_found",
+                        "unknown_place",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "username_taken",
+                        "unknown_roles",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_permissions",
+                        "builtin_role",
+                        "permissions_not_held",
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way",
+                        "no_visit_planned"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
                   }
                 }
@@ -21203,7 +21359,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -21220,7 +21377,7 @@
         "tags": [
           "channels"
         ],
-        "description": "A channel extension answers “I’m going” for a linked private chat: the chat’s user is on the way to the farm, for the farm’s `onMyWayTimeoutMin` (spec 4.8.6a). It ends when anyone confirms a check or clears a plate on a printer in service; if nobody does by `until`, everyone is reminded again. Answering while someone else is on the way replaces them. Every screen hears it on the event stream (`on_my_way`). 404 for a chat that is not a linked private chat (a group is not one person), 403 when its user lacks `printers.operate`.",
+        "description": "A channel extension answers “I’m going” for a linked private chat: the chat’s user is on the way to the farm, for the farm’s `onMyWayTimeoutMin` (spec 4.8.6a). It ends when anyone confirms a check or clears a plate on a printer in service; if nobody does by `until`, everyone is reminded again. Answering while someone else is on the way replaces them. Every screen hears it on the event stream (`on_my_way`). 409 `no_visit_planned` when no visit is due or planned (`next` of `GET /api/visit` is null), so an old button cannot silence the next reminders. 404 for a chat that is not a linked private chat (a group is not one person), 403 when its user lacks `printers.operate`.",
         "parameters": [
           {
             "schema": {
@@ -21361,7 +21518,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -21431,7 +21589,79 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "missing_permission",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "invalid_setting",
+                        "clearing_range_inverted",
+                        "printer_not_found",
+                        "printer_not_started",
+                        "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
+                        "place_not_found",
+                        "unknown_place",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "username_taken",
+                        "unknown_roles",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_permissions",
+                        "builtin_role",
+                        "permissions_not_held",
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }
@@ -21533,7 +21763,8 @@
                         "permissions_not_held",
                         "invalid_link_code",
                         "link_not_found",
-                        "not_on_my_way"
+                        "not_on_my_way",
+                        "no_visit_planned"
                       ],
                       "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
                     }

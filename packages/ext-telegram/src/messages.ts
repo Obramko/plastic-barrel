@@ -74,6 +74,7 @@ const TEXT = {
     goingAnswer: 'Everyone else now sees that you are on your way.',
     notGoingAnswer: 'Taken back. Everyone is reminded again.',
     notOnYourWay: 'You are not on your way right now.',
+    noVisit: 'The farm needs no visit right now.',
     cannotOperate: 'Your account cannot clear plates or confirm checks.',
     linkYourOwnChat: 'Link your own chat with this bot first, then press the button again.',
     notLinked: 'This chat is no longer linked. Link it again in plastic-barrel.',
@@ -99,6 +100,7 @@ const TEXT = {
     goingAnswer: 'Усі інші тепер бачать, що ви в дорозі.',
     notGoingAnswer: 'Скасовано. Нагадування отримають усі знову.',
     notOnYourWay: 'Зараз ви не в дорозі.',
+    noVisit: 'Зараз на ферму йти не потрібно.',
     cannotOperate: 'Ваш акаунт не має права знімати друк і підтверджувати перевірки.',
     linkYourOwnChat:
       "Спершу прив'яжіть до цього бота свій особистий чат, потім натисніть кнопку ще раз.",
@@ -112,6 +114,59 @@ export function text(language: Language) {
 
 export function stateLabel(language: Language, state: string): string {
   return STATES[language][state] ?? state;
+}
+
+/** "cooling 2 (the first ready at 23:55)": plates that wait for cooling to end (spec 4.1.8). */
+const COOLING: Record<Language, (count: number, at: string) => string> = {
+  en: (count, at) => `cooling ${count} (${count === 1 ? '' : 'the first '}ready at ${at})`,
+  uk: (count, at) =>
+    new Intl.PluralRules('uk').select(count) === 'one'
+      ? `остигає ${count} (${count === 1 ? '' : 'перший '}можна зняти о ${at})`
+      : `остигають ${count} (перший можна зняти о ${at})`,
+};
+
+const STATE_ORDER = ['printing', 'heating', 'paused', 'awaiting_clear', 'idle', 'error', 'offline'];
+
+/** What `statusText` needs of a printer from `GET /api/printers`. */
+export interface PrinterStatus {
+  state: string;
+  needsCheck: unknown;
+  coolingUntil: string | null;
+}
+
+/**
+ * The answer to /status: printers counted by state, plates still cooling counted apart from those
+ * waiting to be cleared with the earliest end of cooling in `timeZone`, then the printers that need
+ * a check. `now` is an ISO time.
+ */
+export function statusText(
+  language: Language,
+  timeZone: string,
+  printers: readonly PrinterStatus[],
+  now: string,
+): string {
+  const nowMs = Date.parse(now);
+  const cooling = printers
+    .filter((printer) => printer.state === 'awaiting_clear')
+    .map((printer) => printer.coolingUntil)
+    .filter((until): until is string => until !== null && Date.parse(until) > nowMs)
+    .sort((a, b) => Date.parse(a) - Date.parse(b));
+  const counts = new Map<string, number>();
+  for (const printer of printers) counts.set(printer.state, (counts.get(printer.state) ?? 0) + 1);
+  const waiting = (counts.get('awaiting_clear') ?? 0) - cooling.length;
+  if (waiting > 0) counts.set('awaiting_clear', waiting);
+  else counts.delete('awaiting_clear');
+  const parts: string[] = [];
+  for (const state of STATE_ORDER) {
+    const count = counts.get(state);
+    if (count !== undefined) parts.push(`${stateLabel(language, state)} ${count}`);
+    if (state === 'awaiting_clear' && cooling[0] !== undefined) {
+      parts.push(COOLING[language](cooling.length, endTime(language, timeZone, cooling[0], now)));
+    }
+  }
+  const needsCheck = printers.filter((printer) => printer.needsCheck !== null).length;
+  if (needsCheck > 0) parts.push(TEXT[language].needsCheck(needsCheck));
+  return TEXT[language].status(parts);
 }
 
 const NOTIFICATIONS: Record<Language, Record<string, (printer: string) => string>> = {

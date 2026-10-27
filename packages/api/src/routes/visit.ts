@@ -360,16 +360,21 @@ export function visitRoutes(
     },
   );
 
+  /** Puts the user on the way, or answers null when no visit is due or planned for them. */
   const onMyWayFor = async (user: { userId: string; username: string }) => {
+    const plan = planFor(deps.farm, deps.clock.now(), await deps.settings.effective(user.userId));
+    if (plan.next === null) return null;
     const settings = effectiveSettings(await deps.settings.farm(), {});
     return deps.farm.goOnMyWay({ by: user, forS: settings.onMyWayTimeoutMin * 60 });
   };
   const notOnMyWay = fail('not_on_my_way', 'Not the one on the way');
+  const noVisit = fail('no_visit_planned', 'No visit is due or planned');
   const goingDescription =
     'for the farm’s `onMyWayTimeoutMin` (spec 4.8.6a). It ends when anyone confirms a check or ' +
     'clears a plate on a printer in service; if nobody does by `until`, everyone is reminded ' +
     'again. Answering while someone else is on the way replaces them. Every screen hears it on ' +
-    'the event stream (`on_my_way`).';
+    'the event stream (`on_my_way`). 409 `no_visit_planned` when no visit is due or planned ' +
+    '(`next` of `GET /api/visit` is null), so an old button cannot silence the next reminders.';
 
   app.withTypeProvider<TypeBoxTypeProvider>().post(
     '/api/visit/on-my-way',
@@ -378,15 +383,16 @@ export function visitRoutes(
       schema: {
         tags: ['printers'],
         description: `Says the caller is on the way to the farm, ${goingDescription}`,
-        response: { 200: OnMyWayBody },
+        response: { 200: OnMyWayBody, 409: ErrorBody },
       },
     },
-    async (request) => {
+    async (request, reply) => {
       const principal = request.principal;
       const way = await onMyWayFor({
         userId: principal?.userId ?? '',
         username: principal?.username ?? '',
       });
+      if (way === null) return reply.code(409).send(noVisit);
       return { onMyWay: onMyWayOut(way) };
     },
   );
@@ -457,13 +463,15 @@ export function visitRoutes(
           `on the way to the farm, ${goingDescription} 404 for a chat that is not a linked ` +
           'private chat (a group is not one person), 403 when its user lacks `printers.operate`.',
         params: ChatParams,
-        response: { 200: OnMyWayBody, 403: ErrorBody, 404: ErrorBody },
+        response: { 200: OnMyWayBody, 403: ErrorBody, 404: ErrorBody, 409: ErrorBody },
       },
     },
     async (request, reply) => {
       const user = await chatUser(request.params, reply, true);
       if (user === null) return reply;
-      return { onMyWay: onMyWayOut(await onMyWayFor(user)) };
+      const way = await onMyWayFor(user);
+      if (way === null) return reply.code(409).send(noVisit);
+      return { onMyWay: onMyWayOut(way) };
     },
   );
 

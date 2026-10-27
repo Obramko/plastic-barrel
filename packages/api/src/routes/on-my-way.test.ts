@@ -6,6 +6,7 @@ let extensionToken: string;
 const sessions: Record<string, string> = {};
 const userIds: Record<string, string> = {};
 const MIN = 60_000;
+let tigerId: string;
 
 const at = (time: string) => `2026-10-26T${time}.000Z`;
 
@@ -108,6 +109,7 @@ beforeAll(async () => {
     finishedAt: null,
   });
   await t.farm.reload(tiger.id);
+  tigerId = tiger.id;
 });
 
 afterAll(async () => {
@@ -224,5 +226,17 @@ describe('taking it back after losing printers.operate', () => {
     // Answering still needs the permission.
     expect((await forChat('5001', 'POST')).statusCode).toBe(403);
     await t.accounts.setUserRoles(socks, ['operator']);
+  });
+});
+
+describe('with no visit due or planned', () => {
+  it('puts nobody on the way, from the web or from a chat', async () => {
+    await t.farm.clearNeedsCheck([tigerId]);
+    expect((await visit()).next).toBeNull();
+    for (const response of [await asUser('socks', 'POST'), await forChat('5001', 'POST')]) {
+      expect(response.statusCode).toBe(409);
+      expect(response.json().code).toBe('no_visit_planned');
+    }
+    expect((await visit()).onMyWay).toBeNull();
   });
 });

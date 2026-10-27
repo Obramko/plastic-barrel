@@ -87,6 +87,7 @@ const ERROR_TEXTS: Record<ErrorCode, MessageDescriptor> = {
   invalid_link_code: msg`The code is unknown, used or expired.`,
   link_not_found: msg`That chat is not linked.`,
   not_on_my_way: msg`You are not on your way right now.`,
+  no_visit_planned: msg`The farm needs no visit right now.`,
 };
 
 function isErrorCode(code: unknown): code is ErrorCode {

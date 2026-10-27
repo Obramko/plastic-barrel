@@ -20,7 +20,6 @@ import {
   unreadNotificationsQuery,
   useMarkRead,
 } from './notifications.ts';
-import { useUnreadText } from './texts.ts';
 
 /** "Today", "Yesterday" or the date, by the calendar of the user's time zone. */
 function useDayTitle(): (day: DayKey, now: Date) => string {

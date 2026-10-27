@@ -70,3 +70,4 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `invalid_link_code` | 400 | A chat link code is unknown, already used or expired. |
 | `link_not_found` | 404 | No chat of that channel is linked at that address. |
 | `not_on_my_way` | 404 | The person is not the one on the way to the farm, so there is nothing of theirs to take back. |
+| `no_visit_planned` | 409 | Nobody can go on the way to the farm: no visit is due or planned (`next` of `GET /api/visit` is null). An "I'm going" button left on an old reminder gets this. |

@@ -115,12 +115,12 @@ describe('printer health', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('shows the error log with open and cleared entries', async () => {
+  it('shows the printer log with open and cleared entries', async () => {
     renderInApp(<HealthPanel printer={mittens} />, {
       clock,
       fetch: serve([{ ...hotDriver, clearedAt: null }, shutdown]),
     });
-    const region = await screen.findByRole('region', { name: 'Error log' });
+    const region = await screen.findByRole('region', { name: 'Printer log' });
     const items = await within(region).findAllByRole('listitem');
     expect(items[0]).toHaveTextContent('The stepper driver of stepper_x overheated');
     expect(items[0]).toHaveTextContent('Since Oct 26, 23:30, still there');
@@ -145,7 +145,7 @@ describe('printer health', () => {
         },
       ]),
     });
-    const region = await screen.findByRole('region', { name: 'Error log' });
+    const region = await screen.findByRole('region', { name: 'Printer log' });
     const [item] = await within(region).findAllByRole('listitem');
     expect(item).toHaveTextContent('The host board had low voltage since it started');
     expect(item).toHaveTextContent('Noticed Oct 26, 21:00');
@@ -168,15 +168,19 @@ describe('printer health', () => {
         },
       ]),
     });
-    const region = await screen.findByRole('region', { name: 'Error log' });
+    const region = await screen.findByRole('region', { name: 'Printer log' });
     const [item] = await within(region).findAllByRole('listitem');
     expect(item).toHaveTextContent('Configuration files changed: printer.cfg, macros/purr.cfg');
     expect(item).toHaveTextContent('Noticed Oct 26, 21:00');
   });
 
-  it('says when the printer never reported a problem', async () => {
+  it('says when nothing is logged yet', async () => {
     renderInApp(<HealthPanel printer={printer()} />, { clock, fetch: serve([]) });
-    expect(await screen.findByText('The printer has reported no problems.')).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        'Nothing logged yet: no problems reported and no configuration changes.',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('fetches the log once when it opens again', async () => {
@@ -196,7 +200,9 @@ describe('printer health', () => {
   it('fetches the log again when a warning begins or clears', async () => {
     const fetch = serve([]);
     renderInApp(<Changing />, { clock, fetch });
-    await screen.findByText('The printer has reported no problems.');
+    await screen.findByText(
+      'Nothing logged yet: no problems reported and no configuration changes.',
+    );
     const asked = () => fetch.calls.filter((call) => call.path.endsWith('/log')).length;
     const before = asked();
     await userEvent.setup().click(screen.getByRole('button', { name: 'Overheat' }));
@@ -206,7 +212,7 @@ describe('printer health', () => {
   it('speaks Ukrainian', async () => {
     activateLocale('uk');
     renderInApp(<HealthPanel printer={mittens} />, { clock, fetch: serve([shutdown]) });
-    const region = await screen.findByRole('region', { name: 'Журнал помилок' });
+    const region = await screen.findByRole('region', { name: 'Журнал принтера' });
     expect(await within(region).findByText('Klipper вимкнувся')).toBeInTheDocument();
   });
 });

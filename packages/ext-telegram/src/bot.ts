@@ -1,7 +1,8 @@
+import { type Clock, systemClock } from '@plastic-barrel/core';
 import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import { Bot, type Context } from 'grammy';
 import type { LinkCache } from './links.ts';
-import { languageOf, stateLabel, text } from './messages.ts';
+import { languageOf, statusText, text } from './messages.ts';
 import { GOING, NOT_GOING } from './reminders.ts';
 
 type Client = ReturnType<typeof createPlasticBarrelClient>;
@@ -12,6 +13,8 @@ export interface BotDeps {
   apiRoot?: string;
   client: Client;
   links: LinkCache;
+  /** Tells /status which plates still cool; the system clock by default. */
+  clock?: Clock;
   /** Called after someone said they are on the way or took it back, so reminders are edited. */
   onOnMyWayChange?: () => Promise<void> | void;
   onError?: (error: unknown) => void;
@@ -27,10 +30,9 @@ function answerText(
   if (result.status === 403) return texts.cannotOperate;
   if (result.code === 'link_not_found') return texts.notLinked;
   if (result.code === 'not_on_my_way') return texts.notOnYourWay;
+  if (result.code === 'no_visit_planned') return texts.noVisit;
   return texts.apiDown;
 }
-
-const STATE_ORDER = ['printing', 'heating', 'paused', 'awaiting_clear', 'idle', 'error', 'offline'];
 
 /**
  * Chat commands: /start, /start CODE (a deep link), /link CODE, /unlink, /status. Chats that are not
@@ -99,14 +101,8 @@ export function createBot(deps: BotDeps): Bot {
     if (!link.permissions.includes('printers.view')) return ctx.reply(text(language).noPrinters);
     const { data } = await deps.client.GET('/api/printers');
     if (data === undefined) return ctx.reply(text(language).apiDown);
-    const counts = new Map<string, number>();
-    for (const printer of data) counts.set(printer.state, (counts.get(printer.state) ?? 0) + 1);
-    const parts = STATE_ORDER.filter((state) => counts.has(state)).map(
-      (state) => `${stateLabel(language, state)} ${counts.get(state)}`,
-    );
-    const needsCheck = data.filter((printer) => printer.needsCheck !== null).length;
-    if (needsCheck > 0) parts.push(text(language).needsCheck(needsCheck));
-    return ctx.reply(text(language).status(parts));
+    const now = (deps.clock ?? systemClock).now().toISOString();
+    return ctx.reply(statusText(language, link.timeZone, data, now));
   });
 
   bot.callbackQuery([GOING, NOT_GOING], async (ctx) => {

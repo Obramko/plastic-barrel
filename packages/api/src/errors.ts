@@ -61,6 +61,7 @@ export const ERROR_CODES = [
   'link_not_found',
   // Visits
   'not_on_my_way',
+  'no_visit_planned',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

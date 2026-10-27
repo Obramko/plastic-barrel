@@ -314,4 +314,11 @@ describe('"I’m going" on visit reminders', () => {
     for (const chat of [SOCKS, MITTENS, GROUP, PUMPKIN]) expect(shown(chat)?.buttons).toEqual([]);
     expect(errors).toEqual([]);
   });
+
+  it('puts nobody on the way from an old button when no visit is due', async () => {
+    // A bot that restarted forgets which buttons it took off, so an old one can still be pressed.
+    expect((await press(SOCKS, GOING)).text).toBe('The farm needs no visit right now.');
+    expect((await press(MITTENS, GOING)).text).toBe('Зараз на ферму йти не потрібно.');
+    expect(t.farm.onMyWay()).toBeNull();
+  });
 });

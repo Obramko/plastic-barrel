@@ -575,6 +575,8 @@ across a restart.
   get an "I'm going" button while a visit is planned, and the person on the way gets "Not going".
 - Answering needs `printers.operate`, from the web (`POST`/`DELETE /api/visit/on-my-way`) or through
   a channel extension for a linked chat's user. Every screen hears changes on the event stream.
+- Answering "I'm going" while no visit is due or planned is refused (409), so a button left on an old
+  reminder, for example after the bot restarted, cannot keep everyone quiet before the next visit.
 
 ### 4.9 Cameras
 
@@ -703,7 +705,7 @@ overheating are farm settings (13.5).
 
 {4.13.4} Each warning is one occurrence from when it appears until it has stayed away for five
 minutes, however often snapshots repeat it. It raises one `printer_warning` notification when it
-begins, goes to the printer's error log and shows on the printer page while it lasts. Open warnings
+begins, goes to the printer log and shows on the printer page while it lasts. Open warnings
 survive a restart of the manager without a second notification. A Klipper shutdown or error goes to
 the log only, since the needs-check latch (4.1.4) already notifies. It is a discrete event with no
 quiet period: it clears as soon as Klipper is no longer down, and a shutdown with another reason is
