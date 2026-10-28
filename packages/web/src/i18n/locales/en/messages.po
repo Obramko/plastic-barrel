@@ -297,11 +297,13 @@ msgstr "A millimetre wider"
 
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/MySettings.tsx
+#: src/features/settings/OwnSettingsFields.tsx
 msgid "A minute less"
 msgstr "A minute less"
 
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/MySettings.tsx
+#: src/features/settings/OwnSettingsFields.tsx
 msgid "A minute more"
 msgstr "A minute more"
 
@@ -317,10 +319,24 @@ msgstr "A photo of this printer."
 msgid "A print is still on the plate. Wait until it ends."
 msgstr "A print is still on the plate. Wait until it ends."
 
+#: src/features/settings/SettingLevels.tsx
+msgctxt "set for"
+msgid "a printer"
+msgstr "a printer"
+
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/MySettings.tsx
 msgid "A printer less"
 msgstr "A printer less"
+
+#: src/features/settings/SettingLevels.tsx
+msgctxt "set for"
+msgid "a printer model"
+msgstr "a printer model"
+
+#: src/app/api.ts
+msgid "A printer model or a printer cannot have its own value for this setting."
+msgstr "A printer model or a printer cannot have its own value for this setting."
 
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/MySettings.tsx
@@ -815,6 +831,10 @@ msgstr "Could not load the host details."
 msgid "Could not load the linked chats."
 msgstr "Could not load the linked chats."
 
+#: src/features/models/ModelDialog.tsx
+msgid "Could not load the model’s own settings."
+msgstr "Could not load the model’s own settings."
+
 #: src/features/models/OrcaPicker.tsx
 msgid "Could not load the models of {vendor}."
 msgstr "Could not load the models of {vendor}."
@@ -838,6 +858,10 @@ msgstr "Could not load the printer log."
 #: src/features/models/PrinterModelsView.tsx
 msgid "Could not load the printer models."
 msgstr "Could not load the printer models."
+
+#: src/features/printer/PrinterOwnSettings.tsx
+msgid "Could not load the printer’s own settings."
+msgstr "Could not load the printer’s own settings."
 
 #: src/features/farm/FarmOverview.tsx
 #: src/features/printer/PrinterDetail.tsx
@@ -1062,6 +1086,11 @@ msgstr "Done"
 msgid "Drag a printer to a free cell, or use its Move button. Printers keep running while you move them here."
 msgstr "Drag a printer to a free cell, or use its Move button. Printers keep running while you move them here."
 
+#: src/features/settings/SettingLevels.tsx
+msgctxt "set for"
+msgid "each person"
+msgstr "each person"
+
 #: src/features/notifications/NotificationsView.tsx
 msgid "Earlier"
 msgstr "Earlier"
@@ -1084,6 +1113,14 @@ msgstr "Edit farm"
 #: src/features/farm/states.tsx
 msgid "Emergency stop"
 msgstr "Emergency stop"
+
+#: src/features/settings/OwnSettingsFields.tsx
+msgid "Empty uses the farm value: {minutes}."
+msgstr "Empty uses the farm value: {minutes}."
+
+#: src/features/settings/OwnSettingsFields.tsx
+msgid "Empty uses the model’s value: {minutes}."
+msgstr "Empty uses the model’s value: {minutes}."
 
 #: src/features/farm/HoldDialog.tsx
 msgid "End date"
@@ -1214,6 +1251,10 @@ msgstr "Floor"
 #: src/features/settings/MySettings.tsx
 msgid "Follows the farm: {farmValue}"
 msgstr "Follows the farm: {farmValue}"
+
+#: src/features/models/ModelDialog.tsx
+msgid "For every printer of this model; a printer can still set its own."
+msgstr "For every printer of this model; a printer can still set its own."
 
 #: src/features/settings/FarmSettingsView.tsx
 msgid "For everyone who has not chosen their own, and for group chats."
@@ -1592,6 +1633,10 @@ msgstr "Loading the host details…"
 msgid "Loading the linked chats…"
 msgstr "Loading the linked chats…"
 
+#: src/features/models/ModelDialog.tsx
+msgid "Loading the model…"
+msgstr "Loading the model…"
+
 #: src/features/models/OrcaPicker.tsx
 msgid "Loading the models of {vendor}…"
 msgstr "Loading the models of {vendor}…"
@@ -1616,6 +1661,10 @@ msgstr "Loading the printer models…"
 #: src/features/printer/PrinterSettings.tsx
 msgid "Loading the printer…"
 msgstr "Loading the printer…"
+
+#: src/features/printer/PrinterOwnSettings.tsx
+msgid "Loading the printer’s own settings…"
+msgstr "Loading the printer’s own settings…"
 
 #: src/features/farm/FarmOverview.tsx
 msgid "Loading the printers…"
@@ -2156,6 +2205,11 @@ msgstr "own access tokens"
 msgid "Own bed: {0}, {1}"
 msgstr "Own bed: {0}, {1}"
 
+#: src/features/models/ModelDialog.tsx
+#: src/features/printer/PrinterOwnSettings.tsx
+msgid "Own settings"
+msgstr "Own settings"
+
 #: src/pages/NotFoundPage.tsx
 msgid "Page not found"
 msgstr "Page not found"
@@ -2495,6 +2549,10 @@ msgstr "Save farm settings"
 msgid "Save my settings"
 msgstr "Save my settings"
 
+#: src/features/printer/PrinterOwnSettings.tsx
+msgid "Save own settings"
+msgstr "Save own settings"
+
 #: src/features/settings/GitHubTokenForm.tsx
 msgid "Save the token"
 msgstr "Save the token"
@@ -2556,6 +2614,14 @@ msgstr "Separate tags with commas, such as big-bed, 0.6-nozzle."
 #: src/features/models/ModelDialog.tsx
 msgid "Separate them with commas, such as 0.4, 0.6."
 msgstr "Separate them with commas, such as 0.4, 0.6."
+
+#: src/features/settings/SettingLevels.tsx
+msgid "Set for the whole farm only."
+msgstr "Set for the whole farm only."
+
+#: src/features/settings/SettingLevels.tsx
+msgid "Set for the whole farm, and differently for {list}."
+msgstr "Set for the whole farm, and differently for {list}."
 
 #: src/features/farm/FarmEdit.tsx
 msgid "Settings of {name}"
@@ -2941,6 +3007,10 @@ msgstr "The server did not accept the hold."
 msgid "The server did not accept the model. Check the fields."
 msgstr "The server did not accept the model. Check the fields."
 
+#: src/features/models/ModelDialog.tsx
+msgid "The server did not accept the own settings. Check the fields."
+msgstr "The server did not accept the own settings. Check the fields."
+
 #: src/features/farm/farmChanges.ts
 msgid "The server did not accept the place. Check the fields."
 msgstr "The server did not accept the place. Check the fields."
@@ -3151,6 +3221,22 @@ msgstr "This confirms that you have looked at {names}."
 #: src/features/notifications/NotificationsView.tsx
 msgid "This deletes every notification for everyone."
 msgstr "This deletes every notification for everyone."
+
+#: src/features/settings/SettingLevels.tsx
+msgid "This form sets the farm value."
+msgstr "This form sets the farm value."
+
+#: src/features/settings/SettingLevels.tsx
+msgid "This form sets the model’s value."
+msgstr "This form sets the model’s value."
+
+#: src/features/settings/SettingLevels.tsx
+msgid "This form sets the printer’s value."
+msgstr "This form sets the printer’s value."
+
+#: src/features/settings/SettingLevels.tsx
+msgid "This form sets your own value."
+msgstr "This form sets your own value."
 
 #: src/features/models/ProfileDialog.tsx
 msgid "This nozzle has its own bed size"
@@ -3387,6 +3473,10 @@ msgstr "Whatever uses this token loses access at once."
 msgid "When someone ends it"
 msgstr "When someone ends it"
 
+#: src/features/settings/SettingLevels.tsx
+msgid "Where this setting can be set"
+msgstr "Where this setting can be set"
+
 #: src/features/farm/HoldDialog.tsx
 msgid "While the hold lasts, everyone is asked to leave finished prints on the beds, and nobody is called to the farm. Everyone who works with the printers is told at once."
 msgstr "While the hold lasts, everyone is asked to leave finished prints on the beds, and nobody is called to the farm. Everyone who works with the printers is told at once."
@@ -3464,3 +3554,8 @@ msgstr "Your account"
 #: src/app/api.ts
 msgid "Your session has ended. Sign in again."
 msgstr "Your session has ended. Sign in again."
+
+#: src/features/settings/SettingLevels.tsx
+msgctxt "set for"
+msgid "yourself"
+msgstr "yourself"

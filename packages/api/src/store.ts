@@ -1,10 +1,16 @@
-import type { FarmNotification, FarmStore, NotificationKind } from '@plastic-barrel/core';
+import {
+  type FarmNotification,
+  type FarmStore,
+  NO_OVERRIDES,
+  type NotificationKind,
+} from '@plastic-barrel/core';
 import type {
   HoldRepository,
   NotificationRepository,
   OnMyWayRepository,
   PrinterLogRepository,
   PrinterRepository,
+  SettingsRepository,
   SystemStateRepository,
 } from '@plastic-barrel/db';
 
@@ -16,9 +22,17 @@ export function createFarmStore(deps: {
   printerLog: PrinterLogRepository;
   holds: HoldRepository;
   ways: OnMyWayRepository;
+  settings: SettingsRepository;
 }): FarmStore {
   return {
-    listPrinters: () => deps.printers.list(),
+    async listPrinters() {
+      const printers = await deps.printers.list();
+      const overrides = await deps.settings.printerOverrides(printers);
+      return printers.map((printer) => ({
+        ...printer,
+        overrides: overrides.get(printer.id) ?? NO_OVERRIDES,
+      }));
+    },
     getSecret: (id) => deps.printers.getSecret(id),
     saveRuntime: (id, runtime) => deps.printers.updateRuntime(id, runtime),
     markRunning: () => deps.system.markRunning(),

@@ -79,5 +79,10 @@ export {
   type StoredRuntime,
 } from './printers.ts';
 export { decryptSecret, encryptSecret, secretKeyFromEnv } from './secrets.ts';
-export { SettingsRepository, type UserSettingChanges } from './settings.ts';
+export {
+  type OverrideLevel,
+  type PrinterSettingChanges,
+  SettingsRepository,
+  type UserSettingChanges,
+} from './settings.ts';
 export { SystemStateRepository } from './system.ts';

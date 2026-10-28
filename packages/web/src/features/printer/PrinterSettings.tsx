@@ -22,6 +22,7 @@ import {
 } from '../../app/api.ts';
 import { mergePrinter } from '../../app/events.ts';
 import { modelsQuery, profilesQuery } from '../../app/models.ts';
+import { printerSettingsKey } from '../../app/ownSettings.ts';
 import { PageHeader } from '../../app/PageHeader.tsx';
 import {
   connectionKey,
@@ -43,6 +44,7 @@ import { TextField } from '../../ui/TextField.tsx';
 import { useUnsavedChanges } from '../../ui/unsavedChanges.tsx';
 import { splitTags, useBaseUrlRule } from '../farm/AddPrinterDialog.tsx';
 import { NoPrinterAccess } from '../farm/NoPrinterAccess.tsx';
+import { PrinterOwnSettings } from './PrinterOwnSettings.tsx';
 import { PrinterPhotoSection } from './PrinterPhotoSection.tsx';
 import type { SettingsOrigin } from './settingsOrigin.ts';
 
@@ -251,6 +253,8 @@ function DetailsForm({
       }
       queryClient.setQueryData<PrinterView[]>(PRINTERS_KEY, (list) => mergePrinter(list, data));
       void queryClient.invalidateQueries({ queryKey: connectionKey(printer.id) });
+      // A new profile may bring another model's settings.
+      void queryClient.invalidateQueries({ queryKey: printerSettingsKey(printer.id) });
       setApiKey('');
       setRemoveKey(false);
       setSaved(true);
@@ -483,7 +487,7 @@ export interface PrinterSettingsProps {
 
 /**
  * The setup of one printer (`printers.manage`), away from the page watched while it prints: name,
- * tags, Moonraker address and API key, which cameras its page shows, how it is connected and what
+ * tags, Moonraker address and API key, its own cooling time and offline delay, which cameras its page shows, how it is connected and what
  * it can do, and deleting it.
  */
 export function PrinterSettings({ printerId, from }: PrinterSettingsProps) {
@@ -582,6 +586,7 @@ export function PrinterSettings({ printerId, from }: PrinterSettingsProps) {
           />
         </>
       )}
+      <PrinterOwnSettings printerId={printer.id} />
       <PrinterPhotoSection printer={printer} />
       <CameraChoices printer={printer} canOperate={canOperate} />
       <ConnectionFacts printer={printer} />

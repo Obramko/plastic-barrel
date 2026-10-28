@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { i18n } from '../i18n/i18n.ts';
 import { TEST_NOW } from '../test/fixtures.ts';
+import { FieldGroup } from './FieldGroup.tsx';
 import { NumberField } from './NumberField.tsx';
 import { SegmentedControl } from './SegmentedControl.tsx';
 import { Select } from './Select.tsx';
@@ -14,6 +15,32 @@ function asterisk(label: string): Element | null {
   const mark = screen.getByText(label).nextElementSibling;
   return mark?.getAttribute('aria-hidden') === 'true' ? mark : null;
 }
+
+describe('field labels', () => {
+  it('sets a label apart from the field and the description under it, like a section heading', () => {
+    render(<TextField label="Cat name" description="As the cat answers to it" />);
+    const label = screen.getByText('Cat name');
+    expect(label).toHaveClass('text-heading', 'font-semibold', 'text-text');
+    expect(label).not.toHaveClass('text-meta', 'text-muted', 'text-brass');
+  });
+});
+
+describe('fields in a group', () => {
+  it('labels them smaller than the group, so the size shows which name is above which', () => {
+    render(
+      <FieldGroup legend="Nap length">
+        <TextField label="Shortest" />
+        <TextField label="Longest" />
+      </FieldGroup>,
+    );
+    expect(screen.getByText('Nap length').closest('legend')).toHaveClass('text-heading');
+    for (const label of ['Shortest', 'Longest']) {
+      const element = screen.getByText(label);
+      expect(element, label).toHaveClass('text-label', 'font-semibold');
+      expect(element, label).not.toHaveClass('text-heading');
+    }
+  });
+});
 
 describe('required fields', () => {
   it('marks a required text field with a red asterisk the screen reader skips', () => {

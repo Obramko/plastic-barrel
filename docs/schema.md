@@ -193,6 +193,13 @@ erDiagram
     uuid user_id FK
     timestamptz expires_at
   }
+  setting_values {
+    text level PK
+    uuid target_id PK
+    text key PK
+    jsonb value
+    timestamptz updated_at
+  }
   system_state {
     text key PK
     jsonb value
@@ -608,6 +615,21 @@ Browser sign-in sessions behind the `pb_session` cookie.
 
 - Primary key: `id`
 - `user_id` → [`users`](#users)`.id` (on delete cascade)
+
+## setting_values
+
+Setting values of a printer model or a printer, over the farm value (ADR 0013); a missing row means the next level up applies.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `level` | `text` | no |  | What the value is set for: `model` or `printer`. |
+| `target_id` | `uuid` | no |  | The id of that printer model or printer. Deleting it deletes its rows in the same transaction. |
+| `key` | `text` | no |  | Setting name, for example `coolingMin`. |
+| `value` | `jsonb` | no |  | JSON value; ignored when it is no longer valid for the setting or the level. |
+| `updated_at` | `timestamp with time zone` | no |  | When the value was last changed. |
+
+- Primary key: `level`, `target_id`, `key`
+- Check: `CHECK ((level = ANY (ARRAY['model'::text, 'printer'::text])))`
 
 ## system_state
 

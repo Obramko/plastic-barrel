@@ -182,6 +182,14 @@ export interface UserSettingsTable {
   value: unknown;
 }
 
+export interface SettingValuesTable {
+  level: 'model' | 'printer';
+  target_id: string;
+  key: string;
+  value: unknown;
+  updated_at: Date;
+}
+
 export interface PrinterLogTable {
   id: Generated<string>;
   printer_id: string;
@@ -248,6 +256,7 @@ export interface Database {
   channel_bots: ChannelBotsTable;
   farm_settings: FarmSettingsTable;
   user_settings: UserSettingsTable;
+  setting_values: SettingValuesTable;
   printer_log: PrinterLogTable;
   images: ImagesTable;
   printer_models: PrinterModelsTable;

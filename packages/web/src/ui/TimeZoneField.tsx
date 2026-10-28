@@ -45,6 +45,8 @@ export interface TimeZoneFieldProps {
   now: Date;
   description?: ReactNode;
   isRequired?: boolean;
+  /** Beside the label, such as the levels a setting can be set at. */
+  labelAside?: ReactNode;
 }
 
 /**
@@ -59,6 +61,7 @@ export function TimeZoneField({
   now,
   description,
   isRequired = false,
+  labelAside,
 }: TimeZoneFieldProps) {
   const { t } = useLingui();
   const { contains } = useFilter({ sensitivity: 'base' });
@@ -124,7 +127,9 @@ export function TimeZoneField({
       }
       className="flex flex-col gap-1.5"
     >
-      <FieldLabel isRequired={isRequired}>{label}</FieldLabel>
+      <FieldLabel isRequired={isRequired} aside={labelAside}>
+        {label}
+      </FieldLabel>
       <div className="field flex w-full max-w-80 items-center outline-brass-hi has-[input[aria-invalid=true]]:border-err has-[input[data-focus-visible]]:outline-2 has-[input[data-focus-visible]]:outline-offset-2">
         <Input className="min-h-11 min-w-0 grow border-0 bg-transparent px-3 text-text outline-none" />
         <Button className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent text-muted hover:text-text">

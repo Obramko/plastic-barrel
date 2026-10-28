@@ -27,8 +27,8 @@ const VisitPrinterSchema = Type.Object({
     format: 'date-time',
     description:
       'When the printer needs a person: since when it waits, or when its print ends. With a ' +
-      'cooling time (`coolingMin`) a finished plate is ready when cooling ends (`coolingUntil` on ' +
-      'the printer), and a running print at its end plus the cooling time.',
+      'cooling time (`coolingS` on the printer) a finished plate is ready when cooling ends ' +
+      '(`coolingUntil`), and a running print at its end plus the cooling time.',
   }),
 });
 
@@ -96,7 +96,9 @@ export const VisitPlanSchema = Type.Object({
   }),
   coolingMin: Type.Integer({
     description:
-      'The farm’s cooling time after a print ends, in minutes, the plan was made with; 0 for none.',
+      'The farm’s cooling time after a print ends, in minutes; 0 for none. A printer’s own or its ' +
+      'model’s value takes precedence, and the plan counts each printer with its own ' +
+      '(`coolingS` on the printer).',
   }),
   idleWithinAllowance: Type.Array(VisitPrinterSchema),
   onHold: Type.Boolean({
@@ -129,7 +131,7 @@ export interface VisitBody {
 /** The settings a visit plan depends on. */
 export type VisitSettings = Pick<
   Settings,
-  'visitToleranceMin' | 'visitIntervalMin' | 'visitIdleAllowance' | 'clearMinS'
+  'visitToleranceMin' | 'visitIntervalMin' | 'visitIdleAllowance' | 'clearMinS' | 'coolingMin'
 >;
 
 /** Clients with the same visit settings share one plan. */
@@ -139,6 +141,7 @@ export function visitSettingsKey(settings: VisitSettings): string {
     settings.visitIntervalMin,
     settings.visitIdleAllowance,
     settings.clearMinS,
+    settings.coolingMin,
   ].join('/');
 }
 
@@ -166,7 +169,7 @@ function visitOut(visit: Visit): VisitOut {
   };
 }
 
-type PlannedFarm = Pick<FarmRuntime, 'views' | 'lastVisitAt' | 'hold' | 'onMyWay' | 'coolingS'>;
+type PlannedFarm = Pick<FarmRuntime, 'views' | 'lastVisitAt' | 'hold' | 'onMyWay'>;
 
 function planFor(farm: PlannedFarm, now: Date, settings: VisitSettings) {
   return nextVisits(farm.views(), now, {
@@ -176,8 +179,6 @@ function planFor(farm: PlannedFarm, now: Date, settings: VisitSettings) {
     idleAllowance: settings.visitIdleAllowance,
     onHold: farm.hold() !== null,
     clearMinS: settings.clearMinS,
-    // The farm's own value, so the plan and the printer views agree on the end of cooling.
-    coolingS: farm.coolingS(),
   });
 }
 
@@ -195,7 +196,7 @@ export function visitPlan(farm: PlannedFarm, clock: Clock, settings: VisitSettin
     intervalMin: settings.visitIntervalMin,
     idleAllowance: settings.visitIdleAllowance,
     clearMinS: settings.clearMinS,
-    coolingMin: Math.round(farm.coolingS() / 60),
+    coolingMin: settings.coolingMin,
     idleWithinAllowance: printersOut(plan.idleWithinAllowance),
     onHold: farm.hold() !== null,
     lastVisitAt,
@@ -349,8 +350,8 @@ export function visitRoutes(
           '`canGoAt`. Tolerance, interval, allowance and clearing time are the caller’s effective ' +
           '`visitToleranceMin`, `visitIntervalMin`, `visitIdleAllowance` and `clearMinS` ' +
           'settings. During a clearing hold (`onHold`) nobody is called: every `shouldGoAt` is ' +
-          '`null`. `onMyWay` says who answered “I’m going”. With the farm’s cooling time ' +
-          '(`coolingMin`) a printer is ready once its plate has cooled.',
+          '`null`. `onMyWay` says who answered “I’m going”. With a cooling time (the printer’s ' +
+          '`coolingS`) a printer is ready once its plate has cooled.',
         response: { 200: VisitPlanSchema },
       },
     },

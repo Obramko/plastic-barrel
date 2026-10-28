@@ -1,4 +1,5 @@
 import type { CarbonIconType } from '@carbon/icons-react';
+import type { ReactNode } from 'react';
 import { Radio, RadioGroup, Text } from 'react-aria-components';
 import { FieldLabel } from './FieldLabel.tsx';
 
@@ -21,6 +22,8 @@ export interface SegmentedControlProps<K extends string> {
   /** A line under the segments, read with the group, such as where the value comes from. */
   description?: string;
   isRequired?: boolean;
+  /** Beside the label, such as the levels a setting can be set at. */
+  labelAside?: ReactNode;
 }
 
 /** One choice of a few, shown all at once: a radio group drawn as joined segments. */
@@ -33,6 +36,7 @@ export function SegmentedControl<K extends string>({
   layout = 'inline',
   description,
   isRequired = false,
+  labelAside,
 }: SegmentedControlProps<K>) {
   return (
     <RadioGroup
@@ -46,7 +50,9 @@ export function SegmentedControl<K extends string>({
       orientation="horizontal"
       className={`flex gap-2 ${layout === 'inline' ? 'flex-wrap items-center' : 'flex-col items-start'}`}
     >
-      <FieldLabel isRequired={isRequired}>{label}</FieldLabel>
+      <FieldLabel isRequired={isRequired} aside={labelAside}>
+        {label}
+      </FieldLabel>
       <div className="field inline-flex max-w-full flex-wrap gap-0.5 p-0.5">
         {options.map((option) => {
           const Icon = option.icon;

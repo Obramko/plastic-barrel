@@ -28,6 +28,7 @@ function view(name: string, state: TechnicalState, extra: Partial<PrinterView> =
     endsAt: null,
     waitingSince: null,
     coolingUntil: null,
+    coolingS: 0,
     warnings: [],
     ...extra,
   };
@@ -495,13 +496,26 @@ describe('nextVisits', () => {
   });
 
   describe('with a cooling time', () => {
-    const cooling = { ...tolerance, toleranceS: 0, coolingS: 15 * MIN };
+    const cooling = { ...tolerance, toleranceS: 0 };
     const at = (minutes: number) => new Date(now.getTime() + minutes * MIN * 1000);
+    const cools = (printer: PrinterView, minutes = 15) => ({ ...printer, coolingS: minutes * MIN });
 
     it('counts a printer still printing as ready once its print has ended and cooled', () => {
-      const plan = nextVisits([printing('Luna', 10)], now, cooling);
+      const plan = nextVisits([cools(printing('Luna', 10))], now, cooling);
       expect(plan.next?.printers[0]?.readyAt).toEqual(at(25));
       expect(plan.next?.canGoAt).toEqual(at(25));
+    });
+
+    it('cools each running print for its own printer’s time', () => {
+      const plan = nextVisits(
+        [cools(printing('Luna', 10), 30), cools(printing('Nala', 10), 0)],
+        now,
+        cooling,
+      );
+      expect(plan.next?.printers.map((entry) => [entry.printer.name, entry.readyAt])).toEqual([
+        ['Nala', at(10)],
+      ]);
+      expect(plan.after?.printers[0]?.readyAt).toEqual(at(40));
     });
 
     it('counts a plate that cools as ready when cooling ends', () => {
@@ -534,7 +548,7 @@ describe('nextVisits', () => {
 
     it('plans exactly as without it when the cooling time is 0', () => {
       const views = [view('Luna', 'awaiting_clear', { waitingSince: at(-5) }), printing('Nala', 5)];
-      expect(nextVisits(views, now, { ...cooling, coolingS: 0 })).toEqual(
+      expect(nextVisits(views, now, cooling)).toEqual(
         nextVisits(views, now, { ...tolerance, toleranceS: 0 }),
       );
     });

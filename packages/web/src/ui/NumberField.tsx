@@ -3,10 +3,8 @@ import { type ReactNode, useId } from 'react';
 import { NumberField as AriaNumberField, Button, Group, Input, Text } from 'react-aria-components';
 import { FieldLabel } from './FieldLabel.tsx';
 
-export interface NumberFieldProps {
+interface CommonProps {
   label: string;
-  value: number;
-  onChange: (value: number) => void;
   minValue: number;
   maxValue: number;
   /** The names of the step buttons, such as "More rows" and "Fewer rows". */
@@ -15,34 +13,56 @@ export interface NumberFieldProps {
   /** Lines under the field, read with it: what the number means, where it comes from. */
   description?: ReactNode;
   isRequired?: boolean;
+  /** Beside the label, such as the levels a setting can be set at. */
+  labelAside?: ReactNode;
 }
+
+/** Always holds a number. */
+interface FilledProps extends CommonProps {
+  value: number;
+  onChange: (value: number) => void;
+  placeholder?: undefined;
+}
+
+/** May be left empty (null), for a value that is inherited until it is set. */
+interface EmptiableProps extends CommonProps {
+  value: number | null;
+  onChange: (value: number | null) => void;
+  /** Shown while the field is empty, such as the inherited value. */
+  placeholder: string;
+}
+
+export type NumberFieldProps = FilledProps | EmptiableProps;
 
 const STEP =
   'inline-flex size-11 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent text-muted outline-brass-hi hover:text-text data-[disabled]:cursor-default data-[disabled]:opacity-40 data-[focus-visible]:outline-2';
 
 /**
  * A whole number within limits, typed or stepped with 44 px buttons. A typed value out of range is
- * brought back into it when the field loses focus.
+ * brought back into it when the field loses focus. With a `placeholder` the field may be emptied,
+ * which hands over null.
  */
-export function NumberField({
-  label,
-  value,
-  onChange,
-  minValue,
-  maxValue,
-  incrementLabel,
-  decrementLabel,
-  description,
-  isRequired = false,
-}: NumberFieldProps) {
+export function NumberField(props: NumberFieldProps) {
+  const {
+    label,
+    value,
+    minValue,
+    maxValue,
+    incrementLabel,
+    decrementLabel,
+    description,
+    isRequired = false,
+    labelAside,
+  } = props;
   // React Aria names a step button after the field as well ("More rows Rows"); its own name is enough.
   const incrementId = useId();
   const decrementId = useId();
   return (
     <AriaNumberField
-      value={value}
+      value={value ?? Number.NaN}
       onChange={(next) => {
-        if (!Number.isNaN(next)) onChange(next);
+        if (!Number.isNaN(next)) props.onChange(next);
+        else if (props.placeholder !== undefined) props.onChange(null);
       }}
       minValue={minValue}
       maxValue={maxValue}
@@ -51,7 +71,9 @@ export function NumberField({
       formatOptions={{ maximumFractionDigits: 0 }}
       className="flex flex-col gap-1.5"
     >
-      <FieldLabel isRequired={isRequired}>{label}</FieldLabel>
+      <FieldLabel isRequired={isRequired} aside={labelAside}>
+        {label}
+      </FieldLabel>
       <Group className="field inline-flex w-fit items-center outline-brass-hi data-[focus-within]:outline-2 data-[focus-within]:outline-offset-2">
         <Button slot="decrement" aria-labelledby={decrementId} className={STEP}>
           <span id={decrementId} className="sr-only">
@@ -59,7 +81,10 @@ export function NumberField({
           </span>
           <Subtract size={16} aria-hidden="true" />
         </Button>
-        <Input className="mono min-h-11 w-12 border-0 bg-transparent px-0 text-center text-label text-text outline-none" />
+        <Input
+          {...(props.placeholder === undefined ? {} : { placeholder: props.placeholder })}
+          className="mono min-h-11 w-12 border-0 bg-transparent px-0 text-center text-label text-text outline-none placeholder:text-faint placeholder:italic"
+        />
         <Button slot="increment" aria-labelledby={incrementId} className={STEP}>
           <span id={incrementId} className="sr-only">
             {incrementLabel}

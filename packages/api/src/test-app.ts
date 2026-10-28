@@ -83,7 +83,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const clock = new FakeClock(new Date('2026-10-26T03:00:00Z'));
   const hooks = createFarmHooks();
   const farm = new FarmRuntime({
-    store: createFarmStore({ printers, notifications, system, printerLog, holds, ways }),
+    store: createFarmStore({ printers, notifications, system, printerLog, holds, ways, settings }),
     hooks,
     clock,
     adapters: (printer, secret) =>

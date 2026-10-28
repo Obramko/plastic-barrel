@@ -34,6 +34,8 @@ export interface PrinterRecord {
   tags: string[];
   place: PrinterPlace | null;
   profileId: string | null;
+  /** The model of the printer's profile; null without a profile. */
+  modelId: string | null;
   photo: PrinterPhoto | null;
   mode: PrinterMode;
   needsCheck: { reason: NeedsCheckReason } | null;
@@ -66,6 +68,7 @@ export type StoredRuntime = PrinterRuntime;
 type PrinterRow = Selectable<PrintersTable> & {
   place_name: string | null;
   model_image_id: string | null;
+  model_id: string | null;
 };
 
 function toRecord(row: PrinterRow): PrinterRecord {
@@ -83,6 +86,7 @@ function toRecord(row: PrinterRow): PrinterRecord {
         ? null
         : { id: row.place_id, name: row.place_name, row: row.place_row, column: row.place_column },
     profileId: row.profile_id,
+    modelId: row.model_id,
     photo:
       row.image_id !== null
         ? { id: row.image_id, inherited: false }
@@ -157,7 +161,11 @@ export class PrinterRepository {
       .leftJoin('printer_profiles', 'printer_profiles.id', 'printers.profile_id')
       .leftJoin('printer_models', 'printer_models.id', 'printer_profiles.model_id')
       .selectAll('printers')
-      .select(['places.name as place_name', 'printer_models.image_id as model_image_id']);
+      .select([
+        'places.name as place_name',
+        'printer_models.image_id as model_image_id',
+        'printer_profiles.model_id as model_id',
+      ]);
   }
 
   async list(): Promise<PrinterRecord[]> {
@@ -259,8 +267,16 @@ export class PrinterRepository {
     return result.numUpdatedRows > 0n;
   }
 
+  /** Deletes the printer and its setting values. */
   async delete(id: string): Promise<boolean> {
-    const result = await this.#db.deleteFrom('printers').where('id', '=', id).executeTakeFirst();
-    return result.numDeletedRows > 0n;
+    return this.#db.transaction().execute(async (trx) => {
+      await trx
+        .deleteFrom('setting_values')
+        .where('level', '=', 'printer')
+        .where('target_id', '=', id)
+        .execute();
+      const result = await trx.deleteFrom('printers').where('id', '=', id).executeTakeFirst();
+      return result.numDeletedRows > 0n;
+    });
   }
 }

@@ -42,6 +42,7 @@ import { placeRoutes } from './routes/places.ts';
 import { printerModelRoutes } from './routes/printer-models.ts';
 import { printerRoutes } from './routes/printers.ts';
 import { roleRoutes } from './routes/roles.ts';
+import { settingOverrideRoutes } from './routes/setting-overrides.ts';
 import { settingsRoutes } from './routes/settings.ts';
 import { tokenRoutes } from './routes/tokens.ts';
 import { userRoutes } from './routes/users.ts';
@@ -93,8 +94,10 @@ async function followFarmSettings(
       hostTemperatureC: effective.hostTemperatureLimitC,
       mcuTemperatureC: effective.mcuTemperatureLimitC,
     });
-    await farm.setCooling(effective.coolingMin * 60);
-    farm.setOfflineNotifyDelay(effective.offlineNotifyMin * 60);
+    await farm.setFarmSettings({
+      coolingMin: effective.coolingMin,
+      offlineNotifyMin: effective.offlineNotifyMin,
+    });
   };
   await apply();
   const stop = settings.onChange((change) => {
@@ -211,6 +214,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   notificationRoutes(app, { ...deps, notificationChanges });
   channelRoutes(app, { ...deps, settings });
   settingsRoutes(app, { settings });
+  settingOverrideRoutes(app, { ...deps, settings });
   visitRoutes(app, { ...deps, settings });
   await registerEvents(app, { ...deps, settings, notificationChanges, accountChanges });
   if (deps.webDist != null) await registerWebApp(app, deps.webDist);

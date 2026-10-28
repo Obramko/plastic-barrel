@@ -1,12 +1,24 @@
-import { readSettings, type Settings, type UserSettings } from '@plastic-barrel/core';
+import {
+  NO_OVERRIDES,
+  type PrinterOverrides,
+  type PrinterSettings,
+  readSettings,
+  type Settings,
+  type UserSettings,
+} from '@plastic-barrel/core';
 import type { Kysely } from 'kysely';
 import type { Database } from './database.ts';
 
 /** Changes to a person's overrides; `null` clears one, so the farm value applies again. */
 export type UserSettingChanges = { [K in keyof UserSettings]?: UserSettings[K] | null };
+/** Changes to a printer model's or a printer's values; `null` clears one, so it inherits again. */
+export type PrinterSettingChanges = { [K in keyof PrinterSettings]?: PrinterSettings[K] | null };
+/** What a setting value can be set for besides the farm and a person. */
+export type OverrideLevel = 'model' | 'printer';
 
 /**
- * The two storage layers of settings (ADR 0011). Values are validated before they are stored; what
+ * The storage layers of settings: the farm and a person (ADR 0011), a printer model and a printer
+ * (ADR 0013). Values are validated before they are stored; what
  * is read back is filtered again, so a value that a newer rule rejects falls back to the default.
  */
 export class SettingsRepository {
@@ -71,6 +83,98 @@ export class SettingsRepository {
             oc
               .columns(['user_id', 'key'])
               .doUpdateSet((eb) => ({ value: eb.ref('excluded.value') })),
+          )
+          .execute();
+      }
+    });
+  }
+
+  /** A printer model's or a printer's own values, filtered like every other layer. */
+  async overrides(level: OverrideLevel, targetId: string): Promise<Partial<PrinterSettings>> {
+    const rows = await this.#db
+      .selectFrom('setting_values')
+      .select(['key', 'value'])
+      .where('level', '=', level)
+      .where('target_id', '=', targetId)
+      .execute();
+    return readSettings(Object.fromEntries(rows.map((row) => [row.key, row.value])), level);
+  }
+
+  /** The overrides of each printer and of its model, by printer id, in one query. */
+  async printerOverrides(
+    printers: ReadonlyArray<{ id: string; modelId: string | null }>,
+  ): Promise<Map<string, PrinterOverrides>> {
+    const result = new Map(printers.map((printer) => [printer.id, NO_OVERRIDES]));
+    if (printers.length === 0) return result;
+    const printerIds = printers.map((printer) => printer.id);
+    const modelIds = [
+      ...new Set(
+        printers.flatMap((printer) => (printer.modelId === null ? [] : [printer.modelId])),
+      ),
+    ];
+    const rows = await this.#db
+      .selectFrom('setting_values')
+      .select(['level', 'target_id', 'key', 'value'])
+      .where((eb) =>
+        eb.or([
+          eb.and([eb('level', '=', 'printer'), eb('target_id', 'in', printerIds)]),
+          ...(modelIds.length === 0
+            ? []
+            : [eb.and([eb('level', '=', 'model'), eb('target_id', 'in', modelIds)])]),
+        ]),
+      )
+      .execute();
+    const stored = new Map<string, Record<string, unknown>>();
+    for (const row of rows) {
+      const id = `${row.level}:${row.target_id}`;
+      stored.set(id, { ...stored.get(id), [row.key]: row.value });
+    }
+    const layer = (level: OverrideLevel, id: string | null) =>
+      id === null ? {} : readSettings(stored.get(`${level}:${id}`) ?? {}, level);
+    for (const printer of printers) {
+      result.set(printer.id, {
+        model: layer('model', printer.modelId),
+        printer: layer('printer', printer.id),
+      });
+    }
+    return result;
+  }
+
+  async setOverrides(
+    level: OverrideLevel,
+    targetId: string,
+    changes: PrinterSettingChanges,
+    now: Date,
+  ): Promise<void> {
+    const entries = Object.entries(changes);
+    const cleared = entries.filter(([, value]) => value === null).map(([key]) => key);
+    const set = entries
+      .filter(([, value]) => value !== null && value !== undefined)
+      .map(([key, value]) => ({
+        level,
+        target_id: targetId,
+        key,
+        value: JSON.stringify(value),
+        updated_at: now,
+      }));
+    await this.#db.transaction().execute(async (trx) => {
+      if (cleared.length > 0) {
+        await trx
+          .deleteFrom('setting_values')
+          .where('level', '=', level)
+          .where('target_id', '=', targetId)
+          .where('key', 'in', cleared)
+          .execute();
+      }
+      if (set.length > 0) {
+        await trx
+          .insertInto('setting_values')
+          .values(set)
+          .onConflict((oc) =>
+            oc.columns(['level', 'target_id', 'key']).doUpdateSet((eb) => ({
+              value: eb.ref('excluded.value'),
+              updated_at: eb.ref('excluded.updated_at'),
+            })),
           )
           .execute();
       }

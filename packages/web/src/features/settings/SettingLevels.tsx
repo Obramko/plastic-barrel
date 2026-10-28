@@ -1,0 +1,92 @@
+import { type CarbonIconType, Industry, Printer, Product, User } from '@carbon/icons-react';
+import { useLingui } from '@lingui/react/macro';
+import { SETTINGS, type SettingKey, type SettingScope } from '@plastic-barrel/core';
+import { useState } from 'react';
+import { Button, ButtonContext, Provider, Tooltip, TooltipTrigger } from 'react-aria-components';
+
+const ORDER: readonly SettingScope[] = ['farm', 'model', 'printer', 'user'];
+
+const ICONS: Record<SettingScope, CarbonIconType> = {
+  farm: Industry,
+  model: Product,
+  printer: Printer,
+  user: User,
+};
+
+export interface SettingLevelsProps {
+  setting: SettingKey;
+  /** The level the form around it sets, marked among the icons. */
+  editing: SettingScope;
+}
+
+/**
+ * The levels a setting can be set at, read from the settings registry, as a row of icons beside its
+ * label: farm, printer model, printer, person (spec 9.4b). The level the form sets has a frame, not
+ * only another colour. Hover, keyboard focus or a press (touch screens have no hover) shows a
+ * tooltip that says it in words.
+ */
+export function SettingLevels({ setting, editing }: SettingLevelsProps) {
+  const { t, i18n } = useLingui();
+  const [isOpen, setOpen] = useState(false);
+  const levels = ORDER.filter((level) => SETTINGS[setting].scopes.includes(level));
+  // Words of the sentence below; some languages put them in another case there.
+  const names: Record<Exclude<SettingScope, 'farm'>, string> = {
+    model: t({ context: 'set for', message: 'a printer model' }),
+    printer: t({ context: 'set for', message: 'a printer' }),
+    user:
+      editing === 'user'
+        ? t({ context: 'set for', message: 'yourself' })
+        : t({ context: 'set for', message: 'each person' }),
+  };
+  const others = levels.flatMap((level) => (level === 'farm' ? [] : [names[level]]));
+  const list = new Intl.ListFormat(i18n.locale, { type: 'conjunction' }).format(others);
+  const where =
+    others.length === 0
+      ? t`Set for the whole farm only.`
+      : t`Set for the whole farm, and differently for ${list}.`;
+  const here: Record<SettingScope, string> = {
+    farm: t`This form sets the farm value.`,
+    model: t`This form sets the model’s value.`,
+    printer: t`This form sets the printer’s value.`,
+    user: t`This form sets your own value.`,
+  };
+  return (
+    // A field's own buttons (a number's steps, a list's opener) come from its context; this one is
+    // not one of them.
+    <Provider values={[[ButtonContext, null]]}>
+      <TooltipTrigger isOpen={isOpen} onOpenChange={setOpen} delay={300} shouldCloseOnPress={false}>
+        <Button
+          aria-label={t`Where this setting can be set`}
+          // The frame grows to 36 px tall for a finger without reaching the field below.
+          // A mouse has opened it by hovering already, so a click keeps it open; a touch or a key
+          // toggles it.
+          onPress={(event) =>
+            event.pointerType === 'mouse' ? setOpen(true) : setOpen((open) => !open)
+          }
+          className="relative inline-flex min-h-6 cursor-help items-center gap-1 rounded-control border-0 bg-transparent px-1 text-faint outline-brass-hi hover:text-muted data-[focus-visible]:outline-2 before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-['']"
+        >
+          {levels.map((level) => {
+            const Icon = ICONS[level];
+            const isEditing = level === editing;
+            return (
+              <span
+                key={level}
+                data-level={level}
+                {...(isEditing ? { 'data-editing': '' } : {})}
+                className={`inline-flex rounded-[0.25rem] p-0.5 ${isEditing ? 'text-text ring-1 ring-current' : ''}`}
+              >
+                <Icon size={20} aria-hidden="true" />
+              </span>
+            );
+          })}
+        </Button>
+        <Tooltip
+          offset={6}
+          className="surface max-w-72 px-3 py-2 text-body text-text shadow-surface"
+        >
+          {where} {here[editing]}
+        </Tooltip>
+      </TooltipTrigger>
+    </Provider>
+  );
+}

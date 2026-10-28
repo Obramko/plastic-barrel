@@ -1,3 +1,4 @@
+import { createContext, type ReactNode, useContext } from 'react';
 import { Label } from 'react-aria-components';
 
 export interface FieldLabelProps {
@@ -7,19 +8,34 @@ export interface FieldLabelProps {
    * field itself tells assistive technology that it is required.
    */
   isRequired?: boolean | undefined;
+  /** Beside the label and outside it, such as the levels a setting can be set at. */
+  aside?: ReactNode;
 }
 
-const LABEL = 'font-medium text-meta text-muted';
+/** True inside a `FieldGroup`: its legend names the setting, so the fields' own labels step down. */
+export const InGroupContext = createContext(false);
 
-/** The label above or beside a form field, the same in every form. */
-export function FieldLabel({ children, isRequired = false }: FieldLabelProps) {
-  if (!isRequired) return <Label className={LABEL}>{children}</Label>;
-  return (
+const SIZE = { alone: 'text-heading', inGroup: 'text-label' } as const;
+
+/** The label above or beside a form field, the same in every form; smaller inside a group. */
+export function FieldLabel({ children, isRequired = false, aside }: FieldLabelProps) {
+  const size = useContext(InGroupContext) ? SIZE.inGroup : SIZE.alone;
+  const labelClass = `font-semibold ${size} text-text`;
+  const label = !isRequired ? (
+    <Label className={labelClass}>{children}</Label>
+  ) : (
     <span className="inline-flex items-baseline gap-0.5">
-      <Label className={LABEL}>{children}</Label>
-      <span aria-hidden="true" className="font-medium text-meta text-err">
+      <Label className={labelClass}>{children}</Label>
+      <span aria-hidden="true" className={`font-semibold ${size} text-err`}>
         *
       </span>
+    </span>
+  );
+  if (aside === undefined) return label;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+      {label}
+      {aside}
     </span>
   );
 }

@@ -44,6 +44,12 @@ import {
   setMode,
   technicalState,
 } from './printer.ts';
+import {
+  type PrinterOverrides,
+  type PrinterSettings,
+  type ResolvedPrinterSettings,
+  resolvePrinterSettings,
+} from './settings.ts';
 import { TemperatureHistory, type TemperatureHistoryView } from './temperatures.ts';
 import { waitsForPerson } from './visit.ts';
 
@@ -68,6 +74,8 @@ export interface StoredPrinter {
   hiddenTemperatureSeries: string[];
   /** Cameras, by name, the printer page leaves out, for everyone. */
   hiddenCameras: string[];
+  /** The printer's own setting values and those of its profile's model; see `PrinterOverrides`. */
+  overrides: PrinterOverrides;
 }
 
 /** The whole printer runtime is stored, so a restart does not replay old jobs as new ones. */
@@ -176,8 +184,8 @@ function samePlace(a: PrinterPlace | null, b: PrinterPlace | null): boolean {
 }
 
 /**
- * Whether two records agree on what `refresh` re-reads: name, tags, place, profile, photo and the
- * hidden temperature series.
+ * Whether two records agree on what `refresh` re-reads: name, tags, place, profile, photo, the
+ * hidden temperature series and cameras, and the setting overrides.
  */
 function sameDescription(a: StoredPrinter, b: StoredPrinter): boolean {
   return (
@@ -189,8 +197,15 @@ function sameDescription(a: StoredPrinter, b: StoredPrinter): boolean {
     a.photo?.id === b.photo?.id &&
     a.photo?.inherited === b.photo?.inherited &&
     a.hiddenTemperatureSeries.join('\n') === b.hiddenTemperatureSeries.join('\n') &&
-    a.hiddenCameras.join('\n') === b.hiddenCameras.join('\n')
+    a.hiddenCameras.join('\n') === b.hiddenCameras.join('\n') &&
+    sameOverrides(a.overrides, b.overrides)
   );
+}
+
+function sameOverrides(a: PrinterOverrides, b: PrinterOverrides): boolean {
+  const same = (x: Partial<PrinterSettings>, y: Partial<PrinterSettings>) =>
+    x.coolingMin === y.coolingMin && x.offlineNotifyMin === y.offlineNotifyMin;
+  return same(a.model, b.model) && same(a.printer, b.printer);
 }
 
 const FINISH_NOTIFICATIONS: Partial<Record<JobState, NotificationKind>> = {
@@ -227,9 +242,11 @@ export class FarmRuntime {
   #onHookError: ((error: unknown, tapName: string) => void) | undefined;
   #lastVisitAt: Date | null = null;
   #limits: HealthLimits = DEFAULT_HEALTH_LIMITS;
-  /** How long a finished plate cools before it is ready to clear, in seconds; 0 for none. */
-  #coolingS = 0;
-  #offlineNotifyDelayS = 0;
+  /**
+   * The farm values of the settings a model and a printer may override. Until the server says
+   * otherwise a plate does not cool and an unreachable printer is reported at once.
+   */
+  #farmSettings: PrinterSettings = { coolingMin: 0, offlineNotifyMin: 0 };
   /** The hold not ended yet; it may have run out by the clock before `expireHold` records that. */
   #hold: ClearingHold | null = null;
   /** Who is on the way; their time may have run out before `expireOnMyWay` records that. */
@@ -361,8 +378,8 @@ export class FarmRuntime {
   }
 
   /**
-   * Re-reads a printer's name, tags, place, profile, photo and hidden temperature series after they
-   * changed in storage. The
+   * Re-reads a printer's name, tags, place, profile, photo, hidden temperature series and cameras
+   * and setting overrides after they changed in storage. The
    * adapter keeps running, so the printer stays connected; a change of address or key needs `reload`
    * instead.
    */
@@ -373,7 +390,7 @@ export class FarmRuntime {
 
   /**
    * Re-reads every printer after something many of them share changed: a place was renamed or
-   * deleted, a model got a new picture. Adapters keep running; only printers whose description
+   * deleted, a model got a new picture or setting override. Adapters keep running; only printers whose description
    * changed are published again.
    */
   async refreshAll(): Promise<void> {
@@ -399,6 +416,7 @@ export class FarmRuntime {
           photo: stored.photo,
           hiddenTemperatureSeries: stored.hiddenTemperatureSeries,
           hiddenCameras: stored.hiddenCameras,
+          overrides: stored.overrides,
         };
         await this.#publish(entry);
       });
@@ -703,34 +721,31 @@ export class FarmRuntime {
     this.#limits = limits;
   }
 
-  /** How long a finished plate cools before it is ready to clear, in seconds (spec 4.1.8). */
-  coolingS(): number {
-    return this.#coolingS;
-  }
-
   /**
-   * Sets the cooling time, in seconds; 0 turns cooling off. A change republishes every printer, so
-   * clients and the next visit see the new end of cooling.
+   * Sets the farm values of the cooling time (spec 4.1.8) and the offline delay; a printer's own
+   * value or its model's takes precedence (`StoredPrinter.overrides`). A new cooling time
+   * republishes every printer, so clients and the next visit see the new end of cooling. A new
+   * offline delay applies from the next check.
    */
-  async setCooling(seconds: number): Promise<void> {
-    if (seconds === this.#coolingS) return;
-    this.#coolingS = seconds;
+  async setFarmSettings(values: PrinterSettings): Promise<void> {
+    const coolingChanged = values.coolingMin !== this.#farmSettings.coolingMin;
+    this.#farmSettings = { ...values };
+    if (!coolingChanged) return;
     await Promise.all(
       [...this.#entries.values()].map((entry) => this.#enqueue(entry, () => this.#publish(entry))),
     );
   }
 
-  /**
-   * How long a printer must stay unreachable before it is reported offline, in seconds; 0 reports
-   * it at once. A printer that comes back sooner is reported neither offline nor online.
-   */
-  setOfflineNotifyDelay(seconds: number): void {
-    this.#offlineNotifyDelayS = seconds;
+  /** What applies to the printer: its own value, else its model's, else the farm's. */
+  #settings(entry: Entry): ResolvedPrinterSettings {
+    return resolvePrinterSettings(this.#farmSettings, entry.printer.overrides);
   }
 
   /**
-   * Reports the printers that have been unreachable for the offline delay. The runtime calls this
-   * every `holdCheckMs`; a printer is reported once per outage.
+   * Reports the printers that have been unreachable for their offline delay (`offlineNotifyMin`:
+   * the printer's own, else its model's, else the farm's; 0 reports at once). The runtime calls
+   * this every `holdCheckMs`; a printer is reported once per outage. A printer that comes back
+   * sooner is reported neither offline nor online.
    */
   async notifyOffline(): Promise<void> {
     await Promise.all(
@@ -743,7 +758,7 @@ export class FarmRuntime {
   async #notifyOfflineDue(entry: Entry): Promise<void> {
     if (entry.unreachableSince === null || entry.offlineNotified) return;
     const unreachableMs = this.#deps.clock.now().getTime() - entry.unreachableSince.getTime();
-    if (unreachableMs < this.#offlineNotifyDelayS * 1000) return;
+    if (unreachableMs < this.#settings(entry).offlineNotifyMin.value * 60_000) return;
     entry.offlineNotified = true;
     await this.#notify(entry, 'printer_offline');
   }
@@ -953,11 +968,9 @@ export class FarmRuntime {
     const remainingS = estimateRemainingS(entry.snapshot.job);
     const state = technicalState(entry.snapshot, entry.runtime);
     const { finishedAt, needsCheck } = entry.runtime;
+    const coolingS = this.#settings(entry).coolingMin.value * 60;
     const cools =
-      this.#coolingS > 0 &&
-      state === 'awaiting_clear' &&
-      needsCheck === null &&
-      finishedAt !== null;
+      coolingS > 0 && state === 'awaiting_clear' && needsCheck === null && finishedAt !== null;
     return {
       id: entry.printer.id,
       name: entry.printer.name,
@@ -977,7 +990,8 @@ export class FarmRuntime {
       endsAt:
         remainingS === null ? null : new Date(this.#deps.clock.now().getTime() + remainingS * 1000),
       waitingSince: entry.waitingSince,
-      coolingUntil: cools ? new Date(finishedAt.getTime() + this.#coolingS * 1000) : null,
+      coolingUntil: cools ? new Date(finishedAt.getTime() + coolingS * 1000) : null,
+      coolingS,
       warnings: entry.warnings.list(),
     };
   }

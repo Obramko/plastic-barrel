@@ -16,6 +16,7 @@ import { createFarmHooks, type FarmNotification, type PrinterView } from './hook
 import { emptyHostInfo, type HostInfo, type PrinterFile, PrinterFileError } from './host.ts';
 import type { OnMyWay, OnMyWayEnd } from './on-my-way.ts';
 import type { JobState, PrinterSnapshot } from './printer.ts';
+import { NO_OVERRIDES } from './settings.ts';
 import { nextVisits } from './visit.ts';
 
 class FakeAdapter implements PrinterAdapter {
@@ -204,6 +205,7 @@ function printer(id: string, overrides: Partial<StoredPrinter> = {}): StoredPrin
     lastJobState: null,
     lastKlippy: null,
     finishedAt: null,
+    overrides: NO_OVERRIDES,
     ...overrides,
   };
 }
@@ -333,7 +335,7 @@ describe('FarmRuntime', () => {
   describe('with an offline notification delay', () => {
     it('reports a printer offline only once it stays unreachable for the delay', async () => {
       const { store, adapters, farm, clock } = await setup([printer('a', { everConnected: true })]);
-      farm.setOfflineNotifyDelay(300);
+      await farm.setFarmSettings({ coolingMin: 0, offlineNotifyMin: 5 });
       const adapter = adapters.get('a');
       adapter?.push(online());
       adapter?.push(emptySnapshot('unreachable'));
@@ -352,7 +354,7 @@ describe('FarmRuntime', () => {
 
     it('says nothing about a printer that comes back within the delay', async () => {
       const { store, adapters, farm, clock } = await setup([printer('a', { everConnected: true })]);
-      farm.setOfflineNotifyDelay(300);
+      await farm.setFarmSettings({ coolingMin: 0, offlineNotifyMin: 5 });
       const adapter = adapters.get('a');
       adapter?.push(online());
       adapter?.push(emptySnapshot('unreachable'));
@@ -365,9 +367,40 @@ describe('FarmRuntime', () => {
       expect(store.notifications).toEqual([]);
     });
 
+    it('waits for the printer’s own delay, or its model’s, over the farm’s', async () => {
+      const { store, adapters, farm, clock } = await setup([
+        printer('a', {
+          everConnected: true,
+          overrides: { model: {}, printer: { offlineNotifyMin: 1 } },
+        }),
+        printer('b', {
+          everConnected: true,
+          overrides: { model: { offlineNotifyMin: 2 }, printer: {} },
+        }),
+        printer('c', { everConnected: true }),
+      ]);
+      await farm.setFarmSettings({ coolingMin: 0, offlineNotifyMin: 5 });
+      for (const id of ['a', 'b', 'c']) {
+        adapters.get(id)?.push(online());
+        adapters.get(id)?.push(emptySnapshot('unreachable'));
+      }
+      await farm.whenIdle();
+      const offline = () =>
+        store.notifications.filter((n) => n.kind === 'printer_offline').map((n) => n.printerId);
+      clock.advance(60_000);
+      await farm.notifyOffline();
+      expect(offline()).toEqual(['a']);
+      clock.advance(60_000);
+      await farm.notifyOffline();
+      expect(offline()).toEqual(['a', 'b']);
+      clock.advance(180_000);
+      await farm.notifyOffline();
+      expect(offline()).toEqual(['a', 'b', 'c']);
+    });
+
     it('counts the delay from the first unreachable snapshot', async () => {
       const { store, adapters, farm, clock } = await setup([printer('a', { everConnected: true })]);
-      farm.setOfflineNotifyDelay(300);
+      await farm.setFarmSettings({ coolingMin: 0, offlineNotifyMin: 5 });
       const adapter = adapters.get('a');
       adapter?.push(online());
       adapter?.push(emptySnapshot('unreachable'));
@@ -635,8 +668,8 @@ describe('FarmRuntime', () => {
 
     it('cools a finished plate, and still records it cleared while it cools', async () => {
       const { adapters, farm, clock } = await setup([printer('a', { everConnected: true })]);
-      expect(farm.coolingS()).toBe(0);
-      await farm.setCooling(15 * 60);
+      expect(farm.view('a')?.coolingS).toBe(0);
+      await farm.setFarmSettings({ coolingMin: 15, offlineNotifyMin: 0 });
       const adapter = adapters.get('a');
       adapter?.push(online('printing'));
       await farm.whenIdle();
@@ -659,7 +692,7 @@ describe('FarmRuntime', () => {
 
     it('does not make a check wait, and cools for what is left once it is confirmed', async () => {
       const { adapters, farm, clock } = await setup([printer('a', { everConnected: true })]);
-      await farm.setCooling(15 * 60);
+      await farm.setFarmSettings({ coolingMin: 15, offlineNotifyMin: 0 });
       adapters.get('a')?.push(online('printing'));
       adapters.get('a')?.push(online('cancelled'));
       await farm.whenIdle();
@@ -687,7 +720,7 @@ describe('FarmRuntime', () => {
           lastKlippy: 'ready',
         }),
       ]);
-      await farm.setCooling(15 * 60);
+      await farm.setFarmSettings({ coolingMin: 15, offlineNotifyMin: 0 });
       adapters.get('a')?.push(online('complete'));
       adapters.get('b')?.push(online('complete'));
       await farm.whenIdle();
@@ -708,11 +741,70 @@ describe('FarmRuntime', () => {
       hooks.printerUpdated.tap('test', (view) => {
         published.push(view.id);
       });
-      await farm.setCooling(0);
+      await farm.setFarmSettings({ coolingMin: 0, offlineNotifyMin: 0 });
       expect(published).toEqual([]);
-      await farm.setCooling(10 * 60);
+      await farm.setFarmSettings({ coolingMin: 10, offlineNotifyMin: 0 });
       expect(published.sort()).toEqual(['a', 'b']);
-      expect(farm.coolingS()).toBe(600);
+      expect(farm.view('a')?.coolingS).toBe(600);
+    });
+
+    it('cools for the model’s time over the farm’s, and the printer’s own over both', async () => {
+      const finished = { everConnected: true, plateCleared: false, finishedAt: at('00:50:00') };
+      const { adapters, farm } = await setup([
+        printer('a', { ...finished, overrides: { model: { coolingMin: 30 }, printer: {} } }),
+        printer('b', {
+          ...finished,
+          overrides: { model: { coolingMin: 30 }, printer: { coolingMin: 0 } },
+        }),
+        printer('c', finished),
+      ]);
+      await farm.setFarmSettings({ coolingMin: 15, offlineNotifyMin: 0 });
+      for (const id of ['a', 'b', 'c']) adapters.get(id)?.push(online('complete'));
+      await farm.whenIdle();
+      expect(farm.view('a')).toMatchObject({ coolingS: 1800, coolingUntil: at('01:20:00') });
+      expect(farm.view('b')).toMatchObject({ coolingS: 0, coolingUntil: null });
+      expect(farm.view('c')).toMatchObject({ coolingS: 900, coolingUntil: at('01:05:00') });
+    });
+
+    it('plans a running print with its own cooling time', async () => {
+      const { adapters, farm } = await setup([
+        printer('a', {
+          everConnected: true,
+          overrides: { model: { coolingMin: 30 }, printer: {} },
+        }),
+      ]);
+      await farm.setFarmSettings({ coolingMin: 15, offlineNotifyMin: 0 });
+      const snapshot = online('printing');
+      adapters.get('a')?.push({
+        ...snapshot,
+        job: { ...snapshot.job, progress: 0.5, printDurationS: 600 },
+      });
+      await farm.whenIdle();
+      const view = farm.view('a');
+      if (view === null) throw new Error('no view');
+      const endsAt = at('01:00:00').getTime() + (view.remainingS ?? Number.NaN) * 1000;
+      const plan = nextVisits([view], at('01:00:00'), {
+        toleranceS: 0,
+        intervalS: 0,
+        lastVisitAt: null,
+      });
+      expect(plan.next?.canGoAt).toEqual(new Date(endsAt + 30 * 60_000));
+    });
+
+    it('republishes a printer whose override changed when it is refreshed', async () => {
+      const { adapters, hooks, farm, store } = await setup([printer('a', { everConnected: true })]);
+      adapters.get('a')?.push(online());
+      await farm.whenIdle();
+      const published: number[] = [];
+      hooks.printerUpdated.tap('test', (view) => {
+        published.push(view.coolingS);
+      });
+      store.printers = [
+        printer('a', { everConnected: true, overrides: { model: {}, printer: { coolingMin: 5 } } }),
+      ];
+      await farm.refresh('a');
+      await farm.refresh('a');
+      expect(published).toEqual([300]);
     });
   });
 

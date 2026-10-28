@@ -139,6 +139,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -268,6 +269,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -476,6 +478,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -634,6 +637,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -706,6 +710,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -799,6 +804,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -1049,6 +1055,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -1142,6 +1149,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -1434,6 +1442,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -1506,6 +1515,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -1611,6 +1621,7 @@
                       "endsAt",
                       "waitingSince",
                       "coolingUntil",
+                      "coolingS",
                       "warnings"
                     ],
                     "properties": {
@@ -2307,12 +2318,16 @@
                           {
                             "type": "string",
                             "format": "date-time",
-                            "description": "When the plate of a finished print is cool enough to clear: the end of the print plus the farm’s `coolingMin`. The printer cools while this is in the future; its `state` stays `awaiting_clear`, and a plate cleared meanwhile is recorded as usual. Null without a cooling time, when no plate waits, while a check is latched and when the end of the print is unknown."
+                            "description": "When the plate of a finished print is cool enough to clear: the end of the print plus `coolingS`. The printer cools while this is in the future; its `state` stays `awaiting_clear`, and a plate cleared meanwhile is recorded as usual. Null without a cooling time, when no plate waits, while a check is latched and when the end of the print is unknown."
                           },
                           {
                             "type": "null"
                           }
                         ]
+                      },
+                      "coolingS": {
+                        "type": "integer",
+                        "description": "How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s."
                       },
                       "warnings": {
                         "type": "array",
@@ -2535,6 +2550,7 @@
                     "endsAt",
                     "waitingSince",
                     "coolingUntil",
+                    "coolingS",
                     "warnings"
                   ],
                   "properties": {
@@ -3231,12 +3247,16 @@
                         {
                           "type": "string",
                           "format": "date-time",
-                          "description": "When the plate of a finished print is cool enough to clear: the end of the print plus the farm’s `coolingMin`. The printer cools while this is in the future; its `state` stays `awaiting_clear`, and a plate cleared meanwhile is recorded as usual. Null without a cooling time, when no plate waits, while a check is latched and when the end of the print is unknown."
+                          "description": "When the plate of a finished print is cool enough to clear: the end of the print plus `coolingS`. The printer cools while this is in the future; its `state` stays `awaiting_clear`, and a plate cleared meanwhile is recorded as usual. Null without a cooling time, when no plate waits, while a check is latched and when the end of the print is unknown."
                         },
                         {
                           "type": "null"
                         }
                       ]
+                    },
+                    "coolingS": {
+                      "type": "integer",
+                      "description": "How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s."
                     },
                     "warnings": {
                       "type": "array",
@@ -3362,6 +3382,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -3434,6 +3455,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -3506,6 +3528,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -3597,6 +3620,7 @@
                     "endsAt",
                     "waitingSince",
                     "coolingUntil",
+                    "coolingS",
                     "warnings"
                   ],
                   "properties": {
@@ -4293,12 +4317,16 @@
                         {
                           "type": "string",
                           "format": "date-time",
-                          "description": "When the plate of a finished print is cool enough to clear: the end of the print plus the farm’s `coolingMin`. The printer cools while this is in the future; its `state` stays `awaiting_clear`, and a plate cleared meanwhile is recorded as usual. Null without a cooling time, when no plate waits, while a check is latched and when the end of the print is unknown."
+                          "description": "When the plate of a finished print is cool enough to clear: the end of the print plus `coolingS`. The printer cools while this is in the future; its `state` stays `awaiting_clear`, and a plate cleared meanwhile is recorded as usual. Null without a cooling time, when no plate waits, while a check is latched and when the end of the print is unknown."
                         },
                         {
                           "type": "null"
                         }
                       ]
+                    },
+                    "coolingS": {
+                      "type": "integer",
+                      "description": "How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s."
                     },
                     "warnings": {
                       "type": "array",
@@ -4424,6 +4452,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -4598,6 +4627,7 @@
                     "endsAt",
                     "waitingSince",
                     "coolingUntil",
+                    "coolingS",
                     "warnings"
                   ],
                   "properties": {
@@ -5294,12 +5324,16 @@
                         {
                           "type": "string",
                           "format": "date-time",
-                          "description": "When the plate of a finished print is cool enough to clear: the end of the print plus the farm’s `coolingMin`. The printer cools while this is in the future; its `state` stays `awaiting_clear`, and a plate cleared meanwhile is recorded as usual. Null without a cooling time, when no plate waits, while a check is latched and when the end of the print is unknown."
+                          "description": "When the plate of a finished print is cool enough to clear: the end of the print plus `coolingS`. The printer cools while this is in the future; its `state` stays `awaiting_clear`, and a plate cleared meanwhile is recorded as usual. Null without a cooling time, when no plate waits, while a check is latched and when the end of the print is unknown."
                         },
                         {
                           "type": "null"
                         }
                       ]
+                    },
+                    "coolingS": {
+                      "type": "integer",
+                      "description": "How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s."
                     },
                     "warnings": {
                       "type": "array",
@@ -5425,6 +5459,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -5497,6 +5532,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -5569,6 +5605,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -5662,6 +5699,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -5906,6 +5944,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -6140,6 +6179,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -6486,6 +6526,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -6610,6 +6651,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -6682,6 +6724,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -6809,6 +6852,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -6881,6 +6925,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -6953,6 +6998,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -7072,6 +7118,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -7184,6 +7231,7 @@
                     "endsAt",
                     "waitingSince",
                     "coolingUntil",
+                    "coolingS",
                     "warnings"
                   ],
                   "properties": {
@@ -7880,12 +7928,16 @@
                         {
                           "type": "string",
                           "format": "date-time",
-                          "description": "When the plate of a finished print is cool enough to clear: the end of the print plus the farm’s `coolingMin`. The printer cools while this is in the future; its `state` stays `awaiting_clear`, and a plate cleared meanwhile is recorded as usual. Null without a cooling time, when no plate waits, while a check is latched and when the end of the print is unknown."
+                          "description": "When the plate of a finished print is cool enough to clear: the end of the print plus `coolingS`. The printer cools while this is in the future; its `state` stays `awaiting_clear`, and a plate cleared meanwhile is recorded as usual. Null without a cooling time, when no plate waits, while a check is latched and when the end of the print is unknown."
                         },
                         {
                           "type": "null"
                         }
                       ]
+                    },
+                    "coolingS": {
+                      "type": "integer",
+                      "description": "How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s."
                     },
                     "warnings": {
                       "type": "array",
@@ -8011,6 +8063,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -8083,6 +8136,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -8173,6 +8227,7 @@
                     "endsAt",
                     "waitingSince",
                     "coolingUntil",
+                    "coolingS",
                     "warnings"
                   ],
                   "properties": {
@@ -8869,12 +8924,16 @@
                         {
                           "type": "string",
                           "format": "date-time",
-                          "description": "When the plate of a finished print is cool enough to clear: the end of the print plus the farm’s `coolingMin`. The printer cools while this is in the future; its `state` stays `awaiting_clear`, and a plate cleared meanwhile is recorded as usual. Null without a cooling time, when no plate waits, while a check is latched and when the end of the print is unknown."
+                          "description": "When the plate of a finished print is cool enough to clear: the end of the print plus `coolingS`. The printer cools while this is in the future; its `state` stays `awaiting_clear`, and a plate cleared meanwhile is recorded as usual. Null without a cooling time, when no plate waits, while a check is latched and when the end of the print is unknown."
                         },
                         {
                           "type": "null"
                         }
                       ]
+                    },
+                    "coolingS": {
+                      "type": "integer",
+                      "description": "How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s."
                     },
                     "warnings": {
                       "type": "array",
@@ -9000,6 +9059,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -9128,6 +9188,7 @@
                     "endsAt",
                     "waitingSince",
                     "coolingUntil",
+                    "coolingS",
                     "warnings"
                   ],
                   "properties": {
@@ -9824,12 +9885,16 @@
                         {
                           "type": "string",
                           "format": "date-time",
-                          "description": "When the plate of a finished print is cool enough to clear: the end of the print plus the farm’s `coolingMin`. The printer cools while this is in the future; its `state` stays `awaiting_clear`, and a plate cleared meanwhile is recorded as usual. Null without a cooling time, when no plate waits, while a check is latched and when the end of the print is unknown."
+                          "description": "When the plate of a finished print is cool enough to clear: the end of the print plus `coolingS`. The printer cools while this is in the future; its `state` stays `awaiting_clear`, and a plate cleared meanwhile is recorded as usual. Null without a cooling time, when no plate waits, while a check is latched and when the end of the print is unknown."
                         },
                         {
                           "type": "null"
                         }
                       ]
+                    },
+                    "coolingS": {
+                      "type": "integer",
+                      "description": "How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s."
                     },
                     "warnings": {
                       "type": "array",
@@ -9955,6 +10020,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -10072,6 +10138,7 @@
                     "endsAt",
                     "waitingSince",
                     "coolingUntil",
+                    "coolingS",
                     "warnings"
                   ],
                   "properties": {
@@ -10768,12 +10835,16 @@
                         {
                           "type": "string",
                           "format": "date-time",
-                          "description": "When the plate of a finished print is cool enough to clear: the end of the print plus the farm’s `coolingMin`. The printer cools while this is in the future; its `state` stays `awaiting_clear`, and a plate cleared meanwhile is recorded as usual. Null without a cooling time, when no plate waits, while a check is latched and when the end of the print is unknown."
+                          "description": "When the plate of a finished print is cool enough to clear: the end of the print plus `coolingS`. The printer cools while this is in the future; its `state` stays `awaiting_clear`, and a plate cleared meanwhile is recorded as usual. Null without a cooling time, when no plate waits, while a check is latched and when the end of the print is unknown."
                         },
                         {
                           "type": "null"
                         }
                       ]
+                    },
+                    "coolingS": {
+                      "type": "integer",
+                      "description": "How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s."
                     },
                     "warnings": {
                       "type": "array",
@@ -10899,6 +10970,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -11016,6 +11088,7 @@
                     "endsAt",
                     "waitingSince",
                     "coolingUntil",
+                    "coolingS",
                     "warnings"
                   ],
                   "properties": {
@@ -11712,12 +11785,16 @@
                         {
                           "type": "string",
                           "format": "date-time",
-                          "description": "When the plate of a finished print is cool enough to clear: the end of the print plus the farm’s `coolingMin`. The printer cools while this is in the future; its `state` stays `awaiting_clear`, and a plate cleared meanwhile is recorded as usual. Null without a cooling time, when no plate waits, while a check is latched and when the end of the print is unknown."
+                          "description": "When the plate of a finished print is cool enough to clear: the end of the print plus `coolingS`. The printer cools while this is in the future; its `state` stays `awaiting_clear`, and a plate cleared meanwhile is recorded as usual. Null without a cooling time, when no plate waits, while a check is latched and when the end of the print is unknown."
                         },
                         {
                           "type": "null"
                         }
                       ]
+                    },
+                    "coolingS": {
+                      "type": "integer",
+                      "description": "How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s."
                     },
                     "warnings": {
                       "type": "array",
@@ -11843,6 +11920,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -11949,6 +12027,7 @@
                       "endsAt",
                       "waitingSince",
                       "coolingUntil",
+                      "coolingS",
                       "warnings"
                     ],
                     "properties": {
@@ -12645,12 +12724,16 @@
                           {
                             "type": "string",
                             "format": "date-time",
-                            "description": "When the plate of a finished print is cool enough to clear: the end of the print plus the farm’s `coolingMin`. The printer cools while this is in the future; its `state` stays `awaiting_clear`, and a plate cleared meanwhile is recorded as usual. Null without a cooling time, when no plate waits, while a check is latched and when the end of the print is unknown."
+                            "description": "When the plate of a finished print is cool enough to clear: the end of the print plus `coolingS`. The printer cools while this is in the future; its `state` stays `awaiting_clear`, and a plate cleared meanwhile is recorded as usual. Null without a cooling time, when no plate waits, while a check is latched and when the end of the print is unknown."
                           },
                           {
                             "type": "null"
                           }
                         ]
+                      },
+                      "coolingS": {
+                        "type": "integer",
+                        "description": "How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s."
                       },
                       "warnings": {
                         "type": "array",
@@ -12777,6 +12860,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -12884,6 +12968,7 @@
                       "endsAt",
                       "waitingSince",
                       "coolingUntil",
+                      "coolingS",
                       "warnings"
                     ],
                     "properties": {
@@ -13580,12 +13665,16 @@
                           {
                             "type": "string",
                             "format": "date-time",
-                            "description": "When the plate of a finished print is cool enough to clear: the end of the print plus the farm’s `coolingMin`. The printer cools while this is in the future; its `state` stays `awaiting_clear`, and a plate cleared meanwhile is recorded as usual. Null without a cooling time, when no plate waits, while a check is latched and when the end of the print is unknown."
+                            "description": "When the plate of a finished print is cool enough to clear: the end of the print plus `coolingS`. The printer cools while this is in the future; its `state` stays `awaiting_clear`, and a plate cleared meanwhile is recorded as usual. Null without a cooling time, when no plate waits, while a check is latched and when the end of the print is unknown."
                           },
                           {
                             "type": "null"
                           }
                         ]
+                      },
+                      "coolingS": {
+                        "type": "integer",
+                        "description": "How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s."
                       },
                       "warnings": {
                         "type": "array",
@@ -13712,6 +13801,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -13784,6 +13874,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -14055,6 +14146,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -14244,6 +14336,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -14316,6 +14409,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -14487,6 +14581,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -14787,6 +14882,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -14859,6 +14955,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -15102,6 +15199,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -15185,6 +15283,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -15461,6 +15560,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -15671,6 +15771,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -15743,6 +15844,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -15837,6 +15939,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -16428,6 +16531,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -16815,6 +16919,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -16887,6 +16992,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -16981,6 +17087,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -17053,6 +17160,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -17366,6 +17474,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -17438,6 +17547,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -17729,6 +17839,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -18358,6 +18469,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -18773,6 +18885,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -18845,6 +18958,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -18949,6 +19063,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -19021,6 +19136,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -19093,6 +19209,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -19209,6 +19326,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -19396,6 +19514,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -19467,6 +19586,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -19557,6 +19677,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -19827,6 +19948,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -19898,6 +20020,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -19988,6 +20111,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -20122,6 +20246,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -20193,6 +20318,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -20283,6 +20409,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -20833,6 +20960,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -20904,6 +21032,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -20994,6 +21123,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -21287,6 +21417,7 @@
                                 "cross_origin",
                                 "unknown_setting",
                                 "farm_only_setting",
+                                "not_overridable_setting",
                                 "invalid_setting",
                                 "clearing_range_inverted",
                                 "printer_not_found",
@@ -21385,6 +21516,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -21456,6 +21588,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -21546,6 +21679,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -21747,6 +21881,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -22052,6 +22187,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -22175,6 +22311,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -22330,6 +22467,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -22619,6 +22757,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -22895,6 +23034,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -23827,6 +23967,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -24277,6 +24418,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -24349,6 +24491,1129 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
+                        "invalid_setting",
+                        "clearing_range_inverted",
+                        "printer_not_found",
+                        "printer_not_started",
+                        "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
+                        "place_not_found",
+                        "unknown_place",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_replacement",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "username_taken",
+                        "unknown_roles",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_permissions",
+                        "builtin_role",
+                        "permissions_not_held",
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way",
+                        "no_visit_planned"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/printers/{id}/settings": {
+      "get": {
+        "tags": [
+          "printers"
+        ],
+        "description": "The settings a printer may override (`coolingMin`, `offlineNotifyMin`): what applies, where it comes from, and the value at each level. The printer’s own value wins, then the value of its profile’s model, then the farm value (`GET /api/settings`).",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "coolingMin",
+                    "offlineNotifyMin"
+                  ],
+                  "properties": {
+                    "coolingMin": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "printer"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies to the printer."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "printer"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 120
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "The value of the model of the printer’s profile; also null without a profile; null when it has none."
+                        },
+                        "printer": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 120
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "The printer’s own value; null when it has none."
+                        }
+                      },
+                      "description": "How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling."
+                    },
+                    "offlineNotifyMin": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "printer"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies to the printer."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "printer"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 240
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "The value of the model of the printer’s profile; also null without a profile; null when it has none."
+                        },
+                        "printer": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 240
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "The printer’s own value; null when it has none."
+                        }
+                      },
+                      "description": "How long the printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "missing_permission",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "not_overridable_setting",
+                        "invalid_setting",
+                        "clearing_range_inverted",
+                        "printer_not_found",
+                        "printer_not_started",
+                        "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
+                        "place_not_found",
+                        "unknown_place",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_replacement",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "username_taken",
+                        "unknown_roles",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_permissions",
+                        "builtin_role",
+                        "permissions_not_held",
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way",
+                        "no_visit_planned"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "printers"
+        ],
+        "description": "Changes the printer’s own values. Keys left out keep their value; null clears one, so the model’s or the farm value applies again. Other settings are refused (`not_overridable_setting`). The ranges are the farm setting’s.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "coolingMin": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 120,
+                    "description": "How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. Null clears the override, so the next level up applies."
+                  },
+                  "offlineNotifyMin": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 240,
+                    "description": "How long the printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. Null clears the override, so the next level up applies."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "coolingMin",
+                    "offlineNotifyMin"
+                  ],
+                  "properties": {
+                    "coolingMin": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "printer"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies to the printer."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "printer"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 120
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "The value of the model of the printer’s profile; also null without a profile; null when it has none."
+                        },
+                        "printer": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 120
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "The printer’s own value; null when it has none."
+                        }
+                      },
+                      "description": "How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling."
+                    },
+                    "offlineNotifyMin": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "printer"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies to the printer."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "printer"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 240
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "The value of the model of the printer’s profile; also null without a profile; null when it has none."
+                        },
+                        "printer": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 240
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "The printer’s own value; null when it has none."
+                        }
+                      },
+                      "description": "How long the printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "missing_permission",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "not_overridable_setting",
+                        "invalid_setting",
+                        "clearing_range_inverted",
+                        "printer_not_found",
+                        "printer_not_started",
+                        "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
+                        "place_not_found",
+                        "unknown_place",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_replacement",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "username_taken",
+                        "unknown_roles",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_permissions",
+                        "builtin_role",
+                        "permissions_not_held",
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way",
+                        "no_visit_planned"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "missing_permission",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "not_overridable_setting",
+                        "invalid_setting",
+                        "clearing_range_inverted",
+                        "printer_not_found",
+                        "printer_not_started",
+                        "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
+                        "place_not_found",
+                        "unknown_place",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_replacement",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "username_taken",
+                        "unknown_roles",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_permissions",
+                        "builtin_role",
+                        "permissions_not_held",
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way",
+                        "no_visit_planned"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/printer-models/{id}/settings": {
+      "get": {
+        "tags": [
+          "printer models"
+        ],
+        "description": "The settings a printer model may override for its printers (`coolingMin`, `offlineNotifyMin`): the model’s own value, the farm value and which applies. A printer’s own value wins over both (`GET /api/printers/{id}/settings`).",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "coolingMin",
+                    "offlineNotifyMin"
+                  ],
+                  "properties": {
+                    "coolingMin": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 120
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "The model’s own value; null when it has none."
+                        }
+                      },
+                      "description": "How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling."
+                    },
+                    "offlineNotifyMin": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 240
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "The model’s own value; null when it has none."
+                        }
+                      },
+                      "description": "How long the printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "missing_permission",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "not_overridable_setting",
+                        "invalid_setting",
+                        "clearing_range_inverted",
+                        "printer_not_found",
+                        "printer_not_started",
+                        "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
+                        "place_not_found",
+                        "unknown_place",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_replacement",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "username_taken",
+                        "unknown_roles",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_permissions",
+                        "builtin_role",
+                        "permissions_not_held",
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way",
+                        "no_visit_planned"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "printer models"
+        ],
+        "description": "Changes the model’s own values, for every printer with one of its profiles. Keys left out keep their value; null clears one, so the farm value applies again. Other settings are refused (`not_overridable_setting`). The ranges are the farm setting’s.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "coolingMin": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 120,
+                    "description": "How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. Null clears the override, so the next level up applies."
+                  },
+                  "offlineNotifyMin": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 240,
+                    "description": "How long the printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. Null clears the override, so the next level up applies."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "coolingMin",
+                    "offlineNotifyMin"
+                  ],
+                  "properties": {
+                    "coolingMin": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 120
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "The model’s own value; null when it has none."
+                        }
+                      },
+                      "description": "How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling."
+                    },
+                    "offlineNotifyMin": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 240
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "The model’s own value; null when it has none."
+                        }
+                      },
+                      "description": "How long the printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "missing_permission",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "not_overridable_setting",
+                        "invalid_setting",
+                        "clearing_range_inverted",
+                        "printer_not_found",
+                        "printer_not_started",
+                        "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
+                        "place_not_found",
+                        "unknown_place",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_replacement",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "username_taken",
+                        "unknown_roles",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_permissions",
+                        "builtin_role",
+                        "permissions_not_held",
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way",
+                        "no_visit_planned"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "missing_permission",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -24509,7 +25774,7 @@
                                 "readyAt": {
                                   "type": "string",
                                   "format": "date-time",
-                                  "description": "When the printer needs a person: since when it waits, or when its print ends. With a cooling time (`coolingMin`) a finished plate is ready when cooling ends (`coolingUntil` on the printer), and a running print at its end plus the cooling time."
+                                  "description": "When the printer needs a person: since when it waits, or when its print ends. With a cooling time (`coolingS` on the printer) a finished plate is ready when cooling ends (`coolingUntil`), and a running print at its end plus the cooling time."
                                 }
                               }
                             }
@@ -24588,7 +25853,7 @@
         "tags": [
           "printers"
         ],
-        "description": "When a person can and should next go to the printers and which printers need them then, followed by the visit after that (spec 2.1.8). Printers ready within the tolerance of the first one share a visit; a person can go (`canGoAt`) when the last of them is ready, earlier by `clearMinS` for each printer ready before the last one: the person clears those while the last print ends. The person is called (`shouldGoAt`) no earlier than the minimum interval after the previous visit; the first counts from `lastVisitAt`, the last check confirmed or plate cleared on a printer in service. A call needs more printers than the idle allowance: a smaller group counts the ones after it, and when it never has enough, `shouldGoAt` is `null` and its waiting printers are listed in `idleWithinAllowance`. The interval and the allowance never move `canGoAt`. Tolerance, interval, allowance and clearing time are the caller’s effective `visitToleranceMin`, `visitIntervalMin`, `visitIdleAllowance` and `clearMinS` settings. During a clearing hold (`onHold`) nobody is called: every `shouldGoAt` is `null`. `onMyWay` says who answered “I’m going”. With the farm’s cooling time (`coolingMin`) a printer is ready once its plate has cooled.",
+        "description": "When a person can and should next go to the printers and which printers need them then, followed by the visit after that (spec 2.1.8). Printers ready within the tolerance of the first one share a visit; a person can go (`canGoAt`) when the last of them is ready, earlier by `clearMinS` for each printer ready before the last one: the person clears those while the last print ends. The person is called (`shouldGoAt`) no earlier than the minimum interval after the previous visit; the first counts from `lastVisitAt`, the last check confirmed or plate cleared on a printer in service. A call needs more printers than the idle allowance: a smaller group counts the ones after it, and when it never has enough, `shouldGoAt` is `null` and its waiting printers are listed in `idleWithinAllowance`. The interval and the allowance never move `canGoAt`. Tolerance, interval, allowance and clearing time are the caller’s effective `visitToleranceMin`, `visitIntervalMin`, `visitIdleAllowance` and `clearMinS` settings. During a clearing hold (`onHold`) nobody is called: every `shouldGoAt` is `null`. `onMyWay` says who answered “I’m going”. With a cooling time (the printer’s `coolingS`) a printer is ready once its plate has cooled.",
         "responses": {
           "200": {
             "description": "Default Response",
@@ -24656,7 +25921,7 @@
                                   "readyAt": {
                                     "type": "string",
                                     "format": "date-time",
-                                    "description": "When the printer needs a person: since when it waits, or when its print ends. With a cooling time (`coolingMin`) a finished plate is ready when cooling ends (`coolingUntil` on the printer), and a running print at its end plus the cooling time."
+                                    "description": "When the printer needs a person: since when it waits, or when its print ends. With a cooling time (`coolingS` on the printer) a finished plate is ready when cooling ends (`coolingUntil`), and a running print at its end plus the cooling time."
                                   }
                                 }
                               }
@@ -24714,7 +25979,7 @@
                                   "readyAt": {
                                     "type": "string",
                                     "format": "date-time",
-                                    "description": "When the printer needs a person: since when it waits, or when its print ends. With a cooling time (`coolingMin`) a finished plate is ready when cooling ends (`coolingUntil` on the printer), and a running print at its end plus the cooling time."
+                                    "description": "When the printer needs a person: since when it waits, or when its print ends. With a cooling time (`coolingS` on the printer) a finished plate is ready when cooling ends (`coolingUntil`), and a running print at its end plus the cooling time."
                                   }
                                 }
                               }
@@ -24741,7 +26006,7 @@
                     },
                     "coolingMin": {
                       "type": "integer",
-                      "description": "The farm’s cooling time after a print ends, in minutes, the plan was made with; 0 for none."
+                      "description": "The farm’s cooling time after a print ends, in minutes; 0 for none. A printer’s own or its model’s value takes precedence, and the plan counts each printer with its own (`coolingS` on the printer)."
                     },
                     "idleWithinAllowance": {
                       "type": "array",
@@ -24762,7 +26027,7 @@
                           "readyAt": {
                             "type": "string",
                             "format": "date-time",
-                            "description": "When the printer needs a person: since when it waits, or when its print ends. With a cooling time (`coolingMin`) a finished plate is ready when cooling ends (`coolingUntil` on the printer), and a running print at its end plus the cooling time."
+                            "description": "When the printer needs a person: since when it waits, or when its print ends. With a cooling time (`coolingS` on the printer) a finished plate is ready when cooling ends (`coolingUntil`), and a running print at its end plus the cooling time."
                           }
                         }
                       }
@@ -24923,6 +26188,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -25006,6 +26272,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -25166,6 +26433,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -25238,6 +26506,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -25310,6 +26579,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",
@@ -25414,6 +26684,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
                         "printer_not_found",

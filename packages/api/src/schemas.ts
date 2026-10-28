@@ -348,12 +348,17 @@ export const PrinterView = Type.Object({
       format: 'date-time',
       description:
         'When the plate of a finished print is cool enough to clear: the end of the print plus ' +
-        'the farm’s `coolingMin`. The printer cools while this is in the future; its `state` ' +
+        '`coolingS`. The printer cools while this is in the future; its `state` ' +
         'stays `awaiting_clear`, and a plate cleared meanwhile is recorded as usual. Null without ' +
         'a cooling time, when no plate waits, while a check is latched and when the end of the ' +
         'print is unknown.',
     }),
   ),
+  coolingS: Type.Integer({
+    description:
+      'How long a plate of this printer cools after a print ends, in seconds; 0 for none: the ' +
+      'printer’s own `coolingMin`, else its model’s, else the farm’s.',
+  }),
   warnings: Type.Array(OpenWarning, {
     description: 'Trouble the printer reports about itself that has not cleared yet, oldest first.',
   }),

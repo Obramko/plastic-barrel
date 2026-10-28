@@ -1,5 +1,6 @@
 import { useLingui as useLinguiRuntime } from '@lingui/react';
 import { useLingui } from '@lingui/react/macro';
+import type { ReactNode } from 'react';
 import { activateLocale, LOCALES, type Locale } from '../i18n/i18n.ts';
 import { SegmentedControl } from '../ui/SegmentedControl.tsx';
 
@@ -14,11 +15,14 @@ export function LanguageSwitch({
   onChange = (locale) => activateLocale(locale, true),
   value,
   description,
+  labelAside,
 }: {
   onChange?: (locale: Locale) => void;
   /** The language shown as chosen; the app's current language when left out. */
   value?: Locale;
   description?: string;
+  /** Beside the label, such as the levels the setting can be set at. */
+  labelAside?: ReactNode;
 }) {
   const { t } = useLingui();
   const { i18n } = useLinguiRuntime();
@@ -28,6 +32,7 @@ export function LanguageSwitch({
       label={t`Language`}
       layout="stacked"
       {...(description === undefined ? {} : { description })}
+      labelAside={labelAside}
       value={current}
       onChange={onChange}
       options={LOCALES.map((locale) => ({ id: locale, label: AUTONYMS[locale], lang: locale }))}

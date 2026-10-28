@@ -69,6 +69,7 @@ function view(name: string): PrinterView {
     endsAt: null,
     waitingSince: null,
     coolingUntil: null,
+    coolingS: 0,
     warnings: [],
   };
 }

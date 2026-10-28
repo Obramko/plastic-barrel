@@ -1,16 +1,25 @@
 import { Trans, useLingui } from '@lingui/react/macro';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { Form } from 'react-aria-components';
 import { errorMessage, type PrinterModel, useApi } from '../../app/api.ts';
 import { MODELS_KEY } from '../../app/models.ts';
+import {
+  type ModelSettingLevels,
+  modelSettingsKey,
+  modelSettingsQuery,
+  ownChanges,
+  ownValues,
+} from '../../app/ownSettings.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
+import { FieldGroup } from '../../ui/FieldGroup.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
 import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { differs, useUnsavedChanges } from '../../ui/unsavedChanges.tsx';
+import { OwnSettingsFields } from '../settings/OwnSettingsFields.tsx';
 import { type BedDraft, bedOf, draftOf, NEW_BED, splitList } from './bedDraft.ts';
 
 const MM = { minValue: 1, maxValue: 5000 };
@@ -79,7 +88,16 @@ export function BedFields({
   );
 }
 
-function ModelForm({ model, onDone }: { model: PrinterModel | null; onDone: () => void }) {
+function ModelForm({
+  model,
+  levels,
+  onDone,
+}: {
+  model: PrinterModel | null;
+  /** The model's settings at each level; null for a new model, which has no printers yet. */
+  levels: ModelSettingLevels | null;
+  onDone: () => void;
+}) {
   const { t } = useLingui();
   const api = useApi();
   const queryClient = useQueryClient();
@@ -89,12 +107,14 @@ function ModelForm({ model, onDone }: { model: PrinterModel | null; onDone: () =
   const [variants, setVariants] = useState((model?.variants ?? ['0.4']).join(', '));
   const [bed, setBed] = useState<BedDraft>(model === null ? NEW_BED : draftOf(model.bed));
   const [bedTouched, setBedTouched] = useState(model === null);
+  const storedOwn = levels === null ? null : ownValues(levels, 'model');
+  const [own, setOwn] = useState(storedOwn);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [loaded] = useState(() => ({ vendor, name, technology, variants, bed }));
+  const [loaded] = useState(() => ({ vendor, name, technology, variants, bed, own }));
   const formRef = useRef<HTMLFormElement>(null);
   const unsaved = useUnsavedChanges({
-    isDirty: differs({ vendor, name, technology, variants, bed }, loaded),
+    isDirty: differs({ vendor, name, technology, variants, bed, own }, loaded),
     onSave: save,
     formRef,
   });
@@ -124,6 +144,21 @@ function ModelForm({ model, onDone }: { model: PrinterModel | null; onDone: () =
           errorMessage(failure) ?? t`The server did not accept the model. Check the fields.`,
         );
         return false;
+      }
+      const changes = own === null || storedOwn === null ? {} : ownChanges(own, storedOwn);
+      if (model !== null && Object.keys(changes).length > 0) {
+        const { data: saved, error: refused } = await api.PUT('/api/printer-models/{id}/settings', {
+          params: { path: { id: model.id } },
+          body: changes,
+        });
+        if (saved === undefined) {
+          setError(
+            errorMessage(refused) ??
+              t`The server did not accept the own settings. Check the fields.`,
+          );
+          return false;
+        }
+        queryClient.setQueryData(modelSettingsKey(model.id), saved);
       }
       await queryClient.invalidateQueries({ queryKey: MODELS_KEY });
       return true;
@@ -191,6 +226,22 @@ function ModelForm({ model, onDone }: { model: PrinterModel | null; onDone: () =
             setBedTouched(true);
           }}
         />
+        {own !== null && levels !== null && (
+          <FieldGroup
+            legend={t`Own settings`}
+            description={t`For every printer of this model; a printer can still set its own.`}
+          >
+            <OwnSettingsFields
+              level="model"
+              values={own}
+              inherited={{
+                coolingMin: { value: levels.coolingMin.farm, from: 'farm' },
+                offlineNotifyMin: { value: levels.offlineNotifyMin.farm, from: 'farm' },
+              }}
+              onChange={setOwn}
+            />
+          </FieldGroup>
+        )}
         {error !== null && <Alert tone="error">{error}</Alert>}
         <div className="flex flex-wrap justify-end gap-2">
           <Button onPress={() => unsaved.confirmLeave(onDone)}>
@@ -206,7 +257,25 @@ function ModelForm({ model, onDone }: { model: PrinterModel | null; onDone: () =
   );
 }
 
-/** Adds a printer model by hand, or changes one. */
+/** Waits for the model's own settings, so the form starts from what is stored. */
+function ExistingModelForm({ model, onDone }: { model: PrinterModel; onDone: () => void }) {
+  const api = useApi();
+  const levels = useQuery(modelSettingsQuery(api, model.id));
+  if (levels.data === undefined) {
+    return (
+      <p role={levels.isError ? 'alert' : 'status'} className="m-0 text-muted">
+        {levels.isError ? (
+          <Trans>Could not load the model’s own settings.</Trans>
+        ) : (
+          <Trans>Loading the model…</Trans>
+        )}
+      </p>
+    );
+  }
+  return <ModelForm model={model} levels={levels.data} onDone={onDone} />;
+}
+
+/** Adds a printer model by hand, or changes one with its own settings. */
 export function ModelDialog({
   model,
   isOpen,
@@ -226,7 +295,11 @@ export function ModelDialog({
         if (!open) onClose();
       }}
     >
-      <ModelForm model={model} onDone={onClose} />
+      {model === null ? (
+        <ModelForm model={null} levels={null} onDone={onClose} />
+      ) : (
+        <ExistingModelForm model={model} onDone={onClose} />
+      )}
     </Modal>
   );
 }

@@ -37,7 +37,28 @@ function serve(
   options: { hasApiKey?: boolean; patchStatus?: number } = {},
 ) {
   let current = start;
+  const own: Record<string, number | null> = { coolingMin: null, offlineNotifyMin: null };
+  const levels = () => ({
+    coolingMin: {
+      value: own.coolingMin ?? 30,
+      from: own.coolingMin === null ? 'model' : 'printer',
+      farm: 0,
+      model: 30,
+      printer: own.coolingMin,
+    },
+    offlineNotifyMin: {
+      value: own.offlineNotifyMin ?? 5,
+      from: own.offlineNotifyMin === null ? 'farm' : 'printer',
+      farm: 5,
+      model: null,
+      printer: own.offlineNotifyMin,
+    },
+  });
   return fakeFetch((method, path, body) => {
+    if (path === `/api/printers/${current.id}/settings`) {
+      if (method === 'PUT') Object.assign(own, body);
+      return { status: 200, body: levels() };
+    }
     if (path === '/api/auth/me') return { status: 200, body: user };
     if (path === '/api/printers' && method === 'GET') return { status: 200, body: [current] };
     if (path === '/api/visit') return { status: 200, body: visitPlan() };
@@ -124,6 +145,59 @@ describe('printer settings', () => {
     );
     expect(await screen.findByText('Saved.')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Luna the Second');
+  });
+
+  it('shows what the printer inherits while its own settings are empty', async () => {
+    renderSettings(serve(manager));
+    const own = await screen.findByRole('form', { name: 'Own settings' });
+    const cooling = within(own).getByLabelText('Cooling before clearing (minutes)');
+    expect(cooling).toHaveValue('');
+    expect(cooling).toHaveAttribute('placeholder', '30');
+    expect(cooling).toHaveAccessibleDescription(/Empty uses the model’s value: 30 minutes\./);
+    const offline = within(own).getByLabelText('Report a lost connection after (minutes)');
+    expect(offline).toHaveAttribute('placeholder', '5');
+    expect(offline).toHaveAccessibleDescription(/Empty uses the farm value: 5 minutes\./);
+  });
+
+  it('sets the printer’s own cooling time and clears it again', async () => {
+    const fetch = serve(manager);
+    renderSettings(fetch);
+    const user = userEvent.setup();
+    const own = await screen.findByRole('form', { name: 'Own settings' });
+    const cooling = within(own).getByLabelText('Cooling before clearing (minutes)');
+
+    await user.type(cooling, '10');
+    await user.click(within(own).getByRole('button', { name: 'Save own settings' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: `/api/printers/${luna.id}/settings`,
+        body: { coolingMin: 10 },
+      }),
+    );
+    expect(await within(own).findByText('Saved.')).toBeInTheDocument();
+
+    await user.clear(cooling);
+    await user.click(within(own).getByRole('button', { name: 'Save own settings' }));
+    await waitFor(() =>
+      expect(fetch.calls.at(-1)).toEqual({
+        method: 'PUT',
+        path: `/api/printers/${luna.id}/settings`,
+        body: { coolingMin: null },
+      }),
+    );
+    await waitFor(() => expect(cooling).toHaveValue(''));
+  });
+
+  it('asks before leaving with an own setting not saved', async () => {
+    renderSettings(serve(manager));
+    const user = userEvent.setup();
+    const own = await screen.findByRole('form', { name: 'Own settings' });
+    await user.type(within(own).getByLabelText('Report a lost connection after (minutes)'), '2');
+    await user.click(screen.getByRole('link', { name: 'Back to Luna' }));
+    expect(
+      await screen.findByRole('dialog', { name: 'You have unsaved changes' }),
+    ).toBeInTheDocument();
   });
 
   it('changes the address without resending the key', async () => {

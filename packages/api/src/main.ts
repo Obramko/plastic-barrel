@@ -41,6 +41,7 @@ await migrateToLatest(db, { warn: (message) => console.warn(message) });
 const accounts = new AccountRepository(db);
 const channels = new ChannelRepository(db);
 const printers = new PrinterRepository(db, config.secretKey);
+const settings = new SettingsRepository(db);
 const notifications = new NotificationRepository(db);
 const system = new SystemStateRepository(db);
 const printerLog = new PrinterLogRepository(db);
@@ -71,7 +72,7 @@ if (config.webDist !== null && !webBuilt) {
 
 const hooks = createFarmHooks();
 const farm = new FarmRuntime({
-  store: createFarmStore({ printers, notifications, system, printerLog, holds, ways }),
+  store: createFarmStore({ printers, notifications, system, printerLog, holds, ways, settings }),
   hooks,
   clock: systemClock,
   adapters: (printer, secret) =>
@@ -91,7 +92,7 @@ const app = await buildApp({
   notifications,
   printerLog,
   configBackups: new ConfigBackupRepository(db),
-  settings: new SettingsRepository(db),
+  settings,
   clock: systemClock,
   cookieSecure: config.cookieSecure,
   logger: true,

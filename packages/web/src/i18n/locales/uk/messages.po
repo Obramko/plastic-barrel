@@ -297,11 +297,13 @@ msgstr "На міліметр ширше"
 
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/MySettings.tsx
+#: src/features/settings/OwnSettingsFields.tsx
 msgid "A minute less"
 msgstr "На хвилину менше"
 
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/MySettings.tsx
+#: src/features/settings/OwnSettingsFields.tsx
 msgid "A minute more"
 msgstr "На хвилину більше"
 
@@ -317,10 +319,24 @@ msgstr "Фото цього принтера."
 msgid "A print is still on the plate. Wait until it ends."
 msgstr "На столі ще є друк. Зачекайте, доки він завершиться."
 
+#: src/features/settings/SettingLevels.tsx
+msgctxt "set for"
+msgid "a printer"
+msgstr "принтера"
+
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/MySettings.tsx
 msgid "A printer less"
 msgstr "На один принтер менше"
+
+#: src/features/settings/SettingLevels.tsx
+msgctxt "set for"
+msgid "a printer model"
+msgstr "моделі принтера"
+
+#: src/app/api.ts
+msgid "A printer model or a printer cannot have its own value for this setting."
+msgstr "Модель принтера чи принтер не можуть мати власного значення цього налаштування."
 
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/MySettings.tsx
@@ -815,6 +831,10 @@ msgstr "Не вдалося завантажити відомості про х�
 msgid "Could not load the linked chats."
 msgstr "Не вдалося завантажити прив’язані чати."
 
+#: src/features/models/ModelDialog.tsx
+msgid "Could not load the model’s own settings."
+msgstr "Не вдалося завантажити власні налаштування моделі."
+
 #: src/features/models/OrcaPicker.tsx
 msgid "Could not load the models of {vendor}."
 msgstr "Не вдалося завантажити моделі {vendor}."
@@ -838,6 +858,10 @@ msgstr "Не вдалося завантажити журнал принтера
 #: src/features/models/PrinterModelsView.tsx
 msgid "Could not load the printer models."
 msgstr "Не вдалося завантажити моделі принтерів."
+
+#: src/features/printer/PrinterOwnSettings.tsx
+msgid "Could not load the printer’s own settings."
+msgstr "Не вдалося завантажити власні налаштування принтера."
 
 #: src/features/farm/FarmOverview.tsx
 #: src/features/printer/PrinterDetail.tsx
@@ -1062,6 +1086,11 @@ msgstr "Готово"
 msgid "Drag a printer to a free cell, or use its Move button. Printers keep running while you move them here."
 msgstr "Перетягніть принтер у вільну комірку або скористайтеся його кнопкою «Перемістити». Поки ви переміщуєте принтери тут, вони працюють далі."
 
+#: src/features/settings/SettingLevels.tsx
+msgctxt "set for"
+msgid "each person"
+msgstr "кожної людини"
+
 #: src/features/notifications/NotificationsView.tsx
 msgid "Earlier"
 msgstr "Раніше"
@@ -1084,6 +1113,14 @@ msgstr "Редагувати ферму"
 #: src/features/farm/states.tsx
 msgid "Emergency stop"
 msgstr "Аварійна зупинка"
+
+#: src/features/settings/OwnSettingsFields.tsx
+msgid "Empty uses the farm value: {minutes}."
+msgstr "Порожнє поле бере значення ферми: {minutes}."
+
+#: src/features/settings/OwnSettingsFields.tsx
+msgid "Empty uses the model’s value: {minutes}."
+msgstr "Порожнє поле бере значення моделі: {minutes}."
 
 #: src/features/farm/HoldDialog.tsx
 msgid "End date"
@@ -1214,6 +1251,10 @@ msgstr "Підлога"
 #: src/features/settings/MySettings.tsx
 msgid "Follows the farm: {farmValue}"
 msgstr "Як на фермі: {farmValue}"
+
+#: src/features/models/ModelDialog.tsx
+msgid "For every printer of this model; a printer can still set its own."
+msgstr "Для всіх принтерів цієї моделі; принтер усе одно може задати власне."
 
 #: src/features/settings/FarmSettingsView.tsx
 msgid "For everyone who has not chosen their own, and for group chats."
@@ -1592,6 +1633,10 @@ msgstr "Завантажуємо відомості про хост…"
 msgid "Loading the linked chats…"
 msgstr "Завантаження прив’язаних чатів…"
 
+#: src/features/models/ModelDialog.tsx
+msgid "Loading the model…"
+msgstr "Завантаження моделі…"
+
 #: src/features/models/OrcaPicker.tsx
 msgid "Loading the models of {vendor}…"
 msgstr "Завантажуємо моделі {vendor}…"
@@ -1616,6 +1661,10 @@ msgstr "Завантажуємо моделі принтерів…"
 #: src/features/printer/PrinterSettings.tsx
 msgid "Loading the printer…"
 msgstr "Завантаження принтера…"
+
+#: src/features/printer/PrinterOwnSettings.tsx
+msgid "Loading the printer’s own settings…"
+msgstr "Завантаження власних налаштувань принтера…"
 
 #: src/features/farm/FarmOverview.tsx
 msgid "Loading the printers…"
@@ -2156,6 +2205,11 @@ msgstr "власні токени доступу"
 msgid "Own bed: {0}, {1}"
 msgstr "Свій стіл: {0}, {1}"
 
+#: src/features/models/ModelDialog.tsx
+#: src/features/printer/PrinterOwnSettings.tsx
+msgid "Own settings"
+msgstr "Власні налаштування"
+
 #: src/pages/NotFoundPage.tsx
 msgid "Page not found"
 msgstr "Сторінку не знайдено"
@@ -2495,6 +2549,10 @@ msgstr "Зберегти налаштування ферми"
 msgid "Save my settings"
 msgstr "Зберегти мої налаштування"
 
+#: src/features/printer/PrinterOwnSettings.tsx
+msgid "Save own settings"
+msgstr "Зберегти власні налаштування"
+
 #: src/features/settings/GitHubTokenForm.tsx
 msgid "Save the token"
 msgstr "Зберегти токен"
@@ -2556,6 +2614,14 @@ msgstr "Розділяйте теги комами, наприклад big-bed, 
 #: src/features/models/ModelDialog.tsx
 msgid "Separate them with commas, such as 0.4, 0.6."
 msgstr "Через кому, наприклад 0.4, 0.6."
+
+#: src/features/settings/SettingLevels.tsx
+msgid "Set for the whole farm only."
+msgstr "Задається лише для всієї ферми."
+
+#: src/features/settings/SettingLevels.tsx
+msgid "Set for the whole farm, and differently for {list}."
+msgstr "Задається для всієї ферми, а окремо — для {list}."
 
 #: src/features/farm/FarmEdit.tsx
 msgid "Settings of {name}"
@@ -2941,6 +3007,10 @@ msgstr "Сервер не прийняв заборону зняття."
 msgid "The server did not accept the model. Check the fields."
 msgstr "Сервер не прийняв модель. Перевірте поля."
 
+#: src/features/models/ModelDialog.tsx
+msgid "The server did not accept the own settings. Check the fields."
+msgstr "Сервер не прийняв власні налаштування. Перевірте поля."
+
 #: src/features/farm/farmChanges.ts
 msgid "The server did not accept the place. Check the fields."
 msgstr "Сервер не прийняв місце. Перевірте поля."
@@ -3151,6 +3221,22 @@ msgstr "Цим ви підтверджуєте, що оглянули {names}."
 #: src/features/notifications/NotificationsView.tsx
 msgid "This deletes every notification for everyone."
 msgstr "Це видалить усі сповіщення для всіх."
+
+#: src/features/settings/SettingLevels.tsx
+msgid "This form sets the farm value."
+msgstr "Ця форма задає значення ферми."
+
+#: src/features/settings/SettingLevels.tsx
+msgid "This form sets the model’s value."
+msgstr "Ця форма задає значення моделі."
+
+#: src/features/settings/SettingLevels.tsx
+msgid "This form sets the printer’s value."
+msgstr "Ця форма задає значення принтера."
+
+#: src/features/settings/SettingLevels.tsx
+msgid "This form sets your own value."
+msgstr "Ця форма задає ваше власне значення."
 
 #: src/features/models/ProfileDialog.tsx
 msgid "This nozzle has its own bed size"
@@ -3387,6 +3473,10 @@ msgstr "Усе, що користується цим токеном, одраз�
 msgid "When someone ends it"
 msgstr "Коли хтось її завершить"
 
+#: src/features/settings/SettingLevels.tsx
+msgid "Where this setting can be set"
+msgstr "Де можна задати це налаштування"
+
 #: src/features/farm/HoldDialog.tsx
 msgid "While the hold lasts, everyone is asked to leave finished prints on the beds, and nobody is called to the farm. Everyone who works with the printers is told at once."
 msgstr "Поки діє заборона зняття, усіх просять залишати готові друки на столах, і нікого не кличуть на ферму. Усі, хто працює з принтерами, одразу отримають повідомлення."
@@ -3464,3 +3554,8 @@ msgstr "Ваш акаунт"
 #: src/app/api.ts
 msgid "Your session has ended. Sign in again."
 msgstr "Сеанс завершився. Увійдіть знову."
+
+#: src/features/settings/SettingLevels.tsx
+msgctxt "set for"
+msgid "yourself"
+msgstr "себе"

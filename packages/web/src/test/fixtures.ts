@@ -67,6 +67,7 @@ export function printer(overrides: Partial<PrinterView> = {}): PrinterView {
     endsAt: null,
     waitingSince: null,
     coolingUntil: null,
+    coolingS: 0,
     warnings: [],
     ...overrides,
   };

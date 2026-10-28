@@ -1,6 +1,16 @@
 import type { Clock } from '@plastic-barrel/core';
-import { effectiveSettings, type Settings, type UserSettings } from '@plastic-barrel/core';
-import type { SettingsRepository, UserSettingChanges } from '@plastic-barrel/db';
+import {
+  effectiveSettings,
+  type PrinterSettings,
+  type Settings,
+  type UserSettings,
+} from '@plastic-barrel/core';
+import type {
+  OverrideLevel,
+  PrinterSettingChanges,
+  SettingsRepository,
+  UserSettingChanges,
+} from '@plastic-barrel/db';
 
 /** Who a settings change affects: one person, or everyone when the farm value changed. */
 export type SettingsChange = { userId: string } | { userId: null };
@@ -58,6 +68,22 @@ export class SettingsService {
     this.#usersGeneration += 1;
     this.#users.delete(userId);
     this.#emit({ userId });
+  }
+
+  /**
+   * A printer model's or a printer's own values (ADR 0013). Not cached: the farm runtime keeps
+   * what printers use, and the routes that change them refresh it.
+   */
+  overrides(level: OverrideLevel, targetId: string): Promise<Partial<PrinterSettings>> {
+    return this.#repository.overrides(level, targetId);
+  }
+
+  async setOverrides(
+    level: OverrideLevel,
+    targetId: string,
+    changes: PrinterSettingChanges,
+  ): Promise<void> {
+    await this.#repository.setOverrides(level, targetId, changes, this.#clock.now());
   }
 
   /** Calls `listener` after every change; returns a function that stops it. */

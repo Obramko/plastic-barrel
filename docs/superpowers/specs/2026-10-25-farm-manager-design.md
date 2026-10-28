@@ -229,8 +229,8 @@ ends before it is ready to clear. While it cools, the printer reads "Cooling, re
 - A plate cleared while it cools is recorded as usual and counts as a visit, since someone may have
   taken the print off already. The print-finished notification still goes out when the print ends.
 
-The cooling time is set for the farm only. A model or printer override comes with model and printer
-settings, which do not exist yet.
+The cooling time has a farm value, and a printer model and a printer can each set their own (9.4b):
+a printer cools for its own time, else its model's, else the farm's.
 
 ### 4.2 Print run lifecycle and "plate cleared"
 
@@ -1015,6 +1015,19 @@ The account page holds them in tabs, each saved on its own: General (language, t
 visit and clearing values), Notifications (linked chats, 4.8.4) and Tokens (API tokens, 6.4). The
 address names the tab (`/account?tab=visits`), so a link opens it.
 
+{9.4b} Settings that depend on the printer have a farm value and an override per printer model and per
+printer, along the `catalog` scale of ADR 0013 without its profile level: the cooling time (4.1.8) and
+how long a printer must stay unreachable before it is reported offline (`offlineNotifyMin`, 5 minutes by
+default). A printer that comes back sooner is reported neither offline nor online. A printer uses its own
+value, else the value of its profile's model, else the farm's; an empty override inherits, and a printer
+without a profile skips the model. The person chain of 9.4a stays apart: no setting has both a personal
+and a printer override. The model form and the printer's settings page hold them in an "Own settings"
+section, each empty field showing the value it inherits and where from. A new model has no printers yet,
+so its form shows them only once it is saved. Next to every settings field a row of icons shows the
+levels the setting can be set at (farm, model, printer, person), with a tooltip in words. The overrides
+live in one table of values (`setting_values`, ADR 0013); the farm and personal values stay in their own
+tables until a setting needs both chains.
+
 {9.5} Releases use semver and release-please over Conventional Commits, with a generated changelog and
 image tags `x.y.z`, `x.y` and `latest`.
 
@@ -1104,8 +1117,8 @@ preferred window from 00:00 to 06:00, most of the 8 hours should land in the win
 power, for example) is the farm's business; the setting only names the hours.
 
 {12.4g} Cooling before clearing: moved into the design as 4.1.8, 2.1.8 and 4.8.6
-(`docs/superpowers/plans/2026-10-27-cooling.md`). The farm setting is built; rounds and the scheduler
-use it from M3, and a model or printer override comes with model and printer settings.
+(`docs/superpowers/plans/2026-10-27-cooling.md`). The farm setting and its model and printer
+overrides (9.4b) are built; rounds and the scheduler use them from M3.
 
 {12.4h} "On my way" on visit reminders: implemented, see 4.8.6a
 (`docs/superpowers/plans/2026-10-27-on-my-way.md`).

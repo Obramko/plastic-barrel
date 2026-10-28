@@ -51,8 +51,12 @@ export interface Settings {
 }
 
 export type SettingKey = keyof Settings;
-/** Where a setting is stored: the farm default, or a person's own override. */
-export type SettingScope = 'farm' | 'user';
+/**
+ * A level a setting value is stored at (ADR 0013): the farm, a printer model, a printer, or a person.
+ * They form two separate chains. What applies to a printer resolves along farm, model, printer; what
+ * applies to a person along farm, user. No setting belongs to both.
+ */
+export type SettingScope = 'farm' | 'model' | 'printer' | 'user';
 /** The settings a person may override for themselves. */
 export type UserSettingKey =
   | 'language'
@@ -63,6 +67,9 @@ export type UserSettingKey =
   | 'clearMinS'
   | 'clearMaxS';
 export type UserSettings = Pick<Settings, UserSettingKey>;
+/** The settings a printer model and a printer may override. */
+export type PrinterSettingKey = 'coolingMin' | 'offlineNotifyMin';
+export type PrinterSettings = Pick<Settings, PrinterSettingKey>;
 
 export type SettingType =
   | { kind: 'choice'; values: readonly string[] }
@@ -71,12 +78,15 @@ export type SettingType =
 
 export interface SettingDefinition<K extends SettingKey> {
   type: SettingType;
-  /** Used while neither the farm nor the person has a value, so a fresh database needs no setup. */
+  /** Used while no level has a value, so a fresh database needs no setup. */
   default: Settings[K];
+  /** The levels the setting may be stored at; every setting has a farm value. */
   scopes: readonly SettingScope[];
 }
 
 const BOTH: readonly SettingScope[] = ['farm', 'user'];
+/** Set for the farm, and differently for a printer model and a printer (ADR 0013 `catalog`). */
+const CATALOG: readonly SettingScope[] = ['farm', 'model', 'printer'];
 
 export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   language: { type: { kind: 'choice', values: LANGUAGES }, default: 'en', scopes: BOTH },
@@ -139,12 +149,12 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   coolingMin: {
     type: { kind: 'integer', minimum: 0, maximum: 120 },
     default: 0,
-    scopes: ['farm'],
+    scopes: CATALOG,
   },
   offlineNotifyMin: {
     type: { kind: 'integer', minimum: 0, maximum: 240 },
     default: 5,
-    scopes: ['farm'],
+    scopes: CATALOG,
   },
 };
 
@@ -152,6 +162,9 @@ export const SETTING_KEYS = Object.keys(SETTINGS) as SettingKey[];
 export const USER_SETTING_KEYS = SETTING_KEYS.filter((key) =>
   SETTINGS[key].scopes.includes('user'),
 ) as UserSettingKey[];
+export const PRINTER_SETTING_KEYS = SETTING_KEYS.filter(
+  (key) => SETTINGS[key].scopes.includes('model') || SETTINGS[key].scopes.includes('printer'),
+) as PrinterSettingKey[];
 
 export const DEFAULT_SETTINGS = Object.fromEntries(
   SETTING_KEYS.map((key) => [key, SETTINGS[key].default]),
@@ -249,4 +262,49 @@ export function effectiveSettings(farm: Partial<Settings>, user: Partial<Setting
     else result.clearMaxS = result.clearMinS;
   }
   return result;
+}
+
+/** A printer model's and a printer's own values of the settings they may override (ADR 0013). */
+export interface PrinterOverrides {
+  model: Partial<PrinterSettings>;
+  printer: Partial<PrinterSettings>;
+}
+
+/** No override at either level: the farm value applies. */
+export const NO_OVERRIDES: PrinterOverrides = { model: {}, printer: {} };
+
+/** The levels a printer's settings resolve along, from the most specific one. */
+const PRINTER_CHAIN = ['printer', 'model'] as const;
+
+/** A value that applies, and the level it came from; `farm` covers the default. */
+export interface ResolvedSetting<T> {
+  value: T;
+  from: 'farm' | 'model' | 'printer';
+}
+
+export type ResolvedPrinterSettings = {
+  [K in PrinterSettingKey]: ResolvedSetting<Settings[K]>;
+};
+
+/**
+ * What applies to one printer: its own value, else its model's, else the farm value, else the
+ * default. A missing key at a level means "inherit"; a level the setting may not be stored at is
+ * skipped. Person overrides play no part here.
+ */
+export function resolvePrinterSettings(
+  farm: Partial<Settings>,
+  overrides: PrinterOverrides,
+): ResolvedPrinterSettings {
+  const result: Record<string, ResolvedSetting<unknown>> = {};
+  for (const key of PRINTER_SETTING_KEYS) {
+    const level = PRINTER_CHAIN.find(
+      (candidate) =>
+        SETTINGS[key].scopes.includes(candidate) && overrides[candidate][key] !== undefined,
+    );
+    result[key] =
+      level === undefined
+        ? { value: farm[key] ?? SETTINGS[key].default, from: 'farm' }
+        : { value: overrides[level][key], from: level };
+  }
+  return result as unknown as ResolvedPrinterSettings;
 }

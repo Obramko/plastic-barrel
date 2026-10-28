@@ -10,6 +10,7 @@ import { FieldGroup } from '../../ui/FieldGroup.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
 import { TimeZoneField } from '../../ui/TimeZoneField.tsx';
 import { GitHubTokenForm } from './GitHubTokenForm.tsx';
+import { SettingLevels } from './SettingLevels.tsx';
 import { runSave, type SaveState, SettingsForm } from './SettingsForm.tsx';
 import { bounds, useSettingTexts } from './texts.ts';
 
@@ -58,6 +59,7 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
         value={draft.language}
         onChange={(language) => set('language', language)}
         description={t`For everyone who has not chosen their own, and for group chats.`}
+        labelAside={<SettingLevels setting="language" editing="farm" />}
       />
       <TimeZoneField
         label={texts.timeZoneLabel}
@@ -65,12 +67,14 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
         onChange={(zone) => set('timeZone', zone)}
         now={now}
         description={t`Times are shown in this zone to everyone who has not chosen their own.`}
+        labelAside={<SettingLevels setting="timeZone" editing="farm" />}
       />
       <NumberField
         label={texts.toleranceLabel}
         value={draft.visitToleranceMin}
         onChange={(value) => set('visitToleranceMin', value)}
         {...bounds('visitToleranceMin')}
+        labelAside={<SettingLevels setting="visitToleranceMin" editing="farm" />}
         incrementLabel={t`A minute more`}
         decrementLabel={t`A minute less`}
         description={texts.toleranceHelp}
@@ -80,6 +84,7 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
         value={draft.visitIntervalMin}
         onChange={(value) => set('visitIntervalMin', value)}
         {...bounds('visitIntervalMin')}
+        labelAside={<SettingLevels setting="visitIntervalMin" editing="farm" />}
         incrementLabel={t`A minute more`}
         decrementLabel={t`A minute less`}
         description={texts.intervalHelp}
@@ -89,11 +94,16 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
         value={draft.visitIdleAllowance}
         onChange={(value) => set('visitIdleAllowance', value)}
         {...bounds('visitIdleAllowance')}
+        labelAside={<SettingLevels setting="visitIdleAllowance" editing="farm" />}
         incrementLabel={t`A printer more`}
         decrementLabel={t`A printer less`}
         description={texts.idleHelp}
       />
-      <FieldGroup legend={texts.clearingLabel} description={texts.clearingHelp}>
+      <FieldGroup
+        legend={texts.clearingLabel}
+        description={texts.clearingHelp}
+        legendAside={<SettingLevels setting="clearMinS" editing="farm" />}
+      >
         <NumberField
           label={texts.clearMinLabel}
           value={draft.clearMinS}
@@ -118,6 +128,7 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
         value={draft.coolingMin}
         onChange={(value) => set('coolingMin', value)}
         {...bounds('coolingMin')}
+        labelAside={<SettingLevels setting="coolingMin" editing="farm" />}
         incrementLabel={t`A minute more`}
         decrementLabel={t`A minute less`}
         description={texts.coolingHelp}
@@ -127,6 +138,7 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
         value={draft.offlineNotifyMin}
         onChange={(value) => set('offlineNotifyMin', value)}
         {...bounds('offlineNotifyMin')}
+        labelAside={<SettingLevels setting="offlineNotifyMin" editing="farm" />}
         incrementLabel={t`A minute more`}
         decrementLabel={t`A minute less`}
         description={texts.offlineHelp}
@@ -136,6 +148,7 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
         value={draft.telegramGroupS}
         onChange={(value) => set('telegramGroupS', value)}
         {...bounds('telegramGroupS')}
+        labelAside={<SettingLevels setting="telegramGroupS" editing="farm" />}
         incrementLabel={t`A second more`}
         decrementLabel={t`A second less`}
         description={texts.groupHelp}
@@ -145,6 +158,7 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
         value={draft.onMyWayTimeoutMin}
         onChange={(value) => set('onMyWayTimeoutMin', value)}
         {...bounds('onMyWayTimeoutMin')}
+        labelAside={<SettingLevels setting="onMyWayTimeoutMin" editing="farm" />}
         incrementLabel={t`A minute more`}
         decrementLabel={t`A minute less`}
         description={texts.onMyWayHelp}
@@ -154,6 +168,7 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
         value={draft.hostTemperatureLimitC}
         onChange={(value) => set('hostTemperatureLimitC', value)}
         {...bounds('hostTemperatureLimitC')}
+        labelAside={<SettingLevels setting="hostTemperatureLimitC" editing="farm" />}
         incrementLabel={t`A degree more`}
         decrementLabel={t`A degree less`}
         description={texts.hostLimitHelp}
@@ -163,6 +178,7 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
         value={draft.mcuTemperatureLimitC}
         onChange={(value) => set('mcuTemperatureLimitC', value)}
         {...bounds('mcuTemperatureLimitC')}
+        labelAside={<SettingLevels setting="mcuTemperatureLimitC" editing="farm" />}
         incrementLabel={t`A degree more`}
         decrementLabel={t`A degree less`}
         description={texts.mcuLimitHelp}
@@ -172,6 +188,7 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
         value={draft.configBackupIntervalH}
         onChange={(value) => set('configBackupIntervalH', value)}
         {...bounds('configBackupIntervalH')}
+        labelAside={<SettingLevels setting="configBackupIntervalH" editing="farm" />}
         incrementLabel={t`An hour more`}
         decrementLabel={t`An hour less`}
         description={texts.backupIntervalHelp}
@@ -181,6 +198,7 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
         value={draft.configBackupKeepVersions}
         onChange={(value) => set('configBackupKeepVersions', value)}
         {...bounds('configBackupKeepVersions')}
+        labelAside={<SettingLevels setting="configBackupKeepVersions" editing="farm" />}
         incrementLabel={t`One version more`}
         decrementLabel={t`One version less`}
         description={texts.backupKeepHelp}

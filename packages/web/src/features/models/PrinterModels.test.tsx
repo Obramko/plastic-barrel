@@ -37,7 +37,27 @@ let deletes: Array<{ path: string; replacement: string }> = [];
 function serve(start: { models?: PrinterModel[]; profiles?: PrinterProfile[] } = {}) {
   let models = start.models ?? [printerModel()];
   let profiles = start.profiles ?? [printerProfile()];
+  const own: Record<string, number | null> = { coolingMin: 20, offlineNotifyMin: null };
+  const level = (key: string, farm: number) => ({
+    value: own[key] ?? farm,
+    from: own[key] === null ? 'farm' : 'model',
+    farm,
+    model: own[key],
+  });
   return fakeFetch((method, path, body, query) => {
+    if (path.startsWith('/api/printer-models/') && path.endsWith('/settings')) {
+      if (method === 'PUT') Object.assign(own, body);
+      return {
+        status: 200,
+        body: {
+          coolingMin: level('coolingMin', 0),
+          offlineNotifyMin: level('offlineNotifyMin', 5),
+        },
+      };
+    }
+    if (path.startsWith('/api/printer-models/') && method === 'PATCH') {
+      return { status: 200, body: models[0] };
+    }
     if (path === '/api/auth/me') return { status: 200, body: manager };
     if (path === '/api/printers') return { status: 200, body: [] };
     if (path === '/api/visit') return { status: 200, body: visitPlan() };
@@ -189,6 +209,59 @@ describe('the printer models page', () => {
         },
       }),
     );
+  });
+
+  it('changes a model’s own settings, with the farm value as what an empty field uses', async () => {
+    const fetch = serve();
+    renderAt(fetch);
+    const user = userEvent.setup();
+    const card = (
+      await screen.findByRole('heading', { name: 'Whiskers Works Mittens 220' })
+    ).closest('li') as HTMLElement;
+    await user.click(
+      within(card).getAllByRole('button', {
+        name: 'Change Whiskers Works Mittens 220',
+      })[0] as HTMLElement,
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Change Whiskers Works Mittens 220' });
+    const own = within(dialog).getByRole('group', { name: 'Own settings' });
+    const cooling = within(own).getByLabelText('Cooling before clearing (minutes)');
+    expect(cooling).toHaveValue('20');
+    const offline = within(own).getByLabelText('Report a lost connection after (minutes)');
+    expect(offline).toHaveValue('');
+    expect(offline).toHaveAttribute('placeholder', '5');
+    expect(offline).toHaveAccessibleDescription(/Empty uses the farm value: 5 minutes\./);
+
+    await user.clear(cooling);
+    await user.type(offline, '2');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/printer-models/00000000-0000-4000-8000-0000000000d1/settings',
+        body: { coolingMin: null, offlineNotifyMin: 2 },
+      }),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('asks before closing a model with an own setting not saved', async () => {
+    renderAt(serve());
+    const user = userEvent.setup();
+    const card = (
+      await screen.findByRole('heading', { name: 'Whiskers Works Mittens 220' })
+    ).closest('li') as HTMLElement;
+    await user.click(
+      within(card).getAllByRole('button', {
+        name: 'Change Whiskers Works Mittens 220',
+      })[0] as HTMLElement,
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Change Whiskers Works Mittens 220' });
+    await user.type(within(dialog).getByLabelText('Report a lost connection after (minutes)'), '3');
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(
+      await screen.findByRole('dialog', { name: 'You have unsaved changes' }),
+    ).toBeInTheDocument();
   });
 
   it('names a new profile after the model and its nozzle until the name is typed', async () => {

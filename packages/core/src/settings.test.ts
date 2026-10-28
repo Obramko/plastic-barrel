@@ -4,7 +4,10 @@ import {
   DEFAULT_SETTINGS,
   effectiveSettings,
   isValidSetting,
+  NO_OVERRIDES,
+  PRINTER_SETTING_KEYS,
   readSettings,
+  resolvePrinterSettings,
   SETTING_KEYS,
   SETTINGS,
   USER_SETTING_KEYS,
@@ -46,13 +49,11 @@ describe('settings registry', () => {
     expect(isValidSetting('configBackupKeepVersions', 1001)).toBe(false);
   });
 
-  it('keeps the cooling time for the farm, off by default and at most 2 hours', () => {
-    expect(SETTINGS.coolingMin.scopes).toEqual(['farm']);
+  it('keeps the cooling time off by default and at most 2 hours', () => {
     expect(isValidSetting('coolingMin', -1)).toBe(false);
     expect(isValidSetting('coolingMin', 0)).toBe(true);
     expect(isValidSetting('coolingMin', 120)).toBe(true);
     expect(isValidSetting('coolingMin', 121)).toBe(false);
-    expect(SETTINGS.offlineNotifyMin.scopes).toEqual(['farm']);
     expect(isValidSetting('offlineNotifyMin', 0)).toBe(true);
     expect(isValidSetting('offlineNotifyMin', 240)).toBe(true);
     expect(isValidSetting('offlineNotifyMin', 241)).toBe(false);
@@ -84,6 +85,24 @@ describe('settings registry', () => {
       'clearMaxS',
     ]);
     expect(SETTINGS.telegramGroupS.scopes).toEqual(['farm']);
+  });
+
+  it('lets a printer model and a printer override exactly the cooling and offline times', () => {
+    expect(PRINTER_SETTING_KEYS).toEqual(['coolingMin', 'offlineNotifyMin']);
+    expect(SETTINGS.coolingMin.scopes).toEqual(['farm', 'model', 'printer']);
+    expect(SETTINGS.offlineNotifyMin.scopes).toEqual(['farm', 'model', 'printer']);
+    for (const key of SETTING_KEYS) {
+      if (PRINTER_SETTING_KEYS.includes(key as never)) continue;
+      expect(SETTINGS[key].scopes, key).not.toContain('model');
+      expect(SETTINGS[key].scopes, key).not.toContain('printer');
+    }
+  });
+
+  it('keeps the person and the printer apart: no setting has both levels', () => {
+    for (const key of SETTING_KEYS) {
+      const scopes = SETTINGS[key].scopes;
+      expect(scopes.includes('user') && scopes.includes('printer'), key).toBe(false);
+    }
   });
 
   it('accepts every time zone the runtime knows, aliases included', () => {
@@ -140,6 +159,45 @@ describe('readSettings', () => {
     };
     expect(readSettings(stored, 'farm')).toEqual({ language: 'uk', telegramGroupS: 45 });
     expect(readSettings(stored, 'user')).toEqual({ language: 'uk' });
+  });
+
+  it('reads a printer model’s or a printer’s layer with only the settings they may override', () => {
+    const stored = { coolingMin: 10, offlineNotifyMin: 999, language: 'uk' };
+    expect(readSettings(stored, 'model')).toEqual({ coolingMin: 10 });
+    expect(readSettings(stored, 'printer')).toEqual({ coolingMin: 10 });
+  });
+});
+
+describe('resolvePrinterSettings', () => {
+  it('takes the farm value, or the default, when nothing overrides it', () => {
+    expect(resolvePrinterSettings({ coolingMin: 15 }, NO_OVERRIDES)).toEqual({
+      coolingMin: { value: 15, from: 'farm' },
+      offlineNotifyMin: { value: 5, from: 'farm' },
+    });
+  });
+
+  it('takes the model’s value over the farm’s, and the printer’s over both', () => {
+    const farm = { coolingMin: 15, offlineNotifyMin: 10 };
+    expect(
+      resolvePrinterSettings(farm, { model: { coolingMin: 30, offlineNotifyMin: 2 }, printer: {} }),
+    ).toEqual({
+      coolingMin: { value: 30, from: 'model' },
+      offlineNotifyMin: { value: 2, from: 'model' },
+    });
+    expect(
+      resolvePrinterSettings(farm, { model: { coolingMin: 30 }, printer: { coolingMin: 0 } }),
+    ).toEqual({
+      coolingMin: { value: 0, from: 'printer' },
+      offlineNotifyMin: { value: 10, from: 'farm' },
+    });
+  });
+
+  it('ignores an override of a setting the level may not hold', () => {
+    const overrides = {
+      model: { visitToleranceMin: 5 },
+      printer: { telegramGroupS: 1 },
+    } as unknown as Parameters<typeof resolvePrinterSettings>[1];
+    expect(resolvePrinterSettings({}, overrides).coolingMin).toEqual({ value: 0, from: 'farm' });
   });
 });
 

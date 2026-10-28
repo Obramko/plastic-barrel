@@ -1,6 +1,10 @@
+import { randomBytes } from 'node:crypto';
+import { rectangleBed } from '@plastic-barrel/core';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AccountRepository } from './accounts.ts';
+import { PrinterModelRepository } from './printer-models.ts';
+import { PrinterRepository } from './printers.ts';
 import { SettingsRepository } from './settings.ts';
 import { createTestDatabase, type TestDatabase } from './test-db.ts';
 
@@ -66,5 +70,76 @@ describe('SettingsRepository', () => {
       (r) => r.name === 'admin',
     );
     expect(admin?.permissions).toContain('settings.manage');
+  });
+});
+
+describe('model and printer overrides', () => {
+  let models: PrinterModelRepository;
+  let printers: PrinterRepository;
+  let mittens: string;
+  let pumpkin: string;
+  let luna: string;
+
+  beforeAll(async () => {
+    models = new PrinterModelRepository(test.db);
+    printers = new PrinterRepository(test.db, randomBytes(32));
+    mittens = (
+      await models.createModel({
+        vendor: 'Whiskers Works',
+        name: 'Mittens 220',
+        bed: { polygon: rectangleBed(220, 220), exclude: [], maxHeight: 250 },
+      })
+    ).id;
+    const profile = await models.createProfile({ modelId: mittens, name: 'Mittens 0.4' });
+    const printer = (name: string, profileId: string | null) =>
+      printers.create({
+        name,
+        adapter: 'moonraker',
+        baseUrl: `http://${name}.local`,
+        apiKey: null,
+        profileId,
+      });
+    pumpkin = (await printer('pumpkin', profile.id)).id;
+    luna = (await printer('luna', null)).id;
+  });
+
+  it('has none on a fresh database', async () => {
+    expect(await settings.overrides('model', mittens)).toEqual({});
+    expect(await settings.overrides('printer', pumpkin)).toEqual({});
+  });
+
+  it('stores a model’s and a printer’s values, and clears one with null', async () => {
+    await settings.setOverrides('model', mittens, { coolingMin: 30, offlineNotifyMin: 2 }, now);
+    await settings.setOverrides('printer', pumpkin, { coolingMin: 10 }, now);
+    await settings.setOverrides('model', mittens, { offlineNotifyMin: null }, now);
+    expect(await settings.overrides('model', mittens)).toEqual({ coolingMin: 30 });
+    expect(await settings.overrides('printer', pumpkin)).toEqual({ coolingMin: 10 });
+  });
+
+  it('gives each printer its own values and its model’s', async () => {
+    const all = await settings.printerOverrides([
+      { id: pumpkin, modelId: mittens },
+      { id: luna, modelId: null },
+    ]);
+    expect(all.get(pumpkin)).toEqual({ model: { coolingMin: 30 }, printer: { coolingMin: 10 } });
+    expect(all.get(luna)).toEqual({ model: {}, printer: {} });
+  });
+
+  it('ignores stored values a level may not hold or that are no longer valid', async () => {
+    await sql`insert into setting_values (level, target_id, key, value, updated_at) values ('printer', ${luna}, 'language', '"uk"', now()), ('printer', ${luna}, 'coolingMin', '999', now())`.execute(
+      test.db,
+    );
+    expect(await settings.overrides('printer', luna)).toEqual({});
+  });
+
+  it('drops a printer’s values with the printer, and a model’s with the model', async () => {
+    await printers.delete(pumpkin);
+    await models.deleteModel(mittens);
+    const { rows } = await sql<{
+      n: number;
+    }>`select count(*)::int as n from setting_values where target_id in (${pumpkin}, ${mittens})`.execute(
+      test.db,
+    );
+    expect(rows[0]?.n).toBe(0);
   });
 });

@@ -11,6 +11,7 @@ import { FieldGroup } from '../../ui/FieldGroup.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
 import { TimeZoneField } from '../../ui/TimeZoneField.tsx';
 import { zoneLabel } from '../../ui/timeZones.ts';
+import { SettingLevels } from './SettingLevels.tsx';
 import { runSave, type SaveState, SettingsForm } from './SettingsForm.tsx';
 import { bounds, useSettingTexts } from './texts.ts';
 
@@ -144,6 +145,7 @@ function GeneralFields({ settings, draft, set }: FieldsProps) {
             value={draft.language ?? farm.language}
             onChange={(language) => set('language', language)}
             description={source}
+            labelAside={<SettingLevels setting="language" editing="user" />}
           />
         )}
       />
@@ -159,6 +161,7 @@ function GeneralFields({ settings, draft, set }: FieldsProps) {
             onChange={(zone) => set('timeZone', zone)}
             now={now}
             description={source}
+            labelAside={<SettingLevels setting="timeZone" editing="user" />}
           />
         )}
       />
@@ -224,6 +227,7 @@ function VisitFields({ settings, draft, set }: FieldsProps) {
             value={draft.visitToleranceMin ?? farm.visitToleranceMin}
             onChange={(value) => set('visitToleranceMin', value)}
             {...bounds('visitToleranceMin')}
+            labelAside={<SettingLevels setting="visitToleranceMin" editing="user" />}
             incrementLabel={t`A minute more`}
             decrementLabel={t`A minute less`}
             description={
@@ -246,6 +250,7 @@ function VisitFields({ settings, draft, set }: FieldsProps) {
             value={draft.visitIntervalMin ?? farm.visitIntervalMin}
             onChange={(value) => set('visitIntervalMin', value)}
             {...bounds('visitIntervalMin')}
+            labelAside={<SettingLevels setting="visitIntervalMin" editing="user" />}
             incrementLabel={t`A minute more`}
             decrementLabel={t`A minute less`}
             description={
@@ -268,6 +273,7 @@ function VisitFields({ settings, draft, set }: FieldsProps) {
             value={draft.visitIdleAllowance ?? farm.visitIdleAllowance}
             onChange={(value) => set('visitIdleAllowance', value)}
             {...bounds('visitIdleAllowance')}
+            labelAside={<SettingLevels setting="visitIdleAllowance" editing="user" />}
             incrementLabel={t`A printer more`}
             decrementLabel={t`A printer less`}
             description={
@@ -279,7 +285,11 @@ function VisitFields({ settings, draft, set }: FieldsProps) {
           />
         )}
       />
-      <FieldGroup legend={texts.clearingLabel} description={texts.clearingHelp}>
+      <FieldGroup
+        legend={texts.clearingLabel}
+        description={texts.clearingHelp}
+        legendAside={<SettingLevels setting="clearMinS" editing="user" />}
+      >
         {clearing(
           'clearMinS',
           texts.clearMinLabel,

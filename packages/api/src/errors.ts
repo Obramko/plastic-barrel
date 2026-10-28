@@ -18,6 +18,7 @@ export const ERROR_CODES = [
   // Settings
   'unknown_setting',
   'farm_only_setting',
+  'not_overridable_setting',
   'invalid_setting',
   'clearing_range_inverted',
   // Printers

@@ -29,8 +29,7 @@ const unused = {} as never;
 const app = await buildApp({
   farm: {
     setHealthLimits: () => {},
-    setCooling: async () => {},
-    setOfflineNotifyDelay: () => {},
+    setFarmSettings: async () => {},
   } as unknown as FarmRuntime,
   hooks: createFarmHooks(),
   accounts: unused,

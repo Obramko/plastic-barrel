@@ -266,8 +266,8 @@ export class PrinterModelRepository {
   }
 
   /**
-   * Deletes the model with its profiles. Refused with `model_in_use` while a printer has one of its
-   * profiles; returns false when there is no such model.
+   * Deletes the model with its profiles and setting values. Refused with `model_in_use` while a
+   * printer has one of its profiles; returns false when there is no such model.
    */
   async deleteModel(id: string): Promise<boolean> {
     return this.#db.transaction().execute(async (trx) => {
@@ -286,6 +286,11 @@ export class PrinterModelRepository {
           names,
         );
       }
+      await trx
+        .deleteFrom('setting_values')
+        .where('level', '=', 'model')
+        .where('target_id', '=', id)
+        .execute();
       const result = await trx.deleteFrom('printer_models').where('id', '=', id).executeTakeFirst();
       return result.numDeletedRows > 0n;
     });
