@@ -12,6 +12,9 @@ The reasoning, the questions SQ1 to SQ30 with the owner's answers, and the numbe
 are in the scheduler draft (`2026-10-27-scheduler-draft.md`, "the draft" below). The draft's prototype
 and simulation stay on a branch as a reference and are not part of the product.
 
+Automatic bed measurements are designed in the bed level check (`2026-10-27-bed-level-check-design.md`,
+"bed level" below). This document only says where the scheduler makes room for them.
+
 ## 1. Intent
 
 {1.1} A printer that has finished stands idle until someone clears its plate. Operators do other work
@@ -43,6 +46,7 @@ scheduler never stops a running print.
 | Each person's settings: minimum interval, tolerance, clearing duration per printer | settings cascade, person scale (ADR 0013) | rounds |
 | Power sources: capacity, and power already held | spec 4.4 | pre-heat slots |
 | Print blocks | farm, location, place and printer (section 5) | what may start, and when |
+| Bed measurements due: the last controlled measurement, its interval and the forced interval, the expected duration | bed level 6.1, 6.5, 8.3 | a measurement in front of a plate (3.4) |
 | Scheduler settings | settings cascade (section 12) | the rules of section 6 |
 
 {2.2} One output per ready printer:
@@ -81,7 +85,12 @@ interface (spec 4.3.9) if the simulation on real history shows it matters.
 3. plays every candidate forward: pre-heat, print, a spool swap if the spool runs out, the round that
    clears it, then the plate likely to follow (6.6);
 4. ranks the candidates and applies the rule of section 6;
-5. records the choice with its reasons (section 11).
+5. when a bed measurement is due, plays the chosen plate forward again with the measurement in front,
+   and puts the measurement first when the plate still ends in the round that would clear it anyway,
+   so it adds no idle time. A printer with nothing to print measures whenever it is ready. A
+   measurement never goes in front of an order whose forecast misses its deadline, and only a forced
+   measurement may add idle time (bed level 6.2, 6.3, 6.5);
+6. records the choice with its reasons (section 11).
 
 {3.5} A start with a pre-heat in the future reserves the printer. Later runs may change the plate until
 pre-heat begins, but only when the new choice saves at least the minimum saving to replace a
@@ -228,6 +237,7 @@ block's policy, set when it is created:
 | `overrunMin` | a print may still run this many minutes after the window begins; the scheduler starts no plate expected to end later than that | prints must end before the window |
 | `preheatBeforeEndMin` | pre-heat may begin this many minutes before the window ends, so the print begins as it ends | no pre-heat inside the window |
 | `autoStartAfter` | when the window ends, the scheduler starts reserved prints by itself | each reserved print waits for a start confirmation |
+| `measurementsAllowed` | an automatic bed measurement may run inside the window (bed level 6.7) | no measurement inside the window |
 
 {5.4} A start confirmation is an explicit action that releases a reserved print: a button in the web
 app or the bots, or a G-code file or macro on the printer. It needs `printers.operate` (D5). A round
@@ -249,8 +259,8 @@ window's end.
 - counts no blocked time as idle, because nobody could have used it.
 
 {5.6} Windows that overlap or touch on one printer's chain merge into one stretch, which takes the
-strictest policy of its windows field by field: the smallest overrun, the smallest pre-heat, and a start
-by itself only when every window allows it. A narrower level cannot loosen a broader one (SQ28). A
+strictest policy of its windows field by field: the smallest overrun, the smallest pre-heat, a start
+by itself only when every window allows it, and a measurement only when every window allows it. A narrower level cannot loosen a broader one (SQ28). A
 printer that should print while the room may not, such as one in a closed cabinet, gets this by putting
 the block on the place where the others stand instead of on the farm.
 
@@ -426,7 +436,8 @@ deadline.
 ## 7. Power budget and staggered starts
 
 {7.1} A printer holds its start cost from the start of pre-heat until its bed stops drawing full power
-(spec 4.4.1). For planning, the hold lasts the printer's pre-heat time.
+(spec 4.4.1). For planning, the hold lasts the printer's pre-heat time. A bed measurement holds a slot
+the same way while it heats (bed level 6.4).
 
 {7.2} The earliest slot is the first moment at or after now when the printer's cost fits under the
 source's capacity for the whole pre-heat, counting holds of printers heating outside the scheduler
