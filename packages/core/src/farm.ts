@@ -63,6 +63,8 @@ export interface StoredPrinter {
   lastJobState: JobState | null;
   lastKlippy: KlippyState | null;
   finishedAt: Date | null;
+  /** Temperature series keys the printer page leaves off its chart, for everyone. */
+  hiddenTemperatureSeries: string[];
 }
 
 /** The whole printer runtime is stored, so a restart does not replay old jobs as new ones. */
@@ -169,7 +171,10 @@ function samePlace(a: PrinterPlace | null, b: PrinterPlace | null): boolean {
   return a.id === b.id && a.name === b.name && a.row === b.row && a.column === b.column;
 }
 
-/** Whether two records agree on what `refresh` re-reads: name, tags, place, profile and photo. */
+/**
+ * Whether two records agree on what `refresh` re-reads: name, tags, place, profile, photo and the
+ * hidden temperature series.
+ */
 function sameDescription(a: StoredPrinter, b: StoredPrinter): boolean {
   return (
     a.name === b.name &&
@@ -178,7 +183,8 @@ function sameDescription(a: StoredPrinter, b: StoredPrinter): boolean {
     samePlace(a.place, b.place) &&
     a.profileId === b.profileId &&
     a.photo?.id === b.photo?.id &&
-    a.photo?.inherited === b.photo?.inherited
+    a.photo?.inherited === b.photo?.inherited &&
+    a.hiddenTemperatureSeries.join('\n') === b.hiddenTemperatureSeries.join('\n')
   );
 }
 
@@ -350,7 +356,8 @@ export class FarmRuntime {
   }
 
   /**
-   * Re-reads a printer's name, tags, place, profile and photo after they changed in storage. The
+   * Re-reads a printer's name, tags, place, profile, photo and hidden temperature series after they
+   * changed in storage. The
    * adapter keeps running, so the printer stays connected; a change of address or key needs `reload`
    * instead.
    */
@@ -385,6 +392,7 @@ export class FarmRuntime {
           place: stored.place,
           profileId: stored.profileId,
           photo: stored.photo,
+          hiddenTemperatureSeries: stored.hiddenTemperatureSeries,
         };
         await this.#publish(entry);
       });
@@ -807,8 +815,14 @@ export class FarmRuntime {
     if (!sameStored(previous, next)) {
       await this.#deps.store.saveRuntime(entry.printer.id, storedRuntime(next));
     }
+    // A print that starts on a plate that waited means a person cleared it (spec 4.2.12), even
+    // without saying so in the app. On a printer in service that is a visit (2.1.8), which also
+    // ends "on my way" (4.8.6a), as pressing "Cleared" would.
+    const visit = !previous.plateCleared && next.plateCleared && next.mode !== 'out_of_service';
+    if (visit) await this.#recordVisit();
     const raised = await this.#trackWarnings(entry, snapshot);
     await this.#publish(entry);
+    if (visit) await this.#cameOnMyWay();
 
     if (previous.needsCheck === null && next.needsCheck !== null) {
       await this.#notify(entry, 'needs_check');
@@ -940,6 +954,7 @@ export class FarmRuntime {
       place: entry.printer.place,
       profileId: entry.printer.profileId,
       photo: entry.printer.photo,
+      hiddenTemperatureSeries: entry.printer.hiddenTemperatureSeries,
       mode: entry.runtime.mode,
       needsCheck: entry.runtime.needsCheck,
       state,

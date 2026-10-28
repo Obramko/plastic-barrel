@@ -30,6 +30,7 @@ import {
   PrinterView,
   Tags,
   TemperatureHistory,
+  TemperatureSeriesId,
 } from '../schemas.ts';
 import { placeRuleStatus } from './places.ts';
 import { modelRuleStatus } from './printer-models.ts';
@@ -403,6 +404,32 @@ export function printerRoutes(
     async (request, reply) => {
       if (deps.farm.view(request.params.id) === null) return reply.code(404).send(NotFound);
       return deps.farm.setMode(request.params.id, request.body.mode);
+    },
+  );
+
+  api.put(
+    '/api/printers/:id/hidden-temperature-series',
+    {
+      config: { permission: 'printers.operate' },
+      schema: {
+        tags,
+        description:
+          'Which heaters and sensors the temperature chart of this printer leaves out, for ' +
+          'everyone who looks at it. Replaces the whole list; an empty list shows them all. Ids ' +
+          'that the printer does not report are kept, so a sensor that comes back stays hidden.',
+        params: IdParams,
+        body: Type.Object({
+          series: Type.Array(TemperatureSeriesId, { maxItems: 100 }),
+        }),
+        response: { 200: PrinterView, 404: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params;
+      if (!(await deps.printers.setHiddenTemperatureSeries(id, request.body.series)))
+        return reply.code(404).send(NotFound);
+      await deps.farm.refresh(id);
+      return deps.farm.view(id) ?? reply.code(404).send(NotFound);
     },
   );
 

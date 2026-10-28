@@ -21,6 +21,7 @@ import * as m0016 from './migrations/0016-on-my-way.ts';
 import * as m0017 from './migrations/0017-print-finished-at.ts';
 import * as m0018 from './migrations/0018-config-backups.ts';
 import * as m0019 from './migrations/0019-on-my-way-checks.ts';
+import * as m0020 from './migrations/0020-hidden-temperature-series.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -48,6 +49,7 @@ const MIGRATIONS: Record<string, Migration> = {
   '0017-print-finished-at': m0017,
   '0018-config-backups': m0018,
   '0019-on-my-way-checks': m0019,
+  '0020-hidden-temperature-series': m0020,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

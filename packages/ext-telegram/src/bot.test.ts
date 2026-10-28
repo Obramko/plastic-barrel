@@ -224,3 +224,33 @@ describe('bot commands', () => {
     expect(await reply(513, 'hello, cat bot')).toMatch(/\/link/);
   });
 });
+
+describe('bot commands while plastic-barrel cannot be reached', () => {
+  it('says so instead of staying silent, and reports the failure', async () => {
+    const offline = await FakeTelegram.start();
+    // Nothing listens on port 9 here, so every call to the core fails before an answer.
+    const client = createPlasticBarrelClient('http://127.0.0.1:9', { token: 'pb_laser-mouse' });
+    const errors: unknown[] = [];
+    const lonely = createBot({
+      token: '123:offline',
+      apiRoot: offline.apiRoot,
+      client,
+      links: new LinkCache(client, 60_000),
+      onError: (error) => errors.push(error),
+    });
+    void lonely.start();
+    try {
+      offline.say(601, '/status', 'en');
+      let answer: string | undefined;
+      for (let i = 0; i < 300 && answer === undefined; i++) {
+        answer = offline.sent.find((m) => m.chatId === 601)?.text;
+        if (answer === undefined) await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      expect(answer).toBe('plastic-barrel did not answer. Try again later.');
+      expect(errors).toHaveLength(1);
+    } finally {
+      await lonely.stop();
+      await offline.stop();
+    }
+  });
+});

@@ -16,7 +16,8 @@ export function loadConfig(env: NodeJS.ProcessEnv): TelegramConfig {
   const problems: string[] = [];
 
   const botToken = env.TELEGRAM_BOT_TOKEN ?? '';
-  if (botToken === '') problems.push('TELEGRAM_BOT_TOKEN is not set');
+  if (botToken === '')
+    problems.push('TELEGRAM_BOT_TOKEN is not set: the token @BotFather gave you');
   else if (!/^\d+:[\w-]+$/.test(botToken))
     problems.push('TELEGRAM_BOT_TOKEN does not look like a bot token (digits:letters)');
 
@@ -25,16 +26,24 @@ export function loadConfig(env: NodeJS.ProcessEnv): TelegramConfig {
     problems.push(`TELEGRAM_API_ROOT must start with http:// or https://, got ${apiRoot}`);
 
   const apiUrl = (env.PB_API_URL ?? '').replace(/\/+$/, '');
-  if (apiUrl === '') problems.push('PB_API_URL is not set');
+  if (apiUrl === '')
+    problems.push("PB_API_URL is not set: the server's address, such as http://127.0.0.1:18080");
   else if (!/^https?:\/\//.test(apiUrl))
     problems.push(`PB_API_URL must start with http:// or https://, got ${apiUrl}`);
 
   const apiToken = env.PB_API_TOKEN ?? '';
-  if (apiToken === '') problems.push('PB_API_TOKEN is not set');
+  if (apiToken === '')
+    problems.push(
+      'PB_API_TOKEN is not set: an API token (pb_…) with channels.link, notifications.view and ' +
+        'printers.view, created under Access tokens on an admin account page',
+    );
   else if (!apiToken.startsWith('pb_')) problems.push('PB_API_TOKEN must be a pb_… API token');
 
   if (problems.length > 0) {
-    throw new Error(`Invalid configuration:\n- ${problems.join('\n- ')}`);
+    throw new Error(
+      `Invalid configuration:\n- ${problems.join('\n- ')}\n` +
+        'See "Running the Telegram bot locally" in CONTRIBUTING.md.',
+    );
   }
   return { botToken, apiRoot: apiRoot === '' ? null : apiRoot, apiUrl, apiToken };
 }

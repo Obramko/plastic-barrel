@@ -32,6 +32,11 @@ export interface PrinterView {
   /** The printer's profile (spec 3.2b), or null for none. */
   profileId: string | null;
   photo: PrinterPhoto | null;
+  /**
+   * Temperature series, by their id in the temperature history, that the printer page leaves off
+   * its chart. Shared by everyone who looks at the printer.
+   */
+  hiddenTemperatureSeries: string[];
   mode: PrinterMode;
   needsCheck: { reason: NeedsCheckReason } | null;
   state: TechnicalState;

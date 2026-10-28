@@ -18,7 +18,7 @@
     "dev:watch": "node tools/printer-watch/watch.ts",
     "dev:sim": "node tools/dev-sim/sim.ts",
     "dev:server": "node --env-file=.local-data/server.env packages/api/src/main.ts",
-    "dev:telegram": "node --env-file=.local-data/telegram.env packages/ext-telegram/src/main.ts",
+    "dev:telegram": "node --env-file-if-exists=.local-data/telegram.env packages/ext-telegram/src/main.ts",
     "dev:web": "pnpm --filter @plastic-barrel/web dev",
     "build:web": "pnpm --filter @plastic-barrel/web build",
     "docs:schema": "node tools/schema-docs/generate.ts",

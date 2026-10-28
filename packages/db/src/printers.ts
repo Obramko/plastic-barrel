@@ -42,6 +42,8 @@ export interface PrinterRecord {
   lastJobState: JobState | null;
   lastKlippy: KlippyState | null;
   finishedAt: Date | null;
+  /** Temperature series keys the printer page leaves off its chart, for everyone. */
+  hiddenTemperatureSeries: string[];
   createdAt: Date;
 }
 
@@ -95,6 +97,7 @@ function toRecord(row: PrinterRow): PrinterRecord {
     lastJobState: row.last_job_state as JobState | null,
     lastKlippy: row.last_klippy as KlippyState | null,
     finishedAt: row.finished_at,
+    hiddenTemperatureSeries: row.hidden_temperature_series,
     createdAt: row.created_at,
   };
 }
@@ -221,6 +224,16 @@ export class PrinterRepository {
       if (changes.profileId != null) await lockProfile(trx, changes.profileId);
       await trx.updateTable('printers').set(values).where('id', '=', id).execute();
     });
+  }
+
+  /** Sets the temperature series the chart leaves out, each once. False for no printer. */
+  async setHiddenTemperatureSeries(id: string, series: readonly string[]): Promise<boolean> {
+    const result = await this.#db
+      .updateTable('printers')
+      .set({ hidden_temperature_series: [...new Set(series)] })
+      .where('id', '=', id)
+      .executeTakeFirst();
+    return result.numUpdatedRows > 0n;
   }
 
   /** Sets the printer's own photo, or null to show its model's picture again. False for no printer. */

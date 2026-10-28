@@ -9,6 +9,7 @@ const printer: PrinterView = {
   place: null,
   profileId: null,
   photo: null,
+  hiddenTemperatureSeries: [],
   mode: 'auto',
   needsCheck: null,
   state: 'idle',

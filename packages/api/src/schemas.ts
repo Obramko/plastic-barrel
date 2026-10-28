@@ -179,6 +179,12 @@ export const PrinterPhoto = Type.Object(
   { description: 'What the printer looks like (spec 3.2c).' },
 );
 
+export const TemperatureSeriesId = Type.String({
+  minLength: 1,
+  maxLength: 100,
+  description: 'A heater or sensor of the temperature history, as the printer names it.',
+});
+
 export const PrinterView = Type.Object({
   id: Type.String(),
   name: Type.String(),
@@ -186,6 +192,11 @@ export const PrinterView = Type.Object({
   place: Nullable(PrinterPlace),
   profileId: Nullable(Type.String({ description: 'The printer’s profile (spec 3.2b).' })),
   photo: Nullable(PrinterPhoto),
+  hiddenTemperatureSeries: Type.Array(TemperatureSeriesId, {
+    description:
+      'Series of `GET /api/printers/{id}/temperatures`, by id, that the temperature chart leaves ' +
+      'out for everyone. Set with `PUT /api/printers/{id}/hidden-temperature-series`.',
+  }),
   mode: Type.Union([Type.Literal('auto'), Type.Literal('manual'), Type.Literal('out_of_service')]),
   needsCheck: Nullable(Type.Object({ reason: Type.String() })),
   state: Type.String(),

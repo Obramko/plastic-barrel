@@ -172,7 +172,7 @@ export function PrinterDetail({ printerId }: { printerId: string }) {
           <HeatersPanel printer={printer} />
           {canSeeEvents && <RecentEvents printerId={printer.id} now={now} />}
         </div>
-        <TemperaturePanel printerId={printer.id} />
+        <TemperaturePanel printer={printer} canOperate={canOperate} />
         <HealthPanel printer={printer} />
         <div className="grid items-start gap-6 desk:grid-cols-2">
           <HostPanel printerId={printer.id} />

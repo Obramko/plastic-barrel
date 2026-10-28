@@ -897,6 +897,7 @@ msgstr "Не вдалося зв’язатися із сервером."
 #: src/features/printer/ModeSwitch.tsx
 #: src/features/printer/PrinterPhotoSection.tsx
 #: src/features/printer/PrinterSettings.tsx
+#: src/features/printer/TemperatureChart.tsx
 #: src/features/settings/GitHubTokenForm.tsx
 #: src/features/settings/SettingsForm.tsx
 #: src/ui/ConfirmDialog.tsx
@@ -1924,6 +1925,10 @@ msgstr "Не йду"
 msgid "Not live, may be out of date"
 msgstr "Не наживо, дані можуть бути застарілими"
 
+#: src/features/printer/TemperatureChart.tsx
+msgid "Not on the chart"
+msgstr "Не показано на графіку"
+
 #: src/features/printer/panels.tsx
 msgid "Not started"
 msgstr "Не почато"
@@ -2173,6 +2178,10 @@ msgstr "Друк знову можна знімати, і людей кличу�
 #: src/features/printer/panels.tsx
 msgid "power {percent}%"
 msgstr "потужність {percent}%"
+
+#: src/features/printer/TemperatureChart.tsx
+msgid "Press a sensor below to hide or show its line."
+msgstr "Натисніть на датчик нижче, щоб сховати або показати його лінію."
 
 #: src/features/farm/states.tsx
 #: src/features/notifications/kinds.tsx
@@ -2857,6 +2866,10 @@ msgstr "Сервер не прийняв це значення. Перевірт
 #: src/features/account/TelegramPanel.tsx
 msgid "The server did not change the bot."
 msgstr "Сервер не змінив бота."
+
+#: src/features/printer/TemperatureChart.tsx
+msgid "The server did not change the chart."
+msgstr "Сервер не змінив графік."
 
 #: src/features/printer/ModeSwitch.tsx
 msgid "The server did not change the mode."

@@ -40,6 +40,7 @@ export function printer(overrides: Partial<PrinterView> = {}): PrinterView {
     place: cell(0, 0),
     profileId: null,
     photo: null,
+    hiddenTemperatureSeries: [],
     mode: 'auto',
     needsCheck: null,
     state: 'idle',

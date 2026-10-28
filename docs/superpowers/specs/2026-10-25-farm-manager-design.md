@@ -558,7 +558,8 @@ has cooled. During a clearing hold (4.2.15) no reminder goes out.
 on the way, since when, and until when: the farm setting `onMyWayTimeoutMin` (30 minutes by default,
 5 to 240) from the answer. One person is on the way at a time; a later answer by anyone replaces the
 earlier one. It ends when anyone records a visit (a confirmed check or a cleared plate on a printer in
-service, as in 2.1.8), when the person takes it back, or when the time runs out. The answer is kept
+service, as in 2.1.8; a print started on a plate that waited counts as cleared, 4.2.12), when the
+person takes it back, or when the time runs out. The answer is kept
 across a restart.
 
 - While someone is on the way, nobody else gets a new reminder for that visit: they were told. The
@@ -693,6 +694,9 @@ replaces backlog item 12.4a.
 {4.13.1} Each printer page has a temperature chart in the spirit of Fluidd's: one line per heater and
 temperature sensor, the target dashed in the same colour, the last 30 or 60 minutes. A table under it
 gives the latest, target, lowest and highest value of each, which is also what a screen reader reads.
+Its sensor names are the legend: someone with `printers.operate` presses one to hide or show that
+line. The choice is stored on the printer, so everyone sees the same chart and it survives a
+restart; a hidden sensor stays in the table, dimmed, and the scale follows the lines still shown.
 
 {4.13.2} The core keeps the history in memory, one point every 5 seconds for 2 hours, fed by
 snapshots. After a connection the adapter fills the gap from the printer's own store (Moonraker's

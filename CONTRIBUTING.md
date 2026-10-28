@@ -48,7 +48,9 @@ The bot is an extension: a separate process that talks to the server through the
 token, like any other client.
 
 1. Create a bot with [@BotFather](https://t.me/BotFather) and keep its token.
-2. Sign in to the running server as an admin and create the extension's API token:
+2. Create the extension's API token with the permissions `channels.link`, `notifications.view` and
+   `printers.view`. In the web app it is "Create token" under Access tokens on an admin's account page.
+   Without the web app, sign in to the running server as an admin and create it with curl:
 
    ```
    curl -c /tmp/pb.jar -H 'content-type: application/json' \
@@ -58,8 +60,9 @@ token, like any other client.
      http://127.0.0.1:18080/api/tokens
    ```
 
-   The answer shows the `pb_…` token once.
-3. Create `.local-data/telegram.env` (gitignored):
+   Either way the `pb_…` token is shown once.
+3. Create `.local-data/telegram.env` (gitignored). The bot needs all three variables; without one it
+   stops at start and names what is missing:
 
    ```
    TELEGRAM_BOT_TOKEN=<token from BotFather>

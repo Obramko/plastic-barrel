@@ -194,6 +194,7 @@ function printer(id: string, overrides: Partial<StoredPrinter> = {}): StoredPrin
     place: null,
     profileId: null,
     photo: null,
+    hiddenTemperatureSeries: [],
     mode: 'auto',
     needsCheck: null,
     everConnected: false,
@@ -1580,6 +1581,39 @@ describe('on my way', () => {
     expect(store.ways[0]).toMatchObject({ endedAt: at('01:20:00'), endReason: 'visit' });
     expect(farm.lastMissedAt()).toBeNull();
     expect(seen).toEqual([null]);
+  });
+
+  it('ends when a new print starts on a plate that waited, as that plate was cleared', async () => {
+    // Spec 4.2.12: a print started without the manager counts as a cleared plate, so it is a visit.
+    const { adapters, store, farm, clock } = await setup([
+      printer('a', { everConnected: true, plateCleared: false, lastJobState: 'complete' }),
+      printer('b', { everConnected: true }),
+      printer('c', {
+        everConnected: true,
+        mode: 'out_of_service',
+        plateCleared: false,
+        lastJobState: 'complete',
+      }),
+    ]);
+    adapters.get('a')?.push(online('complete'));
+    adapters.get('b')?.push(online());
+    adapters.get('c')?.push(online('complete'));
+    await farm.whenIdle();
+    await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S });
+
+    // A print on a plate that was already clear, or on a printer out of service, is no visit.
+    adapters.get('b')?.push(online('printing'));
+    adapters.get('c')?.push(online('printing'));
+    await farm.whenIdle();
+    expect(farm.onMyWay()).not.toBeNull();
+    expect(farm.lastVisitAt()).toBeNull();
+
+    clock.advance(12 * 60_000);
+    adapters.get('a')?.push(online('printing'));
+    await farm.whenIdle();
+    expect(farm.onMyWay()).toBeNull();
+    expect(farm.lastVisitAt()).toEqual(at('01:12:00'));
+    expect(store.ways[0]).toMatchObject({ endedAt: at('01:12:00'), endReason: 'visit' });
   });
 
   it('ends only once the printers of the visit are updated', async () => {

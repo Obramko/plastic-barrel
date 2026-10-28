@@ -180,6 +180,7 @@ erDiagram
     uuid profile_id FK
     text image_id FK
     timestamptz finished_at
+    text_array hidden_temperature_series
   }
   roles {
     text name PK
@@ -566,6 +567,7 @@ A printer the farm manages, reached through one adapter.
 | `profile_id` | `uuid` | yes |  | The printer’s profile; null for none. A profile in use cannot be deleted. |
 | `image_id` | `text` | yes |  | A photo uploaded for this printer; null shows its model’s picture. |
 | `finished_at` | `timestamp with time zone` | yes |  | When the manager saw the last print end and leave its plate to clear, so cooling before clearing survives a restart; null when no end is known, as for prints that ended before it was recorded. |
+| `hidden_temperature_series` | `text[]` | no | `'{}'::text[]` | Heaters and sensors, by their key in the temperature history (such as heater_bed or mcu), that the printer page leaves off its temperature chart for everyone; empty to show all. |
 
 - Primary key: `id`
 - Unique: `place_id`, `place_row`, `place_column`

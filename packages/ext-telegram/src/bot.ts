@@ -140,6 +140,16 @@ export function createBot(deps: BotDeps): Bot {
   // Any other text gets the help text. Photos, stickers, voice, video and documents get nothing,
   // linked chat or not: a group shares them all day, and a command in a caption is not a command.
   bot.on('message:text', help);
-  bot.catch((error) => deps.onError?.(error));
+  // A command that failed, most often because plastic-barrel could not be reached, still gets an
+  // answer: silence reads as a bot that does not work.
+  bot.catch(async (error) => {
+    deps.onError?.(error);
+    if (error.ctx.message === undefined) return;
+    try {
+      await error.ctx.reply(t(error.ctx).apiDown);
+    } catch (replyError) {
+      deps.onError?.(replyError);
+    }
+  });
   return bot;
 }

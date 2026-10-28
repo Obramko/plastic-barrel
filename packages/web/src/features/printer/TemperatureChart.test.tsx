@@ -3,7 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { activateLocale } from '../../i18n/i18n.ts';
-import { fakeFetch, me } from '../../test/fixtures.ts';
+import { fakeFetch, me, printer } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
 import { TemperaturePanel } from './TemperatureChart.tsx';
 import type { TemperatureHistory } from './temperatures.ts';
@@ -40,9 +40,15 @@ const history: TemperatureHistory = {
   ],
 };
 
+const mittens = printer({ id: MITTENS });
+
 function serve(answer: TemperatureHistory | null) {
-  return fakeFetch((_method, path) => {
+  return fakeFetch((method, path, body) => {
     if (path === '/api/auth/me') return { status: 200, body: me() };
+    if (method === 'PUT' && path === `/api/printers/${MITTENS}/hidden-temperature-series`) {
+      const { series } = body as { series: string[] };
+      return { status: 200, body: printer({ id: MITTENS, hiddenTemperatureSeries: series }) };
+    }
     if (path === `/api/printers/${MITTENS}/temperatures`) {
       return answer === null
         ? { status: 500, body: { error: 'boom' } }
@@ -56,7 +62,7 @@ afterEach(() => activateLocale('en'));
 
 describe('temperature panel', () => {
   it('draws one line per heater or sensor, with the targets dashed', async () => {
-    const { container } = renderInApp(<TemperaturePanel printerId={MITTENS} />, {
+    const { container } = renderInApp(<TemperaturePanel printer={mittens} canOperate={false} />, {
       clock,
       fetch: serve(history),
     });
@@ -72,7 +78,10 @@ describe('temperature panel', () => {
   });
 
   it('explains that a solid line is the temperature and a dashed one the target', async () => {
-    renderInApp(<TemperaturePanel printerId={MITTENS} />, { clock, fetch: serve(history) });
+    renderInApp(<TemperaturePanel printer={mittens} canOperate={false} />, {
+      clock,
+      fetch: serve(history),
+    });
     await screen.findByRole('table');
     const legend = screen.getByRole('list', { name: 'Line styles' });
     expect(
@@ -83,7 +92,10 @@ describe('temperature panel', () => {
   });
 
   it('reads as a table of the latest, target, lowest and highest values', async () => {
-    renderInApp(<TemperaturePanel printerId={MITTENS} />, { clock, fetch: serve(history) });
+    renderInApp(<TemperaturePanel printer={mittens} canOperate={false} />, {
+      clock,
+      fetch: serve(history),
+    });
     const table = await screen.findByRole('table', {
       name: 'Temperatures over the last 30 minutes',
     });
@@ -103,7 +115,7 @@ describe('temperature panel', () => {
 
   it('asks for the last hour when the period changes', async () => {
     const fetch = serve(history);
-    renderInApp(<TemperaturePanel printerId={MITTENS} />, { clock, fetch });
+    renderInApp(<TemperaturePanel printer={mittens} canOperate={false} />, { clock, fetch });
     await screen.findByRole('table');
     await userEvent.setup().click(screen.getByRole('radio', { name: '60 min' }));
     await screen.findByRole('table', { name: 'Temperatures over the last 60 minutes' });
@@ -112,8 +124,56 @@ describe('temperature panel', () => {
     );
   });
 
+  it('leaves a hidden series off the chart but still lists it, dimmed', async () => {
+    const hidden = printer({
+      id: MITTENS,
+      hiddenTemperatureSeries: ['temperature_sensor mcu_temp'],
+    });
+    const { container } = renderInApp(<TemperaturePanel printer={hidden} canOperate={false} />, {
+      clock,
+      fetch: serve(history),
+    });
+    const table = await screen.findByRole('table');
+    const svg = container.querySelector('svg[aria-hidden="true"]');
+    expect(svg?.querySelectorAll('path[data-line="temperature"]')).toHaveLength(2);
+    expect(svg?.querySelector('[data-series="temperature_sensor mcu_temp"]')).toBeNull();
+    const mcu = within(table).getByRole('rowheader', { name: /mcu_temp/ });
+    expect(mcu).toHaveTextContent('Not on the chart');
+    // Only someone who may operate the printer can change what everyone sees.
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('hides and shows a series for everyone with a toggle button per sensor', async () => {
+    const fetch = serve(history);
+    const { container } = renderInApp(<TemperaturePanel printer={mittens} canOperate />, {
+      clock,
+      fetch,
+    });
+    await screen.findByRole('table');
+    const bed = screen.getByRole('button', { name: 'Bed' });
+    expect(bed).toHaveAttribute('aria-pressed', 'true');
+    const user = userEvent.setup();
+    await user.click(bed);
+    await waitFor(() => expect(bed).toHaveAttribute('aria-pressed', 'false'));
+    expect(container.querySelector('svg [data-series="heater_bed"]')).toBeNull();
+    const puts = () => fetch.calls.filter((call) => call.method === 'PUT');
+    expect(puts()).toEqual([
+      {
+        method: 'PUT',
+        path: `/api/printers/${MITTENS}/hidden-temperature-series`,
+        body: { series: ['heater_bed'] },
+      },
+    ]);
+
+    bed.focus();
+    await user.keyboard(' ');
+    await waitFor(() => expect(bed).toHaveAttribute('aria-pressed', 'true'));
+    expect(container.querySelector('svg [data-series="heater_bed"]')).not.toBeNull();
+    expect(puts()[1]?.body).toEqual({ series: [] });
+  });
+
   it('says when there is nothing to draw or the history did not load', async () => {
-    renderInApp(<TemperaturePanel printerId={MITTENS} />, {
+    renderInApp(<TemperaturePanel printer={mittens} canOperate={false} />, {
       clock,
       fetch: serve({ intervalS: 5, from: history.from, series: [] }),
     });
@@ -121,13 +181,19 @@ describe('temperature panel', () => {
   });
 
   it('says when the history did not load', async () => {
-    renderInApp(<TemperaturePanel printerId={MITTENS} />, { clock, fetch: serve(null) });
+    renderInApp(<TemperaturePanel printer={mittens} canOperate={false} />, {
+      clock,
+      fetch: serve(null),
+    });
     expect(await screen.findByText('Could not load the temperatures.')).toBeInTheDocument();
   });
 
   it('speaks Ukrainian', async () => {
     activateLocale('uk');
-    renderInApp(<TemperaturePanel printerId={MITTENS} />, { clock, fetch: serve(history) });
+    renderInApp(<TemperaturePanel printer={mittens} canOperate={false} />, {
+      clock,
+      fetch: serve(history),
+    });
     const table = await screen.findByRole('table', { name: 'Температури за останні 30 хвилин' });
     expect(within(table).getByRole('rowheader', { name: 'Сопло' })).toBeInTheDocument();
     expect(screen.getByText('Пунктир: ціль')).toBeInTheDocument();

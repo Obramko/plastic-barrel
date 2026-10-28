@@ -1,9 +1,13 @@
+import { ViewOff } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { useApi } from '../../app/api.ts';
+import { type PrinterView, useApi } from '../../app/api.ts';
 import { useDates } from '../../app/dates.ts';
+import { mergePrinter } from '../../app/events.ts';
+import { PRINTERS_KEY } from '../../app/printers.ts';
+import { Alert } from '../../ui/Alert.tsx';
 import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { Panel } from './panels.tsx';
 import {
@@ -88,26 +92,33 @@ function useWidth(fallback: number) {
 const HEIGHT = 220;
 const MARGIN = { top: 12, right: 12, bottom: 24, left: 36 };
 
-/** The lines: one per series, its target dashed in the same colour. Decorative; the table reads. */
+/**
+ * The lines: one per shown series, its target dashed in the same colour. Decorative; the table
+ * reads. Every series keeps the colour of its place among all of them, hidden ones included, so
+ * hiding a line never recolours the others.
+ */
 function Lines({
   history,
   series,
+  hidden,
   width,
   minutes,
 }: {
   history: TemperatureHistory;
   series: TemperatureSeries[];
+  hidden: ReadonlySet<string>;
   width: number;
   minutes: number;
 }) {
   const dates = useDates();
+  const shown = series.filter((one) => !hidden.has(one.id));
   const count = series[0]?.temperatures.length ?? 0;
   const intervalMs = history.intervalS * 1000;
   const startMs = Date.parse(history.from);
   const endMs = startMs + Math.max(0, count - 1) * intervalMs;
   const plotWidth = Math.max(1, width - MARGIN.left - MARGIN.right);
   const plotHeight = HEIGHT - MARGIN.top - MARGIN.bottom;
-  const scale = temperatureScale(series);
+  const scale = temperatureScale(shown);
   const windowStart = endMs - minutes * 60_000;
   const x = (ms: number) => MARGIN.left + ((ms - windowStart) / (endMs - windowStart)) * plotWidth;
   const xi = (index: number) => x(startMs + index * intervalMs);
@@ -154,6 +165,7 @@ function Lines({
         </text>
       ))}
       {series.map((one, index) => {
+        if (hidden.has(one.id)) return null;
         const stroke = STROKES[index % STROKES.length];
         return (
           <g key={one.id} data-series={one.id}>
@@ -182,7 +194,18 @@ function Lines({
   );
 }
 
-function Chart({ history, minutes }: { history: TemperatureHistory; minutes: number }) {
+function Chart({
+  history,
+  minutes,
+  hidden,
+  onToggle,
+}: {
+  history: TemperatureHistory;
+  minutes: number;
+  hidden: ReadonlySet<string>;
+  /** Hides or shows one series; without it the names are only shown. */
+  onToggle: ((id: string) => void) | null;
+}) {
   const { i18n, t } = useLingui();
   const name = useSeriesName();
   const { ref, width } = useWidth(640);
@@ -196,7 +219,7 @@ function Chart({ history, minutes }: { history: TemperatureHistory; minutes: num
   return (
     <div className="flex flex-col gap-4">
       <div ref={ref} className="flex min-w-0 flex-col gap-2">
-        <Lines history={history} series={series} width={width} minutes={minutes} />
+        <Lines history={history} series={series} hidden={hidden} width={width} minutes={minutes} />
         <ul
           aria-label={t`Line styles`}
           className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-meta text-muted"
@@ -214,6 +237,7 @@ function Chart({ history, minutes }: { history: TemperatureHistory; minutes: num
               {t`Dashed: target`}
             </li>
           )}
+          {onToggle !== null && <li>{t`Press a sensor below to hide or show its line.`}</li>}
         </ul>
       </div>
       <table className="w-full border-collapse text-left">
@@ -247,16 +271,40 @@ function Chart({ history, minutes }: { history: TemperatureHistory; minutes: num
         <tbody>
           {series.map((one, index) => {
             const summary = summarise(one);
+            const off = hidden.has(one.id);
+            const label = (
+              <>
+                <span
+                  aria-hidden="true"
+                  className={`inline-block h-0.5 w-4 shrink-0 rounded-full ${SWATCHES[index % SWATCHES.length]} ${off ? 'opacity-30' : ''}`}
+                />
+                {name(one)}
+                {off && <ViewOff size={16} aria-hidden="true" className="shrink-0" />}
+              </>
+            );
             return (
-              <tr key={one.id} className="border-rule border-t">
+              <tr
+                key={one.id}
+                data-hidden={off || undefined}
+                className={`border-rule border-t ${off ? 'text-muted' : ''}`}
+              >
                 <th scope="row" className="py-1.5 pr-3 font-normal">
-                  <span className="inline-flex items-center gap-2">
-                    <span
-                      aria-hidden="true"
-                      className={`inline-block h-0.5 w-4 rounded-full ${SWATCHES[index % SWATCHES.length]}`}
-                    />
-                    {name(one)}
-                  </span>
+                  {onToggle === null ? (
+                    <span className="inline-flex items-center gap-2">
+                      {label}
+                      {off && <span className="sr-only">{t`Not on the chart`}</span>}
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      aria-pressed={!off}
+                      title={off ? t`Not on the chart` : undefined}
+                      onClick={() => onToggle(one.id)}
+                      className="-mx-2 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-control border-0 bg-transparent px-2 text-left text-inherit"
+                    >
+                      {label}
+                    </button>
+                  )}
                 </th>
                 <td className="mono py-1.5 pr-3 text-right">{degrees(summary.now)}</td>
                 <td className="mono py-1.5 pr-3 text-right text-muted">
@@ -282,18 +330,67 @@ function Chart({ history, minutes }: { history: TemperatureHistory; minutes: num
 }
 
 /**
+ * Which series the printer leaves off its chart, and a way to change that for everyone
+ * (`PUT /api/printers/{id}/hidden-temperature-series`). A change shows at once and stays unless the
+ * server refuses it; a newer list from the server, such as someone else's change, replaces it.
+ */
+function useHiddenSeries(printer: PrinterView) {
+  const { t } = useLingui();
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const stored = printer.hiddenTemperatureSeries;
+  const [local, setLocal] = useState<{ from: readonly string[]; hidden: string[] } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const hidden = local !== null && local.from === stored ? local.hidden : stored;
+
+  async function toggle(id: string) {
+    const next = hidden.includes(id) ? hidden.filter((one) => one !== id) : [...hidden, id];
+    setLocal({ from: stored, hidden: next });
+    setError(null);
+    try {
+      const { data, error: failure } = await api.PUT(
+        '/api/printers/{id}/hidden-temperature-series',
+        {
+          params: { path: { id: printer.id } },
+          body: { series: next },
+        },
+      );
+      if (data === undefined) {
+        setLocal(null);
+        setError(failure?.error ?? t`The server did not change the chart.`);
+        return;
+      }
+      queryClient.setQueryData<PrinterView[]>(PRINTERS_KEY, (list) => mergePrinter(list, data));
+    } catch {
+      setLocal(null);
+      setError(t`Could not reach the server. Try again in a moment.`);
+    }
+  }
+
+  return { hidden: new Set(hidden), toggle, error };
+}
+
+export interface TemperaturePanelProps {
+  printer: PrinterView;
+  /** Whether the user may hide and show series for everyone (`printers.operate`). */
+  canOperate: boolean;
+}
+
+/**
  * Heaters and temperature sensors over the last half hour or hour, in the spirit of Fluidd's graph:
  * one line per heater or sensor, its target dashed. The table under it carries the same facts in
- * words, for screen readers and for anyone who wants the numbers.
+ * words, for screen readers and for anyone who wants the numbers. Its sensor names double as the
+ * legend: pressing one hides or shows that line for everyone who looks at the printer.
  */
-export function TemperaturePanel({ printerId }: { printerId: string }) {
+export function TemperaturePanel({ printer, canOperate }: TemperaturePanelProps) {
   const { t } = useLingui();
   const [period, setPeriod] = useState<Period>('30');
   const minutes = Number(period);
   const history = useQuery({
-    ...temperaturesQuery(useApi(), printerId, minutes),
+    ...temperaturesQuery(useApi(), printer.id, minutes),
     placeholderData: (previous) => previous,
   });
+  const { hidden, toggle, error } = useHiddenSeries(printer);
 
   return (
     <Panel
@@ -323,7 +420,15 @@ export function TemperaturePanel({ printerId }: { printerId: string }) {
           <Trans>No temperatures yet. They appear once the printer is connected.</Trans>
         </p>
       ) : (
-        <Chart history={history.data} minutes={minutes} />
+        <div className="flex flex-col gap-3">
+          {error !== null && <Alert tone="error">{error}</Alert>}
+          <Chart
+            history={history.data}
+            minutes={minutes}
+            hidden={hidden}
+            onToggle={canOperate ? (id) => void toggle(id) : null}
+          />
+        </div>
       )}
     </Panel>
   );

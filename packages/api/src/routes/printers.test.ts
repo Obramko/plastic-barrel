@@ -330,6 +330,49 @@ describe('printer routes', () => {
     expect(anonymous.statusCode).toBe(401);
   });
 
+  it('keeps the temperature series hidden on the chart for everyone, across a restart', async () => {
+    expect(t.farm.view(id)?.hiddenTemperatureSeries).toEqual([]);
+    const refused = await t.app.inject({
+      method: 'PUT',
+      url: `/api/printers/${id}/hidden-temperature-series`,
+      cookies: { pb_session: viewer },
+      payload: { series: ['mcu'] },
+    });
+    expect(refused.statusCode).toBe(403);
+
+    const hidden = await t.app.inject({
+      method: 'PUT',
+      url: `/api/printers/${id}/hidden-temperature-series`,
+      cookies: { pb_session: operator },
+      payload: { series: ['mcu', 'temperature_sensor host', 'mcu'] },
+    });
+    expect(hidden.statusCode).toBe(200);
+    expect(hidden.json().hiddenTemperatureSeries).toEqual(['mcu', 'temperature_sensor host']);
+    // A reload reads the printer from storage again, as a restart does.
+    await t.farm.reload(id);
+    const seen = await t.app.inject({
+      method: 'GET',
+      url: `/api/printers/${id}`,
+      cookies: { pb_session: viewer },
+    });
+    expect(seen.json().hiddenTemperatureSeries).toEqual(['mcu', 'temperature_sensor host']);
+
+    const shown = await t.app.inject({
+      method: 'PUT',
+      url: `/api/printers/${id}/hidden-temperature-series`,
+      cookies: { pb_session: operator },
+      payload: { series: [] },
+    });
+    expect(shown.json().hiddenTemperatureSeries).toEqual([]);
+    const unknown = await t.app.inject({
+      method: 'PUT',
+      url: '/api/printers/00000000-0000-4000-8000-000000000000/hidden-temperature-series',
+      cookies: { pb_session: operator },
+      payload: { series: [] },
+    });
+    expect(unknown.statusCode).toBe(404);
+  });
+
   it('updates and deletes a printer', async () => {
     const updated = await t.app.inject({
       method: 'PATCH',

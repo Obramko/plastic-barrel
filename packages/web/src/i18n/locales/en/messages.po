@@ -897,6 +897,7 @@ msgstr "Could not reach the server."
 #: src/features/printer/ModeSwitch.tsx
 #: src/features/printer/PrinterPhotoSection.tsx
 #: src/features/printer/PrinterSettings.tsx
+#: src/features/printer/TemperatureChart.tsx
 #: src/features/settings/GitHubTokenForm.tsx
 #: src/features/settings/SettingsForm.tsx
 #: src/ui/ConfirmDialog.tsx
@@ -1924,6 +1925,10 @@ msgstr "Not going"
 msgid "Not live, may be out of date"
 msgstr "Not live, may be out of date"
 
+#: src/features/printer/TemperatureChart.tsx
+msgid "Not on the chart"
+msgstr "Not on the chart"
+
 #: src/features/printer/panels.tsx
 msgid "Not started"
 msgstr "Not started"
@@ -2173,6 +2178,10 @@ msgstr "Plates can be cleared again, and people are called to the farm as usual.
 #: src/features/printer/panels.tsx
 msgid "power {percent}%"
 msgstr "power {percent}%"
+
+#: src/features/printer/TemperatureChart.tsx
+msgid "Press a sensor below to hide or show its line."
+msgstr "Press a sensor below to hide or show its line."
 
 #: src/features/farm/states.tsx
 #: src/features/notifications/kinds.tsx
@@ -2857,6 +2866,10 @@ msgstr "The server did not accept this value. Check the field."
 #: src/features/account/TelegramPanel.tsx
 msgid "The server did not change the bot."
 msgstr "The server did not change the bot."
+
+#: src/features/printer/TemperatureChart.tsx
+msgid "The server did not change the chart."
+msgstr "The server did not change the chart."
 
 #: src/features/printer/ModeSwitch.tsx
 msgid "The server did not change the mode."

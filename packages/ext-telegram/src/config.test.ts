@@ -21,6 +21,13 @@ describe('loadConfig', () => {
     expect(() => loadConfig({})).toThrow(/TELEGRAM_BOT_TOKEN[\s\S]*PB_API_URL[\s\S]*PB_API_TOKEN/);
   });
 
+  it('says what a missing variable holds and where the setup is described', () => {
+    const run = () => loadConfig({ TELEGRAM_BOT_TOKEN: '123456:cat-wand-toy' });
+    expect(run).toThrow(/PB_API_URL is not set: the server's address/);
+    expect(run).toThrow(/PB_API_TOKEN is not set: an API token .*Access tokens/);
+    expect(run).toThrow(/CONTRIBUTING\.md/);
+  });
+
   it('rejects malformed values without echoing the bot token', () => {
     const run = () =>
       loadConfig({
