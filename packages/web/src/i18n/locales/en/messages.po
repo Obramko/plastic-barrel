@@ -642,6 +642,10 @@ msgstr "Changing the farm needs the printers.manage permission."
 msgid "chat bots"
 msgstr "chat bots"
 
+#: src/features/farm/NeedsYou.tsx
+msgid "Check"
+msgstr "Check"
+
 #: src/features/printer/panels.tsx
 msgid "Checked, ready to run"
 msgstr "Checked, ready to run"
@@ -653,6 +657,10 @@ msgstr "Choose at least one permission."
 #: src/features/account/TelegramPanel.tsx
 msgid "Clear the bot"
 msgstr "Clear the bot"
+
+#: src/features/farm/NeedsYou.tsx
+msgid "Clear the plate"
+msgstr "Clear the plate"
 
 #: src/features/farm/NeedsYou.tsx
 #: src/features/printer/panels.tsx
@@ -1235,7 +1243,6 @@ msgstr "File"
 msgid "Finished"
 msgstr "Finished"
 
-#: src/features/farm/NeedsYou.tsx
 #: src/features/farm/states.tsx
 msgid "Finished, clear the plate"
 msgstr "Finished, clear the plate"
@@ -1601,6 +1608,10 @@ msgstr "live"
 msgid "Live status"
 msgstr "Live status"
 
+#: src/features/farm/NeedsYou.tsx
+msgid "Load filament"
+msgstr "Load filament"
+
 #: src/features/models/OrcaPicker.tsx
 msgid "Loading Orca Slicer’s printer database…"
 msgstr "Loading Orca Slicer’s printer database…"
@@ -1838,7 +1849,6 @@ msgstr "name"
 msgid "Name"
 msgstr "Name"
 
-#: src/features/farm/NeedsYou.tsx
 #: src/features/farm/PrinterTile.tsx
 #: src/features/notifications/kinds.tsx
 #: src/features/printer/panels.tsx
@@ -1927,6 +1937,11 @@ msgid "No end time yet"
 msgstr "No end time yet"
 
 #: src/features/printer/FilamentSensors.tsx
+msgid "No filament"
+msgstr "No filament"
+
+#: src/features/farm/PrinterTile.tsx
+msgctxt "printer tile"
 msgid "No filament"
 msgstr "No filament"
 
@@ -2219,6 +2234,10 @@ msgstr "Page not found"
 msgid "Password"
 msgstr "Password"
 
+#: src/features/farm/NeedsYou.tsx
+msgid "Past estimate"
+msgstr "Past estimate"
+
 #: src/features/farm/time.ts
 msgid "Past estimate by {hours} h {padded} min"
 msgstr "Past estimate by {hours} h {padded} min"
@@ -2232,6 +2251,14 @@ msgstr "Past estimate by {minutes} min"
 #: src/features/printer/panels.tsx
 msgid "Paused"
 msgstr "Paused"
+
+#: src/features/farm/NeedsYou.tsx
+msgid "Paused at {progress}%"
+msgstr "Paused at {progress}%"
+
+#: src/features/farm/PrinterTile.tsx
+msgid "Paused, no filament"
+msgstr "Paused, no filament"
 
 #: src/features/models/PrinterModelsView.tsx
 msgid "pellets"

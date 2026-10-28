@@ -12,7 +12,7 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import { endSentence } from '@plastic-barrel/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useId, useState } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 import { type Place, type PrinterView, useApi } from '../../app/api.ts';
 import { mergePrinter } from '../../app/events.ts';
 import { HoldClearDialog } from '../../app/HoldClearDialog.tsx';
@@ -23,7 +23,12 @@ import { Button } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
-import type { AttentionItem, AttentionReason } from './attention.ts';
+import {
+  type AttentionGroup,
+  type AttentionItem,
+  type AttentionReason,
+  attentionGroups,
+} from './attention.ts';
 import { shortCell } from './position.ts';
 import { useCheckReason, useCoolingLook } from './states.tsx';
 import { secondsUntil, useTimeText } from './time.ts';
@@ -118,34 +123,21 @@ function MarkAllChecked({
   );
 }
 
-interface ReasonLook {
+interface GroupLook {
   label: string;
   icon: CarbonIconType;
   tone: string;
 }
 
-function useReasonLook(): (item: AttentionItem, now: Date) => ReasonLook {
+/** Each group's heading: what a person has to do, so the name is the call to action. */
+function useGroupLook(): Record<AttentionGroup, GroupLook> {
   const { t } = useLingui();
-  const time = useTimeText();
-  const coolingLook = useCoolingLook();
-  return (item, now) => {
-    const looks: Record<AttentionReason, () => ReasonLook> = {
-      check: () => ({ label: t`Needs a check`, icon: WarningAlt, tone: 'text-check' }),
-      error: () => ({ label: t`Klipper error`, icon: MisuseOutline, tone: 'text-err' }),
-      finished: () => ({
-        label: t`Finished, clear the plate`,
-        icon: CheckmarkOutline,
-        tone: 'text-done',
-      }),
-      paused: () => ({ label: t`Paused`, icon: PauseOutline, tone: 'text-pause' }),
-      overrun: () => ({
-        label: time.pastEstimate(item.overrunS ?? 0),
-        icon: Time,
-        tone: 'text-check',
-      }),
-      cooling: () => coolingLook(item.coolingUntil ?? now, now),
-    };
-    return looks[item.reason]();
+  return {
+    check: { label: t`Check`, icon: WarningAlt, tone: 'text-check' },
+    clear: { label: t`Clear the plate`, icon: CheckmarkOutline, tone: 'text-done' },
+    load_filament: { label: t`Load filament`, icon: WarningAlt, tone: 'text-check' },
+    paused: { label: t`Paused`, icon: PauseOutline, tone: 'text-pause' },
+    overrun: { label: t`Past estimate`, icon: Time, tone: 'text-check' },
   };
 }
 
@@ -181,16 +173,38 @@ function AttentionRow({
   const { t } = useLingui();
   const time = useTimeText();
   const checkReason = useCheckReason();
-  const look = useReasonLook()(item, now);
+  const coolingLook = useCoolingLook();
   const { printer } = item;
   const name = printer.name;
   const where = placeText(printer, places);
-  const detail =
-    item.reason === 'check' && printer.needsCheck !== null
-      ? checkReason(printer.needsCheck.reason)
-      : item.reason === 'error'
-        ? printer.snapshot.stateMessage
-        : null;
+  const done = printer.snapshot.job.progress;
+  const progress = done === null ? null : Math.round(done * 100);
+  // The group heading names the state; a row keeps only what tells it apart.
+  const muted = (text: string | null) =>
+    text === null ? null : <span className="text-muted">{text}</span>;
+  const details: Record<AttentionReason, () => ReactNode> = {
+    check: () => muted(printer.needsCheck === null ? null : checkReason(printer.needsCheck.reason)),
+    error: () => (
+      <>
+        <StatusMark
+          icon={MisuseOutline}
+          tone="text-err"
+          label={t`Klipper error`}
+          truncate={false}
+        />
+        {muted(printer.snapshot.stateMessage)}
+      </>
+    ),
+    finished: () => null,
+    cooling: () => {
+      const look = coolingLook(item.coolingUntil ?? now, now);
+      return <StatusMark icon={look.icon} tone={look.tone} label={look.label} truncate={false} />;
+    },
+    runout: () => muted(progress === null ? null : t`Paused at ${progress}%`),
+    paused: () => muted(progress === null ? null : `${progress}%`),
+    overrun: () => muted(time.pastEstimate(item.overrunS ?? 0)),
+  };
+  const detail = details[item.reason]();
   // A plate that cools does not wait for anyone yet; the label says when it will.
   const waited =
     item.since === null || item.reason === 'cooling' ? null : -secondsUntil(item.since, now);
@@ -208,9 +222,8 @@ function AttentionRow({
           </Link>
           {where !== null && <span className="truncate text-meta text-muted">{where}</span>}
         </div>
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 desk:flex-1">
-          <StatusMark icon={look.icon} tone={look.tone} label={look.label} truncate={false} />
-          {detail !== null && <span className="text-muted">{detail}</span>}
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 empty:hidden desk:flex-1 desk:empty:flex">
+          {detail}
         </div>
         {waited !== null && (
           <span className="text-meta text-muted tabular-nums desk:w-28 desk:text-right">
@@ -265,7 +278,45 @@ export interface NeedsYouProps {
 }
 
 /**
- * Every printer that needs a person, most urgent first, each with its one action: a check first, then
+ * One group of the list: its heading (what to do, and how many), an optional action for the whole
+ * group beside it, and its rows. The rows' list takes the group's name, so a screen reader hears
+ * "Check, list, 2 items".
+ */
+function Group({
+  look,
+  count,
+  aside,
+  children,
+}: {
+  look: GroupLook;
+  count: number;
+  aside?: ReactNode;
+  children: ReactNode;
+}) {
+  const nameId = useId();
+  const Icon = look.icon;
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h3 className="m-0 flex items-center gap-2 font-semibold text-label">
+          <span id={nameId} className={`inline-flex items-center gap-1.5 ${look.tone}`}>
+            <Icon size={16} aria-hidden="true" className="shrink-0" />
+            {look.label}
+          </span>
+          <span className="mono font-normal text-muted">{count}</span>
+        </h3>
+        {aside}
+      </div>
+      <ul aria-labelledby={nameId} className="m-0 list-none border-rule border-b p-0">
+        {children}
+      </ul>
+    </div>
+  );
+}
+
+/**
+ * Every printer that needs a person, in groups by what a person has to do (check, clear the plate,
+ * load filament, a pause, past the estimate), each printer with its one action: a check first, then
  * the plate to clear once the check is done. When to come next is the visit header above it, so
  * nothing here repeats it.
  */
@@ -274,6 +325,7 @@ export function NeedsYou({ items, places, now, canOperate }: NeedsYouProps) {
   const { clear, pending } = useClearChecks();
   const plates = useConfirm('/api/printers/plate-cleared');
   const [problem, setProblem] = useState<string | null>(null);
+  const looks = useGroupLook();
   const checks = items.filter((item) => item.reason === 'check').map((item) => item.printer);
   const hold = useHold();
   const summary = useHoldSummary();
@@ -288,7 +340,6 @@ export function NeedsYou({ items, places, now, canOperate }: NeedsYouProps) {
 
   return (
     <Section
-      aside={canOperate && checks.length >= 2 && <MarkAllChecked printers={checks} clear={clear} />}
       title={
         <>
           {t`Needs you`}{' '}
@@ -315,31 +366,44 @@ export function NeedsYou({ items, places, now, canOperate }: NeedsYouProps) {
           <Trans>No printer needs you right now.</Trans>
         </p>
       ) : (
-        <ul className="m-0 list-none border-rule border-b p-0">
-          {items.map((item) => (
-            <AttentionRow
-              key={item.printer.id}
-              item={item}
-              places={places}
-              now={now}
-              canOperate={canOperate}
-              pending={pending.has(item.printer.id) || plates.pending.has(item.printer.id)}
-              heldBy={showHold ? holdNoteId : null}
-              onCheck={(id) => {
-                setProblem(null);
-                void clear([id]).then(setProblem);
-              }}
-              onClear={(id) => {
-                setProblem(null);
-                if (hold !== null) {
-                  setAsking(id);
-                  return;
-                }
-                void plates.confirm([id]).then((done) => setProblem(done ? null : failedClear));
-              }}
-            />
+        <div className="flex flex-col gap-5">
+          {attentionGroups(items).map(({ group, items: rows }) => (
+            <Group
+              key={group}
+              look={looks[group]}
+              count={rows.length}
+              aside={
+                group === 'check' &&
+                canOperate &&
+                checks.length >= 2 && <MarkAllChecked printers={checks} clear={clear} />
+              }
+            >
+              {rows.map((item) => (
+                <AttentionRow
+                  key={item.printer.id}
+                  item={item}
+                  places={places}
+                  now={now}
+                  canOperate={canOperate}
+                  pending={pending.has(item.printer.id) || plates.pending.has(item.printer.id)}
+                  heldBy={showHold ? holdNoteId : null}
+                  onCheck={(id) => {
+                    setProblem(null);
+                    void clear([id]).then(setProblem);
+                  }}
+                  onClear={(id) => {
+                    setProblem(null);
+                    if (hold !== null) {
+                      setAsking(id);
+                      return;
+                    }
+                    void plates.confirm([id]).then((done) => setProblem(done ? null : failedClear));
+                  }}
+                />
+              ))}
+            </Group>
           ))}
-        </ul>
+        </div>
       )}
       <HoldClearDialog
         hold={hold}

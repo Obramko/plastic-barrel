@@ -91,6 +91,49 @@ const whiskers = (() => {
   };
 })();
 
+/** Paused at 64 % with its filament sensor on and empty: it needs a spool. */
+const biscuit = (() => {
+  const base = printer({
+    id: '00000000-0000-4000-8000-000000000018',
+    name: 'Biscuit',
+    place: on(sunnyTable, 1, 0),
+    state: 'paused',
+    waitingSince: ago(8),
+  });
+  return {
+    ...base,
+    snapshot: {
+      ...base.snapshot,
+      job: { ...base.snapshot.job, state: 'paused', progress: 0.64 },
+      filamentSensors: [{ name: 'runout', enabled: true, filamentDetected: false }],
+    },
+  };
+})();
+/** Paused at 23 % for another reason: its filament is there. */
+const tabby = (() => {
+  const base = printer({
+    id: '00000000-0000-4000-8000-000000000019',
+    name: 'Tabby',
+    place: cell(2, 1),
+    state: 'paused',
+    waitingSince: ago(6),
+  });
+  return {
+    ...base,
+    snapshot: {
+      ...base.snapshot,
+      job: { ...base.snapshot.job, state: 'paused', progress: 0.23 },
+      filamentSensors: [{ name: 'runout', enabled: true, filamentDetected: true }],
+    },
+  };
+})();
+
+/** An element's accessible name, from the element its `aria-labelledby` points at. */
+function accessibleName(element: HTMLElement): string {
+  const id = element.getAttribute('aria-labelledby');
+  return (id === null ? null : document.getElementById(id)?.textContent) ?? '';
+}
+
 const operator = me();
 const viewer = me({ roles: ['viewer'], permissions: ['printers.view'] });
 const manager = me({
@@ -507,24 +550,79 @@ describe('farm page: what needs you', () => {
     vi.unstubAllGlobals();
   });
 
-  it('lists what needs you, most urgent first, each with its reason', async () => {
-    renderFarm(serve(operator, [whiskers, patches, felix, oreo, luna]));
+  it('groups what needs you by what to do, each row with its details', async () => {
+    renderFarm(serve(operator, [whiskers, patches, tabby, felix, biscuit, oreo, luna]));
     const list = await needsYou();
-    const rows = within(list).getAllByRole('listitem');
-    expect(rows.map((row) => within(row).getAllByRole('link')[0]?.textContent)).toEqual([
-      'Luna',
-      'Oreo',
-      'Felix',
-      'Whiskers',
+    const groups = within(list).getAllByRole('list');
+    expect(groups.map(accessibleName)).toEqual([
+      'Check',
+      'Clear the plate',
+      'Load filament',
+      'Paused',
+      'Past estimate',
     ]);
-    expect(rows[0]).toHaveTextContent('Needs a check');
-    expect(rows[0]).toHaveTextContent('Print cancelled');
-    expect(rows[0]).toHaveTextContent('Cat tower');
-    expect(rows[0]).toHaveTextContent('waiting 12 min');
-    expect(rows[2]).toHaveTextContent('Finished, clear the plate');
-    expect(rows[3]).toHaveTextContent('Past estimate by 20 min');
+    expect(list).toHaveTextContent(/^Needs you 6/);
+    const names = (group: HTMLElement) =>
+      within(group)
+        .getAllByRole('listitem')
+        .map((row) => within(row).getAllByRole('link')[0]?.textContent);
+    const [check, clear, load, paused, past] = groups as [
+      HTMLElement,
+      HTMLElement,
+      HTMLElement,
+      HTMLElement,
+      HTMLElement,
+    ];
+    expect(names(check)).toEqual(['Luna', 'Oreo']);
+    expect(within(list).getAllByRole('heading', { level: 3 })[0]).toHaveTextContent('Check2');
+    const [lunaRow] = within(check).getAllByRole('listitem');
+    expect(lunaRow).toHaveTextContent('Print cancelled');
+    expect(lunaRow).toHaveTextContent('Cat tower');
+    expect(lunaRow).toHaveTextContent('waiting 12 min');
+    // The heading says what to do; the rows no longer repeat the state.
+    expect(lunaRow).not.toHaveTextContent('Needs a check');
+    expect(names(clear)).toEqual(['Felix']);
+    expect(clear).not.toHaveTextContent('Finished, clear the plate');
+    expect(names(load)).toEqual(['Biscuit']);
+    expect(within(load).getByRole('listitem')).toHaveTextContent('Paused at 64%');
+    expect(within(load).getByRole('link', { name: 'Open Biscuit' })).toBeInTheDocument();
+    expect(names(paused)).toEqual(['Tabby']);
+    const tabbyRow = within(paused).getByRole('listitem');
+    expect(tabbyRow).toHaveTextContent('23%');
+    expect(tabbyRow).not.toHaveTextContent('Paused');
+    expect(names(past)).toEqual(['Whiskers']);
+    expect(within(past).getByRole('listitem')).toHaveTextContent('Past estimate by 20 min');
     // A print still on time is not something that needs you.
     expect(within(list).queryByText('Patches')).toBeNull();
+  });
+
+  it('hides the groups nobody is in', async () => {
+    renderFarm(serve(operator, [felix, tabby]));
+    const list = await needsYou();
+    expect(within(list).getAllByRole('list').map(accessibleName)).toEqual([
+      'Clear the plate',
+      'Paused',
+    ]);
+  });
+
+  it('names the groups in Ukrainian', async () => {
+    activateLocale('uk');
+    renderInApp(<FarmOverview />, {
+      clock,
+      fetch: serve(operator, [whiskers, tabby, felix, biscuit, luna]),
+    });
+    const list = await screen.findByRole('region', { name: /Потребують вас/ });
+    await waitFor(() => expect(within(list).getAllByRole('list')).toHaveLength(5));
+    expect(within(list).getAllByRole('list').map(accessibleName)).toEqual([
+      'Перевірити',
+      'Зняти друк',
+      'Заправити філамент',
+      'На паузі',
+      'Довше за оцінку',
+    ]);
+    expect(within(list).getByRole('list', { name: 'Заправити філамент' })).toHaveTextContent(
+      'На паузі на 64%',
+    );
   });
 
   it('marks one printer as checked from its row and refreshes the visit', async () => {
@@ -573,7 +671,10 @@ describe('farm page: what needs you', () => {
     const user = userEvent.setup();
 
     const list = await needsYou();
-    await user.click(within(list).getByRole('button', { name: 'Mark all 2 as checked' }));
+    // The bulk action belongs to the checks, beside their group heading.
+    const checks = within(list).getByRole('list', { name: 'Check' }).parentElement as HTMLElement;
+    expect(within(checks).getByRole('heading', { level: 3 })).toHaveTextContent('Check2');
+    await user.click(within(checks).getByRole('button', { name: 'Mark all 2 as checked' }));
     const dialog = await screen.findByRole('dialog', { name: 'Mark 2 printers as checked?' });
     expect(dialog).toHaveTextContent('Luna and Oreo');
     expect(fetch.calls.some((call) => call.method === 'POST')).toBe(false);
@@ -692,7 +793,7 @@ describe('farm page: what needs you', () => {
     expect(within(list).getByText('Felix')).toBeInTheDocument();
   });
 
-  it('lists a cooling plate last with when it is ready, and still lets it be cleared', async () => {
+  it('lists a cooling plate after the ready ones with when it is ready, and lets it be cleared', async () => {
     const kitty = printer({
       id: '00000000-0000-4000-8000-000000000016',
       name: 'Kitty',

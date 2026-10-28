@@ -642,6 +642,10 @@ msgstr "Щоб змінювати ферму, потрібен дозвіл prin
 msgid "chat bots"
 msgstr "чат-боти"
 
+#: src/features/farm/NeedsYou.tsx
+msgid "Check"
+msgstr "Перевірити"
+
 #: src/features/printer/panels.tsx
 msgid "Checked, ready to run"
 msgstr "Перевірено, можна запускати"
@@ -653,6 +657,10 @@ msgstr "Виберіть хоча б один дозвіл."
 #: src/features/account/TelegramPanel.tsx
 msgid "Clear the bot"
 msgstr "Забути бота"
+
+#: src/features/farm/NeedsYou.tsx
+msgid "Clear the plate"
+msgstr "Зняти друк"
 
 #: src/features/farm/NeedsYou.tsx
 #: src/features/printer/panels.tsx
@@ -1235,7 +1243,6 @@ msgstr "Файл"
 msgid "Finished"
 msgstr "Завершено"
 
-#: src/features/farm/NeedsYou.tsx
 #: src/features/farm/states.tsx
 msgid "Finished, clear the plate"
 msgstr "Готово, зніміть друк"
@@ -1601,6 +1608,10 @@ msgstr "наживо"
 msgid "Live status"
 msgstr "Стан наживо"
 
+#: src/features/farm/NeedsYou.tsx
+msgid "Load filament"
+msgstr "Заправити філамент"
+
 #: src/features/models/OrcaPicker.tsx
 msgid "Loading Orca Slicer’s printer database…"
 msgstr "Завантажуємо базу принтерів Orca Slicer…"
@@ -1838,7 +1849,6 @@ msgstr "назва"
 msgid "Name"
 msgstr "Назва"
 
-#: src/features/farm/NeedsYou.tsx
 #: src/features/farm/PrinterTile.tsx
 #: src/features/notifications/kinds.tsx
 #: src/features/printer/panels.tsx
@@ -1929,6 +1939,11 @@ msgstr "Час завершення ще невідомий"
 #: src/features/printer/FilamentSensors.tsx
 msgid "No filament"
 msgstr "Немає філаменту"
+
+#: src/features/farm/PrinterTile.tsx
+msgctxt "printer tile"
+msgid "No filament"
+msgstr "Без філаменту"
 
 #: src/features/printer/panels.tsx
 msgid "No heaters reported yet."
@@ -2219,6 +2234,10 @@ msgstr "Сторінку не знайдено"
 msgid "Password"
 msgstr "Пароль"
 
+#: src/features/farm/NeedsYou.tsx
+msgid "Past estimate"
+msgstr "Довше за оцінку"
+
 #: src/features/farm/time.ts
 msgid "Past estimate by {hours} h {padded} min"
 msgstr "Довше за оцінку на {hours} год {padded} хв"
@@ -2232,6 +2251,14 @@ msgstr "Довше за оцінку на {minutes} хв"
 #: src/features/printer/panels.tsx
 msgid "Paused"
 msgstr "На паузі"
+
+#: src/features/farm/NeedsYou.tsx
+msgid "Paused at {progress}%"
+msgstr "На паузі на {progress}%"
+
+#: src/features/farm/PrinterTile.tsx
+msgid "Paused, no filament"
+msgstr "На паузі, немає філаменту"
 
 #: src/features/models/PrinterModelsView.tsx
 msgid "pellets"

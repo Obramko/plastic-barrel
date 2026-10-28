@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { PrinterView } from '../../app/api.ts';
 import { printer, printing, TEST_NOW } from '../../test/fixtures.ts';
-import { attentionList, overrunS } from './attention.ts';
+import {
+  ATTENTION_GROUP_ORDER,
+  attentionGroups,
+  attentionList,
+  overrunS,
+  pausedWithoutFilament,
+} from './attention.ts';
 
 const MIN = 60_000;
 
@@ -28,12 +34,31 @@ function overrun(overrides: Partial<PrinterView>, overMin: number): PrinterView 
   };
 }
 
+/** A paused printer whose one filament sensor reads as given. */
+function pausedWith(
+  overrides: Partial<PrinterView>,
+  sensor: { enabled: boolean; filamentDetected: boolean },
+): PrinterView {
+  const base = printer({ state: 'paused', ...overrides });
+  return {
+    ...base,
+    snapshot: {
+      ...base.snapshot,
+      job: { ...base.snapshot.job, state: 'paused', progress: 0.64 },
+      filamentSensors: [{ name: 'runout', ...sensor }],
+    },
+  };
+}
+
+const EMPTY = { enabled: true, filamentDetected: false };
+
 describe('attentionList', () => {
-  it('orders by urgency: check, error, finished, paused, past estimate', () => {
+  it('orders by the default groups: check, clear, load filament, paused, past estimate', () => {
     const list = attentionList(
       [
         overrun({ id: 'o', name: 'Oreo' }, 20),
         printer({ id: 'p', name: 'Pumpkin', state: 'paused', waitingSince: ago(5) }),
+        pausedWith({ id: 'r', name: 'Biscuit', waitingSince: ago(2) }, EMPTY),
         printer({ id: 'f', name: 'Felix', state: 'awaiting_clear', waitingSince: ago(9) }),
         printer({
           id: 'e',
@@ -55,6 +80,7 @@ describe('attentionList', () => {
       ['Cleo', 'check'],
       ['Ember', 'error'],
       ['Felix', 'finished'],
+      ['Biscuit', 'runout'],
       ['Pumpkin', 'paused'],
       ['Oreo', 'overrun'],
     ]);
@@ -104,8 +130,9 @@ describe('attentionList', () => {
     expect(list).toEqual([]);
   });
 
-  it('lists a plate that cools last, and as a plate to clear once it has cooled', () => {
+  it('lists a plate that cools after the ready plates, by when it is ready', () => {
     const soon = new Date(TEST_NOW.getTime() + 12 * MIN).toISOString();
+    const sooner = new Date(TEST_NOW.getTime() + 4 * MIN).toISOString();
     const list = attentionList(
       [
         printer({
@@ -114,6 +141,14 @@ describe('attentionList', () => {
           state: 'awaiting_clear',
           waitingSince: ago(3),
           coolingUntil: soon,
+        }),
+        // Waited less, but a shorter cooling time makes it ready first.
+        printer({
+          id: 's',
+          name: 'Simba',
+          state: 'awaiting_clear',
+          waitingSince: ago(1),
+          coolingUntil: sooner,
         }),
         overrun({ id: 'o', name: 'Oreo' }, 20),
         printer({
@@ -128,8 +163,9 @@ describe('attentionList', () => {
     );
     expect(list.map((item) => [item.printer.name, item.reason])).toEqual([
       ['Felix', 'finished'],
-      ['Oreo', 'overrun'],
+      ['Simba', 'cooling'],
       ['Kitty', 'cooling'],
+      ['Oreo', 'overrun'],
     ]);
     expect(list[2]?.coolingUntil).toEqual(new Date(soon));
     expect(list[0]?.coolingUntil).toBeNull();
@@ -140,6 +176,149 @@ describe('attentionList', () => {
     expect(item?.reason).toBe('overrun');
     expect(item?.overrunS).toBe(20 * 60);
     expect(item?.since).toBeNull();
+  });
+});
+
+describe('load filament', () => {
+  it('lists a pause with an enabled sensor that sees no filament as its own reason', () => {
+    const [item] = attentionList(
+      [pausedWith({ name: 'Biscuit', waitingSince: ago(4) }, EMPTY)],
+      TEST_NOW,
+    );
+    expect(item?.reason).toBe('runout');
+    expect(item?.since).toEqual(new Date(ago(4)));
+  });
+
+  it('keeps any other pause a plain pause', () => {
+    const list = attentionList(
+      [
+        // The filament is there: someone paused it for another reason.
+        pausedWith(
+          { id: 'a', name: 'Alfie', waitingSince: ago(3) },
+          { enabled: true, filamentDetected: true },
+        ),
+        // An off sensor's reading says nothing (spec 4.10.7).
+        pausedWith(
+          { id: 'b', name: 'Bella', waitingSince: ago(2) },
+          { enabled: false, filamentDetected: false },
+        ),
+        // No sensor at all.
+        printer({ id: 'c', name: 'Cleo', state: 'paused', waitingSince: ago(1) }),
+      ],
+      TEST_NOW,
+    );
+    expect(list.map((item) => item.reason)).toEqual(['paused', 'paused', 'paused']);
+  });
+
+  it('takes any one empty sensor of several as no filament', () => {
+    const base = pausedWith({ waitingSince: ago(1) }, EMPTY);
+    const view = {
+      ...base,
+      snapshot: {
+        ...base.snapshot,
+        filamentSensors: [
+          { name: 'motion', enabled: true, filamentDetected: true },
+          { name: 'runout', enabled: true, filamentDetected: false },
+        ],
+      },
+    };
+    expect(attentionList([view], TEST_NOW)[0]?.reason).toBe('runout');
+  });
+
+  it('asks for the check first when a paused printer without filament also needs one', () => {
+    const view = pausedWith(
+      { waitingSince: ago(1), needsCheck: { reason: 'print_failed' } },
+      EMPTY,
+    );
+    expect(attentionList([view], TEST_NOW)[0]?.reason).toBe('check');
+  });
+});
+
+describe('pausedWithoutFilament', () => {
+  it('is true only for a pause with an enabled sensor that sees no filament', () => {
+    expect(pausedWithoutFilament(pausedWith({}, EMPTY))).toBe(true);
+    expect(pausedWithoutFilament(pausedWith({}, { enabled: true, filamentDetected: true }))).toBe(
+      false,
+    );
+    expect(pausedWithoutFilament(pausedWith({}, { enabled: false, filamentDetected: false }))).toBe(
+      false,
+    );
+  });
+
+  it('is false for a print that runs on, whatever its sensor says', () => {
+    const view = pausedWith({}, EMPTY);
+    expect(pausedWithoutFilament({ ...view, state: 'printing' })).toBe(false);
+  });
+});
+
+describe('attentionGroups', () => {
+  const list = () =>
+    attentionList(
+      [
+        overrun({ id: 'o', name: 'Oreo' }, 20),
+        printer({ id: 'p', name: 'Pumpkin', state: 'paused', waitingSince: ago(5) }),
+        pausedWith({ id: 'r', name: 'Biscuit', waitingSince: ago(2) }, EMPTY),
+        printer({ id: 'f', name: 'Felix', state: 'awaiting_clear', waitingSince: ago(9) }),
+        printer({
+          id: 'k',
+          name: 'Kitty',
+          state: 'awaiting_clear',
+          waitingSince: ago(3),
+          coolingUntil: new Date(TEST_NOW.getTime() + 12 * MIN).toISOString(),
+        }),
+        printer({ id: 'e', name: 'Ember', state: 'error' }),
+        printer({
+          id: 'c',
+          name: 'Cleo',
+          needsCheck: { reason: 'print_failed' },
+          waitingSince: ago(1),
+        }),
+      ],
+      TEST_NOW,
+    );
+
+  it('splits the list by what a person has to do, in the default order', () => {
+    const groups = attentionGroups(list());
+    expect(
+      groups.map(({ group, items }) => [group, items.map((item) => item.printer.name)]),
+    ).toEqual([
+      ['check', ['Cleo', 'Ember']],
+      ['clear', ['Felix', 'Kitty']],
+      ['load_filament', ['Biscuit']],
+      ['paused', ['Pumpkin']],
+      ['overrun', ['Oreo']],
+    ]);
+  });
+
+  it('leaves out the groups nobody is in', () => {
+    const groups = attentionGroups(
+      list().filter((item) => item.reason === 'overrun' || item.reason === 'check'),
+    );
+    expect(groups.map(({ group }) => group)).toEqual(['check', 'overrun']);
+    expect(attentionGroups([])).toEqual([]);
+  });
+
+  it('follows another order when given one, keeping the order within each group', () => {
+    const groups = attentionGroups(list(), [
+      'overrun',
+      'paused',
+      'load_filament',
+      'clear',
+      'check',
+    ]);
+    expect(
+      groups.map(({ group, items }) => [group, items.map((item) => item.printer.name)]),
+    ).toEqual([
+      ['overrun', ['Oreo']],
+      ['paused', ['Pumpkin']],
+      ['load_filament', ['Biscuit']],
+      ['clear', ['Felix', 'Kitty']],
+      ['check', ['Cleo', 'Ember']],
+    ]);
+  });
+
+  it('names every group once in the default order', () => {
+    expect(ATTENTION_GROUP_ORDER).toEqual(['check', 'clear', 'load_filament', 'paused', 'overrun']);
   });
 });
 

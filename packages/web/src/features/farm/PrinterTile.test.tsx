@@ -9,6 +9,24 @@ import { PrinterTile } from './PrinterTile.tsx';
 
 const clock = new FakeClock(TEST_NOW);
 
+/** Paused at 64 % with one filament sensor that reads as given. */
+function paused(
+  sensor: { enabled: boolean; filamentDetected: boolean },
+  overrides: Partial<PrinterView> = {},
+): PrinterView {
+  const base = printer({ state: 'paused', ...overrides });
+  return {
+    ...base,
+    snapshot: {
+      ...base.snapshot,
+      job: { ...base.snapshot.job, state: 'paused', progress: 0.64 },
+      filamentSensors: [{ name: 'runout', ...sensor }],
+    },
+  };
+}
+
+const EMPTY = { enabled: true, filamentDetected: false };
+
 async function tile(view: PrinterView, now = TEST_NOW) {
   renderInApp(<PrinterTile printer={view} now={now} />, { clock });
   return screen.findByRole('link', { name: view.name });
@@ -156,5 +174,60 @@ describe('PrinterTile', () => {
   it('marks a printer out of auto mode', async () => {
     const link = await tile(printer({ mode: 'out_of_service' }));
     expect(link).toHaveTextContent('Out of service');
+  });
+
+  it('adds a third line for a pause without filament, with the progress beside the state', async () => {
+    const link = await tile(paused(EMPTY));
+    expect(link).toHaveAccessibleDescription('Paused, no filament');
+    expect(link).toHaveTextContent(/^MittensPaused64%No filament/);
+    // Three lines fit the same 80px with less padding above and below.
+    expect(link).toHaveClass('h-20', 'py-2.5');
+    expect(link).not.toHaveClass('p-4');
+  });
+
+  it('keeps any other pause on two lines, as before', async () => {
+    for (const view of [
+      paused({ enabled: true, filamentDetected: true }),
+      // An off sensor's reading says nothing (spec 4.10.7).
+      paused({ enabled: false, filamentDetected: false }),
+    ]) {
+      const { unmount } = renderInApp(<PrinterTile printer={view} now={TEST_NOW} />, { clock });
+      const link = await screen.findByRole('link', { name: view.name });
+      expect(link).toHaveAccessibleDescription('Paused');
+      expect(link).not.toHaveTextContent('No filament');
+      expect(link).not.toHaveTextContent('64%');
+      expect(link).toHaveClass('p-4');
+      unmount();
+    }
+  });
+
+  it('shows nothing about the sensor while a print runs on', async () => {
+    const base = printing();
+    const link = await tile({
+      ...base,
+      snapshot: { ...base.snapshot, filamentSensors: [{ name: 'runout', ...EMPTY }] },
+    });
+    expect(link).toHaveAccessibleDescription('Printing');
+    expect(link).not.toHaveTextContent('No filament');
+  });
+
+  it('puts a check or out of service before the missing filament', async () => {
+    expect(
+      await tile(paused(EMPTY, { needsCheck: { reason: 'print_failed' } })),
+    ).toHaveAccessibleDescription('Needs a check');
+    expect(screen.getByRole('link')).not.toHaveTextContent('No filament');
+  });
+
+  it('shows a printer out of service as only that, filament or not', async () => {
+    const link = await tile(paused(EMPTY, { mode: 'out_of_service' }));
+    expect(link).toHaveAccessibleDescription('Out of service');
+    expect(link).not.toHaveTextContent('No filament');
+  });
+
+  it('says no filament in Ukrainian', async () => {
+    activateLocale('uk');
+    const link = await tile(paused(EMPTY));
+    expect(link).toHaveAccessibleDescription('На паузі, немає філаменту');
+    expect(link).toHaveTextContent('Без філаменту');
   });
 });

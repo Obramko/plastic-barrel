@@ -6,7 +6,7 @@ import type { PrinterView } from '../../app/api.ts';
 import { imageUrl } from '../../app/models.ts';
 import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
-import { overrunS } from './attention.ts';
+import { overrunS, pausedWithoutFilament } from './attention.ts';
 import {
   OUT_OF_SERVICE_TILE,
   useModeLabel,
@@ -23,8 +23,9 @@ export interface PrinterTileProps {
 /**
  * One printer in its cell: two lines of a fixed height, so a rack reads as a grid at a glance. The
  * first line is the name, the second the state, or the progress and end time of a print; the photo,
- * when the printer has one, sits beside them. A printer out of service shows only that, in red, on a
- * shaded tile. The whole tile is the link to the printer page.
+ * when the printer has one, sits beside them. A pause gets a third line with its reason when there
+ * is one to tell (no filament), in the same height with less padding. A printer out of service shows
+ * only that, in red, on a shaded tile. The whole tile is the link to the printer page.
  */
 export function PrinterTile({ printer, now }: PrinterTileProps) {
   const { t } = useLingui();
@@ -39,6 +40,8 @@ export function PrinterTile({ printer, now }: PrinterTileProps) {
   const outOfService = printer.mode === 'out_of_service';
   const printingLine = !outOfService && printer.state === 'printing' && printer.needsCheck === null;
   const ModeIcon = printer.mode === 'manual' ? Tools : Construction;
+  const noFilament = !outOfService && printer.needsCheck === null && pausedWithoutFilament(printer);
+  const percent = progress === null ? null : `${Math.round(progress * 100)}%`;
 
   let state = <StatusMark icon={look.icon} tone={look.tone} label={look.label} />;
   let stateText = look.label;
@@ -50,7 +53,6 @@ export function PrinterTile({ printer, now }: PrinterTileProps) {
     state = <StatusMark icon={WarningAlt} tone="text-check" label={stateText} />;
   } else if (printingLine) {
     stateText = over === null ? look.label : time.pastEstimate(over);
-    const percent = progress === null ? null : `${Math.round(progress * 100)}%`;
     const end =
       over !== null ? (
         <span className="inline-flex items-center gap-1 text-check">
@@ -75,6 +77,14 @@ export function PrinterTile({ printer, now }: PrinterTileProps) {
         </span>
       </span>
     );
+  } else if (noFilament) {
+    stateText = t`Paused, no filament`;
+    state = (
+      <span className="flex w-full min-w-0 items-center justify-between gap-2">
+        <StatusMark icon={look.icon} tone={look.tone} label={look.label} />
+        {percent !== null && <span className="mono shrink-0 text-meta text-muted">{percent}</span>}
+      </span>
+    );
   }
 
   return (
@@ -84,7 +94,7 @@ export function PrinterTile({ printer, now }: PrinterTileProps) {
       aria-labelledby={nameId}
       aria-describedby={stateId}
       data-out-of-service={outOfService}
-      className={`surface flex h-20 min-w-0 items-center gap-3 p-4 no-underline outline-brass-hi hover:bg-surface-hover ${outOfService ? `${OUT_OF_SERVICE_TILE} text-muted` : 'text-text'}`}
+      className={`surface flex h-20 min-w-0 items-center gap-3 ${noFilament ? 'px-4 py-2.5' : 'p-4'} no-underline outline-brass-hi hover:bg-surface-hover ${outOfService ? `${OUT_OF_SERVICE_TILE} text-muted` : 'text-text'}`}
     >
       {printer.photo !== null && (
         <img
@@ -107,6 +117,15 @@ export function PrinterTile({ printer, now }: PrinterTileProps) {
           )}
         </span>
         <span className="flex min-w-0 text-body">{state}</span>
+        {noFilament && (
+          <span className="inline-flex min-w-0 items-center gap-1 font-medium text-check text-meta">
+            <WarningAlt size={14} aria-hidden="true" className="shrink-0" />
+            {/* Its own message: the tile's words must fit the narrow edge cells of a table. */}
+            <span className="truncate">
+              {t({ context: 'printer tile', message: 'No filament' })}
+            </span>
+          </span>
+        )}
       </span>
       <span id={stateId} className="sr-only">
         {stateText}

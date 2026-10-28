@@ -1,15 +1,49 @@
 import type { PrinterView } from '../../app/api.ts';
 
-/** Why a printer is on the "Needs you" list, from the most urgent. */
-export type AttentionReason = 'check' | 'error' | 'finished' | 'paused' | 'overrun' | 'cooling';
+/**
+ * Why a printer is on the "Needs you" list. `runout` is a pause while a filament sensor sees no
+ * filament; `paused` is any other pause.
+ */
+export type AttentionReason =
+  | 'check'
+  | 'error'
+  | 'finished'
+  | 'cooling'
+  | 'runout'
+  | 'paused'
+  | 'overrun';
 
+/** What a person has to do about a printer on the list; each group's name is that action. */
+export type AttentionGroup = 'check' | 'clear' | 'load_filament' | 'paused' | 'overrun';
+
+/** The order of the groups, top to bottom, until a farm or a person sets their own. */
+export const ATTENTION_GROUP_ORDER: readonly AttentionGroup[] = [
+  'check',
+  'clear',
+  'load_filament',
+  'paused',
+  'overrun',
+];
+
+const GROUP_OF: Record<AttentionReason, AttentionGroup> = {
+  check: 'check',
+  error: 'check',
+  finished: 'clear',
+  cooling: 'clear',
+  runout: 'load_filament',
+  paused: 'paused',
+  overrun: 'overrun',
+};
+
+/** The order of the reasons in the default group order; within a group, the first reason leads. */
 const RANK: Record<AttentionReason, number> = {
   check: 0,
   error: 1,
   finished: 2,
-  paused: 3,
-  overrun: 4,
-  cooling: 5,
+  cooling: 3,
+  runout: 4,
+  paused: 5,
+  overrun: 6,
 };
 
 export interface AttentionItem {
@@ -56,6 +90,18 @@ export function overrunS(printer: PrinterView, now: Date): number | null {
   return over < GRACE_S ? null : over;
 }
 
+/**
+ * Whether a printer is paused while an enabled filament sensor sees no filament: it needs a spool.
+ * An off sensor's reading says nothing (spec 4.10.7), and a print that runs on is left alone
+ * whatever its sensor says.
+ */
+export function pausedWithoutFilament(printer: PrinterView): boolean {
+  return (
+    printer.state === 'paused' &&
+    printer.snapshot.filamentSensors.some((sensor) => sensor.enabled && !sensor.filamentDetected)
+  );
+}
+
 function reasonOf(printer: PrinterView, now: Date): AttentionReason | null {
   // Out of service calls nobody; leaving it latches a check (spec 4.1), and then it is listed again.
   if (printer.mode === 'out_of_service') return null;
@@ -66,16 +112,18 @@ function reasonOf(printer: PrinterView, now: Date): AttentionReason | null {
     if (printer.state === 'awaiting_clear') {
       return coolingEnd(printer, now) === null ? 'finished' : 'cooling';
     }
-    if (printer.state === 'paused') return 'paused';
+    if (printer.state === 'paused') return pausedWithoutFilament(printer) ? 'runout' : 'paused';
   }
   if (printer.state === 'error') return 'error';
   return overrunS(printer, now) === null ? null : 'overrun';
 }
 
 /**
- * The printers that need a person, most urgent first, leaving out those out of service: a check, a Klipper error, a plate to clear, a
- * pause, prints past their estimate, then plates that still cool. Within a reason whoever has waited longest comes first; a
- * print further past its estimate comes before one that is only just over.
+ * The printers that need a person, in the default group order (`ATTENTION_GROUP_ORDER`), leaving out
+ * those out of service: a check or a Klipper error, a plate to clear (ready plates, then plates that
+ * still cool), a pause without filament, any other pause, then prints past their estimate. Within a
+ * reason whoever has waited longest comes first, a cooling plate that is ready sooner comes first,
+ * and a print further past its estimate comes before one that is only just over.
  */
 export function attentionList(printers: PrinterView[], now: Date): AttentionItem[] {
   const items: AttentionItem[] = [];
@@ -90,12 +138,31 @@ export function attentionList(printers: PrinterView[], now: Date): AttentionItem
       coolingUntil: reason === 'cooling' ? coolingEnd(printer, now) : null,
     });
   }
-  const waited = (item: AttentionItem) => item.since?.getTime() ?? Number.POSITIVE_INFINITY;
+  const turn = (item: AttentionItem) =>
+    (item.coolingUntil ?? item.since)?.getTime() ?? Number.POSITIVE_INFINITY;
   return items.sort(
     (a, b) =>
       RANK[a.reason] - RANK[b.reason] ||
-      waited(a) - waited(b) ||
+      turn(a) - turn(b) ||
       (b.overrunS ?? 0) - (a.overrunS ?? 0) ||
       a.printer.name.localeCompare(b.printer.name),
   );
+}
+
+export interface AttentionGroupItems {
+  group: AttentionGroup;
+  items: AttentionItem[];
+}
+
+/**
+ * The list split into groups by what a person has to do, in the given order, leaving out empty
+ * groups. Items keep their order from `attentionList` within each group.
+ */
+export function attentionGroups(
+  items: AttentionItem[],
+  order: readonly AttentionGroup[] = ATTENTION_GROUP_ORDER,
+): AttentionGroupItems[] {
+  return order
+    .map((group) => ({ group, items: items.filter((item) => GROUP_OF[item.reason] === group) }))
+    .filter(({ items: inGroup }) => inGroup.length > 0);
 }

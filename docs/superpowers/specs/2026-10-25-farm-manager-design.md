@@ -232,6 +232,11 @@ ends before it is ready to clear. While it cools, the printer reads "Cooling, re
 The cooling time has a farm value, and a printer model and a printer can each set their own (9.4b):
 a printer cools for its own time, else its model's, else the farm's.
 
+{4.1.9} The overview's "Needs you" list groups printers by what a person has to do, each group named
+by that action: Check (a latched check or a Klipper error), Clear the plate (finished, then cooling),
+Load filament (4.5.10), Paused (any other pause), Past estimate. Empty groups are hidden. That order
+is the default; a setting for it is planned.
+
 ### 4.2 Print run lifecycle and "plate cleared"
 
 {4.2.1} Dispatch. The scheduler picks a plate for a printer (4.3) and reserves the printer. It uploads
@@ -477,7 +482,9 @@ timing first). A day flagged "avoid runouts" switches the second on for that day
 assume motion or tangle detection; a motion sensor, where present, is an optional capability. The
 adapter reports each switch and motion sensor alike: its name, whether it is switched on and whether it
 sees filament. The printer page shows each one as "Filament present", "No filament" or "Sensor off";
-an off sensor's reading is not shown (4.10.7).
+an off sensor's reading is not shown (4.10.7). A printer paused while any switched-on sensor sees no
+filament is in the "Load filament" group of the overview (4.1.9), and its tile reads "No filament"
+under the state. A printer that keeps printing shows nothing, whatever its sensor says.
 
 {4.5.11} Spoolman is an external service (5.4). A farm may use several Spoolman instances, and each
 printer is bound to one of them.
