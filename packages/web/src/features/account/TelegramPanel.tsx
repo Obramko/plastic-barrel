@@ -238,6 +238,18 @@ function BotChange({ current, pending }: { current: string | null; pending: Pend
   );
 }
 
+/** Why the panel shows no QR code: the bot reports its username when it starts (spec 4.8.4b). */
+function NoBotHint() {
+  return (
+    <p className="m-0 text-meta text-muted">
+      <Trans>
+        No QR code yet: the farm’s bot has not connected to the server. It is not running or not set
+        up.
+      </Trans>
+    </p>
+  );
+}
+
 /**
  * Links Telegram chats to this account (spec 4.8.4): a one-time code to send to the farm's bot, and
  * the chats linked so far. Once the bot has reported its username, the panel also links to the bot
@@ -263,7 +275,10 @@ export function TelegramPanel() {
     ...linksQuery(api),
     refetchInterval: code !== null && !expired ? POLL_MS : false,
   });
-  const bot = useQuery(botQuery(api)).data ?? null;
+  const botAnswer = useQuery(botQuery(api));
+  const bot = botAnswer.data ?? null;
+  /** The server answered that no bot has reported: say why there is no QR code. */
+  const noBot = botAnswer.isSuccess && bot === null;
   const me = useMe().data;
   const admin = me != null && can(me, 'settings.manage');
   const pendingBot = useQuery(pendingBotQuery(api, admin)).data ?? null;
@@ -376,6 +391,7 @@ export function TelegramPanel() {
                 </Trans>
               )}
             </p>
+            {noBot && <NoBotHint />}
           </div>
         </div>
       ) : (
@@ -399,6 +415,7 @@ export function TelegramPanel() {
                 </Trans>
               )}
             </p>
+            {noBot && <NoBotHint />}
             {bot !== null && (
               <p className="m-0 text-muted">
                 <Trans>

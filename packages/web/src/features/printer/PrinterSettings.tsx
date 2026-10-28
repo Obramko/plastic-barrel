@@ -10,7 +10,7 @@ import {
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { Form } from 'react-aria-components';
 import {
   errorMessage,
@@ -40,6 +40,7 @@ import { Section } from '../../ui/Section.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { TextField } from '../../ui/TextField.tsx';
+import { useUnsavedChanges } from '../../ui/unsavedChanges.tsx';
 import { splitTags, useBaseUrlRule } from '../farm/AddPrinterDialog.tsx';
 import { NoPrinterAccess } from '../farm/NoPrinterAccess.tsx';
 import { PrinterPhotoSection } from './PrinterPhotoSection.tsx';
@@ -207,8 +208,22 @@ function DetailsForm({
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const hasKey = connection?.hasApiKey === true;
+  const formRef = useRef<HTMLFormElement>(null);
+  const tagsChanged = splitTags(tags).join(',') !== printer.tags.join(',');
+  const unsaved = useUnsavedChanges({
+    isDirty:
+      name.trim() !== printer.name ||
+      tagsChanged ||
+      profileId !== (printer.profileId ?? NO_PROFILE) ||
+      (connection !== null && baseUrl.trim() !== connection.baseUrl) ||
+      apiKey !== '' ||
+      removeKey,
+    onSave: submit,
+    formRef,
+  });
 
-  async function submit() {
+  /** Sends the changes; resolves to whether the server took them. */
+  async function submit(): Promise<boolean> {
     setPending(true);
     setError(null);
     setSaved(false);
@@ -232,96 +247,102 @@ function DetailsForm({
         setError(
           errorMessage(failure) ?? t`The server did not accept the printer. Check the fields.`,
         );
-        return;
+        return false;
       }
       queryClient.setQueryData<PrinterView[]>(PRINTERS_KEY, (list) => mergePrinter(list, data));
       void queryClient.invalidateQueries({ queryKey: connectionKey(printer.id) });
       setApiKey('');
       setRemoveKey(false);
       setSaved(true);
+      return true;
     } catch {
       setError(t`Could not reach the server. Try again in a moment.`);
+      return false;
     } finally {
       setPending(false);
     }
   }
 
   return (
-    <Form
-      className="flex max-w-lg flex-col gap-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void submit();
-      }}
-    >
-      <TextField
-        label={t`Name`}
-        name="name"
-        isRequired
-        maxLength={100}
-        value={name}
-        onChange={setName}
-        validate={(value) => (value.trim() === '' ? t`Give the printer a name.` : null)}
-      />
-      <TextField
-        label={t`Tags`}
-        name="tags"
-        description={t`Separate tags with commas, such as big-bed, 0.6-nozzle.`}
-        value={tags}
-        onChange={setTags}
-      />
-      <Select
-        label={t`Profile`}
-        options={profileOptions}
-        value={profileId}
-        onChange={setProfileId}
-        className="flex-wrap"
-      />
-      {connection !== null && (
-        <>
-          <TextField
-            label={t`Moonraker URL`}
-            name="baseUrl"
-            type="url"
-            isRequired
-            value={baseUrl}
-            onChange={setBaseUrl}
-            validate={baseUrlRule}
-          />
-          {!removeKey && (
+    <>
+      <Form
+        ref={formRef}
+        className="flex max-w-lg flex-col gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void submit();
+        }}
+      >
+        <TextField
+          label={t`Name`}
+          name="name"
+          isRequired
+          maxLength={100}
+          value={name}
+          onChange={setName}
+          validate={(value) => (value.trim() === '' ? t`Give the printer a name.` : null)}
+        />
+        <TextField
+          label={t`Tags`}
+          name="tags"
+          description={t`Separate tags with commas, such as big-bed, 0.6-nozzle.`}
+          value={tags}
+          onChange={setTags}
+        />
+        <Select
+          label={t`Profile`}
+          options={profileOptions}
+          value={profileId}
+          onChange={setProfileId}
+          className="flex-wrap"
+        />
+        {connection !== null && (
+          <>
             <TextField
-              label={hasKey ? t`New API key` : t`API key`}
-              name="apiKey"
-              type="password"
-              autoComplete="off"
-              description={
-                hasKey
-                  ? t`Leave empty to keep the current key.`
-                  : t`Leave empty if Moonraker does not ask for one.`
-              }
-              value={apiKey}
-              onChange={setApiKey}
+              label={t`Moonraker URL`}
+              name="baseUrl"
+              type="url"
+              isRequired
+              value={baseUrl}
+              onChange={setBaseUrl}
+              validate={baseUrlRule}
             />
-          )}
-          {hasKey && (
-            <Checkbox isSelected={removeKey} onChange={setRemoveKey}>
-              <Trans>Remove the API key</Trans>
-            </Checkbox>
-          )}
-        </>
-      )}
-      {error !== null && <Alert tone="error">{error}</Alert>}
-      {saved && (
-        <Alert tone="info">
-          <Trans>Saved.</Trans>
-        </Alert>
-      )}
-      <div>
-        <Button type="submit" variant="brass" isPending={pending} className="w-full desk:w-auto">
-          <Trans>Save</Trans>
-        </Button>
-      </div>
-    </Form>
+            {!removeKey && (
+              <TextField
+                label={hasKey ? t`New API key` : t`API key`}
+                name="apiKey"
+                type="password"
+                autoComplete="off"
+                description={
+                  hasKey
+                    ? t`Leave empty to keep the current key.`
+                    : t`Leave empty if Moonraker does not ask for one.`
+                }
+                value={apiKey}
+                onChange={setApiKey}
+              />
+            )}
+            {hasKey && (
+              <Checkbox isSelected={removeKey} onChange={setRemoveKey}>
+                <Trans>Remove the API key</Trans>
+              </Checkbox>
+            )}
+          </>
+        )}
+        {error !== null && <Alert tone="error">{error}</Alert>}
+        {saved && (
+          <Alert tone="info">
+            <Trans>Saved.</Trans>
+          </Alert>
+        )}
+        <div>
+          <Button type="submit" variant="brass" isPending={pending} className="w-full desk:w-auto">
+            <Trans>Save</Trans>
+          </Button>
+        </div>
+      </Form>
+      {unsaved.dialog}
+    </>
   );
 }
 
@@ -415,7 +436,8 @@ function DeletePrinter({
     // Deleting a printer does not send a new visit on the event stream.
     void queryClient.invalidateQueries({ queryKey: VISIT_KEY });
     // The printer page is gone with the printer, so only the edit mode is a place to return to.
-    await navigate({ to: from === 'farm-edit' ? '/farm/edit' : '/' });
+    // Changes left in the form went with the printer, so nothing is left to ask about.
+    await navigate({ to: from === 'farm-edit' ? '/farm/edit' : '/', ignoreBlocker: true });
     return null;
   }
 

@@ -1,16 +1,35 @@
-import { useLingui } from '@lingui/react/macro';
+import { Trans, useLingui } from '@lingui/react/macro';
+import { useState } from 'react';
+import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import { PageHeader } from '../../app/PageHeader.tsx';
 import { SignOutButton } from '../../app/SignOutButton.tsx';
 import { can, useMe } from '../../app/session.ts';
-import { MySettings } from '../settings/MySettings.tsx';
+import { PAGE_TAB_CLASS, PAGE_TAB_LIST_CLASS, PAGE_TAB_PANEL_CLASS } from '../../ui/pageTabs.ts';
+import { MyGeneralSettings, MyVisitSettings } from '../settings/MySettings.tsx';
+import { ACCOUNT_TABS, type AccountTab } from './accountTabs.ts';
 import { TelegramPanel } from './TelegramPanel.tsx';
 import { TokensPanel } from './TokensPanel.tsx';
 
-/** The signed-in user's own settings, then their Telegram links and API tokens. */
-export function AccountView() {
+export interface AccountViewProps {
+  /** The tab shown; the page keeps it in its address. Without it the view keeps its own. */
+  tab?: AccountTab;
+  onTabChange?: (tab: AccountTab) => void;
+}
+
+/**
+ * The signed-in user's own account in tabs: language and time zone, how visits are planned for
+ * them, where their notifications go, and their API tokens. Each tab saves on its own.
+ */
+export function AccountView({ tab, onTabChange }: AccountViewProps) {
   const { t } = useLingui();
   const me = useMe().data;
+  const [ownTab, setOwnTab] = useState<AccountTab>('general');
   if (me == null) return null;
+  const tokens = can(me, 'tokens.own');
+  const wanted = tab ?? ownTab;
+  // A link to the tokens tab opens General for someone who may not hold tokens.
+  const current = wanted === 'tokens' && !tokens ? 'general' : wanted;
+  const changeTab = onTabChange ?? setOwnTab;
   return (
     <>
       <PageHeader
@@ -19,11 +38,46 @@ export function AccountView() {
         // On a phone the sidebar is gone, so signing out lives here.
         actions={<SignOutButton className="desk:hidden" />}
       />
-      <div className="flex max-w-[62.5rem] flex-col gap-6">
-        <MySettings />
-        <TelegramPanel />
-        {can(me, 'tokens.own') && <TokensPanel owned={me.permissions} />}
-      </div>
+      <Tabs
+        selectedKey={current}
+        onSelectionChange={(key) => {
+          const next = ACCOUNT_TABS.find((name) => name === key);
+          if (next !== undefined) changeTab(next);
+        }}
+        className="flex min-w-0 max-w-[62.5rem] flex-col gap-6"
+      >
+        <TabList aria-label={t`Account`} className={PAGE_TAB_LIST_CLASS}>
+          <Tab id="general" className={PAGE_TAB_CLASS}>
+            <Trans>General</Trans>
+          </Tab>
+          <Tab id="visits" className={PAGE_TAB_CLASS}>
+            <Trans>Visits</Trans>
+          </Tab>
+          <Tab id="notifications" className={PAGE_TAB_CLASS}>
+            <Trans>Notifications</Trans>
+          </Tab>
+          {tokens && (
+            <Tab id="tokens" className={PAGE_TAB_CLASS}>
+              <Trans>Tokens</Trans>
+            </Tab>
+          )}
+        </TabList>
+        <TabPanel id="general" className={PAGE_TAB_PANEL_CLASS}>
+          <MyGeneralSettings />
+        </TabPanel>
+        <TabPanel id="visits" className={PAGE_TAB_PANEL_CLASS}>
+          <MyVisitSettings />
+        </TabPanel>
+        {/* A linked chat is the person's one channel today; the in-app centre needs no setup. */}
+        <TabPanel id="notifications" className={PAGE_TAB_PANEL_CLASS}>
+          <TelegramPanel />
+        </TabPanel>
+        {tokens && (
+          <TabPanel id="tokens" className={PAGE_TAB_PANEL_CLASS}>
+            <TokensPanel owned={me.permissions} />
+          </TabPanel>
+        )}
+      </Tabs>
     </>
   );
 }

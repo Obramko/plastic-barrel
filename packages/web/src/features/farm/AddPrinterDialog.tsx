@@ -1,6 +1,6 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Form } from 'react-aria-components';
 import { errorMessage, type Place, type PrinterView, useApi } from '../../app/api.ts';
 import { mergePrinter } from '../../app/events.ts';
@@ -9,6 +9,7 @@ import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { TextField } from '../../ui/TextField.tsx';
+import { differs, useUnsavedChanges } from '../../ui/unsavedChanges.tsx';
 import { type CellChoice, CellPicker, choicePlacement } from './CellPicker.tsx';
 
 /** "big-bed, 0.6-nozzle" as a list of tags, without blanks or repeats. */
@@ -50,13 +51,23 @@ function AddPrinterForm({
   const [choice, setChoice] = useState<CellChoice>({ placeId: null, cell: '' });
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const unsaved = useUnsavedChanges({
+    isDirty: differs(
+      { name, baseUrl, apiKey, tags, choice },
+      { name: '', baseUrl: '', apiKey: '', tags: '', choice: { placeId: null, cell: '' } },
+    ),
+    onSave: save,
+    formRef,
+  });
 
-  async function submit() {
+  /** Adds the printer; resolves to whether the server took it. */
+  async function save(): Promise<boolean> {
     const { placement, full } = choicePlacement(choice, places, printers);
     if (full !== null) {
       const placeName = full.name;
       setError(t`${placeName} has no free cell. Pick another place.`);
-      return;
+      return false;
     }
     setPending(true);
     setError(null);
@@ -81,72 +92,77 @@ function AddPrinterForm({
             : (errorMessage(failure) ??
                 t`The server did not accept the printer. Check the fields.`),
         );
-        return;
+        return false;
       }
       queryClient.setQueryData<PrinterView[]>(PRINTERS_KEY, (list) => mergePrinter(list, data));
-      onDone();
+      return true;
     } catch {
       setError(t`Could not reach the server. Try again in a moment.`);
+      return false;
     } finally {
       setPending(false);
     }
   }
 
   return (
-    <Form
-      className="flex flex-col gap-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void submit();
-      }}
-    >
-      <TextField
-        label={t`Name`}
-        name="name"
-        isRequired
-        autoFocus
-        maxLength={100}
-        value={name}
-        onChange={setName}
-        validate={(value) => (value.trim() === '' ? t`Give the printer a name.` : null)}
-      />
-      <TextField
-        label={t`Moonraker URL`}
-        name="baseUrl"
-        type="url"
-        isRequired
-        description={t`Such as http://mittens.local:7125.`}
-        value={baseUrl}
-        onChange={setBaseUrl}
-        validate={baseUrlRule}
-      />
-      <TextField
-        label={t`API key`}
-        name="apiKey"
-        type="password"
-        autoComplete="off"
-        description={t`Leave empty if Moonraker does not ask for one.`}
-        value={apiKey}
-        onChange={setApiKey}
-      />
-      <TextField
-        label={t`Tags`}
-        name="tags"
-        description={t`Separate tags with commas, such as big-bed, 0.6-nozzle.`}
-        value={tags}
-        onChange={setTags}
-      />
-      <CellPicker value={choice} onChange={setChoice} places={places} printers={printers} />
-      {error !== null && <Alert tone="error">{error}</Alert>}
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button onPress={onDone}>
-          <Trans>Cancel</Trans>
-        </Button>
-        <Button type="submit" variant="brass" isPending={pending}>
-          <Trans>Add printer</Trans>
-        </Button>
-      </div>
-    </Form>
+    <>
+      <Form
+        ref={formRef}
+        className="flex flex-col gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save().then((saved) => saved && onDone());
+        }}
+      >
+        <TextField
+          label={t`Name`}
+          name="name"
+          isRequired
+          autoFocus
+          maxLength={100}
+          value={name}
+          onChange={setName}
+          validate={(value) => (value.trim() === '' ? t`Give the printer a name.` : null)}
+        />
+        <TextField
+          label={t`Moonraker URL`}
+          name="baseUrl"
+          type="url"
+          isRequired
+          description={t`Such as http://mittens.local:7125.`}
+          value={baseUrl}
+          onChange={setBaseUrl}
+          validate={baseUrlRule}
+        />
+        <TextField
+          label={t`API key`}
+          name="apiKey"
+          type="password"
+          autoComplete="off"
+          description={t`Leave empty if Moonraker does not ask for one.`}
+          value={apiKey}
+          onChange={setApiKey}
+        />
+        <TextField
+          label={t`Tags`}
+          name="tags"
+          description={t`Separate tags with commas, such as big-bed, 0.6-nozzle.`}
+          value={tags}
+          onChange={setTags}
+        />
+        <CellPicker value={choice} onChange={setChoice} places={places} printers={printers} />
+        {error !== null && <Alert tone="error">{error}</Alert>}
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button onPress={() => unsaved.confirmLeave(onDone)}>
+            <Trans>Cancel</Trans>
+          </Button>
+          <Button type="submit" variant="brass" isPending={pending}>
+            <Trans>Add printer</Trans>
+          </Button>
+        </div>
+      </Form>
+      {unsaved.dialog}
+    </>
   );
 }
 

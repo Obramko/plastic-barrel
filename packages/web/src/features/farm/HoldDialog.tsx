@@ -1,7 +1,7 @@
 import { PauseOutline, PlayOutline } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Form } from 'react-aria-components';
 import { type ClearingHold, errorMessage, type HoldBody, useApi } from '../../app/api.ts';
 import { useClock } from '../../app/clock.ts';
@@ -14,6 +14,7 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { TextField } from '../../ui/TextField.tsx';
+import { differs, useUnsavedChanges } from '../../ui/unsavedChanges.tsx';
 
 /** As the server allows. */
 const NOTE_MAX = 200;
@@ -48,6 +49,13 @@ function HoldForm({ hold, onDone }: { hold: ClearingHold | null; onDone: () => v
   const [endError, setEndError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loaded] = useState(() => ({ note, ends, time, pickedDay }));
+  const formRef = useRef<HTMLFormElement>(null);
+  const unsaved = useUnsavedChanges({
+    isDirty: differs({ note, ends, time, pickedDay }, loaded),
+    onSave: save,
+    formRef,
+  });
 
   /**
    * The end the time field means while no day is picked: on the day a changed hold ends, or else
@@ -71,7 +79,8 @@ function HoldForm({ hold, onDone }: { hold: ClearingHold | null; onDone: () => v
     return keptDay ?? dates.day(now);
   }
 
-  async function submit() {
+  /** Sets or changes the hold; resolves to whether the server took it. */
+  async function save(): Promise<boolean> {
     // The clock is read now, at submit, so a dialog left open a while does not pick a time gone.
     const now = clock.now();
     const at =
@@ -82,7 +91,7 @@ function HoldForm({ hold, onDone }: { hold: ClearingHold | null; onDone: () => v
         : null;
     if (at !== null && at.getTime() <= now.getTime()) {
       setEndError(t`The end must be in the future.`);
-      return;
+      return false;
     }
     setPending(true);
     setError(null);
@@ -92,96 +101,103 @@ function HoldForm({ hold, onDone }: { hold: ClearingHold | null; onDone: () => v
       });
       if (data === undefined) {
         setError(errorMessage(failure) ?? t`The server did not accept the hold.`);
-        return;
+        return false;
       }
       changed(data);
-      onDone();
+      return true;
     } catch {
       setError(t`Could not reach the server. Try again.`);
+      return false;
     } finally {
       setPending(false);
     }
   }
 
   return (
-    <Form
-      className="flex flex-col gap-4"
-      validationErrors={endError === null ? {} : { endsAt: endError }}
-      onSubmit={(event) => {
-        event.preventDefault();
-        void submit();
-      }}
-    >
-      <p className="m-0 text-muted">
-        <Trans>
-          While the hold lasts, everyone is asked to leave finished prints on the beds, and nobody
-          is called to the farm. Everyone who works with the printers is told at once.
-        </Trans>
-      </p>
-      <TextField
-        label={t`Why`}
-        name="note"
-        isRequired
-        autoFocus
-        maxLength={NOTE_MAX}
-        value={note}
-        onChange={setNote}
-        description={t`Shown on every screen, such as "visitors on site".`}
-        validate={(value) => (value.trim() === '' ? t`Say why clearing is on hold.` : null)}
-      />
-      <SegmentedControl
-        label={t`Ends`}
-        layout="stacked"
-        value={ends}
-        onChange={setEnds}
-        options={[
-          { id: 'by_hand', label: t`When someone ends it` },
-          { id: 'at_time', label: t`At a time` },
-        ]}
-      />
-      {ends === 'at_time' && (
-        <div className="flex flex-wrap items-start gap-4">
-          <TextField
-            label={t`End date`}
-            name="endsOn"
-            type="date"
-            isRequired
-            value={shownDay()}
-            onChange={(value) => {
-              setPickedDay(DAY.test(value) ? value : null);
-              setEndError(null);
-            }}
-            description={t`In your time zone.`}
-            validate={(value) => (DAY.test(value) ? null : t`Pick the day the hold ends.`)}
-          />
-          <TextField
-            label={t`End time`}
-            name="endsAt"
-            type="time"
-            isRequired
-            value={time}
-            onChange={(value) => {
-              setTime(value);
-              setEndError(null);
-            }}
-            {...(pickedDay === null && keptDay === null
-              ? { description: t`A time already past today means tomorrow.` }
-              : {})}
-            validate={(value) => (TIME.test(value) ? null : t`Give the time as hours and minutes.`)}
-          />
+    <>
+      <Form
+        ref={formRef}
+        className="flex flex-col gap-4"
+        validationErrors={endError === null ? {} : { endsAt: endError }}
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save().then((saved) => saved && onDone());
+        }}
+      >
+        <p className="m-0 text-muted">
+          <Trans>
+            While the hold lasts, everyone is asked to leave finished prints on the beds, and nobody
+            is called to the farm. Everyone who works with the printers is told at once.
+          </Trans>
+        </p>
+        <TextField
+          label={t`Why`}
+          name="note"
+          isRequired
+          autoFocus
+          maxLength={NOTE_MAX}
+          value={note}
+          onChange={setNote}
+          description={t`Shown on every screen, such as "visitors on site".`}
+          validate={(value) => (value.trim() === '' ? t`Say why clearing is on hold.` : null)}
+        />
+        <SegmentedControl
+          label={t`Ends`}
+          layout="stacked"
+          value={ends}
+          onChange={setEnds}
+          options={[
+            { id: 'by_hand', label: t`When someone ends it` },
+            { id: 'at_time', label: t`At a time` },
+          ]}
+        />
+        {ends === 'at_time' && (
+          <div className="flex flex-wrap items-start gap-4">
+            <TextField
+              label={t`End date`}
+              name="endsOn"
+              type="date"
+              isRequired
+              value={shownDay()}
+              onChange={(value) => {
+                setPickedDay(DAY.test(value) ? value : null);
+                setEndError(null);
+              }}
+              description={t`In your time zone.`}
+              validate={(value) => (DAY.test(value) ? null : t`Pick the day the hold ends.`)}
+            />
+            <TextField
+              label={t`End time`}
+              name="endsAt"
+              type="time"
+              isRequired
+              value={time}
+              onChange={(value) => {
+                setTime(value);
+                setEndError(null);
+              }}
+              {...(pickedDay === null && keptDay === null
+                ? { description: t`A time already past today means tomorrow.` }
+                : {})}
+              validate={(value) =>
+                TIME.test(value) ? null : t`Give the time as hours and minutes.`
+              }
+            />
+          </div>
+        )}
+        {error !== null && <Alert tone="error">{error}</Alert>}
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button onPress={() => unsaved.confirmLeave(onDone)}>
+            <Trans>Cancel</Trans>
+          </Button>
+          <Button type="submit" variant="brass" isPending={pending}>
+            <PauseOutline size={16} aria-hidden="true" />
+            {hold === null ? <Trans>Hold clearing</Trans> : <Trans>Save</Trans>}
+          </Button>
         </div>
-      )}
-      {error !== null && <Alert tone="error">{error}</Alert>}
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button onPress={onDone}>
-          <Trans>Cancel</Trans>
-        </Button>
-        <Button type="submit" variant="brass" isPending={pending}>
-          <PauseOutline size={16} aria-hidden="true" />
-          {hold === null ? <Trans>Hold clearing</Trans> : <Trans>Save</Trans>}
-        </Button>
-      </div>
-    </Form>
+      </Form>
+      {unsaved.dialog}
+    </>
   );
 }
 

@@ -11,6 +11,7 @@ import { imageUrl } from '../../app/models.ts';
 import { PageHeader } from '../../app/PageHeader.tsx';
 import { isForbidden, placesQuery, printersQuery } from '../../app/printers.ts';
 import { can, useMe } from '../../app/session.ts';
+import { PAGE_TAB_CLASS, PAGE_TAB_LIST_CLASS, PAGE_TAB_PANEL_CLASS } from '../../ui/pageTabs.ts';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { NoPrinterAccess } from '../farm/NoPrinterAccess.tsx';
 import { formatCell, shortCell } from '../farm/position.ts';
@@ -76,14 +77,6 @@ function StateLine({ printer, places }: { printer: PrinterView; places: Place[] 
     </span>
   );
 }
-
-/** A tab of the printer page: a quiet label, the current one underlined in brass. */
-const TAB_CLASS =
-  '-mb-px inline-flex min-h-11 cursor-pointer items-center border-transparent border-b-2 px-3 font-medium text-muted outline-brass-hi hover:text-text data-[selected]:border-brass data-[selected]:text-text data-[focus-visible]:outline-2 data-[focus-visible]:-outline-offset-2';
-
-/** The rule under the tabs stands for the first section's own, so that one has none. */
-const PANEL_CLASS =
-  'flex flex-col gap-6 rounded-control outline-brass-hi data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-4 [&>section:first-child]:border-t-0 [&>section:first-child]:pt-0';
 
 /**
  * One printer in full (spec 7.5): its state, the check and the plate it waits for, its mode, job,
@@ -190,16 +183,16 @@ export function PrinterDetail({ printerId, tab, onTabChange }: PrinterDetailProp
         onSelectionChange={(key) => changeTab(key === 'system' ? 'system' : 'overview')}
         className="flex min-w-0 flex-col gap-6"
       >
-        <TabList aria-label={t`Printer page`} className="flex gap-1 border-rule border-b">
-          <Tab id="overview" className={TAB_CLASS}>
+        <TabList aria-label={t`Printer page`} className={PAGE_TAB_LIST_CLASS}>
+          <Tab id="overview" className={PAGE_TAB_CLASS}>
             <Trans>Overview</Trans>
           </Tab>
-          <Tab id="system" className={TAB_CLASS}>
+          <Tab id="system" className={PAGE_TAB_CLASS}>
             <Trans>System</Trans>
           </Tab>
         </TabList>
         <LastKnown>
-          <TabPanel id="overview" className={PANEL_CLASS}>
+          <TabPanel id="overview" className={PAGE_TAB_PANEL_CLASS}>
             <ActiveWarnings printer={printer} />
             <NeedsCheckPanel printer={printer} canOperate={canOperate} />
             <PlateClearPanel printer={printer} canOperate={canOperate} />
@@ -215,7 +208,7 @@ export function PrinterDetail({ printerId, tab, onTabChange }: PrinterDetailProp
             <TemperaturePanel printer={printer} canOperate={canOperate} />
           </TabPanel>
           {/* What the printer's software and host say about themselves, seldom needed. */}
-          <TabPanel id="system" className={PANEL_CLASS}>
+          <TabPanel id="system" className={PAGE_TAB_PANEL_CLASS}>
             <HealthPanel printer={printer} />
             <div className="grid items-start gap-6 desk:grid-cols-2">
               <HostPanel printerId={printer.id} />

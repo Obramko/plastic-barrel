@@ -1,5 +1,5 @@
 import { FakeClock } from '@plastic-barrel/core';
-import { createMemoryHistory } from '@tanstack/react-router';
+import { createBrowserHistory, createMemoryHistory } from '@tanstack/react-router';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -38,6 +38,8 @@ const chat = {
 
 interface Options {
   codeStatus?: number;
+  /** Makes the server refuse a change to the user's own settings with this message. */
+  refuseMine?: string;
   /** The signed-in user's language override; none by default. */
   language?: 'en' | 'uk';
   /** The Telegram bot's username, once the bot has reported it; unknown by default. */
@@ -56,7 +58,14 @@ const FARM_SETTINGS = {
   telegramGroupS: 30,
 } as const;
 
-function serve({ codeStatus = 201, language, bot: reported, pendingBot, admin }: Options = {}) {
+function serve({
+  codeStatus = 201,
+  refuseMine,
+  language,
+  bot: reported,
+  pendingBot,
+  admin,
+}: Options = {}) {
   let bot = reported;
   let pending = pendingBot ?? null;
   const signedIn =
@@ -75,6 +84,7 @@ function serve({ codeStatus = 201, language, bot: reported, pendingBot, admin }:
     if (path === '/api/auth/me') return { status: 200, body: signedIn };
     if (path === '/api/settings') return { status: 200, body: settings() };
     if (path === '/api/settings/mine' && method === 'PUT') {
+      if (refuseMine !== undefined) return { status: 400, body: { error: refuseMine } };
       mine = { ...mine, ...(body as object) };
       return { status: 200, body: settings() };
     }
@@ -136,14 +146,13 @@ function serve({ codeStatus = 201, language, bot: reported, pendingBot, admin }:
   return Object.assign(fetch, { scan });
 }
 
-function renderAccount(fetch: typeof globalThis.fetch) {
-  render(
-    <App
-      fetch={fetch}
-      clock={clock}
-      history={createMemoryHistory({ initialEntries: ['/account'] })}
-    />,
-  );
+/** Opens the account page, on one of its tabs when named. */
+function renderAccount(fetch: typeof globalThis.fetch, tab?: string) {
+  const history = createMemoryHistory({
+    initialEntries: [tab === undefined ? '/account' : `/account?tab=${tab}`],
+  });
+  render(<App fetch={fetch} clock={clock} history={history} />);
+  return history;
 }
 
 describe('account', () => {
@@ -161,7 +170,7 @@ describe('account', () => {
     const user = userEvent.setup();
 
     await waitFor(() => expect(document.documentElement.lang).toBe('uk'));
-    const form = await screen.findByRole('form', { name: 'Мої налаштування' });
+    const form = await screen.findByRole('form', { name: 'Загальні налаштування' });
     await user.click(within(form).getByRole('radio', { name: 'English' }));
     await user.click(within(form).getByRole('button', { name: 'Зберегти мої налаштування' }));
 
@@ -176,12 +185,85 @@ describe('account', () => {
     expect(await screen.findByRole('heading', { name: 'Your account' })).toBeInTheDocument();
   });
 
-  it('shows a new token once and forgets it after closing', async () => {
-    const fetch = serve();
-    renderAccount(fetch);
+  it('splits the account into tabs and opens the one its address names', async () => {
+    renderAccount(serve(), 'notifications');
+
+    const tabs = await screen.findByRole('tablist', { name: 'Account' });
+    expect(
+      within(tabs)
+        .getAllByRole('tab')
+        .map((tab) => tab.textContent),
+    ).toEqual(['General', 'Visits', 'Notifications', 'Tokens']);
+    expect(within(tabs).getByRole('tab', { name: 'Notifications' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    const panel = screen.getByRole('tabpanel', { name: 'Notifications' });
+    expect(within(panel).getByRole('region', { name: 'Telegram' })).toBeInTheDocument();
+    expect(screen.queryByRole('form', { name: 'General settings' })).toBeNull();
+  });
+
+  it('keeps the chosen tab in the address, without a new history entry', async () => {
+    const history = renderAccount(serve());
     const user = userEvent.setup();
 
-    const tokens = await screen.findByRole('region', { name: 'Access tokens' });
+    expect(await screen.findByRole('form', { name: 'General settings' })).toBeInTheDocument();
+    const length = history.length;
+    await user.click(screen.getByRole('tab', { name: 'Visits' }));
+    expect(await screen.findByRole('form', { name: 'Visit settings' })).toBeInTheDocument();
+    expect(history.location.search).toBe('?tab=visits');
+    expect(history.length).toBe(length);
+
+    await user.click(screen.getByRole('tab', { name: 'General' }));
+    expect(await screen.findByRole('form', { name: 'General settings' })).toBeInTheDocument();
+    expect(history.location.search).toBe('');
+  });
+
+  it('shows no tokens tab without tokens.own, and opens General for its address', async () => {
+    const fetch = fakeFetch((_method, path) =>
+      path === '/api/auth/me'
+        ? { status: 200, body: { ...whiskers, permissions: ['printers.view'] } }
+        : path === '/api/settings'
+          ? { status: 200, body: { farm: FARM_SETTINGS, mine: {}, effective: FARM_SETTINGS } }
+          : { status: 404, body: { error: 'Not found' } },
+    );
+    renderAccount(fetch, 'tokens');
+
+    const tabs = await screen.findByRole('tablist', { name: 'Account' });
+    expect(within(tabs).queryByRole('tab', { name: 'Tokens' })).toBeNull();
+    expect(within(tabs).getByRole('tab', { name: 'General' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+  });
+
+  it('saves each tab’s settings on their own', async () => {
+    const fetch = serve();
+    renderAccount(fetch, 'visits');
+    const user = userEvent.setup();
+
+    const form = await screen.findByRole('form', { name: 'Visit settings' });
+    const tolerance = within(form).getByRole('textbox', { name: 'Visit tolerance (minutes)' });
+    await user.clear(tolerance);
+    await user.type(tolerance, '30');
+    await user.click(within(form).getByRole('button', { name: 'Save my settings' }));
+
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/mine',
+        body: { visitToleranceMin: 30 },
+      }),
+    );
+    expect(within(form).queryByRole('radio', { name: 'English' })).toBeNull();
+  });
+
+  it('shows a new token once and forgets it after closing', async () => {
+    const fetch = serve();
+    renderAccount(fetch, 'tokens');
+    const user = userEvent.setup();
+
+    const tokens = await screen.findByRole('tabpanel', { name: 'Tokens' });
     await user.click(within(tokens).getByRole('button', { name: 'Create token' }));
     const dialog = await screen.findByRole('dialog', { name: 'Create token' });
     await user.type(within(dialog).getByLabelText('Name'), 'scratching-post');
@@ -206,7 +288,7 @@ describe('account', () => {
   });
 
   it('offers only the permissions the user has', async () => {
-    renderAccount(serve());
+    renderAccount(serve(), 'tokens');
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole('button', { name: 'Create token' }));
@@ -217,7 +299,7 @@ describe('account', () => {
 
   it('revokes a token after asking', async () => {
     const fetch = serve();
-    renderAccount(fetch);
+    renderAccount(fetch, 'tokens');
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole('button', { name: 'Revoke shelf-display' }));
@@ -235,7 +317,7 @@ describe('account', () => {
   });
 
   it('gets a Telegram link code with its expiry and copies the command', async () => {
-    renderAccount(serve());
+    renderAccount(serve(), 'notifications');
     const user = userEvent.setup();
 
     const telegram = await screen.findByRole('region', { name: 'Telegram' });
@@ -251,7 +333,7 @@ describe('account', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       const fetch = serve({ bot: 'cat_bot' });
-      renderAccount(fetch);
+      renderAccount(fetch, 'notifications');
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 
       const telegram = await screen.findByRole('region', { name: 'Telegram' });
@@ -280,7 +362,7 @@ describe('account', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       const fetch = serve();
-      renderAccount(fetch);
+      renderAccount(fetch, 'notifications');
       const telegram = await screen.findByRole('region', { name: 'Telegram' });
       expect(await within(telegram).findByText('Telegram chat 505')).toBeInTheDocument();
       const asked = () => fetch.calls.filter((c) => c.path === '/api/channel-links/mine').length;
@@ -293,7 +375,7 @@ describe('account', () => {
   });
 
   it('shows why the server refused a link code', async () => {
-    renderAccount(serve({ codeStatus: 403 }));
+    renderAccount(serve({ codeStatus: 403 }), 'notifications');
     const user = userEvent.setup();
 
     const telegram = await screen.findByRole('region', { name: 'Telegram' });
@@ -305,7 +387,7 @@ describe('account', () => {
 
   it('unlinks a chat', async () => {
     const fetch = serve();
-    renderAccount(fetch);
+    renderAccount(fetch, 'notifications');
     const user = userEvent.setup();
 
     const telegram = await screen.findByRole('region', { name: 'Telegram' });
@@ -324,7 +406,7 @@ describe('account', () => {
   });
 
   it('links to the bot with a QR code, then to a deep link that carries the code', async () => {
-    renderAccount(serve({ bot: 'cat_bot' }));
+    renderAccount(serve({ bot: 'cat_bot' }), 'notifications');
     const user = userEvent.setup();
 
     const telegram = await screen.findByRole('region', { name: 'Telegram' });
@@ -351,7 +433,7 @@ describe('account', () => {
   });
 
   it('shows only the code and the /link command while the bot is unknown', async () => {
-    renderAccount(serve());
+    renderAccount(serve(), 'notifications');
     const user = userEvent.setup();
 
     const telegram = await screen.findByRole('region', { name: 'Telegram' });
@@ -362,8 +444,40 @@ describe('account', () => {
     expect(telegram).toHaveTextContent('Send /link K7QM2XPA to the farm’s bot by 23:53.');
   });
 
+  it('says why there is no QR code while the bot has not reported', async () => {
+    renderAccount(serve(), 'notifications');
+    const user = userEvent.setup();
+
+    const telegram = await screen.findByRole('region', { name: 'Telegram' });
+    const why =
+      'No QR code yet: the farm’s bot has not connected to the server. ' +
+      'It is not running or not set up.';
+    await waitFor(() => expect(telegram).toHaveTextContent(why));
+    await user.click(within(telegram).getByRole('button', { name: 'Get a link code' }));
+    expect(await within(telegram).findByText('K7QM2XPA')).toBeInTheDocument();
+    expect(telegram).toHaveTextContent(why);
+  });
+
+  it('gives no reason for a missing QR code once the bot has reported', async () => {
+    renderAccount(serve({ bot: 'cat_bot' }), 'notifications');
+    const telegram = await screen.findByRole('region', { name: 'Telegram' });
+    expect(await within(telegram).findByRole('img', { name: /QR code/ })).toBeInTheDocument();
+    expect(telegram).not.toHaveTextContent('No QR code yet');
+  });
+
+  it('says why there is no QR code in Ukrainian', async () => {
+    renderAccount(serve({ language: 'uk' }), 'notifications');
+    const telegram = await screen.findByRole('region', { name: 'Telegram' });
+    await waitFor(() =>
+      expect(telegram).toHaveTextContent(
+        'QR-коду поки немає: бот ферми ще не підключився до сервера. ' +
+          'Він не запущений або не налаштований.',
+      ),
+    );
+  });
+
   it('explains the deep link in Ukrainian', async () => {
-    renderAccount(serve({ bot: 'cat_bot', language: 'uk' }));
+    renderAccount(serve({ bot: 'cat_bot', language: 'uk' }), 'notifications');
     const user = userEvent.setup();
 
     const telegram = await screen.findByRole('region', { name: 'Telegram' });
@@ -390,7 +504,7 @@ describe('account', () => {
 
     it('is shown to an admin, who accepts it', async () => {
       const fetch = serve({ bot: 'cat_bot', pendingBot, admin: true });
-      renderAccount(fetch);
+      renderAccount(fetch, 'notifications');
       const user = userEvent.setup();
 
       const telegram = await screen.findByRole('region', { name: 'Telegram' });
@@ -419,7 +533,7 @@ describe('account', () => {
 
     it('can be dismissed, keeping the bot in use', async () => {
       const fetch = serve({ bot: 'cat_bot', pendingBot, admin: true });
-      renderAccount(fetch);
+      renderAccount(fetch, 'notifications');
       const user = userEvent.setup();
 
       const telegram = await screen.findByRole('region', { name: 'Telegram' });
@@ -436,7 +550,7 @@ describe('account', () => {
 
     it('lets an admin clear the bot', async () => {
       const fetch = serve({ bot: 'cat_bot', pendingBot, admin: true });
-      renderAccount(fetch);
+      renderAccount(fetch, 'notifications');
       const user = userEvent.setup();
 
       const telegram = await screen.findByRole('region', { name: 'Telegram' });
@@ -453,7 +567,10 @@ describe('account', () => {
     });
 
     it('is explained to an admin in Ukrainian', async () => {
-      renderAccount(serve({ bot: 'cat_bot', pendingBot, admin: true, language: 'uk' }));
+      renderAccount(
+        serve({ bot: 'cat_bot', pendingBot, admin: true, language: 'uk' }),
+        'notifications',
+      );
       const telegram = await screen.findByRole('region', { name: 'Telegram' });
       const review = await within(telegram).findByRole('alert');
       expect(review).toHaveTextContent(
@@ -469,13 +586,152 @@ describe('account', () => {
 
     it('is neither asked for nor shown without settings.manage', async () => {
       const fetch = serve({ bot: 'cat_bot', pendingBot });
-      renderAccount(fetch);
+      renderAccount(fetch, 'notifications');
       const telegram = await screen.findByRole('region', { name: 'Telegram' });
       expect(await within(telegram).findByRole('link', { name: '@cat_bot' })).toBeInTheDocument();
       expect(within(telegram).queryByRole('alert')).toBeNull();
       expect(fetch.calls.map((call) => call.path)).not.toContain(
         '/api/channel-links/telegram/bot/pending',
       );
+    });
+  });
+
+  describe('unsaved changes', () => {
+    /** Changes the visit tolerance on the Visits tab without saving it. */
+    async function changeTolerance(user: ReturnType<typeof userEvent.setup>) {
+      const form = await screen.findByRole('form', { name: 'Visit settings' });
+      const tolerance = within(form).getByRole('textbox', { name: 'Visit tolerance (minutes)' });
+      await waitFor(() => expect(tolerance).toHaveValue('20'));
+      await user.clear(tolerance);
+      await user.type(tolerance, '35');
+      return tolerance;
+    }
+
+    async function leaveForTheFarm(user: ReturnType<typeof userEvent.setup>) {
+      await user.click(screen.getAllByRole('link', { name: 'Farm' })[0] as HTMLElement);
+      return screen.findByRole('dialog', { name: 'You have unsaved changes' });
+    }
+
+    it('lets the person stay with their changes', async () => {
+      const fetch = serve();
+      const history = renderAccount(fetch, 'visits');
+      const user = userEvent.setup();
+      const tolerance = await changeTolerance(user);
+
+      const dialog = await leaveForTheFarm(user);
+      await user.click(within(dialog).getByRole('button', { name: 'Stay' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(history.location.pathname).toBe('/account');
+      expect(tolerance).toHaveValue('35');
+      expect(fetch.calls.some((call) => call.method === 'PUT')).toBe(false);
+    });
+
+    it('leaves without saving on Discard', async () => {
+      const fetch = serve();
+      const history = renderAccount(fetch, 'visits');
+      const user = userEvent.setup();
+      await changeTolerance(user);
+
+      const dialog = await leaveForTheFarm(user);
+      await user.click(within(dialog).getByRole('button', { name: 'Discard' }));
+      await waitFor(() => expect(history.location.pathname).toBe('/'));
+      expect(fetch.calls.some((call) => call.method === 'PUT')).toBe(false);
+    });
+
+    it('saves and then leaves on Save', async () => {
+      const fetch = serve();
+      const history = renderAccount(fetch, 'visits');
+      const user = userEvent.setup();
+      await changeTolerance(user);
+
+      const dialog = await leaveForTheFarm(user);
+      await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(history.location.pathname).toBe('/'));
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/mine',
+        body: { visitToleranceMin: 35 },
+      });
+    });
+
+    it('stays on the form with the server’s reason when the save fails', async () => {
+      const fetch = serve({ refuseMine: 'visitToleranceMin is too big' });
+      const history = renderAccount(fetch, 'visits');
+      const user = userEvent.setup();
+      const tolerance = await changeTolerance(user);
+
+      const dialog = await leaveForTheFarm(user);
+      await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+      const form = screen.getByRole('form', { name: 'Visit settings' });
+      expect(await within(form).findByRole('alert')).toHaveTextContent(
+        'visitToleranceMin is too big',
+      );
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(history.location.pathname).toBe('/account');
+      expect(tolerance).toHaveValue('35');
+    });
+
+    it('asks before switching to another tab', async () => {
+      const history = renderAccount(serve(), 'visits');
+      const user = userEvent.setup();
+      await changeTolerance(user);
+
+      await user.click(screen.getByRole('tab', { name: 'General' }));
+      const dialog = await screen.findByRole('dialog', { name: 'You have unsaved changes' });
+      expect(history.location.search).toBe('?tab=visits');
+      await user.click(within(dialog).getByRole('button', { name: 'Discard' }));
+      expect(await screen.findByRole('form', { name: 'General settings' })).toBeInTheDocument();
+      expect(history.location.search).toBe('');
+    });
+
+    it('does not ask once the changes are saved', async () => {
+      const history = renderAccount(serve(), 'visits');
+      const user = userEvent.setup();
+      await changeTolerance(user);
+      const form = screen.getByRole('form', { name: 'Visit settings' });
+      await user.click(within(form).getByRole('button', { name: 'Save my settings' }));
+      expect(await within(form).findByRole('status')).toHaveTextContent('Saved');
+
+      await user.click(screen.getAllByRole('link', { name: 'Farm' })[0] as HTMLElement);
+      await waitFor(() => expect(history.location.pathname).toBe('/'));
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('asks the browser to confirm closing the tab with changes', async () => {
+      window.history.replaceState(null, '', '/account?tab=visits');
+      try {
+        render(<App fetch={serve()} clock={clock} history={createBrowserHistory()} />);
+        const user = userEvent.setup();
+        const unload = () => {
+          const event = new Event('beforeunload', { cancelable: true });
+          window.dispatchEvent(event);
+          return event.defaultPrevented;
+        };
+        await screen.findByRole('form', { name: 'Visit settings' });
+        expect(unload()).toBe(false);
+        await changeTolerance(user);
+        expect(unload()).toBe(true);
+      } finally {
+        window.history.replaceState(null, '', '/');
+      }
+    });
+
+    it('asks in Ukrainian', async () => {
+      renderAccount(serve({ language: 'uk' }), 'visits');
+      const user = userEvent.setup();
+      const form = await screen.findByRole('form', { name: 'Налаштування обходів' });
+      const tolerance = within(form).getByRole('textbox', { name: 'Допуск обходу (хвилини)' });
+      await waitFor(() => expect(tolerance).toHaveValue('20'));
+      await user.clear(tolerance);
+      await user.type(tolerance, '35');
+      await user.click(screen.getAllByRole('link', { name: 'Ферма' })[0] as HTMLElement);
+
+      const dialog = await screen.findByRole('dialog', { name: 'Є незбережені зміни' });
+      expect(
+        within(dialog)
+          .getAllByRole('button')
+          .map((button) => button.textContent),
+      ).toEqual(expect.arrayContaining(['Зберегти', 'Відкинути', 'Залишитися']));
     });
   });
 });

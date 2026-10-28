@@ -1,6 +1,6 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Form } from 'react-aria-components';
 import { ApiError, errorMessage, useApi } from '../../app/api.ts';
 import { useDates } from '../../app/dates.ts';
@@ -9,6 +9,7 @@ import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { TextField } from '../../ui/TextField.tsx';
+import { useUnsavedChanges } from '../../ui/unsavedChanges.tsx';
 import { TokenHelpLink } from '../models/CatalogStopMessage.tsx';
 
 const TOKEN_KEY = [...SETTINGS_KEY, 'github-token'] as const;
@@ -34,7 +35,15 @@ export function GitHubTokenForm() {
   const [pending, setPending] = useState<'save' | 'remove' | null>(null);
   const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
 
-  async function put(value: string | null) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const unsaved = useUnsavedChanges({
+    isDirty: token !== '',
+    onSave: () => put(token.trim()),
+    formRef,
+  });
+
+  /** Saves a token, or removes it with null; resolves to whether the server took it. */
+  async function put(value: string | null): Promise<boolean> {
     setPending(value === null ? 'remove' : 'save');
     setMessage(null);
     try {
@@ -46,13 +55,15 @@ export function GitHubTokenForm() {
           tone: 'error',
           text: errorMessage(error) ?? t`The server did not save the token.`,
         });
-        return;
+        return false;
       }
       queryClient.setQueryData(TOKEN_KEY, data);
       setToken('');
       setMessage({ tone: 'info', text: value === null ? t`Token removed.` : t`Token saved.` });
+      return true;
     } catch {
       setMessage({ tone: 'error', text: t`Could not reach the server. Try again in a moment.` });
+      return false;
     } finally {
       setPending(null);
     }
@@ -98,6 +109,7 @@ export function GitHubTokenForm() {
         )}
       </p>
       <Form
+        ref={formRef}
         aria-label={t`GitHub token`}
         className="flex max-w-[40rem] flex-col gap-4"
         onSubmit={(event) => {
@@ -133,6 +145,7 @@ export function GitHubTokenForm() {
         </div>
         {message !== null && <Alert tone={message.tone}>{message.text}</Alert>}
       </Form>
+      {unsaved.dialog}
     </Section>
   );
 }

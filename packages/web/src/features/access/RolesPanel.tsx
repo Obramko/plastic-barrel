@@ -12,6 +12,7 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { TextField } from '../../ui/TextField.tsx';
+import { useUnsavedChanges } from '../../ui/unsavedChanges.tsx';
 import {
   ADMIN_KEEPS,
   ADMIN_ROLE,
@@ -61,49 +62,56 @@ function AddRole({ existing, onDone }: { existing: string[]; onDone: () => void 
   const [name, setName] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const unsaved = useUnsavedChanges({ isDirty: name !== '', onSave: add, formRef });
 
-  async function submit() {
+  /** Adds the role; resolves to whether the server took it. */
+  async function add(): Promise<boolean> {
     setPending(true);
     setError(null);
     const problem = await save(name.trim(), []);
     setPending(false);
-    if (problem === null) onDone();
-    else setError(problem);
+    if (problem !== null) setError(problem);
+    return problem === null;
   }
 
   return (
-    <Form
-      className="flex flex-col gap-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void submit();
-      }}
-    >
-      <TextField
-        label={t`Name`}
-        name="name"
-        autoFocus
-        isRequired
-        maxLength={40}
-        description={t`Lower-case letters, digits, - and _, such as night-shift. Tick its permissions in the table afterwards.`}
-        value={name}
-        onChange={setName}
-        validate={(value) => {
-          const trimmed = value.trim();
-          if (!ROLE_NAME.test(trimmed)) return t`Start with a letter; use a-z, 0-9, - and _.`;
-          return existing.includes(trimmed) ? t`This role already exists.` : null;
+    <>
+      <Form
+        ref={formRef}
+        className="flex flex-col gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void add().then((added) => added && onDone());
         }}
-      />
-      {error !== null && <Alert tone="error">{error}</Alert>}
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button onPress={onDone}>
-          <Trans>Cancel</Trans>
-        </Button>
-        <Button type="submit" variant="brass" isPending={pending}>
-          <Trans>Add role</Trans>
-        </Button>
-      </div>
-    </Form>
+      >
+        <TextField
+          label={t`Name`}
+          name="name"
+          autoFocus
+          isRequired
+          maxLength={40}
+          description={t`Lower-case letters, digits, - and _, such as night-shift. Tick its permissions in the table afterwards.`}
+          value={name}
+          onChange={setName}
+          validate={(value) => {
+            const trimmed = value.trim();
+            if (!ROLE_NAME.test(trimmed)) return t`Start with a letter; use a-z, 0-9, - and _.`;
+            return existing.includes(trimmed) ? t`This role already exists.` : null;
+          }}
+        />
+        {error !== null && <Alert tone="error">{error}</Alert>}
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button onPress={() => unsaved.confirmLeave(onDone)}>
+            <Trans>Cancel</Trans>
+          </Button>
+          <Button type="submit" variant="brass" isPending={pending}>
+            <Trans>Add role</Trans>
+          </Button>
+        </div>
+      </Form>
+      {unsaved.dialog}
+    </>
   );
 }
 

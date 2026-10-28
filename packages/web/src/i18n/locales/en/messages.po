@@ -390,11 +390,8 @@ msgstr "A version is kept each time the file changes. Config files may hold secr
 msgid "Access"
 msgstr "Access"
 
-#: src/features/account/TokensPanel.tsx
-msgid "Access tokens"
-msgstr "Access tokens"
-
 #: src/app/Shell.tsx
+#: src/features/account/AccountView.tsx
 msgid "Account"
 msgstr "Account"
 
@@ -1045,6 +1042,10 @@ msgstr "Depth, mm"
 msgid "Diameter, mm"
 msgstr "Diameter, mm"
 
+#: src/ui/unsavedChanges.tsx
+msgid "Discard"
+msgstr "Discard"
+
 #: src/features/printer/HostPanel.tsx
 msgid "Disk"
 msgstr "Disk"
@@ -1251,6 +1252,14 @@ msgstr "From {raised} to {cleared}"
 msgid "G-code flavour"
 msgstr "G-code flavour"
 
+#: src/features/account/AccountView.tsx
+msgid "General"
+msgstr "General"
+
+#: src/features/settings/MySettings.tsx
+msgid "General settings"
+msgstr "General settings"
+
 #: src/features/account/TelegramPanel.tsx
 msgid "Get a link code"
 msgstr "Get a link code"
@@ -1411,6 +1420,10 @@ msgstr "I’m going"
 #: src/features/farm/states.tsx
 msgid "Idle"
 msgstr "Idle"
+
+#: src/ui/unsavedChanges.tsx
+msgid "If you leave without saving, the changes are lost."
+msgstr "If you leave without saving, the changes are lost."
 
 #: src/features/models/OrcaPicker.tsx
 msgid "Import"
@@ -1763,10 +1776,6 @@ msgstr "Move it to"
 msgid "Move them to"
 msgstr "Move them to"
 
-#: src/features/settings/MySettings.tsx
-msgid "My settings"
-msgstr "My settings"
-
 #: src/features/models/OrcaPicker.tsx
 msgid "name"
 msgstr "name"
@@ -1920,6 +1929,10 @@ msgstr "No printers yet"
 msgid "No profile"
 msgstr "No profile"
 
+#: src/features/account/TelegramPanel.tsx
+msgid "No QR code yet: the farm’s bot has not connected to the server. It is not running or not set up."
+msgstr "No QR code yet: the farm’s bot has not connected to the server. It is not running or not set up."
+
 #: src/features/printer/TemperatureChart.tsx
 msgid "No temperatures yet. They appear once the printer is connected."
 msgstr "No temperatures yet. They appear once the printer is connected."
@@ -1997,6 +2010,7 @@ msgid "Notification list"
 msgstr "Notification list"
 
 #: src/app/Shell.tsx
+#: src/features/account/AccountView.tsx
 #: src/features/notifications/NotificationsView.tsx
 msgid "Notifications"
 msgstr "Notifications"
@@ -2469,6 +2483,7 @@ msgstr "Rows"
 #: src/features/models/ModelDialog.tsx
 #: src/features/models/ProfileDialog.tsx
 #: src/features/printer/PrinterSettings.tsx
+#: src/ui/unsavedChanges.tsx
 msgid "Save"
 msgstr "Save"
 
@@ -2640,6 +2655,10 @@ msgstr "starting"
 #: src/features/printer/panels.tsx
 msgid "State"
 msgstr "State"
+
+#: src/ui/unsavedChanges.tsx
+msgid "Stay"
+msgstr "Stay"
 
 #: src/features/farm/AddPrinterDialog.tsx
 msgid "Such as http://mittens.local:7125."
@@ -3185,6 +3204,10 @@ msgstr "Token removed."
 msgid "Token saved."
 msgstr "Token saved."
 
+#: src/features/account/AccountView.tsx
+msgid "Tokens"
+msgstr "Tokens"
+
 #: src/app/Root.tsx
 #: src/features/notifications/NotificationsView.tsx
 msgid "Try again"
@@ -3320,9 +3343,17 @@ msgstr "Vendors"
 msgid "Versions"
 msgstr "Versions"
 
+#: src/features/settings/MySettings.tsx
+msgid "Visit settings"
+msgstr "Visit settings"
+
 #: src/features/settings/texts.ts
 msgid "Visit tolerance (minutes)"
 msgstr "Visit tolerance (minutes)"
+
+#: src/features/account/AccountView.tsx
+msgid "Visits"
+msgstr "Visits"
 
 #: src/features/farm/time.ts
 msgid "waiting {hours} h {padded} min"
@@ -3412,6 +3443,10 @@ msgstr "You do not have access to users and roles."
 #: src/app/api.ts
 msgid "You do not have permission to do this."
 msgstr "You do not have permission to do this."
+
+#: src/ui/unsavedChanges.tsx
+msgid "You have unsaved changes"
+msgstr "You have unsaved changes"
 
 #: src/features/settings/GitHubTokenForm.tsx
 msgid "You need one only when imports stop on the limit. A classic token with no scopes is enough: it lets the server read public data and nothing else. Leave every scope unticked when you create it."

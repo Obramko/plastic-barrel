@@ -1,6 +1,6 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Form } from 'react-aria-components';
 import { errorMessage, type PrinterModel, useApi } from '../../app/api.ts';
 import { MODELS_KEY } from '../../app/models.ts';
@@ -10,6 +10,7 @@ import { Modal } from '../../ui/Modal.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
 import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { TextField } from '../../ui/TextField.tsx';
+import { differs, useUnsavedChanges } from '../../ui/unsavedChanges.tsx';
 import { type BedDraft, bedOf, draftOf, NEW_BED, splitList } from './bedDraft.ts';
 
 const MM = { minValue: 1, maxValue: 5000 };
@@ -90,8 +91,16 @@ function ModelForm({ model, onDone }: { model: PrinterModel | null; onDone: () =
   const [bedTouched, setBedTouched] = useState(model === null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loaded] = useState(() => ({ vendor, name, technology, variants, bed }));
+  const formRef = useRef<HTMLFormElement>(null);
+  const unsaved = useUnsavedChanges({
+    isDirty: differs({ vendor, name, technology, variants, bed }, loaded),
+    onSave: save,
+    formRef,
+  });
 
-  async function submit() {
+  /** Adds or changes the model; resolves to whether the server took it. */
+  async function save(): Promise<boolean> {
     setPending(true);
     setError(null);
     const body = {
@@ -114,81 +123,86 @@ function ModelForm({ model, onDone }: { model: PrinterModel | null; onDone: () =
         setError(
           errorMessage(failure) ?? t`The server did not accept the model. Check the fields.`,
         );
-        return;
+        return false;
       }
       await queryClient.invalidateQueries({ queryKey: MODELS_KEY });
-      onDone();
+      return true;
     } catch {
       setError(t`Could not reach the server. Try again in a moment.`);
+      return false;
     } finally {
       setPending(false);
     }
   }
 
   return (
-    <Form
-      className="flex flex-col gap-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void submit();
-      }}
-    >
-      <TextField
-        label={t`Vendor`}
-        isRequired
-        maxLength={100}
-        value={vendor}
-        onChange={setVendor}
-        validate={(value) => (value.trim() === '' ? t`Say who makes the printer.` : null)}
-      />
-      <TextField
-        label={t`Model`}
-        isRequired
-        maxLength={100}
-        value={name}
-        onChange={setName}
-        validate={(value) => (value.trim() === '' ? t`Give the model a name.` : null)}
-      />
-      <SegmentedControl
-        label={t`Prints from`}
-        value={technology}
-        onChange={setTechnology}
-        options={[
-          { id: 'fff', label: t`Filament` },
-          { id: 'fgf', label: t`Pellets` },
-        ]}
-      />
-      <TextField
-        label={t`Nozzle variants`}
-        description={t`Separate them with commas, such as 0.4, 0.6.`}
-        value={variants}
-        onChange={setVariants}
-      />
-      {model !== null && model.bed.shape === 'polygon' && !bedTouched && (
-        <p className="m-0 text-meta text-muted">
-          <Trans>
-            The bed has a shaped outline from its source. Changing its size here makes it a plain
-            rectangle or circle.
-          </Trans>
-        </p>
-      )}
-      <BedFields
-        draft={bed}
-        onChange={(next) => {
-          setBed(next);
-          setBedTouched(true);
+    <>
+      <Form
+        ref={formRef}
+        className="flex flex-col gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save().then((saved) => saved && onDone());
         }}
-      />
-      {error !== null && <Alert tone="error">{error}</Alert>}
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button onPress={onDone}>
-          <Trans>Cancel</Trans>
-        </Button>
-        <Button type="submit" variant="brass" isPending={pending}>
-          {model === null ? <Trans>Add model</Trans> : <Trans>Save</Trans>}
-        </Button>
-      </div>
-    </Form>
+      >
+        <TextField
+          label={t`Vendor`}
+          isRequired
+          maxLength={100}
+          value={vendor}
+          onChange={setVendor}
+          validate={(value) => (value.trim() === '' ? t`Say who makes the printer.` : null)}
+        />
+        <TextField
+          label={t`Model`}
+          isRequired
+          maxLength={100}
+          value={name}
+          onChange={setName}
+          validate={(value) => (value.trim() === '' ? t`Give the model a name.` : null)}
+        />
+        <SegmentedControl
+          label={t`Prints from`}
+          value={technology}
+          onChange={setTechnology}
+          options={[
+            { id: 'fff', label: t`Filament` },
+            { id: 'fgf', label: t`Pellets` },
+          ]}
+        />
+        <TextField
+          label={t`Nozzle variants`}
+          description={t`Separate them with commas, such as 0.4, 0.6.`}
+          value={variants}
+          onChange={setVariants}
+        />
+        {model !== null && model.bed.shape === 'polygon' && !bedTouched && (
+          <p className="m-0 text-meta text-muted">
+            <Trans>
+              The bed has a shaped outline from its source. Changing its size here makes it a plain
+              rectangle or circle.
+            </Trans>
+          </p>
+        )}
+        <BedFields
+          draft={bed}
+          onChange={(next) => {
+            setBed(next);
+            setBedTouched(true);
+          }}
+        />
+        {error !== null && <Alert tone="error">{error}</Alert>}
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button onPress={() => unsaved.confirmLeave(onDone)}>
+            <Trans>Cancel</Trans>
+          </Button>
+          <Button type="submit" variant="brass" isPending={pending}>
+            {model === null ? <Trans>Add model</Trans> : <Trans>Save</Trans>}
+          </Button>
+        </div>
+      </Form>
+      {unsaved.dialog}
+    </>
   );
 }
 

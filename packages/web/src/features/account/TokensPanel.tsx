@@ -2,7 +2,7 @@ import { Add, TrashCan, WarningAlt } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import type { paths } from '@plastic-barrel/sdk';
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Form } from 'react-aria-components';
 import { type Api, ApiError, errorMessage, useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
@@ -12,8 +12,8 @@ import { Checkbox } from '../../ui/Checkbox.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { CopyButton } from '../../ui/CopyButton.tsx';
 import { Modal } from '../../ui/Modal.tsx';
-import { Section } from '../../ui/Section.tsx';
 import { TextField } from '../../ui/TextField.tsx';
+import { useUnsavedChanges } from '../../ui/unsavedChanges.tsx';
 import { allPermissions, usePermissionHint } from '../access/permissions.ts';
 import type { PermissionName } from '../access/queries.ts';
 import { secondsUntil, useTimeText } from '../farm/time.ts';
@@ -54,6 +54,16 @@ function CreateToken({
   const [error, setError] = useState<string | null>(null);
   const offered = allPermissions([]).filter((permission) => owned.includes(permission));
   const extra = owned.filter((permission) => !offered.includes(permission));
+  const formRef = useRef<HTMLFormElement>(null);
+  const unsaved = useUnsavedChanges({
+    isDirty: name !== '' || chosen.length > 0,
+    // The new token is shown once, on this page: after creating it the person stays to copy it.
+    onSave: async () => {
+      await submit();
+      return false;
+    },
+    formRef,
+  });
 
   async function submit() {
     if (chosen.length === 0) {
@@ -84,61 +94,65 @@ function CreateToken({
   }
 
   return (
-    <Form
-      className="flex flex-col gap-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void submit();
-      }}
-    >
-      <TextField
-        label={t`Name`}
-        name="name"
-        autoFocus
-        isRequired
-        maxLength={100}
-        description={t`What uses it, such as shelf-display.`}
-        value={name}
-        onChange={setName}
-        validate={(value) => (value.trim() === '' ? t`Give the token a name.` : null)}
-      />
-      <fieldset className="m-0 flex min-w-0 flex-col border-0 p-0">
-        <legend className="p-0 font-medium text-meta text-muted">
-          <Trans>Permissions</Trans>
-        </legend>
-        <p className="m-0 mb-1 text-meta text-faint">
-          <Trans>Only your own permissions can be given to a token.</Trans>
-        </p>
-        {[...offered, ...extra].map((permission) => {
-          const about = hint(permission);
-          return (
-            <Checkbox
-              key={permission}
-              isSelected={chosen.includes(permission)}
-              onChange={(on) =>
-                setChosen((previous) =>
-                  on ? [...previous, permission] : previous.filter((p) => p !== permission),
-                )
-              }
-            >
-              <span>
-                <span className="mono">{permission}</span>
-                {about !== null && <span className="text-muted"> ({about})</span>}
-              </span>
-            </Checkbox>
-          );
-        })}
-      </fieldset>
-      {error !== null && <Alert tone="error">{error}</Alert>}
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button onPress={onCancel}>
-          <Trans>Cancel</Trans>
-        </Button>
-        <Button type="submit" variant="brass" isPending={pending}>
-          <Trans>Create token</Trans>
-        </Button>
-      </div>
-    </Form>
+    <>
+      <Form
+        ref={formRef}
+        className="flex flex-col gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void submit();
+        }}
+      >
+        <TextField
+          label={t`Name`}
+          name="name"
+          autoFocus
+          isRequired
+          maxLength={100}
+          description={t`What uses it, such as shelf-display.`}
+          value={name}
+          onChange={setName}
+          validate={(value) => (value.trim() === '' ? t`Give the token a name.` : null)}
+        />
+        <fieldset className="m-0 flex min-w-0 flex-col border-0 p-0">
+          <legend className="p-0 font-medium text-meta text-muted">
+            <Trans>Permissions</Trans>
+          </legend>
+          <p className="m-0 mb-1 text-meta text-faint">
+            <Trans>Only your own permissions can be given to a token.</Trans>
+          </p>
+          {[...offered, ...extra].map((permission) => {
+            const about = hint(permission);
+            return (
+              <Checkbox
+                key={permission}
+                isSelected={chosen.includes(permission)}
+                onChange={(on) =>
+                  setChosen((previous) =>
+                    on ? [...previous, permission] : previous.filter((p) => p !== permission),
+                  )
+                }
+              >
+                <span>
+                  <span className="mono">{permission}</span>
+                  {about !== null && <span className="text-muted"> ({about})</span>}
+                </span>
+              </Checkbox>
+            );
+          })}
+        </fieldset>
+        {error !== null && <Alert tone="error">{error}</Alert>}
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button onPress={() => unsaved.confirmLeave(onCancel)}>
+            <Trans>Cancel</Trans>
+          </Button>
+          <Button type="submit" variant="brass" isPending={pending}>
+            <Trans>Create token</Trans>
+          </Button>
+        </div>
+      </Form>
+      {unsaved.dialog}
+    </>
   );
 }
 
@@ -191,15 +205,12 @@ export function TokensPanel({ owned }: { owned: string[] }) {
   const createdName = created?.name ?? '';
 
   return (
-    <Section
-      title={<Trans>Access tokens</Trans>}
-      aside={
-        <Button onPress={() => setCreating(true)}>
-          <Add size={16} aria-hidden="true" />
-          <Trans>Create token</Trans>
-        </Button>
-      }
-    >
+    // The tab names the panel, so it has no heading of its own.
+    <div className="flex min-w-0 flex-col gap-4">
+      <Button onPress={() => setCreating(true)} className="self-start">
+        <Add size={16} aria-hidden="true" />
+        <Trans>Create token</Trans>
+      </Button>
       {created !== null && (
         <section aria-labelledby={fresh} className="surface flex flex-col gap-2 p-4">
           <h3 id={fresh} className="m-0 flex items-center gap-1.5 font-semibold text-body">
@@ -294,6 +305,6 @@ export function TokensPanel({ owned }: { owned: string[] }) {
       >
         <Trans>Whatever uses this token loses access at once.</Trans>
       </ConfirmDialog>
-    </Section>
+    </div>
   );
 }

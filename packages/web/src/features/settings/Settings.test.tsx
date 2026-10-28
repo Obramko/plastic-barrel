@@ -340,14 +340,14 @@ describe('settings', () => {
 
   it('says when the farm’s clearing time does not apply to me because of my own', async () => {
     renderAt(
-      '/account',
+      '/account?tab=visits',
       serve({
         farm: { clearMaxS: 60 },
         mine: { clearMinS: 120 },
         effective: { clearMaxS: 120 },
       }),
     );
-    const form = await screen.findByRole('form', { name: 'My settings' });
+    const form = await screen.findByRole('form', { name: 'Visit settings' });
     const range = within(form).getByRole('group', { name: 'Clearing time per printer (seconds)' });
     const longest = within(range).getByRole('textbox', { name: 'Longest' });
     await waitFor(() => expect(longest).toHaveValue('120'));
@@ -356,8 +356,8 @@ describe('settings', () => {
   });
 
   it('names the clearing time per printer in Ukrainian', async () => {
-    renderAt('/account', serve({ mine: { language: 'uk' } }));
-    const form = await screen.findByRole('form', { name: 'Мої налаштування' });
+    renderAt('/account?tab=visits', serve({ mine: { language: 'uk' } }));
+    const form = await screen.findByRole('form', { name: 'Налаштування обходів' });
     const range = await within(form).findByRole('group', {
       name: 'Тривалість зняття одного принтера (секунди)',
     });
@@ -367,10 +367,10 @@ describe('settings', () => {
 
   it('lets me allow my own number of idle printers and go back to the farm’s', async () => {
     const fetch = serve({ farm: { visitIdleAllowance: 1 }, mine: { visitIdleAllowance: 3 } });
-    renderAt('/account', fetch);
+    renderAt('/account?tab=visits', fetch);
     const user = userEvent.setup();
 
-    const form = await screen.findByRole('form', { name: 'My settings' });
+    const form = await screen.findByRole('form', { name: 'Visit settings' });
     const idle = within(form).getByRole('textbox', { name: 'Printers allowed to stand idle' });
     await waitFor(() => expect(idle).toHaveValue('3'));
     expect(form).toHaveTextContent('The farm’s value: 1 printer');
@@ -387,8 +387,11 @@ describe('settings', () => {
   });
 
   it('explains the idle allowance in Ukrainian', async () => {
-    renderAt('/account', serve({ mine: { language: 'uk' }, farm: { visitIdleAllowance: 5 } }));
-    const form = await screen.findByRole('form', { name: 'Мої налаштування' });
+    renderAt(
+      '/account?tab=visits',
+      serve({ mine: { language: 'uk' }, farm: { visitIdleAllowance: 5 } }),
+    );
+    const form = await screen.findByRole('form', { name: 'Налаштування обходів' });
     await waitFor(() => expect(form).toHaveTextContent('Як на фермі: 5 принтерів'));
     expect(
       within(form).getByRole('textbox', { name: 'Скільки принтерів може простоювати' }),
@@ -419,10 +422,10 @@ describe('settings', () => {
 
   it('shows the farm value next to mine and clears my override on request', async () => {
     const fetch = serve({ mine: { visitToleranceMin: 45 } });
-    renderAt('/account', fetch);
+    renderAt('/account?tab=visits', fetch);
     const user = userEvent.setup();
 
-    const form = await screen.findByRole('form', { name: 'My settings' });
+    const form = await screen.findByRole('form', { name: 'Visit settings' });
     const tolerance = within(form).getByRole('textbox', { name: 'Visit tolerance (minutes)' });
     await waitFor(() => expect(tolerance).toHaveValue('45'));
     expect(form).toHaveTextContent('The farm’s value: 20 minutes');
@@ -453,7 +456,7 @@ describe('settings', () => {
     renderAt('/account', fetch);
     const user = userEvent.setup();
 
-    const form = await screen.findByRole('form', { name: 'My settings' });
+    const form = await screen.findByRole('form', { name: 'General settings' });
     expect(
       within(form)
         .getAllByRole('radio')
@@ -470,20 +473,20 @@ describe('settings', () => {
       }),
     );
     await waitFor(() => expect(document.documentElement.lang).toBe('uk'));
-    expect(await screen.findByRole('form', { name: 'Мої налаштування' })).toHaveTextContent(
-      'Як на фермі: 0 хвилин',
+    expect(await screen.findByRole('form', { name: 'Загальні налаштування' })).toHaveTextContent(
+      'Значення ферми: English',
     );
   });
 
   it('counts minutes with Ukrainian plurals', async () => {
     renderAt(
-      '/account',
+      '/account?tab=visits',
       serve({
         farm: { visitToleranceMin: 21, visitIntervalMin: 22 },
         mine: { language: 'uk', visitIntervalMin: 5 },
       }),
     );
-    const form = await screen.findByRole('form', { name: 'Мої налаштування' });
+    const form = await screen.findByRole('form', { name: 'Налаштування обходів' });
     await waitFor(() => expect(form).toHaveTextContent('Як на фермі: 21 хвилина'));
     expect(form).toHaveTextContent('Значення ферми: 22 хвилини');
   });

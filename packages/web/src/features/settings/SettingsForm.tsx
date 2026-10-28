@@ -1,8 +1,9 @@
 import { Trans, useLingui } from '@lingui/react/macro';
-import type { FormEvent, ReactNode } from 'react';
+import { type FormEvent, type ReactNode, useRef } from 'react';
 import type { SaveResult } from '../../app/settings.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
+import { useUnsavedChanges } from '../../ui/unsavedChanges.tsx';
 
 export type SaveState = 'idle' | 'pending' | 'saved' | { error: string | null } | 'unreachable';
 
@@ -20,39 +21,62 @@ export interface SettingsFormProps {
   label: string;
   submitLabel: string;
   state: SaveState;
-  onSubmit: () => void;
+  /** Whether the settings differ from the stored ones. */
+  isDirty: boolean;
+  /** Saves and resolves to whether it worked; `state` shows how it went. */
+  onSave: () => Promise<boolean>;
   children: ReactNode;
 }
 
-/** A column of settings with one save button, and what came of the last save. */
-export function SettingsForm({ label, submitLabel, state, onSubmit, children }: SettingsFormProps) {
+/**
+ * A column of settings with one save button, and what came of the last save. Leaving it with
+ * unsaved changes asks first.
+ */
+export function SettingsForm({
+  label,
+  submitLabel,
+  state,
+  isDirty,
+  onSave,
+  children,
+}: SettingsFormProps) {
   const { t } = useLingui();
+  const formRef = useRef<HTMLFormElement>(null);
+  const unsaved = useUnsavedChanges({ isDirty, onSave, formRef });
   function submit(event: FormEvent) {
     event.preventDefault();
-    onSubmit();
+    void onSave();
   }
   return (
-    <form aria-label={label} onSubmit={submit} className="flex max-w-[40rem] flex-col gap-6">
-      {children}
-      <div className="flex flex-col items-start gap-3">
-        <Button type="submit" variant="brass" isPending={state === 'pending'}>
-          {submitLabel}
-        </Button>
-        {state === 'saved' && (
-          <Alert tone="info">
-            <Trans>Saved.</Trans>
-          </Alert>
-        )}
-        {state === 'unreachable' && (
-          <Alert tone="error">{t`Could not reach the server. Try again in a moment.`}</Alert>
-        )}
-        {typeof state === 'object' && (
-          <Alert tone="error">
-            <Trans>The server did not save the settings.</Trans>
-            {state.error !== null && <> {state.error}</>}
-          </Alert>
-        )}
-      </div>
-    </form>
+    <>
+      <form
+        ref={formRef}
+        aria-label={label}
+        onSubmit={submit}
+        className="flex max-w-[40rem] flex-col gap-6"
+      >
+        {children}
+        <div className="flex flex-col items-start gap-3">
+          <Button type="submit" variant="brass" isPending={state === 'pending'}>
+            {submitLabel}
+          </Button>
+          {state === 'saved' && (
+            <Alert tone="info">
+              <Trans>Saved.</Trans>
+            </Alert>
+          )}
+          {state === 'unreachable' && (
+            <Alert tone="error">{t`Could not reach the server. Try again in a moment.`}</Alert>
+          )}
+          {typeof state === 'object' && (
+            <Alert tone="error">
+              <Trans>The server did not save the settings.</Trans>
+              {state.error !== null && <> {state.error}</>}
+            </Alert>
+          )}
+        </div>
+      </form>
+      {unsaved.dialog}
+    </>
   );
 }

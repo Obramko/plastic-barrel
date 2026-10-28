@@ -562,7 +562,10 @@ starts (`PUT /api/channel-links/{channel}/bot`). Once the Telegram bot has repor
 account page links to the bot and shows a QR code of that link. With a code, it shows a deep link
 `https://t.me/<bot>?start=<code>` as a button and as a QR code: a phone camera opens the bot, "Start"
 sends `/start <code>`, and the bot redeems it exactly like `/link <code>`. `/link <code>` keeps
-working, and until the bot has reported, the page offers only the code. The bot answers text only:
+working, and until the bot has reported, the page offers only the code and says why there is no QR
+code: the bot is not running or not set up. Linking lives on the Notifications tab of the account
+page, since a linked chat is how a person's notifications reach them outside the app; per-person
+notification choices, such as quiet hours, will join it there. The bot answers text only:
 photos, stickers, voice notes, videos and documents get no reply in any chat.
 
 The first report is stored. A later report of the same username, as after a restart, changes
@@ -940,6 +943,13 @@ TanStack Query and Router handle data and routes, and WebSocket events update th
 {7.5} Components are built on React Aria Components for behaviour and accessibility, styled with
 Tailwind v4 and our own design tokens. A lint rule bans Tailwind's default palette.
 
+{7.5a} A form that differs from what it loaded asks before it is left, whether through a link, Back,
+another tab of the page or closing its dialog: Save, Discard or Stay. Save goes on only once the save
+succeeds; a refusal keeps the person on the form with the reason. Closing or reloading the browser tab
+gets the browser's own prompt, since browsers allow no other there. Creating an API token is the one
+exception to going on after Save: the person stays to copy the token, which is shown once. Forms that
+save each change at once, such as camera choices or role ticks, have nothing to ask about.
+
 {7.6} The operator's phone is a primary target: the app is a PWA with large clear and reject buttons.
 
 {7.7} Translations use Lingui with ICU messages, which handle the three Ukrainian plural forms. Strings
@@ -1001,6 +1011,9 @@ means "use the farm's value". A change that leaves the shortest clearing duratio
 refused, for a person counting the farm values they follow. A later farm change can still do that to
 a person's own value (their shortest above the farm's new longest, say); their own value then stands,
 the other end moves to it in their effective settings, and their settings page says why. (ADR 0011)
+The account page holds them in tabs, each saved on its own: General (language, time zone), Visits (the
+visit and clearing values), Notifications (linked chats, 4.8.4) and Tokens (API tokens, 6.4). The
+address names the tab (`/account?tab=visits`), so a link opens it.
 
 {9.5} Releases use semver and release-please over Conventional Commits, with a generated changelog and
 image tags `x.y.z`, `x.y` and `latest`.

@@ -49,7 +49,7 @@ token, like any other client.
 
 1. Create a bot with [@BotFather](https://t.me/BotFather) and keep its token.
 2. Create the extension's API token with the permissions `channels.link`, `notifications.view` and
-   `printers.view`. In the web app it is "Create token" under Access tokens on an admin's account page.
+   `printers.view`. In the web app it is "Create token" on the Tokens tab of an admin's account page.
    Without the web app, sign in to the running server as an admin and create it with curl:
 
    ```

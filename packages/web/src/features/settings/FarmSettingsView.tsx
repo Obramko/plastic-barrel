@@ -37,9 +37,13 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
     setState('idle');
   }
 
-  async function submit() {
+  const changes = changed(draft, farm);
+
+  async function submit(): Promise<boolean> {
     setState('pending');
-    setState(await runSave(() => save.farm(changed(draft, farm))));
+    const result = await runSave(() => save.farm(changes));
+    setState(result);
+    return result === 'saved';
   }
 
   return (
@@ -47,7 +51,8 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
       label={t`Farm settings`}
       submitLabel={t`Save farm settings`}
       state={state}
-      onSubmit={() => void submit()}
+      isDirty={Object.keys(changes).length > 0}
+      onSave={submit}
     >
       <LanguageSwitch
         value={draft.language}

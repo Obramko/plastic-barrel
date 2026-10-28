@@ -1,7 +1,7 @@
 import { Add, Edit, TrashCan } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Form } from 'react-aria-components';
 import { errorMessage, useApi } from '../../app/api.ts';
 import { useDates } from '../../app/dates.ts';
@@ -13,6 +13,7 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { TextField } from '../../ui/TextField.tsx';
+import { useUnsavedChanges } from '../../ui/unsavedChanges.tsx';
 import { USERS_KEY, type User, usersQuery } from './queries.ts';
 
 /** The roles every installation has; used when the user may not list roles (no `roles.manage`). */
@@ -43,8 +44,15 @@ function UserForm({
   const [roles, setRoles] = useState<string[]>(editing?.roles ?? []);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const unsaved = useUnsavedChanges({
+    isDirty: username !== '' || password !== '' || !sameSet(roles, editing?.roles ?? []),
+    onSave: save,
+    formRef,
+  });
 
-  async function submit() {
+  /** Adds or changes the user; resolves to whether the server took it. */
+  async function save(): Promise<boolean> {
     setPending(true);
     setError(null);
     const chosen = roleNames.filter((name) => roles.includes(name));
@@ -63,90 +71,95 @@ function UserForm({
             });
       if (result.data === undefined) {
         setError(errorMessage(result.error) ?? t`The server did not accept the change.`);
-        return;
+        return false;
       }
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: USERS_KEY }),
         queryClient.invalidateQueries({ queryKey: ME_KEY }),
       ]);
-      onDone();
+      return true;
     } catch {
       setError(t`Could not reach the server. Try again in a moment.`);
+      return false;
     } finally {
       setPending(false);
     }
   }
 
   return (
-    <Form
-      className="flex flex-col gap-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void submit();
-      }}
-    >
-      {editing === null && (
+    <>
+      <Form
+        ref={formRef}
+        className="flex flex-col gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save().then((saved) => saved && onDone());
+        }}
+      >
+        {editing === null && (
+          <TextField
+            label={t`Username`}
+            name="username"
+            autoComplete="off"
+            autoFocus
+            isRequired
+            maxLength={64}
+            value={username}
+            onChange={setUsername}
+            validate={(value) => (value.trim() === '' ? t`Enter a username.` : null)}
+          />
+        )}
         <TextField
-          label={t`Username`}
-          name="username"
-          autoComplete="off"
-          autoFocus
-          isRequired
-          maxLength={64}
-          value={username}
-          onChange={setUsername}
-          validate={(value) => (value.trim() === '' ? t`Enter a username.` : null)}
+          label={editing === null ? t`Password` : t`New password`}
+          name="password"
+          type="password"
+          autoComplete="new-password"
+          isRequired={editing === null}
+          description={
+            editing === null
+              ? t`At least 8 characters.`
+              : t`Leave empty to keep the current password. At least 8 characters.`
+          }
+          value={password}
+          onChange={setPassword}
+          validate={(value) =>
+            (editing === null || value !== '') && value.length < MIN_PASSWORD
+              ? t`Use at least 8 characters.`
+              : null
+          }
         />
-      )}
-      <TextField
-        label={editing === null ? t`Password` : t`New password`}
-        name="password"
-        type="password"
-        autoComplete="new-password"
-        isRequired={editing === null}
-        description={
-          editing === null
-            ? t`At least 8 characters.`
-            : t`Leave empty to keep the current password. At least 8 characters.`
-        }
-        value={password}
-        onChange={setPassword}
-        validate={(value) =>
-          (editing === null || value !== '') && value.length < MIN_PASSWORD
-            ? t`Use at least 8 characters.`
-            : null
-        }
-      />
-      <fieldset className="m-0 flex min-w-0 flex-col gap-0.5 border-0 p-0">
-        <legend className="p-0 font-medium text-meta text-muted">
-          <Trans>Roles</Trans>
-        </legend>
-        <div className="flex flex-wrap gap-x-4">
-          {roleNames.map((name) => (
-            <Checkbox
-              key={name}
-              isSelected={roles.includes(name)}
-              onChange={(on) =>
-                setRoles((previous) =>
-                  on ? [...previous, name] : previous.filter((role) => role !== name),
-                )
-              }
-            >
-              {name}
-            </Checkbox>
-          ))}
+        <fieldset className="m-0 flex min-w-0 flex-col gap-0.5 border-0 p-0">
+          <legend className="p-0 font-medium text-meta text-muted">
+            <Trans>Roles</Trans>
+          </legend>
+          <div className="flex flex-wrap gap-x-4">
+            {roleNames.map((name) => (
+              <Checkbox
+                key={name}
+                isSelected={roles.includes(name)}
+                onChange={(on) =>
+                  setRoles((previous) =>
+                    on ? [...previous, name] : previous.filter((role) => role !== name),
+                  )
+                }
+              >
+                {name}
+              </Checkbox>
+            ))}
+          </div>
+        </fieldset>
+        {error !== null && <Alert tone="error">{error}</Alert>}
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button onPress={() => unsaved.confirmLeave(onDone)}>
+            <Trans>Cancel</Trans>
+          </Button>
+          <Button type="submit" variant="brass" isPending={pending}>
+            {editing === null ? <Trans>Add user</Trans> : <Trans>Save</Trans>}
+          </Button>
         </div>
-      </fieldset>
-      {error !== null && <Alert tone="error">{error}</Alert>}
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button onPress={onDone}>
-          <Trans>Cancel</Trans>
-        </Button>
-        <Button type="submit" variant="brass" isPending={pending}>
-          {editing === null ? <Trans>Add user</Trans> : <Trans>Save</Trans>}
-        </Button>
-      </div>
-    </Form>
+      </Form>
+      {unsaved.dialog}
+    </>
   );
 }
 

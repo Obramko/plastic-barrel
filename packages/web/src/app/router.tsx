@@ -5,6 +5,7 @@ import {
   lazyRouteComponent,
   type RouterHistory,
 } from '@tanstack/react-router';
+import { accountSearch } from '../features/account/accountTabs.ts';
 import { printerSearch } from '../features/printer/printerTabs.ts';
 import { settingsSearch } from '../features/printer/settingsOrigin.ts';
 import { FarmPage } from '../pages/FarmPage.tsx';
@@ -75,7 +76,12 @@ const routeTree = rootRoute.addChildren([
     component: OrcaImportPage,
   }),
   createRoute({ getParentRoute: () => rootRoute, path: '/setup', component: SetupPage }),
-  createRoute({ getParentRoute: () => rootRoute, path: '/account', component: AccountPage }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/account',
+    validateSearch: accountSearch,
+    component: AccountPage,
+  }),
 ]);
 
 /**

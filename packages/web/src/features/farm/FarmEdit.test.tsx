@@ -250,6 +250,38 @@ describe('edit farm: places', () => {
     expect(alert).not.toHaveTextContent(/outside/);
   });
 
+  it('asks before closing a place dialog with changes, and saves on Save', async () => {
+    const fetch = serve(manager);
+    renderEdit(fetch);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Add place' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add place' });
+    // Nothing typed yet: the dialog closes at once.
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    await user.click(screen.getByRole('button', { name: 'Add place' }));
+    const again = await screen.findByRole('dialog', { name: 'Add place' });
+    await user.click(within(again).getByLabelText('Name'));
+    await user.paste('Window sill');
+    await user.keyboard('{Escape}');
+    let question = await screen.findByRole('dialog', { name: 'You have unsaved changes' });
+    await user.click(within(question).getByRole('button', { name: 'Stay' }));
+    expect(await screen.findByRole('dialog', { name: 'Add place' })).toBeInTheDocument();
+    expect(within(again).getByLabelText('Name')).toHaveValue('Window sill');
+
+    await user.click(within(again).getByRole('button', { name: 'Cancel' }));
+    question = await screen.findByRole('dialog', { name: 'You have unsaved changes' });
+    await user.click(within(question).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(fetch.calls).toContainEqual({
+      method: 'POST',
+      path: '/api/places',
+      body: { name: 'Window sill', kind: 'rack', rows: 1, columns: 1 },
+    });
+  });
+
   it('keeps the sizes between 1 and 20', async () => {
     renderEdit(serve(manager));
     const user = userEvent.setup();

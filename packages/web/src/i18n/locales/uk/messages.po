@@ -390,11 +390,8 @@ msgstr "Версія зберігається щоразу, коли файл з
 msgid "Access"
 msgstr "Доступ"
 
-#: src/features/account/TokensPanel.tsx
-msgid "Access tokens"
-msgstr "Токени доступу"
-
 #: src/app/Shell.tsx
+#: src/features/account/AccountView.tsx
 msgid "Account"
 msgstr "Акаунт"
 
@@ -1045,6 +1042,10 @@ msgstr "Глибина, мм"
 msgid "Diameter, mm"
 msgstr "Діаметр, мм"
 
+#: src/ui/unsavedChanges.tsx
+msgid "Discard"
+msgstr "Відкинути"
+
 #: src/features/printer/HostPanel.tsx
 msgid "Disk"
 msgstr "Диск"
@@ -1251,6 +1252,14 @@ msgstr "З {raised} до {cleared}"
 msgid "G-code flavour"
 msgstr "Діалект G-коду"
 
+#: src/features/account/AccountView.tsx
+msgid "General"
+msgstr "Загальне"
+
+#: src/features/settings/MySettings.tsx
+msgid "General settings"
+msgstr "Загальні налаштування"
+
 #: src/features/account/TelegramPanel.tsx
 msgid "Get a link code"
 msgstr "Отримати код прив’язки"
@@ -1411,6 +1420,10 @@ msgstr "Я йду"
 #: src/features/farm/states.tsx
 msgid "Idle"
 msgstr "Простоює"
+
+#: src/ui/unsavedChanges.tsx
+msgid "If you leave without saving, the changes are lost."
+msgstr "Якщо піти без збереження, зміни пропадуть."
 
 #: src/features/models/OrcaPicker.tsx
 msgid "Import"
@@ -1763,10 +1776,6 @@ msgstr "Перевести на"
 msgid "Move them to"
 msgstr "Перевести на"
 
-#: src/features/settings/MySettings.tsx
-msgid "My settings"
-msgstr "Мої налаштування"
-
 #: src/features/models/OrcaPicker.tsx
 msgid "name"
 msgstr "назва"
@@ -1920,6 +1929,10 @@ msgstr "Принтерів ще немає"
 msgid "No profile"
 msgstr "Без профілю"
 
+#: src/features/account/TelegramPanel.tsx
+msgid "No QR code yet: the farm’s bot has not connected to the server. It is not running or not set up."
+msgstr "QR-коду поки немає: бот ферми ще не підключився до сервера. Він не запущений або не налаштований."
+
 #: src/features/printer/TemperatureChart.tsx
 msgid "No temperatures yet. They appear once the printer is connected."
 msgstr "Температур ще немає. Вони з’являться, щойно принтер підключиться."
@@ -1997,6 +2010,7 @@ msgid "Notification list"
 msgstr "Список сповіщень"
 
 #: src/app/Shell.tsx
+#: src/features/account/AccountView.tsx
 #: src/features/notifications/NotificationsView.tsx
 msgid "Notifications"
 msgstr "Сповіщення"
@@ -2469,6 +2483,7 @@ msgstr "Ряди"
 #: src/features/models/ModelDialog.tsx
 #: src/features/models/ProfileDialog.tsx
 #: src/features/printer/PrinterSettings.tsx
+#: src/ui/unsavedChanges.tsx
 msgid "Save"
 msgstr "Зберегти"
 
@@ -2640,6 +2655,10 @@ msgstr "запускається"
 #: src/features/printer/panels.tsx
 msgid "State"
 msgstr "Стан"
+
+#: src/ui/unsavedChanges.tsx
+msgid "Stay"
+msgstr "Залишитися"
 
 #: src/features/farm/AddPrinterDialog.tsx
 msgid "Such as http://mittens.local:7125."
@@ -3185,6 +3204,10 @@ msgstr "Токен видалено."
 msgid "Token saved."
 msgstr "Токен збережено."
 
+#: src/features/account/AccountView.tsx
+msgid "Tokens"
+msgstr "Токени"
+
 #: src/app/Root.tsx
 #: src/features/notifications/NotificationsView.tsx
 msgid "Try again"
@@ -3320,9 +3343,17 @@ msgstr "Виробники"
 msgid "Versions"
 msgstr "Версії"
 
+#: src/features/settings/MySettings.tsx
+msgid "Visit settings"
+msgstr "Налаштування обходів"
+
 #: src/features/settings/texts.ts
 msgid "Visit tolerance (minutes)"
 msgstr "Допуск обходу (хвилини)"
+
+#: src/features/account/AccountView.tsx
+msgid "Visits"
+msgstr "Обходи"
 
 #: src/features/farm/time.ts
 msgid "waiting {hours} h {padded} min"
@@ -3412,6 +3443,10 @@ msgstr "У вас немає доступу до користувачів і р�
 #: src/app/api.ts
 msgid "You do not have permission to do this."
 msgstr "У вас немає дозволу на цю дію."
+
+#: src/ui/unsavedChanges.tsx
+msgid "You have unsaved changes"
+msgstr "Є незбережені зміни"
 
 #: src/features/settings/GitHubTokenForm.tsx
 msgid "You need one only when imports stop on the limit. A classic token with no scopes is enough: it lets the server read public data and nothing else. Leave every scope unticked when you create it."

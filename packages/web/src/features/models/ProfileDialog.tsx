@@ -1,6 +1,6 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Form } from 'react-aria-components';
 import { errorMessage, type PrinterModel, type PrinterProfile, useApi } from '../../app/api.ts';
 import { PROFILES_KEY } from '../../app/models.ts';
@@ -10,6 +10,7 @@ import { Checkbox } from '../../ui/Checkbox.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { PresetField } from '../../ui/PresetField.tsx';
 import { TextField } from '../../ui/TextField.tsx';
+import { differs, useUnsavedChanges } from '../../ui/unsavedChanges.tsx';
 import { type BedDraft, bedOf, draftOf } from './bedDraft.ts';
 import { BedFields } from './ModelDialog.tsx';
 
@@ -82,12 +83,17 @@ function ProfileForm({
   const [bedTouched, setBedTouched] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const values = { variant, nozzles, name, nozzleType, flavor, ownBed, bed };
+  const [loaded] = useState(() => values);
+  const formRef = useRef<HTMLFormElement>(null);
+  const unsaved = useUnsavedChanges({ isDirty: differs(values, loaded), onSave: save, formRef });
 
-  async function submit() {
+  /** Adds or changes the profile; resolves to whether the server took it. */
+  async function save(): Promise<boolean> {
     const sizes = diameters(nozzles);
     if (sizes === null) {
       setError(t`Write each nozzle diameter in millimetres, such as 0.4.`);
-      return;
+      return false;
     }
     setPending(true);
     setError(null);
@@ -120,101 +126,106 @@ function ProfileForm({
         setError(
           errorMessage(failure) ?? t`The server did not accept the profile. Check the fields.`,
         );
-        return;
+        return false;
       }
       await queryClient.invalidateQueries({ queryKey: PROFILES_KEY });
-      onDone();
+      return true;
     } catch {
       setError(t`Could not reach the server. Try again in a moment.`);
+      return false;
     } finally {
       setPending(false);
     }
   }
 
   return (
-    <Form
-      className="flex flex-col gap-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void submit();
-      }}
-    >
-      <TextField
-        label={t`Name`}
-        isRequired
-        maxLength={100}
-        value={name}
-        onChange={(next) => {
-          setName(next);
-          setNameFollows(false);
+    <>
+      <Form
+        ref={formRef}
+        className="flex flex-col gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save().then((saved) => saved && onDone());
         }}
-        validate={(value) => (value.trim() === '' ? t`Give the profile a name.` : null)}
-      />
-      <PresetField
-        label={t`Nozzle variant`}
-        customLabel={t`Custom nozzle variant`}
-        isOptional
-        presets={[...new Set(model.variants)].map((value) => ({ value, label: value }))}
-        description={t`As the slicer names it, such as 0.4 or 0.8HF.`}
-        maxLength={20}
-        value={variant}
-        onChange={(next) => changeNozzle(next, nozzles)}
-      />
-      <PresetField
-        label={t`Nozzle diameter, mm`}
-        customLabel={t`Custom nozzle diameter, mm`}
-        isOptional
-        presets={DIAMETERS}
-        description={t`One per extruder, separated with commas.`}
-        value={nozzles}
-        onChange={(next) => changeNozzle(variant, next)}
-      />
-      <PresetField
-        label={t`Nozzle type`}
-        customLabel={t`Custom nozzle type`}
-        isOptional
-        presets={[
-          { value: 'brass', label: t`Brass` },
-          { value: 'hardened_steel', label: t`Hardened steel` },
-          { value: 'stainless_steel', label: t`Stainless steel` },
-        ]}
-        description={t`As the slicer names it. Choose None when it does not matter.`}
-        maxLength={64}
-        value={nozzleType}
-        onChange={setNozzleType}
-      />
-      <PresetField
-        label={t`G-code flavour`}
-        customLabel={t`Custom G-code flavour`}
-        isOptional
-        presets={FLAVOURS}
-        description={t`As the slicer names it, such as reprapfirmware.`}
-        maxLength={64}
-        value={flavor}
-        onChange={setFlavor}
-      />
-      <Checkbox isSelected={ownBed} onChange={setOwnBed}>
-        <Trans>This nozzle has its own bed size</Trans>
-      </Checkbox>
-      {ownBed && (
-        <BedFields
-          draft={bed}
+      >
+        <TextField
+          label={t`Name`}
+          isRequired
+          maxLength={100}
+          value={name}
           onChange={(next) => {
-            setBed(next);
-            setBedTouched(true);
+            setName(next);
+            setNameFollows(false);
           }}
+          validate={(value) => (value.trim() === '' ? t`Give the profile a name.` : null)}
         />
-      )}
-      {error !== null && <Alert tone="error">{error}</Alert>}
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button onPress={onDone}>
-          <Trans>Cancel</Trans>
-        </Button>
-        <Button type="submit" variant="brass" isPending={pending}>
-          {profile === null ? <Trans>Add profile</Trans> : <Trans>Save</Trans>}
-        </Button>
-      </div>
-    </Form>
+        <PresetField
+          label={t`Nozzle variant`}
+          customLabel={t`Custom nozzle variant`}
+          isOptional
+          presets={[...new Set(model.variants)].map((value) => ({ value, label: value }))}
+          description={t`As the slicer names it, such as 0.4 or 0.8HF.`}
+          maxLength={20}
+          value={variant}
+          onChange={(next) => changeNozzle(next, nozzles)}
+        />
+        <PresetField
+          label={t`Nozzle diameter, mm`}
+          customLabel={t`Custom nozzle diameter, mm`}
+          isOptional
+          presets={DIAMETERS}
+          description={t`One per extruder, separated with commas.`}
+          value={nozzles}
+          onChange={(next) => changeNozzle(variant, next)}
+        />
+        <PresetField
+          label={t`Nozzle type`}
+          customLabel={t`Custom nozzle type`}
+          isOptional
+          presets={[
+            { value: 'brass', label: t`Brass` },
+            { value: 'hardened_steel', label: t`Hardened steel` },
+            { value: 'stainless_steel', label: t`Stainless steel` },
+          ]}
+          description={t`As the slicer names it. Choose None when it does not matter.`}
+          maxLength={64}
+          value={nozzleType}
+          onChange={setNozzleType}
+        />
+        <PresetField
+          label={t`G-code flavour`}
+          customLabel={t`Custom G-code flavour`}
+          isOptional
+          presets={FLAVOURS}
+          description={t`As the slicer names it, such as reprapfirmware.`}
+          maxLength={64}
+          value={flavor}
+          onChange={setFlavor}
+        />
+        <Checkbox isSelected={ownBed} onChange={setOwnBed}>
+          <Trans>This nozzle has its own bed size</Trans>
+        </Checkbox>
+        {ownBed && (
+          <BedFields
+            draft={bed}
+            onChange={(next) => {
+              setBed(next);
+              setBedTouched(true);
+            }}
+          />
+        )}
+        {error !== null && <Alert tone="error">{error}</Alert>}
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button onPress={() => unsaved.confirmLeave(onDone)}>
+            <Trans>Cancel</Trans>
+          </Button>
+          <Button type="submit" variant="brass" isPending={pending}>
+            {profile === null ? <Trans>Add profile</Trans> : <Trans>Save</Trans>}
+          </Button>
+        </div>
+      </Form>
+      {unsaved.dialog}
+    </>
   );
 }
 
