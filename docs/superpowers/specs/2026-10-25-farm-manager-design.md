@@ -70,7 +70,8 @@ the should-go time; they never stop anyone from going earlier. Each person sees 
 own tolerance, interval, allowance and shortest clearing duration. The last visit is the last time a
 person confirmed a check or cleared a plate on a printer in service; work on an out-of-service
 printer is no visit. With a cooling time (4.1.8) a finished plate is ready when cooling ends, and a
-running print at its end plus the cooling time. (ADR 0011)
+running print at its end plus the cooling time. From M3, print blocks also change which printers count
+toward a visit; the scheduler design (`2026-10-28-scheduler-design.md`) says how in 5.12. (ADR 0011)
 
 ### 2.2 Non-goals
 
@@ -176,8 +177,9 @@ an ETA and a good/rejected count per part.
 {3.12} **Round.** A planned operator visit at which several printers are expected to be ready. The
 scheduler forms rounds as it goes (4.3.4).
 
-{3.13} **Operator schedule.** Weekly opening hours per location, date exceptions and quick overrides. A
-day can be flagged "avoid runouts".
+{3.13} **Operator schedule.** When each person is at a location: a weekly schedule, date exceptions and
+announced changes ("leaving now", "nobody tomorrow"). Together they give each person's stretches of
+presence, from which rounds follow. A day can be flagged "avoid runouts".
 
 ## 4. Behaviour
 
@@ -318,10 +320,14 @@ ending a hold is a farm notification (`clearing_hold_set`, `clearing_hold_change
 `clearing_hold_ended`) that names who did it, the note and the end time. It goes to every
 notification channel and, until schedules exist (M3), to every person allowed to clear plates
 (`printers.operate`): Telegram sends it at once, outside the grouping window, in each chat's language
-and time zone. Once schedules exist, it goes to those on that day's schedule. Ended holds are kept as
+and time zone. From M3 the person who sets, changes or ends the hold chooses whom to tell, as for a
+print block, and by default nobody is told (scheduler design 5.8). Ended holds are kept as
 history. A hold covers the whole farm; holding chosen printers only stays in the backlog (12.4b).
 
 ### 4.3 Scheduling
+
+The M3 scheduler design (`2026-10-28-scheduler-design.md`) works out this section, 4.4 and 4.5.7 in
+detail, together with print blocks. Where they disagree, that document wins.
 
 {4.3.1} Candidates. When a printer becomes available, the candidates are plates that belong to an order
 with remaining demand in an open batch, come from a queue this printer serves, match the printer's tags,
@@ -329,16 +335,25 @@ nozzle and loaded filament, and pass every guard. Batches open and close as desc
 4.3.15.
 
 {4.3.2} Idle cost. For each candidate the scheduler computes the expected idle time: from the plate's
-predicted end until the next round at which an operator can clear it.
+predicted end until the round at which someone can clear it, plus the wait for a spool swap when the
+spool runs out mid-print, plus the idle time of the plate likely to follow (4.3.5). Waiting for power
+and time inside a print block do not count. A print that ends after the known rounds idles until the
+next time someone is scheduled, never zero.
 
 {4.3.3} Priority against idle time. Priority decides by default: queue priority first, then order
 priority. A lower-priority candidate may go first only if it saves at least N hours of idle time. N is
-set per printer group, with a default of 2 hours. An order whose forecast misses its deadline moves above
-all priorities; otherwise a low-priority queue with an urgent deadline would never run.
+a setting on the equipment scale (farm, location, place, printer; ADR 0013), with a default of 2 hours.
+Delay is measured at the round that clears the higher-priority parts: a lower-priority plate may go
+first for free when they still reach the same round. A second setting chooses whether each step down
+the list pays N on its own or the cheapest candidate that saves N against the top one wins. An order
+whose forecast misses its deadline moves above all priorities, and only another such order can replace
+it; otherwise a low-priority queue with an urgent deadline would never run.
 
-{4.3.4} Rounds. The scheduler groups predicted finishes into rounds. Each location sets a minimum
-interval between rounds (for example 90 minutes) and a tolerance (for example ±20 minutes, within
-which a finish counts towards the round). The clearing duration per printer is how long a person takes
+{4.3.4} Rounds. The scheduler groups predicted finishes into rounds, inside the stretches when people
+are at the farm. Rounds are at least a minimum interval apart (for example 90 minutes), and a round
+waits up to a tolerance (for example 20 minutes) for a finish just after it. Both are each person's
+next-visit settings (9.4a), so a round uses the values of the people on shift; in an overlap the one
+who comes more often wins. The clearing duration per printer is how long a person takes
 to clear one printer. It is a range from a shortest to a longest value, by default 15 seconds and
 1.5 minutes, set for the farm with a personal override (9.4a), since some people are faster. Both ends
 are one setting shown together, with a description next to it (ADR 0013). The next visit uses the
@@ -347,8 +362,8 @@ earlier and clears the waiting printers while the last print ends (2.1.8). The s
 longest value when it plans the start of the next printer in a round, so it never promises a start
 too early; a faster person only starts it earlier, and the next run replans. The UI shows the total
 for a round. Built so far: the range in settings and its use by the next visit; nothing reads the
-longest value until the scheduler exists. The day's opening and closing times anchor the first and
-last round. There are no fixed round times.
+longest value until the scheduler exists. The start and end of each stretch of presence anchor the
+first and last round. There are no fixed round times.
 
 {4.3.5} One-step lookahead. A short plate now wins when it lets a long plate start before the last round
 of the day. With closing at 23:00 and opening at 08:00, a 2-hour plate at 20:00 followed by a 10-hour
@@ -372,10 +387,11 @@ replace it later.
 
 {4.3.10} Out of scope for now: fair-share between queues and a starvation guard.
 
-{4.3.11} Operator availability comes from three things: the location's weekly schedule, date exceptions,
-and quick overrides from the UI and bots ("leaving now", "staying until 01:00", "nobody tomorrow",
-"tomorrow I'll be here 10 to 20"). Parsing such phrases from free text is welcome, and it does not need
-an LLM. There is no check-in or check-out in MVP.
+{4.3.11} Operator availability comes from three things: each person's weekly schedule at a location,
+date exceptions, and quick overrides from the UI and bots ("leaving now", "staying until 01:00",
+"nobody tomorrow", "tomorrow I'll be here 10 to 20"). Everyone changes their own; changing someone
+else's needs a permission of its own. Parsing such phrases from free text is welcome, and it does not
+need an LLM. There is no check-in or check-out in MVP.
 
 {4.3.12} Bots announce upcoming rounds ("round at 14:30: 5 printers") and update them when ETAs drift.
 The planner accounts for finish times shifted by staggered starts (4.4).
@@ -391,6 +407,12 @@ opens.
 
 {4.3.16} Printers that finish in the same round should, where possible, print the same part, so the
 operator can drop everything into one box instead of sorting.
+
+{4.3.17} Print blocks. A print block is a window, one-off or weekly, in which no new print starts, set
+on the farm, a location, a place or a printer, with a note and a policy: how long a print may run on
+into it, whether pre-heat may begin before it ends, and whether prints start by themselves after it or
+wait for a person to confirm the start. The scheduler never stops a running print; it warns instead.
+The scheduler design covers blocks in its section 5.
 
 ### 4.4 Power budget
 
@@ -409,6 +431,9 @@ own starts. (C3)
 {4.4.4} Printers without a power source have no limit.
 
 {4.4.5} Watts measured by smart plugs are a later, optional capability. Units stay the default.
+
+{4.4.6} The scheduler plans every candidate from the printer's earliest power slot, so a staggered start
+moves the print's end, its round and its idle time (scheduler design, section 7).
 
 ### 4.5 Filament and spools
 
@@ -440,7 +465,11 @@ about 8.5 h idle: change it now" (this leaves a stub), and "runs out ~04:00, som
 leave it".
 
 {4.5.8} The maximum acceptable idle time after a runout is configurable. On days flagged "avoid runouts",
-the advice is to change the spool in advance. The operator decides; nothing is blocked.
+the advice is to change the spool in advance. The operator decides; nothing is blocked. When the
+scheduler picks a plate, a farm setting decides how a predicted runout weighs: as idle time like any
+other (product first, the default), or as a last resort when nobody is there to swap the spool (spool
+timing first). A day flagged "avoid runouts" switches the second on for that day (scheduler design
+8.3).
 
 {4.5.9} Choosing plates on purpose to use up a spool is a later ranking plugin.
 
@@ -557,7 +586,8 @@ with the farm settings. The server works out which reminders are due
 A reminder with the same should-go minute and any of the same printers counts as already sent.
 Reminders do not go into the notification centre. Printers a person has just left waiting bring no
 reminder until the minimum interval has passed. A plate that cools (4.1.8) is named only once it
-has cooled. During a clearing hold (4.2.15) no reminder goes out.
+has cooled. During a clearing hold (4.2.15) no reminder goes out. From M3 a reminder goes only to the
+people on shift and once to the group chat (scheduler design 4.9).
 
 {4.8.6a} "On my way". A person who gets a reminder can answer "I'm going". The farm then knows who is
 on the way, since when, and until when: the farm setting `onMyWayTimeoutMin` (30 minutes by default,
@@ -1013,9 +1043,12 @@ with priority; file upload, the slicer endpoint, analysis, markers and distribut
 the UI, bots, macros and service files; rejects, including `exclude_object`; repeat; farm-side pre-heat;
 reconciliation and recovery.
 
-{11.4} M3, "smart scheduler": locations and schedules with overrides; rounds; the idle-versus-priority
-rule with explanations; the power budget; spools through Spoolman ("spool replaced" and runout advice);
-the scheduler simulation on real history.
+{11.4} M3, "smart scheduler", as the scheduler design (`2026-10-28-scheduler-design.md`) describes:
+schedules and presence with announced changes; rounds and the round forecast for the overview and the
+bots; the idle-versus-priority rule with lookahead, deadline forecast and explanations; the order of
+parts within a batch, balanced kits or part by part (4.3.7); print blocks with start confirmation and
+their warnings; the power budget; spools through Spoolman ("spool replaced", runout advice and the
+runout setting); the settings cascade it needs (ADR 0013); the scheduler simulation on real history.
 
 ## 12. Backlog
 
@@ -1049,8 +1082,8 @@ photos (4.8.4b).
 planned power cut, a move, maintenance) or as a weekly pattern. Each window has a policy: whether a
 print may run on into the window and for how long (for example, finish if it ends within 30 minutes of
 the start, but start nothing new), whether beds may be heated, whether the scheduler may plan prints
-that would reach into it. When a window ends, the scheduler may start prints on its own. The scheduler
-draft (`docs/superpowers/specs/2026-10-27-scheduler-draft.md` on the research branch) explores this.
+that would reach into it. When a window ends, the scheduler may start prints on its own. Moved into the
+design as 4.3.17 and section 5 of the scheduler design (`2026-10-28-scheduler-design.md`), for M3.
 
 {12.4f} Preferred print windows: the soft opposite of a block window. The scheduler tries to place as
 much printing as it can inside them. With a free stretch from 22:00 to 10:00, 8 hours of printing and a
@@ -1077,7 +1110,7 @@ and how its bed deviation drifts.
 
 {12.4l} Clearing duration per printer as a range: moved into the design as 2.1.8, 4.3.4 and 9.4a
 (`docs/superpowers/plans/2026-10-27-clearing-time.md`). The next visit uses it; the scheduler's use of
-the longest value comes with M3.
+the longest value comes with M3 (scheduler design 4.13).
 
 {12.4m} Roles and permissions matrix. There is no "manager" role between admin and operator for now.
 Revisit the matrix of built-in roles once more permissions exist, such as the one for print blocks.
