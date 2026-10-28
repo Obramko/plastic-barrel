@@ -6,6 +6,7 @@ import { LanguageSwitch } from '../../app/LanguageSwitch.tsx';
 import { PageHeader } from '../../app/PageHeader.tsx';
 import { can, useMe } from '../../app/session.ts';
 import { type FarmSettingsChanges, useSaveSettings, useSettings } from '../../app/settings.ts';
+import { FieldGroup } from '../../ui/FieldGroup.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
 import { TimeZoneField } from '../../ui/TimeZoneField.tsx';
 import { GitHubTokenForm } from './GitHubTokenForm.tsx';
@@ -87,24 +88,26 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
         decrementLabel={t`A printer less`}
         description={texts.idleHelp}
       />
-      <NumberField
-        label={texts.clearMinLabel}
-        value={draft.clearMinS}
-        onChange={(value) => set('clearMinS', value)}
-        {...bounds('clearMinS')}
-        incrementLabel={t`A second more`}
-        decrementLabel={t`A second less`}
-        description={texts.clearMinHelp}
-      />
-      <NumberField
-        label={texts.clearMaxLabel}
-        value={draft.clearMaxS}
-        onChange={(value) => set('clearMaxS', value)}
-        {...bounds('clearMaxS')}
-        incrementLabel={t`A second more`}
-        decrementLabel={t`A second less`}
-        description={texts.clearMaxHelp}
-      />
+      <FieldGroup legend={texts.clearingLabel} description={texts.clearingHelp}>
+        <NumberField
+          label={texts.clearMinLabel}
+          value={draft.clearMinS}
+          onChange={(value) => set('clearMinS', value)}
+          {...bounds('clearMinS')}
+          incrementLabel={t`A second more`}
+          decrementLabel={t`A second less`}
+          description={texts.clearMinHelp}
+        />
+        <NumberField
+          label={texts.clearMaxLabel}
+          value={draft.clearMaxS}
+          onChange={(value) => set('clearMaxS', value)}
+          {...bounds('clearMaxS')}
+          incrementLabel={t`A second more`}
+          decrementLabel={t`A second less`}
+          description={texts.clearMaxHelp}
+        />
+      </FieldGroup>
       <NumberField
         label={texts.coolingLabel}
         value={draft.coolingMin}

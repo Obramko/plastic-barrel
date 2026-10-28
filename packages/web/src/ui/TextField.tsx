@@ -3,9 +3,9 @@ import {
   type TextFieldProps as AriaTextFieldProps,
   FieldError,
   Input,
-  Label,
   Text,
 } from 'react-aria-components';
+import { FieldLabel } from './FieldLabel.tsx';
 
 export interface TextFieldProps extends Omit<AriaTextFieldProps, 'className' | 'children'> {
   label: string;
@@ -14,10 +14,20 @@ export interface TextFieldProps extends Omit<AriaTextFieldProps, 'className' | '
   placeholder?: string;
 }
 
-export function TextField({ label, description, placeholder, ...props }: TextFieldProps) {
+export function TextField({
+  label,
+  description,
+  placeholder,
+  isRequired,
+  ...props
+}: TextFieldProps) {
   return (
-    <AriaTextField {...props} className="flex flex-col gap-1.5">
-      <Label className="font-medium text-meta text-muted">{label}</Label>
+    <AriaTextField
+      {...props}
+      {...(isRequired === undefined ? {} : { isRequired })}
+      className="flex flex-col gap-1.5"
+    >
+      <FieldLabel isRequired={isRequired}>{label}</FieldLabel>
       <Input
         {...(placeholder === undefined ? {} : { placeholder })}
         className="field min-h-11 px-3 text-label text-text desk:text-body outline-brass-hi placeholder:text-faint data-[invalid]:border-err data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2"

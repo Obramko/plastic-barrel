@@ -7,13 +7,13 @@ import {
   FieldError,
   Input,
   type Key,
-  Label,
   ListBox,
   ListBoxItem,
   Popover,
   Text,
   useFilter,
 } from 'react-aria-components';
+import { FieldLabel } from './FieldLabel.tsx';
 import {
   matchedFormerName,
   resolveZone,
@@ -44,6 +44,7 @@ export interface TimeZoneFieldProps {
   /** Offsets are given for this moment. */
   now: Date;
   description?: ReactNode;
+  isRequired?: boolean;
 }
 
 /**
@@ -51,7 +52,14 @@ export interface TimeZoneFieldProps {
  * their current names and are found by their former ones too ("calcutta"). Any other area and place
  * the browser knows can be typed in; a zone stored under a name the list lacks still shows as chosen.
  */
-export function TimeZoneField({ label, value, onChange, now, description }: TimeZoneFieldProps) {
+export function TimeZoneField({
+  label,
+  value,
+  onChange,
+  now,
+  description,
+  isRequired = false,
+}: TimeZoneFieldProps) {
   const { t } = useLingui();
   const { contains } = useFilter({ sensitivity: 'base' });
   // Offsets change twice a year at most; the hour is fine enough.
@@ -110,12 +118,13 @@ export function TimeZoneField({ label, value, onChange, now, description }: Time
         else choose(String(key));
       }}
       isInvalid={unknown !== null}
+      isRequired={isRequired}
       defaultFilter={(itemText, input) =>
         contains(searchText.get(itemText) ?? itemText, input.replaceAll('_', ' '))
       }
       className="flex flex-col gap-1.5"
     >
-      <Label className="font-medium text-meta text-muted">{label}</Label>
+      <FieldLabel isRequired={isRequired}>{label}</FieldLabel>
       <div className="field flex w-full max-w-80 items-center outline-brass-hi has-[input[aria-invalid=true]]:border-err has-[input[data-focus-visible]]:outline-2 has-[input[data-focus-visible]]:outline-offset-2">
         <Input className="min-h-11 min-w-0 grow border-0 bg-transparent px-3 text-text outline-none" />
         <Button className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent text-muted hover:text-text">

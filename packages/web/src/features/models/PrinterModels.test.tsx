@@ -161,7 +161,11 @@ describe('the printer models page', () => {
     await user.click(within(card).getByRole('button', { name: 'Add profile' }));
     const profileDialog = await screen.findByRole('dialog', { name: 'Add a profile to Biscuit' });
     expect(within(profileDialog).getByLabelText('Name')).toHaveValue('Biscuit 0.4');
-    expect(within(profileDialog).getByLabelText('Nozzle diameter, mm')).toHaveValue('0.4');
+    expect(
+      within(
+        within(profileDialog).getByRole('radiogroup', { name: 'Nozzle diameter, mm' }),
+      ).getByRole('radio', { name: '0.4' }),
+    ).toBeChecked();
     await user.click(within(profileDialog).getByRole('button', { name: 'Add profile' }));
     await waitFor(() =>
       expect(fetch.calls.filter((call) => call.method === 'POST').at(-1)).toEqual({
@@ -177,6 +181,93 @@ describe('the printer models page', () => {
         },
       }),
     );
+  });
+
+  it('names a new profile after the model and its nozzle until the name is typed', async () => {
+    renderAt(serve({ profiles: [] }));
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Add profile' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Add a profile to Whiskers Works Mittens 220',
+    });
+    const name = within(dialog).getByLabelText('Name');
+    expect(name).toHaveValue('Whiskers Works Mittens 220 0.4');
+
+    const variant = within(dialog).getByRole('radiogroup', { name: 'Nozzle variant' });
+    const diameter = within(dialog).getByRole('radiogroup', { name: 'Nozzle diameter, mm' });
+    await user.click(within(variant).getByRole('radio', { name: '0.6' }));
+    expect(name).toHaveValue('Whiskers Works Mittens 220 0.6');
+    // Without a variant the diameter names the nozzle.
+    await user.click(within(variant).getByRole('radio', { name: 'None' }));
+    await user.click(within(diameter).getByRole('radio', { name: '0.8' }));
+    expect(name).toHaveValue('Whiskers Works Mittens 220 0.8');
+
+    await user.clear(name);
+    await user.type(name, 'Mittens with the fat nozzle');
+    await user.click(within(diameter).getByRole('radio', { name: '0.6' }));
+    await user.click(within(variant).getByRole('radio', { name: 'Custom' }));
+    await user.type(within(dialog).getByLabelText('Custom nozzle variant'), '0.6HF');
+    expect(name).toHaveValue('Mittens with the fat nozzle');
+  });
+
+  it('keeps a profile name that was not made from its nozzle', async () => {
+    renderAt(serve());
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole('button', { name: 'Change Whiskers Works Mittens 220 0.4 nozzle' }),
+    );
+    const dialog = await screen.findByRole('dialog');
+    const variant = within(dialog).getByRole('radiogroup', { name: 'Nozzle variant' });
+    await user.click(within(variant).getByRole('radio', { name: '0.6' }));
+    expect(within(dialog).getByLabelText('Name')).toHaveValue(
+      'Whiskers Works Mittens 220 0.4 nozzle',
+    );
+  });
+
+  it('offers the usual nozzle values with one press, and any other after Custom', async () => {
+    const fetch = serve({ profiles: [] });
+    renderAt(fetch);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Add profile' }));
+    const dialog = await screen.findByRole('dialog');
+    const group = (name: string) => within(dialog).getByRole('radiogroup', { name });
+    expect(within(group('Nozzle variant')).getByRole('radio', { name: '0.4' })).toBeChecked();
+    expect(within(group('Nozzle diameter, mm')).getByRole('radio', { name: '0.4' })).toBeChecked();
+    expect(within(group('Nozzle type')).getByRole('radio', { name: 'None' })).toBeChecked();
+    expect(within(group('G-code flavour')).getByRole('radio', { name: 'None' })).toBeChecked();
+    expect(within(dialog).queryByRole('textbox', { name: /^Custom/ })).toBeNull();
+
+    await user.click(within(group('Nozzle type')).getByRole('radio', { name: 'Hardened steel' }));
+    await user.click(within(group('G-code flavour')).getByRole('radio', { name: 'Klipper' }));
+    await user.click(within(group('Nozzle diameter, mm')).getByRole('radio', { name: 'Custom' }));
+    const diameters = within(dialog).getByRole('textbox', { name: 'Custom nozzle diameter, mm' });
+    expect(diameters).toHaveValue('0.4');
+    await user.type(diameters, ', 0.6');
+    await user.click(within(dialog).getByRole('button', { name: 'Add profile' }));
+    await waitFor(() =>
+      expect(fetch.calls.find((call) => call.method === 'POST')?.body).toMatchObject({
+        variant: '0.4',
+        nozzleDiameters: [0.4, 0.6],
+        nozzleType: 'hardened_steel',
+        gcodeFlavor: 'klipper',
+      }),
+    );
+  });
+
+  it('opens a profile with an unusual value on Custom, showing the value', async () => {
+    renderAt(serve({ profiles: [printerProfile({ nozzleType: 'tungsten_carbide' })] }));
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole('button', { name: 'Change Whiskers Works Mittens 220 0.4 nozzle' }),
+    );
+    const dialog = await screen.findByRole('dialog');
+    const type = within(dialog).getByRole('radiogroup', { name: 'Nozzle type' });
+    expect(within(type).getByRole('radio', { name: 'Custom' })).toBeChecked();
+    expect(within(dialog).getByRole('textbox', { name: 'Custom nozzle type' })).toHaveValue(
+      'tungsten_carbide',
+    );
+    const flavour = within(dialog).getByRole('radiogroup', { name: 'G-code flavour' });
+    expect(within(flavour).getByRole('radio', { name: 'Klipper' })).toBeChecked();
   });
 
   it('says why a profile in use cannot be deleted', async () => {

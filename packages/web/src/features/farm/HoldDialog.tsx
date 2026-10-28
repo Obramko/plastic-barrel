@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Form } from 'react-aria-components';
 import { type ClearingHold, errorMessage, type HoldBody, useApi } from '../../app/api.ts';
 import { useClock } from '../../app/clock.ts';
-import { dayAfter, useDates } from '../../app/dates.ts';
+import { type DayKey, dayAfter, useDates } from '../../app/dates.ts';
 import { HOLD_KEY } from '../../app/hold.ts';
 import { NOTIFICATIONS_KEY, VISIT_KEY } from '../../app/printers.ts';
 import { Alert } from '../../ui/Alert.tsx';
@@ -18,6 +18,7 @@ import { TextField } from '../../ui/TextField.tsx';
 /** As the server allows. */
 const NOTE_MAX = 200;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 type Ends = 'by_hand' | 'at_time';
 
@@ -42,16 +43,17 @@ function HoldForm({ hold, onDone }: { hold: ClearingHold | null; onDone: () => v
   const [time, setTime] = useState(hold?.endsAt == null ? '' : dates.time(new Date(hold.endsAt)));
   /** The day a hold being changed ends on: changing it keeps that date, however far ahead. */
   const keptDay = hold?.endsAt == null ? null : dates.day(new Date(hold.endsAt));
+  /** The day the person picked; until they do, the time alone decides the day. */
+  const [pickedDay, setPickedDay] = useState<DayKey | null>(null);
+  const [endError, setEndError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   /**
-   * The end the time field means: on the day a changed hold ends, or else today in the user's zone,
-   * or tomorrow once that has passed. The clock is read now, at submit, so a dialog left open a
-   * while does not pick a time already gone.
+   * The end the time field means while no day is picked: on the day a changed hold ends, or else
+   * today in the user's zone, or tomorrow once that has passed.
    */
-  function endsAt(): Date {
-    const now = clock.now();
+  function nextEnd(now: Date): Date {
     if (keptDay !== null) {
       const kept = dates.instant(keptDay, time);
       if (kept.getTime() > now.getTime()) return kept;
@@ -61,20 +63,32 @@ function HoldForm({ hold, onDone }: { hold: ClearingHold | null; onDone: () => v
     return at.getTime() > now.getTime() ? at : dates.instant(dayAfter(today), time);
   }
 
-  const keptDayText =
-    keptDay === null
-      ? ''
-      : dates.calendarDay(keptDay, { weekday: 'short', day: 'numeric', month: 'short' });
+  /** The day the date field shows: the picked one, or the one the time leads to. */
+  function shownDay(): DayKey {
+    if (pickedDay !== null) return pickedDay;
+    const now = clock.now();
+    if (TIME.test(time)) return dates.day(nextEnd(now));
+    return keptDay ?? dates.day(now);
+  }
 
   async function submit() {
+    // The clock is read now, at submit, so a dialog left open a while does not pick a time gone.
+    const now = clock.now();
+    const at =
+      ends === 'at_time'
+        ? pickedDay === null
+          ? nextEnd(now)
+          : dates.instant(pickedDay, time)
+        : null;
+    if (at !== null && at.getTime() <= now.getTime()) {
+      setEndError(t`The end must be in the future.`);
+      return;
+    }
     setPending(true);
     setError(null);
     try {
       const { data, error: failure } = await api.PUT('/api/hold', {
-        body: {
-          note: note.trim(),
-          endsAt: ends === 'at_time' ? endsAt().toISOString() : null,
-        },
+        body: { note: note.trim(), endsAt: at === null ? null : at.toISOString() },
       });
       if (data === undefined) {
         setError(errorMessage(failure) ?? t`The server did not accept the hold.`);
@@ -92,6 +106,7 @@ function HoldForm({ hold, onDone }: { hold: ClearingHold | null; onDone: () => v
   return (
     <Form
       className="flex flex-col gap-4"
+      validationErrors={endError === null ? {} : { endsAt: endError }}
       onSubmit={(event) => {
         event.preventDefault();
         void submit();
@@ -125,20 +140,36 @@ function HoldForm({ hold, onDone }: { hold: ClearingHold | null; onDone: () => v
         ]}
       />
       {ends === 'at_time' && (
-        <TextField
-          label={t`End time`}
-          name="endsAt"
-          type="time"
-          isRequired
-          value={time}
-          onChange={setTime}
-          description={
-            keptDay === null
-              ? t`In your time zone. A time already past today means tomorrow.`
-              : t`On ${keptDayText}, in your time zone.`
-          }
-          validate={(value) => (TIME.test(value) ? null : t`Give the time as hours and minutes.`)}
-        />
+        <div className="flex flex-wrap items-start gap-4">
+          <TextField
+            label={t`End date`}
+            name="endsOn"
+            type="date"
+            isRequired
+            value={shownDay()}
+            onChange={(value) => {
+              setPickedDay(DAY.test(value) ? value : null);
+              setEndError(null);
+            }}
+            description={t`In your time zone.`}
+            validate={(value) => (DAY.test(value) ? null : t`Pick the day the hold ends.`)}
+          />
+          <TextField
+            label={t`End time`}
+            name="endsAt"
+            type="time"
+            isRequired
+            value={time}
+            onChange={(value) => {
+              setTime(value);
+              setEndError(null);
+            }}
+            {...(pickedDay === null && keptDay === null
+              ? { description: t`A time already past today means tomorrow.` }
+              : {})}
+            validate={(value) => (TIME.test(value) ? null : t`Give the time as hours and minutes.`)}
+          />
+        </div>
       )}
       {error !== null && <Alert tone="error">{error}</Alert>}
       <div className="flex flex-wrap justify-end gap-2">

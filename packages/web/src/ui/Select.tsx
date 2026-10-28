@@ -3,12 +3,12 @@ import {
   Select as AriaSelect,
   Button,
   type Key,
-  Label,
   ListBox,
   ListBoxItem,
   Popover,
   SelectValue,
 } from 'react-aria-components';
+import { FieldLabel } from './FieldLabel.tsx';
 
 export interface SelectOption {
   id: string;
@@ -22,6 +22,7 @@ export interface SelectProps {
   onChange: (value: string) => void;
   className?: string;
   autoFocus?: boolean;
+  isRequired?: boolean;
 }
 
 /** A labelled single choice on React Aria, with the label beside the field. */
@@ -32,17 +33,19 @@ export function Select({
   onChange,
   className = '',
   autoFocus = false,
+  isRequired = false,
 }: SelectProps) {
   return (
     <AriaSelect
       autoFocus={autoFocus}
+      isRequired={isRequired}
       selectedKey={value}
       onSelectionChange={(key: Key | null) => {
         if (key !== null) onChange(String(key));
       }}
       className={`flex items-center gap-2 ${className}`}
     >
-      <Label className="font-medium text-meta text-muted">{label}</Label>
+      <FieldLabel isRequired={isRequired}>{label}</FieldLabel>
       <Button className="field inline-flex min-h-11 min-w-40 cursor-pointer items-center justify-between gap-3 px-3 text-text outline-brass-hi data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2 desk:min-h-10">
         <SelectValue className="truncate" />
         <ChevronDown size={16} aria-hidden="true" className="text-muted" />

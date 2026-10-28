@@ -223,7 +223,7 @@ describe('clearing hold (spec 4.2.15)', () => {
     ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Позначити, що з Felix знято друк' }));
     const dialog = await screen.findByRole('dialog', { name: 'Позначити, що друк уже знято?' });
-    expect(dialog).toHaveTextContent('Зняття друку на паузі до 23:55: visitors on site.');
+    expect(dialog).toHaveTextContent('Діє заборона зняття до 23:55: visitors on site.');
   });
 
   it('asks before recording on the printer page during the hold', async () => {
@@ -266,6 +266,7 @@ describe('clearing hold (spec 4.2.15)', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Hold clearing' });
     await user.type(within(dialog).getByRole('textbox', { name: /Why/ }), 'visitors on site');
     await user.click(within(dialog).getByRole('radio', { name: 'At a time' }));
+    expect(within(dialog).getByLabelText(/End date/)).toHaveValue('2026-10-26');
     fireEvent.change(within(dialog).getByLabelText(/End time/), { target: { value: '23:55' } });
     await user.click(within(dialog).getByRole('button', { name: 'Hold clearing' }));
 
@@ -287,6 +288,7 @@ describe('clearing hold (spec 4.2.15)', () => {
     await user.type(within(dialog).getByRole('textbox', { name: /Why/ }), 'film crew');
     await user.click(within(dialog).getByRole('radio', { name: 'At a time' }));
     fireEvent.change(within(dialog).getByLabelText(/End time/), { target: { value: '08:00' } });
+    expect(within(dialog).getByLabelText(/End date/)).toHaveValue('2026-10-27');
     await user.click(within(dialog).getByRole('button', { name: 'Hold clearing' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(fetch.calls.filter((call) => call.method === 'PUT').at(-1)?.body).toEqual({
@@ -339,7 +341,7 @@ describe('clearing hold (spec 4.2.15)', () => {
     await user.click(await screen.findByRole('button', { name: 'Farm menu' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Change the hold…' }));
     let dialog = await screen.findByRole('dialog', { name: 'Change the hold' });
-    expect(dialog).toHaveTextContent('On Thu, Oct 29, in your time zone.');
+    expect(within(dialog).getByLabelText(/End date/)).toHaveValue('2026-10-29');
     const why = within(dialog).getByRole('textbox', { name: /Why/ });
     await user.clear(why);
     await user.type(why, 'film crew');
@@ -359,6 +361,56 @@ describe('clearing hold (spec 4.2.15)', () => {
     expect(fetch.calls.filter((call) => call.method === 'PUT').at(-1)?.body).toEqual({
       note: 'film crew',
       endsAt: '2026-10-29T10:30:00.000Z',
+    });
+  });
+
+  it('sets a hold that ends on a picked day', async () => {
+    const user = userEvent.setup();
+    const fetch = serve(holder, [felix]);
+    renderApp(fetch);
+    await user.click(await screen.findByRole('button', { name: 'Farm menu' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Hold clearing…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Hold clearing' });
+    await user.type(within(dialog).getByRole('textbox', { name: /Why/ }), 'vet visit');
+    await user.click(within(dialog).getByRole('radio', { name: 'At a time' }));
+    fireEvent.change(within(dialog).getByLabelText(/End date/), {
+      target: { value: '2026-11-02' },
+    });
+    fireEvent.change(within(dialog).getByLabelText(/End time/), { target: { value: '09:00' } });
+    await user.click(within(dialog).getByRole('button', { name: 'Hold clearing' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(fetch.calls.find((call) => call.method === 'PUT')?.body).toEqual({
+      note: 'vet visit',
+      endsAt: '2026-11-02T09:00:00.000Z',
+    });
+  });
+
+  it('refuses an end that has already passed', async () => {
+    const user = userEvent.setup();
+    const fetch = serve(holder, [felix]);
+    renderApp(fetch);
+    await user.click(await screen.findByRole('button', { name: 'Farm menu' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Hold clearing…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Hold clearing' });
+    await user.type(within(dialog).getByRole('textbox', { name: /Why/ }), 'vet visit');
+    await user.click(within(dialog).getByRole('radio', { name: 'At a time' }));
+    fireEvent.change(within(dialog).getByLabelText(/End time/), { target: { value: '08:00' } });
+    // Picking today for a time already gone this morning.
+    fireEvent.change(within(dialog).getByLabelText(/End date/), {
+      target: { value: '2026-10-26' },
+    });
+    await user.click(within(dialog).getByRole('button', { name: 'Hold clearing' }));
+    expect(await within(dialog).findByText('The end must be in the future.')).toBeInTheDocument();
+    expect(fetch.calls.some((call) => call.method === 'PUT')).toBe(false);
+
+    fireEvent.change(within(dialog).getByLabelText(/End date/), {
+      target: { value: '2026-10-27' },
+    });
+    await user.click(within(dialog).getByRole('button', { name: 'Hold clearing' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(fetch.calls.find((call) => call.method === 'PUT')?.body).toEqual({
+      note: 'vet visit',
+      endsAt: '2026-10-27T08:00:00.000Z',
     });
   });
 

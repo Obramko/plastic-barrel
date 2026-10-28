@@ -353,6 +353,10 @@ msgstr "A stepper driver overheated"
 msgid "A stepper driver reports a short circuit"
 msgstr "A stepper driver reports a short circuit"
 
+#: src/features/farm/HoldDialog.tsx
+msgid "A time already past today means tomorrow."
+msgstr "A time already past today means tomorrow."
+
 #: src/app/api.ts
 msgid "A token cannot have permissions you do not have."
 msgstr "A token cannot have permissions you do not have."
@@ -467,6 +471,14 @@ msgstr "API key"
 msgid "As the slicer names it, such as 0.4 or 0.8HF."
 msgstr "As the slicer names it, such as 0.4 or 0.8HF."
 
+#: src/features/models/ProfileDialog.tsx
+msgid "As the slicer names it, such as reprapfirmware."
+msgstr "As the slicer names it, such as reprapfirmware."
+
+#: src/features/models/ProfileDialog.tsx
+msgid "As the slicer names it. Choose None when it does not matter."
+msgstr "As the slicer names it. Choose None when it does not matter."
+
 #: src/features/farm/PlaceDialog.tsx
 msgid "As you call it on the farm, such as \"Window sill\"."
 msgstr "As you call it on the farm, such as \"Window sill\"."
@@ -530,6 +542,10 @@ msgstr "bed"
 #: src/features/printer/TemperatureChart.tsx
 msgid "Bed"
 msgstr "Bed"
+
+#: src/features/models/ProfileDialog.tsx
+msgid "Brass"
+msgstr "Brass"
 
 #: src/app/api.ts
 msgid "Built-in roles cannot be deleted."
@@ -663,6 +679,10 @@ msgstr "Clearing on hold, set by {by}: {note}"
 #: src/app/hold.ts
 msgid "Clearing on hold: {note}"
 msgstr "Clearing on hold: {note}"
+
+#: src/features/settings/texts.ts
+msgid "Clearing time per printer (seconds)"
+msgstr "Clearing time per printer (seconds)"
 
 #: src/ui/Modal.tsx
 msgid "Close"
@@ -913,6 +933,26 @@ msgstr "Create token"
 msgid "Current print"
 msgstr "Current print"
 
+#: src/ui/PresetField.tsx
+msgid "Custom"
+msgstr "Custom"
+
+#: src/features/models/ProfileDialog.tsx
+msgid "Custom G-code flavour"
+msgstr "Custom G-code flavour"
+
+#: src/features/models/ProfileDialog.tsx
+msgid "Custom nozzle diameter, mm"
+msgstr "Custom nozzle diameter, mm"
+
+#: src/features/models/ProfileDialog.tsx
+msgid "Custom nozzle type"
+msgstr "Custom nozzle type"
+
+#: src/features/models/ProfileDialog.tsx
+msgid "Custom nozzle variant"
+msgstr "Custom nozzle variant"
+
 #: src/features/printer/TemperatureChart.tsx
 msgid "Dashed: target"
 msgstr "Dashed: target"
@@ -1024,6 +1064,10 @@ msgstr "Edit farm"
 #: src/features/farm/states.tsx
 msgid "Emergency stop"
 msgstr "Emergency stop"
+
+#: src/features/farm/HoldDialog.tsx
+msgid "End date"
+msgstr "End date"
 
 #: src/features/farm/FarmOverview.tsx
 #: src/features/farm/HoldDialog.tsx
@@ -1252,6 +1296,10 @@ msgstr "Give the token a name."
 msgid "Go now"
 msgstr "Go now"
 
+#: src/features/models/ProfileDialog.tsx
+msgid "Hardened steel"
+msgstr "Hardened steel"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "Heater power"
 msgstr "Heater power"
@@ -1299,6 +1347,10 @@ msgstr "Host board warning temperature (°C)"
 #: src/features/printer/HostPanel.tsx
 msgid "Host name"
 msgstr "Host name"
+
+#: src/features/settings/texts.ts
+msgid "How long a person takes to clear one printer. Some people are faster, so it is a range."
+msgstr "How long a person takes to clear one printer. Some people are faster, so it is a range."
 
 #: src/features/settings/texts.ts
 msgid "How long a print cools on the bed after it ends before it is ready to clear. The next visit and its reminders wait for it. 0 turns cooling off."
@@ -1357,8 +1409,8 @@ msgid "in {hours} h {padded} min"
 msgstr "in {hours} h {padded} min"
 
 #: src/features/farm/HoldDialog.tsx
-msgid "In your time zone. A time already past today means tomorrow."
-msgstr "In your time zone. A time already past today means tomorrow."
+msgid "In your time zone."
+msgstr "In your time zone."
 
 #: src/features/account/TelegramPanel.tsx
 msgid "Keep {stored}"
@@ -1555,8 +1607,9 @@ msgid "Loading…"
 msgstr "Loading…"
 
 #: src/features/settings/texts.ts
-msgid "Longest clearing time (seconds)"
-msgstr "Longest clearing time (seconds)"
+msgctxt "clearing time"
+msgid "Longest"
+msgstr "Longest"
 
 #: src/features/notifications/kinds.tsx
 #: src/features/printer/HealthPanel.tsx
@@ -1855,6 +1908,10 @@ msgstr "Nobody is called, within the idle allowance"
 msgid "none"
 msgstr "none"
 
+#: src/ui/PresetField.tsx
+msgid "None"
+msgstr "None"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "not connected"
 msgstr "not connected"
@@ -1974,10 +2031,6 @@ msgstr "offline"
 msgid "Offline"
 msgstr "Offline"
 
-#: src/features/farm/HoldDialog.tsx
-msgid "On {keptDayText}, in your time zone."
-msgstr "On {keptDayText}, in your time zone."
-
 #: src/app/api.ts
 msgid "One of the roles no longer exists. Reload the page."
 msgstr "One of the roles no longer exists. Reload the page."
@@ -2091,6 +2144,10 @@ msgstr "Photo of {name}"
 #: src/ui/PictureUpload.tsx
 msgid "Pick a PNG, JPEG or WebP picture."
 msgstr "Pick a PNG, JPEG or WebP picture."
+
+#: src/features/farm/HoldDialog.tsx
+msgid "Pick the day the hold ends."
+msgstr "Pick the day the hold ends."
 
 #: src/features/models/OrcaPicker.tsx
 msgid "picture"
@@ -2427,8 +2484,9 @@ msgid "Setup"
 msgstr "Setup"
 
 #: src/features/settings/texts.ts
-msgid "Shortest clearing time (seconds)"
-msgstr "Shortest clearing time (seconds)"
+msgctxt "clearing time"
+msgid "Shortest"
+msgstr "Shortest"
 
 #: src/features/printer/ConfigFiles.tsx
 msgid "Show"
@@ -2491,6 +2549,10 @@ msgstr "Someone who answers “I’m going” to a visit reminder has this long 
 msgid "Spoolman"
 msgstr "Spoolman"
 
+#: src/features/models/ProfileDialog.tsx
+msgid "Stainless steel"
+msgstr "Stainless steel"
+
 #: src/features/farm/AddPrinterDialog.tsx
 msgid "Start the URL with http:// or https://."
 msgstr "Start the URL with http:// or https://."
@@ -2507,17 +2569,9 @@ msgstr "starting"
 msgid "State"
 msgstr "State"
 
-#: src/features/models/ProfileDialog.tsx
-msgid "Such as brass or hardened_steel. Leave empty when it does not matter."
-msgstr "Such as brass or hardened_steel. Leave empty when it does not matter."
-
 #: src/features/farm/AddPrinterDialog.tsx
 msgid "Such as http://mittens.local:7125."
 msgstr "Such as http://mittens.local:7125."
-
-#: src/features/models/ProfileDialog.tsx
-msgid "Such as klipper or marlin."
-msgstr "Such as klipper or marlin."
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "supported"
@@ -2636,6 +2690,10 @@ msgstr "The code has expired. Get a new one."
 #: src/app/api.ts
 msgid "The code is unknown, used or expired."
 msgstr "The code is unknown, used or expired."
+
+#: src/features/farm/HoldDialog.tsx
+msgid "The end must be in the future."
+msgstr "The end must be in the future."
 
 #: src/app/api.ts
 msgid "The farm needs no visit right now."

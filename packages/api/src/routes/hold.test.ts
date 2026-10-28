@@ -80,6 +80,12 @@ describe('clearing hold routes', () => {
     expect(announced?.kind).toBe('clearing_hold_changed');
   });
 
+  it('takes an end weeks ahead', async () => {
+    const later = await put(admin, { note: 'film crew', endsAt: '2026-11-20T09:00:00Z' });
+    expect(later.statusCode).toBe(200);
+    expect(later.json().hold).toMatchObject({ endsAt: '2026-11-20T09:00:00.000Z' });
+  });
+
   it('refuses an empty note, a long note and an end time in the past', async () => {
     for (const payload of [
       { note: '   ' },

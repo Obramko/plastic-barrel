@@ -24,8 +24,11 @@ export function useSettingTexts() {
     toleranceLabel: t`Visit tolerance (minutes)`,
     intervalLabel: t`Minimum time between visits (minutes)`,
     idleLabel: t`Printers allowed to stand idle`,
-    clearMinLabel: t`Shortest clearing time (seconds)`,
-    clearMaxLabel: t`Longest clearing time (seconds)`,
+    clearingLabel: t`Clearing time per printer (seconds)`,
+    clearingHelp: t`How long a person takes to clear one printer. Some people are faster, so it is a range.`,
+    // Some languages inflect these to agree with the legend; the context keeps them apart.
+    clearMinLabel: t({ context: 'clearing time', message: 'Shortest' }),
+    clearMaxLabel: t({ context: 'clearing time', message: 'Longest' }),
     groupLabel: t`Telegram grouping window (seconds)`,
     hostLimitLabel: t`Host board warning temperature (°C)`,
     mcuLimitLabel: t`MCU board warning temperature (°C)`,

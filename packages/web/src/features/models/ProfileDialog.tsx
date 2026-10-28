@@ -8,6 +8,7 @@ import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
 import { Modal } from '../../ui/Modal.tsx';
+import { PresetField } from '../../ui/PresetField.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { type BedDraft, bedOf, draftOf } from './bedDraft.ts';
 import { BedFields } from './ModelDialog.tsx';
@@ -26,6 +27,25 @@ function diameters(text: string): number[] | null {
 
 const optional = (text: string) => (text.trim() === '' ? null : text.trim());
 
+/** The usual nozzle sizes of filament printers, in millimetres. */
+const DIAMETERS = ['0.2', '0.4', '0.6', '0.8'].map((value) => ({ value, label: value }));
+
+/** The dialects a slicer writes for the firmwares farms run most, by the slicer's own names. */
+const FLAVOURS = [
+  { value: 'klipper', label: 'Klipper' },
+  { value: 'marlin2', label: 'Marlin 2' },
+  { value: 'marlin', label: 'Marlin' },
+];
+
+/**
+ * The name a profile gets from its model and nozzle: "Mittens 0.8HF" by the variant, or by the
+ * diameters when there is no variant.
+ */
+function titleOf(modelName: string, variant: string, nozzles: string): string {
+  const nozzle = variant.trim() === '' ? nozzles.trim() : variant.trim();
+  return nozzle === '' ? modelName : `${modelName} ${nozzle}`;
+}
+
 function ProfileForm({
   model,
   profile,
@@ -39,15 +59,22 @@ function ProfileForm({
   const api = useApi();
   const queryClient = useQueryClient();
   const firstVariant = model.variants[0] ?? '';
-  const [name, setName] = useState(
-    profile?.name ?? (firstVariant === '' ? model.name : `${model.name} ${firstVariant}`),
-  );
   const [variant, setVariant] = useState(profile?.variant ?? firstVariant);
   const [nozzles, setNozzles] = useState(
     (profile?.nozzleDiameters ?? (Number(firstVariant) > 0 ? [Number(firstVariant)] : [])).join(
       ', ',
     ),
   );
+  const [name, setName] = useState(profile?.name ?? titleOf(model.name, variant, nozzles));
+  /** Whether the name still follows the nozzle: until it is typed, or for a name made that way. */
+  const [nameFollows, setNameFollows] = useState(
+    profile === null || profile.name === titleOf(model.name, variant, nozzles),
+  );
+  const changeNozzle = (nextVariant: string, nextNozzles: string) => {
+    setVariant(nextVariant);
+    setNozzles(nextNozzles);
+    if (nameFollows) setName(titleOf(model.name, nextVariant, nextNozzles));
+  };
   const [nozzleType, setNozzleType] = useState(profile?.nozzleType ?? '');
   const [flavor, setFlavor] = useState(profile?.gcodeFlavor ?? '');
   const [ownBed, setOwnBed] = useState(profile?.bed != null);
@@ -117,32 +144,51 @@ function ProfileForm({
         isRequired
         maxLength={100}
         value={name}
-        onChange={setName}
+        onChange={(next) => {
+          setName(next);
+          setNameFollows(false);
+        }}
         validate={(value) => (value.trim() === '' ? t`Give the profile a name.` : null)}
       />
-      <TextField
+      <PresetField
         label={t`Nozzle variant`}
+        customLabel={t`Custom nozzle variant`}
+        isOptional
+        presets={[...new Set(model.variants)].map((value) => ({ value, label: value }))}
         description={t`As the slicer names it, such as 0.4 or 0.8HF.`}
         maxLength={20}
         value={variant}
-        onChange={setVariant}
+        onChange={(next) => changeNozzle(next, nozzles)}
       />
-      <TextField
+      <PresetField
         label={t`Nozzle diameter, mm`}
+        customLabel={t`Custom nozzle diameter, mm`}
+        isOptional
+        presets={DIAMETERS}
         description={t`One per extruder, separated with commas.`}
         value={nozzles}
-        onChange={setNozzles}
+        onChange={(next) => changeNozzle(variant, next)}
       />
-      <TextField
+      <PresetField
         label={t`Nozzle type`}
-        description={t`Such as brass or hardened_steel. Leave empty when it does not matter.`}
+        customLabel={t`Custom nozzle type`}
+        isOptional
+        presets={[
+          { value: 'brass', label: t`Brass` },
+          { value: 'hardened_steel', label: t`Hardened steel` },
+          { value: 'stainless_steel', label: t`Stainless steel` },
+        ]}
+        description={t`As the slicer names it. Choose None when it does not matter.`}
         maxLength={64}
         value={nozzleType}
         onChange={setNozzleType}
       />
-      <TextField
+      <PresetField
         label={t`G-code flavour`}
-        description={t`Such as klipper or marlin.`}
+        customLabel={t`Custom G-code flavour`}
+        isOptional
+        presets={FLAVOURS}
+        description={t`As the slicer names it, such as reprapfirmware.`}
         maxLength={64}
         value={flavor}
         onChange={setFlavor}

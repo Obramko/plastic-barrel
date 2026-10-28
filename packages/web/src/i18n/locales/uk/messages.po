@@ -90,7 +90,7 @@ msgstr "{day}, {time}"
 
 #: src/features/farm/NeedsYou.tsx
 msgid "{held, plural, one {Leave the print on the bed: # printer waits until the hold ends.} other {Leave the prints on the beds: # printers wait until the hold ends.}}"
-msgstr "{held, plural, one {Залиште друк на столі: # принтер чекає до кінця паузи.} few {Залиште друки на столах: # принтери чекають до кінця паузи.} many {Залиште друки на столах: # принтерів чекають до кінця паузи.} other {Залиште друки на столах: # принтера чекають до кінця паузи.}}"
+msgstr "{held, plural, one {Залиште друк на столі: # принтер чекає до кінця заборони зняття.} few {Залиште друки на столах: # принтери чекають до кінця заборони зняття.} many {Залиште друки на столах: # принтерів чекають до кінця заборони зняття.} other {Залиште друки на столах: # принтера чекають до кінця заборони зняття.}}"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "{hidden, plural, one {# pellet printer is hidden.} other {# pellet printers are hidden.}}"
@@ -353,6 +353,10 @@ msgstr "Драйвер крокового двигуна перегрівся"
 msgid "A stepper driver reports a short circuit"
 msgstr "Драйвер крокового двигуна повідомляє про коротке замикання"
 
+#: src/features/farm/HoldDialog.tsx
+msgid "A time already past today means tomorrow."
+msgstr "Час, що сьогодні вже минув, означає завтра."
+
 #: src/app/api.ts
 msgid "A token cannot have permissions you do not have."
 msgstr "Токен не може мати дозволів, яких немає у вас."
@@ -467,6 +471,14 @@ msgstr "Ключ API"
 msgid "As the slicer names it, such as 0.4 or 0.8HF."
 msgstr "Як його називає слайсер, наприклад 0.4 чи 0.8HF."
 
+#: src/features/models/ProfileDialog.tsx
+msgid "As the slicer names it, such as reprapfirmware."
+msgstr "Як його називає слайсер, наприклад reprapfirmware."
+
+#: src/features/models/ProfileDialog.tsx
+msgid "As the slicer names it. Choose None when it does not matter."
+msgstr "Як його називає слайсер. Виберіть «Немає», якщо це неважливо."
+
 #: src/features/farm/PlaceDialog.tsx
 msgid "As you call it on the farm, such as \"Window sill\"."
 msgstr "Як ви його називаєте на фермі, наприклад «Підвіконня»."
@@ -531,6 +543,10 @@ msgstr "стіл"
 msgid "Bed"
 msgstr "Стіл"
 
+#: src/features/models/ProfileDialog.tsx
+msgid "Brass"
+msgstr "Латунь"
+
 #: src/app/api.ts
 msgid "Built-in roles cannot be deleted."
 msgstr "Вбудовані ролі не можна видалити."
@@ -569,11 +585,11 @@ msgstr "Змінити {name}"
 
 #: src/features/farm/HoldDialog.tsx
 msgid "Change the hold"
-msgstr "Змінити паузу"
+msgstr "Змінити заборону зняття"
 
 #: src/features/farm/FarmOverview.tsx
 msgid "Change the hold…"
-msgstr "Змінити паузу…"
+msgstr "Змінити заборону зняття…"
 
 #: src/features/printer/ConfigHistory.tsx
 msgid "Changes"
@@ -614,55 +630,59 @@ msgstr "Знято"
 
 #: src/features/notifications/kinds.tsx
 msgid "Clearing hold changed"
-msgstr "Паузу на зняття друку змінено"
+msgstr "Заборону зняття змінено"
 
 #: src/features/notifications/kinds.tsx
 msgid "Clearing hold changed by {by}: {note}, until {until}"
-msgstr "Паузу на зняття друку змінено користувачем {by}: {note}, до {until}"
+msgstr "Заборону зняття змінено користувачем {by}: {note}, до {until}"
 
 #: src/features/notifications/kinds.tsx
 msgid "Clearing hold changed by {by}: {note}, until someone ends it"
-msgstr "Паузу на зняття друку змінено користувачем {by}: {note}, до скасування"
+msgstr "Заборону зняття змінено користувачем {by}: {note}, до скасування"
 
 #: src/features/notifications/kinds.tsx
 msgid "Clearing hold ended"
-msgstr "Пауза на зняття друку закінчилася"
+msgstr "Заборона зняття закінчилася"
 
 #: src/features/notifications/kinds.tsx
 msgid "Clearing hold ended by {by}"
-msgstr "Паузу на зняття друку скасовано користувачем {by}"
+msgstr "Заборону зняття скасовано користувачем {by}"
 
 #: src/features/notifications/kinds.tsx
 msgid "Clearing hold over at its end time"
-msgstr "Пауза на зняття друку закінчилася в призначений час"
+msgstr "Заборона зняття закінчилася в призначений час"
 
 #: src/app/HoldClearDialog.tsx
 msgid "Clearing is on hold until {until}: {note}"
-msgstr "Зняття друку на паузі до {until}: {note}"
+msgstr "Діє заборона зняття до {until}: {note}"
 
 #: src/app/HoldClearDialog.tsx
 msgid "Clearing is on hold: {note}"
-msgstr "Зняття друку на паузі: {note}"
+msgstr "Діє заборона зняття: {note}"
 
 #: src/features/notifications/kinds.tsx
 msgid "Clearing on hold"
-msgstr "Пауза на зняття друку"
+msgstr "Заборона зняття"
 
 #: src/features/notifications/kinds.tsx
 msgid "Clearing on hold until {until}, set by {by}: {note}"
-msgstr "Пауза на зняття друку до {until}, встановлено користувачем {by}: {note}"
+msgstr "Заборона зняття до {until}, встановлено користувачем {by}: {note}"
 
 #: src/app/hold.ts
 msgid "Clearing on hold until {until}: {note}"
-msgstr "Пауза на зняття друку до {until}: {note}"
+msgstr "Заборона зняття до {until}: {note}"
 
 #: src/features/notifications/kinds.tsx
 msgid "Clearing on hold, set by {by}: {note}"
-msgstr "Пауза на зняття друку, встановлено користувачем {by}: {note}"
+msgstr "Заборона зняття, встановлено користувачем {by}: {note}"
 
 #: src/app/hold.ts
 msgid "Clearing on hold: {note}"
-msgstr "Пауза на зняття друку: {note}"
+msgstr "Заборона зняття: {note}"
+
+#: src/features/settings/texts.ts
+msgid "Clearing time per printer (seconds)"
+msgstr "Тривалість зняття одного принтера (секунди)"
 
 #: src/ui/Modal.tsx
 msgid "Close"
@@ -913,6 +933,26 @@ msgstr "Створити токен"
 msgid "Current print"
 msgstr "Поточний друк"
 
+#: src/ui/PresetField.tsx
+msgid "Custom"
+msgstr "Інше"
+
+#: src/features/models/ProfileDialog.tsx
+msgid "Custom G-code flavour"
+msgstr "Інший діалект G-коду"
+
+#: src/features/models/ProfileDialog.tsx
+msgid "Custom nozzle diameter, mm"
+msgstr "Інший діаметр сопла, мм"
+
+#: src/features/models/ProfileDialog.tsx
+msgid "Custom nozzle type"
+msgstr "Інший тип сопла"
+
+#: src/features/models/ProfileDialog.tsx
+msgid "Custom nozzle variant"
+msgstr "Інший варіант сопла"
+
 #: src/features/printer/TemperatureChart.tsx
 msgid "Dashed: target"
 msgstr "Пунктир: ціль"
@@ -1025,14 +1065,18 @@ msgstr "Редагувати ферму"
 msgid "Emergency stop"
 msgstr "Аварійна зупинка"
 
+#: src/features/farm/HoldDialog.tsx
+msgid "End date"
+msgstr "Дата завершення"
+
 #: src/features/farm/FarmOverview.tsx
 #: src/features/farm/HoldDialog.tsx
 msgid "End hold"
-msgstr "Завершити паузу"
+msgstr "Завершити заборону зняття"
 
 #: src/features/farm/HoldDialog.tsx
 msgid "End the clearing hold?"
-msgstr "Завершити паузу на зняття друку?"
+msgstr "Завершити заборону зняття?"
 
 #: src/features/farm/HoldDialog.tsx
 msgid "End time"
@@ -1252,6 +1296,10 @@ msgstr "Дайте токену назву."
 msgid "Go now"
 msgstr "Йти зараз"
 
+#: src/features/models/ProfileDialog.tsx
+msgid "Hardened steel"
+msgstr "Загартована сталь"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "Heater power"
 msgstr "Потужність нагрівачів"
@@ -1282,11 +1330,11 @@ msgstr "Історія {path}"
 
 #: src/features/farm/HoldDialog.tsx
 msgid "Hold clearing"
-msgstr "Призупинити зняття друку"
+msgstr "Заборонити зняття"
 
 #: src/features/farm/FarmOverview.tsx
 msgid "Hold clearing…"
-msgstr "Призупинити зняття друку…"
+msgstr "Заборонити зняття…"
 
 #: src/features/printer/HostPanel.tsx
 msgid "Host"
@@ -1299,6 +1347,10 @@ msgstr "Температура попередження для плати хос
 #: src/features/printer/HostPanel.tsx
 msgid "Host name"
 msgstr "Ім’я хоста"
+
+#: src/features/settings/texts.ts
+msgid "How long a person takes to clear one printer. Some people are faster, so it is a range."
+msgstr "Скільки часу людині потрібно, щоб зняти друк з одного принтера. Хтось справляється швидше, тому це діапазон."
 
 #: src/features/settings/texts.ts
 msgid "How long a print cools on the bed after it ends before it is ready to clear. The next visit and its reminders wait for it. 0 turns cooling off."
@@ -1357,8 +1409,8 @@ msgid "in {hours} h {padded} min"
 msgstr "за {hours} год {padded} хв"
 
 #: src/features/farm/HoldDialog.tsx
-msgid "In your time zone. A time already past today means tomorrow."
-msgstr "У вашому часовому поясі. Час, що сьогодні вже минув, означає завтра."
+msgid "In your time zone."
+msgstr "У вашому часовому поясі."
 
 #: src/features/account/TelegramPanel.tsx
 msgid "Keep {stored}"
@@ -1429,7 +1481,7 @@ msgstr "Залиште порожнім, щоб зберегти поточни�
 
 #: src/features/printer/panels.tsx
 msgid "Leave the print on the bed until the hold ends."
-msgstr "Залиште друк на столі до кінця паузи."
+msgstr "Залиште друк на столі до кінця заборони зняття."
 
 #: src/app/ConnectionBanner.tsx
 msgid "less than a minute ago"
@@ -1555,8 +1607,9 @@ msgid "Loading…"
 msgstr "Завантаження…"
 
 #: src/features/settings/texts.ts
-msgid "Longest clearing time (seconds)"
-msgstr "Найдовший час зняття (секунди)"
+msgctxt "clearing time"
+msgid "Longest"
+msgstr "Найдовша"
 
 #: src/features/notifications/kinds.tsx
 #: src/features/printer/HealthPanel.tsx
@@ -1845,7 +1898,7 @@ msgstr "Жоден виробник чи модель не відповідає 
 
 #: src/features/farm/NextVisit.tsx
 msgid "Nobody is called while clearing is on hold"
-msgstr "Поки діє пауза на зняття друку, нікого не кличуть"
+msgstr "Поки діє заборона зняття, нікого не кличуть"
 
 #: src/features/farm/NextVisit.tsx
 msgid "Nobody is called, within the idle allowance"
@@ -1854,6 +1907,10 @@ msgstr "Нікого не кличемо, у межах дозволеного �
 #: src/features/access/UsersPanel.tsx
 msgid "none"
 msgstr "немає"
+
+#: src/ui/PresetField.tsx
+msgid "None"
+msgstr "Немає"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "not connected"
@@ -1974,10 +2031,6 @@ msgstr "офлайн"
 msgid "Offline"
 msgstr "Не на зв’язку"
 
-#: src/features/farm/HoldDialog.tsx
-msgid "On {keptDayText}, in your time zone."
-msgstr "{keptDayText}, у вашому часовому поясі."
-
 #: src/app/api.ts
 msgid "One of the roles no longer exists. Reload the page."
 msgstr "Однієї з ролей уже немає. Оновіть сторінку."
@@ -2091,6 +2144,10 @@ msgstr "Фото {name}"
 #: src/ui/PictureUpload.tsx
 msgid "Pick a PNG, JPEG or WebP picture."
 msgstr "Виберіть зображення PNG, JPEG чи WebP."
+
+#: src/features/farm/HoldDialog.tsx
+msgid "Pick the day the hold ends."
+msgstr "Виберіть день, коли закінчиться заборона зняття."
 
 #: src/features/models/OrcaPicker.tsx
 msgid "picture"
@@ -2206,7 +2263,7 @@ msgstr "Прогрес"
 
 #: src/features/access/permissions.ts
 msgid "put clearing on hold"
-msgstr "пауза на зняття друку"
+msgstr "заборона зняття"
 
 #: src/features/account/TelegramPanel.tsx
 msgid "QR code of {url}"
@@ -2374,7 +2431,7 @@ msgstr "Вкажіть, хто виробляє принтер."
 
 #: src/features/farm/HoldDialog.tsx
 msgid "Say why clearing is on hold."
-msgstr "Напишіть, чому зняття друку на паузі."
+msgstr "Напишіть, чому діє заборона зняття."
 
 #: src/features/account/TelegramPanel.tsx
 msgid "Scan the QR code with your phone or open the link, then press Start in Telegram. Or send <0>{command}</0> to <1>{handle}</1> by <2>{until}</2>."
@@ -2427,8 +2484,9 @@ msgid "Setup"
 msgstr "Керування"
 
 #: src/features/settings/texts.ts
-msgid "Shortest clearing time (seconds)"
-msgstr "Найкоротший час зняття (секунди)"
+msgctxt "clearing time"
+msgid "Shortest"
+msgstr "Найкоротша"
 
 #: src/features/printer/ConfigFiles.tsx
 msgid "Show"
@@ -2491,6 +2549,10 @@ msgstr "Хто відповів «Я йду» на нагадування про
 msgid "Spoolman"
 msgstr "Spoolman"
 
+#: src/features/models/ProfileDialog.tsx
+msgid "Stainless steel"
+msgstr "Нержавна сталь"
+
 #: src/features/farm/AddPrinterDialog.tsx
 msgid "Start the URL with http:// or https://."
 msgstr "Адреса має починатися з http:// або https://."
@@ -2507,17 +2569,9 @@ msgstr "запускається"
 msgid "State"
 msgstr "Стан"
 
-#: src/features/models/ProfileDialog.tsx
-msgid "Such as brass or hardened_steel. Leave empty when it does not matter."
-msgstr "Наприклад brass чи hardened_steel. Залиште порожнім, якщо це неважливо."
-
 #: src/features/farm/AddPrinterDialog.tsx
 msgid "Such as http://mittens.local:7125."
 msgstr "Наприклад, http://mittens.local:7125."
-
-#: src/features/models/ProfileDialog.tsx
-msgid "Such as klipper or marlin."
-msgstr "Наприклад klipper чи marlin."
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "supported"
@@ -2636,6 +2690,10 @@ msgstr "Термін дії коду минув. Отримайте новий."
 #: src/app/api.ts
 msgid "The code is unknown, used or expired."
 msgstr "Код невідомий, уже використаний або прострочений."
+
+#: src/features/farm/HoldDialog.tsx
+msgid "The end must be in the future."
+msgstr "Завершення має бути в майбутньому."
 
 #: src/app/api.ts
 msgid "The farm needs no visit right now."
@@ -2769,7 +2827,7 @@ msgstr "Сервер не прийняв зміну."
 
 #: src/features/farm/HoldDialog.tsx
 msgid "The server did not accept the hold."
-msgstr "Сервер не прийняв паузу."
+msgstr "Сервер не прийняв заборону зняття."
 
 #: src/features/models/ModelDialog.tsx
 msgid "The server did not accept the model. Check the fields."
@@ -2842,7 +2900,7 @@ msgstr "Сервер не видалив користувача."
 
 #: src/features/farm/HoldDialog.tsx
 msgid "The server did not end the hold."
-msgstr "Сервер не завершив паузу."
+msgstr "Сервер не завершив заборону зняття."
 
 #: src/features/account/TelegramPanel.tsx
 msgid "The server did not give a code."
@@ -3199,7 +3257,7 @@ msgstr "Коли хтось її завершить"
 
 #: src/features/farm/HoldDialog.tsx
 msgid "While the hold lasts, everyone is asked to leave finished prints on the beds, and nobody is called to the farm. Everyone who works with the printers is told at once."
-msgstr "Поки діє пауза, усіх просять залишати готові друки на столах, і нікого не кличуть на ферму. Усі, хто працює з принтерами, одразу отримають повідомлення."
+msgstr "Поки діє заборона зняття, усіх просять залишати готові друки на столах, і нікого не кличуть на ферму. Усі, хто працює з принтерами, одразу отримають повідомлення."
 
 #: src/features/farm/HoldDialog.tsx
 msgid "Why"

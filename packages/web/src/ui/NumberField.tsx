@@ -1,13 +1,7 @@
 import { Add, Subtract } from '@carbon/icons-react';
 import { type ReactNode, useId } from 'react';
-import {
-  NumberField as AriaNumberField,
-  Button,
-  Group,
-  Input,
-  Label,
-  Text,
-} from 'react-aria-components';
+import { NumberField as AriaNumberField, Button, Group, Input, Text } from 'react-aria-components';
+import { FieldLabel } from './FieldLabel.tsx';
 
 export interface NumberFieldProps {
   label: string;
@@ -20,6 +14,7 @@ export interface NumberFieldProps {
   decrementLabel: string;
   /** Lines under the field, read with it: what the number means, where it comes from. */
   description?: ReactNode;
+  isRequired?: boolean;
 }
 
 const STEP =
@@ -38,6 +33,7 @@ export function NumberField({
   incrementLabel,
   decrementLabel,
   description,
+  isRequired = false,
 }: NumberFieldProps) {
   // React Aria names a step button after the field as well ("More rows Rows"); its own name is enough.
   const incrementId = useId();
@@ -51,10 +47,11 @@ export function NumberField({
       minValue={minValue}
       maxValue={maxValue}
       step={1}
+      isRequired={isRequired}
       formatOptions={{ maximumFractionDigits: 0 }}
       className="flex flex-col gap-1.5"
     >
-      <Label className="font-medium text-meta text-muted">{label}</Label>
+      <FieldLabel isRequired={isRequired}>{label}</FieldLabel>
       <Group className="field inline-flex w-fit items-center outline-brass-hi data-[focus-within]:outline-2 data-[focus-within]:outline-offset-2">
         <Button slot="decrement" aria-labelledby={decrementId} className={STEP}>
           <span id={decrementId} className="sr-only">

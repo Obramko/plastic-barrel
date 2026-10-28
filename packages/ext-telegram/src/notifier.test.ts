@@ -274,7 +274,7 @@ describe('Notifier', () => {
       await n.push(holdEvent('clearing_hold_set', visitors));
       await settle();
       expect(sentTo(chatId).map((m) => m.text)).toEqual([
-        'Пауза на зняття друку до 13:00: visitors on site. Встановлено користувачем whiskers. ' +
+        'Заборона зняття до 13:00: visitors on site. Встановлено користувачем whiskers. ' +
           'Готові друки залишайте на столах.',
       ]);
       expect(sentTo(group).map((m) => m.text)).toEqual([

@@ -7,6 +7,7 @@ import { useNow } from '../../app/clock.ts';
 import { AUTONYMS, LanguageSwitch } from '../../app/LanguageSwitch.tsx';
 import { type MySettingsChanges, useSaveSettings, useSettings } from '../../app/settings.ts';
 import { Button } from '../../ui/Button.tsx';
+import { FieldGroup } from '../../ui/FieldGroup.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { TimeZoneField } from '../../ui/TimeZoneField.tsx';
@@ -234,18 +235,20 @@ function MySettingsForm({ settings }: { settings: SettingsBody }) {
           />
         )}
       />
-      {clearing(
-        'clearMinS',
-        texts.clearMinLabel,
-        texts.clearMinHelp,
-        t`Use the farm’s shortest clearing time`,
-      )}
-      {clearing(
-        'clearMaxS',
-        texts.clearMaxLabel,
-        texts.clearMaxHelp,
-        t`Use the farm’s longest clearing time`,
-      )}
+      <FieldGroup legend={texts.clearingLabel} description={texts.clearingHelp}>
+        {clearing(
+          'clearMinS',
+          texts.clearMinLabel,
+          texts.clearMinHelp,
+          t`Use the farm’s shortest clearing time`,
+        )}
+        {clearing(
+          'clearMaxS',
+          texts.clearMaxLabel,
+          texts.clearMaxHelp,
+          t`Use the farm’s longest clearing time`,
+        )}
+      </FieldGroup>
     </SettingsForm>
   );
 }

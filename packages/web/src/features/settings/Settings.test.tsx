@@ -246,10 +246,13 @@ describe('settings', () => {
       'with 9 printers waiting and 60 seconds each, 9 minutes before the last print ends',
     );
     expect(form).toHaveTextContent('so it never promises a start too early');
-    const shortest = within(form).getByRole('textbox', {
-      name: 'Shortest clearing time (seconds)',
-    });
-    const longest = within(form).getByRole('textbox', { name: 'Longest clearing time (seconds)' });
+    // Both ends are one setting (ADR 0013), grouped under one name and one description.
+    const range = within(form).getByRole('group', { name: 'Clearing time per printer (seconds)' });
+    expect(range).toHaveAccessibleDescription(
+      'How long a person takes to clear one printer. Some people are faster, so it is a range.',
+    );
+    const shortest = within(range).getByRole('textbox', { name: 'Shortest' });
+    const longest = within(range).getByRole('textbox', { name: 'Longest' });
     expect(shortest).toHaveValue('15');
     expect(longest).toHaveValue('90');
     await user.clear(shortest);
@@ -345,10 +348,21 @@ describe('settings', () => {
       }),
     );
     const form = await screen.findByRole('form', { name: 'My settings' });
-    const longest = within(form).getByRole('textbox', { name: 'Longest clearing time (seconds)' });
+    const range = within(form).getByRole('group', { name: 'Clearing time per printer (seconds)' });
+    const longest = within(range).getByRole('textbox', { name: 'Longest' });
     await waitFor(() => expect(longest).toHaveValue('120'));
     expect(form).toHaveTextContent('120 seconds applies to you, to fit your own clearing time.');
     expect(form).toHaveTextContent('Follows the farm: 60 seconds');
+  });
+
+  it('names the clearing time per printer in Ukrainian', async () => {
+    renderAt('/account', serve({ mine: { language: 'uk' } }));
+    const form = await screen.findByRole('form', { name: 'Мої налаштування' });
+    const range = await within(form).findByRole('group', {
+      name: 'Тривалість зняття одного принтера (секунди)',
+    });
+    expect(within(range).getByRole('textbox', { name: 'Найкоротша' })).toBeInTheDocument();
+    expect(within(range).getByRole('textbox', { name: 'Найдовша' })).toBeInTheDocument();
   });
 
   it('lets me allow my own number of idle printers and go back to the farm’s', async () => {
