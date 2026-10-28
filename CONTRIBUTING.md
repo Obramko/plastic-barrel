@@ -8,7 +8,7 @@ Design documents live in `docs/superpowers/specs/`, decisions in `docs/adr/`, re
 1. Install Node.js 24 (`nvm install` reads `.nvmrc`) and enable pnpm with `corepack enable pnpm`.
 2. Run `pnpm install`. It also installs the git hooks.
 3. Optionally install [gitleaks](https://github.com/gitleaks/gitleaks). The pre-commit hook uses it when it
-   is on your `PATH`; CI runs it on every push either way.
+   is on your `PATH`; CI runs it on every pull request either way.
 
 Run `pnpm check` (lint, typecheck, tests) before you push. `AGENTS.md` lists the other commands.
 
@@ -167,5 +167,5 @@ Git hooks (lefthook):
 The private terms check reads `.private-terms`, a local and gitignored denylist (one term per line). Without
 that file it skips. `AGENTS.md` explains how to keep it up to date.
 
-CI (GitHub Actions) runs lint, typecheck, tests and gitleaks on every push and pull request, and checks
+CI (GitHub Actions) runs lint, typecheck, tests and gitleaks on pull requests only, and checks
 that the PR title follows Conventional Commits.
