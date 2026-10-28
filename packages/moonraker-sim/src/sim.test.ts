@@ -304,4 +304,47 @@ describe('MoonrakerSim', () => {
       (await client.call('server.files.metadata', { filename: 'missing.gcode' })).error?.code,
     ).toBe(404);
   });
+
+  it('lists its webcams and tells clients when they change', async () => {
+    const { sim, client } = await setup();
+    await client.call('server.connection.identify', { api_key: 'cat-key' });
+    expect((await client.call('server.webcams.list')).result).toEqual({ webcams: [] });
+    const whisker = {
+      name: 'Whisker cam',
+      service: 'mjpegstreamer',
+      stream_url: '/webcam/?action=stream',
+    };
+    sim.setWebcams([whisker]);
+    await client.flush();
+    expect(client.notifications).toContainEqual({
+      jsonrpc: '2.0',
+      method: 'notify_webcams_changed',
+      params: [{ webcams: [expect.objectContaining({ name: 'Whisker cam', enabled: true })] }],
+    });
+    expect((await client.call('server.webcams.list')).result).toEqual({
+      webcams: [expect.objectContaining({ ...whisker, rotation: 0, aspect_ratio: '4:3' })],
+    });
+  });
+
+  it('serves a camera snapshot and an MJPEG stream without the API key', async () => {
+    const { sim } = await setup();
+    const snapshot = await fetch(`${sim.url}/webcam/?action=snapshot`);
+    expect(snapshot.status).toBe(200);
+    expect(snapshot.headers.get('content-type')).toBe('image/jpeg');
+    const bytes = new Uint8Array(await snapshot.arrayBuffer());
+    expect([bytes[0], bytes[1]]).toEqual([0xff, 0xd8]);
+
+    const stream = await fetch(`${sim.url}/webcam/?action=stream`);
+    expect(stream.headers.get('content-type')).toMatch(/^multipart\/x-mixed-replace;\s*boundary=/);
+    const reader = stream.body?.getReader();
+    let text = '';
+    while (reader !== undefined && (text.match(/Content-Type: image\/jpeg/g) ?? []).length < 2) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      text += Buffer.from(value).toString('latin1');
+    }
+    await reader?.cancel();
+    expect((text.match(/Content-Type: image\/jpeg/g) ?? []).length).toBeGreaterThanOrEqual(2);
+    expect((await fetch(`${sim.url}/webcam/?action=nothing`)).status).toBe(404);
+  });
 });

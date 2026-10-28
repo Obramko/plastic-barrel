@@ -26,6 +26,7 @@ export interface PrintersTable {
   profile_id: string | null;
   image_id: string | null;
   hidden_temperature_series: Generated<string[]>;
+  hidden_cameras: Generated<string[]>;
   created_at: Generated<Date>;
 }
 

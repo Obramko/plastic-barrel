@@ -1,3 +1,4 @@
+import type { Camera } from './camera.ts';
 import type { HostInfo, PrinterFile } from './host.ts';
 import type { ConnectionState, PrinterSnapshot } from './printer.ts';
 import type { TemperatureSeries } from './temperatures.ts';
@@ -17,6 +18,8 @@ export type AdapterEvent =
   | { type: 'snapshot'; snapshot: PrinterSnapshot }
   | { type: 'console'; line: string }
   | { type: 'capabilities'; capabilities: ReadonlySet<Capability> }
+  /** Every camera the printer lists, sent after a connection and whenever the list changes. */
+  | { type: 'cameras'; cameras: Camera[] }
   /**
    * Recent temperatures the printer kept itself, one value every `intervalS` seconds, the last one
    * taken now. Sent after a connection so the history has no hole where the manager was away.

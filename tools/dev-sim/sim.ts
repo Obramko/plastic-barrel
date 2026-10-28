@@ -2,6 +2,8 @@
  * Starts simulated Moonraker printers for local development: `pnpm dev:sim`.
  * Ports 17101-17104, API key `dev-key`. One prints, one heats, one idles and one runs into
  * hardware trouble every few minutes: a hot host, an overheating stepper driver, low voltage.
+ * Each lists a camera that the simulator serves at `/webcam/`: a live MJPEG stream, a snapshot of a
+ * stream the browser cannot play, one the browser cannot reach, and a stream turned on its side.
  */
 import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 
@@ -9,6 +11,37 @@ const printing = await MoonrakerSim.start({ apiKey: 'dev-key', port: 17101 });
 const heating = await MoonrakerSim.start({ apiKey: 'dev-key', port: 17102 });
 const idle = await MoonrakerSim.start({ apiKey: 'dev-key', port: 17103 });
 const troubled = await MoonrakerSim.start({ apiKey: 'dev-key', port: 17104 });
+printing.setWebcams([
+  {
+    name: 'Whisker cam',
+    stream_url: '/webcam/?action=stream',
+    snapshot_url: '/webcam/?action=snapshot',
+  },
+]);
+idle.setWebcams([
+  {
+    name: 'Nozzle cam',
+    service: 'webrtc-camerastreamer',
+    stream_url: '/webcam/webrtc',
+    snapshot_url: '/webcam/?action=snapshot',
+  },
+]);
+heating.setWebcams([
+  {
+    name: 'Shelf cam',
+    stream_url: '/webcam/?action=gone',
+    snapshot_url: '/webcam/?action=gone',
+  },
+]);
+troubled.setWebcams([
+  {
+    name: 'Tail cam',
+    stream_url: '/webcam/?action=stream',
+    snapshot_url: '/webcam/?action=snapshot',
+    rotation: 90,
+    flip_horizontal: true,
+  },
+]);
 troubled.setWarnings(['Unparsed config option "purr" detected in section [server]']);
 
 printing.setFileMetadata('cat-wand-handle.gcode', { estimated_time: 3600 });

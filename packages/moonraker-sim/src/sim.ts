@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { KlippyState } from '@plastic-barrel/core';
@@ -122,6 +123,37 @@ const NETWORK_STATS = {
   },
 };
 
+/**
+ * The simulated camera: four 320x240 frames of a laser dot moving over a floor, made once with
+ * ImageMagick (`convert -size 320x240 xc:'#2b2724' -fill '#e0402a' -draw 'circle …' camera-N.jpg`).
+ */
+const CAMERA_FRAMES = [0, 1, 2, 3].map((index) =>
+  readFileSync(new URL(`../assets/camera-${index}.jpg`, import.meta.url)),
+);
+
+/** How often the MJPEG stream sends the next frame. */
+const CAMERA_FRAME_MS = 250;
+
+const CAMERA_BOUNDARY = 'catframe';
+
+/** What Moonraker fills in for a webcam field the configuration leaves out. */
+const WEBCAM_DEFAULTS = {
+  location: 'printer',
+  service: 'mjpegstreamer',
+  enabled: true,
+  icon: 'mdiWebcam',
+  target_fps: 15,
+  target_fps_idle: 5,
+  stream_url: '',
+  snapshot_url: '',
+  flip_horizontal: false,
+  flip_vertical: false,
+  rotation: 0,
+  aspect_ratio: '4:3',
+  extra_data: {},
+  source: 'config',
+};
+
 /** What `machine.proc_stats` reports for memory, in kB. */
 const SYSTEM_MEMORY = { total: 3_884_836, available: 3_000_000, used: 884_836 };
 
@@ -191,6 +223,9 @@ export class MoonrakerSim {
   /** Every HTTP request, as `METHOD /path`. */
   readonly httpRequests: string[] = [];
   #warnings: string[] = [];
+  #webcams: Record<string, unknown>[] = [];
+  /** Open MJPEG streams, so `stop` can end them. */
+  #streams = new Set<ServerResponse>();
 
   readonly #server: Server;
   readonly #wss: WebSocketServer;
@@ -342,6 +377,16 @@ export class MoonrakerSim {
     this.#warnings = [...warnings];
   }
 
+  /**
+   * Replaces the webcams `server.webcams.list` answers, with Moonraker's defaults for left-out fields,
+   * and tells clients (`notify_webcams_changed`). Whatever the URLs say, the simulator itself serves
+   * one camera at `/webcam/?action=stream` and `/webcam/?action=snapshot`.
+   */
+  setWebcams(webcams: Record<string, unknown>[]): void {
+    this.#webcams = webcams.map((webcam) => ({ ...WEBCAM_DEFAULTS, ...webcam }));
+    this.#broadcast('notify_webcams_changed', [{ webcams: structuredClone(this.#webcams) }]);
+  }
+
   /** Sets the `drv_status` of a TMC driver, such as `{ otpw: 1 }` for an overheating warning. */
   setDriverStatus(stepper: string, drvStatus: Record<string, number> | null): void {
     this.setStatus({ [`tmc2209 ${stepper}`]: { drv_status: drvStatus } });
@@ -384,6 +429,8 @@ export class MoonrakerSim {
 
   async stop(): Promise<void> {
     this.dropConnections();
+    for (const stream of this.#streams) stream.destroy();
+    this.#streams.clear();
     await new Promise<void>((resolve) => this.#wss.close(() => resolve()));
     await new Promise<void>((resolve) => this.#server.close(() => resolve()));
   }
@@ -512,7 +559,7 @@ export class MoonrakerSim {
         return metadata;
       }
       case 'server.webcams.list':
-        return { webcams: [] };
+        return { webcams: structuredClone(this.#webcams) };
       case 'server.temperature_store':
         return this.#temperatureStoreReply();
       case 'machine.proc_stats':
@@ -545,10 +592,17 @@ export class MoonrakerSim {
     return { cpu: usage, cpu0: usage, cpu1: usage, cpu2: usage, cpu3: usage };
   }
 
-  /** Moonraker's file download: `GET /server/files/config/{path}` with the API key, if one is set. */
+  /**
+   * Moonraker's file download: `GET /server/files/config/{path}` with the API key, if one is set; and
+   * the camera, which a web server next to Moonraker serves without a key.
+   */
   #serveHttp(req: IncomingMessage, res: ServerResponse): void {
     const url = new URL(req.url ?? '/', 'http://sim');
     this.httpRequests.push(`${req.method} ${url.pathname}`);
+    if (req.method === 'GET' && url.pathname === '/webcam/') {
+      this.#serveCamera(url.searchParams.get('action'), res);
+      return;
+    }
     const prefix = '/server/files/config/';
     if (req.method !== 'GET' || !url.pathname.startsWith(prefix)) {
       res.writeHead(404).end();
@@ -564,6 +618,40 @@ export class MoonrakerSim {
       return;
     }
     res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' }).end(content);
+  }
+
+  /** A snapshot is one frame; the stream sends the frames in a loop until the client leaves. */
+  #serveCamera(action: string | null, res: ServerResponse): void {
+    if (action === 'snapshot') {
+      const frame = CAMERA_FRAMES[0] as Buffer;
+      res.writeHead(200, { 'content-type': 'image/jpeg', 'cache-control': 'no-store' }).end(frame);
+      return;
+    }
+    if (action !== 'stream') {
+      res.writeHead(404).end();
+      return;
+    }
+    res.writeHead(200, {
+      'content-type': `multipart/x-mixed-replace; boundary=${CAMERA_BOUNDARY}`,
+      'cache-control': 'no-store',
+    });
+    this.#streams.add(res);
+    let index = 0;
+    const send = () => {
+      const frame = CAMERA_FRAMES[index % CAMERA_FRAMES.length] as Buffer;
+      index += 1;
+      res.write(
+        `--${CAMERA_BOUNDARY}\r\nContent-Type: image/jpeg\r\nContent-Length: ${frame.length}\r\n\r\n`,
+      );
+      res.write(frame);
+      res.write('\r\n');
+    };
+    send();
+    const timer = setInterval(send, CAMERA_FRAME_MS);
+    res.on('close', () => {
+      clearInterval(timer);
+      this.#streams.delete(res);
+    });
   }
 
   #throttledState(): { bits: number; flags: string[] } {

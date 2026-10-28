@@ -20,7 +20,9 @@ const PLAIN_HOST = /^(?:[a-z0-9-]+(?:\.[a-z0-9-]+)*|\[[0-9a-f:.]+\])(?::\d{1,5})
 /**
  * The policy for the web app (spec 7.4): everything from this origin. The event stream is named for
  * the request host too, since older browsers do not count `ws:` as `'self'`; a host that is not a
- * plain name is left out rather than copied into the header.
+ * plain name is left out rather than copied into the header. Images may come from anywhere over
+ * http or https, since printer cameras are shown straight from where the printer says they are
+ * (spec 4.9.1).
  */
 function appPolicy(host: string | undefined): string {
   const socket = host !== undefined && PLAIN_HOST.test(host) ? ` ws://${host} wss://${host}` : '';
@@ -29,7 +31,7 @@ function appPolicy(host: string | undefined): string {
     "script-src 'self'",
     `style-src 'self' ${REACT_ARIA_STYLES}`,
     "font-src 'self'",
-    "img-src 'self'",
+    "img-src 'self' http: https:",
     "manifest-src 'self'",
     "worker-src 'self'",
     `connect-src 'self'${socket}`,

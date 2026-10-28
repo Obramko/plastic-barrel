@@ -325,6 +325,70 @@ function DetailsForm({
   );
 }
 
+/**
+ * Which of the printer's cameras its page shows, for everyone
+ * (`PUT /api/printers/{id}/hidden-cameras`, `printers.operate`). A box saves as it changes; a
+ * camera the printer adds later is shown until someone clears its box here.
+ */
+function CameraChoices({ printer, canOperate }: { printer: PrinterView; canOperate: boolean }) {
+  const { t } = useLingui();
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const stored = printer.hiddenCameras;
+  const [local, setLocal] = useState<{ from: readonly string[]; hidden: string[] } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const hidden = local !== null && local.from === stored ? local.hidden : stored;
+  const cameras = printer.cameras.filter((camera) => camera.enabled);
+
+  async function toggle(name: string, show: boolean) {
+    const next = show ? hidden.filter((one) => one !== name) : [...hidden, name];
+    setLocal({ from: stored, hidden: next });
+    setError(null);
+    try {
+      const { data, error: failure } = await api.PUT('/api/printers/{id}/hidden-cameras', {
+        params: { path: { id: printer.id } },
+        body: { cameras: next },
+      });
+      if (data === undefined) {
+        setLocal(null);
+        setError(errorMessage(failure) ?? t`The server did not change the cameras.`);
+        return;
+      }
+      queryClient.setQueryData<PrinterView[]>(PRINTERS_KEY, (list) => mergePrinter(list, data));
+    } catch {
+      setLocal(null);
+      setError(t`Could not reach the server. Try again in a moment.`);
+    }
+  }
+
+  return (
+    <Section title={t`Cameras`}>
+      {cameras.length === 0 ? (
+        <p className="m-0 text-muted">
+          <Trans>The printer lists no camera.</Trans>
+        </p>
+      ) : (
+        <fieldset className="m-0 flex min-w-0 flex-col border-0 p-0">
+          <legend className="mb-1 p-0 text-muted">
+            <Trans>Show on the printer page</Trans>
+          </legend>
+          {cameras.map((camera) => (
+            <Checkbox
+              key={camera.name}
+              isSelected={!hidden.includes(camera.name)}
+              isDisabled={!canOperate}
+              onChange={(show) => void toggle(camera.name, show)}
+            >
+              {camera.name}
+            </Checkbox>
+          ))}
+        </fieldset>
+      )}
+      {error !== null && <Alert tone="error">{error}</Alert>}
+    </Section>
+  );
+}
+
 function DeletePrinter({
   printer,
   from,
@@ -397,7 +461,8 @@ export interface PrinterSettingsProps {
 
 /**
  * The setup of one printer (`printers.manage`), away from the page watched while it prints: name,
- * tags, Moonraker address and API key, how it is connected and what it can do, and deleting it.
+ * tags, Moonraker address and API key, which cameras its page shows, how it is connected and what
+ * it can do, and deleting it.
  */
 export function PrinterSettings({ printerId, from }: PrinterSettingsProps) {
   const { t } = useLingui();
@@ -405,6 +470,7 @@ export function PrinterSettings({ printerId, from }: PrinterSettingsProps) {
   const me = useMe().data;
   const canManage = me != null && can(me, 'printers.manage');
   const canView = me != null && can(me, 'printers.view');
+  const canOperate = me != null && can(me, 'printers.operate');
   const printers = useQuery({ ...printersQuery(api), enabled: canView && canManage });
   const connection = useQuery({ ...connectionQuery(api, printerId), enabled: canManage });
   const models = useQuery({ ...modelsQuery(api), enabled: canView && canManage });
@@ -495,6 +561,7 @@ export function PrinterSettings({ printerId, from }: PrinterSettingsProps) {
         </>
       )}
       <PrinterPhotoSection printer={printer} />
+      <CameraChoices printer={printer} canOperate={canOperate} />
       <ConnectionFacts printer={printer} />
       <DeletePrinter printer={printer} from={from} />
     </>

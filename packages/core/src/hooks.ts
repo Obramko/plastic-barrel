@@ -1,5 +1,6 @@
 import { AsyncParallelHook, AsyncSeriesBailHook } from 'tapable';
 import type { Capability } from './adapter.ts';
+import type { Camera } from './camera.ts';
 import type { OpenWarning } from './health.ts';
 import type { ClearingHold } from './hold.ts';
 import type { OnMyWay } from './on-my-way.ts';
@@ -37,11 +38,18 @@ export interface PrinterView {
    * its chart. Shared by everyone who looks at the printer.
    */
   hiddenTemperatureSeries: string[];
+  /**
+   * Cameras, by name, that the printer page leaves out, for everyone. A camera the printer adds
+   * later is shown until someone hides it.
+   */
+  hiddenCameras: string[];
   mode: PrinterMode;
   needsCheck: { reason: NeedsCheckReason } | null;
   state: TechnicalState;
   snapshot: PrinterSnapshot;
   capabilities: Capability[];
+  /** The printer's cameras as it lists them, disabled ones included (spec 4.9). */
+  cameras: Camera[];
   remainingS: number | null;
   /**
    * When the current print should end by the server's clock, or null without an estimate. Unlike

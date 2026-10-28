@@ -122,6 +122,37 @@ describe('Moonraker adapter', () => {
     expect(back.job.state).toBe('printing');
   });
 
+  it('reports the webcams on connect, on a change and again after a reconnect', async () => {
+    const whisker = { name: 'Whisker cam', stream_url: '/webcam/?action=stream' };
+    const { sim, events, waitFor } = await connect('cat-key', (sim) => sim.setWebcams([whisker]));
+    const cameras = async (count: number) => {
+      for (let i = 0; i < 200; i++) {
+        const sent = events.flatMap((e) => (e.type === 'cameras' ? [e.cameras] : []));
+        if (sent.length >= count) return sent;
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      throw new Error(`Timed out waiting for ${count} camera lists`);
+    };
+    await waitFor(online, 'online');
+    expect((await cameras(1))[0]).toEqual([
+      expect.objectContaining({
+        name: 'Whisker cam',
+        streamFormat: 'mjpeg',
+        streamUrl: `${sim.url}/webcam/?action=stream`,
+        snapshotUrl: null,
+      }),
+    ]);
+    sim.setWebcams([whisker, { name: 'Nozzle cam', service: 'webrtc-go2rtc', stream_url: '/n' }]);
+    expect((await cameras(2))[1]?.map((camera) => camera.name)).toEqual([
+      'Whisker cam',
+      'Nozzle cam',
+    ]);
+    sim.dropConnections();
+    await waitFor((s) => s.connection === 'unreachable', 'unreachable');
+    await waitFor(online, 'reconnected');
+    expect(await cameras(3)).toHaveLength(3);
+  });
+
   it('forwards console lines', async () => {
     const { sim, events, waitFor } = await connect();
     await waitFor(online, 'online');

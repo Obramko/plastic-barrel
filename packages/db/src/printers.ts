@@ -44,6 +44,8 @@ export interface PrinterRecord {
   finishedAt: Date | null;
   /** Temperature series keys the printer page leaves off its chart, for everyone. */
   hiddenTemperatureSeries: string[];
+  /** Cameras, by name, the printer page leaves out for everyone. */
+  hiddenCameras: string[];
   createdAt: Date;
 }
 
@@ -98,6 +100,7 @@ function toRecord(row: PrinterRow): PrinterRecord {
     lastKlippy: row.last_klippy as KlippyState | null,
     finishedAt: row.finished_at,
     hiddenTemperatureSeries: row.hidden_temperature_series,
+    hiddenCameras: row.hidden_cameras,
     createdAt: row.created_at,
   };
 }
@@ -231,6 +234,16 @@ export class PrinterRepository {
     const result = await this.#db
       .updateTable('printers')
       .set({ hidden_temperature_series: [...new Set(series)] })
+      .where('id', '=', id)
+      .executeTakeFirst();
+    return result.numUpdatedRows > 0n;
+  }
+
+  /** Sets the cameras, by name, the printer page leaves out, each once. False for no printer. */
+  async setHiddenCameras(id: string, cameras: readonly string[]): Promise<boolean> {
+    const result = await this.#db
+      .updateTable('printers')
+      .set({ hidden_cameras: [...new Set(cameras)] })
       .where('id', '=', id)
       .executeTakeFirst();
     return result.numUpdatedRows > 0n;

@@ -1589,12 +1589,14 @@
                       "place",
                       "profileId",
                       "photo",
+                      "hiddenCameras",
                       "hiddenTemperatureSeries",
                       "mode",
                       "needsCheck",
                       "state",
                       "snapshot",
                       "capabilities",
+                      "cameras",
                       "remainingS",
                       "endsAt",
                       "waitingSince",
@@ -1682,6 +1684,16 @@
                             "type": "null"
                           }
                         ]
+                      },
+                      "hiddenCameras": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100,
+                          "description": "A camera of the printer, by the name the printer gives it."
+                        },
+                        "description": "Cameras, by name, that the printer page leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-cameras`."
                       },
                       "hiddenTemperatureSeries": {
                         "type": "array",
@@ -2096,6 +2108,132 @@
                           "type": "string"
                         }
                       },
+                      "cameras": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "name",
+                            "enabled",
+                            "service",
+                            "streamFormat",
+                            "streamUrl",
+                            "snapshotUrl",
+                            "rotation",
+                            "flipHorizontal",
+                            "flipVertical",
+                            "aspectRatio"
+                          ],
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "description": "Unique per printer, such as `Whisker cam`."
+                            },
+                            "enabled": {
+                              "type": "boolean",
+                              "description": "False when the printer’s software says the camera is off; not shown then."
+                            },
+                            "service": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The streaming software as the printer names it."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "streamFormat": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "mjpeg"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "other"
+                                  ]
+                                }
+                              ],
+                              "description": "`mjpeg`: the stream shows as an image. `other`: it needs a player of its own (WebRTC, HLS and such), so the snapshot is shown instead."
+                            },
+                            "streamUrl": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "Absolute http or https URL of the stream."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "snapshotUrl": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "Absolute http or https URL of one current picture."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "rotation": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "enum": [
+                                    0
+                                  ]
+                                },
+                                {
+                                  "type": "number",
+                                  "enum": [
+                                    90
+                                  ]
+                                },
+                                {
+                                  "type": "number",
+                                  "enum": [
+                                    180
+                                  ]
+                                },
+                                {
+                                  "type": "number",
+                                  "enum": [
+                                    270
+                                  ]
+                                }
+                              ],
+                              "description": "Clockwise rotation in degrees that makes the picture upright."
+                            },
+                            "flipHorizontal": {
+                              "type": "boolean"
+                            },
+                            "flipVertical": {
+                              "type": "boolean"
+                            },
+                            "aspectRatio": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "Width divided by height of the picture before rotation; null when unknown."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "description": "A camera of the printer (spec 4.9). Browsers load the pictures straight from the URLs; whether they can reach them is up to the network."
+                        },
+                        "description": "The printer’s cameras as it lists them, disabled ones included."
+                      },
                       "remainingS": {
                         "anyOf": [
                           {
@@ -2349,12 +2487,14 @@
                     "place",
                     "profileId",
                     "photo",
+                    "hiddenCameras",
                     "hiddenTemperatureSeries",
                     "mode",
                     "needsCheck",
                     "state",
                     "snapshot",
                     "capabilities",
+                    "cameras",
                     "remainingS",
                     "endsAt",
                     "waitingSince",
@@ -2442,6 +2582,16 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "hiddenCameras": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100,
+                        "description": "A camera of the printer, by the name the printer gives it."
+                      },
+                      "description": "Cameras, by name, that the printer page leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-cameras`."
                     },
                     "hiddenTemperatureSeries": {
                       "type": "array",
@@ -2855,6 +3005,132 @@
                       "items": {
                         "type": "string"
                       }
+                    },
+                    "cameras": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "enabled",
+                          "service",
+                          "streamFormat",
+                          "streamUrl",
+                          "snapshotUrl",
+                          "rotation",
+                          "flipHorizontal",
+                          "flipVertical",
+                          "aspectRatio"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "description": "Unique per printer, such as `Whisker cam`."
+                          },
+                          "enabled": {
+                            "type": "boolean",
+                            "description": "False when the printer’s software says the camera is off; not shown then."
+                          },
+                          "service": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "The streaming software as the printer names it."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "streamFormat": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "mjpeg"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "other"
+                                ]
+                              }
+                            ],
+                            "description": "`mjpeg`: the stream shows as an image. `other`: it needs a player of its own (WebRTC, HLS and such), so the snapshot is shown instead."
+                          },
+                          "streamUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "Absolute http or https URL of the stream."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "snapshotUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "Absolute http or https URL of one current picture."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "rotation": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "enum": [
+                                  0
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  90
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  180
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  270
+                                ]
+                              }
+                            ],
+                            "description": "Clockwise rotation in degrees that makes the picture upright."
+                          },
+                          "flipHorizontal": {
+                            "type": "boolean"
+                          },
+                          "flipVertical": {
+                            "type": "boolean"
+                          },
+                          "aspectRatio": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "description": "Width divided by height of the picture before rotation; null when unknown."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "description": "A camera of the printer (spec 4.9). Browsers load the pictures straight from the URLs; whether they can reach them is up to the network."
+                      },
+                      "description": "The printer’s cameras as it lists them, disabled ones included."
                     },
                     "remainingS": {
                       "anyOf": [
@@ -3244,12 +3520,14 @@
                     "place",
                     "profileId",
                     "photo",
+                    "hiddenCameras",
                     "hiddenTemperatureSeries",
                     "mode",
                     "needsCheck",
                     "state",
                     "snapshot",
                     "capabilities",
+                    "cameras",
                     "remainingS",
                     "endsAt",
                     "waitingSince",
@@ -3337,6 +3615,16 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "hiddenCameras": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100,
+                        "description": "A camera of the printer, by the name the printer gives it."
+                      },
+                      "description": "Cameras, by name, that the printer page leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-cameras`."
                     },
                     "hiddenTemperatureSeries": {
                       "type": "array",
@@ -3750,6 +4038,132 @@
                       "items": {
                         "type": "string"
                       }
+                    },
+                    "cameras": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "enabled",
+                          "service",
+                          "streamFormat",
+                          "streamUrl",
+                          "snapshotUrl",
+                          "rotation",
+                          "flipHorizontal",
+                          "flipVertical",
+                          "aspectRatio"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "description": "Unique per printer, such as `Whisker cam`."
+                          },
+                          "enabled": {
+                            "type": "boolean",
+                            "description": "False when the printer’s software says the camera is off; not shown then."
+                          },
+                          "service": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "The streaming software as the printer names it."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "streamFormat": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "mjpeg"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "other"
+                                ]
+                              }
+                            ],
+                            "description": "`mjpeg`: the stream shows as an image. `other`: it needs a player of its own (WebRTC, HLS and such), so the snapshot is shown instead."
+                          },
+                          "streamUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "Absolute http or https URL of the stream."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "snapshotUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "Absolute http or https URL of one current picture."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "rotation": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "enum": [
+                                  0
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  90
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  180
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  270
+                                ]
+                              }
+                            ],
+                            "description": "Clockwise rotation in degrees that makes the picture upright."
+                          },
+                          "flipHorizontal": {
+                            "type": "boolean"
+                          },
+                          "flipVertical": {
+                            "type": "boolean"
+                          },
+                          "aspectRatio": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "description": "Width divided by height of the picture before rotation; null when unknown."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "description": "A camera of the printer (spec 4.9). Browsers load the pictures straight from the URLs; whether they can reach them is up to the network."
+                      },
+                      "description": "The printer’s cameras as it lists them, disabled ones included."
                     },
                     "remainingS": {
                       "anyOf": [
@@ -4080,12 +4494,14 @@
                     "place",
                     "profileId",
                     "photo",
+                    "hiddenCameras",
                     "hiddenTemperatureSeries",
                     "mode",
                     "needsCheck",
                     "state",
                     "snapshot",
                     "capabilities",
+                    "cameras",
                     "remainingS",
                     "endsAt",
                     "waitingSince",
@@ -4173,6 +4589,16 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "hiddenCameras": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100,
+                        "description": "A camera of the printer, by the name the printer gives it."
+                      },
+                      "description": "Cameras, by name, that the printer page leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-cameras`."
                     },
                     "hiddenTemperatureSeries": {
                       "type": "array",
@@ -4586,6 +5012,132 @@
                       "items": {
                         "type": "string"
                       }
+                    },
+                    "cameras": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "enabled",
+                          "service",
+                          "streamFormat",
+                          "streamUrl",
+                          "snapshotUrl",
+                          "rotation",
+                          "flipHorizontal",
+                          "flipVertical",
+                          "aspectRatio"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "description": "Unique per printer, such as `Whisker cam`."
+                          },
+                          "enabled": {
+                            "type": "boolean",
+                            "description": "False when the printer’s software says the camera is off; not shown then."
+                          },
+                          "service": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "The streaming software as the printer names it."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "streamFormat": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "mjpeg"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "other"
+                                ]
+                              }
+                            ],
+                            "description": "`mjpeg`: the stream shows as an image. `other`: it needs a player of its own (WebRTC, HLS and such), so the snapshot is shown instead."
+                          },
+                          "streamUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "Absolute http or https URL of the stream."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "snapshotUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "Absolute http or https URL of one current picture."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "rotation": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "enum": [
+                                  0
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  90
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  180
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  270
+                                ]
+                              }
+                            ],
+                            "description": "Clockwise rotation in degrees that makes the picture upright."
+                          },
+                          "flipHorizontal": {
+                            "type": "boolean"
+                          },
+                          "flipVertical": {
+                            "type": "boolean"
+                          },
+                          "aspectRatio": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "description": "Width divided by height of the picture before rotation; null when unknown."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "description": "A camera of the printer (spec 4.9). Browsers load the pictures straight from the URLs; whether they can reach them is up to the network."
+                      },
+                      "description": "The printer’s cameras as it lists them, disabled ones included."
                     },
                     "remainingS": {
                       "anyOf": [
@@ -6489,12 +7041,14 @@
                     "place",
                     "profileId",
                     "photo",
+                    "hiddenCameras",
                     "hiddenTemperatureSeries",
                     "mode",
                     "needsCheck",
                     "state",
                     "snapshot",
                     "capabilities",
+                    "cameras",
                     "remainingS",
                     "endsAt",
                     "waitingSince",
@@ -6582,6 +7136,16 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "hiddenCameras": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100,
+                        "description": "A camera of the printer, by the name the printer gives it."
+                      },
+                      "description": "Cameras, by name, that the printer page leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-cameras`."
                     },
                     "hiddenTemperatureSeries": {
                       "type": "array",
@@ -6995,6 +7559,132 @@
                       "items": {
                         "type": "string"
                       }
+                    },
+                    "cameras": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "enabled",
+                          "service",
+                          "streamFormat",
+                          "streamUrl",
+                          "snapshotUrl",
+                          "rotation",
+                          "flipHorizontal",
+                          "flipVertical",
+                          "aspectRatio"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "description": "Unique per printer, such as `Whisker cam`."
+                          },
+                          "enabled": {
+                            "type": "boolean",
+                            "description": "False when the printer’s software says the camera is off; not shown then."
+                          },
+                          "service": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "The streaming software as the printer names it."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "streamFormat": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "mjpeg"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "other"
+                                ]
+                              }
+                            ],
+                            "description": "`mjpeg`: the stream shows as an image. `other`: it needs a player of its own (WebRTC, HLS and such), so the snapshot is shown instead."
+                          },
+                          "streamUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "Absolute http or https URL of the stream."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "snapshotUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "Absolute http or https URL of one current picture."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "rotation": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "enum": [
+                                  0
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  90
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  180
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  270
+                                ]
+                              }
+                            ],
+                            "description": "Clockwise rotation in degrees that makes the picture upright."
+                          },
+                          "flipHorizontal": {
+                            "type": "boolean"
+                          },
+                          "flipVertical": {
+                            "type": "boolean"
+                          },
+                          "aspectRatio": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "description": "Width divided by height of the picture before rotation; null when unknown."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "description": "A camera of the printer (spec 4.9). Browsers load the pictures straight from the URLs; whether they can reach them is up to the network."
+                      },
+                      "description": "The printer’s cameras as it lists them, disabled ones included."
                     },
                     "remainingS": {
                       "anyOf": [
@@ -7312,12 +8002,14 @@
                     "place",
                     "profileId",
                     "photo",
+                    "hiddenCameras",
                     "hiddenTemperatureSeries",
                     "mode",
                     "needsCheck",
                     "state",
                     "snapshot",
                     "capabilities",
+                    "cameras",
                     "remainingS",
                     "endsAt",
                     "waitingSince",
@@ -7405,6 +8097,16 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "hiddenCameras": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100,
+                        "description": "A camera of the printer, by the name the printer gives it."
+                      },
+                      "description": "Cameras, by name, that the printer page leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-cameras`."
                     },
                     "hiddenTemperatureSeries": {
                       "type": "array",
@@ -7818,6 +8520,132 @@
                       "items": {
                         "type": "string"
                       }
+                    },
+                    "cameras": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "enabled",
+                          "service",
+                          "streamFormat",
+                          "streamUrl",
+                          "snapshotUrl",
+                          "rotation",
+                          "flipHorizontal",
+                          "flipVertical",
+                          "aspectRatio"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "description": "Unique per printer, such as `Whisker cam`."
+                          },
+                          "enabled": {
+                            "type": "boolean",
+                            "description": "False when the printer’s software says the camera is off; not shown then."
+                          },
+                          "service": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "The streaming software as the printer names it."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "streamFormat": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "mjpeg"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "other"
+                                ]
+                              }
+                            ],
+                            "description": "`mjpeg`: the stream shows as an image. `other`: it needs a player of its own (WebRTC, HLS and such), so the snapshot is shown instead."
+                          },
+                          "streamUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "Absolute http or https URL of the stream."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "snapshotUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "Absolute http or https URL of one current picture."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "rotation": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "enum": [
+                                  0
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  90
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  180
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  270
+                                ]
+                              }
+                            ],
+                            "description": "Clockwise rotation in degrees that makes the picture upright."
+                          },
+                          "flipHorizontal": {
+                            "type": "boolean"
+                          },
+                          "flipVertical": {
+                            "type": "boolean"
+                          },
+                          "aspectRatio": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "description": "Width divided by height of the picture before rotation; null when unknown."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "description": "A camera of the printer (spec 4.9). Browsers load the pictures straight from the URLs; whether they can reach them is up to the network."
+                      },
+                      "description": "The printer’s cameras as it lists them, disabled ones included."
                     },
                     "remainingS": {
                       "anyOf": [
@@ -8102,12 +8930,14 @@
                     "place",
                     "profileId",
                     "photo",
+                    "hiddenCameras",
                     "hiddenTemperatureSeries",
                     "mode",
                     "needsCheck",
                     "state",
                     "snapshot",
                     "capabilities",
+                    "cameras",
                     "remainingS",
                     "endsAt",
                     "waitingSince",
@@ -8195,6 +9025,16 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "hiddenCameras": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100,
+                        "description": "A camera of the printer, by the name the printer gives it."
+                      },
+                      "description": "Cameras, by name, that the printer page leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-cameras`."
                     },
                     "hiddenTemperatureSeries": {
                       "type": "array",
@@ -8608,6 +9448,1049 @@
                       "items": {
                         "type": "string"
                       }
+                    },
+                    "cameras": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "enabled",
+                          "service",
+                          "streamFormat",
+                          "streamUrl",
+                          "snapshotUrl",
+                          "rotation",
+                          "flipHorizontal",
+                          "flipVertical",
+                          "aspectRatio"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "description": "Unique per printer, such as `Whisker cam`."
+                          },
+                          "enabled": {
+                            "type": "boolean",
+                            "description": "False when the printer’s software says the camera is off; not shown then."
+                          },
+                          "service": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "The streaming software as the printer names it."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "streamFormat": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "mjpeg"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "other"
+                                ]
+                              }
+                            ],
+                            "description": "`mjpeg`: the stream shows as an image. `other`: it needs a player of its own (WebRTC, HLS and such), so the snapshot is shown instead."
+                          },
+                          "streamUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "Absolute http or https URL of the stream."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "snapshotUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "Absolute http or https URL of one current picture."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "rotation": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "enum": [
+                                  0
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  90
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  180
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  270
+                                ]
+                              }
+                            ],
+                            "description": "Clockwise rotation in degrees that makes the picture upright."
+                          },
+                          "flipHorizontal": {
+                            "type": "boolean"
+                          },
+                          "flipVertical": {
+                            "type": "boolean"
+                          },
+                          "aspectRatio": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "description": "Width divided by height of the picture before rotation; null when unknown."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "description": "A camera of the printer (spec 4.9). Browsers load the pictures straight from the URLs; whether they can reach them is up to the network."
+                      },
+                      "description": "The printer’s cameras as it lists them, disabled ones included."
+                    },
+                    "remainingS": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "endsAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "waitingSince": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "coolingUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "When the plate of a finished print is cool enough to clear: the end of the print plus the farm’s `coolingMin`. The printer cools while this is in the future; its `state` stays `awaiting_clear`, and a plate cleared meanwhile is recorded as usual. Null without a cooling time, when no plate waits, while a check is latched and when the end of the print is unknown."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "condition",
+                          "subject",
+                          "severity",
+                          "message",
+                          "value",
+                          "raisedAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "description": "The entry in the printer log."
+                          },
+                          "condition": {
+                            "type": "string",
+                            "enum": [
+                              "host_under_voltage",
+                              "host_under_voltage_since_boot",
+                              "host_throttled",
+                              "host_overheating",
+                              "mcu_overheating",
+                              "driver_overheating",
+                              "driver_overheated",
+                              "driver_short_circuit",
+                              "software_warning",
+                              "klipper_shutdown",
+                              "klipper_error"
+                            ],
+                            "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them."
+                          },
+                          "subject": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "What it is about when a printer can have several, such as `stepper_x` or a sensor."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "severity": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "warning"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "critical"
+                                ]
+                              }
+                            ]
+                          },
+                          "message": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "The printer's own words, when it gave any."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "value": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "description": "The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` when the host started, in Unix seconds of its own clock."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "raisedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      },
+                      "description": "Trouble the printer reports about itself that has not cleared yet, oldest first."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "missing_permission",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "invalid_setting",
+                        "clearing_range_inverted",
+                        "printer_not_found",
+                        "printer_not_started",
+                        "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
+                        "place_not_found",
+                        "unknown_place",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "username_taken",
+                        "unknown_roles",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_permissions",
+                        "builtin_role",
+                        "permissions_not_held",
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way",
+                        "no_visit_planned"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/printers/{id}/hidden-cameras": {
+      "put": {
+        "tags": [
+          "printers"
+        ],
+        "description": "Which cameras the printer page leaves out, for everyone, by name. Replaces the whole list; an empty list shows them all. Names the printer does not list are kept, so a camera that comes back stays hidden; a new camera is shown.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "cameras"
+                ],
+                "properties": {
+                  "cameras": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100,
+                      "description": "A camera of the printer, by the name the printer gives it."
+                    },
+                    "maxItems": 100
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "name",
+                    "tags",
+                    "place",
+                    "profileId",
+                    "photo",
+                    "hiddenCameras",
+                    "hiddenTemperatureSeries",
+                    "mode",
+                    "needsCheck",
+                    "state",
+                    "snapshot",
+                    "capabilities",
+                    "cameras",
+                    "remainingS",
+                    "endsAt",
+                    "waitingSince",
+                    "coolingUntil",
+                    "warnings"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "tags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "place": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "name",
+                            "row",
+                            "column"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "row": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "column": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          },
+                          "description": "The cell the printer stands in, counted from 0, with the place name."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "profileId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "The printer’s profile (spec 3.2b)."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "photo": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "inherited"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "description": "The picture, served at `GET /api/images/{id}`."
+                            },
+                            "inherited": {
+                              "type": "boolean",
+                              "description": "True for the picture of the printer’s model, false for its own photo."
+                            }
+                          },
+                          "description": "What the printer looks like (spec 3.2c)."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "hiddenCameras": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100,
+                        "description": "A camera of the printer, by the name the printer gives it."
+                      },
+                      "description": "Cameras, by name, that the printer page leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-cameras`."
+                    },
+                    "hiddenTemperatureSeries": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100,
+                        "description": "A heater or sensor of the temperature history, as the printer names it."
+                      },
+                      "description": "Series of `GET /api/printers/{id}/temperatures`, by id, that the temperature chart leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-temperature-series`."
+                    },
+                    "mode": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "auto"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "manual"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "out_of_service"
+                          ]
+                        }
+                      ]
+                    },
+                    "needsCheck": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "reason"
+                          ],
+                          "properties": {
+                            "reason": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "state": {
+                      "type": "string"
+                    },
+                    "snapshot": {
+                      "type": "object",
+                      "required": [
+                        "connection",
+                        "klippy",
+                        "stateMessage",
+                        "job",
+                        "heaters",
+                        "sensors",
+                        "health"
+                      ],
+                      "properties": {
+                        "connection": {
+                          "type": "string"
+                        },
+                        "klippy": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "stateMessage": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "job": {
+                          "type": "object",
+                          "required": [
+                            "state",
+                            "filename",
+                            "progress",
+                            "printDurationS",
+                            "estimatedTotalS"
+                          ],
+                          "properties": {
+                            "state": {
+                              "type": "string"
+                            },
+                            "filename": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "progress": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "printDurationS": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "estimatedTotalS": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "heaters": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "kind",
+                              "temperature",
+                              "target",
+                              "power",
+                              "maxPower"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "temperature": {
+                                "type": "number"
+                              },
+                              "target": {
+                                "type": "number"
+                              },
+                              "power": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "maxPower": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "sensors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "kind",
+                              "temperature"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "mcu"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "host"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "other"
+                                    ]
+                                  }
+                                ]
+                              },
+                              "temperature": {
+                                "type": "number"
+                              }
+                            },
+                            "description": "A temperature sensor that is not a heater."
+                          }
+                        },
+                        "health": {
+                          "type": "object",
+                          "required": [
+                            "host",
+                            "drivers",
+                            "softwareWarnings"
+                          ],
+                          "properties": {
+                            "host": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "cpuTemperature",
+                                    "throttled",
+                                    "throttledSinceBoot",
+                                    "bootedAtS"
+                                  ],
+                                  "properties": {
+                                    "cpuTemperature": {
+                                      "anyOf": [
+                                        {
+                                          "type": "number"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "throttled": {
+                                      "type": "array",
+                                      "items": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "under_voltage"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "frequency_capped"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "throttled"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "temperature_limited"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      "description": "Limits in force now."
+                                    },
+                                    "throttledSinceBoot": {
+                                      "type": "array",
+                                      "items": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "under_voltage"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "frequency_capped"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "throttled"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "temperature_limited"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      "description": "Limits the host has run into since it started, those of now included."
+                                    },
+                                    "bootedAtS": {
+                                      "anyOf": [
+                                        {
+                                          "type": "number",
+                                          "description": "When the host started, in Unix seconds of its own clock."
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "drivers": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "id",
+                                  "temperature",
+                                  "faults"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "description": "The stepper it drives, such as `stepper_x`."
+                                  },
+                                  "temperature": {
+                                    "anyOf": [
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "faults": {
+                                    "type": "array",
+                                    "items": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "overheating"
+                                          ]
+                                        },
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "overheated"
+                                          ]
+                                        },
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "short_circuit"
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "softwareWarnings": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "description": "What the printer reports about its own hardware and software; `warnings` holds what the farm makes of it. `host` is null when the printer does not report on its host."
+                        }
+                      }
+                    },
+                    "capabilities": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "cameras": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "enabled",
+                          "service",
+                          "streamFormat",
+                          "streamUrl",
+                          "snapshotUrl",
+                          "rotation",
+                          "flipHorizontal",
+                          "flipVertical",
+                          "aspectRatio"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "description": "Unique per printer, such as `Whisker cam`."
+                          },
+                          "enabled": {
+                            "type": "boolean",
+                            "description": "False when the printer’s software says the camera is off; not shown then."
+                          },
+                          "service": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "The streaming software as the printer names it."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "streamFormat": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "mjpeg"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "other"
+                                ]
+                              }
+                            ],
+                            "description": "`mjpeg`: the stream shows as an image. `other`: it needs a player of its own (WebRTC, HLS and such), so the snapshot is shown instead."
+                          },
+                          "streamUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "Absolute http or https URL of the stream."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "snapshotUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "Absolute http or https URL of one current picture."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "rotation": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "enum": [
+                                  0
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  90
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  180
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  270
+                                ]
+                              }
+                            ],
+                            "description": "Clockwise rotation in degrees that makes the picture upright."
+                          },
+                          "flipHorizontal": {
+                            "type": "boolean"
+                          },
+                          "flipVertical": {
+                            "type": "boolean"
+                          },
+                          "aspectRatio": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "description": "Width divided by height of the picture before rotation; null when unknown."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "description": "A camera of the printer (spec 4.9). Browsers load the pictures straight from the URLs; whether they can reach them is up to the network."
+                      },
+                      "description": "The printer’s cameras as it lists them, disabled ones included."
                     },
                     "remainingS": {
                       "anyOf": [
@@ -8881,12 +10764,14 @@
                     "place",
                     "profileId",
                     "photo",
+                    "hiddenCameras",
                     "hiddenTemperatureSeries",
                     "mode",
                     "needsCheck",
                     "state",
                     "snapshot",
                     "capabilities",
+                    "cameras",
                     "remainingS",
                     "endsAt",
                     "waitingSince",
@@ -8974,6 +10859,16 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "hiddenCameras": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100,
+                        "description": "A camera of the printer, by the name the printer gives it."
+                      },
+                      "description": "Cameras, by name, that the printer page leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-cameras`."
                     },
                     "hiddenTemperatureSeries": {
                       "type": "array",
@@ -9388,6 +11283,132 @@
                         "type": "string"
                       }
                     },
+                    "cameras": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "enabled",
+                          "service",
+                          "streamFormat",
+                          "streamUrl",
+                          "snapshotUrl",
+                          "rotation",
+                          "flipHorizontal",
+                          "flipVertical",
+                          "aspectRatio"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "description": "Unique per printer, such as `Whisker cam`."
+                          },
+                          "enabled": {
+                            "type": "boolean",
+                            "description": "False when the printer’s software says the camera is off; not shown then."
+                          },
+                          "service": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "The streaming software as the printer names it."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "streamFormat": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "mjpeg"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "other"
+                                ]
+                              }
+                            ],
+                            "description": "`mjpeg`: the stream shows as an image. `other`: it needs a player of its own (WebRTC, HLS and such), so the snapshot is shown instead."
+                          },
+                          "streamUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "Absolute http or https URL of the stream."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "snapshotUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "Absolute http or https URL of one current picture."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "rotation": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "enum": [
+                                  0
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  90
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  180
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  270
+                                ]
+                              }
+                            ],
+                            "description": "Clockwise rotation in degrees that makes the picture upright."
+                          },
+                          "flipHorizontal": {
+                            "type": "boolean"
+                          },
+                          "flipVertical": {
+                            "type": "boolean"
+                          },
+                          "aspectRatio": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "description": "Width divided by height of the picture before rotation; null when unknown."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "description": "A camera of the printer (spec 4.9). Browsers load the pictures straight from the URLs; whether they can reach them is up to the network."
+                      },
+                      "description": "The printer’s cameras as it lists them, disabled ones included."
+                    },
                     "remainingS": {
                       "anyOf": [
                         {
@@ -9649,12 +11670,14 @@
                       "place",
                       "profileId",
                       "photo",
+                      "hiddenCameras",
                       "hiddenTemperatureSeries",
                       "mode",
                       "needsCheck",
                       "state",
                       "snapshot",
                       "capabilities",
+                      "cameras",
                       "remainingS",
                       "endsAt",
                       "waitingSince",
@@ -9742,6 +11765,16 @@
                             "type": "null"
                           }
                         ]
+                      },
+                      "hiddenCameras": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100,
+                          "description": "A camera of the printer, by the name the printer gives it."
+                        },
+                        "description": "Cameras, by name, that the printer page leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-cameras`."
                       },
                       "hiddenTemperatureSeries": {
                         "type": "array",
@@ -10155,6 +12188,132 @@
                         "items": {
                           "type": "string"
                         }
+                      },
+                      "cameras": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "name",
+                            "enabled",
+                            "service",
+                            "streamFormat",
+                            "streamUrl",
+                            "snapshotUrl",
+                            "rotation",
+                            "flipHorizontal",
+                            "flipVertical",
+                            "aspectRatio"
+                          ],
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "description": "Unique per printer, such as `Whisker cam`."
+                            },
+                            "enabled": {
+                              "type": "boolean",
+                              "description": "False when the printer’s software says the camera is off; not shown then."
+                            },
+                            "service": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The streaming software as the printer names it."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "streamFormat": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "mjpeg"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "other"
+                                  ]
+                                }
+                              ],
+                              "description": "`mjpeg`: the stream shows as an image. `other`: it needs a player of its own (WebRTC, HLS and such), so the snapshot is shown instead."
+                            },
+                            "streamUrl": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "Absolute http or https URL of the stream."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "snapshotUrl": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "Absolute http or https URL of one current picture."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "rotation": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "enum": [
+                                    0
+                                  ]
+                                },
+                                {
+                                  "type": "number",
+                                  "enum": [
+                                    90
+                                  ]
+                                },
+                                {
+                                  "type": "number",
+                                  "enum": [
+                                    180
+                                  ]
+                                },
+                                {
+                                  "type": "number",
+                                  "enum": [
+                                    270
+                                  ]
+                                }
+                              ],
+                              "description": "Clockwise rotation in degrees that makes the picture upright."
+                            },
+                            "flipHorizontal": {
+                              "type": "boolean"
+                            },
+                            "flipVertical": {
+                              "type": "boolean"
+                            },
+                            "aspectRatio": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "Width divided by height of the picture before rotation; null when unknown."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "description": "A camera of the printer (spec 4.9). Browsers load the pictures straight from the URLs; whether they can reach them is up to the network."
+                        },
+                        "description": "The printer’s cameras as it lists them, disabled ones included."
                       },
                       "remainingS": {
                         "anyOf": [
@@ -10419,12 +12578,14 @@
                       "place",
                       "profileId",
                       "photo",
+                      "hiddenCameras",
                       "hiddenTemperatureSeries",
                       "mode",
                       "needsCheck",
                       "state",
                       "snapshot",
                       "capabilities",
+                      "cameras",
                       "remainingS",
                       "endsAt",
                       "waitingSince",
@@ -10512,6 +12673,16 @@
                             "type": "null"
                           }
                         ]
+                      },
+                      "hiddenCameras": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100,
+                          "description": "A camera of the printer, by the name the printer gives it."
+                        },
+                        "description": "Cameras, by name, that the printer page leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-cameras`."
                       },
                       "hiddenTemperatureSeries": {
                         "type": "array",
@@ -10925,6 +13096,132 @@
                         "items": {
                           "type": "string"
                         }
+                      },
+                      "cameras": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "name",
+                            "enabled",
+                            "service",
+                            "streamFormat",
+                            "streamUrl",
+                            "snapshotUrl",
+                            "rotation",
+                            "flipHorizontal",
+                            "flipVertical",
+                            "aspectRatio"
+                          ],
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "description": "Unique per printer, such as `Whisker cam`."
+                            },
+                            "enabled": {
+                              "type": "boolean",
+                              "description": "False when the printer’s software says the camera is off; not shown then."
+                            },
+                            "service": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The streaming software as the printer names it."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "streamFormat": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "mjpeg"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "other"
+                                  ]
+                                }
+                              ],
+                              "description": "`mjpeg`: the stream shows as an image. `other`: it needs a player of its own (WebRTC, HLS and such), so the snapshot is shown instead."
+                            },
+                            "streamUrl": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "Absolute http or https URL of the stream."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "snapshotUrl": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "Absolute http or https URL of one current picture."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "rotation": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "enum": [
+                                    0
+                                  ]
+                                },
+                                {
+                                  "type": "number",
+                                  "enum": [
+                                    90
+                                  ]
+                                },
+                                {
+                                  "type": "number",
+                                  "enum": [
+                                    180
+                                  ]
+                                },
+                                {
+                                  "type": "number",
+                                  "enum": [
+                                    270
+                                  ]
+                                }
+                              ],
+                              "description": "Clockwise rotation in degrees that makes the picture upright."
+                            },
+                            "flipHorizontal": {
+                              "type": "boolean"
+                            },
+                            "flipVertical": {
+                              "type": "boolean"
+                            },
+                            "aspectRatio": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "Width divided by height of the picture before rotation; null when unknown."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "description": "A camera of the printer (spec 4.9). Browsers load the pictures straight from the URLs; whether they can reach them is up to the network."
+                        },
+                        "description": "The printer’s cameras as it lists them, disabled ones included."
                       },
                       "remainingS": {
                         "anyOf": [

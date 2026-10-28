@@ -185,6 +185,51 @@ export const TemperatureSeriesId = Type.String({
   description: 'A heater or sensor of the temperature history, as the printer names it.',
 });
 
+export const PrinterCamera = Type.Object(
+  {
+    name: Type.String({ description: 'Unique per printer, such as `Whisker cam`.' }),
+    enabled: Type.Boolean({
+      description: 'False when the printer’s software says the camera is off; not shown then.',
+    }),
+    service: Nullable(
+      Type.String({ description: 'The streaming software as the printer names it.' }),
+    ),
+    streamFormat: Type.Union([Type.Literal('mjpeg'), Type.Literal('other')], {
+      description:
+        '`mjpeg`: the stream shows as an image. `other`: it needs a player of its own (WebRTC, ' +
+        'HLS and such), so the snapshot is shown instead.',
+    }),
+    streamUrl: Nullable(Type.String({ description: 'Absolute http or https URL of the stream.' })),
+    snapshotUrl: Nullable(
+      Type.String({ description: 'Absolute http or https URL of one current picture.' }),
+    ),
+    rotation: Type.Union(
+      [Type.Literal(0), Type.Literal(90), Type.Literal(180), Type.Literal(270)],
+      {
+        description: 'Clockwise rotation in degrees that makes the picture upright.',
+      },
+    ),
+    flipHorizontal: Type.Boolean(),
+    flipVertical: Type.Boolean(),
+    aspectRatio: Nullable(
+      Type.Number({
+        description: 'Width divided by height of the picture before rotation; null when unknown.',
+      }),
+    ),
+  },
+  {
+    description:
+      'A camera of the printer (spec 4.9). Browsers load the pictures straight from the URLs; ' +
+      'whether they can reach them is up to the network.',
+  },
+);
+
+export const CameraName = Type.String({
+  minLength: 1,
+  maxLength: 100,
+  description: 'A camera of the printer, by the name the printer gives it.',
+});
+
 export const PrinterView = Type.Object({
   id: Type.String(),
   name: Type.String(),
@@ -192,6 +237,11 @@ export const PrinterView = Type.Object({
   place: Nullable(PrinterPlace),
   profileId: Nullable(Type.String({ description: 'The printer’s profile (spec 3.2b).' })),
   photo: Nullable(PrinterPhoto),
+  hiddenCameras: Type.Array(CameraName, {
+    description:
+      'Cameras, by name, that the printer page leaves out for everyone. Set with ' +
+      '`PUT /api/printers/{id}/hidden-cameras`.',
+  }),
   hiddenTemperatureSeries: Type.Array(TemperatureSeriesId, {
     description:
       'Series of `GET /api/printers/{id}/temperatures`, by id, that the temperature chart leaves ' +
@@ -270,6 +320,9 @@ export const PrinterView = Type.Object({
     ),
   }),
   capabilities: Type.Array(Type.String()),
+  cameras: Type.Array(PrinterCamera, {
+    description: 'The printer’s cameras as it lists them, disabled ones included.',
+  }),
   remainingS: Nullable(Type.Number()),
   endsAt: Nullable(DateTime),
   waitingSince: Nullable(DateTime),

@@ -1,4 +1,5 @@
 import { type Capability, emptySnapshot, type PrinterAdapter } from './adapter.ts';
+import { type Camera, sameCameras } from './camera.ts';
 import type { Clock } from './clock.ts';
 import { estimateRemainingS } from './eta.ts';
 import {
@@ -65,6 +66,8 @@ export interface StoredPrinter {
   finishedAt: Date | null;
   /** Temperature series keys the printer page leaves off its chart, for everyone. */
   hiddenTemperatureSeries: string[];
+  /** Cameras, by name, the printer page leaves out, for everyone. */
+  hiddenCameras: string[];
 }
 
 /** The whole printer runtime is stored, so a restart does not replay old jobs as new ones. */
@@ -156,6 +159,7 @@ interface Entry {
   snapshot: PrinterSnapshot;
   runtime: PrinterRuntime;
   capabilities: Capability[];
+  cameras: Camera[];
   offlineNotified: boolean;
   /** Since when an online printer has been unreachable; null while it is online. */
   unreachableSince: Date | null;
@@ -184,7 +188,8 @@ function sameDescription(a: StoredPrinter, b: StoredPrinter): boolean {
     a.profileId === b.profileId &&
     a.photo?.id === b.photo?.id &&
     a.photo?.inherited === b.photo?.inherited &&
-    a.hiddenTemperatureSeries.join('\n') === b.hiddenTemperatureSeries.join('\n')
+    a.hiddenTemperatureSeries.join('\n') === b.hiddenTemperatureSeries.join('\n') &&
+    a.hiddenCameras.join('\n') === b.hiddenCameras.join('\n')
   );
 }
 
@@ -393,6 +398,7 @@ export class FarmRuntime {
           profileId: stored.profileId,
           photo: stored.photo,
           hiddenTemperatureSeries: stored.hiddenTemperatureSeries,
+          hiddenCameras: stored.hiddenCameras,
         };
         await this.#publish(entry);
       });
@@ -764,6 +770,7 @@ export class FarmRuntime {
         finishedAt: printer.finishedAt,
       },
       capabilities: [],
+      cameras: [],
       offlineNotified: false,
       unreachableSince: null,
       waitingSince,
@@ -778,6 +785,10 @@ export class FarmRuntime {
           await this.#onSnapshot(entry, event.snapshot);
         } else if (event.type === 'capabilities') {
           entry.capabilities = [...event.capabilities].sort();
+          await this.#publish(entry);
+        } else if (event.type === 'cameras') {
+          if (sameCameras(entry.cameras, event.cameras)) return;
+          entry.cameras = event.cameras;
           await this.#publish(entry);
         } else if (event.type === 'temperature_history') {
           entry.temperatures.backfill(this.#deps.clock.now(), event.intervalS, event.series);
@@ -955,11 +966,13 @@ export class FarmRuntime {
       profileId: entry.printer.profileId,
       photo: entry.printer.photo,
       hiddenTemperatureSeries: entry.printer.hiddenTemperatureSeries,
+      hiddenCameras: entry.printer.hiddenCameras,
       mode: entry.runtime.mode,
       needsCheck: entry.runtime.needsCheck,
       state,
       snapshot: entry.snapshot,
       capabilities: entry.capabilities,
+      cameras: entry.cameras,
       remainingS,
       endsAt:
         remainingS === null ? null : new Date(this.#deps.clock.now().getTime() + remainingS * 1000),

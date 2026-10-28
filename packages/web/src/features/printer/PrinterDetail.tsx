@@ -13,12 +13,12 @@ import { StatusMark } from '../../ui/StatusMark.tsx';
 import { NoPrinterAccess } from '../farm/NoPrinterAccess.tsx';
 import { formatCell, shortCell } from '../farm/position.ts';
 import { useOfflineReason, useOutOfServiceLook, usePrinterLook } from '../farm/states.tsx';
+import { Cameras } from './Cameras.tsx';
 import { ConfigFilesPanel } from './ConfigFiles.tsx';
 import { ActiveWarnings, HealthPanel } from './HealthPanel.tsx';
 import { HostPanel } from './HostPanel.tsx';
 import { ModeSwitch } from './ModeSwitch.tsx';
 import {
-  CameraStub,
   HeatersPanel,
   NeedsCheckPanel,
   PlateClearPanel,
@@ -168,6 +168,7 @@ export function PrinterDetail({ printerId }: { printerId: string }) {
         <NeedsCheckPanel printer={printer} canOperate={canOperate} />
         <PlateClearPanel printer={printer} canOperate={canOperate} />
         <PrintPanel printer={printer} now={now} />
+        <Cameras printer={printer} />
         <div className="grid items-start gap-6 desk:grid-cols-2">
           <HeatersPanel printer={printer} />
           {canSeeEvents && <RecentEvents printerId={printer.id} now={now} />}
@@ -178,7 +179,6 @@ export function PrinterDetail({ printerId }: { printerId: string }) {
           <HostPanel printerId={printer.id} />
           <ConfigFilesPanel printerId={printer.id} canManage={canManage} />
         </div>
-        <CameraStub />
       </LastKnown>
     </>
   );

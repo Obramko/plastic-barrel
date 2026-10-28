@@ -11,6 +11,7 @@ import {
   type SensorReading,
 } from '@plastic-barrel/core';
 import {
+  camerasFrom,
   capabilitiesFrom,
   configFilesFrom,
   diskFrom,
@@ -68,6 +69,7 @@ export const READ_ONLY_METHODS = [
   'machine.system_info',
   'server.files.list',
   'server.files.get_directory',
+  'server.webcams.list',
 ] as const;
 
 /**
@@ -352,6 +354,7 @@ class MoonrakerAdapter implements PrinterAdapter {
     await this.#refreshHost(generation);
     if (this.#stopped || generation !== this.#generation) return;
     void this.#refreshSystem(generation);
+    void this.#refreshCameras();
     await this.#pollUntilReady();
   }
 
@@ -598,6 +601,23 @@ class MoonrakerAdapter implements PrinterAdapter {
     await this.#refreshDisk();
   }
 
+  /**
+   * The webcams, once per connection; `notify_webcams_changed` keeps them current afterwards. A
+   * Moonraker without the webcam component simply has none. The answer counts for as long as its
+   * socket is the open one, however Klipper changes meanwhile.
+   */
+  async #refreshCameras(): Promise<void> {
+    const rpc = this.#rpc;
+    let answer: unknown;
+    try {
+      answer = await this.#call('server.webcams.list');
+    } catch {
+      return;
+    }
+    if (rpc !== this.#rpc || this.#stopped) return;
+    this.#emit({ type: 'cameras', cameras: camerasFrom(answer, this.#config.baseUrl) });
+  }
+
   async #refreshDisk(): Promise<void> {
     try {
       const disk = diskFrom(await this.#call('server.files.get_directory', { path: 'gcodes' }));
@@ -709,6 +729,9 @@ class MoonrakerAdapter implements PrinterAdapter {
         this.#emitSnapshot();
         break;
       }
+      case 'notify_webcams_changed':
+        this.#emit({ type: 'cameras', cameras: camerasFrom(params[0], this.#config.baseUrl) });
+        break;
       case 'notify_gcode_response':
         if (typeof params[0] === 'string') this.#emit({ type: 'console', line: params[0] });
         break;

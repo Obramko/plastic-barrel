@@ -60,9 +60,11 @@ describe('security headers', () => {
   it('let the app load only from its own origin, with the event stream on this host', async () => {
     const policy = directives((await get('/')).headers['content-security-policy']);
     expect(policy['default-src']).toEqual(["'self'"]);
-    for (const name of ['script-src', 'font-src', 'img-src', 'manifest-src', 'worker-src']) {
+    for (const name of ['script-src', 'font-src', 'manifest-src', 'worker-src']) {
       expect(policy[name], name).toEqual(["'self'"]);
     }
+    // Printer cameras are shown straight from wherever the printer says they are (spec 4.9.1).
+    expect(policy['img-src']).toEqual(["'self'", 'http:', 'https:']);
     expect(policy['connect-src']).toEqual([
       "'self'",
       'ws://farm.cats:18080',

@@ -1,5 +1,6 @@
 export * from './adapter.ts';
 export * from './bed.ts';
+export * from './camera.ts';
 export * from './catalog.ts';
 export * from './clock.ts';
 export * from './config-backups.ts';

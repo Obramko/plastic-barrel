@@ -330,6 +330,75 @@ describe('printer routes', () => {
     expect(anonymous.statusCode).toBe(401);
   });
 
+  it('shows the printer’s cameras with URLs a browser can load', async () => {
+    sim.setWebcams([{ name: 'Whisker cam', stream_url: '/webcam/?action=stream', rotation: 180 }]);
+    for (let i = 0; i < 200 && (t.farm.view(id)?.cameras.length ?? 0) === 0; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    const seen = await t.app.inject({
+      method: 'GET',
+      url: `/api/printers/${id}`,
+      cookies: { pb_session: viewer },
+    });
+    expect(seen.json().cameras).toEqual([
+      {
+        name: 'Whisker cam',
+        enabled: true,
+        service: 'mjpegstreamer',
+        streamFormat: 'mjpeg',
+        streamUrl: `${sim.url}/webcam/?action=stream`,
+        snapshotUrl: null,
+        rotation: 180,
+        flipHorizontal: false,
+        flipVertical: false,
+        aspectRatio: 4 / 3,
+      },
+    ]);
+  });
+
+  it('keeps cameras hidden from the printer page for everyone, across a restart', async () => {
+    expect(t.farm.view(id)?.hiddenCameras).toEqual([]);
+    const refused = await t.app.inject({
+      method: 'PUT',
+      url: `/api/printers/${id}/hidden-cameras`,
+      cookies: { pb_session: viewer },
+      payload: { cameras: ['Whisker cam'] },
+    });
+    expect(refused.statusCode).toBe(403);
+
+    const hidden = await t.app.inject({
+      method: 'PUT',
+      url: `/api/printers/${id}/hidden-cameras`,
+      cookies: { pb_session: operator },
+      payload: { cameras: ['Whisker cam', 'Tail cam', 'Whisker cam'] },
+    });
+    expect(hidden.statusCode).toBe(200);
+    expect(hidden.json().hiddenCameras).toEqual(['Whisker cam', 'Tail cam']);
+    // A reload reads the printer from storage again, as a restart does.
+    await t.farm.reload(id);
+    const seen = await t.app.inject({
+      method: 'GET',
+      url: `/api/printers/${id}`,
+      cookies: { pb_session: viewer },
+    });
+    expect(seen.json().hiddenCameras).toEqual(['Whisker cam', 'Tail cam']);
+
+    const shown = await t.app.inject({
+      method: 'PUT',
+      url: `/api/printers/${id}/hidden-cameras`,
+      cookies: { pb_session: operator },
+      payload: { cameras: [] },
+    });
+    expect(shown.json().hiddenCameras).toEqual([]);
+    const unknown = await t.app.inject({
+      method: 'PUT',
+      url: '/api/printers/00000000-0000-4000-8000-000000000000/hidden-cameras',
+      cookies: { pb_session: operator },
+      payload: { cameras: [] },
+    });
+    expect(unknown.statusCode).toBe(404);
+  });
+
   it('keeps the temperature series hidden on the chart for everyone, across a restart', async () => {
     expect(t.farm.view(id)?.hiddenTemperatureSeries).toEqual([]);
     const refused = await t.app.inject({

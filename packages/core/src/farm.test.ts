@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { type AdapterEvent, emptySnapshot, type PrinterAdapter } from './adapter.ts';
+import type { Camera } from './camera.ts';
 import { FakeClock } from './clock.ts';
 import {
   FarmRuntime,
@@ -195,6 +196,7 @@ function printer(id: string, overrides: Partial<StoredPrinter> = {}): StoredPrin
     profileId: null,
     photo: null,
     hiddenTemperatureSeries: [],
+    hiddenCameras: [],
     mode: 'auto',
     needsCheck: null,
     everConnected: false,
@@ -401,6 +403,35 @@ describe('FarmRuntime', () => {
     await farm.reload('a');
     expect(adapters.get('a')?.stopped).toBe(true);
     expect(farm.view('a')).toBeNull();
+  });
+
+  it('shows the cameras the printer reports and publishes only a change', async () => {
+    const { adapters, hooks, farm } = await setup([printer('a')]);
+    expect(farm.view('a')?.cameras).toEqual([]);
+    const published: PrinterView[] = [];
+    hooks.printerUpdated.tapPromise('test', async (view) => {
+      published.push(view);
+    });
+    const cameras: Camera[] = [
+      {
+        name: 'Whisker cam',
+        enabled: true,
+        service: 'mjpegstreamer',
+        streamFormat: 'mjpeg',
+        streamUrl: 'http://a.local/webcam/?action=stream',
+        snapshotUrl: 'http://a.local/webcam/?action=snapshot',
+        rotation: 90,
+        flipHorizontal: true,
+        flipVertical: false,
+        aspectRatio: 16 / 9,
+      },
+    ];
+    adapters.get('a')?.emit({ type: 'cameras', cameras });
+    await farm.whenIdle();
+    expect(farm.view('a')?.cameras).toEqual(cameras);
+    adapters.get('a')?.emit({ type: 'cameras', cameras: structuredClone(cameras) });
+    await farm.whenIdle();
+    expect(published).toHaveLength(1);
   });
 
   it('announces a printer once when it is gone from storage, not when it reconnects', async () => {

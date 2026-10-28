@@ -298,8 +298,8 @@ describe('printer page', () => {
     expect(heaters).toHaveTextContent('off');
     const events = screen.getByRole('region', { name: 'Recent events' });
     await waitFor(() => expect(events).toHaveTextContent('23:10'));
-    expect(screen.getByText('Camera in a later version')).toBeInTheDocument();
-    // A stub, not a block of its own (owner's note on the camera).
+    // Without a camera only a quiet line, not a block of its own (owner's note on the camera).
+    expect(screen.getByText('The printer lists no camera.')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Camera' })).toBeNull();
   });
 

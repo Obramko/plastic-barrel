@@ -733,6 +733,8 @@ export interface paths {
                                 /** @description True for the picture of the printer’s model, false for its own photo. */
                                 inherited: boolean;
                             } | null;
+                            /** @description Cameras, by name, that the printer page leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-cameras`. */
+                            hiddenCameras: string[];
                             /** @description Series of `GET /api/printers/{id}/temperatures`, by id, that the temperature chart leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-temperature-series`. */
                             hiddenTemperatureSeries: string[];
                             mode: "auto" | "manual" | "out_of_service";
@@ -784,6 +786,23 @@ export interface paths {
                                 };
                             };
                             capabilities: string[];
+                            /** @description The printer’s cameras as it lists them, disabled ones included. */
+                            cameras: {
+                                /** @description Unique per printer, such as `Whisker cam`. */
+                                name: string;
+                                /** @description False when the printer’s software says the camera is off; not shown then. */
+                                enabled: boolean;
+                                service: string | null;
+                                /** @description `mjpeg`: the stream shows as an image. `other`: it needs a player of its own (WebRTC, HLS and such), so the snapshot is shown instead. */
+                                streamFormat: "mjpeg" | "other";
+                                streamUrl: string | null;
+                                snapshotUrl: string | null;
+                                /** @description Clockwise rotation in degrees that makes the picture upright. */
+                                rotation: 0 | 90 | 180 | 270;
+                                flipHorizontal: boolean;
+                                flipVertical: boolean;
+                                aspectRatio: number | null;
+                            }[];
                             remainingS: number | null;
                             endsAt: string | null;
                             waitingSince: string | null;
@@ -862,6 +881,8 @@ export interface paths {
                                 /** @description True for the picture of the printer’s model, false for its own photo. */
                                 inherited: boolean;
                             } | null;
+                            /** @description Cameras, by name, that the printer page leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-cameras`. */
+                            hiddenCameras: string[];
                             /** @description Series of `GET /api/printers/{id}/temperatures`, by id, that the temperature chart leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-temperature-series`. */
                             hiddenTemperatureSeries: string[];
                             mode: "auto" | "manual" | "out_of_service";
@@ -913,6 +934,23 @@ export interface paths {
                                 };
                             };
                             capabilities: string[];
+                            /** @description The printer’s cameras as it lists them, disabled ones included. */
+                            cameras: {
+                                /** @description Unique per printer, such as `Whisker cam`. */
+                                name: string;
+                                /** @description False when the printer’s software says the camera is off; not shown then. */
+                                enabled: boolean;
+                                service: string | null;
+                                /** @description `mjpeg`: the stream shows as an image. `other`: it needs a player of its own (WebRTC, HLS and such), so the snapshot is shown instead. */
+                                streamFormat: "mjpeg" | "other";
+                                streamUrl: string | null;
+                                snapshotUrl: string | null;
+                                /** @description Clockwise rotation in degrees that makes the picture upright. */
+                                rotation: 0 | 90 | 180 | 270;
+                                flipHorizontal: boolean;
+                                flipVertical: boolean;
+                                aspectRatio: number | null;
+                            }[];
                             remainingS: number | null;
                             endsAt: string | null;
                             waitingSince: string | null;
@@ -1039,6 +1077,8 @@ export interface paths {
                                 /** @description True for the picture of the printer’s model, false for its own photo. */
                                 inherited: boolean;
                             } | null;
+                            /** @description Cameras, by name, that the printer page leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-cameras`. */
+                            hiddenCameras: string[];
                             /** @description Series of `GET /api/printers/{id}/temperatures`, by id, that the temperature chart leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-temperature-series`. */
                             hiddenTemperatureSeries: string[];
                             mode: "auto" | "manual" | "out_of_service";
@@ -1090,6 +1130,23 @@ export interface paths {
                                 };
                             };
                             capabilities: string[];
+                            /** @description The printer’s cameras as it lists them, disabled ones included. */
+                            cameras: {
+                                /** @description Unique per printer, such as `Whisker cam`. */
+                                name: string;
+                                /** @description False when the printer’s software says the camera is off; not shown then. */
+                                enabled: boolean;
+                                service: string | null;
+                                /** @description `mjpeg`: the stream shows as an image. `other`: it needs a player of its own (WebRTC, HLS and such), so the snapshot is shown instead. */
+                                streamFormat: "mjpeg" | "other";
+                                streamUrl: string | null;
+                                snapshotUrl: string | null;
+                                /** @description Clockwise rotation in degrees that makes the picture upright. */
+                                rotation: 0 | 90 | 180 | 270;
+                                flipHorizontal: boolean;
+                                flipVertical: boolean;
+                                aspectRatio: number | null;
+                            }[];
                             remainingS: number | null;
                             endsAt: string | null;
                             waitingSince: string | null;
@@ -1227,6 +1284,8 @@ export interface paths {
                                 /** @description True for the picture of the printer’s model, false for its own photo. */
                                 inherited: boolean;
                             } | null;
+                            /** @description Cameras, by name, that the printer page leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-cameras`. */
+                            hiddenCameras: string[];
                             /** @description Series of `GET /api/printers/{id}/temperatures`, by id, that the temperature chart leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-temperature-series`. */
                             hiddenTemperatureSeries: string[];
                             mode: "auto" | "manual" | "out_of_service";
@@ -1278,6 +1337,23 @@ export interface paths {
                                 };
                             };
                             capabilities: string[];
+                            /** @description The printer’s cameras as it lists them, disabled ones included. */
+                            cameras: {
+                                /** @description Unique per printer, such as `Whisker cam`. */
+                                name: string;
+                                /** @description False when the printer’s software says the camera is off; not shown then. */
+                                enabled: boolean;
+                                service: string | null;
+                                /** @description `mjpeg`: the stream shows as an image. `other`: it needs a player of its own (WebRTC, HLS and such), so the snapshot is shown instead. */
+                                streamFormat: "mjpeg" | "other";
+                                streamUrl: string | null;
+                                snapshotUrl: string | null;
+                                /** @description Clockwise rotation in degrees that makes the picture upright. */
+                                rotation: 0 | 90 | 180 | 270;
+                                flipHorizontal: boolean;
+                                flipVertical: boolean;
+                                aspectRatio: number | null;
+                            }[];
                             remainingS: number | null;
                             endsAt: string | null;
                             waitingSince: string | null;
@@ -1883,6 +1959,8 @@ export interface paths {
                                 /** @description True for the picture of the printer’s model, false for its own photo. */
                                 inherited: boolean;
                             } | null;
+                            /** @description Cameras, by name, that the printer page leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-cameras`. */
+                            hiddenCameras: string[];
                             /** @description Series of `GET /api/printers/{id}/temperatures`, by id, that the temperature chart leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-temperature-series`. */
                             hiddenTemperatureSeries: string[];
                             mode: "auto" | "manual" | "out_of_service";
@@ -1934,6 +2012,23 @@ export interface paths {
                                 };
                             };
                             capabilities: string[];
+                            /** @description The printer’s cameras as it lists them, disabled ones included. */
+                            cameras: {
+                                /** @description Unique per printer, such as `Whisker cam`. */
+                                name: string;
+                                /** @description False when the printer’s software says the camera is off; not shown then. */
+                                enabled: boolean;
+                                service: string | null;
+                                /** @description `mjpeg`: the stream shows as an image. `other`: it needs a player of its own (WebRTC, HLS and such), so the snapshot is shown instead. */
+                                streamFormat: "mjpeg" | "other";
+                                streamUrl: string | null;
+                                snapshotUrl: string | null;
+                                /** @description Clockwise rotation in degrees that makes the picture upright. */
+                                rotation: 0 | 90 | 180 | 270;
+                                flipHorizontal: boolean;
+                                flipVertical: boolean;
+                                aspectRatio: number | null;
+                            }[];
                             remainingS: number | null;
                             endsAt: string | null;
                             waitingSince: string | null;
@@ -2032,6 +2127,8 @@ export interface paths {
                                 /** @description True for the picture of the printer’s model, false for its own photo. */
                                 inherited: boolean;
                             } | null;
+                            /** @description Cameras, by name, that the printer page leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-cameras`. */
+                            hiddenCameras: string[];
                             /** @description Series of `GET /api/printers/{id}/temperatures`, by id, that the temperature chart leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-temperature-series`. */
                             hiddenTemperatureSeries: string[];
                             mode: "auto" | "manual" | "out_of_service";
@@ -2083,6 +2180,23 @@ export interface paths {
                                 };
                             };
                             capabilities: string[];
+                            /** @description The printer’s cameras as it lists them, disabled ones included. */
+                            cameras: {
+                                /** @description Unique per printer, such as `Whisker cam`. */
+                                name: string;
+                                /** @description False when the printer’s software says the camera is off; not shown then. */
+                                enabled: boolean;
+                                service: string | null;
+                                /** @description `mjpeg`: the stream shows as an image. `other`: it needs a player of its own (WebRTC, HLS and such), so the snapshot is shown instead. */
+                                streamFormat: "mjpeg" | "other";
+                                streamUrl: string | null;
+                                snapshotUrl: string | null;
+                                /** @description Clockwise rotation in degrees that makes the picture upright. */
+                                rotation: 0 | 90 | 180 | 270;
+                                flipHorizontal: boolean;
+                                flipVertical: boolean;
+                                aspectRatio: number | null;
+                            }[];
                             remainingS: number | null;
                             endsAt: string | null;
                             waitingSince: string | null;
@@ -2181,6 +2295,8 @@ export interface paths {
                                 /** @description True for the picture of the printer’s model, false for its own photo. */
                                 inherited: boolean;
                             } | null;
+                            /** @description Cameras, by name, that the printer page leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-cameras`. */
+                            hiddenCameras: string[];
                             /** @description Series of `GET /api/printers/{id}/temperatures`, by id, that the temperature chart leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-temperature-series`. */
                             hiddenTemperatureSeries: string[];
                             mode: "auto" | "manual" | "out_of_service";
@@ -2232,6 +2348,194 @@ export interface paths {
                                 };
                             };
                             capabilities: string[];
+                            /** @description The printer’s cameras as it lists them, disabled ones included. */
+                            cameras: {
+                                /** @description Unique per printer, such as `Whisker cam`. */
+                                name: string;
+                                /** @description False when the printer’s software says the camera is off; not shown then. */
+                                enabled: boolean;
+                                service: string | null;
+                                /** @description `mjpeg`: the stream shows as an image. `other`: it needs a player of its own (WebRTC, HLS and such), so the snapshot is shown instead. */
+                                streamFormat: "mjpeg" | "other";
+                                streamUrl: string | null;
+                                snapshotUrl: string | null;
+                                /** @description Clockwise rotation in degrees that makes the picture upright. */
+                                rotation: 0 | 90 | 180 | 270;
+                                flipHorizontal: boolean;
+                                flipVertical: boolean;
+                                aspectRatio: number | null;
+                            }[];
+                            remainingS: number | null;
+                            endsAt: string | null;
+                            waitingSince: string | null;
+                            coolingUntil: string | null;
+                            /** @description Trouble the printer reports about itself that has not cleared yet, oldest first. */
+                            warnings: {
+                                /**
+                                 * Format: uuid
+                                 * @description The entry in the printer log.
+                                 */
+                                id: string;
+                                /**
+                                 * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
+                                 * @enum {string}
+                                 */
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error";
+                                subject: string | null;
+                                severity: "warning" | "critical";
+                                message: string | null;
+                                value: number | null;
+                                /** Format: date-time */
+                                raisedAt: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned";
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/printers/{id}/hidden-cameras": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Which cameras the printer page leaves out, for everyone, by name. Replaces the whole list; an empty list shows them all. Names the printer does not list are kept, so a camera that comes back stays hidden; a new camera is shown. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        cameras: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            name: string;
+                            tags: string[];
+                            place: {
+                                id: string;
+                                name: string;
+                                row: number;
+                                column: number;
+                            } | null;
+                            profileId: string | null;
+                            photo: {
+                                /** @description The picture, served at `GET /api/images/{id}`. */
+                                id: string;
+                                /** @description True for the picture of the printer’s model, false for its own photo. */
+                                inherited: boolean;
+                            } | null;
+                            /** @description Cameras, by name, that the printer page leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-cameras`. */
+                            hiddenCameras: string[];
+                            /** @description Series of `GET /api/printers/{id}/temperatures`, by id, that the temperature chart leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-temperature-series`. */
+                            hiddenTemperatureSeries: string[];
+                            mode: "auto" | "manual" | "out_of_service";
+                            needsCheck: {
+                                reason: string;
+                            } | null;
+                            state: string;
+                            snapshot: {
+                                connection: string;
+                                klippy: string | null;
+                                stateMessage: string | null;
+                                job: {
+                                    state: string;
+                                    filename: string | null;
+                                    progress: number | null;
+                                    printDurationS: number | null;
+                                    estimatedTotalS: number | null;
+                                };
+                                heaters: {
+                                    id: string;
+                                    kind: string;
+                                    temperature: number;
+                                    target: number;
+                                    power: number | null;
+                                    maxPower: number | null;
+                                }[];
+                                sensors: {
+                                    id: string;
+                                    kind: "mcu" | "host" | "other";
+                                    temperature: number;
+                                }[];
+                                /** @description What the printer reports about its own hardware and software; `warnings` holds what the farm makes of it. `host` is null when the printer does not report on its host. */
+                                health: {
+                                    host: {
+                                        cpuTemperature: number | null;
+                                        /** @description Limits in force now. */
+                                        throttled: ("under_voltage" | "frequency_capped" | "throttled" | "temperature_limited")[];
+                                        /** @description Limits the host has run into since it started, those of now included. */
+                                        throttledSinceBoot: ("under_voltage" | "frequency_capped" | "throttled" | "temperature_limited")[];
+                                        bootedAtS: number | null;
+                                    } | null;
+                                    drivers: {
+                                        /** @description The stepper it drives, such as `stepper_x`. */
+                                        id: string;
+                                        temperature: number | null;
+                                        faults: ("overheating" | "overheated" | "short_circuit")[];
+                                    }[];
+                                    softwareWarnings: string[];
+                                };
+                            };
+                            capabilities: string[];
+                            /** @description The printer’s cameras as it lists them, disabled ones included. */
+                            cameras: {
+                                /** @description Unique per printer, such as `Whisker cam`. */
+                                name: string;
+                                /** @description False when the printer’s software says the camera is off; not shown then. */
+                                enabled: boolean;
+                                service: string | null;
+                                /** @description `mjpeg`: the stream shows as an image. `other`: it needs a player of its own (WebRTC, HLS and such), so the snapshot is shown instead. */
+                                streamFormat: "mjpeg" | "other";
+                                streamUrl: string | null;
+                                snapshotUrl: string | null;
+                                /** @description Clockwise rotation in degrees that makes the picture upright. */
+                                rotation: 0 | 90 | 180 | 270;
+                                flipHorizontal: boolean;
+                                flipVertical: boolean;
+                                aspectRatio: number | null;
+                            }[];
                             remainingS: number | null;
                             endsAt: string | null;
                             waitingSince: string | null;
@@ -2333,6 +2637,8 @@ export interface paths {
                                 /** @description True for the picture of the printer’s model, false for its own photo. */
                                 inherited: boolean;
                             } | null;
+                            /** @description Cameras, by name, that the printer page leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-cameras`. */
+                            hiddenCameras: string[];
                             /** @description Series of `GET /api/printers/{id}/temperatures`, by id, that the temperature chart leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-temperature-series`. */
                             hiddenTemperatureSeries: string[];
                             mode: "auto" | "manual" | "out_of_service";
@@ -2384,6 +2690,23 @@ export interface paths {
                                 };
                             };
                             capabilities: string[];
+                            /** @description The printer’s cameras as it lists them, disabled ones included. */
+                            cameras: {
+                                /** @description Unique per printer, such as `Whisker cam`. */
+                                name: string;
+                                /** @description False when the printer’s software says the camera is off; not shown then. */
+                                enabled: boolean;
+                                service: string | null;
+                                /** @description `mjpeg`: the stream shows as an image. `other`: it needs a player of its own (WebRTC, HLS and such), so the snapshot is shown instead. */
+                                streamFormat: "mjpeg" | "other";
+                                streamUrl: string | null;
+                                snapshotUrl: string | null;
+                                /** @description Clockwise rotation in degrees that makes the picture upright. */
+                                rotation: 0 | 90 | 180 | 270;
+                                flipHorizontal: boolean;
+                                flipVertical: boolean;
+                                aspectRatio: number | null;
+                            }[];
                             remainingS: number | null;
                             endsAt: string | null;
                             waitingSince: string | null;
@@ -2483,6 +2806,8 @@ export interface paths {
                                 /** @description True for the picture of the printer’s model, false for its own photo. */
                                 inherited: boolean;
                             } | null;
+                            /** @description Cameras, by name, that the printer page leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-cameras`. */
+                            hiddenCameras: string[];
                             /** @description Series of `GET /api/printers/{id}/temperatures`, by id, that the temperature chart leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-temperature-series`. */
                             hiddenTemperatureSeries: string[];
                             mode: "auto" | "manual" | "out_of_service";
@@ -2534,6 +2859,23 @@ export interface paths {
                                 };
                             };
                             capabilities: string[];
+                            /** @description The printer’s cameras as it lists them, disabled ones included. */
+                            cameras: {
+                                /** @description Unique per printer, such as `Whisker cam`. */
+                                name: string;
+                                /** @description False when the printer’s software says the camera is off; not shown then. */
+                                enabled: boolean;
+                                service: string | null;
+                                /** @description `mjpeg`: the stream shows as an image. `other`: it needs a player of its own (WebRTC, HLS and such), so the snapshot is shown instead. */
+                                streamFormat: "mjpeg" | "other";
+                                streamUrl: string | null;
+                                snapshotUrl: string | null;
+                                /** @description Clockwise rotation in degrees that makes the picture upright. */
+                                rotation: 0 | 90 | 180 | 270;
+                                flipHorizontal: boolean;
+                                flipVertical: boolean;
+                                aspectRatio: number | null;
+                            }[];
                             remainingS: number | null;
                             endsAt: string | null;
                             waitingSince: string | null;
@@ -2633,6 +2975,8 @@ export interface paths {
                                 /** @description True for the picture of the printer’s model, false for its own photo. */
                                 inherited: boolean;
                             } | null;
+                            /** @description Cameras, by name, that the printer page leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-cameras`. */
+                            hiddenCameras: string[];
                             /** @description Series of `GET /api/printers/{id}/temperatures`, by id, that the temperature chart leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-temperature-series`. */
                             hiddenTemperatureSeries: string[];
                             mode: "auto" | "manual" | "out_of_service";
@@ -2684,6 +3028,23 @@ export interface paths {
                                 };
                             };
                             capabilities: string[];
+                            /** @description The printer’s cameras as it lists them, disabled ones included. */
+                            cameras: {
+                                /** @description Unique per printer, such as `Whisker cam`. */
+                                name: string;
+                                /** @description False when the printer’s software says the camera is off; not shown then. */
+                                enabled: boolean;
+                                service: string | null;
+                                /** @description `mjpeg`: the stream shows as an image. `other`: it needs a player of its own (WebRTC, HLS and such), so the snapshot is shown instead. */
+                                streamFormat: "mjpeg" | "other";
+                                streamUrl: string | null;
+                                snapshotUrl: string | null;
+                                /** @description Clockwise rotation in degrees that makes the picture upright. */
+                                rotation: 0 | 90 | 180 | 270;
+                                flipHorizontal: boolean;
+                                flipVertical: boolean;
+                                aspectRatio: number | null;
+                            }[];
                             remainingS: number | null;
                             endsAt: string | null;
                             waitingSince: string | null;

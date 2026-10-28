@@ -1,4 +1,5 @@
 import type {
+  Camera,
   Capability,
   ConnectionState,
   DriverFault,
@@ -500,4 +501,74 @@ export function configFilesFrom(answer: unknown): PrinterFile[] {
     files.push({ path, sizeBytes: size, modifiedAt: new Date(Math.round(modified * 1000)) });
   }
   return files.sort((a, b) => a.path.localeCompare(b.path));
+}
+
+/**
+ * Webcam services whose stream is MJPEG, which a browser shows as an image (Moonraker's
+ * `[webcam] service` values). The others need a player of their own.
+ */
+const MJPEG_SERVICES: ReadonlySet<string> = new Set([
+  'mjpegstreamer',
+  'mjpegstreamer-adaptive',
+  'uv4l-mjpeg',
+  'ipstream',
+]);
+
+/** Moonraker's own port; it serves no camera, the web server on the same host does. */
+const MOONRAKER_PORT = '7125';
+
+/**
+ * A webcam URL as a browser can load it. Moonraker allows a path relative to its host; that is
+ * resolved against the printer's address, without Moonraker's own port 7125, since the camera is
+ * served by the web server in front of it. Anything but http and https is left out.
+ */
+function cameraUrl(value: unknown, baseUrl: string): string | null {
+  const raw = text(value);
+  if (raw === null) return null;
+  try {
+    const base = new URL(baseUrl);
+    if (base.port === MOONRAKER_PORT) base.port = '';
+    const url = new URL(raw, base);
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+/** `W:H` as a width-to-height ratio, or null when it is not two positive numbers. */
+function aspectRatio(value: unknown): number | null {
+  const match = /^\s*(\d+(?:\.\d+)?)\s*:\s*(\d+(?:\.\d+)?)\s*$/.exec(String(value ?? ''));
+  if (match === null) return null;
+  const width = Number(match[1]);
+  const height = Number(match[2]);
+  return width > 0 && height > 0 ? width / height : null;
+}
+
+/**
+ * The cameras of a `server.webcams.list` answer or a `notify_webcams_changed` notification, with
+ * Moonraker's defaults for missing fields. Entries without a name are left out.
+ */
+export function camerasFrom(answer: unknown, baseUrl: string): Camera[] {
+  const webcams = fields(answer).webcams;
+  if (!Array.isArray(webcams)) return [];
+  const cameras: Camera[] = [];
+  for (const webcam of webcams.map(fields)) {
+    const name = text(webcam.name);
+    if (name === null) continue;
+    const service = text(webcam.service);
+    const rotation = webcam.rotation;
+    cameras.push({
+      name,
+      enabled: webcam.enabled !== false,
+      service,
+      streamFormat: MJPEG_SERVICES.has(service ?? 'mjpegstreamer') ? 'mjpeg' : 'other',
+      streamUrl: cameraUrl(webcam.stream_url, baseUrl),
+      snapshotUrl: cameraUrl(webcam.snapshot_url, baseUrl),
+      rotation: rotation === 90 || rotation === 180 || rotation === 270 ? rotation : 0,
+      flipHorizontal: webcam.flip_horizontal === true,
+      flipVertical: webcam.flip_vertical === true,
+      aspectRatio: aspectRatio(webcam.aspect_ratio),
+    });
+  }
+  return cameras;
 }

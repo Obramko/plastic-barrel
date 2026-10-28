@@ -60,6 +60,10 @@ function serve(
       current = { ...current, ...(name === undefined ? {} : { name }), ...(tags ? { tags } : {}) };
       return { status: 200, body: current };
     }
+    if (method === 'PUT' && path === `/api/printers/${current.id}/hidden-cameras`) {
+      current = { ...current, hiddenCameras: (body as { cameras: string[] }).cameras };
+      return { status: 200, body: current };
+    }
     if (method === 'DELETE' && path === `/api/printers/${current.id}`) return { status: 204 };
     return { status: 404, body: { error: 'Not found' } };
   });
@@ -172,6 +176,44 @@ describe('printer settings', () => {
     );
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Refused');
+  });
+
+  it('chooses which cameras the printer page shows, for everyone', async () => {
+    const camera = {
+      enabled: true,
+      service: 'mjpegstreamer',
+      streamFormat: 'mjpeg' as const,
+      streamUrl: 'http://luna.local/webcam/?action=stream',
+      snapshotUrl: null,
+      rotation: 0 as const,
+      flipHorizontal: false,
+      flipVertical: false,
+      aspectRatio: null,
+    };
+    const fetch = serve(manager, {
+      ...luna,
+      cameras: [
+        { ...camera, name: 'Whisker cam' },
+        { ...camera, name: 'Nozzle cam' },
+      ],
+      hiddenCameras: ['Nozzle cam'],
+    });
+    renderSettings(fetch);
+    const user = userEvent.setup();
+    const group = await screen.findByRole('group', { name: 'Show on the printer page' });
+    const whisker = within(group).getByRole('checkbox', { name: 'Whisker cam' });
+    expect(whisker).toBeChecked();
+    expect(within(group).getByRole('checkbox', { name: 'Nozzle cam' })).not.toBeChecked();
+
+    await user.click(whisker);
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: `/api/printers/${luna.id}/hidden-cameras`,
+        body: { cameras: ['Nozzle cam', 'Whisker cam'] },
+      }),
+    );
+    await waitFor(() => expect(whisker).not.toBeChecked());
   });
 
   it('shows the connection and what the printer can do', async () => {

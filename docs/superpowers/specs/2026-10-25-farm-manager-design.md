@@ -586,6 +586,13 @@ across a restart.
 {4.9.1} The first version embeds each printer's own MJPEG stream and snapshot, using the URLs from
 Moonraker's webcams API. If the browser cannot reach a camera URL, that is a networking matter for the
 user.
+- MJPEG services (`mjpegstreamer`, `mjpegstreamer-adaptive`, `uv4l-mjpeg`, `ipstream`) play live as an
+  image; any other service shows its snapshot, refreshed every five seconds, with a link to the stream.
+  The page says so when the browser cannot load a camera, rather than showing a broken image.
+- A relative webcam URL resolves against the printer's address. When that address is Moonraker's own
+  port 7125, the port is dropped, because the web server in front of Moonraker serves the camera.
+- Disabled webcams are not shown. In the printer settings an operator can hide any camera from the
+  printer page, by name, for everyone; a camera the printer adds later is shown.
 
 {4.9.2} The manager fetches snapshots on the server to attach them to bot messages.
 

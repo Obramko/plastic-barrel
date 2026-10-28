@@ -181,6 +181,7 @@ erDiagram
     text image_id FK
     timestamptz finished_at
     text_array hidden_temperature_series
+    text_array hidden_cameras
   }
   roles {
     text name PK
@@ -568,6 +569,7 @@ A printer the farm manages, reached through one adapter.
 | `image_id` | `text` | yes |  | A photo uploaded for this printer; null shows its model’s picture. |
 | `finished_at` | `timestamp with time zone` | yes |  | When the manager saw the last print end and leave its plate to clear, so cooling before clearing survives a restart; null when no end is known, as for prints that ended before it was recorded. |
 | `hidden_temperature_series` | `text[]` | no | `'{}'::text[]` | Heaters and sensors, by their key in the temperature history (such as heater_bed or mcu), that the printer page leaves off its temperature chart for everyone; empty to show all. |
+| `hidden_cameras` | `text[]` | no | `'{}'::text[]` | Cameras, by the name the printer gives them, that the printer page leaves out for everyone; empty to show all. A camera the printer adds later is shown. |
 
 - Primary key: `id`
 - Unique: `place_id`, `place_row`, `place_column`

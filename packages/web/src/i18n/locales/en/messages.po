@@ -551,9 +551,14 @@ msgstr "Brass"
 msgid "Built-in roles cannot be deleted."
 msgstr "Built-in roles cannot be deleted."
 
-#: src/features/printer/panels.tsx
-msgid "Camera in a later version"
-msgstr "Camera in a later version"
+#: src/features/printer/Cameras.tsx
+msgid "Camera"
+msgstr "Camera"
+
+#: src/features/printer/Cameras.tsx
+#: src/features/printer/PrinterSettings.tsx
+msgid "Cameras"
+msgstr "Cameras"
 
 #: src/features/access/RolesPanel.tsx
 #: src/features/access/UsersPanel.tsx
@@ -2076,6 +2081,10 @@ msgstr "Open {name}"
 msgid "Open in Telegram"
 msgstr "Open in Telegram"
 
+#: src/features/printer/Cameras.tsx
+msgid "Open stream"
+msgstr "Open stream"
+
 #: src/features/printer/HostPanel.tsx
 msgid "Operating system"
 msgstr "Operating system"
@@ -2506,6 +2515,10 @@ msgstr "Show"
 msgid "Show {0}"
 msgstr "Show {0}"
 
+#: src/features/printer/PrinterSettings.tsx
+msgid "Show on the printer page"
+msgstr "Show on the printer page"
+
 #: src/features/models/OrcaPicker.tsx
 msgid "Show pellet printers"
 msgstr "Show pellet printers"
@@ -2692,6 +2705,10 @@ msgstr "The bed has a shaped outline from its source. Changing its size here mak
 msgid "The bot reported a new username."
 msgstr "The bot reported a new username."
 
+#: src/features/printer/Cameras.tsx
+msgid "The cameras are hidden in the printer settings."
+msgstr "The cameras are hidden in the printer settings."
+
 #: src/features/account/TelegramPanel.tsx
 msgid "The code has expired. Get a new one."
 msgstr "The code has expired. Get a new one."
@@ -2789,6 +2806,10 @@ msgstr "The printer database could not be reached. Try again in a moment."
 msgid "The printer database no longer has this vendor or model."
 msgstr "The printer database no longer has this vendor or model."
 
+#: src/features/printer/Cameras.tsx
+msgid "The printer gives no address for this camera."
+msgstr "The printer gives no address for this camera."
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "The printer leaves the farm and its connection settings are removed. Notifications about it stay."
 msgstr "The printer leaves the farm and its connection settings are removed. Notifications about it stay."
@@ -2796,6 +2817,11 @@ msgstr "The printer leaves the farm and its connection settings are removed. Not
 #: src/features/printer/PrinterSettings.tsx
 msgid "The printer leaves the farm and its connection settings are removed. Notifications about it stay. This cannot be undone."
 msgstr "The printer leaves the farm and its connection settings are removed. Notifications about it stay. This cannot be undone."
+
+#: src/features/printer/Cameras.tsx
+#: src/features/printer/PrinterSettings.tsx
+msgid "The printer lists no camera."
+msgstr "The printer lists no camera."
 
 #: src/features/printer/ConfigFiles.tsx
 msgid "The printer lists no configuration files."
@@ -2866,6 +2892,10 @@ msgstr "The server did not accept this value. Check the field."
 #: src/features/account/TelegramPanel.tsx
 msgid "The server did not change the bot."
 msgstr "The server did not change the bot."
+
+#: src/features/printer/PrinterSettings.tsx
+msgid "The server did not change the cameras."
+msgstr "The server did not change the cameras."
 
 #: src/features/printer/TemperatureChart.tsx
 msgid "The server did not change the chart."
@@ -3032,6 +3062,10 @@ msgstr "These were not imported:"
 #: src/features/access/UsersPanel.tsx
 msgid "They can no longer sign in, and their access tokens and linked chats stop working."
 msgstr "They can no longer sign in, and their access tokens and linked chats stop working."
+
+#: src/features/printer/Cameras.tsx
+msgid "This browser cannot reach the camera at {host}. Check that this device can open that address."
+msgstr "This browser cannot reach the camera at {host}. Check that this device can open that address."
 
 #: src/ui/TimeZoneField.tsx
 msgid "This browser does not know the time zone {unknown}."

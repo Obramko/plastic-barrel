@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  camerasFrom,
   capabilitiesFrom,
   configFilesFrom,
   diskFrom,
@@ -380,5 +381,93 @@ describe('host details', () => {
       { path: 'printer.cfg', sizeBytes: 29, modifiedAt: new Date(1_793_000_000_500) },
     ]);
     expect(configFilesFrom({ nope: true })).toEqual([]);
+  });
+});
+
+describe('camerasFrom', () => {
+  const whisker = {
+    name: 'Whisker cam',
+    location: 'printer',
+    service: 'mjpegstreamer',
+    enabled: true,
+    stream_url: '/webcam/?action=stream',
+    snapshot_url: '/webcam/?action=snapshot',
+    flip_horizontal: false,
+    flip_vertical: true,
+    rotation: 90,
+    aspect_ratio: '16:9',
+  };
+
+  it('takes the webcams in a neutral shape, with relative URLs on the printer’s host', () => {
+    expect(camerasFrom({ webcams: [whisker] }, 'http://mittens.local:8080')).toEqual([
+      {
+        name: 'Whisker cam',
+        enabled: true,
+        service: 'mjpegstreamer',
+        streamFormat: 'mjpeg',
+        streamUrl: 'http://mittens.local:8080/webcam/?action=stream',
+        snapshotUrl: 'http://mittens.local:8080/webcam/?action=snapshot',
+        rotation: 90,
+        flipHorizontal: false,
+        flipVertical: true,
+        aspectRatio: 16 / 9,
+      },
+    ]);
+  });
+
+  it('leaves Moonraker’s own port out of relative URLs, as the camera is on the web server', () => {
+    const [camera] = camerasFrom({ webcams: [whisker] }, 'http://mittens.local:7125');
+    expect(camera?.streamUrl).toBe('http://mittens.local/webcam/?action=stream');
+  });
+
+  it('keeps absolute URLs and drops what a browser cannot load', () => {
+    const [camera] = camerasFrom(
+      {
+        webcams: [
+          {
+            ...whisker,
+            stream_url: 'https://cams.local:8443/nozzle/stream',
+            snapshot_url: 'rtsp://cams.local/nozzle',
+          },
+        ],
+      },
+      'http://mittens.local',
+    );
+    expect(camera).toMatchObject({
+      streamUrl: 'https://cams.local:8443/nozzle/stream',
+      snapshotUrl: null,
+    });
+    const [empty] = camerasFrom(
+      { webcams: [{ ...whisker, snapshot_url: '', stream_url: '  ' }] },
+      'http://mittens.local',
+    );
+    expect(empty).toMatchObject({ streamUrl: null, snapshotUrl: null });
+  });
+
+  it('knows which services send MJPEG and which need another player', () => {
+    const format = (service: unknown) =>
+      camerasFrom({ webcams: [{ ...whisker, service }] }, 'http://mittens.local')[0]?.streamFormat;
+    for (const service of ['mjpegstreamer', 'mjpegstreamer-adaptive', 'uv4l-mjpeg', 'ipstream'])
+      expect(format(service)).toBe('mjpeg');
+    for (const service of ['webrtc-camerastreamer', 'webrtc-go2rtc', 'hlsstream', 'iframe'])
+      expect(format(service)).toBe('other');
+    // Moonraker's own default when a camera names no service.
+    expect(format(undefined)).toBe('mjpeg');
+  });
+
+  it('keeps disabled cameras marked as such and falls back on odd values', () => {
+    const cameras = camerasFrom(
+      {
+        webcams: [
+          { ...whisker, enabled: false, rotation: 45, aspect_ratio: 'wide' },
+          { stream_url: '/nameless' },
+          'laser mouse',
+        ],
+      },
+      'http://mittens.local',
+    );
+    expect(cameras).toHaveLength(1);
+    expect(cameras[0]).toMatchObject({ enabled: false, rotation: 0, aspectRatio: null });
+    expect(camerasFrom(null, 'http://mittens.local')).toEqual([]);
   });
 });

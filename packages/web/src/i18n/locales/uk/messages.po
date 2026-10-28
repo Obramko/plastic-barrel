@@ -551,9 +551,14 @@ msgstr "Латунь"
 msgid "Built-in roles cannot be deleted."
 msgstr "Вбудовані ролі не можна видалити."
 
-#: src/features/printer/panels.tsx
-msgid "Camera in a later version"
-msgstr "Камера з’явиться в наступній версії"
+#: src/features/printer/Cameras.tsx
+msgid "Camera"
+msgstr "Камера"
+
+#: src/features/printer/Cameras.tsx
+#: src/features/printer/PrinterSettings.tsx
+msgid "Cameras"
+msgstr "Камери"
 
 #: src/features/access/RolesPanel.tsx
 #: src/features/access/UsersPanel.tsx
@@ -2076,6 +2081,10 @@ msgstr "Відкрити {name}"
 msgid "Open in Telegram"
 msgstr "Відкрити в Telegram"
 
+#: src/features/printer/Cameras.tsx
+msgid "Open stream"
+msgstr "Відкрити трансляцію"
+
 #: src/features/printer/HostPanel.tsx
 msgid "Operating system"
 msgstr "Операційна система"
@@ -2506,6 +2515,10 @@ msgstr "Показати"
 msgid "Show {0}"
 msgstr "Показати {0}"
 
+#: src/features/printer/PrinterSettings.tsx
+msgid "Show on the printer page"
+msgstr "Показувати на сторінці принтера"
+
 #: src/features/models/OrcaPicker.tsx
 msgid "Show pellet printers"
 msgstr "Показати гранульні принтери"
@@ -2692,6 +2705,10 @@ msgstr "Стіл має фігурний контур із джерела. Як�
 msgid "The bot reported a new username."
 msgstr "Бот повідомив нове ім’я."
 
+#: src/features/printer/Cameras.tsx
+msgid "The cameras are hidden in the printer settings."
+msgstr "Камери приховано в налаштуваннях принтера."
+
 #: src/features/account/TelegramPanel.tsx
 msgid "The code has expired. Get a new one."
 msgstr "Термін дії коду минув. Отримайте новий."
@@ -2789,6 +2806,10 @@ msgstr "Не вдалося зв’язатися з базою принтері
 msgid "The printer database no longer has this vendor or model."
 msgstr "У базі принтерів уже немає цього виробника чи моделі."
 
+#: src/features/printer/Cameras.tsx
+msgid "The printer gives no address for this camera."
+msgstr "Принтер не вказує адреси цієї камери."
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "The printer leaves the farm and its connection settings are removed. Notifications about it stay."
 msgstr "Принтер зникне з ферми, а його налаштування під’єднання буде видалено. Сповіщення про нього залишаться."
@@ -2796,6 +2817,11 @@ msgstr "Принтер зникне з ферми, а його налаштув�
 #: src/features/printer/PrinterSettings.tsx
 msgid "The printer leaves the farm and its connection settings are removed. Notifications about it stay. This cannot be undone."
 msgstr "Принтер зникне з ферми, а його налаштування під’єднання буде видалено. Сповіщення про нього залишаться. Цю дію не можна скасувати."
+
+#: src/features/printer/Cameras.tsx
+#: src/features/printer/PrinterSettings.tsx
+msgid "The printer lists no camera."
+msgstr "Принтер не має камер."
 
 #: src/features/printer/ConfigFiles.tsx
 msgid "The printer lists no configuration files."
@@ -2866,6 +2892,10 @@ msgstr "Сервер не прийняв це значення. Перевірт
 #: src/features/account/TelegramPanel.tsx
 msgid "The server did not change the bot."
 msgstr "Сервер не змінив бота."
+
+#: src/features/printer/PrinterSettings.tsx
+msgid "The server did not change the cameras."
+msgstr "Сервер не змінив камери."
 
 #: src/features/printer/TemperatureChart.tsx
 msgid "The server did not change the chart."
@@ -3032,6 +3062,10 @@ msgstr "Ці не імпортовано:"
 #: src/features/access/UsersPanel.tsx
 msgid "They can no longer sign in, and their access tokens and linked chats stop working."
 msgstr "Користувач більше не зможе увійти, а його токени доступу й прив’язані чати перестануть працювати."
+
+#: src/features/printer/Cameras.tsx
+msgid "This browser cannot reach the camera at {host}. Check that this device can open that address."
+msgstr "Цей браузер не може зв’язатися з камерою за адресою {host}. Перевірте, чи відкривається ця адреса на цьому пристрої."
 
 #: src/ui/TimeZoneField.tsx
 msgid "This browser does not know the time zone {unknown}."

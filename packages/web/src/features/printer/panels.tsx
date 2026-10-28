@@ -8,7 +8,6 @@ import {
   PauseOutline,
   StopOutline,
   Time,
-  VideoOff,
   WarningAlt,
 } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
@@ -225,15 +224,6 @@ export function PlateClearPanel({ printer, canOperate }: NeedsCheckPanelProps) {
 }
 
 /** M1 has no camera API: one quiet line keeps its place on the page (owner's note). */
-export function CameraStub() {
-  return (
-    <p className="m-0 flex min-h-11 items-center gap-2 border-rule border-t pt-4 text-muted">
-      <VideoOff size={16} aria-hidden="true" />
-      <Trans>Camera in a later version</Trans>
-    </p>
-  );
-}
-
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5">

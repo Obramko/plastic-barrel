@@ -19,6 +19,7 @@ import { ImageBody, readImage } from '../images.ts';
 import {
   ApiKey,
   BaseUrl,
+  CameraName,
   DisplayName,
   ErrorBody,
   HostInfo,
@@ -404,6 +405,32 @@ export function printerRoutes(
     async (request, reply) => {
       if (deps.farm.view(request.params.id) === null) return reply.code(404).send(NotFound);
       return deps.farm.setMode(request.params.id, request.body.mode);
+    },
+  );
+
+  api.put(
+    '/api/printers/:id/hidden-cameras',
+    {
+      config: { permission: 'printers.operate' },
+      schema: {
+        tags,
+        description:
+          'Which cameras the printer page leaves out, for everyone, by name. Replaces the whole ' +
+          'list; an empty list shows them all. Names the printer does not list are kept, so a ' +
+          'camera that comes back stays hidden; a new camera is shown.',
+        params: IdParams,
+        body: Type.Object({
+          cameras: Type.Array(CameraName, { maxItems: 100 }),
+        }),
+        response: { 200: PrinterView, 404: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params;
+      if (!(await deps.printers.setHiddenCameras(id, request.body.cameras)))
+        return reply.code(404).send(NotFound);
+      await deps.farm.refresh(id);
+      return deps.farm.view(id) ?? reply.code(404).send(NotFound);
     },
   );
 
