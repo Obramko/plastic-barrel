@@ -39,6 +39,7 @@ export const ERROR_CODES = [
   'unknown_profile',
   'model_in_use',
   'profile_in_use',
+  'invalid_replacement',
   'invalid_image',
   'image_not_found',
   // Printer databases to import from

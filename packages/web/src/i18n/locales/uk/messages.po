@@ -59,6 +59,14 @@ msgstr "{count, plural, one {# нове} few {# нові} many {# нових} ot
 msgid "{count, plural, one {# printer stays on the farm without a place.} other {# printers stay on the farm without a place.}}"
 msgstr "{count, plural, one {# принтер залишиться на фермі без місця.} few {# принтери залишаться на фермі без місця.} many {# принтерів залишаться на фермі без місця.} other {# принтера залишаться на фермі без місця.}}"
 
+#: src/features/models/PrinterModelsView.tsx
+msgid "{count, plural, one {# printer uses this profile, and the model has no other profile for it. Add another profile to the model first.} other {# printers use this profile, and the model has no other profile for them. Add another profile to the model first.}}"
+msgstr "{count, plural, one {# принтер використовує цей профіль, а іншого профілю для нього в моделі немає. Спершу додайте до моделі інший профіль.} few {# принтери використовують цей профіль, а іншого профілю для них у моделі немає. Спершу додайте до моделі інший профіль.} many {# принтерів використовують цей профіль, а іншого профілю для них у моделі немає. Спершу додайте до моделі інший профіль.} other {# принтера використовують цей профіль, а іншого профілю для них у моделі немає. Спершу додайте до моделі інший профіль.}}"
+
+#: src/features/models/PrinterModelsView.tsx
+msgid "{count, plural, one {# printer uses this profile. Choose the profile it moves to.} other {# printers use this profile. Choose the profile they move to.}}"
+msgstr "{count, plural, one {# принтер використовує цей профіль. Виберіть профіль, на який його перевести.} few {# принтери використовують цей профіль. Виберіть профіль, на який їх перевести.} many {# принтерів використовують цей профіль. Виберіть профіль, на який їх перевести.} other {# принтера використовують цей профіль. Виберіть профіль, на який їх перевести.}}"
+
 #: src/features/farm/Places.tsx
 #: src/features/settings/texts.ts
 msgid "{count, plural, one {# printer} other {# printers}}"
@@ -569,6 +577,7 @@ msgstr "Камери"
 #: src/features/farm/PlaceDialog.tsx
 #: src/features/models/ModelDialog.tsx
 #: src/features/models/OrcaPicker.tsx
+#: src/features/models/PrinterModelsView.tsx
 #: src/features/models/ProfileDialog.tsx
 #: src/ui/ConfirmDialog.tsx
 msgid "Cancel"
@@ -577,6 +586,10 @@ msgstr "Скасувати"
 #: src/features/printer/panels.tsx
 msgid "Cancelled"
 msgstr "Скасовано"
+
+#: src/features/models/PrinterModelsView.tsx
+msgid "Cannot delete {name} yet"
+msgstr "Поки що не можна видалити {name}"
 
 #: src/features/farm/CellPicker.tsx
 msgid "Cell"
@@ -1163,9 +1176,18 @@ msgstr "Філамент"
 msgid "Filament motion sensor"
 msgstr "Датчик руху філаменту"
 
+#: src/features/printer/FilamentSensors.tsx
+msgid "Filament present"
+msgstr "Філамент є"
+
+#: src/features/printer/FilamentSensors.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "Filament sensor"
 msgstr "Датчик філаменту"
+
+#: src/features/printer/FilamentSensors.tsx
+msgid "Filament sensors"
+msgstr "Датчики філаменту"
 
 #: src/features/printer/panels.tsx
 msgid "File"
@@ -1733,6 +1755,14 @@ msgstr "Посунути {name} нижче"
 msgid "Move {name} up"
 msgstr "Посунути {name} вище"
 
+#: src/features/models/PrinterModelsView.tsx
+msgid "Move it to"
+msgstr "Перевести на"
+
+#: src/features/models/PrinterModelsView.tsx
+msgid "Move them to"
+msgstr "Перевести на"
+
 #: src/features/settings/MySettings.tsx
 msgid "My settings"
 msgstr "Мої налаштування"
@@ -1837,6 +1867,10 @@ msgstr "Немає зв’язку з фермою."
 #: src/features/printer/panels.tsx
 msgid "No end time yet"
 msgstr "Час завершення ще невідомий"
+
+#: src/features/printer/FilamentSensors.tsx
+msgid "No filament"
+msgstr "Немає філаменту"
 
 #: src/features/printer/panels.tsx
 msgid "No heaters reported yet."
@@ -2094,6 +2128,10 @@ msgstr "Операційна система"
 msgid "Out of service"
 msgstr "Не працює"
 
+#: src/features/printer/PrinterDetail.tsx
+msgid "Overview"
+msgstr "Огляд"
+
 #: src/features/access/permissions.ts
 msgid "own access tokens"
 msgstr "власні токени доступу"
@@ -2232,6 +2270,10 @@ msgid "Printer models need the printers.manage permission."
 msgstr "Для моделей принтерів потрібен дозвіл printers.manage."
 
 #: src/features/printer/PrinterDetail.tsx
+msgid "Printer page"
+msgstr "Сторінка принтера"
+
+#: src/features/printer/PrinterDetail.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "Printer settings"
 msgstr "Налаштування принтера"
@@ -2247,6 +2289,10 @@ msgstr "Принтери й місця"
 #: src/features/farm/FarmOverview.tsx
 msgid "Printers appear here once an administrator adds them."
 msgstr "Принтери з’являться тут, щойно адміністратор їх додасть."
+
+#: src/app/api.ts
+msgid "Printers can only move to another profile of the same model."
+msgstr "Принтери можна перевести лише на інший профіль тієї самої моделі."
 
 #: src/app/api.ts
 msgid "Printers use a profile of this model. Give them another profile first."
@@ -2483,6 +2529,10 @@ msgstr "Надішліть <0>{command}</0> боту ферми до <1>{until}<
 msgid "Sensor"
 msgstr "Датчик"
 
+#: src/features/printer/FilamentSensors.tsx
+msgid "Sensor off"
+msgstr "Датчик вимкнено"
+
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "Separate tags with commas, such as big-bed, 0.6-nozzle."
@@ -2598,6 +2648,10 @@ msgstr "Наприклад, http://mittens.local:7125."
 #: src/features/printer/PrinterSettings.tsx
 msgid "supported"
 msgstr "підтримується"
+
+#: src/features/printer/PrinterDetail.tsx
+msgid "System"
+msgstr "Система"
 
 #: src/features/farm/PlaceDialog.tsx
 msgid "Table"

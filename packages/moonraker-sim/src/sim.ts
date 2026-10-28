@@ -157,6 +157,9 @@ const WEBCAM_DEFAULTS = {
 /** What `machine.proc_stats` reports for memory, in kB. */
 const SYSTEM_MEMORY = { total: 3_884_836, available: 3_000_000, used: 884_836 };
 
+/** The simulated printer's one filament sensor, a switch that pauses a print on a runout. */
+const FILAMENT_SENSOR = 'filament_switch_sensor runout';
+
 function defaultObjects(): ObjectState {
   return {
     webhooks: { state: 'ready', state_message: 'Printer is ready' },
@@ -171,12 +174,14 @@ function defaultObjects(): ObjectState {
       measured_max_temp: 40,
     },
     'tmc2209 stepper_x': { drv_status: { cs_actual: 16, stst: 1 }, temperature: null },
+    [FILAMENT_SENSOR]: { filament_detected: true, enabled: true },
     configfile: {
       settings: {
         heater_bed: { max_power: 1 },
         extruder: { max_power: 1 },
         'temperature_sensor mcu_temp': { sensor_type: 'temperature_mcu' },
         'tmc2209 stepper_x': { run_current: 0.8 },
+        [FILAMENT_SENSOR]: { switch_pin: '^PG12', pause_on_runout: true },
       },
     },
   };
@@ -385,6 +390,25 @@ export class MoonrakerSim {
   setWebcams(webcams: Record<string, unknown>[]): void {
     this.#webcams = webcams.map((webcam) => ({ ...WEBCAM_DEFAULTS, ...webcam }));
     this.#broadcast('notify_webcams_changed', [{ webcams: structuredClone(this.#webcams) }]);
+  }
+
+  /**
+   * Loads filament into the runout sensor or runs out. Running out while a print runs pauses it, as
+   * Klipper's `pause_on_runout` does, unless the sensor is switched off.
+   */
+  setFilament(present: boolean): void {
+    const sensor = this.#objects[FILAMENT_SENSOR];
+    const runout =
+      !present && sensor?.enabled === true && this.#objects.print_stats?.state === 'printing';
+    this.setStatus({
+      [FILAMENT_SENSOR]: { filament_detected: present },
+      ...(runout ? { print_stats: { state: 'paused' } } : {}),
+    });
+  }
+
+  /** Switches the runout sensor on or off, as `SET_FILAMENT_SENSOR ENABLE=` does. */
+  setFilamentSensorEnabled(enabled: boolean): void {
+    this.setStatus({ [FILAMENT_SENSOR]: { enabled } });
   }
 
   /** Sets the `drv_status` of a TMC driver, such as `{ otpw: 1 }` for an overheating warning. */

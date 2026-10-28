@@ -1,7 +1,8 @@
 /**
  * Starts simulated Moonraker printers for local development: `pnpm dev:sim`.
- * Ports 17101-17104, API key `dev-key`. One prints, one heats, one idles and one runs into
- * hardware trouble every few minutes: a hot host, an overheating stepper driver, low voltage.
+ * Ports 17101-17104, API key `dev-key`. One prints, one heats, one idles with its filament sensor
+ * switched off and one prints into hardware trouble every few minutes: a hot host, an overheating
+ * stepper driver, low voltage, and a filament runout that pauses the print until a new spool goes in.
  * Each lists a camera that the simulator serves at `/webcam/`: a live MJPEG stream, a snapshot of a
  * stream the browser cannot play, one the browser cannot reach, and a stream turned on its side.
  */
@@ -51,6 +52,14 @@ printing.setStatus({
   virtual_sdcard: { progress: 0 },
 });
 heating.setStatus({ heater_bed: { temperature: 25, target: 60, power: 1 } });
+// Some firmwares switch their filament sensors off outside prints (spec 4.10.7).
+idle.setFilamentSensorEnabled(false);
+troubled.setFileMetadata('laser-mouse.gcode', { estimated_time: 14_400 });
+troubled.setStatus({
+  print_stats: { state: 'printing', filename: 'laser-mouse.gcode', print_duration: 0 },
+  virtual_sdcard: { progress: 0 },
+});
+let troubledPrintedS = 0;
 
 let tick = 0;
 setInterval(() => {
@@ -70,6 +79,19 @@ setInterval(() => {
     throttledBits: phase >= 300 && phase < 360 ? 0x50005 : tick >= 300 ? 0x50000 : 0,
   });
   troubled.setDriverStatus('stepper_x', phase >= 180 && phase < 240 ? { otpw: 1 } : {});
+  // The spool runs out and the print pauses; two minutes later a new spool goes in and it resumes.
+  if (phase === 420) troubled.setFilament(false);
+  if (phase === 540) {
+    troubled.setFilament(true);
+    troubled.setStatus({ print_stats: { state: 'printing' } });
+  }
+  if (phase < 420 || phase >= 540) {
+    troubledPrintedS += 1;
+    troubled.setStatus({
+      print_stats: { print_duration: troubledPrintedS },
+      virtual_sdcard: { progress: Math.min(1, troubledPrintedS / 14_400) },
+    });
+  }
   for (const sim of [printing, heating, idle, troubled]) sim.sampleTemperatures();
 }, 1000);
 
@@ -79,7 +101,7 @@ console.log(
     printing.url,
     heating.url,
     idle.url,
-    `${troubled.url} (hardware trouble)`,
+    `${troubled.url} (hardware trouble, a filament runout at minute 7 of every 10)`,
   ].join('\n  '),
 );
 process.on('SIGINT', async () => {

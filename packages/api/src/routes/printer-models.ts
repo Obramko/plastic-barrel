@@ -298,19 +298,47 @@ export function printerModelRoutes(
       config: { permission: 'printers.manage' },
       schema: {
         tags,
-        description: 'Deletes a profile; refused while a printer uses it.',
+        description:
+          'Deletes a profile. Printers that use it move to `replacementProfileId`, another profile ' +
+          'of the same model, in the same transaction; without one a profile in use is refused.',
         params: IdParams,
-        response: { 204: Type.Null(), 404: ErrorBody, 409: ErrorBody },
+        querystring: Type.Object({
+          replacementProfileId: Type.Optional(
+            Type.String({
+              format: 'uuid',
+              description: 'The profile the printers of the deleted one move to.',
+            }),
+          ),
+        }),
+        response: { 204: Type.Null(), 400: ErrorBody, 404: ErrorBody, 409: ErrorBody },
       },
     },
     async (request, reply) => {
+      const { replacementProfileId } = request.query;
       try {
-        if (!(await deps.models.deleteProfile(request.params.id))) {
-          return reply.code(404).send(ProfileNotFound);
-        }
+        const deleted = await deps.models.deleteProfile(
+          request.params.id,
+          replacementProfileId === undefined ? {} : { replacementId: replacementProfileId },
+        );
+        if (!deleted) return reply.code(404).send(ProfileNotFound);
       } catch (error) {
+        if (error instanceof ModelRuleError && error.code === 'profile_in_use') {
+          return reply
+            .code(409)
+            .send(
+              fail(
+                error.code,
+                `${error.message}. Give replacementProfileId, another profile of the same ` +
+                  'model, to move them to it.',
+              ),
+            );
+        }
+        if (error instanceof ModelRuleError && error.code === 'unknown_profile') {
+          return reply.code(400).send(fail(error.code, 'No such replacement profile'));
+        }
         return refused(reply, error);
       }
+      if (replacementProfileId !== undefined) await deps.farm.refreshAll();
       return reply.code(204).send(null);
     },
   );

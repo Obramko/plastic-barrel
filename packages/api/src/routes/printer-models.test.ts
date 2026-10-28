@@ -1,4 +1,5 @@
 import { circleBed, rectangleBed } from '@plastic-barrel/core';
+import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestApp, type TestApp } from '../test-app.ts';
 
@@ -149,6 +150,66 @@ describe('printer model routes', () => {
       payload: { name: 'x' },
     });
     expect(gone.json().code).toBe('profile_not_found');
+  });
+
+  it('moves the printers to a replacement when it deletes a profile in use', async () => {
+    const model = await createModel({ ...mittens, name: 'Pounce 250' });
+    const profile = async (name: string, modelId = model.id) => {
+      const created = await t.app.inject({
+        method: 'POST',
+        url: '/api/printer-profiles',
+        cookies: { pb_session: admin },
+        payload: { modelId, name },
+      });
+      return created.json().id as string;
+    };
+    const old = await profile('Pounce 0.4');
+    const replacement = await profile('Pounce 0.6');
+    const foreign = await profile('Mittens 0.4', (await createModel()).id);
+    const added = await t.app.inject({
+      method: 'POST',
+      url: '/api/printers',
+      cookies: { pb_session: admin },
+      payload: { name: 'Pounce', baseUrl: 'http://127.0.0.1:9', apiKey: null, profileId: old },
+    });
+    expect(added.statusCode).toBe(201);
+    const printer = added.json();
+    const remove = (query = '') =>
+      t.app.inject({
+        method: 'DELETE',
+        url: `/api/printer-profiles/${old}${query}`,
+        cookies: { pb_session: admin },
+      });
+
+    const inUse = await remove();
+    expect(inUse.statusCode).toBe(409);
+    expect(inUse.json()).toMatchObject({ code: 'profile_in_use' });
+    expect(inUse.json().error).toContain('Pounce');
+    expect(inUse.json().error).toContain('replacementProfileId');
+    const wrongModel = await remove(`?replacementProfileId=${foreign}`);
+    expect(wrongModel.statusCode).toBe(400);
+    expect(wrongModel.json().code).toBe('invalid_replacement');
+    const unknown = await remove('?replacementProfileId=00000000-0000-4000-8000-000000000000');
+    expect(unknown.statusCode).toBe(400);
+    expect(unknown.json().code).toBe('unknown_profile');
+
+    // A delete that fails after the printers moved leaves them where they were.
+    const { db } = t.database;
+    await sql`create function refuse_delete() returns trigger language plpgsql as
+      $$ begin raise exception 'refused by the test'; end $$`.execute(db);
+    await sql`create trigger refuse_delete before delete on printer_profiles
+      for each row execute function refuse_delete()`.execute(db);
+    try {
+      expect((await remove(`?replacementProfileId=${replacement}`)).statusCode).toBe(500);
+    } finally {
+      await sql`drop trigger refuse_delete on printer_profiles`.execute(db);
+      await sql`drop function refuse_delete`.execute(db);
+    }
+    expect((await t.printers.get(printer.id))?.profileId).toBe(old);
+
+    expect((await remove(`?replacementProfileId=${replacement}`)).statusCode).toBe(204);
+    expect((await t.printers.get(printer.id))?.profileId).toBe(replacement);
+    expect(t.farm.view(printer.id)?.profileId).toBe(replacement);
   });
 
   it('refuses a profile for an unknown model', async () => {

@@ -2,6 +2,8 @@ import { ArrowLeft, Settings } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
+import { useState } from 'react';
+import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import { type Place, type PrinterView, useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
 import { LastKnown, STALE_LOOK, useIsStale } from '../../app/LastKnown.tsx';
@@ -15,6 +17,7 @@ import { formatCell, shortCell } from '../farm/position.ts';
 import { useOfflineReason, useOutOfServiceLook, usePrinterLook } from '../farm/states.tsx';
 import { Cameras } from './Cameras.tsx';
 import { ConfigFilesPanel } from './ConfigFiles.tsx';
+import { FilamentSensorsPanel } from './FilamentSensors.tsx';
 import { ActiveWarnings, HealthPanel } from './HealthPanel.tsx';
 import { HostPanel } from './HostPanel.tsx';
 import { ModeSwitch } from './ModeSwitch.tsx';
@@ -25,6 +28,7 @@ import {
   PrintPanel,
   RecentEvents,
 } from './panels.tsx';
+import type { PrinterTab } from './printerTabs.ts';
 import { TemperaturePanel } from './TemperatureChart.tsx';
 
 /** "Cat tower · B2", or only the name where the place has one cell. */
@@ -73,12 +77,30 @@ function StateLine({ printer, places }: { printer: PrinterView; places: Place[] 
   );
 }
 
+/** A tab of the printer page: a quiet label, the current one underlined in brass. */
+const TAB_CLASS =
+  '-mb-px inline-flex min-h-11 cursor-pointer items-center border-transparent border-b-2 px-3 font-medium text-muted outline-brass-hi hover:text-text data-[selected]:border-brass data-[selected]:text-text data-[focus-visible]:outline-2 data-[focus-visible]:-outline-offset-2';
+
+/** The rule under the tabs stands for the first section's own, so that one has none. */
+const PANEL_CLASS =
+  'flex flex-col gap-6 rounded-control outline-brass-hi data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-4 [&>section:first-child]:border-t-0 [&>section:first-child]:pt-0';
+
 /**
- * One printer in full (spec 7.5): its state, the check and the plate it waits for, its mode, job and
- * heaters.
+ * One printer in full (spec 7.5): its state, the check and the plate it waits for, its mode, job,
+ * heaters and filament sensors; its log, host and configuration files on a System tab.
  */
-export function PrinterDetail({ printerId }: { printerId: string }) {
+export interface PrinterDetailProps {
+  printerId: string;
+  /** The tab shown; the page keeps it in its address. Without it the detail keeps its own. */
+  tab?: PrinterTab;
+  onTabChange?: (tab: PrinterTab) => void;
+}
+
+export function PrinterDetail({ printerId, tab, onTabChange }: PrinterDetailProps) {
   const { t } = useLingui();
+  const [ownTab, setOwnTab] = useState<PrinterTab>('overview');
+  const currentTab = tab ?? ownTab;
+  const changeTab = onTabChange ?? setOwnTab;
   const api = useApi();
   const me = useMe().data;
   const now = useNow();
@@ -163,23 +185,45 @@ export function PrinterDetail({ printerId }: { printerId: string }) {
           />
         </div>
       </div>
-      <LastKnown innerClassName="flex flex-col gap-6">
-        <ActiveWarnings printer={printer} />
-        <NeedsCheckPanel printer={printer} canOperate={canOperate} />
-        <PlateClearPanel printer={printer} canOperate={canOperate} />
-        <PrintPanel printer={printer} now={now} />
-        <Cameras printer={printer} />
-        <div className="grid items-start gap-6 desk:grid-cols-2">
-          <HeatersPanel printer={printer} />
-          {canSeeEvents && <RecentEvents printerId={printer.id} now={now} />}
-        </div>
-        <TemperaturePanel printer={printer} canOperate={canOperate} />
-        <HealthPanel printer={printer} />
-        <div className="grid items-start gap-6 desk:grid-cols-2">
-          <HostPanel printerId={printer.id} />
-          <ConfigFilesPanel printerId={printer.id} canManage={canManage} />
-        </div>
-      </LastKnown>
+      <Tabs
+        selectedKey={currentTab}
+        onSelectionChange={(key) => changeTab(key === 'system' ? 'system' : 'overview')}
+        className="flex min-w-0 flex-col gap-6"
+      >
+        <TabList aria-label={t`Printer page`} className="flex gap-1 border-rule border-b">
+          <Tab id="overview" className={TAB_CLASS}>
+            <Trans>Overview</Trans>
+          </Tab>
+          <Tab id="system" className={TAB_CLASS}>
+            <Trans>System</Trans>
+          </Tab>
+        </TabList>
+        <LastKnown>
+          <TabPanel id="overview" className={PANEL_CLASS}>
+            <ActiveWarnings printer={printer} />
+            <NeedsCheckPanel printer={printer} canOperate={canOperate} />
+            <PlateClearPanel printer={printer} canOperate={canOperate} />
+            <PrintPanel printer={printer} now={now} />
+            <Cameras printer={printer} />
+            <div className="grid items-start gap-6 desk:grid-cols-2">
+              <div className="flex min-w-0 flex-col gap-6">
+                <HeatersPanel printer={printer} />
+                <FilamentSensorsPanel printer={printer} />
+              </div>
+              {canSeeEvents && <RecentEvents printerId={printer.id} now={now} />}
+            </div>
+            <TemperaturePanel printer={printer} canOperate={canOperate} />
+          </TabPanel>
+          {/* What the printer's software and host say about themselves, seldom needed. */}
+          <TabPanel id="system" className={PANEL_CLASS}>
+            <HealthPanel printer={printer} />
+            <div className="grid items-start gap-6 desk:grid-cols-2">
+              <HostPanel printerId={printer.id} />
+              <ConfigFilesPanel printerId={printer.id} canManage={canManage} />
+            </div>
+          </TabPanel>
+        </LastKnown>
+      </Tabs>
     </>
   );
 }

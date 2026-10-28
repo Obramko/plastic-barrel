@@ -69,6 +69,7 @@ const ERROR_TEXTS: Record<ErrorCode, MessageDescriptor> = {
   unknown_profile: msg`That printer profile no longer exists. Pick another one.`,
   model_in_use: msg`Printers use a profile of this model. Give them another profile first.`,
   profile_in_use: msg`Printers use this profile. Give them another profile first.`,
+  invalid_replacement: msg`Printers can only move to another profile of the same model.`,
   invalid_image: msg`The file is not a PNG, JPEG or WebP picture.`,
   image_not_found: msg`That picture no longer exists.`,
   catalog_source_not_found: msg`The server does not know this printer database.`,

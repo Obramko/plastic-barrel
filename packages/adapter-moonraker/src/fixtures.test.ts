@@ -68,6 +68,10 @@ describe('recorded printer traffic', () => {
     const snapshots = replay('motion-sensor');
     expectSane(snapshots);
     expect(snapshots.at(-1)?.heaters.some((heater) => heater.kind === 'bed')).toBe(true);
+    expect(snapshots.at(-1)?.filamentSensors).toEqual([
+      { name: 'switch_sensor', enabled: true, filamentDetected: true },
+      { name: 'encoder_sensor', enabled: true, filamentDetected: false },
+    ]);
   });
 
   it('replays a printer with a single bed heater', () => {

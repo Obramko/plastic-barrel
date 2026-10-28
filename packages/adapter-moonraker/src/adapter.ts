@@ -16,6 +16,7 @@ import {
   configFilesFrom,
   diskFrom,
   driverStepper,
+  filamentSensorName,
   heaterKind,
   historyFrom,
   hostFrom,
@@ -489,11 +490,8 @@ class MoonrakerAdapter implements PrinterAdapter {
         if (heaterKind(name) !== null) subscription[name] = ['temperature', 'target', 'power'];
         if (isTemperatureSensor(name)) subscription[name] = ['temperature'];
         if (driverStepper(name) !== null) subscription[name] = ['drv_status', 'temperature'];
-        if (
-          name.startsWith('filament_switch_sensor ') ||
-          name.startsWith('filament_motion_sensor ')
-        ) {
-          subscription[name] = null;
+        if (filamentSensorName(name) !== null) {
+          subscription[name] = ['filament_detected', 'enabled'];
         }
       }
       this.#pendingUpdates = [];

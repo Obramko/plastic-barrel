@@ -27,6 +27,7 @@
   "devDependencies": {
     "@plastic-barrel/moonraker-sim": "workspace:*",
     "@types/ws": "8.18.2",
+    "kysely": "0.29.7",
     "ws": "8.22.0"
   }
 }

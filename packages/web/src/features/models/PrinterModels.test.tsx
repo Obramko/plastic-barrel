@@ -30,11 +30,14 @@ const manager = me({
   permissions: ['printers.manage', 'printers.view', 'settings.manage'],
 });
 
+/** Profile deletes the fake server took, with the profile their printers moved to. */
+let deletes: Array<{ path: string; replacement: string }> = [];
+
 /** A fake server with models and profiles that change as the requests say. */
 function serve(start: { models?: PrinterModel[]; profiles?: PrinterProfile[] } = {}) {
   let models = start.models ?? [printerModel()];
   let profiles = start.profiles ?? [printerProfile()];
-  return fakeFetch((method, path, body) => {
+  return fakeFetch((method, path, body, query) => {
     if (path === '/api/auth/me') return { status: 200, body: manager };
     if (path === '/api/printers') return { status: 200, body: [] };
     if (path === '/api/visit') return { status: 200, body: visitPlan() };
@@ -63,6 +66,11 @@ function serve(start: { models?: PrinterModel[]; profiles?: PrinterProfile[] } =
       return { status: 201, body: created };
     }
     if (method === 'DELETE' && path.startsWith('/api/printer-profiles/')) {
+      const replacement = query.get('replacementProfileId');
+      if (replacement !== null) {
+        deletes.push({ path, replacement });
+        return { status: 204 };
+      }
       return {
         status: 409,
         body: { error: 'Printers use this profile: Luna', code: 'profile_in_use' },
@@ -270,7 +278,58 @@ describe('the printer models page', () => {
     expect(within(flavour).getByRole('radio', { name: 'Klipper' })).toBeChecked();
   });
 
-  it('says why a profile in use cannot be deleted', async () => {
+  it('moves the printers of a deleted profile to the replacement picked', async () => {
+    deletes = [];
+    const inUse = printerProfile({ printerCount: 2 });
+    const wide = printerProfile({
+      id: '00000000-0000-4000-8000-0000000000e3',
+      name: 'Whiskers Works Mittens 220 0.6 nozzle',
+      variant: '0.6',
+      nozzleDiameters: [0.6],
+    });
+    const fine = printerProfile({
+      id: '00000000-0000-4000-8000-0000000000e4',
+      name: 'Whiskers Works Mittens 220 0.2 nozzle',
+      variant: '0.2',
+      nozzleDiameters: [0.2],
+    });
+    renderAt(serve({ profiles: [inUse, wide, fine] }));
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole('button', { name: 'Delete Whiskers Works Mittens 220 0.4 nozzle' }),
+    );
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('2 printers use this profile.');
+    await user.click(within(dialog).getByRole('button', { name: /Move them to/ }));
+    await user.click(
+      await screen.findByRole('option', { name: 'Whiskers Works Mittens 220 0.2 nozzle' }),
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Delete profile' }));
+    await waitFor(() =>
+      expect(deletes).toEqual([
+        { path: `/api/printer-profiles/${inUse.id}`, replacement: fine.id },
+      ]),
+    );
+  });
+
+  it('explains that a profile in use cannot go while the model has no other', async () => {
+    renderAt(serve({ profiles: [printerProfile({ printerCount: 1 })] }));
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole('button', { name: 'Delete Whiskers Works Mittens 220 0.4 nozzle' }),
+    );
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent(
+      '1 printer uses this profile, and the model has no other profile for it. Add another profile to the model first.',
+    );
+    expect(within(dialog).queryByRole('button', { name: 'Delete profile' })).toBeNull();
+    await user.click(within(dialog).getByRole('button', { name: 'Add profile' }));
+    expect(
+      await screen.findByRole('dialog', { name: 'Add a profile to Whiskers Works Mittens 220' }),
+    ).toBeInTheDocument();
+  });
+
+  it('says why the server refused to delete a profile', async () => {
     const fetch = serve();
     renderAt(fetch);
     const user = userEvent.setup();
@@ -284,6 +343,23 @@ describe('the printer models page', () => {
         'Printers use this profile. Give them another profile first.',
       ),
     ).toBeInTheDocument();
+  });
+
+  it('asks where the printers go in Ukrainian', async () => {
+    await activateLocale('uk');
+    const other = printerProfile({
+      id: '00000000-0000-4000-8000-0000000000e3',
+      name: 'Mittens 0.6',
+    });
+    renderAt(serve({ profiles: [printerProfile({ printerCount: 3 }), other] }));
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole('button', { name: 'Видалити Whiskers Works Mittens 220 0.4 nozzle' }),
+    );
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent(
+      '3 принтери використовують цей профіль. Виберіть профіль, на який їх перевести.',
+    );
   });
 
   it('counts printers with Ukrainian plurals', async () => {

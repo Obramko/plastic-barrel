@@ -23,6 +23,17 @@ export interface SensorReading {
   temperature: number;
 }
 
+/**
+ * A sensor that tells whether filament is loaded (spec 4.5.10). Some firmwares switch their sensors
+ * off outside prints, and an off sensor's reading says nothing (spec 4.10.7).
+ */
+export interface FilamentSensorReading {
+  /** The printer's own name for the sensor. */
+  name: string;
+  enabled: boolean;
+  filamentDetected: boolean;
+}
+
 /** A power or clock limit the host board runs into (on a Raspberry Pi, what `vcgencmd` reports). */
 export type ThrottleFlag =
   | 'under_voltage'
@@ -77,6 +88,7 @@ export interface PrinterSnapshot {
   job: JobSnapshot;
   heaters: HeaterReading[];
   sensors: SensorReading[];
+  filamentSensors: FilamentSensorReading[];
   health: PrinterHealth;
 }
 

@@ -16,6 +16,7 @@ describe('emptySnapshot', () => {
       },
       heaters: [],
       sensors: [],
+      filamentSensors: [],
       health: { host: null, drivers: [], softwareWarnings: [] },
     });
   });

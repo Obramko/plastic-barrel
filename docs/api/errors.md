@@ -49,9 +49,10 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `model_not_found` | 404 | No printer model with that id. |
 | `profile_not_found` | 404 | No printer profile with that id. |
 | `unknown_model` | 400 | A profile names a printer model that does not exist. |
-| `unknown_profile` | 400 | A printer was given a profile that does not exist. |
+| `unknown_profile` | 400 | A printer was given a profile that does not exist, or a deleted profile's printers were to move to one. |
 | `model_in_use` | 409 | A model cannot be deleted while a printer has one of its profiles; `error` names the printers. |
-| `profile_in_use` | 409 | A profile cannot be deleted while a printer has it; `error` names the printers. |
+| `profile_in_use` | 409 | A profile cannot be deleted while a printer has it unless `replacementProfileId` names where its printers move; `error` names the printers. |
+| `invalid_replacement` | 400 | The printers of a deleted profile can only move to another profile of the same model. |
 | `invalid_image` | 400 | An upload is not a PNG, JPEG or WebP picture, whatever its content type says. |
 | `image_not_found` | 404 | No picture with that id. |
 | `catalog_source_not_found` | 404 | No printer database with that id; the Orca Slicer one is `orca`. |

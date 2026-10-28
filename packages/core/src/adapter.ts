@@ -61,6 +61,7 @@ export function emptySnapshot(connection: ConnectionState = 'connecting'): Print
     },
     heaters: [],
     sensors: [],
+    filamentSensors: [],
     health: { host: null, drivers: [], softwareWarnings: [] },
   };
 }

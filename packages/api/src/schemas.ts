@@ -281,6 +281,22 @@ export const PrinterView = Type.Object({
         { description: 'A temperature sensor that is not a heater.' },
       ),
     ),
+    filamentSensors: Type.Array(
+      Type.Object({
+        name: Type.String({ description: 'The printer’s own name for the sensor.' }),
+        enabled: Type.Boolean({
+          description:
+            'Whether the sensor is switched on. Some firmwares switch it off outside prints, and ' +
+            'an off sensor’s `filamentDetected` says nothing.',
+        }),
+        filamentDetected: Type.Boolean(),
+      }),
+      {
+        description:
+          'Sensors that tell whether filament is loaded, both switch and motion sensors; empty ' +
+          'when the printer has none.',
+      },
+    ),
     health: Type.Object(
       {
         host: Nullable(

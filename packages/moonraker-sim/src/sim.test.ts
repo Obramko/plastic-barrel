@@ -347,4 +347,40 @@ describe('MoonrakerSim', () => {
     expect((text.match(/Content-Type: image\/jpeg/g) ?? []).length).toBeGreaterThanOrEqual(2);
     expect((await fetch(`${sim.url}/webcam/?action=nothing`)).status).toBe(404);
   });
+
+  it('has a runout sensor; running out pauses a print, unless the sensor is off', async () => {
+    const { sim, client } = await setup();
+    await client.call('server.connection.identify', { api_key: 'cat-key' });
+    const sensor = 'filament_switch_sensor runout';
+    const reply = await client.call('printer.objects.subscribe', {
+      objects: { [sensor]: null, print_stats: ['state'] },
+    });
+    expect(reply.result).toMatchObject({
+      status: { [sensor]: { filament_detected: true, enabled: true } },
+    });
+
+    sim.setStatus({ print_stats: { state: 'printing' } });
+    sim.setFilament(false);
+    await client.flush();
+    const query = await client.call('printer.objects.query', {
+      objects: { [sensor]: null, print_stats: ['state'] },
+    });
+    expect(query.result).toMatchObject({
+      status: { [sensor]: { filament_detected: false }, print_stats: { state: 'paused' } },
+    });
+
+    sim.setFilament(true);
+    sim.setStatus({ print_stats: { state: 'printing' } });
+    sim.setFilamentSensorEnabled(false);
+    sim.setFilament(false);
+    const after = await client.call('printer.objects.query', {
+      objects: { [sensor]: null, print_stats: ['state'] },
+    });
+    expect(after.result).toMatchObject({
+      status: {
+        [sensor]: { filament_detected: false, enabled: false },
+        print_stats: { state: 'printing' },
+      },
+    });
+  });
 });

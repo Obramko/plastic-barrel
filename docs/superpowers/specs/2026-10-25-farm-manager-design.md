@@ -129,7 +129,9 @@ file's hash. (ADR 0012)
 model it belongs to, the nozzle variant and the diameter of each extruder's nozzle, the nozzle type and
 the G-code flavour. A profile uses its model's bed unless it has its own, for the few models whose bed
 differs by nozzle. A model has any number of profiles; a printer has one profile or none. A profile in
-use by a printer cannot be deleted, and neither can its model.
+use by a printer is deleted only together with moving its printers to another profile of the same
+model, picked when deleting, in one transaction; while the model has no other profile it cannot be
+deleted. A model in use cannot be deleted.
 
 {3.2c} **Photo.** What a printer looks like on the farm and printer pages: a photo uploaded for that
 printer, else the picture of its profile's model, else none. Photos and model pictures are stored and
@@ -443,7 +445,10 @@ the advice is to change the spool in advance. The operator decides; nothing is b
 {4.5.9} Choosing plates on purpose to use up a spool is a later ranking plugin.
 
 {4.5.10} In practice filament sensors report only whether filament is present. The design does not
-assume motion or tangle detection; a motion sensor, where present, is an optional capability.
+assume motion or tangle detection; a motion sensor, where present, is an optional capability. The
+adapter reports each switch and motion sensor alike: its name, whether it is switched on and whether it
+sees filament. The printer page shows each one as "Filament present", "No filament" or "Sensor off";
+an off sensor's reading is not shown (4.10.7).
 
 {4.5.11} Spoolman is an external service (5.4). A farm may use several Spoolman instances, and each
 printer is bound to one of them.
@@ -743,6 +748,11 @@ ones follow what Moonraker already streams, and the page asks again every 10 sec
 `printers.manage` opens one as plain text, read from the printer on demand and never written; config
 files may hold secrets such as API keys, so seeing their content needs that permission. Only a file
 the printer lists, of at most 1 MiB, is read, and the adapter sends no other HTTP request.
+
+{4.14.3} The printer log, the host details and the configuration files with their backups sit on the
+printer page's System tab, since they are seldom needed; the main view keeps the state, the print, the
+cameras, the temperatures and the filament sensors. The tab is in the page's address (`?tab=system`),
+so a link opens it.
 
 ### 4.15 Configuration backups
 

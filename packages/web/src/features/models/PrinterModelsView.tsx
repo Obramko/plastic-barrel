@@ -16,10 +16,13 @@ import {
   useBedText,
 } from '../../app/models.ts';
 import { PageHeader } from '../../app/PageHeader.tsx';
+import { PRINTERS_KEY } from '../../app/printers.ts';
 import { can, useMe } from '../../app/session.ts';
 import { Button } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
+import { Modal } from '../../ui/Modal.tsx';
 import { PictureUpload } from '../../ui/PictureUpload.tsx';
+import { Select } from '../../ui/Select.tsx';
 import { ModelDialog } from './ModelDialog.tsx';
 import { ModelPicture } from './ModelPicture.tsx';
 import { ProfileDialog } from './ProfileDialog.tsx';
@@ -33,7 +36,15 @@ function useUsedBy(): (count: number) => string | null {
       : t({ message: plural(count, { one: 'Used by # printer', other: 'Used by # printers' }) });
 }
 
-function ProfileRow({ model, profile }: { model: PrinterModel; profile: PrinterProfile }) {
+interface ProfileRowProps {
+  model: PrinterModel;
+  profile: PrinterProfile;
+  /** The model's other profiles, where printers of this one can move when it is deleted. */
+  others: PrinterProfile[];
+  onAddProfile: () => void;
+}
+
+function ProfileRow({ model, profile, others, onAddProfile }: ProfileRowProps) {
   const { t } = useLingui();
   const api = useApi();
   const queryClient = useQueryClient();
@@ -44,13 +55,21 @@ function ProfileRow({ model, profile }: { model: PrinterModel; profile: PrinterP
   const name = profile.name;
   const nozzles = profile.nozzleDiameters.map((size) => `${size}`).join(' + ');
   const used = usedBy(profile.printerCount);
+  const count = profile.printerCount;
+  const inUse = count > 0;
+  const [replacement, setReplacement] = useState<string | null>(null);
+  const replacementId = replacement ?? others[0]?.id ?? null;
 
   async function remove(): Promise<string | null> {
     const { response, error } = await api.DELETE('/api/printer-profiles/{id}', {
-      params: { path: { id: profile.id } },
+      params: {
+        path: { id: profile.id },
+        query: inUse && replacementId !== null ? { replacementProfileId: replacementId } : {},
+      },
     });
     if (!response.ok) return errorMessage(error) ?? t`The server did not delete the profile.`;
     await queryClient.invalidateQueries({ queryKey: PROFILES_KEY });
+    if (inUse) await queryClient.invalidateQueries({ queryKey: PRINTERS_KEY });
     return null;
   }
 
@@ -92,16 +111,71 @@ function ProfileRow({ model, profile }: { model: PrinterModel; profile: PrinterP
       {editing && (
         <ProfileDialog model={model} profile={profile} isOpen onClose={() => setEditing(false)} />
       )}
-      <ConfirmDialog
-        title={t`Delete ${name}?`}
-        isOpen={deleting}
-        onClose={() => setDeleting(false)}
-        confirmLabel={t`Delete profile`}
-        confirmIcon={TrashCan}
-        onConfirm={remove}
-      >
-        <Trans>The profile is removed from its model. This cannot be undone.</Trans>
-      </ConfirmDialog>
+      {inUse && others.length === 0 ? (
+        <Modal
+          title={t`Cannot delete ${name} yet`}
+          isOpen={deleting}
+          onOpenChange={(open) => !open && setDeleting(false)}
+        >
+          <p className="m-0 text-muted">
+            {t({
+              message: plural(count, {
+                one: '# printer uses this profile, and the model has no other profile for it. Add another profile to the model first.',
+                other:
+                  '# printers use this profile, and the model has no other profile for them. Add another profile to the model first.',
+              }),
+            })}
+          </p>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button onPress={() => setDeleting(false)}>
+              <Trans>Cancel</Trans>
+            </Button>
+            <Button
+              variant="brass"
+              onPress={() => {
+                setDeleting(false);
+                onAddProfile();
+              }}
+            >
+              <Add size={16} aria-hidden="true" />
+              <Trans>Add profile</Trans>
+            </Button>
+          </div>
+        </Modal>
+      ) : (
+        <ConfirmDialog
+          title={t`Delete ${name}?`}
+          isOpen={deleting}
+          onClose={() => setDeleting(false)}
+          confirmLabel={t`Delete profile`}
+          confirmIcon={TrashCan}
+          onConfirm={remove}
+        >
+          {inUse && replacementId !== null ? (
+            <div className="flex flex-col gap-4">
+              <p className="m-0">
+                {t({
+                  message: plural(count, {
+                    one: '# printer uses this profile. Choose the profile it moves to.',
+                    other: '# printers use this profile. Choose the profile they move to.',
+                  }),
+                })}
+              </p>
+              <Select
+                label={count === 1 ? t`Move it to` : t`Move them to`}
+                options={others.map((other) => ({ id: other.id, label: other.name }))}
+                value={replacementId}
+                onChange={setReplacement}
+              />
+              <p className="m-0">
+                <Trans>The profile is removed from its model. This cannot be undone.</Trans>
+              </p>
+            </div>
+          ) : (
+            <Trans>The profile is removed from its model. This cannot be undone.</Trans>
+          )}
+        </ConfirmDialog>
+      )}
     </li>
   );
 }
@@ -193,7 +267,13 @@ function ModelCard({ model, profiles }: { model: PrinterModel; profiles: Printer
       {profiles.length > 0 && (
         <ul className="m-0 list-none p-0 desk:pl-24">
           {profiles.map((profile) => (
-            <ProfileRow key={profile.id} model={model} profile={profile} />
+            <ProfileRow
+              key={profile.id}
+              model={model}
+              profile={profile}
+              others={profiles.filter((other) => other.id !== profile.id)}
+              onAddProfile={() => setAdding(true)}
+            />
           ))}
         </ul>
       )}

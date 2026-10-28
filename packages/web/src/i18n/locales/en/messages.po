@@ -59,6 +59,14 @@ msgstr "{count, plural, one {# new} other {# new}}"
 msgid "{count, plural, one {# printer stays on the farm without a place.} other {# printers stay on the farm without a place.}}"
 msgstr "{count, plural, one {# printer stays on the farm without a place.} other {# printers stay on the farm without a place.}}"
 
+#: src/features/models/PrinterModelsView.tsx
+msgid "{count, plural, one {# printer uses this profile, and the model has no other profile for it. Add another profile to the model first.} other {# printers use this profile, and the model has no other profile for them. Add another profile to the model first.}}"
+msgstr "{count, plural, one {# printer uses this profile, and the model has no other profile for it. Add another profile to the model first.} other {# printers use this profile, and the model has no other profile for them. Add another profile to the model first.}}"
+
+#: src/features/models/PrinterModelsView.tsx
+msgid "{count, plural, one {# printer uses this profile. Choose the profile it moves to.} other {# printers use this profile. Choose the profile they move to.}}"
+msgstr "{count, plural, one {# printer uses this profile. Choose the profile it moves to.} other {# printers use this profile. Choose the profile they move to.}}"
+
 #: src/features/farm/Places.tsx
 #: src/features/settings/texts.ts
 msgid "{count, plural, one {# printer} other {# printers}}"
@@ -569,6 +577,7 @@ msgstr "Cameras"
 #: src/features/farm/PlaceDialog.tsx
 #: src/features/models/ModelDialog.tsx
 #: src/features/models/OrcaPicker.tsx
+#: src/features/models/PrinterModelsView.tsx
 #: src/features/models/ProfileDialog.tsx
 #: src/ui/ConfirmDialog.tsx
 msgid "Cancel"
@@ -577,6 +586,10 @@ msgstr "Cancel"
 #: src/features/printer/panels.tsx
 msgid "Cancelled"
 msgstr "Cancelled"
+
+#: src/features/models/PrinterModelsView.tsx
+msgid "Cannot delete {name} yet"
+msgstr "Cannot delete {name} yet"
 
 #: src/features/farm/CellPicker.tsx
 msgid "Cell"
@@ -1163,9 +1176,18 @@ msgstr "Filament"
 msgid "Filament motion sensor"
 msgstr "Filament motion sensor"
 
+#: src/features/printer/FilamentSensors.tsx
+msgid "Filament present"
+msgstr "Filament present"
+
+#: src/features/printer/FilamentSensors.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "Filament sensor"
 msgstr "Filament sensor"
+
+#: src/features/printer/FilamentSensors.tsx
+msgid "Filament sensors"
+msgstr "Filament sensors"
 
 #: src/features/printer/panels.tsx
 msgid "File"
@@ -1733,6 +1755,14 @@ msgstr "Move {name} down"
 msgid "Move {name} up"
 msgstr "Move {name} up"
 
+#: src/features/models/PrinterModelsView.tsx
+msgid "Move it to"
+msgstr "Move it to"
+
+#: src/features/models/PrinterModelsView.tsx
+msgid "Move them to"
+msgstr "Move them to"
+
 #: src/features/settings/MySettings.tsx
 msgid "My settings"
 msgstr "My settings"
@@ -1837,6 +1867,10 @@ msgstr "No connection to the farm."
 #: src/features/printer/panels.tsx
 msgid "No end time yet"
 msgstr "No end time yet"
+
+#: src/features/printer/FilamentSensors.tsx
+msgid "No filament"
+msgstr "No filament"
 
 #: src/features/printer/panels.tsx
 msgid "No heaters reported yet."
@@ -2094,6 +2128,10 @@ msgstr "Operating system"
 msgid "Out of service"
 msgstr "Out of service"
 
+#: src/features/printer/PrinterDetail.tsx
+msgid "Overview"
+msgstr "Overview"
+
 #: src/features/access/permissions.ts
 msgid "own access tokens"
 msgstr "own access tokens"
@@ -2232,6 +2270,10 @@ msgid "Printer models need the printers.manage permission."
 msgstr "Printer models need the printers.manage permission."
 
 #: src/features/printer/PrinterDetail.tsx
+msgid "Printer page"
+msgstr "Printer page"
+
+#: src/features/printer/PrinterDetail.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "Printer settings"
 msgstr "Printer settings"
@@ -2247,6 +2289,10 @@ msgstr "Printers and places"
 #: src/features/farm/FarmOverview.tsx
 msgid "Printers appear here once an administrator adds them."
 msgstr "Printers appear here once an administrator adds them."
+
+#: src/app/api.ts
+msgid "Printers can only move to another profile of the same model."
+msgstr "Printers can only move to another profile of the same model."
 
 #: src/app/api.ts
 msgid "Printers use a profile of this model. Give them another profile first."
@@ -2483,6 +2529,10 @@ msgstr "Send <0>{command}</0> to the farm’s bot by <1>{until}</1>."
 msgid "Sensor"
 msgstr "Sensor"
 
+#: src/features/printer/FilamentSensors.tsx
+msgid "Sensor off"
+msgstr "Sensor off"
+
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "Separate tags with commas, such as big-bed, 0.6-nozzle."
@@ -2598,6 +2648,10 @@ msgstr "Such as http://mittens.local:7125."
 #: src/features/printer/PrinterSettings.tsx
 msgid "supported"
 msgstr "supported"
+
+#: src/features/printer/PrinterDetail.tsx
+msgid "System"
+msgstr "System"
 
 #: src/features/farm/PlaceDialog.tsx
 msgid "Table"

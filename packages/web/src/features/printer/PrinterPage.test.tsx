@@ -303,6 +303,93 @@ describe('printer page', () => {
     expect(screen.queryByRole('region', { name: 'Camera' })).toBeNull();
   });
 
+  it('shows each filament sensor in words, and no section without one', async () => {
+    const base = printer({ id: luna.id, name: luna.name, place: luna.place });
+    renderPrinter(
+      serve(operator, {
+        ...base,
+        snapshot: {
+          ...base.snapshot,
+          filamentSensors: [
+            { name: 'runout', enabled: true, filamentDetected: true },
+            { name: 'spool_box', enabled: true, filamentDetected: false },
+            { name: 'encoder', enabled: false, filamentDetected: false },
+          ],
+        },
+      }),
+    );
+    const sensors = await screen.findByRole('region', { name: 'Filament sensors' });
+    const rows = within(sensors).getAllByRole('listitem');
+    expect(rows.map((row) => row.textContent)).toEqual([
+      'runoutFilament present',
+      'spool_boxNo filament',
+      'encoderSensor off',
+    ]);
+  });
+
+  it('leaves the filament sensors out when the printer has none', async () => {
+    renderPrinter(serve(operator, luna));
+    await screen.findByRole('region', { name: 'Heaters' });
+    expect(screen.queryByRole('region', { name: /Filament sensor/ })).toBeNull();
+  });
+
+  it('names a single filament sensor in the singular, in Ukrainian too', async () => {
+    activateLocale('uk');
+    try {
+      const base = printer({ id: luna.id, name: luna.name, place: luna.place });
+      renderPrinter(
+        serve(operator, {
+          ...base,
+          snapshot: {
+            ...base.snapshot,
+            filamentSensors: [{ name: 'runout', enabled: true, filamentDetected: false }],
+          },
+        }),
+      );
+      const sensors = await screen.findByRole('region', { name: 'Датчик філаменту' });
+      expect(sensors).toHaveTextContent('Немає філаменту');
+    } finally {
+      activateLocale('en');
+    }
+  });
+
+  it('keeps the log, the host and the configuration files on a System tab a link opens', async () => {
+    const history = renderPrinter(serve(manager, luna));
+    const user = userEvent.setup();
+    const overview = await screen.findByRole('tab', { name: 'Overview' });
+    expect(overview).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('region', { name: 'Heaters' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Printer log' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Host' })).toBeNull();
+
+    await user.click(screen.getByRole('tab', { name: 'System' }));
+    await waitFor(() => expect(history.location.search).toBe('?tab=system'));
+    const panel = screen.getByRole('tabpanel', { name: 'System' });
+    expect(within(panel).getByRole('region', { name: 'Printer log' })).toBeInTheDocument();
+    expect(within(panel).getByRole('region', { name: 'Host' })).toBeInTheDocument();
+    expect(within(panel).getByRole('region', { name: 'Configuration files' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Heaters' })).toBeNull();
+
+    await user.click(screen.getByRole('tab', { name: 'Overview' }));
+    await waitFor(() => expect(history.location.search).toBe(''));
+    expect(screen.getByRole('region', { name: 'Heaters' })).toBeInTheDocument();
+  });
+
+  it('opens the System tab from a link, in Ukrainian too', async () => {
+    activateLocale('uk');
+    try {
+      const history = createMemoryHistory({
+        initialEntries: [`/printers/${luna.id}?tab=system`],
+      });
+      render(<App fetch={serve(manager, luna)} clock={clock} history={history} />);
+      const system = await screen.findByRole('tab', { name: 'Система' });
+      expect(system).toHaveAttribute('aria-selected', 'true');
+      expect(await screen.findByRole('region', { name: 'Журнал принтера' })).toBeInTheDocument();
+    } finally {
+      activateLocale('en');
+    }
+  });
+
   it('dims the printer and says how old it is while the event stream is down', async () => {
     const base = printing({ id: luna.id, name: luna.name, place: luna.place }, 72 * 60);
     renderInApp(<PrinterDetail printerId={luna.id} />, {

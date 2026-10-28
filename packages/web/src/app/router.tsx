@@ -5,6 +5,7 @@ import {
   lazyRouteComponent,
   type RouterHistory,
 } from '@tanstack/react-router';
+import { printerSearch } from '../features/printer/printerTabs.ts';
 import { settingsSearch } from '../features/printer/settingsOrigin.ts';
 import { FarmPage } from '../pages/FarmPage.tsx';
 import { NotFoundPage } from '../pages/NotFoundPage.tsx';
@@ -47,6 +48,7 @@ const routeTree = rootRoute.addChildren([
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/printers/$printerId',
+    validateSearch: printerSearch,
     component: PrinterPage,
   }),
   createRoute({

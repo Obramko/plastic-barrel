@@ -157,6 +157,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -285,6 +286,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -492,6 +494,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -649,6 +652,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -720,6 +724,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -812,6 +817,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -1061,6 +1067,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -1153,6 +1160,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -1444,6 +1452,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -1515,6 +1524,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -1757,6 +1767,7 @@
                           "job",
                           "heaters",
                           "sensors",
+                          "filamentSensors",
                           "health"
                         ],
                         "properties": {
@@ -1927,6 +1938,31 @@
                               },
                               "description": "A temperature sensor that is not a heater."
                             }
+                          },
+                          "filamentSensors": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "name",
+                                "enabled",
+                                "filamentDetected"
+                              ],
+                              "properties": {
+                                "name": {
+                                  "type": "string",
+                                  "description": "The printer’s own name for the sensor."
+                                },
+                                "enabled": {
+                                  "type": "boolean",
+                                  "description": "Whether the sensor is switched on. Some firmwares switch it off outside prints, and an off sensor’s `filamentDetected` says nothing."
+                                },
+                                "filamentDetected": {
+                                  "type": "boolean"
+                                }
+                              }
+                            },
+                            "description": "Sensors that tell whether filament is loaded, both switch and motion sensors; empty when the printer has none."
                           },
                           "health": {
                             "type": "object",
@@ -2655,6 +2691,7 @@
                         "job",
                         "heaters",
                         "sensors",
+                        "filamentSensors",
                         "health"
                       ],
                       "properties": {
@@ -2825,6 +2862,31 @@
                             },
                             "description": "A temperature sensor that is not a heater."
                           }
+                        },
+                        "filamentSensors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "name",
+                              "enabled",
+                              "filamentDetected"
+                            ],
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "description": "The printer’s own name for the sensor."
+                              },
+                              "enabled": {
+                                "type": "boolean",
+                                "description": "Whether the sensor is switched on. Some firmwares switch it off outside prints, and an off sensor’s `filamentDetected` says nothing."
+                              },
+                              "filamentDetected": {
+                                "type": "boolean"
+                              }
+                            }
+                          },
+                          "description": "Sensors that tell whether filament is loaded, both switch and motion sensors; empty when the printer has none."
                         },
                         "health": {
                           "type": "object",
@@ -3318,6 +3380,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -3389,6 +3452,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -3460,6 +3524,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -3688,6 +3753,7 @@
                         "job",
                         "heaters",
                         "sensors",
+                        "filamentSensors",
                         "health"
                       ],
                       "properties": {
@@ -3858,6 +3924,31 @@
                             },
                             "description": "A temperature sensor that is not a heater."
                           }
+                        },
+                        "filamentSensors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "name",
+                              "enabled",
+                              "filamentDetected"
+                            ],
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "description": "The printer’s own name for the sensor."
+                              },
+                              "enabled": {
+                                "type": "boolean",
+                                "description": "Whether the sensor is switched on. Some firmwares switch it off outside prints, and an off sensor’s `filamentDetected` says nothing."
+                              },
+                              "filamentDetected": {
+                                "type": "boolean"
+                              }
+                            }
+                          },
+                          "description": "Sensors that tell whether filament is loaded, both switch and motion sensors; empty when the printer has none."
                         },
                         "health": {
                           "type": "object",
@@ -4351,6 +4442,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -4662,6 +4754,7 @@
                         "job",
                         "heaters",
                         "sensors",
+                        "filamentSensors",
                         "health"
                       ],
                       "properties": {
@@ -4832,6 +4925,31 @@
                             },
                             "description": "A temperature sensor that is not a heater."
                           }
+                        },
+                        "filamentSensors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "name",
+                              "enabled",
+                              "filamentDetected"
+                            ],
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "description": "The printer’s own name for the sensor."
+                              },
+                              "enabled": {
+                                "type": "boolean",
+                                "description": "Whether the sensor is switched on. Some firmwares switch it off outside prints, and an off sensor’s `filamentDetected` says nothing."
+                              },
+                              "filamentDetected": {
+                                "type": "boolean"
+                              }
+                            }
+                          },
+                          "description": "Sensors that tell whether filament is loaded, both switch and motion sensors; empty when the printer has none."
                         },
                         "health": {
                           "type": "object",
@@ -5325,6 +5443,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -5396,6 +5515,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -5467,6 +5587,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -5559,6 +5680,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -5802,6 +5924,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -6035,6 +6158,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -6380,6 +6504,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -6503,6 +6628,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -6574,6 +6700,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -6700,6 +6827,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -6771,6 +6899,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -6842,6 +6971,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -6960,6 +7090,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -7209,6 +7340,7 @@
                         "job",
                         "heaters",
                         "sensors",
+                        "filamentSensors",
                         "health"
                       ],
                       "properties": {
@@ -7379,6 +7511,31 @@
                             },
                             "description": "A temperature sensor that is not a heater."
                           }
+                        },
+                        "filamentSensors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "name",
+                              "enabled",
+                              "filamentDetected"
+                            ],
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "description": "The printer’s own name for the sensor."
+                              },
+                              "enabled": {
+                                "type": "boolean",
+                                "description": "Whether the sensor is switched on. Some firmwares switch it off outside prints, and an off sensor’s `filamentDetected` says nothing."
+                              },
+                              "filamentDetected": {
+                                "type": "boolean"
+                              }
+                            }
+                          },
+                          "description": "Sensors that tell whether filament is loaded, both switch and motion sensors; empty when the printer has none."
                         },
                         "health": {
                           "type": "object",
@@ -7872,6 +8029,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -7943,6 +8101,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -8170,6 +8329,7 @@
                         "job",
                         "heaters",
                         "sensors",
+                        "filamentSensors",
                         "health"
                       ],
                       "properties": {
@@ -8340,6 +8500,31 @@
                             },
                             "description": "A temperature sensor that is not a heater."
                           }
+                        },
+                        "filamentSensors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "name",
+                              "enabled",
+                              "filamentDetected"
+                            ],
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "description": "The printer’s own name for the sensor."
+                              },
+                              "enabled": {
+                                "type": "boolean",
+                                "description": "Whether the sensor is switched on. Some firmwares switch it off outside prints, and an off sensor’s `filamentDetected` says nothing."
+                              },
+                              "filamentDetected": {
+                                "type": "boolean"
+                              }
+                            }
+                          },
+                          "description": "Sensors that tell whether filament is loaded, both switch and motion sensors; empty when the printer has none."
                         },
                         "health": {
                           "type": "object",
@@ -8833,6 +9018,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -9098,6 +9284,7 @@
                         "job",
                         "heaters",
                         "sensors",
+                        "filamentSensors",
                         "health"
                       ],
                       "properties": {
@@ -9268,6 +9455,31 @@
                             },
                             "description": "A temperature sensor that is not a heater."
                           }
+                        },
+                        "filamentSensors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "name",
+                              "enabled",
+                              "filamentDetected"
+                            ],
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "description": "The printer’s own name for the sensor."
+                              },
+                              "enabled": {
+                                "type": "boolean",
+                                "description": "Whether the sensor is switched on. Some firmwares switch it off outside prints, and an off sensor’s `filamentDetected` says nothing."
+                              },
+                              "filamentDetected": {
+                                "type": "boolean"
+                              }
+                            }
+                          },
+                          "description": "Sensors that tell whether filament is loaded, both switch and motion sensors; empty when the printer has none."
                         },
                         "health": {
                           "type": "object",
@@ -9761,6 +9973,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -10015,6 +10228,7 @@
                         "job",
                         "heaters",
                         "sensors",
+                        "filamentSensors",
                         "health"
                       ],
                       "properties": {
@@ -10185,6 +10399,31 @@
                             },
                             "description": "A temperature sensor that is not a heater."
                           }
+                        },
+                        "filamentSensors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "name",
+                              "enabled",
+                              "filamentDetected"
+                            ],
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "description": "The printer’s own name for the sensor."
+                              },
+                              "enabled": {
+                                "type": "boolean",
+                                "description": "Whether the sensor is switched on. Some firmwares switch it off outside prints, and an off sensor’s `filamentDetected` says nothing."
+                              },
+                              "filamentDetected": {
+                                "type": "boolean"
+                              }
+                            }
+                          },
+                          "description": "Sensors that tell whether filament is loaded, both switch and motion sensors; empty when the printer has none."
                         },
                         "health": {
                           "type": "object",
@@ -10678,6 +10917,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -10932,6 +11172,7 @@
                         "job",
                         "heaters",
                         "sensors",
+                        "filamentSensors",
                         "health"
                       ],
                       "properties": {
@@ -11102,6 +11343,31 @@
                             },
                             "description": "A temperature sensor that is not a heater."
                           }
+                        },
+                        "filamentSensors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "name",
+                              "enabled",
+                              "filamentDetected"
+                            ],
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "description": "The printer’s own name for the sensor."
+                              },
+                              "enabled": {
+                                "type": "boolean",
+                                "description": "Whether the sensor is switched on. Some firmwares switch it off outside prints, and an off sensor’s `filamentDetected` says nothing."
+                              },
+                              "filamentDetected": {
+                                "type": "boolean"
+                              }
+                            }
+                          },
+                          "description": "Sensors that tell whether filament is loaded, both switch and motion sensors; empty when the printer has none."
                         },
                         "health": {
                           "type": "object",
@@ -11595,6 +11861,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -11838,6 +12105,7 @@
                           "job",
                           "heaters",
                           "sensors",
+                          "filamentSensors",
                           "health"
                         ],
                         "properties": {
@@ -12008,6 +12276,31 @@
                               },
                               "description": "A temperature sensor that is not a heater."
                             }
+                          },
+                          "filamentSensors": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "name",
+                                "enabled",
+                                "filamentDetected"
+                              ],
+                              "properties": {
+                                "name": {
+                                  "type": "string",
+                                  "description": "The printer’s own name for the sensor."
+                                },
+                                "enabled": {
+                                  "type": "boolean",
+                                  "description": "Whether the sensor is switched on. Some firmwares switch it off outside prints, and an off sensor’s `filamentDetected` says nothing."
+                                },
+                                "filamentDetected": {
+                                  "type": "boolean"
+                                }
+                              }
+                            },
+                            "description": "Sensors that tell whether filament is loaded, both switch and motion sensors; empty when the printer has none."
                           },
                           "health": {
                             "type": "object",
@@ -12502,6 +12795,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -12746,6 +13040,7 @@
                           "job",
                           "heaters",
                           "sensors",
+                          "filamentSensors",
                           "health"
                         ],
                         "properties": {
@@ -12916,6 +13211,31 @@
                               },
                               "description": "A temperature sensor that is not a heater."
                             }
+                          },
+                          "filamentSensors": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "name",
+                                "enabled",
+                                "filamentDetected"
+                              ],
+                              "properties": {
+                                "name": {
+                                  "type": "string",
+                                  "description": "The printer’s own name for the sensor."
+                                },
+                                "enabled": {
+                                  "type": "boolean",
+                                  "description": "Whether the sensor is switched on. Some firmwares switch it off outside prints, and an off sensor’s `filamentDetected` says nothing."
+                                },
+                                "filamentDetected": {
+                                  "type": "boolean"
+                                }
+                              }
+                            },
+                            "description": "Sensors that tell whether filament is loaded, both switch and motion sensors; empty when the printer has none."
                           },
                           "health": {
                             "type": "object",
@@ -13410,6 +13730,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -13481,6 +13802,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -13751,6 +14073,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -13939,6 +14262,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -14010,6 +14334,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -14180,6 +14505,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -14479,6 +14805,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -14550,6 +14877,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -14792,6 +15120,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -14874,6 +15203,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -15149,6 +15479,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -15358,6 +15689,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -15429,6 +15761,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -15522,6 +15855,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -16112,6 +16446,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -16498,6 +16833,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -16569,6 +16905,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -16662,6 +16999,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -16733,6 +17071,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -17045,6 +17384,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -17116,6 +17456,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -17406,6 +17747,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -18034,6 +18376,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -18448,6 +18791,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -18519,6 +18863,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -18552,8 +18897,18 @@
         "tags": [
           "printer models"
         ],
-        "description": "Deletes a profile; refused while a printer uses it.",
+        "description": "Deletes a profile. Printers that use it move to `replacementProfileId`, another profile of the same model, in the same transaction; without one a profile in use is refused.",
         "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "query",
+            "name": "replacementProfileId",
+            "required": false,
+            "description": "The profile the printers of the deleted one move to."
+          },
           {
             "schema": {
               "type": "string",
@@ -18567,6 +18922,78 @@
         "responses": {
           "204": {
             "description": "Default Response"
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "missing_permission",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "invalid_setting",
+                        "clearing_range_inverted",
+                        "printer_not_found",
+                        "printer_not_started",
+                        "plate_in_use",
+                        "config_version_not_found",
+                        "diff_too_large",
+                        "place_not_found",
+                        "unknown_place",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_replacement",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "username_taken",
+                        "unknown_roles",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_permissions",
+                        "builtin_role",
+                        "permissions_not_held",
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way",
+                        "no_visit_planned"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
+                    }
+                  }
+                }
+              }
+            }
           },
           "404": {
             "description": "Default Response",
@@ -18612,6 +19039,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -18683,6 +19111,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -18798,6 +19227,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -18984,6 +19414,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -19054,6 +19485,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -19143,6 +19575,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -19412,6 +19845,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -19482,6 +19916,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -19571,6 +20006,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -19704,6 +20140,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -19774,6 +20211,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -19863,6 +20301,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -20412,6 +20851,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -20482,6 +20922,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -20571,6 +21012,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -20863,6 +21305,7 @@
                                 "unknown_profile",
                                 "model_in_use",
                                 "profile_in_use",
+                                "invalid_replacement",
                                 "invalid_image",
                                 "image_not_found",
                                 "catalog_source_not_found",
@@ -20960,6 +21403,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -21030,6 +21474,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -21119,6 +21564,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -21319,6 +21765,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -21623,6 +22070,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -21745,6 +22193,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -21899,6 +22348,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -22187,6 +22637,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -22462,6 +22913,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -23393,6 +23845,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -23842,6 +24295,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -23913,6 +24367,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -24486,6 +24941,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -24568,6 +25024,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -24727,6 +25184,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -24798,6 +25256,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -24869,6 +25328,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",
@@ -24972,6 +25432,7 @@
                         "unknown_profile",
                         "model_in_use",
                         "profile_in_use",
+                        "invalid_replacement",
                         "invalid_image",
                         "image_not_found",
                         "catalog_source_not_found",

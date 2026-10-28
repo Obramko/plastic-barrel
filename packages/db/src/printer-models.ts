@@ -81,7 +81,12 @@ export interface ImportResult {
   profiles: Array<{ id: string; key: string; created: boolean }>;
 }
 
-export type ModelRuleCode = 'unknown_model' | 'unknown_profile' | 'model_in_use' | 'profile_in_use';
+export type ModelRuleCode =
+  | 'unknown_model'
+  | 'unknown_profile'
+  | 'model_in_use'
+  | 'profile_in_use'
+  | 'invalid_replacement';
 
 /** A change refused because of what uses or is missing; `printers` names the printers in the way. */
 export class ModelRuleError extends Error {
@@ -323,9 +328,43 @@ export class PrinterModelRepository {
     return result.numUpdatedRows > 0n;
   }
 
-  /** Refused with `profile_in_use` while a printer has it; returns false when there is no such profile. */
-  async deleteProfile(id: string): Promise<boolean> {
+  /**
+   * Deletes a profile; returns false when there is no such profile. Printers that use it move to
+   * `replacementId`, another profile of the same model, in the same transaction. Without one it is
+   * refused with `profile_in_use` while a printer has it; a replacement that does not exist is
+   * refused with `unknown_profile`, one of another model or the profile itself with
+   * `invalid_replacement`.
+   */
+  async deleteProfile(id: string, options: { replacementId?: string } = {}): Promise<boolean> {
     return this.#db.transaction().execute(async (trx) => {
+      // Locked so that no printer gets the profile while it is being deleted.
+      const profile = await trx
+        .selectFrom('printer_profiles')
+        .select('model_id')
+        .where('id', '=', id)
+        .forUpdate()
+        .executeTakeFirst();
+      if (profile === undefined) return false;
+      const { replacementId } = options;
+      if (replacementId !== undefined) {
+        await lockProfile(trx, replacementId);
+        const replacement = await trx
+          .selectFrom('printer_profiles')
+          .select('model_id')
+          .where('id', '=', replacementId)
+          .executeTakeFirstOrThrow();
+        if (replacementId === id || replacement.model_id !== profile.model_id) {
+          throw new ModelRuleError(
+            'invalid_replacement',
+            'The replacement must be another profile of the same model',
+          );
+        }
+        await trx
+          .updateTable('printers')
+          .set({ profile_id: replacementId })
+          .where('profile_id', '=', id)
+          .execute();
+      }
       const users = await trx
         .selectFrom('printers')
         .select('name')

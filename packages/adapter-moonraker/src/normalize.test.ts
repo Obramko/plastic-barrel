@@ -135,6 +135,29 @@ describe('temperature sensors', () => {
   });
 });
 
+describe('filament sensors', () => {
+  it('reports switch and motion sensors by name, leaving out ones without a reading', () => {
+    const snapshot = toSnapshot(
+      {
+        'filament_switch_sensor runout': { filament_detected: true, enabled: true },
+        'filament_motion_sensor encoder': { filament_detected: false, enabled: false },
+        'filament_switch_sensor broken': { enabled: true },
+      },
+      meta,
+    );
+    expect(snapshot.filamentSensors).toEqual([
+      { name: 'runout', enabled: true, filamentDetected: true },
+      { name: 'encoder', enabled: false, filamentDetected: false },
+    ]);
+  });
+
+  it('has none when the printer has no filament sensor', () => {
+    expect(
+      toSnapshot({ heater_bed: { temperature: 22, target: 0 } }, meta).filamentSensors,
+    ).toEqual([]);
+  });
+});
+
 describe('health', () => {
   it('reads stepper driver faults from TMC objects', () => {
     const snapshot = toSnapshot(

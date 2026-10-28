@@ -4,6 +4,7 @@ import type {
   ConnectionState,
   DriverFault,
   DriverReading,
+  FilamentSensorReading,
   HeaterReading,
   HostHealth,
   HostInfo,
@@ -101,6 +102,14 @@ export function sensorKinds(
     kinds[name] = (typeof type === 'string' ? SENSOR_TYPES[type] : undefined) ?? 'other';
   }
   return kinds;
+}
+
+/**
+ * Filament sensors, `filament_switch_sensor <name>` and `filament_motion_sensor <name>`; the result
+ * is the sensor's name.
+ */
+export function filamentSensorName(objectName: string): string | null {
+  return /^filament_(?:switch|motion)_sensor (.+)$/.exec(objectName)?.[1] ?? null;
 }
 
 /** TMC stepper drivers, such as `tmc2209 stepper_x`; the result is the stepper's name. */
@@ -231,6 +240,17 @@ export function toSnapshot(status: ObjectState, meta: SnapshotMeta): PrinterSnap
     sensors.push({ id, kind: meta.sensorKinds[id] ?? 'other', temperature });
   }
 
+  const filamentSensors: FilamentSensorReading[] = [];
+  for (const [id, fields] of Object.entries(status)) {
+    const name = filamentSensorName(id);
+    if (name === null || typeof fields.filament_detected !== 'boolean') continue;
+    filamentSensors.push({
+      name,
+      enabled: fields.enabled !== false,
+      filamentDetected: fields.filament_detected,
+    });
+  }
+
   return {
     connection: meta.connection,
     klippy: meta.klippy,
@@ -244,6 +264,7 @@ export function toSnapshot(status: ObjectState, meta: SnapshotMeta): PrinterSnap
     },
     heaters,
     sensors,
+    filamentSensors,
     health: { host: meta.host, drivers, softwareWarnings: meta.softwareWarnings },
   };
 }

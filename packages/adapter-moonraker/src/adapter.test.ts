@@ -343,6 +343,18 @@ describe('Moonraker adapter', () => {
     ]);
   });
 
+  it('reports the filament sensor and follows a runout', async () => {
+    const { sim, waitFor } = await connect();
+    const loaded = await waitFor((s) => online(s) && s.filamentSensors.length > 0, 'sensor');
+    expect(loaded.filamentSensors).toEqual([
+      { name: 'runout', enabled: true, filamentDetected: true },
+    ]);
+    sim.setFilament(false);
+    await waitFor((s) => s.filamentSensors[0]?.filamentDetected === false, 'runout');
+    sim.setFilamentSensorEnabled(false);
+    await waitFor((s) => s.filamentSensors[0]?.enabled === false, 'sensor off');
+  });
+
   it('sends the temperatures the printer kept after it connects', async () => {
     const { sim, events, waitFor } = await connect('cat-key', (s) =>
       s.setTemperatureStore({

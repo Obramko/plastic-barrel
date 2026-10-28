@@ -117,6 +117,45 @@ describe('PrinterModelRepository', () => {
     expect(await models.deleteModel(model.id)).toBe(false);
   });
 
+  it('moves the printers of a deleted profile to a replacement of the same model', async () => {
+    const model = await newModel('Tabby 250');
+    const old = await models.createProfile({ modelId: model.id, name: 'Tabby 0.4' });
+    const replacement = await models.createProfile({ modelId: model.id, name: 'Tabby 0.6' });
+    const other = await models.createProfile({
+      modelId: (await newModel('Calico 180')).id,
+      name: 'Calico 0.4',
+    });
+    const created = await Promise.all(
+      ['Tabby', 'Tom'].map((name) =>
+        printers.create({
+          name,
+          adapter: 'moonraker',
+          baseUrl: `http://${name.toLowerCase()}.local`,
+          apiKey: null,
+          profileId: old.id,
+        }),
+      ),
+    );
+
+    for (const [replacementId, code] of [
+      [other.id, 'invalid_replacement'],
+      [old.id, 'invalid_replacement'],
+      ['00000000-0000-4000-8000-000000000000', 'unknown_profile'],
+    ] as const) {
+      await expect(models.deleteProfile(old.id, { replacementId })).rejects.toMatchObject({
+        code,
+      });
+    }
+    expect((await models.getProfile(old.id))?.printerCount).toBe(2);
+
+    expect(await models.deleteProfile(old.id, { replacementId: replacement.id })).toBe(true);
+    expect(await models.getProfile(old.id)).toBeNull();
+    for (const printer of created) {
+      expect((await printers.get(printer.id))?.profileId).toBe(replacement.id);
+    }
+    expect((await models.getProfile(replacement.id))?.printerCount).toBe(2);
+  });
+
   it('imports a model twice into one row and never deletes a profile', async () => {
     const images = new ImageRepository(test.db);
     const imageId = await images.put(PNG);
