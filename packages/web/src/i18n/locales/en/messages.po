@@ -320,6 +320,10 @@ msgid "A printer more"
 msgstr "A printer more"
 
 #: src/features/settings/texts.ts
+msgid "A printer that comes back sooner is reported neither lost nor back. 0 reports it at once."
+msgstr "A printer that comes back sooner is reported neither lost nor back. 0 reports it at once."
+
+#: src/features/settings/texts.ts
 msgid "A printer warns once when its controller board gets this hot."
 msgstr "A printer warns once when its controller board gets this hot."
 
@@ -2282,6 +2286,10 @@ msgstr "Replace the photo"
 msgid "Replace the picture"
 msgstr "Replace the picture"
 
+#: src/features/settings/texts.ts
+msgid "Report a lost connection after (minutes)"
+msgstr "Report a lost connection after (minutes)"
+
 #: src/features/notifications/kinds.tsx
 msgid "Reports a hardware problem"
 msgstr "Reports a hardware problem"
@@ -2751,6 +2759,10 @@ msgstr "The profile is removed from its model. This cannot be undone."
 msgid "The quickest a printer is cleared. A visit starts earlier by this for each printer already waiting: with 9 printers waiting and 60 seconds each, 9 minutes before the last print ends."
 msgstr "The quickest a printer is cleared. A visit starts earlier by this for each printer already waiting: with 9 printers waiting and 60 seconds each, 9 minutes before the last print ends."
 
+#: src/features/farm/NextVisit.tsx
+msgid "The round after"
+msgstr "The round after"
+
 #: src/features/access/UsersPanel.tsx
 msgid "The server did not accept the change."
 msgstr "The server did not accept the change."
@@ -2924,10 +2936,6 @@ msgstr "The two versions are the same."
 #: src/features/printer/ConfigHistory.tsx
 msgid "The two versions differ too much to compare here."
 msgstr "The two versions differ too much to compare here."
-
-#: src/features/farm/NextVisit.tsx
-msgid "Then {thenClock}: {thenNames}"
-msgstr "Then {thenClock}: {thenNames}"
 
 #: src/features/printer/PrinterDetail.tsx
 #: src/features/printer/PrinterSettings.tsx

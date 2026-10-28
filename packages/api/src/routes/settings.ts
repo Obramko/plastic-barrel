@@ -111,6 +111,12 @@ const FARM_FIELDS = {
     description:
       'How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer).',
   },
+  offlineNotifyMin: {
+    type: 'integer',
+    ...bounds('offlineNotifyMin'),
+    description:
+      'How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online.',
+  },
 } satisfies Record<SettingKey, Field>;
 
 function field<K extends SettingKey>(definition: Field) {
@@ -149,6 +155,7 @@ const AllSettings = Type.Object({
   configBackupIntervalH: field<'configBackupIntervalH'>(FARM_FIELDS.configBackupIntervalH),
   configBackupKeepVersions: field<'configBackupKeepVersions'>(FARM_FIELDS.configBackupKeepVersions),
   coolingMin: field<'coolingMin'>(FARM_FIELDS.coolingMin),
+  offlineNotifyMin: field<'offlineNotifyMin'>(FARM_FIELDS.offlineNotifyMin),
 });
 /** Settings only the farm has; a person cannot override them. */
 const FARM_ONLY = [
@@ -159,6 +166,7 @@ const FARM_ONLY = [
   'configBackupIntervalH',
   'configBackupKeepVersions',
   'coolingMin',
+  'offlineNotifyMin',
 ] as const;
 const Overrides = Type.Partial(Type.Omit(AllSettings, FARM_ONLY));
 const SettingsBody = Type.Object({
@@ -184,6 +192,7 @@ const FarmChanges = Type.Object({
     FARM_FIELDS.configBackupKeepVersions,
   ),
   coolingMin: nullable<'coolingMin'>(FARM_FIELDS.coolingMin),
+  offlineNotifyMin: nullable<'offlineNotifyMin'>(FARM_FIELDS.offlineNotifyMin),
 });
 const OverrideChanges = Type.Omit(FarmChanges, FARM_ONLY);
 

@@ -320,6 +320,10 @@ msgid "A printer more"
 msgstr "На один принтер більше"
 
 #: src/features/settings/texts.ts
+msgid "A printer that comes back sooner is reported neither lost nor back. 0 reports it at once."
+msgstr "Якщо принтер повернеться раніше, не буде ні сповіщення про втрату, ні про відновлення. 0 — сповіщати одразу."
+
+#: src/features/settings/texts.ts
 msgid "A printer warns once when its controller board gets this hot."
 msgstr "Принтер попередить один раз, коли його плата керування нагріється до цієї температури."
 
@@ -2282,6 +2286,10 @@ msgstr "Замінити фото"
 msgid "Replace the picture"
 msgstr "Замінити зображення"
 
+#: src/features/settings/texts.ts
+msgid "Report a lost connection after (minutes)"
+msgstr "Сповіщати про втрату зв'язку через (хвилини)"
+
 #: src/features/notifications/kinds.tsx
 msgid "Reports a hardware problem"
 msgstr "Повідомляє про проблему з обладнанням"
@@ -2751,6 +2759,10 @@ msgstr "Профіль буде видалено з моделі. Цього н�
 msgid "The quickest a printer is cleared. A visit starts earlier by this for each printer already waiting: with 9 printers waiting and 60 seconds each, 9 minutes before the last print ends."
 msgstr "Найшвидше, за скільки знімають друк з одного принтера. Обхід починається раніше на цей час за кожен принтер, що вже чекає: якщо чекають 9 принтерів, по 60 секунд на кожен, — за 9 хвилин до кінця останнього друку."
 
+#: src/features/farm/NextVisit.tsx
+msgid "The round after"
+msgstr "Обхід після нього"
+
 #: src/features/access/UsersPanel.tsx
 msgid "The server did not accept the change."
 msgstr "Сервер не прийняв зміну."
@@ -2924,10 +2936,6 @@ msgstr "Ці дві версії однакові."
 #: src/features/printer/ConfigHistory.tsx
 msgid "The two versions differ too much to compare here."
 msgstr "Ці дві версії надто різні, щоб порівняти їх тут."
-
-#: src/features/farm/NextVisit.tsx
-msgid "Then {thenClock}: {thenNames}"
-msgstr "Потім о {thenClock}: {thenNames}"
 
 #: src/features/printer/PrinterDetail.tsx
 #: src/features/printer/PrinterSettings.tsx

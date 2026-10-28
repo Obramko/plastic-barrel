@@ -362,8 +362,12 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
       }),
     );
     const header = await visitHeader();
-    await waitFor(() => expect(header).toHaveTextContent('Then 00:35: Socks and Tiger'));
-    expect(within(header).getByText(/^Then/)).toHaveClass('text-meta');
+    const roundAfter = await within(header).findByText('The round after');
+    const line = roundAfter.parentElement;
+    expect(line).toHaveTextContent('The round after00:35Socks and Tiger');
+    expect(within(line as HTMLElement).getByText('00:35')).toHaveClass('mono', 'text-label');
+    // It stands right under the big clock and its printers, before any other line.
+    expect(line?.previousElementSibling?.querySelector('ul')).not.toBeNull();
   });
 
   it('says there is nothing to collect, with the earliest print end', async () => {

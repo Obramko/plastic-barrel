@@ -31,6 +31,7 @@ const FARM = {
   configBackupIntervalH: 24,
   configBackupKeepVersions: 50,
   coolingMin: 0,
+  offlineNotifyMin: 5,
 };
 
 const admin = me({

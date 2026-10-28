@@ -19461,7 +19461,8 @@
                         "onMyWayTimeoutMin",
                         "configBackupIntervalH",
                         "configBackupKeepVersions",
-                        "coolingMin"
+                        "coolingMin",
+                        "offlineNotifyMin"
                       ],
                       "properties": {
                         "language": {
@@ -19548,6 +19549,12 @@
                           "minimum": 0,
                           "maximum": 120,
                           "description": "How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer)."
+                        },
+                        "offlineNotifyMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 240,
+                          "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
                         }
                       }
                     },
@@ -19615,7 +19622,8 @@
                         "onMyWayTimeoutMin",
                         "configBackupIntervalH",
                         "configBackupKeepVersions",
-                        "coolingMin"
+                        "coolingMin",
+                        "offlineNotifyMin"
                       ],
                       "properties": {
                         "language": {
@@ -19702,6 +19710,12 @@
                           "minimum": 0,
                           "maximum": 120,
                           "description": "How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer)."
+                        },
+                        "offlineNotifyMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 240,
+                          "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
                         }
                       }
                     }
@@ -19853,6 +19867,15 @@
                     "minimum": 0,
                     "maximum": 120,
                     "description": "How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer)."
+                  },
+                  "offlineNotifyMin": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 240,
+                    "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
                   }
                 }
               }
@@ -19888,7 +19911,8 @@
                         "onMyWayTimeoutMin",
                         "configBackupIntervalH",
                         "configBackupKeepVersions",
-                        "coolingMin"
+                        "coolingMin",
+                        "offlineNotifyMin"
                       ],
                       "properties": {
                         "language": {
@@ -19975,6 +19999,12 @@
                           "minimum": 0,
                           "maximum": 120,
                           "description": "How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer)."
+                        },
+                        "offlineNotifyMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 240,
+                          "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
                         }
                       }
                     },
@@ -20042,7 +20072,8 @@
                         "onMyWayTimeoutMin",
                         "configBackupIntervalH",
                         "configBackupKeepVersions",
-                        "coolingMin"
+                        "coolingMin",
+                        "offlineNotifyMin"
                       ],
                       "properties": {
                         "language": {
@@ -20129,6 +20160,12 @@
                           "minimum": 0,
                           "maximum": 120,
                           "description": "How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer)."
+                        },
+                        "offlineNotifyMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 240,
+                          "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
                         }
                       }
                     }
@@ -20323,7 +20360,8 @@
                         "onMyWayTimeoutMin",
                         "configBackupIntervalH",
                         "configBackupKeepVersions",
-                        "coolingMin"
+                        "coolingMin",
+                        "offlineNotifyMin"
                       ],
                       "properties": {
                         "language": {
@@ -20410,6 +20448,12 @@
                           "minimum": 0,
                           "maximum": 120,
                           "description": "How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer)."
+                        },
+                        "offlineNotifyMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 240,
+                          "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
                         }
                       }
                     },
@@ -20477,7 +20521,8 @@
                         "onMyWayTimeoutMin",
                         "configBackupIntervalH",
                         "configBackupKeepVersions",
-                        "coolingMin"
+                        "coolingMin",
+                        "offlineNotifyMin"
                       ],
                       "properties": {
                         "language": {
@@ -20564,6 +20609,12 @@
                           "minimum": 0,
                           "maximum": 120,
                           "description": "How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer)."
+                        },
+                        "offlineNotifyMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 240,
+                          "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
                         }
                       }
                     }

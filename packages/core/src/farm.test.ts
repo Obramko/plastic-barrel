@@ -327,6 +327,55 @@ describe('FarmRuntime', () => {
     expect(store.notifications.map((n) => n.kind)).toEqual(['printer_offline', 'printer_online']);
   });
 
+  describe('with an offline notification delay', () => {
+    it('reports a printer offline only once it stays unreachable for the delay', async () => {
+      const { store, adapters, farm, clock } = await setup([printer('a', { everConnected: true })]);
+      farm.setOfflineNotifyDelay(300);
+      const adapter = adapters.get('a');
+      adapter?.push(online());
+      adapter?.push(emptySnapshot('unreachable'));
+      await farm.whenIdle();
+      clock.advance(299_000);
+      await farm.notifyOffline();
+      expect(store.notifications).toEqual([]);
+      clock.advance(1_000);
+      await farm.notifyOffline();
+      await farm.notifyOffline();
+      expect(store.notifications.map((n) => n.kind)).toEqual(['printer_offline']);
+      adapter?.push(online());
+      await farm.whenIdle();
+      expect(store.notifications.map((n) => n.kind)).toEqual(['printer_offline', 'printer_online']);
+    });
+
+    it('says nothing about a printer that comes back within the delay', async () => {
+      const { store, adapters, farm, clock } = await setup([printer('a', { everConnected: true })]);
+      farm.setOfflineNotifyDelay(300);
+      const adapter = adapters.get('a');
+      adapter?.push(online());
+      adapter?.push(emptySnapshot('unreachable'));
+      await farm.whenIdle();
+      clock.advance(200_000);
+      adapter?.push(online());
+      await farm.whenIdle();
+      clock.advance(200_000);
+      await farm.notifyOffline();
+      expect(store.notifications).toEqual([]);
+    });
+
+    it('counts the delay from the first unreachable snapshot', async () => {
+      const { store, adapters, farm, clock } = await setup([printer('a', { everConnected: true })]);
+      farm.setOfflineNotifyDelay(300);
+      const adapter = adapters.get('a');
+      adapter?.push(online());
+      adapter?.push(emptySnapshot('unreachable'));
+      await farm.whenIdle();
+      clock.advance(300_000);
+      adapter?.push(emptySnapshot('unreachable'));
+      await farm.whenIdle();
+      expect(store.notifications.map((n) => n.kind)).toEqual(['printer_offline']);
+    });
+  });
+
   it('keeps processing when a hook listener throws', async () => {
     const { adapters, hooks, farm } = await setup([printer('a', { everConnected: true })]);
     const seen: PrinterView[] = [];

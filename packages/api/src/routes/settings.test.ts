@@ -20,6 +20,7 @@ const DEFAULTS = {
   configBackupIntervalH: 24,
   configBackupKeepVersions: 50,
   coolingMin: 0,
+  offlineNotifyMin: 5,
 };
 
 beforeAll(async () => {
@@ -102,6 +103,7 @@ describe('settings API', () => {
     ['a backup interval as a personal override', 'mine', { configBackupIntervalH: 12 }],
     ['a cooling time over 120 minutes', 'farm', { coolingMin: 121 }],
     ['a cooling time as a personal override', 'mine', { coolingMin: 10 }],
+    ['an offline delay as a personal override', 'mine', { offlineNotifyMin: 10 }],
     ['null for a farm value', 'farm', { language: null }],
   ] as const)('refuses %s', async (_, layer, payload) => {
     const response = await put(admin, layer, payload);

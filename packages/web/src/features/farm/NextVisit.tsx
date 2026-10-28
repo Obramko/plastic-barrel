@@ -211,6 +211,17 @@ export function NextVisit({ printers, now }: NextVisitProps) {
           )}
           <VisitPrinters visit={next} />
         </div>
+        {after !== null && (
+          <p className="m-0 flex flex-wrap items-baseline gap-x-2 text-meta text-muted">
+            <span>
+              <Trans>The round after</Trans>
+            </span>
+            <time dateTime={after.canGoAt} className="mono font-semibold text-label text-text">
+              {thenClock}
+            </time>
+            <span>{thenNames}</span>
+          </p>
+        )}
         {remindClock !== null && (
           <p className="m-0 text-meta text-muted">{t`I’ll remind you at ${remindClock}`}</p>
         )}
@@ -228,9 +239,6 @@ export function NextVisit({ printers, now }: NextVisitProps) {
               : t`Nobody is called, within the idle allowance`}
           </p>
         ) : null}
-        {after !== null && (
-          <p className="m-0 text-meta text-muted">{t`Then ${thenClock}: ${thenNames}`}</p>
-        )}
       </>
     );
   }

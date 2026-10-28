@@ -115,6 +115,15 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
         description={texts.coolingHelp}
       />
       <NumberField
+        label={texts.offlineLabel}
+        value={draft.offlineNotifyMin}
+        onChange={(value) => set('offlineNotifyMin', value)}
+        {...bounds('offlineNotifyMin')}
+        incrementLabel={t`A minute more`}
+        decrementLabel={t`A minute less`}
+        description={texts.offlineHelp}
+      />
+      <NumberField
         label={texts.groupLabel}
         value={draft.telegramGroupS}
         onChange={(value) => set('telegramGroupS', value)}

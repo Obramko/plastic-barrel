@@ -5699,6 +5699,8 @@ export interface paths {
                                 configBackupKeepVersions: number;
                                 /** @description How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer). */
                                 coolingMin: number;
+                                /** @description How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. */
+                                offlineNotifyMin: number;
                             };
                             mine: {
                                 /** @enum {string} */
@@ -5745,6 +5747,8 @@ export interface paths {
                                 configBackupKeepVersions: number;
                                 /** @description How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer). */
                                 coolingMin: number;
+                                /** @description How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. */
+                                offlineNotifyMin: number;
                             };
                         };
                     };
@@ -5806,6 +5810,8 @@ export interface paths {
                         configBackupKeepVersions?: number | null;
                         /** @description How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer). */
                         coolingMin?: number | null;
+                        /** @description How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. */
+                        offlineNotifyMin?: number | null;
                     };
                 };
             };
@@ -5846,6 +5852,8 @@ export interface paths {
                                 configBackupKeepVersions: number;
                                 /** @description How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer). */
                                 coolingMin: number;
+                                /** @description How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. */
+                                offlineNotifyMin: number;
                             };
                             mine: {
                                 /** @enum {string} */
@@ -5892,6 +5900,8 @@ export interface paths {
                                 configBackupKeepVersions: number;
                                 /** @description How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer). */
                                 coolingMin: number;
+                                /** @description How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. */
+                                offlineNotifyMin: number;
                             };
                         };
                     };
@@ -5995,6 +6005,8 @@ export interface paths {
                                 configBackupKeepVersions: number;
                                 /** @description How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer). */
                                 coolingMin: number;
+                                /** @description How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. */
+                                offlineNotifyMin: number;
                             };
                             mine: {
                                 /** @enum {string} */
@@ -6041,6 +6053,8 @@ export interface paths {
                                 configBackupKeepVersions: number;
                                 /** @description How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer). */
                                 coolingMin: number;
+                                /** @description How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. */
+                                offlineNotifyMin: number;
                             };
                         };
                     };

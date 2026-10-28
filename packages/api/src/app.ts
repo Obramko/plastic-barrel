@@ -94,6 +94,7 @@ async function followFarmSettings(
       mcuTemperatureC: effective.mcuTemperatureLimitC,
     });
     await farm.setCooling(effective.coolingMin * 60);
+    farm.setOfflineNotifyDelay(effective.offlineNotifyMin * 60);
   };
   await apply();
   const stop = settings.onChange((change) => {

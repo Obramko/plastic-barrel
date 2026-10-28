@@ -155,6 +155,8 @@ interface Entry {
   runtime: PrinterRuntime;
   capabilities: Capability[];
   offlineNotified: boolean;
+  /** Since when an online printer has been unreachable; null while it is online. */
+  unreachableSince: Date | null;
   /** Since when the printer waits for a person; see `PrinterView.waitingSince`. */
   waitingSince: Date | null;
   temperatures: TemperatureHistory;
@@ -216,6 +218,7 @@ export class FarmRuntime {
   #limits: HealthLimits = DEFAULT_HEALTH_LIMITS;
   /** How long a finished plate cools before it is ready to clear, in seconds; 0 for none. */
   #coolingS = 0;
+  #offlineNotifyDelayS = 0;
   /** The hold not ended yet; it may have run out by the clock before `expireHold` records that. */
   #hold: ClearingHold | null = null;
   /** Who is on the way; their time may have run out before `expireOnMyWay` records that. */
@@ -260,6 +263,7 @@ export class FarmRuntime {
     this.#holdTimer = setInterval(() => {
       this.expireHold().catch((error: unknown) => this.#hookError(error, 'farm-runtime'));
       this.expireOnMyWay().catch((error: unknown) => this.#hookError(error, 'farm-runtime'));
+      this.notifyOffline().catch((error: unknown) => this.#hookError(error, 'farm-runtime'));
     }, this.#deps.holdCheckMs ?? DEFAULT_HOLD_CHECK_MS);
   }
 
@@ -702,6 +706,34 @@ export class FarmRuntime {
     );
   }
 
+  /**
+   * How long a printer must stay unreachable before it is reported offline, in seconds; 0 reports
+   * it at once. A printer that comes back sooner is reported neither offline nor online.
+   */
+  setOfflineNotifyDelay(seconds: number): void {
+    this.#offlineNotifyDelayS = seconds;
+  }
+
+  /**
+   * Reports the printers that have been unreachable for the offline delay. The runtime calls this
+   * every `holdCheckMs`; a printer is reported once per outage.
+   */
+  async notifyOffline(): Promise<void> {
+    await Promise.all(
+      [...this.#entries.values()].map((entry) =>
+        this.#enqueue(entry, () => this.#notifyOfflineDue(entry)),
+      ),
+    );
+  }
+
+  async #notifyOfflineDue(entry: Entry): Promise<void> {
+    if (entry.unreachableSince === null || entry.offlineNotified) return;
+    const unreachableMs = this.#deps.clock.now().getTime() - entry.unreachableSince.getTime();
+    if (unreachableMs < this.#offlineNotifyDelayS * 1000) return;
+    entry.offlineNotified = true;
+    await this.#notify(entry, 'printer_offline');
+  }
+
   async #open(
     printer: StoredPrinter,
     waitingSince: Date | null = null,
@@ -725,6 +757,7 @@ export class FarmRuntime {
       },
       capabilities: [],
       offlineNotified: false,
+      unreachableSince: null,
       waitingSince,
       temperatures: new TemperatureHistory(),
       warnings,
@@ -790,12 +823,15 @@ export class FarmRuntime {
       await this.#notify(entry, finished);
     }
     if (previousConnection === 'online' && snapshot.connection === 'unreachable') {
-      entry.offlineNotified = true;
-      await this.#notify(entry, 'printer_offline');
-    } else if (snapshot.connection === 'online' && entry.offlineNotified) {
-      entry.offlineNotified = false;
-      await this.#notify(entry, 'printer_online');
+      entry.unreachableSince = this.#deps.clock.now();
+    } else if (snapshot.connection === 'online') {
+      entry.unreachableSince = null;
+      if (entry.offlineNotified) {
+        entry.offlineNotified = false;
+        await this.#notify(entry, 'printer_online');
+      }
     }
+    await this.#notifyOfflineDue(entry);
     for (const warning of raised) {
       if (WARNING_CONDITIONS[warning.condition].notifies) {
         await this.#notify(entry, 'printer_warning', warning.condition);

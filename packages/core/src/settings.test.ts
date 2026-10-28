@@ -30,6 +30,7 @@ describe('settings registry', () => {
       configBackupIntervalH: 24,
       configBackupKeepVersions: 50,
       coolingMin: 0,
+      offlineNotifyMin: 5,
     });
   });
 
@@ -51,6 +52,10 @@ describe('settings registry', () => {
     expect(isValidSetting('coolingMin', 0)).toBe(true);
     expect(isValidSetting('coolingMin', 120)).toBe(true);
     expect(isValidSetting('coolingMin', 121)).toBe(false);
+    expect(SETTINGS.offlineNotifyMin.scopes).toEqual(['farm']);
+    expect(isValidSetting('offlineNotifyMin', 0)).toBe(true);
+    expect(isValidSetting('offlineNotifyMin', 240)).toBe(true);
+    expect(isValidSetting('offlineNotifyMin', 241)).toBe(false);
   });
 
   it('keeps the on-my-way timeout for the farm, from 5 minutes to 4 hours', () => {

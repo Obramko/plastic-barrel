@@ -43,6 +43,11 @@ export interface Settings {
    * cooling (spec 4.1.8).
    */
   coolingMin: number;
+  /**
+   * How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports
+   * it at once. A printer back sooner is reported neither offline nor online.
+   */
+  offlineNotifyMin: number;
 }
 
 export type SettingKey = keyof Settings;
@@ -134,6 +139,11 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   coolingMin: {
     type: { kind: 'integer', minimum: 0, maximum: 120 },
     default: 0,
+    scopes: ['farm'],
+  },
+  offlineNotifyMin: {
+    type: { kind: 'integer', minimum: 0, maximum: 240 },
+    default: 5,
     scopes: ['farm'],
   },
 };
