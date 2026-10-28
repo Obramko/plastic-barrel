@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { Button as AriaButton, type ButtonProps as AriaButtonProps } from 'react-aria-components';
 
 const VARIANTS = {
@@ -25,6 +25,8 @@ export interface ButtonProps extends Omit<AriaButtonProps, 'className' | 'childr
   variant?: keyof typeof VARIANTS;
   size?: keyof typeof SIZES;
   children?: ReactNode;
+  /** The button element, for moving focus to it. */
+  ref?: Ref<HTMLButtonElement>;
   /** Layout only, such as width or alignment; looks come from `variant` and `size`. */
   className?: string;
 }

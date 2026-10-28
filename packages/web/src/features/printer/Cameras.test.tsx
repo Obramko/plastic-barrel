@@ -1,6 +1,7 @@
 import { FakeClock } from '@plastic-barrel/core';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PrinterView } from '../../app/api.ts';
 import { activateLocale } from '../../i18n/i18n.ts';
 import { printer } from '../../test/fixtures.ts';
@@ -34,7 +35,49 @@ function show(cameras: Camera[], refreshMs?: number, hiddenCameras: string[] = [
   );
 }
 
-afterEach(() => activateLocale('en'));
+afterEach(() => {
+  activateLocale('en');
+  vi.restoreAllMocks();
+  Reflect.deleteProperty(HTMLElement.prototype, 'requestFullscreen');
+  Reflect.deleteProperty(document, 'exitFullscreen');
+  Reflect.deleteProperty(document, 'fullscreenElement');
+  Reflect.deleteProperty(document, 'fullscreenEnabled');
+});
+
+/** A browser with the element Fullscreen API: the element goes full screen when asked. */
+function withFullscreenApi() {
+  let current: Element | null = null;
+  const change = () => act(() => void document.dispatchEvent(new Event('fullscreenchange')));
+  const requestFullscreen = vi.fn(function (this: Element) {
+    current = this;
+    change();
+    return Promise.resolve();
+  });
+  const exitFullscreen = vi.fn(() => {
+    current = null;
+    change();
+    return Promise.resolve();
+  });
+  Object.defineProperty(HTMLElement.prototype, 'requestFullscreen', {
+    configurable: true,
+    value: requestFullscreen,
+  });
+  Object.defineProperty(document, 'exitFullscreen', { configurable: true, value: exitFullscreen });
+  Object.defineProperty(document, 'fullscreenEnabled', { configurable: true, value: true });
+  Object.defineProperty(document, 'fullscreenElement', {
+    configurable: true,
+    get: () => current,
+  });
+  return {
+    requestFullscreen,
+    exitFullscreen,
+    /** What Esc does: the browser leaves full screen by itself. */
+    pressEsc() {
+      current = null;
+      change();
+    },
+  };
+}
 
 describe('cameras', () => {
   it('shows an MJPEG camera live, in a box of its aspect ratio', async () => {
@@ -42,7 +85,7 @@ describe('cameras', () => {
     const region = await screen.findByRole('region', { name: 'Camera' });
     const image = within(region).getByRole('img', { name: 'Whisker cam' });
     expect(image).toHaveAttribute('src', 'http://luna.local/webcam/?action=stream');
-    expect(image.parentElement?.style.aspectRatio).toBe('4 / 3');
+    expect(image.parentElement?.parentElement?.style.aspectRatio).toBe('4 / 3');
     expect(within(region).queryByRole('link', { name: /Open stream/ })).toBeNull();
   });
 
@@ -51,7 +94,7 @@ describe('cameras', () => {
     const image = await screen.findByRole('img', { name: 'Whisker cam' });
     expect(image.style.transform).toContain('rotate(90deg)');
     expect(image.style.transform).toContain('scaleX(-1)');
-    expect(image.parentElement?.style.aspectRatio).toBe(`1 / ${16 / 9}`);
+    expect(image.parentElement?.parentElement?.style.aspectRatio).toBe(`1 / ${16 / 9}`);
   });
 
   it('shows the snapshot of a stream it cannot play, fresh every few seconds, with a link', async () => {
@@ -120,5 +163,113 @@ describe('cameras', () => {
     expect(
       await screen.findByText('The printer gives no address for this camera.'),
     ).toBeInTheDocument();
+  });
+
+  describe('full screen', () => {
+    it('opens the stream of that camera full screen and leaves it on request', async () => {
+      const api = withFullscreenApi();
+      const user = userEvent.setup();
+      show([camera(), camera({ name: 'Nozzle cam' })]);
+      await user.click(await screen.findByRole('button', { name: 'Full screen: Nozzle cam' }));
+
+      expect(api.requestFullscreen).toHaveBeenCalledTimes(1);
+      const stage = api.requestFullscreen.mock.contexts[0] as HTMLElement;
+      expect(within(stage).getByRole('img', { name: 'Nozzle cam' })).toBeInTheDocument();
+      expect(within(stage).queryByRole('img', { name: 'Whisker cam' })).toBeNull();
+      expect(screen.queryByRole('dialog')).toBeNull();
+
+      const exit = await within(stage).findByRole('button', { name: 'Exit full screen' });
+      await waitFor(() => expect(exit).toHaveFocus());
+      await user.click(exit);
+      expect(api.exitFullscreen).toHaveBeenCalledTimes(1);
+      expect(within(stage).queryByRole('button', { name: 'Exit full screen' })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Full screen: Nozzle cam' })).toHaveFocus();
+    });
+
+    it('keeps the stream in one element, with its rotation, while it goes full screen', async () => {
+      const api = withFullscreenApi();
+      show([camera({ rotation: 90, flipVertical: true, aspectRatio: 16 / 9 })]);
+      const image = await screen.findByRole('img', { name: 'Whisker cam' });
+      fireEvent.click(screen.getByRole('button', { name: 'Full screen: Whisker cam' }));
+      await waitFor(() => expect(api.requestFullscreen).toHaveBeenCalled());
+      expect(screen.getByRole('img', { name: 'Whisker cam' })).toBe(image);
+      expect(image.style.transform).toContain('rotate(90deg)');
+      expect(image.style.transform).toContain('scaleY(-1)');
+    });
+
+    it('gives focus back to the button when Esc ends full screen', async () => {
+      const api = withFullscreenApi();
+      const user = userEvent.setup();
+      show([camera()]);
+      const button = await screen.findByRole('button', { name: 'Full screen: Whisker cam' });
+      await user.click(button);
+      await screen.findByRole('button', { name: 'Exit full screen' });
+      api.pressEsc();
+      await waitFor(() =>
+        expect(screen.queryByRole('button', { name: 'Exit full screen' })).toBeNull(),
+      );
+      expect(button).toHaveFocus();
+      expect(api.exitFullscreen).not.toHaveBeenCalled();
+    });
+
+    it('opens an overlay that fills the viewport where the browser has no Fullscreen API', async () => {
+      const user = userEvent.setup();
+      show([camera({ rotation: 180 })]);
+      const button = await screen.findByRole('button', { name: 'Full screen: Whisker cam' });
+      await user.click(button);
+
+      const dialog = await screen.findByRole('dialog', { name: 'Whisker cam' });
+      const image = within(dialog).getByRole('img', { name: 'Whisker cam' });
+      expect(image).toHaveAttribute('src', 'http://luna.local/webcam/?action=stream');
+      expect(image.style.transform).toContain('rotate(180deg)');
+      // One connection to the camera, not two.
+      expect(screen.getAllByRole('img', { name: 'Whisker cam', hidden: true })).toHaveLength(1);
+
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      // React Aria gives focus back a frame after the dialog is gone.
+      await waitFor(() => expect(button).toHaveFocus());
+      expect(screen.getByRole('img', { name: 'Whisker cam' })).toBeInTheDocument();
+    });
+
+    it('closes the overlay with its button and returns focus', async () => {
+      const user = userEvent.setup();
+      show([camera()]);
+      const button = await screen.findByRole('button', { name: 'Full screen: Whisker cam' });
+      await user.click(button);
+      const dialog = await screen.findByRole('dialog');
+      await user.click(within(dialog).getByRole('button', { name: 'Exit full screen' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      // React Aria gives focus back a frame after the dialog is gone.
+      await waitFor(() => expect(button).toHaveFocus());
+    });
+
+    it('falls back to the overlay when the browser refuses full screen', async () => {
+      const api = withFullscreenApi();
+      api.requestFullscreen.mockImplementation(() => Promise.reject(new TypeError('denied')));
+      const user = userEvent.setup();
+      show([camera()]);
+      await user.click(await screen.findByRole('button', { name: 'Full screen: Whisker cam' }));
+      expect(await screen.findByRole('dialog', { name: 'Whisker cam' })).toBeInTheDocument();
+    });
+
+    it('offers no full screen for a camera without an address', async () => {
+      show([camera({ streamUrl: null, snapshotUrl: null })]);
+      await screen.findByText('The printer gives no address for this camera.');
+      expect(screen.queryByRole('button', { name: /Full screen/ })).toBeNull();
+    });
+
+    it('speaks Ukrainian', async () => {
+      activateLocale('uk');
+      show([camera()]);
+      expect(
+        await screen.findByRole('button', { name: 'На весь екран: Whisker cam' }),
+      ).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'На весь екран: Whisker cam' }));
+      const dialog = await screen.findByRole('dialog');
+      expect(
+        within(dialog).getByRole('button', { name: 'Вийти з повного екрана' }),
+      ).toBeInTheDocument();
+    });
   });
 });

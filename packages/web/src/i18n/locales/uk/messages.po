@@ -1179,6 +1179,10 @@ msgstr "Якщо до {until} ніхто не прийде, нагадуванн
 msgid "Exclude object"
 msgstr "Виключення об’єктів"
 
+#: src/features/printer/Cameras.tsx
+msgid "Exit full screen"
+msgstr "Вийти з повного екрана"
+
 #: src/features/printer/panels.tsx
 msgid "Failed"
 msgstr "Не вдався"
@@ -1294,6 +1298,14 @@ msgstr "З {name} {release} ({license})"
 #: src/features/printer/HealthPanel.tsx
 msgid "From {raised} to {cleared}"
 msgstr "З {raised} до {cleared}"
+
+#: src/features/printer/Cameras.tsx
+msgid "Full screen"
+msgstr "На весь екран"
+
+#: src/features/printer/Cameras.tsx
+msgid "Full screen: {name}"
+msgstr "На весь екран: {name}"
 
 #: src/features/models/OrcaPicker.tsx
 #: src/features/models/ProfileDialog.tsx

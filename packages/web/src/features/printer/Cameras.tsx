@@ -1,7 +1,17 @@
-import { Launch, VideoOff } from '@carbon/icons-react';
+import { Launch, Maximize, Minimize, VideoOff } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { type CSSProperties, useEffect, useState } from 'react';
+import {
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import { Dialog, Modal, ModalOverlay } from 'react-aria-components';
 import type { PrinterView } from '../../app/api.ts';
+import { Button } from '../../ui/Button.tsx';
 import { Section } from '../../ui/Section.tsx';
 
 type Camera = PrinterView['cameras'][number];
@@ -37,9 +47,10 @@ function hostOf(url: string): string {
 
 /**
  * The box keeps the picture's shape before a byte arrives, turned with the picture. A turned
- * picture is sized to the box's other side, then rotated about its centre into place.
+ * picture is sized to the box's other side, then rotated about its centre into place. `ratio` is
+ * the box's width over its height.
  */
-function frame(camera: Camera): { box: CSSProperties; image: CSSProperties } {
+function frame(camera: Camera): { box: CSSProperties; ratio: number; image: CSSProperties } {
   const { width, height } =
     camera.aspectRatio === null ? DEFAULT_ASPECT : { width: camera.aspectRatio, height: 1 };
   const turned = camera.rotation === 90 || camera.rotation === 270;
@@ -54,6 +65,7 @@ function frame(camera: Camera): { box: CSSProperties; image: CSSProperties } {
     .join(' ');
   return {
     box: { aspectRatio: turned ? `${height} / ${width}` : `${width} / ${height}` },
+    ratio: turned ? height / width : width / height,
     image: {
       width: turned ? `${ratio * 100}%` : '100%',
       height: turned ? `${100 / ratio}%` : '100%',
@@ -62,11 +74,183 @@ function frame(camera: Camera): { box: CSSProperties; image: CSSProperties } {
   };
 }
 
+/** The element the browser shows full screen, if any; jsdom and old browsers do not have the property. */
+function browserFullScreenElement(): Element | null {
+  return document.fullscreenElement ?? null;
+}
+
+/** Where a camera is shown full screen: by the browser itself, or by an overlay where it cannot. */
+type FullScreenMode = 'off' | 'browser' | 'overlay';
+
+/**
+ * Full screen for one camera (spec 4.9.1). The browser's own full screen is used where the element
+ * Fullscreen API exists; where it does not, such as Safari on an iPhone, or where the browser
+ * refuses, an overlay fills the viewport instead. Esc closes either. `stage` is the element that
+ * goes full screen, `opener` the button that asked for it and gets focus back.
+ */
+function useFullScreen(
+  stage: RefObject<HTMLDivElement | null>,
+  opener: RefObject<HTMLElement | null>,
+) {
+  const [mode, setMode] = useState<FullScreenMode>('off');
+
+  // The browser leaves full screen by itself on Esc; follow it either way.
+  useEffect(() => {
+    function follow() {
+      const inBrowser = browserFullScreenElement() === stage.current;
+      setMode((now) => (inBrowser ? 'browser' : now === 'browser' ? 'off' : now));
+    }
+    document.addEventListener('fullscreenchange', follow);
+    return () => document.removeEventListener('fullscreenchange', follow);
+  }, [stage]);
+
+  // The overlay gives focus back by itself; browser full screen has to be told to.
+  const wasBrowser = useRef(false);
+  useEffect(() => {
+    if (wasBrowser.current && mode === 'off') opener.current?.focus();
+    wasBrowser.current = mode === 'browser';
+  }, [mode, opener]);
+
+  // A camera that goes away while full screen must not leave the page in full screen.
+  useEffect(
+    () => () => {
+      if (stage.current !== null && browserFullScreenElement() === stage.current) {
+        void document.exitFullscreen();
+      }
+    },
+    [stage],
+  );
+
+  const enter = useCallback(() => {
+    const element = stage.current;
+    if (
+      element === null ||
+      typeof element.requestFullscreen !== 'function' ||
+      document.fullscreenEnabled === false
+    ) {
+      setMode('overlay');
+      return;
+    }
+    element.requestFullscreen().catch(() => setMode('overlay'));
+  }, [stage]);
+
+  const leave = useCallback(() => {
+    if (browserFullScreenElement() !== null) void document.exitFullscreen();
+    else setMode('off');
+  }, []);
+
+  return { mode, enter, leave };
+}
+
+/**
+ * The picture's box. Inline it has the picture's shape at the width of its column. Full screen it
+ * is the whole screen, and the picture, in the same shape, is as large as fits, centred.
+ */
+function Stage({
+  camera,
+  full,
+  stageRef,
+  onExit,
+  children,
+}: {
+  camera: Camera;
+  full: boolean;
+  stageRef?: RefObject<HTMLDivElement | null>;
+  onExit: () => void;
+  children: ReactNode;
+}) {
+  const { box, ratio } = frame(camera);
+  return (
+    <div
+      ref={stageRef}
+      className={
+        full
+          ? 'relative flex size-full items-center justify-center bg-chrome [container-type:size]'
+          : 'relative w-full overflow-hidden rounded-control border border-rule bg-chrome'
+      }
+      style={full ? undefined : box}
+    >
+      <div
+        className={full ? 'relative overflow-hidden' : 'absolute inset-0'}
+        style={
+          full
+            ? { ...box, width: `min(100cqw, calc(100cqh * ${ratio}))`, maxHeight: '100cqh' }
+            : undefined
+        }
+      >
+        {children}
+      </div>
+      {full && (
+        <Button
+          autoFocus
+          variant="plain"
+          onPress={onExit}
+          className="absolute top-[max(0.75rem,env(safe-area-inset-top))] right-[max(0.75rem,env(safe-area-inset-right))] bg-chrome/80"
+        >
+          <Minimize size={16} aria-hidden="true" />
+          <Trans>Exit full screen</Trans>
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function Picture({
+  camera,
+  url,
+  failed,
+  onFailed,
+  onLoaded,
+}: {
+  camera: Camera;
+  url: string | null;
+  failed: boolean;
+  onFailed: () => void;
+  onLoaded: () => void;
+}) {
+  const { image } = frame(camera);
+  const host = url === null ? '' : hostOf(url);
+  return (
+    <>
+      {url !== null && (
+        <img
+          src={url}
+          alt={camera.name}
+          hidden={failed}
+          onError={onFailed}
+          onLoad={onLoaded}
+          className="absolute top-1/2 left-1/2 max-w-none object-contain"
+          style={image}
+        />
+      )}
+      {(url === null || failed) && (
+        <p className="absolute inset-0 m-0 flex flex-col items-center justify-center gap-2 p-4 text-center text-muted">
+          <VideoOff size={20} aria-hidden="true" />
+          {url === null ? (
+            <Trans>The printer gives no address for this camera.</Trans>
+          ) : (
+            <span>
+              <Trans>
+                This browser cannot reach the camera at {host}. Check that this device can open that
+                address.
+              </Trans>
+            </span>
+          )}
+        </p>
+      )}
+    </>
+  );
+}
+
 function CameraView({ camera, refreshMs }: { camera: Camera; refreshMs: number }) {
+  const { t } = useLingui();
   const live = camera.streamFormat === 'mjpeg' && camera.streamUrl !== null;
   const url = live ? camera.streamUrl : camera.snapshotUrl;
   const [count, setCount] = useState(0);
   const [failed, setFailed] = useState(false);
+  const stage = useRef<HTMLDivElement | null>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const fullScreen = useFullScreen(stage, opener);
 
   // A snapshot is loaded again every few seconds; a live stream only after it failed.
   const ticking = url !== null && (!live || failed);
@@ -76,57 +260,72 @@ function CameraView({ camera, refreshMs }: { camera: Camera; refreshMs: number }
     return () => clearInterval(timer);
   }, [ticking, live, refreshMs]);
 
-  const { box, image } = frame(camera);
   const name = camera.name;
   const openStream = !live && camera.streamUrl !== null ? camera.streamUrl : null;
-  const host = url === null ? '' : hostOf(url);
+  const overlay = fullScreen.mode === 'overlay';
+  const picture = (
+    <Picture
+      camera={camera}
+      url={url === null ? null : fresh(url, count)}
+      failed={failed}
+      onFailed={() => setFailed(true)}
+      onLoaded={() => setFailed(false)}
+    />
+  );
 
   return (
     <figure className="m-0 flex min-w-0 flex-col gap-2">
-      <div
-        className="relative w-full overflow-hidden rounded-control border border-rule bg-chrome"
-        style={box}
+      {/* The overlay shows the picture instead of this box, so the camera is asked only once. */}
+      <Stage
+        camera={camera}
+        full={fullScreen.mode === 'browser'}
+        stageRef={stage}
+        onExit={fullScreen.leave}
       >
-        {url !== null && (
-          <img
-            src={fresh(url, count)}
-            alt={name}
-            hidden={failed}
-            onError={() => setFailed(true)}
-            onLoad={() => setFailed(false)}
-            className="absolute top-1/2 left-1/2 max-w-none object-contain"
-            style={image}
-          />
-        )}
-        {(url === null || failed) && (
-          <p className="absolute inset-0 m-0 flex flex-col items-center justify-center gap-2 p-4 text-center text-muted">
-            <VideoOff size={20} aria-hidden="true" />
-            {url === null ? (
-              <Trans>The printer gives no address for this camera.</Trans>
-            ) : (
-              <span>
-                <Trans>
-                  This browser cannot reach the camera at {host}. Check that this device can open
-                  that address.
-                </Trans>
-              </span>
-            )}
-          </p>
-        )}
-      </div>
+        {overlay ? null : picture}
+      </Stage>
+      <ModalOverlay
+        isOpen={overlay}
+        isDismissable
+        onOpenChange={(open) => {
+          if (!open) fullScreen.leave();
+        }}
+        className="fixed inset-0 z-30 bg-chrome"
+      >
+        <Modal className="size-full">
+          <Dialog aria-label={name} className="size-full outline-none">
+            <Stage camera={camera} full onExit={fullScreen.leave}>
+              {picture}
+            </Stage>
+          </Dialog>
+        </Modal>
+      </ModalOverlay>
       <figcaption className="flex min-h-11 flex-wrap items-center justify-between gap-x-4">
         <span className="font-medium">{name}</span>
-        {openStream !== null && (
-          <a
-            href={openStream}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex min-h-11 items-center gap-1"
-          >
-            <Trans>Open stream</Trans>
-            <Launch size={12} aria-hidden="true" />
-          </a>
-        )}
+        <span className="flex flex-wrap items-center gap-x-4">
+          {openStream !== null && (
+            <a
+              href={openStream}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-11 items-center gap-1"
+            >
+              <Trans>Open stream</Trans>
+              <Launch size={12} aria-hidden="true" />
+            </a>
+          )}
+          {url !== null && (
+            <Button
+              ref={opener}
+              variant="quiet"
+              onPress={fullScreen.enter}
+              aria-label={t`Full screen: ${name}`}
+            >
+              <Maximize size={16} aria-hidden="true" />
+              <Trans>Full screen</Trans>
+            </Button>
+          )}
+        </span>
       </figcaption>
     </figure>
   );
@@ -141,7 +340,8 @@ export interface CamerasProps {
 /**
  * The printer's cameras, loaded by the browser straight from the printer (spec 4.9.1). An MJPEG
  * stream plays live; any other stream shows its snapshot, refreshed, with a link to the stream.
- * Disabled cameras and those hidden in the printer settings are left out.
+ * Each camera can go full screen. Disabled cameras and those hidden in the printer settings are
+ * left out.
  */
 export function Cameras({ printer, refreshMs = SNAPSHOT_REFRESH_MS }: CamerasProps) {
   const { t } = useLingui();

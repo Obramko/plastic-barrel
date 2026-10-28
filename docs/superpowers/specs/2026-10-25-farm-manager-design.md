@@ -634,6 +634,10 @@ user.
 - MJPEG services (`mjpegstreamer`, `mjpegstreamer-adaptive`, `uv4l-mjpeg`, `ipstream`) play live as an
   image; any other service shows its snapshot, refreshed every five seconds, with a link to the stream.
   The page says so when the browser cannot load a camera, rather than showing a broken image.
+- Each camera has a "Full screen" button that shows its picture alone, at its aspect ratio and with the
+  rotation and flip set for the camera. It uses the browser's Fullscreen API; where that is missing
+  (Safari on an iPhone) or refused, an overlay fills the viewport instead. Esc or "Exit full screen"
+  closes either, and focus goes back to the button.
 - A relative webcam URL resolves against the printer's address. When that address is Moonraker's own
   port 7125, the port is dropped, because the web server in front of Moonraker serves the camera.
 - Disabled webcams are not shown. In the printer settings an operator can hide any camera from the

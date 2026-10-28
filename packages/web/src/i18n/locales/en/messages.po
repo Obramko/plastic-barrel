@@ -1179,6 +1179,10 @@ msgstr "Everyone is reminded again at {until} if nobody comes by then"
 msgid "Exclude object"
 msgstr "Exclude object"
 
+#: src/features/printer/Cameras.tsx
+msgid "Exit full screen"
+msgstr "Exit full screen"
+
 #: src/features/printer/panels.tsx
 msgid "Failed"
 msgstr "Failed"
@@ -1294,6 +1298,14 @@ msgstr "From {name} {release} ({license})"
 #: src/features/printer/HealthPanel.tsx
 msgid "From {raised} to {cleared}"
 msgstr "From {raised} to {cleared}"
+
+#: src/features/printer/Cameras.tsx
+msgid "Full screen"
+msgstr "Full screen"
+
+#: src/features/printer/Cameras.tsx
+msgid "Full screen: {name}"
+msgstr "Full screen: {name}"
 
 #: src/features/models/OrcaPicker.tsx
 #: src/features/models/ProfileDialog.tsx
