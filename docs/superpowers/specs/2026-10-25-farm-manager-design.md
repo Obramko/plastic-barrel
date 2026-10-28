@@ -57,7 +57,7 @@ person *can go* once the visit's printers are ready: the first printer to need a
 printer ready within the tolerance after it make a visit, and the can-go time is when the last of them
 is ready, or now when all of them already wait. A person need not wait for the last print, though:
 they clear the printers already waiting while it finishes. Both times therefore come earlier, by up to
-the shortest clearing time (4.3.4) for each printer ready before the last one. Each is the earliest
+the shortest clearing duration (4.3.4) for each printer ready before the last one. Each is the earliest
 time at which a person who arrives and clears the printers in the order they become ready, the
 shortest time each, never waits for one; arriving any earlier would not end the visit sooner. With
 nine printers waiting, one ending in 10 minutes and 60 seconds per printer, a person can go in
@@ -67,7 +67,7 @@ earlier than the minimum interval after the last visit. An idle allowance says h
 stand idle before anyone is called: a visit with that many or fewer counts the visits after it until
 it has more, and when it never does, nobody is called. The interval and the idle allowance only move
 the should-go time; they never stop anyone from going earlier. Each person sees the visit with their
-own tolerance, interval, allowance and shortest clearing time. The last visit is the last time a
+own tolerance, interval, allowance and shortest clearing duration. The last visit is the last time a
 person confirmed a check or cleared a plate on a printer in service; work on an out-of-service
 printer is no visit. With a cooling time (4.1.8) a finished plate is ready when cooling ends, and a
 running print at its end plus the cooling time. (ADR 0011)
@@ -336,14 +336,16 @@ all priorities; otherwise a low-priority queue with an urgent deadline would nev
 
 {4.3.4} Rounds. The scheduler groups predicted finishes into rounds. Each location sets a minimum
 interval between rounds (for example 90 minutes) and a tolerance (for example ±20 minutes, within
-which a finish counts towards the round). Clearing a printer takes a person between a shortest and a
-longest time, by default 15 seconds and 1.5 minutes, set for the farm with a personal override
-(9.4a), since some people are faster. The next visit uses the shortest time, so a person comes
+which a finish counts towards the round). The clearing duration per printer is how long a person takes
+to clear one printer. It is a range from a shortest to a longest value, by default 15 seconds and
+1.5 minutes, set for the farm with a personal override (9.4a), since some people are faster. Both ends
+are one setting shown together, with a description next to it (ADR 0013). The next visit uses the
+shortest value, so a person comes
 earlier and clears the waiting printers while the last print ends (2.1.8). The scheduler uses the
-longest time when it plans the start of the next printer in a round, so it never promises a start
+longest value when it plans the start of the next printer in a round, so it never promises a start
 too early; a faster person only starts it earlier, and the next run replans. The UI shows the total
 for a round. Built so far: the range in settings and its use by the next visit; nothing reads the
-longest time until the scheduler exists. The day's opening and closing times anchor the first and
+longest value until the scheduler exists. The day's opening and closing times anchor the first and
 last round. There are no fixed round times.
 
 {4.3.5} One-step lookahead. A short plate now wins when it lets a long plate start before the last round
@@ -943,8 +945,8 @@ configured in the UI and stored in the database.
 
 {9.4a} Settings that a person may want differently have a farm-wide default and a per-person override:
 language, time zone, the next-visit tolerance, minimum interval and idle allowance, the shortest and
-longest clearing time, and later schedules and working hours where that makes sense. An empty override
-means "use the farm's value". A change that leaves the shortest clearing time above the longest is
+longest clearing duration, and later schedules and working hours where that makes sense. An empty override
+means "use the farm's value". A change that leaves the shortest clearing duration above the longest is
 refused, for a person counting the farm values they follow. A later farm change can still do that to
 a person's own value (their shortest above the farm's new longest, say); their own value then stands,
 the other end moves to it in their effective settings, and their settings page says why. (ADR 0011)
@@ -1052,9 +1054,16 @@ manager sends to a printer, so it needs its own opt-in. A separate design is bei
 {12.4k} Statistics per printer: prints, hours, failures, idle time, how long its bed measurement takes
 and how its bed deviation drifts.
 
-{12.4l} Clearing time as a range: moved into the design as 2.1.8, 4.3.4 and 9.4a
+{12.4l} Clearing duration per printer as a range: moved into the design as 2.1.8, 4.3.4 and 9.4a
 (`docs/superpowers/plans/2026-10-27-clearing-time.md`). The next visit uses it; the scheduler's use of
-the longest time comes with M3.
+the longest value comes with M3.
+
+{12.4m} Roles and permissions matrix. There is no "manager" role between admin and operator for now.
+Revisit the matrix of built-in roles once more permissions exist, such as the one for print blocks.
+
+{12.4n} Print speed-up. A control that lets an operator raise a running print's speed factor so it
+finishes earlier, for example when a print block or a deadline is near and the scheduler warns that a
+plate will not end in time.
 
 {12.5} Doubtful: a customer portal.
 

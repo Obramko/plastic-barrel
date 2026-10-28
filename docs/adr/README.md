@@ -21,3 +21,4 @@ Context, Decision and Consequences. One page at most.
 | [0010](0010-better-design-as-design-mcp.md) | Better Design as the design MCP, used as a consultant only |
 | [0011](0011-settings-and-places.md) | Settings in the database with per-person overrides; places for printers |
 | [0012](0012-printer-catalog-sources.md) | Printer models come from pluggable catalog sources; the server keeps the pictures |
+| [0013](0013-settings-cascade.md) | Settings resolve along named scales of levels, from the most specific one found |
