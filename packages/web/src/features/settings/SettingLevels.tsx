@@ -57,13 +57,14 @@ export function SettingLevels({ setting, editing }: SettingLevelsProps) {
       <TooltipTrigger isOpen={isOpen} onOpenChange={setOpen} delay={300} shouldCloseOnPress={false}>
         <Button
           aria-label={t`Where this setting can be set`}
-          // The frame grows to 36 px tall for a finger without reaching the field below.
-          // A mouse has opened it by hovering already, so a click keeps it open; a touch or a key
+          // An invisible frame grows the 24 px row of icons to at least 44 x 44 px for a finger.
+          // The margin keeps the 10 px it reaches above and below inside the label row and the
+          // 6 px gap under it, so it ends where the field begins. A mouse has opened it by hovering already, so a click keeps it open; a touch or a key
           // toggles it.
           onPress={(event) =>
             event.pointerType === 'mouse' ? setOpen(true) : setOpen((open) => !open)
           }
-          className="relative inline-flex min-h-6 cursor-help items-center gap-1 rounded-control border-0 bg-transparent px-1 text-faint outline-brass-hi hover:text-muted data-[focus-visible]:outline-2 before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-['']"
+          className="relative my-1 inline-flex min-h-6 cursor-help items-center gap-1 rounded-control border-0 bg-transparent px-1 text-faint outline-brass-hi hover:text-muted data-[focus-visible]:outline-2 before:absolute before:-inset-x-1.5 before:-inset-y-2.5 before:content-['']"
         >
           {levels.map((level) => {
             const Icon = ICONS[level];

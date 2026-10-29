@@ -5,7 +5,7 @@ import { type CSSProperties, Fragment, type ReactNode, useId, useState } from 'r
 import { Button } from 'react-aria-components';
 import type { Place, PrinterView } from '../../app/api.ts';
 import { Section } from '../../ui/Section.tsx';
-import { PrinterTile } from './PrinterTile.tsx';
+import { PrinterTile, TILE_HEIGHT } from './PrinterTile.tsx';
 import { rowLabel } from './position.ts';
 
 /** How a block is drawn: a place's kind, or the printers that have no place. */
@@ -138,6 +138,12 @@ export interface PlaceCellsProps {
   renderCell?: (slot: CellSlot) => ReactNode;
 }
 
+/**
+ * Below the wide layout, as many tiles side by side as fit at 15rem each: one on a phone, two on a
+ * small tablet. A narrower tile would cut its name and state short beside the photo.
+ */
+const NARROW_COLUMNS = 'grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]';
+
 /** The cells of a place drawn as its furniture on a wide screen, and as a plain list on a phone. */
 export function PlaceCells({
   kind,
@@ -149,7 +155,7 @@ export function PlaceCells({
 }: PlaceCellsProps) {
   if (kind === 'unplaced') {
     return (
-      <div className="grid grid-cols-2 gap-2 desk:grid-cols-[repeat(auto-fill,11rem)]">
+      <div className={`grid gap-2 ${NARROW_COLUMNS} desk:grid-cols-[repeat(auto-fill,16rem)]`}>
         {printers.map((printer) => (
           <Fragment key={printer.id}>{renderPrinter(printer)}</Fragment>
         ))}
@@ -173,10 +179,10 @@ export function PlaceCells({
       <div
         data-kind={kind}
         style={{ '--columns': columns } as CSSProperties}
-        className={`grid grid-cols-2 gap-2 desk:w-fit desk:max-w-full desk:gap-0 desk:border-furniture ${
+        className={`grid gap-2 ${NARROW_COLUMNS} desk:w-fit desk:max-w-full desk:gap-0 desk:border-furniture ${
           labelled
-            ? 'desk:grid-cols-[1.75rem_repeat(var(--columns),minmax(7.5rem,11rem))]'
-            : 'desk:grid-cols-[repeat(var(--columns),minmax(7.5rem,11rem))]'
+            ? 'desk:grid-cols-[1.75rem_repeat(var(--columns),minmax(12rem,16rem))]'
+            : 'desk:grid-cols-[repeat(var(--columns),minmax(12rem,16rem))]'
         }`}
       >
         {ys.map((y) => (
@@ -205,7 +211,7 @@ export function PlaceCells({
                     } ${cellEdges(kind, y, x, rows, columns)}`,
                     children:
                       here.length === 0 ? (
-                        <div aria-hidden="true" className="h-20" />
+                        <div aria-hidden="true" className={TILE_HEIGHT} />
                       ) : (
                         // The server keeps cells unique; should two printers still share one, both show.
                         here.map((printer) => (

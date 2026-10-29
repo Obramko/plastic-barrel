@@ -15,6 +15,9 @@ import {
 } from './states.tsx';
 import { useTimeText } from './time.ts';
 
+/** The fixed height of a tile, 96 px; an empty cell beside one keeps it too. */
+export const TILE_HEIGHT = 'h-24';
+
 export interface PrinterTileProps {
   printer: PrinterView;
   now: Date;
@@ -23,9 +26,10 @@ export interface PrinterTileProps {
 /**
  * One printer in its cell: two lines of a fixed height, so a rack reads as a grid at a glance. The
  * first line is the name, the second the state, or the progress and end time of a print; the photo,
- * when the printer has one, sits beside them. A pause gets a third line with its reason when there
- * is one to tell (no filament), in the same height with less padding. A printer out of service shows
- * only that, in red, on a shaded tile. The whole tile is the link to the printer page.
+ * when the printer has one, sits beside them at 56 px. Words are in label size, numbers in body size,
+ * to be read from a step back. A pause gets a third line with its reason when there is one to tell
+ * (no filament), in the same height with less padding. A printer out of service shows only that, in
+ * red, on a shaded tile. The whole tile is the link to the printer page.
  */
 export function PrinterTile({ printer, now }: PrinterTileProps) {
   const { t } = useLingui();
@@ -71,7 +75,7 @@ export function PrinterTile({ printer, now }: PrinterTileProps) {
             {...(over === null ? {} : { valueText: stateText })}
           />
         </span>
-        <span className="mono inline-flex shrink-0 gap-2 text-meta text-muted">
+        <span className="mono inline-flex shrink-0 gap-2 text-body text-muted">
           {percent !== null && <span>{percent}</span>}
           {end}
         </span>
@@ -82,7 +86,7 @@ export function PrinterTile({ printer, now }: PrinterTileProps) {
     state = (
       <span className="flex w-full min-w-0 items-center justify-between gap-2">
         <StatusMark icon={look.icon} tone={look.tone} label={look.label} />
-        {percent !== null && <span className="mono shrink-0 text-meta text-muted">{percent}</span>}
+        {percent !== null && <span className="mono shrink-0 text-body text-muted">{percent}</span>}
       </span>
     );
   }
@@ -94,19 +98,19 @@ export function PrinterTile({ printer, now }: PrinterTileProps) {
       aria-labelledby={nameId}
       aria-describedby={stateId}
       data-out-of-service={outOfService}
-      className={`surface flex h-20 min-w-0 items-center gap-3 ${noFilament ? 'px-4 py-2.5' : 'p-4'} no-underline outline-brass-hi hover:bg-surface-hover ${outOfService ? `${OUT_OF_SERVICE_TILE} text-muted` : 'text-text'}`}
+      className={`surface flex ${TILE_HEIGHT} min-w-0 items-center gap-3 ${noFilament ? 'px-4 py-3' : 'p-4'} no-underline outline-brass-hi hover:bg-surface-hover ${outOfService ? `${OUT_OF_SERVICE_TILE} text-muted` : 'text-text'}`}
     >
       {printer.photo !== null && (
         <img
           src={imageUrl(printer.photo.id)}
           alt=""
           loading="lazy"
-          className="size-12 shrink-0 rounded-control bg-ground object-contain"
+          className="size-14 shrink-0 rounded-control bg-ground object-contain"
         />
       )}
       <span className="flex h-full min-w-0 flex-1 flex-col justify-between">
         <span className="flex min-w-0 items-center justify-between gap-2">
-          <span id={nameId} className="truncate font-semibold">
+          <span id={nameId} className="truncate font-semibold text-label">
             {printer.name}
           </span>
           {mode !== null && !outOfService && (
@@ -116,10 +120,10 @@ export function PrinterTile({ printer, now }: PrinterTileProps) {
             </span>
           )}
         </span>
-        <span className="flex min-w-0 text-body">{state}</span>
+        <span className="flex min-w-0 text-label">{state}</span>
         {noFilament && (
-          <span className="inline-flex min-w-0 items-center gap-1 font-medium text-check text-meta">
-            <WarningAlt size={14} aria-hidden="true" className="shrink-0" />
+          <span className="inline-flex min-w-0 items-center gap-1 font-medium text-body text-check">
+            <WarningAlt size={16} aria-hidden="true" className="shrink-0" />
             {/* Its own message: the tile's words must fit the narrow edge cells of a table. */}
             <span className="truncate">
               {t({ context: 'printer tile', message: 'No filament' })}

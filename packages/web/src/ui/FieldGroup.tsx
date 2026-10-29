@@ -19,11 +19,14 @@ export function FieldGroup({ legend, description, legendAside, children }: Field
       {...(description === undefined ? {} : { 'aria-describedby': descriptionId })}
       className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0"
     >
-      <legend className="mb-1 p-0 font-semibold text-heading text-text">
+      {/* With an aside, 2 px more under the legend keep the aside's tap area off what follows. */}
+      <legend
+        className={`${legendAside === undefined ? 'mb-1' : 'mb-1.5'} p-0 font-semibold text-heading text-text`}
+      >
         {legendAside === undefined ? (
           legend
         ) : (
-          <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1.5">
             {legend}
             {legendAside}
           </span>

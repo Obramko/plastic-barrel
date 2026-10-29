@@ -1,5 +1,5 @@
 import { FakeClock } from '@plastic-barrel/core';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { PrinterView } from '../../app/api.ts';
 import { activateLocale } from '../../i18n/i18n.ts';
@@ -87,8 +87,26 @@ describe('PrinterTile', () => {
   it('is one link to the printer, of a fixed height', async () => {
     const link = await tile(printer());
     expect(link).toHaveAttribute('href', '/printers/00000000-0000-4000-8000-000000000001');
-    expect(link).toHaveClass('h-20');
+    expect(link).toHaveClass('h-24');
     expect(link.querySelectorAll('a, button')).toHaveLength(0);
+  });
+
+  it('is big enough to read across the room: 96 px tall, a 56 px photo, label-size words', async () => {
+    const link = await tile(
+      printing({ photo: { id: 'whisker-photo', inherited: false } }, 72 * 60),
+    );
+    expect(link).toHaveClass('h-24', 'p-4');
+    expect(link.querySelector('img')).toHaveClass('size-14');
+    expect(screen.getByText('Mittens')).toHaveClass('text-label', 'font-semibold');
+    expect(screen.getByText('62%').parentElement).toHaveClass('text-body');
+    expect(screen.getByRole('progressbar').closest('.text-label')).not.toBeNull();
+  });
+
+  it('writes the state in label size', async () => {
+    const link = await tile(printer({ state: 'idle' }));
+    expect(
+      within(link).getByText('Idle', { selector: '.truncate' }).closest('.text-label'),
+    ).not.toBeNull();
   });
 
   it('shows a print as progress and its end time', async () => {
@@ -180,9 +198,10 @@ describe('PrinterTile', () => {
     const link = await tile(paused(EMPTY));
     expect(link).toHaveAccessibleDescription('Paused, no filament');
     expect(link).toHaveTextContent(/^MittensPaused64%No filament/);
-    // Three lines fit the same 80px with less padding above and below.
-    expect(link).toHaveClass('h-20', 'py-2.5');
+    // Three lines fit the same 96 px with less padding above and below.
+    expect(link).toHaveClass('h-24', 'py-3');
     expect(link).not.toHaveClass('p-4');
+    expect(screen.getByText('No filament').parentElement).toHaveClass('text-body');
   });
 
   it('keeps any other pause on two lines, as before', async () => {

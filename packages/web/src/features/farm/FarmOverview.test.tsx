@@ -928,6 +928,15 @@ describe('farm page: places', () => {
     expect(within(floor).getByRole('link', { name: 'Whiskers' })).toBeInTheDocument();
   });
 
+  it('keeps the tiles at least 12rem wide, one per row on a phone, and empty cells as tall', async () => {
+    renderFarm(serve(operator, [luna, patches]));
+    const rack = await screen.findByRole('region', { name: 'Cat tower' });
+    const grid = rack.querySelector('[data-kind="rack"]');
+    expect(grid?.className).toContain('grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]');
+    expect(grid?.className).toContain('minmax(12rem,16rem)');
+    expect(grid?.querySelector('[aria-hidden="true"].h-24')).not.toBeNull();
+  });
+
   it('puts each printer in its cell, with empty cells kept', async () => {
     renderFarm(serve(operator, [luna, patches]));
     const rack = await screen.findByRole('region', { name: 'Cat tower' });

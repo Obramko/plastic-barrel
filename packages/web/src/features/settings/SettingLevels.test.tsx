@@ -117,6 +117,47 @@ describe('setting levels', () => {
     expect(screen.queryByRole('listbox')).toBeNull();
   });
 
+  it('gives a finger a 44 px square that stops short of the field under the label', () => {
+    renderUi(<SettingLevels setting="telegramGroupS" editing="farm" />);
+    const classes = screen.getByRole('button', { name: NAME }).className.split(' ');
+    // Tailwind spacing steps are 4 px. The button is one 24 px icon tall, with padding beside it,
+    // and its invisible `before:` frame reaches past it on every side.
+    const px = (pattern: RegExp) => {
+      const step = classes.map((name) => pattern.exec(name)?.[1]).find((match) => match);
+      return Number(step ?? 0) * 4;
+    };
+    const height = px(/^min-h-(\d+(?:\.\d+)?)$/);
+    const reachY = px(/^before:-inset-y-(\d+(?:\.\d+)?)$/);
+    const reachX = px(/^before:-inset-x-(\d+(?:\.\d+)?)$/);
+    const padding = px(/^px-(\d+(?:\.\d+)?)$/);
+    expect(height + 2 * reachY).toBeGreaterThanOrEqual(44);
+    expect(24 + 2 * padding + 2 * reachX).toBeGreaterThanOrEqual(44);
+    // The fields keep their label 6 px above the control (`gap-1.5`); the button's own margin makes
+    // up the rest of its reach, so the frame ends where the field begins.
+    expect(px(/^my-(\d+(?:\.\d+)?)$/) + 6).toBeGreaterThanOrEqual(reachY);
+    // FieldLabel keeps 8 px between the label and the button (`gap-x-2`).
+    expect(reachX).toBeLessThanOrEqual(8);
+  });
+
+  it('leaves a click on the field under the label to the field', async () => {
+    renderUi(
+      <NumberField
+        label="Cooling"
+        value={5}
+        onChange={() => {}}
+        minValue={0}
+        maxValue={120}
+        incrementLabel="More"
+        decrementLabel="Less"
+        labelAside={<SettingLevels setting="coolingMin" editing="farm" />}
+      />,
+    );
+    const field = screen.getByRole('textbox', { name: 'Cooling' });
+    await userEvent.setup().click(field);
+    expect(field).toHaveFocus();
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
   it('explains it in Ukrainian', async () => {
     await activateLocale('uk');
     renderUi(<SettingLevels setting="coolingMin" editing="farm" />);

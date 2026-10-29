@@ -32,8 +32,9 @@ export function FieldLabel({ children, isRequired = false, aside }: FieldLabelPr
     </span>
   );
   if (aside === undefined) return label;
+  // Wrapped under a long label, the aside keeps the 6 px its tap area needs above it (SettingLevels).
   return (
-    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1.5">
       {label}
       {aside}
     </span>
