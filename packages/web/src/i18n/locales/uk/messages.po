@@ -16,6 +16,11 @@ msgstr "— встановлено користувачем {by}"
 msgid "{0, plural, one {# core} other {# cores}}"
 msgstr "{0, plural, one {# ядро} few {# ядра} many {# ядер} other {# ядра}}"
 
+#. placeholder {0}: time.duration(late)
+#: src/features/farm/NextVisit.tsx
+msgid "{0} ago"
+msgstr "{0} тому"
+
 #. placeholder {0}: bytes(memory.usedKb * 1024)
 #. placeholder {1}: bytes(memory.totalKb * 1024)
 #: src/features/printer/HostPanel.tsx

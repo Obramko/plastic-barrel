@@ -179,6 +179,8 @@ export function NextVisit({ printers, now }: NextVisitProps) {
     const shouldGoAt = next.shouldGoAt === null ? null : new Date(next.shouldGoAt);
     const wait = secondsUntil(canGoAt, now);
     const called = shouldGoAt !== null && secondsUntil(shouldGoAt, now) < NOW_WITHIN_S;
+    // Seconds past the should-go time. Under a minute late is not worth saying.
+    const late = shouldGoAt === null ? 0 : -secondsUntil(shouldGoAt, now);
     const idle = plan.data.idleWithinAllowance.length;
     const remindClock =
       shouldGoAt === null || called || shouldGoAt.getTime() <= canGoAt.getTime()
@@ -191,8 +193,11 @@ export function NextVisit({ printers, now }: NextVisitProps) {
       <>
         <div className="flex flex-col gap-2 desk:flex-row desk:items-center desk:gap-8">
           {called ? (
-            <p className="m-0 font-semibold text-brass text-clock tracking-[-0.02em]">
+            <p className="m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1 font-semibold text-brass text-clock tracking-[-0.02em]">
               <Trans>Time to go</Trans>
+              {late >= NOW_WITHIN_S && (
+                <span className="mono text-label text-muted">{t`${time.duration(late)} ago`}</span>
+              )}
             </p>
           ) : wait < NOW_WITHIN_S ? (
             <p className="m-0 font-semibold text-clock tracking-[-0.02em]">

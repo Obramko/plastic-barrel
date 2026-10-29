@@ -387,6 +387,57 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
     expect(header).not.toHaveTextContent('remind');
   });
 
+  it('says how late a visit is next to Time to go, counted from the should-go time', async () => {
+    renderFarm(
+      serve(operator, [felix], {
+        visit: visitPlan({
+          next: {
+            canGoAt: at(0),
+            shouldGoAt: ago(35),
+            printers: [{ id: felix.id, name: 'Felix', readyAt: ago(40) }],
+          },
+        }),
+      }),
+    );
+    const header = await visitHeader();
+    await waitFor(() => expect(header).toHaveTextContent('Time to go'));
+    expect(within(header).getByText('35 min ago')).toHaveClass('mono', 'text-label', 'text-muted');
+  });
+
+  it('says nothing about lateness for less than a minute late', async () => {
+    renderFarm(
+      serve(operator, [felix], {
+        visit: visitPlan({
+          next: {
+            canGoAt: at(0),
+            shouldGoAt: ago(0.5),
+            printers: [{ id: felix.id, name: 'Felix', readyAt: ago(40) }],
+          },
+        }),
+      }),
+    );
+    const header = await visitHeader();
+    await waitFor(() => expect(header).toHaveTextContent('Time to go'));
+    expect(header).not.toHaveTextContent(/ago/);
+  });
+
+  it('says how late a visit is in Ukrainian', async () => {
+    activateLocale('uk');
+    renderInApp(<FarmOverview />, {
+      clock,
+      fetch: serve(operator, [felix], {
+        visit: visitPlan({
+          next: {
+            canGoAt: at(0),
+            shouldGoAt: ago(35),
+            printers: [{ id: felix.id, name: 'Felix', readyAt: ago(40) }],
+          },
+        }),
+      }),
+    });
+    await waitFor(async () => expect(await visitHeader()).toHaveTextContent('35 хв тому'));
+  });
+
   it('says Time to go in Ukrainian', async () => {
     activateLocale('uk');
     renderInApp(<FarmOverview />, {
