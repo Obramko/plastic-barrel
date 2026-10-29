@@ -1,6 +1,6 @@
 import { DEFAULT_SETTINGS, FakeClock } from '@plastic-barrel/core';
 import { createMemoryHistory } from '@tanstack/react-router';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App.tsx';
@@ -70,6 +70,71 @@ function rows(list: HTMLElement): string[] {
     .map((row) => row.getAttribute('data-group') ?? '');
 }
 
+function rowOf(list: HTMLElement, group: string): HTMLElement {
+  const row = within(list)
+    .getAllByRole('row')
+    .find((candidate) => candidate.getAttribute('data-group') === group);
+  if (row === undefined) throw new Error(`no row for ${group}`);
+  return row;
+}
+
+/** jsdom does no layout: each row gets its own 48 px band, so that a drop can be aimed at a row. */
+function laidOut(list: HTMLElement) {
+  within(list)
+    .getAllByRole('row')
+    .forEach((row, index) => {
+      const top = index * 48;
+      vi.spyOn(row, 'getBoundingClientRect').mockReturnValue({
+        x: 0,
+        y: top,
+        top,
+        bottom: top + 48,
+        left: 0,
+        right: 400,
+        width: 400,
+        height: 48,
+        toJSON() {},
+      } as DOMRect);
+    });
+}
+
+/** jsdom has no DataTransfer: this one keeps what a drag puts on it, the way a browser does. */
+function fakeDataTransfer() {
+  const entries = new Map<string, string>();
+  return {
+    dropEffect: 'none',
+    effectAllowed: 'all',
+    files: [],
+    items: {
+      add(data: string, type: string) {
+        entries.set(type, data);
+      },
+      [Symbol.iterator]() {
+        return [...entries.keys()].map((type) => ({ kind: 'string', type }))[Symbol.iterator]();
+      },
+    },
+    get types() {
+      return [...entries.keys()];
+    },
+    getData: (type: string) => entries.get(type) ?? '',
+    setData: (type: string, data: string) => void entries.set(type, data),
+    clearData: () => entries.clear(),
+    setDragImage() {},
+  };
+}
+
+/** A native drag event at a height on the screen; jsdom has no DragEvent, so the position is set by hand. */
+function dragOver(
+  type: 'dragEnter' | 'dragOver' | 'drop',
+  node: HTMLElement,
+  dataTransfer: ReturnType<typeof fakeDataTransfer>,
+  clientY: number,
+) {
+  const event = createEvent[type](node, { dataTransfer });
+  Object.defineProperties(event, { clientX: { value: 10 }, clientY: { value: clientY } });
+  fireEvent(node, event);
+}
+
 describe('personalisation: the order of the Needs you groups', () => {
   beforeEach(() => {
     vi.stubGlobal('WebSocket', SilentSocket);
@@ -111,6 +176,56 @@ describe('personalisation: the order of the Needs you groups', () => {
         method: 'PUT',
         path: '/api/settings/farm',
         body: { attentionGroupOrder: ['clear', 'check', 'load_filament', 'paused', 'overrun'] },
+      }),
+    );
+  });
+
+  it('drags a group from the keyboard to a new place, and saves that order for the farm', async () => {
+    const fetch = serve();
+    renderAt('/settings?tab=personalisation', fetch);
+    const user = userEvent.setup();
+    const list = await groupOrder();
+    within(rowOf(list, 'check')).getByRole('button', { name: 'Drag Check' }).focus();
+
+    await user.keyboard('{Enter}');
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    await user.keyboard('{Enter}');
+    expect(rows(list)).toEqual(['clear', 'load_filament', 'check', 'paused', 'overrun']);
+
+    await user.click(screen.getByRole('button', { name: 'Save farm settings' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/farm',
+        body: { attentionGroupOrder: ['clear', 'load_filament', 'check', 'paused', 'overrun'] },
+      }),
+    );
+  });
+
+  it('drags a group with a pointer to the place it is dropped, and saves that order for the farm', async () => {
+    const fetch = serve();
+    renderAt('/settings?tab=personalisation', fetch);
+    const user = userEvent.setup();
+    const list = await groupOrder();
+    laidOut(list);
+    const dataTransfer = fakeDataTransfer();
+    const check = rowOf(list, 'check');
+    const loadFilament = rowOf(list, 'load_filament');
+
+    fireEvent.dragStart(check, { dataTransfer });
+    // The lower half of Load filament: the drop goes after it.
+    dragOver('dragEnter', loadFilament, dataTransfer, 130);
+    dragOver('dragOver', loadFilament, dataTransfer, 130);
+    dragOver('drop', loadFilament, dataTransfer, 130);
+    fireEvent.dragEnd(check, { dataTransfer });
+    expect(rows(list)).toEqual(['clear', 'load_filament', 'check', 'paused', 'overrun']);
+
+    await user.click(screen.getByRole('button', { name: 'Save farm settings' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/farm',
+        body: { attentionGroupOrder: ['clear', 'load_filament', 'check', 'paused', 'overrun'] },
       }),
     );
   });
