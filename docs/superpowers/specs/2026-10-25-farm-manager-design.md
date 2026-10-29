@@ -1203,7 +1203,9 @@ work brings the animated logo and an "Animations" setting for everyone. Designed
 
 {12.4p} Built-in roles that can change. The built-in roles are the ones a fresh install creates, and
 an update that adds a feature adds its permissions to them. An owner can edit and delete them like any
-other role; deleting one asks first. Today built-in roles cannot be deleted (6.2).
+other role, except `admin`; deleting one asks first. Roles get a fixed machine name and labels in
+several languages, and permissions get labels too. Designed in `2026-10-29-builtin-roles-design.md`;
+not built. Today built-in roles cannot be deleted (6.2).
 
 {12.4q} Printer control on the printer page: load and unload filament, cold pull, motors and
 temperatures, in a "Control" tab beside the printer's status. The kiosk design leaves room for it.
@@ -1213,6 +1215,20 @@ something needs a person. A browser can only keep the screen on.
 
 {12.4s} An idea, not a plan: a kiosk asks "Who are you?" before an action, so that clears and checks
 are recorded with a person's name instead of the screen's.
+
+{12.4t} Password reset. A person who forgot their password can get back in without an administrator.
+
+{12.4u} Two-factor sign-in (2FA).
+
+{12.4v} Passkeys: signing in without a username and password.
+
+{12.4w} Blocking users. An administrator can block a person without deleting them. The last user with
+the `admin` role cannot be blocked (see `2026-10-29-builtin-roles-design.md`).
+
+{12.4x} Changing your own password in the account page. There is no such screen today.
+
+{12.4y} Profile fields for reference: first name, last name, display name, phone, email and messenger
+handles.
 
 {12.5} Doubtful: a customer portal.
 
