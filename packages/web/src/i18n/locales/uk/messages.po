@@ -520,6 +520,10 @@ msgstr "На годину менше"
 msgid "An hour more"
 msgstr "На годину більше"
 
+#: src/features/settings/Personalisation.tsx
+msgid "Animations"
+msgstr "Анімації"
+
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "API key"
@@ -2251,6 +2255,10 @@ msgstr "Ø {width} мм"
 msgid "off"
 msgstr "вимкнено"
 
+#: src/features/settings/Personalisation.tsx
+msgid "Off"
+msgstr "Вимкнено"
+
 #: src/app/LiveIndicator.tsx
 msgid "offline"
 msgstr "офлайн"
@@ -2258,6 +2266,10 @@ msgstr "офлайн"
 #: src/features/farm/states.tsx
 msgid "Offline"
 msgstr "Не на зв’язку"
+
+#: src/features/settings/Personalisation.tsx
+msgid "On"
+msgstr "Увімкнено"
 
 #: src/features/settings/Personalisation.tsx
 msgid "On a computer"
@@ -3115,6 +3127,10 @@ msgstr "Плата хоста перегрівається: {temperature} °C"
 msgid "The host board is throttling"
 msgstr "Плата хоста знижує частоту (тротлінг)"
 
+#: src/features/settings/Personalisation.tsx
+msgid "The logo moves on the sign-in page, and in the sidebar while a printer prints. Off, or a system setting for less motion, shows the still logo and stops the other animations."
+msgstr "Логотип рухається на сторінці входу та в бічному меню, поки друкує принтер. Якщо вимкнено або в системі ввімкнено зменшення руху, показується нерухомий логотип і зупиняються інші анімації."
+
 #: src/features/notifications/kinds.tsx
 #: src/features/printer/HealthPanel.tsx
 msgid "The MCU board is overheating"
@@ -3567,6 +3583,10 @@ msgstr "Використати {next}"
 #: src/features/access/UsersPanel.tsx
 msgid "Use at least 8 characters."
 msgstr "Використайте щонайменше 8 символів."
+
+#: src/features/settings/Personalisation.tsx
+msgid "Use the farm’s animations"
+msgstr "Використати анімації ферми"
 
 #: src/features/settings/Personalisation.tsx
 msgid "Use the farm’s display"

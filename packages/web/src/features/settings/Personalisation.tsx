@@ -3,6 +3,8 @@ import { useLingui } from '@lingui/react/macro';
 import {
   DISPLAY_STYLES,
   type DisplayStyle,
+  ON_OFF,
+  type OnOff,
   PLACES_OPEN,
   type PlacesOpen,
 } from '@plastic-barrel/core';
@@ -18,6 +20,7 @@ import {
 import { Button } from '../../ui/Button.tsx';
 import { InGroupContext } from '../../ui/FieldLabel.tsx';
 import { Section } from '../../ui/Section.tsx';
+import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { usePlacesTexts, useStyleTexts } from '../farm/display.ts';
 import { useGroupLook } from '../farm/groupLooks.ts';
@@ -33,6 +36,7 @@ export const PERSONALISATION_KEYS = [
   'displayStylePhone',
   'displayPlacesPhone',
   'attentionGroupOrder',
+  'animations',
 ] as const;
 type Key = (typeof PERSONALISATION_KEYS)[number];
 type Effective = SettingsBody['effective'];
@@ -240,6 +244,7 @@ function PersonalisationForm({ settings, level }: { settings: SettingsBody; leve
   const orderText = (order: Effective['attentionGroupOrder']) =>
     order.map((group) => looks[group].label).join(' → ');
   const orderLabel = t`Order of the “Needs you” groups`;
+  const animationWords: Record<OnOff, string> = { on: t`On`, off: t`Off` };
   const device = (kind: Device) => {
     const keys = DEVICE_KEYS[kind];
     return (
@@ -300,6 +305,29 @@ function PersonalisationForm({ settings, level }: { settings: SettingsBody; leve
           value={value('attentionGroupOrder')}
           onChange={(order) => set('attentionGroupOrder', order)}
         />
+      </Section>
+      <Section title={t`Animations`} aside={<SettingLevels setting="animations" editing={level} />}>
+        <p className="m-0 max-w-prose text-meta text-muted">
+          {t`The logo moves on the sign-in page, and in the sidebar while a printer prints. Off, or a system setting for less motion, shows the still logo and stops the other animations.`}
+        </p>
+        {level === 'user' && (
+          <FarmLine
+            own={draft.animations !== null}
+            farmValue={animationWords[farm.animations]}
+            resetLabel={t`Use the farm’s animations`}
+            onReset={() => set('animations', null)}
+          />
+        )}
+        {/* The field belongs to the section's heading above, so its label steps down. */}
+        <InGroupContext.Provider value={true}>
+          <SegmentedControl
+            label={t`Animations`}
+            layout="stacked"
+            value={value('animations')}
+            onChange={(next) => set('animations', next)}
+            options={ON_OFF.map((id) => ({ id, label: animationWords[id] }))}
+          />
+        </InGroupContext.Provider>
       </Section>
     </SettingsForm>
   );

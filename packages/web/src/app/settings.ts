@@ -1,9 +1,9 @@
 import { useLingui } from '@lingui/react';
 import type { paths } from '@plastic-barrel/sdk';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { activateLocale } from '../i18n/i18n.ts';
-import { ApiError, errorMessage, type SettingsBody, useApi } from './api.ts';
+import { type Api, ApiError, errorMessage, type SettingsBody, useApi } from './api.ts';
 
 export const SETTINGS_KEY = ['settings'] as const;
 
@@ -15,9 +15,8 @@ export type MySettingsChanges = NonNullable<
 >['content']['application/json'];
 
 /** The farm values, the user's overrides and what applies to them (`GET /api/settings`). */
-export function useSettings() {
-  const api = useApi();
-  return useQuery({
+export function settingsQuery(api: Api) {
+  return queryOptions({
     queryKey: SETTINGS_KEY,
     queryFn: async (): Promise<SettingsBody> => {
       const { data, response } = await api.GET('/api/settings');
@@ -25,6 +24,10 @@ export function useSettings() {
       return data;
     },
   });
+}
+
+export function useSettings() {
+  return useQuery(settingsQuery(useApi()));
 }
 
 /** Keeps the app in the user's effective language; the browser language only applies before sign-in. */

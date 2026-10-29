@@ -372,3 +372,62 @@ describe('personalisation: how the farm page shows printers', () => {
     expect(screen.getAllByRole('radio', { name: 'Таблиця за місцями' })).toHaveLength(2);
   });
 });
+
+describe('personalisation: the logo animation', () => {
+  beforeEach(() => {
+    vi.stubGlobal('WebSocket', SilentSocket);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('turns the animations off for the farm', async () => {
+    const fetch = serve();
+    renderAt('/settings?tab=personalisation', fetch);
+    const user = userEvent.setup();
+    const animations = await screen.findByRole('radiogroup', { name: 'Animations' });
+    expect(within(animations).getByRole('radio', { name: 'On' })).toBeChecked();
+    await user.click(within(animations).getByRole('radio', { name: 'Off' }));
+    await user.click(screen.getByRole('button', { name: 'Save farm settings' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/farm',
+        body: { animations: 'off' },
+      }),
+    );
+  });
+
+  it('lets a person set their own animations, and goes back to the farm’s', async () => {
+    const fetch = serve({ farm: { animations: 'off' } });
+    renderAt('/account?tab=personalisation', fetch);
+    const user = userEvent.setup();
+    const panel = await screen.findByRole('tabpanel', { name: 'Personalisation' });
+    const animations = await within(panel).findByRole('radiogroup', { name: 'Animations' });
+    expect(within(animations).getByRole('radio', { name: 'Off' })).toBeChecked();
+    expect(panel).toHaveTextContent('Follows the farm: Off');
+
+    await user.click(within(animations).getByRole('radio', { name: 'On' }));
+    await user.click(within(panel).getByRole('button', { name: 'Save my settings' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/mine',
+        body: { animations: 'on' },
+      }),
+    );
+    await user.click(
+      await within(panel).findByRole('button', { name: 'Use the farm’s animations' }),
+    );
+    expect(within(animations).getByRole('radio', { name: 'Off' })).toBeChecked();
+    await user.click(within(panel).getByRole('button', { name: 'Save my settings' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/mine',
+        body: { animations: null },
+      }),
+    );
+  });
+});

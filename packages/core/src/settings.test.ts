@@ -42,6 +42,7 @@ describe('settings registry', () => {
       displayPlacesPhone: 'none',
       displaySortPhone: 'name:asc',
       attentionGroupOrder: ['check', 'clear', 'load_filament', 'paused', 'overrun'],
+      animations: 'on',
     });
   });
 
@@ -98,8 +99,20 @@ describe('settings registry', () => {
       'displayPlacesPhone',
       'displaySortPhone',
       'attentionGroupOrder',
+      'animations',
     ]);
     expect(SETTINGS.telegramGroupS.scopes).toEqual(['farm']);
+  });
+
+  it('turns the logo animation on or off for the farm and for each person, on by default (spec 11)', () => {
+    expect(SETTINGS.animations.scopes).toEqual(['farm', 'user']);
+    expect(SETTINGS.animations.type).toEqual({ kind: 'choice', values: ['on', 'off'] });
+    expect(DEFAULT_SETTINGS.animations).toBe('on');
+    expect(isValidSetting('animations', 'on')).toBe(true);
+    expect(isValidSetting('animations', 'off')).toBe(true);
+    expect(isValidSetting('animations', 'auto')).toBe(false);
+    expect(isValidSetting('animations', true)).toBe(false);
+    expect(isValidSetting('animations', null)).toBe(false);
   });
 
   it('lets a printer model and a printer override exactly the cooling and offline times', () => {

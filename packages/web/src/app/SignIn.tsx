@@ -36,7 +36,7 @@ export function SignIn() {
   return (
     <main className="flex min-h-dvh items-center justify-center px-4 py-10">
       <div className="flex w-full max-w-[360px] flex-col gap-6">
-        <Brand height={32} />
+        <Brand height={32} animate="loop" />
         <section aria-labelledby="sign-in-title" className="surface flex flex-col gap-4 p-6">
           <h1 id="sign-in-title" className="m-0 font-semibold text-heading">
             <Trans>Sign in</Trans>

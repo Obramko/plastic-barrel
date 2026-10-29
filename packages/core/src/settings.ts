@@ -10,6 +10,10 @@ export type DisplayStyle = (typeof DISPLAY_STYLES)[number];
 export const PLACES_OPEN = ['all', 'first', 'none'] as const;
 export type PlacesOpen = (typeof PLACES_OPEN)[number];
 
+/** A switch with two values, for settings that are either on or off. */
+export const ON_OFF = ['on', 'off'] as const;
+export type OnOff = (typeof ON_OFF)[number];
+
 /** The columns the one table can be sorted by. */
 export const TABLE_SORT_COLUMNS = ['name', 'place', 'state', 'progress', 'ends', 'file'] as const;
 export type TableSortColumn = (typeof TABLE_SORT_COLUMNS)[number];
@@ -88,6 +92,11 @@ export interface Settings {
   displaySortPhone: TableSort;
   /** The order of the "Needs you" groups, top to bottom (spec 4.1.9). */
   attentionGroupOrder: AttentionGroup[];
+  /**
+   * Whether the logo animates. Off, or a system "reduce motion" preference, shows the still logo
+   * and stops the other animations the app owns (kiosk spec section 11).
+   */
+  animations: OnOff;
 }
 
 export type SettingKey = keyof Settings;
@@ -112,7 +121,8 @@ export type UserSettingKey =
   | 'displayStylePhone'
   | 'displayPlacesPhone'
   | 'displaySortPhone'
-  | 'attentionGroupOrder';
+  | 'attentionGroupOrder'
+  | 'animations';
 export type UserSettings = Pick<Settings, UserSettingKey>;
 /** The settings a printer model and a printer may override. */
 export type PrinterSettingKey = 'coolingMin' | 'offlineNotifyMin';
@@ -244,6 +254,13 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   attentionGroupOrder: {
     type: { kind: 'order', values: ATTENTION_GROUPS },
     default: [...ATTENTION_GROUPS],
+    scopes: BOTH,
+  },
+  // Animates the logo on sign-in and in the sidebar, and every other animation the app owns; the
+  // still logo shows when it is off (kiosk spec section 11).
+  animations: {
+    type: { kind: 'choice', values: ON_OFF },
+    default: 'on',
     scopes: BOTH,
   },
 };

@@ -26,6 +26,7 @@ const DEFAULTS = {
   displayStylePhone: 'cards',
   displayPlacesPhone: 'none',
   attentionGroupOrder: ['check', 'clear', 'load_filament', 'paused', 'overrun'],
+  animations: 'on',
 };
 /** What applies to a person also has the settings only a person holds. */
 const EFFECTIVE_DEFAULTS = {
@@ -156,6 +157,7 @@ describe('settings API', () => {
   it.each([
     ['an unknown setting', 'farm', { catnipLevel: 11 }],
     ['an unknown display style', 'mine', { displayStyleComputer: 'mosaic' }],
+    ['an animations value other than on or off', 'mine', { animations: 'auto' }],
     ['an unknown way to open places', 'farm', { displayPlacesPhone: 'some' }],
     ['a sort by an unknown column', 'mine', { displaySortPhone: 'whiskers:asc' }],
     ['a group order missing a group', 'farm', { attentionGroupOrder: ['check', 'clear'] }],

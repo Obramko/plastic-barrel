@@ -155,7 +155,7 @@ export function Shell({ me }: { me: Me }) {
           className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col gap-6 overflow-y-auto bg-chrome px-3 py-5 shadow-[inset_-1px_0_0_var(--color-rule)] desk:flex"
         >
           <div className="flex min-h-9 items-center px-2.5">
-            <Brand height={22} />
+            <Brand height={22} animate={can(me, 'printers.view') ? 'printing' : 'never'} />
           </div>
           <nav aria-label={t`Sections`} className="flex flex-col gap-0.5">
             {main.map((item) => (

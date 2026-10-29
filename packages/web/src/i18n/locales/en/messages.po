@@ -520,6 +520,10 @@ msgstr "An hour less"
 msgid "An hour more"
 msgstr "An hour more"
 
+#: src/features/settings/Personalisation.tsx
+msgid "Animations"
+msgstr "Animations"
+
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "API key"
@@ -2251,6 +2255,10 @@ msgstr "Ø {width} mm"
 msgid "off"
 msgstr "off"
 
+#: src/features/settings/Personalisation.tsx
+msgid "Off"
+msgstr "Off"
+
 #: src/app/LiveIndicator.tsx
 msgid "offline"
 msgstr "offline"
@@ -2258,6 +2266,10 @@ msgstr "offline"
 #: src/features/farm/states.tsx
 msgid "Offline"
 msgstr "Offline"
+
+#: src/features/settings/Personalisation.tsx
+msgid "On"
+msgstr "On"
 
 #: src/features/settings/Personalisation.tsx
 msgid "On a computer"
@@ -3115,6 +3127,10 @@ msgstr "The host board is overheating: {temperature} °C"
 msgid "The host board is throttling"
 msgstr "The host board is throttling"
 
+#: src/features/settings/Personalisation.tsx
+msgid "The logo moves on the sign-in page, and in the sidebar while a printer prints. Off, or a system setting for less motion, shows the still logo and stops the other animations."
+msgstr "The logo moves on the sign-in page, and in the sidebar while a printer prints. Off, or a system setting for less motion, shows the still logo and stops the other animations."
+
 #: src/features/notifications/kinds.tsx
 #: src/features/printer/HealthPanel.tsx
 msgid "The MCU board is overheating"
@@ -3567,6 +3583,10 @@ msgstr "Use {next}"
 #: src/features/access/UsersPanel.tsx
 msgid "Use at least 8 characters."
 msgstr "Use at least 8 characters."
+
+#: src/features/settings/Personalisation.tsx
+msgid "Use the farm’s animations"
+msgstr "Use the farm’s animations"
 
 #: src/features/settings/Personalisation.tsx
 msgid "Use the farm’s display"

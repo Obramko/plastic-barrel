@@ -55,3 +55,77 @@
     }
   }
 }
+
+/* The logo (Brand.tsx): the top layer prints and the nozzle rides its end, in a 4 s loop. Only a
+   running logo (`is-running`) animates; the still frame is the logo as drawn. */
+.logo-nozzle {
+  opacity: 0;
+}
+
+.is-running .logo-layer {
+  animation: logo-print 4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.is-running .logo-nozzle {
+  animation: logo-ride 4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+@keyframes logo-print {
+  0% {
+    width: 7px;
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  60% {
+    width: 28px;
+  }
+  85% {
+    width: 28px;
+    opacity: 1;
+  }
+  100% {
+    width: 28px;
+    opacity: 0;
+  }
+}
+
+@keyframes logo-ride {
+  0% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  60% {
+    transform: translateX(21px);
+    opacity: 1;
+  }
+  70%,
+  100% {
+    transform: translateX(21px);
+    opacity: 0;
+  }
+}
+
+/* Animations off (the setting), or a system request for less motion: `motion-off` on `<html>`
+   stops every animation the app owns, the spinners included. */
+.motion-off *,
+.motion-off *::before,
+.motion-off *::after {
+  animation: none;
+  transition: none;
+}
+
+/* A safety net for motion this file does not gate: under reduced motion, no animation runs out. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+  }
+}

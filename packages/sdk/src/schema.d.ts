@@ -6384,6 +6384,11 @@ export interface paths {
                                 displayPlacesPhone: "all" | "first" | "none";
                                 /** @description The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate). */
                                 attentionGroupOrder: ("check" | "clear" | "load_filament" | "paused" | "overrun")[];
+                                /**
+                                 * @description Whether the logo animates: `on` or `off`. Off, or a system “reduce motion” preference, shows the still logo and stops the other animations.
+                                 * @enum {string}
+                                 */
+                                animations: "on" | "off";
                             };
                             mine: {
                                 /** @enum {string} */
@@ -6432,6 +6437,11 @@ export interface paths {
                                 displaySortPhone?: "name:asc" | "name:desc" | "place:asc" | "place:desc" | "state:asc" | "state:desc" | "progress:asc" | "progress:desc" | "ends:asc" | "ends:desc" | "file:asc" | "file:desc";
                                 /** @description The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate). */
                                 attentionGroupOrder?: ("check" | "clear" | "load_filament" | "paused" | "overrun")[];
+                                /**
+                                 * @description Whether the logo animates: `on` or `off`. Off, or a system “reduce motion” preference, shows the still logo and stops the other animations.
+                                 * @enum {string}
+                                 */
+                                animations?: "on" | "off";
                             };
                             effective: {
                                 /** @enum {string} */
@@ -6496,6 +6506,11 @@ export interface paths {
                                 displaySortPhone: "name:asc" | "name:desc" | "place:asc" | "place:desc" | "state:asc" | "state:desc" | "progress:asc" | "progress:desc" | "ends:asc" | "ends:desc" | "file:asc" | "file:desc";
                                 /** @description The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate). */
                                 attentionGroupOrder: ("check" | "clear" | "load_filament" | "paused" | "overrun")[];
+                                /**
+                                 * @description Whether the logo animates: `on` or `off`. Off, or a system “reduce motion” preference, shows the still logo and stops the other animations.
+                                 * @enum {string}
+                                 */
+                                animations: "on" | "off";
                             };
                         };
                     };
@@ -6581,6 +6596,11 @@ export interface paths {
                         displayPlacesPhone?: "all" | "first" | "none" | null;
                         /** @description The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate). */
                         attentionGroupOrder?: ("check" | "clear" | "load_filament" | "paused" | "overrun")[] | null;
+                        /**
+                         * @description Whether the logo animates: `on` or `off`. Off, or a system “reduce motion” preference, shows the still logo and stops the other animations.
+                         * @enum {string|null}
+                         */
+                        animations?: "on" | "off" | null;
                     };
                 };
             };
@@ -6645,6 +6665,11 @@ export interface paths {
                                 displayPlacesPhone: "all" | "first" | "none";
                                 /** @description The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate). */
                                 attentionGroupOrder: ("check" | "clear" | "load_filament" | "paused" | "overrun")[];
+                                /**
+                                 * @description Whether the logo animates: `on` or `off`. Off, or a system “reduce motion” preference, shows the still logo and stops the other animations.
+                                 * @enum {string}
+                                 */
+                                animations: "on" | "off";
                             };
                             mine: {
                                 /** @enum {string} */
@@ -6693,6 +6718,11 @@ export interface paths {
                                 displaySortPhone?: "name:asc" | "name:desc" | "place:asc" | "place:desc" | "state:asc" | "state:desc" | "progress:asc" | "progress:desc" | "ends:asc" | "ends:desc" | "file:asc" | "file:desc";
                                 /** @description The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate). */
                                 attentionGroupOrder?: ("check" | "clear" | "load_filament" | "paused" | "overrun")[];
+                                /**
+                                 * @description Whether the logo animates: `on` or `off`. Off, or a system “reduce motion” preference, shows the still logo and stops the other animations.
+                                 * @enum {string}
+                                 */
+                                animations?: "on" | "off";
                             };
                             effective: {
                                 /** @enum {string} */
@@ -6757,6 +6787,11 @@ export interface paths {
                                 displaySortPhone: "name:asc" | "name:desc" | "place:asc" | "place:desc" | "state:asc" | "state:desc" | "progress:asc" | "progress:desc" | "ends:asc" | "ends:desc" | "file:asc" | "file:desc";
                                 /** @description The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate). */
                                 attentionGroupOrder: ("check" | "clear" | "load_filament" | "paused" | "overrun")[];
+                                /**
+                                 * @description Whether the logo animates: `on` or `off`. Off, or a system “reduce motion” preference, shows the still logo and stops the other animations.
+                                 * @enum {string}
+                                 */
+                                animations: "on" | "off";
                             };
                         };
                     };
@@ -6852,6 +6887,11 @@ export interface paths {
                         displaySortPhone?: "name:asc" | "name:desc" | "place:asc" | "place:desc" | "state:asc" | "state:desc" | "progress:asc" | "progress:desc" | "ends:asc" | "ends:desc" | "file:asc" | "file:desc" | null;
                         /** @description The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate). */
                         attentionGroupOrder?: ("check" | "clear" | "load_filament" | "paused" | "overrun")[] | null;
+                        /**
+                         * @description Whether the logo animates: `on` or `off`. Off, or a system “reduce motion” preference, shows the still logo and stops the other animations.
+                         * @enum {string|null}
+                         */
+                        animations?: "on" | "off" | null;
                     };
                 };
             };
@@ -6916,6 +6956,11 @@ export interface paths {
                                 displayPlacesPhone: "all" | "first" | "none";
                                 /** @description The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate). */
                                 attentionGroupOrder: ("check" | "clear" | "load_filament" | "paused" | "overrun")[];
+                                /**
+                                 * @description Whether the logo animates: `on` or `off`. Off, or a system “reduce motion” preference, shows the still logo and stops the other animations.
+                                 * @enum {string}
+                                 */
+                                animations: "on" | "off";
                             };
                             mine: {
                                 /** @enum {string} */
@@ -6964,6 +7009,11 @@ export interface paths {
                                 displaySortPhone?: "name:asc" | "name:desc" | "place:asc" | "place:desc" | "state:asc" | "state:desc" | "progress:asc" | "progress:desc" | "ends:asc" | "ends:desc" | "file:asc" | "file:desc";
                                 /** @description The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate). */
                                 attentionGroupOrder?: ("check" | "clear" | "load_filament" | "paused" | "overrun")[];
+                                /**
+                                 * @description Whether the logo animates: `on` or `off`. Off, or a system “reduce motion” preference, shows the still logo and stops the other animations.
+                                 * @enum {string}
+                                 */
+                                animations?: "on" | "off";
                             };
                             effective: {
                                 /** @enum {string} */
@@ -7028,6 +7078,11 @@ export interface paths {
                                 displaySortPhone: "name:asc" | "name:desc" | "place:asc" | "place:desc" | "state:asc" | "state:desc" | "progress:asc" | "progress:desc" | "ends:asc" | "ends:desc" | "file:asc" | "file:desc";
                                 /** @description The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate). */
                                 attentionGroupOrder: ("check" | "clear" | "load_filament" | "paused" | "overrun")[];
+                                /**
+                                 * @description Whether the logo animates: `on` or `off`. Off, or a system “reduce motion” preference, shows the still logo and stops the other animations.
+                                 * @enum {string}
+                                 */
+                                animations: "on" | "off";
                             };
                         };
                     };

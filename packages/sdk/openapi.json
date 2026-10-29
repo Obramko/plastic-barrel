@@ -23319,7 +23319,8 @@
                         "displayPlacesComputer",
                         "displayStylePhone",
                         "displayPlacesPhone",
-                        "attentionGroupOrder"
+                        "attentionGroupOrder",
+                        "animations"
                       ],
                       "properties": {
                         "language": {
@@ -23469,6 +23470,14 @@
                           "maxItems": 5,
                           "uniqueItems": true,
                           "description": "The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate)."
+                        },
+                        "animations": {
+                          "type": "string",
+                          "description": "Whether the logo animates: `on` or `off`. Off, or a system “reduce motion” preference, shows the still logo and stops the other animations.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         }
                       }
                     },
@@ -23610,6 +23619,14 @@
                           "maxItems": 5,
                           "uniqueItems": true,
                           "description": "The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate)."
+                        },
+                        "animations": {
+                          "type": "string",
+                          "description": "Whether the logo animates: `on` or `off`. Off, or a system “reduce motion” preference, shows the still logo and stops the other animations.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         }
                       }
                     },
@@ -23637,7 +23654,8 @@
                         "displayStylePhone",
                         "displayPlacesPhone",
                         "displaySortPhone",
-                        "attentionGroupOrder"
+                        "attentionGroupOrder",
+                        "animations"
                       ],
                       "properties": {
                         "language": {
@@ -23823,6 +23841,14 @@
                           "maxItems": 5,
                           "uniqueItems": true,
                           "description": "The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate)."
+                        },
+                        "animations": {
+                          "type": "string",
+                          "description": "Whether the logo animates: `on` or `off`. Off, or a system “reduce motion” preference, shows the still logo and stops the other animations.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         }
                       }
                     }
@@ -24059,6 +24085,18 @@
                     "maxItems": 5,
                     "uniqueItems": true,
                     "description": "The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate)."
+                  },
+                  "animations": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether the logo animates: `on` or `off`. Off, or a system “reduce motion” preference, shows the still logo and stops the other animations.",
+                    "enum": [
+                      "on",
+                      "off",
+                      null
+                    ]
                   }
                 }
               }
@@ -24100,7 +24138,8 @@
                         "displayPlacesComputer",
                         "displayStylePhone",
                         "displayPlacesPhone",
-                        "attentionGroupOrder"
+                        "attentionGroupOrder",
+                        "animations"
                       ],
                       "properties": {
                         "language": {
@@ -24250,6 +24289,14 @@
                           "maxItems": 5,
                           "uniqueItems": true,
                           "description": "The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate)."
+                        },
+                        "animations": {
+                          "type": "string",
+                          "description": "Whether the logo animates: `on` or `off`. Off, or a system “reduce motion” preference, shows the still logo and stops the other animations.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         }
                       }
                     },
@@ -24391,6 +24438,14 @@
                           "maxItems": 5,
                           "uniqueItems": true,
                           "description": "The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate)."
+                        },
+                        "animations": {
+                          "type": "string",
+                          "description": "Whether the logo animates: `on` or `off`. Off, or a system “reduce motion” preference, shows the still logo and stops the other animations.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         }
                       }
                     },
@@ -24418,7 +24473,8 @@
                         "displayStylePhone",
                         "displayPlacesPhone",
                         "displaySortPhone",
-                        "attentionGroupOrder"
+                        "attentionGroupOrder",
+                        "animations"
                       ],
                       "properties": {
                         "language": {
@@ -24604,6 +24660,14 @@
                           "maxItems": 5,
                           "uniqueItems": true,
                           "description": "The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate)."
+                        },
+                        "animations": {
+                          "type": "string",
+                          "description": "Whether the logo animates: `on` or `off`. Off, or a system “reduce motion” preference, shows the still logo and stops the other animations.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         }
                       }
                     }
@@ -24886,6 +24950,18 @@
                     "maxItems": 5,
                     "uniqueItems": true,
                     "description": "The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate)."
+                  },
+                  "animations": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether the logo animates: `on` or `off`. Off, or a system “reduce motion” preference, shows the still logo and stops the other animations.",
+                    "enum": [
+                      "on",
+                      "off",
+                      null
+                    ]
                   }
                 }
               }
@@ -24927,7 +25003,8 @@
                         "displayPlacesComputer",
                         "displayStylePhone",
                         "displayPlacesPhone",
-                        "attentionGroupOrder"
+                        "attentionGroupOrder",
+                        "animations"
                       ],
                       "properties": {
                         "language": {
@@ -25077,6 +25154,14 @@
                           "maxItems": 5,
                           "uniqueItems": true,
                           "description": "The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate)."
+                        },
+                        "animations": {
+                          "type": "string",
+                          "description": "Whether the logo animates: `on` or `off`. Off, or a system “reduce motion” preference, shows the still logo and stops the other animations.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         }
                       }
                     },
@@ -25218,6 +25303,14 @@
                           "maxItems": 5,
                           "uniqueItems": true,
                           "description": "The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate)."
+                        },
+                        "animations": {
+                          "type": "string",
+                          "description": "Whether the logo animates: `on` or `off`. Off, or a system “reduce motion” preference, shows the still logo and stops the other animations.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         }
                       }
                     },
@@ -25245,7 +25338,8 @@
                         "displayStylePhone",
                         "displayPlacesPhone",
                         "displaySortPhone",
-                        "attentionGroupOrder"
+                        "attentionGroupOrder",
+                        "animations"
                       ],
                       "properties": {
                         "language": {
@@ -25431,6 +25525,14 @@
                           "maxItems": 5,
                           "uniqueItems": true,
                           "description": "The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate)."
+                        },
+                        "animations": {
+                          "type": "string",
+                          "description": "Whether the logo animates: `on` or `off`. Off, or a system “reduce motion” preference, shows the still logo and stops the other animations.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         }
                       }
                     }

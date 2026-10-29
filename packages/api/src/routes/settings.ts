@@ -125,6 +125,12 @@ const USER_FIELDS = {
     description:
       'The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate).',
   },
+  animations: {
+    type: 'string',
+    enum: choices('animations'),
+    description:
+      'Whether the logo animates: `on` or `off`. Off, or a system “reduce motion” preference, shows the still logo and stops the other animations.',
+  },
 } satisfies Record<UserSettingKey, Field>;
 const FARM_FIELDS = {
   ...USER_FIELDS,
@@ -222,6 +228,7 @@ const AllSettings = Type.Object({
   displayPlacesPhone: field<'displayPlacesPhone'>(FARM_FIELDS.displayPlacesPhone),
   displaySortPhone: field<'displaySortPhone'>(FARM_FIELDS.displaySortPhone),
   attentionGroupOrder: field<'attentionGroupOrder'>(FARM_FIELDS.attentionGroupOrder),
+  animations: field<'animations'>(FARM_FIELDS.animations),
 });
 /** Settings only the farm has; a person cannot override them. */
 const FARM_ONLY = [
@@ -272,6 +279,7 @@ const AllChanges = Type.Object({
   displayPlacesPhone: nullable<'displayPlacesPhone'>(FARM_FIELDS.displayPlacesPhone),
   displaySortPhone: nullable<'displaySortPhone'>(FARM_FIELDS.displaySortPhone),
   attentionGroupOrder: nullable<'attentionGroupOrder'>(FARM_FIELDS.attentionGroupOrder),
+  animations: nullable<'animations'>(FARM_FIELDS.animations),
 });
 const FarmChanges = Type.Omit(AllChanges, PERSONAL);
 const OverrideChanges = Type.Omit(AllChanges, FARM_ONLY);
