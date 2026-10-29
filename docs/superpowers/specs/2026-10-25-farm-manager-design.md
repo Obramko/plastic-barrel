@@ -1191,6 +1191,29 @@ Revisit the matrix of built-in roles once more permissions exist, such as the on
 finishes earlier, for example when a print block or a deadline is near and the scheduler warns that a
 plate will not end in time.
 
+{12.4o} Kiosk mode. A shared screen at the farm signs in once without a keyboard, by a QR code that an
+administrator scans or an 8-digit code typed on an on-screen keypad, and stays signed in. A kiosk is a
+user whose permissions are capped to seeing printers, working with them and reading notifications. It
+is either a touch screen (overview, printers and notifications behind a bottom bar, big buttons, a
+screen saver) or a display board for a monitor or TV with nothing to press. Kiosks and their screens
+are managed on a "Kiosks" tab in the farm settings with a new permission, `kiosks.manage`. The same
+work brings the animated logo and an "Animations" setting for everyone. Designed in
+`2026-10-29-kiosk-mode-design.md`, with mockups in `docs/design/kiosk/` and the plan in
+`docs/superpowers/plans/2026-10-29-kiosk-mode.md`; not built.
+
+{12.4p} Built-in roles that can change. The built-in roles are the ones a fresh install creates, and
+an update that adds a feature adds its permissions to them. An owner can edit and delete them like any
+other role; deleting one asks first. Today built-in roles cannot be deleted (6.2).
+
+{12.4q} Printer control on the printer page: load and unload filament, cold pull, motors and
+temperatures, in a "Control" tab beside the printer's status. The kiosk design leaves room for it.
+
+{12.4r} A native kiosk app that can turn the screen's backlight off and on and wake the screen when
+something needs a person. A browser can only keep the screen on.
+
+{12.4s} An idea, not a plan: a kiosk asks "Who are you?" before an action, so that clears and checks
+are recorded with a person's name instead of the screen's.
+
 {12.5} Doubtful: a customer portal.
 
 ## 13. Left to the builder
