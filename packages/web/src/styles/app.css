@@ -111,17 +111,19 @@
 }
 
 /* Animations off (the setting), or a system request for less motion: `motion-off` on `<html>`
-   stops every animation the app owns, the spinners included. */
-.motion-off *,
+   stops every animation the app owns. Spinners (`data-spinner`) keep turning: they show that work
+   is going on, they are not decoration. */
+.motion-off *:not([data-spinner]),
 .motion-off *::before,
 .motion-off *::after {
   animation: none;
   transition: none;
 }
 
-/* A safety net for motion this file does not gate: under reduced motion, no animation runs out. */
+/* A safety net for motion this file does not gate: under reduced motion, no animation runs out.
+   Spinners are left alone for the same reason as above. */
 @media (prefers-reduced-motion: reduce) {
-  *,
+  *:not([data-spinner]),
   *::before,
   *::after {
     animation-duration: 0.01ms;

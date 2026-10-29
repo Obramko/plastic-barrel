@@ -51,7 +51,7 @@ function Spinner() {
       data-spinner
       aria-hidden="true"
       viewBox="0 0 16 16"
-      className="size-4 shrink-0 animate-spin motion-reduce:animate-none"
+      className="size-4 shrink-0 animate-spin"
     >
       <circle
         cx="8"

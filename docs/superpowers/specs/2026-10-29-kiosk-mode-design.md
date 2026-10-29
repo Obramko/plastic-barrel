@@ -225,7 +225,8 @@ touch.
   - In the sidebar (and the kiosk's top strip), it plays only while at least one printer is printing.
   - **The setting "Animations: on / off"** has a farm value and a personal override (spec 9.4a), on
     the Personalisation tab, and a kiosk has it too. Off, or a system "reduce motion" preference, shows
-    the still logo and stops every other animation the app owns.
+    the still logo and stops every other animation the app owns, except loading spinners: they show
+    that work is going on, so they keep turning.
 
 ## 12. Settings
 

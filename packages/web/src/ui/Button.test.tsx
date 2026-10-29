@@ -18,6 +18,13 @@ describe('Button', () => {
     expect(onPress).not.toHaveBeenCalled();
   });
 
+  it('keeps the spinner turning when the system asks for less motion: it shows work, not decoration', () => {
+    render(<Button isPending>Save</Button>);
+    const spinner = screen.getByRole('button', { name: 'Save' }).querySelector('[data-spinner]');
+    expect(spinner).toHaveClass('animate-spin');
+    expect(spinner).not.toHaveClass('motion-reduce:animate-none');
+  });
+
   it('shows no spinner when idle', () => {
     render(<Button>Save</Button>);
     expect(screen.getByRole('button', { name: 'Save' }).querySelector('[data-spinner]')).toBeNull();

@@ -256,8 +256,8 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
     default: [...ATTENTION_GROUPS],
     scopes: BOTH,
   },
-  // Animates the logo on sign-in and in the sidebar, and every other animation the app owns; the
-  // still logo shows when it is off (kiosk spec section 11).
+  // Animates the logo on sign-in and in the sidebar, and every other animation the app owns except
+  // loading spinners; the still logo shows when it is off (kiosk spec section 11).
   animations: {
     type: { kind: 'choice', values: ON_OFF },
     default: 'on',
