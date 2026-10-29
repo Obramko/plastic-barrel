@@ -1230,6 +1230,12 @@ the `admin` role cannot be blocked (see `2026-10-29-builtin-roles-design.md`).
 {12.4y} Profile fields for reference: first name, last name, display name, phone, email and messenger
 handles.
 
+{12.4z} A badge on the browser tab's icon. A dot in the corner of the barrel and a word in the tab title
+say whether to go to the printers: green when you can go, orange (and "Пора") when it is time, red
+(and "Біда") when a printer is in error. It reuses the overview's data, has one setting with a farm
+value and a personal override, and is absent for people without `printers.view` and on kiosks.
+Designed in `2026-10-29-favicon-badge-design.md`; not built.
+
 {12.5} Doubtful: a customer portal.
 
 ## 13. Left to the builder
