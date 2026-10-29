@@ -235,7 +235,38 @@ a printer cools for its own time, else its model's, else the farm's.
 {4.1.9} The overview's "Needs you" list groups printers by what a person has to do, each group named
 by that action: Check (a latched check or a Klipper error), Clear the plate (finished, then cooling),
 Load filament (4.5.10), Paused (any other pause), Past estimate. Empty groups are hidden. That order
-is the default; a setting for it is planned.
+is the default. The setting `attentionGroupOrder` changes it, with a farm value and a personal override
+(9.4a), on the Personalisation tab. There the groups are a list to drag into order, by a handle that
+also works from the keyboard, and each group has up and down buttons that move it one place.
+
+{4.1.10} The overview shows its places in one of five styles, one style for the whole page:
+
+- Cards (the default): a tile per printer with its photo and two lines, the places drawn as furniture.
+- Large cards: the same furniture with taller cells (17.5rem by 184 px) that have room for the model,
+  the whole state, the progress with its end time, the reason a pause or a check needs a person, and
+  the file.
+- Small cards: a cell of 8.5rem by 40 px (44 px on a phone) with the state icon and the name, no
+  photo, and the progress as a line along the bottom. A legend of the icons stays above the places;
+  a state that no printer on the page is in is dimmed, and a screen reader hears "none on this
+  page". Each card's full state is its accessible name and its tooltip ("Whiskers: Paused, no
+  filament").
+- Table by place: a table per place in the order of its cells (printer, cell, state, progress, end
+  time, file), with no sorting. On a phone each place becomes a list of rows.
+- One table: every printer in one table with its place instead of the cell. Every column header
+  sorts it; it starts by name, and each person's last sort is kept. On a phone it is one list with a
+  "Sort by" select. It has no places, so nothing folds.
+
+A computer and a phone keep their own style, split at the `desk` breakpoint (a tablet counts as a
+computer). Each place, "Unplaced" included, folds from its heading on a computer as well as on a
+phone; a folded place reads "Cat tower · 11 printers, 6 need you". A setting decides which places
+start open: all, the first one, or none. A fold by hand lasts until the page is loaded again.
+
+The settings `displayStyleComputer`, `displayPlacesComputer`, `displayStylePhone` and
+`displayPlacesPhone` have a farm value and a personal override (9.4a). A new farm shows cards on
+both, every place open on a computer and every place closed on a phone. The sort of the one table
+(`displaySortComputer`, `displaySortPhone`) is each person's alone; the farm has no value for it.
+A button beside the "Places" heading shows the current style and opens a menu of the five; a choice
+there becomes the person's own style for the kind of screen they are on and changes nothing else.
 
 ### 4.2 Print run lifecycle and "plate cleared"
 
@@ -1017,14 +1048,18 @@ configured in the UI and stored in the database.
 
 {9.4a} Settings that a person may want differently have a farm-wide default and a per-person override:
 language, time zone, the next-visit tolerance, minimum interval and idle allowance, the shortest and
-longest clearing duration, and later schedules and working hours where that makes sense. An empty override
+longest clearing duration, how the overview shows printers (4.1.10), and later schedules and working
+hours where that makes sense. An empty override
 means "use the farm's value". A change that leaves the shortest clearing duration above the longest is
 refused, for a person counting the farm values they follow. A later farm change can still do that to
 a person's own value (their shortest above the farm's new longest, say); their own value then stands,
 the other end moves to it in their effective settings, and their settings page says why. (ADR 0011)
 The account page holds them in tabs, each saved on its own: General (language, time zone), Visits (the
-visit and clearing values), Notifications (linked chats, 4.8.4) and Tokens (API tokens, 6.4). The
-address names the tab (`/account?tab=visits`), so a link opens it.
+visit and clearing values), Notifications (linked chats, 4.8.4), Personalisation (how the overview
+looks to the person on a computer and on a phone, 4.1.10, and the order of the "Needs you" groups,
+4.1.9) and Tokens (API tokens, 6.4). The
+address names the tab (`/account?tab=visits`), so a link opens it. The farm settings page has two
+tabs in the same way: General, and Personalisation with the farm's values of the same settings.
 
 {9.4b} Settings that depend on the printer have a farm value and an override per printer model and per
 printer, along the `catalog` scale of ADR 0013 without its profile level: the cooling time (4.1.8) and

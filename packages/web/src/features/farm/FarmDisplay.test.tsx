@@ -1,0 +1,407 @@
+import { DEFAULT_SETTINGS, FakeClock } from '@plastic-barrel/core';
+import { createMemoryHistory } from '@tanstack/react-router';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../../app/App.tsx';
+import type { Place, PrinterView } from '../../app/api.ts';
+import { activateLocale } from '../../i18n/i18n.ts';
+import {
+  cell,
+  fakeFetch,
+  me,
+  place,
+  printer,
+  printerModel,
+  printerProfile,
+  printing,
+  TEST_NOW,
+} from '../../test/fixtures.ts';
+
+const clock = new FakeClock(TEST_NOW);
+const MIN = 60_000;
+
+class SilentSocket {
+  onopen = null;
+  onmessage = null;
+  onclose = null;
+  close() {}
+}
+
+/** Makes the app see a computer (the `desk` breakpoint and wider) or a phone. */
+function stubDevice(device: 'computer' | 'phone') {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: device === 'computer',
+    media: query,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+}
+
+const SHELF_ID = '00000000-0000-4000-8000-0000000000c5';
+const tower = place();
+const shelf = place({
+  id: SHELF_ID,
+  name: 'Scratching post shelf',
+  kind: 'table',
+  rows: 1,
+  columns: 3,
+});
+
+function onShelf(column: number): PrinterView['place'] {
+  return { id: SHELF_ID, name: shelf.name, row: 0, column };
+}
+
+const profile = printerProfile();
+const model = printerModel({ name: 'Pounce 300' });
+
+const patches = printing({
+  id: '00000000-0000-4000-8000-000000000021',
+  name: 'Patches',
+  place: cell(0, 0),
+  profileId: profile.id,
+});
+/** Paused at 64 % with its filament sensor on and empty. */
+const biscuit = (() => {
+  const base = printer({
+    id: '00000000-0000-4000-8000-000000000022',
+    name: 'Biscuit',
+    place: cell(0, 1),
+    state: 'paused',
+    waitingSince: new Date(TEST_NOW.getTime() - 8 * MIN).toISOString(),
+  });
+  return {
+    ...base,
+    snapshot: {
+      ...base.snapshot,
+      job: {
+        ...base.snapshot.job,
+        state: 'paused',
+        filename: 'feather-clip.gcode',
+        progress: 0.64,
+      },
+      filamentSensors: [{ name: 'runout', enabled: true, filamentDetected: false }],
+    },
+  };
+})();
+const mochi = printer({
+  id: '00000000-0000-4000-8000-000000000023',
+  name: 'Mochi',
+  place: cell(1, 0),
+  needsCheck: { reason: 'print_failed' },
+  waitingSince: new Date(TEST_NOW.getTime() - 3 * MIN).toISOString(),
+});
+const ginger = printer({
+  id: '00000000-0000-4000-8000-000000000024',
+  name: 'Ginger',
+  place: onShelf(0),
+});
+const loki = printer({
+  id: '00000000-0000-4000-8000-000000000025',
+  name: 'Loki',
+  place: null,
+  state: 'offline',
+});
+const all = [patches, biscuit, mochi, ginger, loki];
+
+function serve(
+  options: { printers?: PrinterView[]; places?: Place[]; settings?: Record<string, unknown> } = {},
+) {
+  const farm: Record<string, unknown> = { ...DEFAULT_SETTINGS };
+  let mine: Record<string, unknown> = { ...options.settings };
+  const body = () => ({ farm, mine, effective: { ...farm, ...mine } });
+  return fakeFetch((method, path, sent) => {
+    if (path === '/api/auth/me') return { status: 200, body: me() };
+    if (path === '/api/printers') return { status: 200, body: options.printers ?? all };
+    if (path === '/api/places') return { status: 200, body: options.places ?? [tower, shelf] };
+    if (path === '/api/printer-models') return { status: 200, body: [model] };
+    if (path === '/api/printer-profiles') return { status: 200, body: [profile] };
+    if (path === '/api/settings') return { status: 200, body: body() };
+    if (method === 'PUT' && path === '/api/settings/mine') {
+      mine = { ...mine, ...(sent as Record<string, unknown>) };
+      return { status: 200, body: body() };
+    }
+    return { status: 404, body: { error: 'Not found' } };
+  });
+}
+
+function renderFarm(fetch: typeof globalThis.fetch) {
+  return render(
+    <App fetch={fetch} clock={clock} history={createMemoryHistory({ initialEntries: ['/'] })} />,
+  );
+}
+
+async function places() {
+  return screen.findByRole('region', { name: 'Places' });
+}
+
+describe('farm page: how printers are shown (spec 4.1.10)', () => {
+  beforeEach(() => {
+    vi.stubGlobal('WebSocket', SilentSocket);
+    stubDevice('computer');
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('shows cards by default, with the style button beside the heading', async () => {
+    renderFarm(serve());
+    const section = await places();
+    const button = await within(section).findByRole('button', { name: /^Cards/ });
+    expect(button).toHaveAttribute('aria-haspopup', 'true');
+    expect(within(section).getByRole('region', { name: 'Cat tower' })).toBeInTheDocument();
+    expect(section.querySelector('[data-style="cards"]')).not.toBeNull();
+  });
+
+  it('switches the style from the menu and keeps it as my own for a computer', async () => {
+    const fetch = serve();
+    renderFarm(fetch);
+    const user = userEvent.setup();
+    const section = await places();
+    await user.click(await within(section).findByRole('button', { name: /^Cards/ }));
+    const menu = await screen.findByRole('menu');
+    expect(screen.getByText('Your view on a computer')).toBeInTheDocument();
+    const items = within(menu).getAllByRole('menuitemradio');
+    expect(items.map((item) => item.querySelector('[slot="label"]')?.textContent)).toEqual([
+      'Cards',
+      'Large cards',
+      'Small cards',
+      'Table by place',
+      'One table',
+    ]);
+    expect(items[0]).toHaveAttribute('aria-checked', 'true');
+    await user.click(within(menu).getByRole('menuitemradio', { name: /^Small cards/ }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/mine',
+        body: { displayStyleComputer: 'small' },
+      }),
+    );
+    expect(await within(section).findByRole('button', { name: /^Small cards/ })).toBeVisible();
+    expect(section.querySelector('[data-style="small"]')).not.toBeNull();
+  });
+
+  it('keeps a phone’s choice apart from the computer’s', async () => {
+    stubDevice('phone');
+    const fetch = serve({ settings: { displayStyleComputer: 'table' } });
+    renderFarm(fetch);
+    const user = userEvent.setup();
+    const section = await places();
+    await user.click(await within(section).findByRole('button', { name: /^Cards/ }));
+    expect(await screen.findByText('Your view on a phone')).toBeInTheDocument();
+    await user.click(screen.getByRole('menuitemradio', { name: /^Large cards/ }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/mine',
+        body: { displayStylePhone: 'large' },
+      }),
+    );
+  });
+
+  it('shows large cards with the model, the whole state, the progress and the file', async () => {
+    renderFarm(serve({ settings: { displayStyleComputer: 'large' } }));
+    const section = await places();
+    const card = await within(section).findByRole('link', { name: 'Patches' });
+    await waitFor(() => expect(card).toHaveTextContent('Pounce 300'));
+    expect(card).toHaveTextContent('Printing');
+    expect(card).toHaveTextContent('62% · 23:52');
+    expect(card).toHaveTextContent('laser-mouse_x6.gcode');
+    const paused = within(section).getByRole('link', { name: 'Biscuit' });
+    expect(paused).toHaveTextContent('No filament');
+    expect(paused).toHaveTextContent('64%');
+    expect(paused).toHaveTextContent('feather-clip.gcode');
+    expect(within(section).getByRole('link', { name: 'Mochi' })).toHaveTextContent('Print failed');
+  });
+
+  it('shows small cards with the full state as the name and the tooltip', async () => {
+    renderFarm(serve({ settings: { displayStyleComputer: 'small' } }));
+    const section = await places();
+    const card = await within(section).findByRole('link', {
+      name: 'Patches: Printing, 62%, ends at 23:52',
+    });
+    expect(card).toHaveAttribute('title', 'Patches: Printing, 62%, ends at 23:52');
+    expect(card.querySelector('img')).toBeNull();
+    expect(
+      within(section).getByRole('link', { name: 'Biscuit: Paused, no filament' }),
+    ).toBeInTheDocument();
+  });
+
+  it('explains the small cards’ icons in a legend that dims the states nobody is in', async () => {
+    renderFarm(serve({ settings: { displayStyleComputer: 'small' } }));
+    const section = await places();
+    const legend = await within(section).findByRole('list', { name: 'Icons' });
+    const entries = within(legend).getAllByRole('listitem');
+    expect(entries.map((entry) => entry.textContent)).toEqual([
+      'Printing',
+      'Heating, none on this page',
+      'Cooling, none on this page',
+      'Finished, clear the plate, none on this page',
+      'Paused',
+      'No filament',
+      'Needs a check',
+      'Past estimate, none on this page',
+      'Klipper error, none on this page',
+      'Out of service, none on this page',
+      'Offline',
+      'Idle',
+    ]);
+    expect(entries[2]).toHaveAttribute('data-dimmed', 'true');
+    expect(entries[0]).not.toHaveAttribute('data-dimmed');
+  });
+
+  it('draws one table per place, in the order of the cells, without sorting', async () => {
+    renderFarm(serve({ settings: { displayStyleComputer: 'tablePlaces' } }));
+    const section = await places();
+    const rack = await within(section).findByRole('table', { name: 'Cat tower' });
+    expect(
+      within(rack)
+        .getAllByRole('columnheader')
+        .map((header) => header.textContent),
+    ).toEqual(['Printer', 'Cell', 'State', 'Progress', 'Ends', 'File']);
+    expect(within(rack).queryByRole('button')).toBeNull();
+    const names = within(rack)
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => within(row).getByRole('link').textContent);
+    expect(names).toEqual(['Patches', 'Biscuit', 'Mochi']);
+    expect(within(rack).getAllByRole('row')[1]).toHaveTextContent('A1');
+    const tables = within(section).getAllByRole('table');
+    expect(tables.map((table) => table.getAttribute('aria-label'))).toEqual([
+      'Cat tower',
+      'Scratching post shelf',
+      'Unplaced',
+    ]);
+  });
+
+  it('sorts one table by name, and by any column I press, and remembers it', async () => {
+    const fetch = serve({ settings: { displayStyleComputer: 'table' } });
+    renderFarm(fetch);
+    const user = userEvent.setup();
+    const section = await places();
+    const table = await within(section).findByRole('table');
+    const order = () =>
+      within(table)
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => within(row).getByRole('link').textContent);
+    expect(order()).toEqual(['Biscuit', 'Ginger', 'Loki', 'Mochi', 'Patches']);
+    const printerHeader = within(table).getByRole('columnheader', { name: /Printer/ });
+    expect(printerHeader).toHaveAttribute('aria-sort', 'ascending');
+    expect(within(table).getAllByRole('row')[1]).toHaveTextContent('Cat tower A2');
+    expect(within(table).getByRole('row', { name: /Loki/ })).toHaveTextContent('Unplaced');
+
+    await user.click(within(printerHeader).getByRole('button'));
+    expect(order()).toEqual(['Patches', 'Mochi', 'Loki', 'Ginger', 'Biscuit']);
+    expect(printerHeader).toHaveAttribute('aria-sort', 'descending');
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/mine',
+        body: { displaySortComputer: 'name:desc' },
+      }),
+    );
+    const fileHeader = within(table).getByRole('columnheader', { name: /File/ });
+    await user.click(within(fileHeader).getByRole('button'));
+    expect(fileHeader).toHaveAttribute('aria-sort', 'ascending');
+    expect(printerHeader).not.toHaveAttribute('aria-sort');
+    expect(order().slice(0, 2)).toEqual(['Biscuit', 'Patches']);
+  });
+
+  it('opens one table in the sort I chose before', async () => {
+    renderFarm(
+      serve({ settings: { displayStyleComputer: 'table', displaySortComputer: 'state:desc' } }),
+    );
+    const table = await within(await places()).findByRole('table');
+    expect(within(table).getByRole('columnheader', { name: /State/ })).toHaveAttribute(
+      'aria-sort',
+      'descending',
+    );
+  });
+
+  it('opens only the first place when the setting says so, and folds any place on a computer', async () => {
+    renderFarm(serve({ settings: { displayPlacesComputer: 'first' } }));
+    const section = await places();
+    const rack = await within(section).findByRole('region', { name: 'Cat tower' });
+    const shelfRegion = within(section).getByRole('region', { name: 'Scratching post shelf' });
+    const rackToggle = within(rack).getByRole('button', { name: 'Cat tower' });
+    expect(rackToggle).toHaveAttribute('aria-expanded', 'true');
+    expect(within(rack).getByRole('link', { name: 'Patches' })).toBeInTheDocument();
+    const shelfToggle = within(shelfRegion).getByRole('button', {
+      name: 'Scratching post shelf · 1 printer',
+    });
+    expect(shelfToggle).toHaveAttribute('aria-expanded', 'false');
+    expect(within(shelfRegion).queryByRole('link')).toBeNull();
+    expect(within(section).getByRole('button', { name: 'Unplaced · 1 printer' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+
+    await userEvent.setup().click(rackToggle);
+    expect(
+      within(rack).getByRole('button', { name: 'Cat tower · 3 printers, 2 need you' }),
+    ).toHaveAttribute('aria-expanded', 'false');
+    expect(within(rack).queryByRole('link')).toBeNull();
+  });
+
+  it('folds every place on a phone by default, and one table never', async () => {
+    stubDevice('phone');
+    renderFarm(serve());
+    const section = await places();
+    const toggle = await within(section).findByRole('button', {
+      name: 'Cat tower · 3 printers, 2 need you',
+    });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(within(section).queryByRole('link', { name: 'Patches' })).toBeNull();
+  });
+
+  it('lists one table on a phone with a sort select above it', async () => {
+    stubDevice('phone');
+    const fetch = serve({ settings: { displayStylePhone: 'table' } });
+    renderFarm(fetch);
+    const user = userEvent.setup();
+    const section = await places();
+    const list = await within(section).findByRole('list', { name: 'Printers' });
+    const names = () =>
+      within(list)
+        .getAllByRole('link')
+        .map(
+          (link) =>
+            document.getElementById(link.getAttribute('aria-labelledby') ?? '')?.textContent,
+        );
+    expect(names()).toEqual(['Biscuit', 'Ginger', 'Loki', 'Mochi', 'Patches']);
+    await user.click(within(section).getByRole('button', { name: /Sort by/ }));
+    await user.click(await screen.findByRole('option', { name: 'File' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/mine',
+        body: { displaySortPhone: 'file:asc' },
+      }),
+    );
+    expect(names().slice(0, 2)).toEqual(['Biscuit', 'Patches']);
+  });
+
+  it('names the styles and the menu in Ukrainian', async () => {
+    activateLocale('uk');
+    const fetch = serve({ settings: { language: 'uk' } });
+    renderFarm(fetch);
+    const user = userEvent.setup();
+    const section = await screen.findByRole('region', { name: 'Місця' });
+    await user.click(await within(section).findByRole('button', { name: /^Картки/ }));
+    expect(await screen.findByText('Ваш вигляд на комп’ютері')).toBeInTheDocument();
+    expect(screen.getByRole('menuitemradio', { name: /^Таблиця за місцями/ })).toBeInTheDocument();
+  });
+
+  it('keeps the tower and the shelf in the order of the places', async () => {
+    renderFarm(serve({ places: [shelf, tower] }));
+    const section = await places();
+    await within(section).findByRole('region', { name: 'Cat tower' });
+    const names = within(section)
+      .getAllByRole('region')
+      .map((region) => region.getAttribute('aria-label'));
+    expect(names).toEqual(['Scratching post shelf', 'Cat tower', 'Unplaced']);
+  });
+});

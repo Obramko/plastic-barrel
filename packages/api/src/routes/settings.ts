@@ -1,10 +1,13 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import {
+  ATTENTION_GROUPS,
   clearingRangeInverted,
+  DISPLAY_STYLES,
   effectiveSettings,
   isSettingKey,
   isValidSetting,
   LANGUAGES,
+  PLACES_OPEN,
   SETTINGS,
   type SettingKey,
   type SettingScope,
@@ -24,10 +27,27 @@ function bounds(key: SettingKey): { minimum: number; maximum: number } {
 }
 
 interface Field {
-  type: 'string' | 'integer';
+  type: 'string' | 'integer' | 'array';
   enum?: readonly string[];
   [keyword: string]: unknown;
 }
+
+function choices(key: SettingKey): readonly string[] {
+  const type = SETTINGS[key].type;
+  if (type.kind !== 'choice') throw new Error(`${key} is not a choice setting`);
+  return type.values;
+}
+
+const STYLE_TEXT =
+  '`cards` (today’s tiles), `large` (large cards with the full state and the file), `small` ' +
+  '(small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table ' +
+  'without places).';
+const PLACES_TEXT =
+  'Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table ' +
+  'has no places and ignores it.';
+const SORT_TEXT =
+  'How the one table is sorted, as a column and a direction (`state:desc`). A person’s own: the ' +
+  'farm has no value for it (`personal_setting`), and without one the table is sorted by name.';
 
 const USER_FIELDS = {
   language: { type: 'string', enum: LANGUAGES },
@@ -65,6 +85,45 @@ const USER_FIELDS = {
     ...bounds('clearMaxS'),
     description:
       'The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet.',
+  },
+  displayStyleComputer: {
+    type: 'string',
+    enum: DISPLAY_STYLES,
+    description: `How the farm page shows printers on a wide screen, a computer or a tablet: ${STYLE_TEXT}`,
+  },
+  displayPlacesComputer: {
+    type: 'string',
+    enum: PLACES_OPEN,
+    description: `${PLACES_TEXT} On a wide screen.`,
+  },
+  displaySortComputer: {
+    type: 'string',
+    enum: choices('displaySortComputer'),
+    description: `${SORT_TEXT} On a wide screen.`,
+  },
+  displayStylePhone: {
+    type: 'string',
+    enum: DISPLAY_STYLES,
+    description: `How the farm page shows printers on a phone: ${STYLE_TEXT}`,
+  },
+  displayPlacesPhone: {
+    type: 'string',
+    enum: PLACES_OPEN,
+    description: `${PLACES_TEXT} On a phone.`,
+  },
+  displaySortPhone: {
+    type: 'string',
+    enum: choices('displaySortPhone'),
+    description: `${SORT_TEXT} On a phone.`,
+  },
+  attentionGroupOrder: {
+    type: 'array',
+    items: { type: 'string', enum: [...ATTENTION_GROUPS] },
+    minItems: ATTENTION_GROUPS.length,
+    maxItems: ATTENTION_GROUPS.length,
+    uniqueItems: true,
+    description:
+      'The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate).',
   },
 } satisfies Record<UserSettingKey, Field>;
 const FARM_FIELDS = {
@@ -156,6 +215,13 @@ const AllSettings = Type.Object({
   configBackupKeepVersions: field<'configBackupKeepVersions'>(FARM_FIELDS.configBackupKeepVersions),
   coolingMin: field<'coolingMin'>(FARM_FIELDS.coolingMin),
   offlineNotifyMin: field<'offlineNotifyMin'>(FARM_FIELDS.offlineNotifyMin),
+  displayStyleComputer: field<'displayStyleComputer'>(FARM_FIELDS.displayStyleComputer),
+  displayPlacesComputer: field<'displayPlacesComputer'>(FARM_FIELDS.displayPlacesComputer),
+  displaySortComputer: field<'displaySortComputer'>(FARM_FIELDS.displaySortComputer),
+  displayStylePhone: field<'displayStylePhone'>(FARM_FIELDS.displayStylePhone),
+  displayPlacesPhone: field<'displayPlacesPhone'>(FARM_FIELDS.displayPlacesPhone),
+  displaySortPhone: field<'displaySortPhone'>(FARM_FIELDS.displaySortPhone),
+  attentionGroupOrder: field<'attentionGroupOrder'>(FARM_FIELDS.attentionGroupOrder),
 });
 /** Settings only the farm has; a person cannot override them. */
 const FARM_ONLY = [
@@ -167,15 +233,21 @@ const FARM_ONLY = [
   'configBackupKeepVersions',
   'coolingMin',
   'offlineNotifyMin',
-] as const;
+] as const satisfies readonly SettingKey[];
+/** Settings only a person has; the farm has no value for them. */
+const PERSONAL = [
+  'displaySortComputer',
+  'displaySortPhone',
+] as const satisfies readonly SettingKey[];
+const FarmSettings = Type.Omit(AllSettings, PERSONAL);
 const Overrides = Type.Partial(Type.Omit(AllSettings, FARM_ONLY));
 const SettingsBody = Type.Object({
-  farm: AllSettings,
+  farm: FarmSettings,
   mine: Overrides,
   effective: AllSettings,
 });
 
-const FarmChanges = Type.Object({
+const AllChanges = Type.Object({
   language: nullable<'language'>(FARM_FIELDS.language),
   timeZone: nullable<'timeZone'>(FARM_FIELDS.timeZone),
   visitToleranceMin: nullable<'visitToleranceMin'>(FARM_FIELDS.visitToleranceMin),
@@ -193,8 +265,23 @@ const FarmChanges = Type.Object({
   ),
   coolingMin: nullable<'coolingMin'>(FARM_FIELDS.coolingMin),
   offlineNotifyMin: nullable<'offlineNotifyMin'>(FARM_FIELDS.offlineNotifyMin),
+  displayStyleComputer: nullable<'displayStyleComputer'>(FARM_FIELDS.displayStyleComputer),
+  displayPlacesComputer: nullable<'displayPlacesComputer'>(FARM_FIELDS.displayPlacesComputer),
+  displaySortComputer: nullable<'displaySortComputer'>(FARM_FIELDS.displaySortComputer),
+  displayStylePhone: nullable<'displayStylePhone'>(FARM_FIELDS.displayStylePhone),
+  displayPlacesPhone: nullable<'displayPlacesPhone'>(FARM_FIELDS.displayPlacesPhone),
+  displaySortPhone: nullable<'displaySortPhone'>(FARM_FIELDS.displaySortPhone),
+  attentionGroupOrder: nullable<'attentionGroupOrder'>(FARM_FIELDS.attentionGroupOrder),
 });
-const OverrideChanges = Type.Omit(FarmChanges, FARM_ONLY);
+const FarmChanges = Type.Omit(AllChanges, PERSONAL);
+const OverrideChanges = Type.Omit(AllChanges, FARM_ONLY);
+
+/** The farm layer as the API shows it: every setting the farm has, a default where none is stored. */
+function farmValues(farm: Partial<Settings>) {
+  const values: Partial<Settings> = effectiveSettings(farm, {});
+  for (const key of PERSONAL) delete values[key];
+  return values as Omit<Settings, (typeof PERSONAL)[number]>;
+}
 
 /**
  * Why a body cannot be stored, or null when it can. The schema checks types and bounds; this also
@@ -208,7 +295,9 @@ function problem(
   for (const [key, value] of Object.entries(body)) {
     if (!isSettingKey(key)) return fail('unknown_setting', `Unknown setting ${key}`);
     if (!SETTINGS[key].scopes.includes(scope)) {
-      return fail('farm_only_setting', `${key} is set for the whole farm only`);
+      return scope === 'farm'
+        ? fail('personal_setting', `${key} is each person’s own; the farm has no value for it`)
+        : fail('farm_only_setting', `${key} is set for the whole farm only`);
     }
     if (value === null && scope === 'user') continue;
     if (!isValidSetting(key, value)) return fail('invalid_setting', `Invalid value for ${key}`);
@@ -247,7 +336,7 @@ export function settingsRoutes(app: FastifyInstance, deps: { settings: SettingsS
   async function answer(userId: string) {
     const farm = await deps.settings.farm();
     const mine = await deps.settings.mine(userId);
-    return { farm: effectiveSettings(farm, {}), mine, effective: effectiveSettings(farm, mine) };
+    return { farm: farmValues(farm), mine, effective: effectiveSettings(farm, mine) };
   }
 
   api.get(
@@ -273,7 +362,7 @@ export function settingsRoutes(app: FastifyInstance, deps: { settings: SettingsS
         tags,
         description:
           'Changes farm values. Keys left out keep their value; a farm value cannot be cleared, ' +
-          'so null is refused. A change of `clearMinS` or `clearMaxS` that leaves the shortest ' +
+          'so null is refused, and so is a setting that only a person holds (`personal_setting`). A change of `clearMinS` or `clearMaxS` that leaves the shortest ' +
           'clearing time above the longest is refused (`clearing_range_inverted`); a person whose ' +
           'own value it inverts keeps theirs, and the other end moves to it in their effective ' +
           'settings.',

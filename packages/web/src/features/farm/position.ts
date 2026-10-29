@@ -36,6 +36,20 @@ export function shortCell(size: { rows: number; columns: number }, cell: Cell): 
   return `${row}${column}`;
 }
 
+/**
+ * "Cat tower B2": a printer's place and its cell, the cell as short as the place's size allows, or
+ * the place alone where it has one cell. Null for a printer without a place.
+ */
+export function placeText(
+  place: (Cell & { id: string; name: string }) | null,
+  places: readonly { id: string; rows: number; columns: number }[],
+): string | null {
+  if (place === null) return null;
+  const size = places.find((candidate) => candidate.id === place.id);
+  const cell = size === undefined ? '' : shortCell(size, place);
+  return cell === '' ? place.name : `${place.name} ${cell}`;
+}
+
 /** "1:2" for row 1, column 2: a key for a cell in maps and selects. */
 export function cellKey(cell: Cell): string {
   return `${cell.row}:${cell.column}`;

@@ -23,9 +23,11 @@ export interface SelectProps {
   className?: string;
   autoFocus?: boolean;
   isRequired?: boolean;
+  /** `inline` puts the label beside the field, `stacked` above it at the full width. */
+  layout?: 'inline' | 'stacked';
 }
 
-/** A labelled single choice on React Aria, with the label beside the field. */
+/** A labelled single choice on React Aria, with the label beside the field or above it. */
 export function Select({
   label,
   options,
@@ -34,6 +36,7 @@ export function Select({
   className = '',
   autoFocus = false,
   isRequired = false,
+  layout = 'inline',
 }: SelectProps) {
   return (
     <AriaSelect
@@ -43,7 +46,7 @@ export function Select({
       onSelectionChange={(key: Key | null) => {
         if (key !== null) onChange(String(key));
       }}
-      className={`flex items-center gap-2 ${className}`}
+      className={`flex ${layout === 'inline' ? 'items-center gap-2' : 'flex-col items-stretch gap-1.5'} ${className}`}
     >
       <FieldLabel isRequired={isRequired}>{label}</FieldLabel>
       <Button className="field inline-flex min-h-11 min-w-40 cursor-pointer items-center justify-between gap-3 px-3 text-text outline-brass-hi data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2 desk:min-h-10">

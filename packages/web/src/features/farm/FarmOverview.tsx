@@ -12,9 +12,11 @@ import { LastKnown } from '../../app/LastKnown.tsx';
 import { PageHeader } from '../../app/PageHeader.tsx';
 import { isForbidden, placesQuery, printersQuery } from '../../app/printers.ts';
 import { can, useMe } from '../../app/session.ts';
+import { useSettings } from '../../app/settings.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { attentionList } from './attention.ts';
+import { useFarmDisplay, useSaveMyDisplay } from './display.ts';
 import { EndHoldDialog, HoldDialog } from './HoldDialog.tsx';
 import { NeedsYou } from './NeedsYou.tsx';
 import { NextVisit } from './NextVisit.tsx';
@@ -108,6 +110,9 @@ export function FarmOverview() {
   const printers = useQuery({ ...printersQuery(api), enabled: canView });
   const places = useQuery({ ...placesQuery(api), enabled: canView });
   const now = useNow();
+  const settings = useSettings().data?.effective;
+  const display = useFarmDisplay();
+  const saveDisplay = useSaveMyDisplay();
   const [tag, setTag] = useState(ALL);
   const canOperate = me != null && can(me, 'printers.operate');
   const canManage = me != null && can(me, 'printers.manage');
@@ -190,12 +195,21 @@ export function FarmOverview() {
       ) : (
         <LastKnown innerClassName="flex flex-col gap-6">
           <NextVisit printers={all} now={now} />
-          <NeedsYou items={attention} places={placeList} now={now} canOperate={canOperate} />
+          <NeedsYou
+            items={attention}
+            places={placeList}
+            now={now}
+            canOperate={canOperate}
+            order={settings?.attentionGroupOrder}
+          />
           <Places
             printers={shown}
             places={placeList}
             now={now}
             needsYou={new Set(attention.map((item) => item.printer.id))}
+            display={display}
+            onStyleChange={(style) => saveDisplay(display.device, { style })}
+            onSortChange={(sort) => saveDisplay(display.device, { sort })}
           />
         </LastKnown>
       )}

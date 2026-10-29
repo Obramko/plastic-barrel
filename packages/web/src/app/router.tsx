@@ -8,6 +8,7 @@ import {
 import { accountSearch } from '../features/account/accountTabs.ts';
 import { printerSearch } from '../features/printer/printerTabs.ts';
 import { settingsSearch } from '../features/printer/settingsOrigin.ts';
+import { farmSettingsSearch } from '../features/settings/settingsTabs.ts';
 import { FarmPage } from '../pages/FarmPage.tsx';
 import { NotFoundPage } from '../pages/NotFoundPage.tsx';
 import { PrinterPage } from '../pages/PrinterPage.tsx';
@@ -64,7 +65,12 @@ const routeTree = rootRoute.addChildren([
     component: NotificationsPage,
   }),
   createRoute({ getParentRoute: () => rootRoute, path: '/access', component: AccessPage }),
-  createRoute({ getParentRoute: () => rootRoute, path: '/settings', component: FarmSettingsPage }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/settings',
+    validateSearch: farmSettingsSearch,
+    component: FarmSettingsPage,
+  }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/printer-models',

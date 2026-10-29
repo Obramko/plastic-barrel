@@ -29,11 +29,27 @@ msgstr "{0} of {1} used"
 msgid "{0} of {1} used, {2} free"
 msgstr "{0} of {1} used, {2} free"
 
+#. placeholder {0}: look.label
+#: src/features/farm/status.ts
+msgid "{0}, {percent}"
+msgstr "{0}, {percent}"
+
+#. placeholder {0}: look.label
+#: src/features/farm/status.ts
+msgid "{0}, {percent}, ends at {ends}"
+msgstr "{0}, {percent}, ends at {ends}"
+
 #. placeholder {0}: percent(cpu.usagePercent)
 #. placeholder {1}: cpu.coreUsagePercent.map(percent).join(', ')
 #: src/features/printer/HostPanel.tsx
 msgid "{0}, per core {1}"
 msgstr "{0}, per core {1}"
+
+#. placeholder {0}: printer.name
+#. placeholder {1}: status.text
+#: src/features/farm/PrinterCards.tsx
+msgid "{0}: {1}"
+msgstr "{0}: {1}"
 
 #: src/features/printer/ConfigHistory.tsx
 msgid "{added, plural, one {# line added} other {# lines added}}"
@@ -95,6 +111,10 @@ msgstr "{count, plural, one {Used by # printer} other {Used by # printers}}"
 #: src/features/notifications/NotificationsView.tsx
 msgid "{day}, {time}"
 msgstr "{day}, {time}"
+
+#: src/features/settings/Personalisation.tsx
+msgid "{farmStyle}, {farmPlaces}"
+msgstr "{farmStyle}, {farmPlaces}"
 
 #: src/features/farm/NeedsYou.tsx
 msgid "{held, plural, one {Leave the print on the bed: # printer waits until the hold ends.} other {Leave the prints on the beds: # printers wait until the hold ends.}}"
@@ -467,9 +487,21 @@ msgstr "Added"
 msgid "Added:"
 msgstr "Added:"
 
+#: src/features/farm/display.ts
+msgid "All closed"
+msgstr "All closed"
+
+#: src/features/farm/display.ts
+msgid "All open"
+msgstr "All open"
+
 #: src/features/farm/FarmOverview.tsx
 msgid "All printers"
 msgstr "All printers"
+
+#: src/features/farm/display.ts
+msgid "All printers in one table, without places"
+msgstr "All printers in one table, without places"
 
 #: src/features/farm/NoPrinterAccess.tsx
 msgid "An administrator can give you a role with the printers.view permission."
@@ -604,7 +636,12 @@ msgstr "Cancelled"
 msgid "Cannot delete {name} yet"
 msgstr "Cannot delete {name} yet"
 
+#: src/features/farm/display.ts
+msgid "Cards"
+msgstr "Cards"
+
 #: src/features/farm/CellPicker.tsx
+#: src/features/farm/display.ts
 msgid "Cell"
 msgstr "Cell"
 
@@ -642,7 +679,7 @@ msgstr "Changing the farm needs the printers.manage permission."
 msgid "chat bots"
 msgstr "chat bots"
 
-#: src/features/farm/NeedsYou.tsx
+#: src/features/farm/groupLooks.ts
 msgid "Check"
 msgstr "Check"
 
@@ -658,7 +695,7 @@ msgstr "Choose at least one permission."
 msgid "Clear the bot"
 msgstr "Clear the bot"
 
-#: src/features/farm/NeedsYou.tsx
+#: src/features/farm/groupLooks.ts
 msgid "Clear the plate"
 msgstr "Clear the plate"
 
@@ -770,6 +807,10 @@ msgstr "Connection"
 #: src/features/printer/PrinterSettings.tsx
 msgid "Console messages"
 msgstr "Console messages"
+
+#: src/features/farm/status.ts
+msgid "Cooling"
+msgstr "Cooling"
 
 #: src/features/settings/texts.ts
 msgid "Cooling before clearing (minutes)"
@@ -1090,6 +1131,11 @@ msgstr "does not answer"
 msgid "Done"
 msgstr "Done"
 
+#. placeholder {0}: look.label
+#: src/features/settings/GroupOrderField.tsx
+msgid "Drag {0}"
+msgstr "Drag {0}"
+
 #: src/features/farm/FarmEdit.tsx
 msgid "Drag a printer to a free cell, or use its Move button. Printers keep running while you move them here."
 msgstr "Drag a printer to a free cell, or use its Move button. Printers keep running while you move them here."
@@ -1098,6 +1144,10 @@ msgstr "Drag a printer to a free cell, or use its Move button. Printers keep run
 msgctxt "set for"
 msgid "each person"
 msgstr "each person"
+
+#: src/app/api.ts
+msgid "Each person sets this for themselves; the farm has no value for it."
+msgstr "Each person sets this for themselves; the farm has no value for it."
 
 #: src/features/notifications/NotificationsView.tsx
 msgid "Earlier"
@@ -1147,6 +1197,7 @@ msgstr "End the clearing hold?"
 msgid "End time"
 msgstr "End time"
 
+#: src/features/farm/display.ts
 #: src/features/farm/HoldDialog.tsx
 msgid "Ends"
 msgstr "Ends"
@@ -1239,6 +1290,7 @@ msgstr "Filament sensor"
 msgid "Filament sensors"
 msgstr "Filament sensors"
 
+#: src/features/farm/display.ts
 #: src/features/printer/panels.tsx
 msgid "File"
 msgstr "File"
@@ -1255,11 +1307,16 @@ msgstr "Finished, clear the plate"
 msgid "First connection"
 msgstr "First connection"
 
+#: src/features/farm/display.ts
+msgid "First one open"
+msgstr "First one open"
+
 #: src/features/farm/PlaceDialog.tsx
 msgid "Floor"
 msgstr "Floor"
 
 #: src/features/settings/MySettings.tsx
+#: src/features/settings/Personalisation.tsx
 msgid "Follows the farm: {farmValue}"
 msgstr "Follows the farm: {farmValue}"
 
@@ -1313,6 +1370,7 @@ msgid "G-code flavour"
 msgstr "G-code flavour"
 
 #: src/features/account/AccountView.tsx
+#: src/features/settings/FarmSettingsView.tsx
 msgid "General"
 msgstr "General"
 
@@ -1477,6 +1535,10 @@ msgstr "I’ll remind you at {remindClock}"
 msgid "I’m going"
 msgstr "I’m going"
 
+#: src/features/farm/PrinterCards.tsx
+msgid "Icons"
+msgstr "Icons"
+
 #: src/features/farm/states.tsx
 msgid "Idle"
 msgstr "Idle"
@@ -1551,6 +1613,10 @@ msgstr "Klipper stopped with an error"
 msgid "Language"
 msgstr "Language"
 
+#: src/features/farm/display.ts
+msgid "Large cards"
+msgstr "Large cards"
+
 #: src/features/printer/ConfigHistory.tsx
 msgid "Last backup {time}"
 msgstr "Last backup {time}"
@@ -1620,7 +1686,7 @@ msgstr "live"
 msgid "Live status"
 msgstr "Live status"
 
-#: src/features/farm/NeedsYou.tsx
+#: src/features/farm/groupLooks.ts
 msgid "Load filament"
 msgstr "Load filament"
 
@@ -1827,6 +1893,16 @@ msgstr "More rows"
 msgid "Move"
 msgstr "Move"
 
+#. placeholder {0}: look.label
+#: src/features/settings/GroupOrderField.tsx
+msgid "Move {0} down"
+msgstr "Move {0} down"
+
+#. placeholder {0}: look.label
+#: src/features/settings/GroupOrderField.tsx
+msgid "Move {0} up"
+msgstr "Move {0} up"
+
 #: src/features/farm/FarmEdit.tsx
 #: src/features/farm/MoveDialog.tsx
 msgid "Move {name}"
@@ -1856,12 +1932,18 @@ msgstr "name"
 #: src/features/account/TokensPanel.tsx
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/farm/PlaceDialog.tsx
+#: src/features/farm/Places.tsx
 #: src/features/models/ProfileDialog.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "Name"
 msgstr "Name"
 
+#: src/features/settings/Personalisation.tsx
+msgid "Narrow screens: phones."
+msgstr "Narrow screens: phones."
+
 #: src/features/farm/PrinterTile.tsx
+#: src/features/farm/status.ts
 #: src/features/notifications/kinds.tsx
 #: src/features/printer/panels.tsx
 msgid "Needs a check"
@@ -1952,7 +2034,10 @@ msgstr "No end time yet"
 msgid "No filament"
 msgstr "No filament"
 
+#: src/features/farm/PrinterCards.tsx
+#: src/features/farm/PrinterTables.tsx
 #: src/features/farm/PrinterTile.tsx
+#: src/features/farm/status.ts
 msgctxt "printer tile"
 msgid "No filament"
 msgstr "No filament"
@@ -2040,6 +2125,10 @@ msgstr "none"
 #: src/ui/PresetField.tsx
 msgid "None"
 msgstr "None"
+
+#: src/features/farm/PrinterCards.tsx
+msgid "none on this page"
+msgstr "none on this page"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "not connected"
@@ -2165,6 +2254,14 @@ msgstr "offline"
 msgid "Offline"
 msgstr "Offline"
 
+#: src/features/settings/Personalisation.tsx
+msgid "On a computer"
+msgstr "On a computer"
+
+#: src/features/settings/Personalisation.tsx
+msgid "On a phone"
+msgstr "On a phone"
+
 #: src/app/api.ts
 msgid "One of the roles no longer exists. Reload the page."
 msgstr "One of the roles no longer exists. Reload the page."
@@ -2172,6 +2269,18 @@ msgstr "One of the roles no longer exists. Reload the page."
 #: src/features/models/ProfileDialog.tsx
 msgid "One per extruder, separated with commas."
 msgstr "One per extruder, separated with commas."
+
+#: src/features/farm/display.ts
+msgid "One table"
+msgstr "One table"
+
+#: src/features/settings/Personalisation.tsx
+msgid "One table has no places to fold: it is always shown in full."
+msgstr "One table has no places to fold: it is always shown in full."
+
+#: src/features/farm/display.ts
+msgid "One table per place, a row per printer"
+msgstr "One table per place, a row per printer"
 
 #: src/features/settings/FarmSettingsView.tsx
 msgid "One version less"
@@ -2213,7 +2322,12 @@ msgstr "Open stream"
 msgid "Operating system"
 msgstr "Operating system"
 
+#: src/features/settings/Personalisation.tsx
+msgid "Order of the “Needs you” groups"
+msgstr "Order of the “Needs you” groups"
+
 #: src/features/farm/states.tsx
+#: src/features/farm/status.ts
 #: src/features/printer/ModeSwitch.tsx
 msgid "Out of service"
 msgstr "Out of service"
@@ -2246,7 +2360,8 @@ msgstr "Page not found"
 msgid "Password"
 msgstr "Password"
 
-#: src/features/farm/NeedsYou.tsx
+#: src/features/farm/groupLooks.ts
+#: src/features/farm/status.ts
 msgid "Past estimate"
 msgstr "Past estimate"
 
@@ -2258,7 +2373,7 @@ msgstr "Past estimate by {hours} h {padded} min"
 msgid "Past estimate by {minutes} min"
 msgstr "Past estimate by {minutes} min"
 
-#: src/features/farm/NeedsYou.tsx
+#: src/features/farm/groupLooks.ts
 #: src/features/farm/states.tsx
 #: src/features/printer/panels.tsx
 msgid "Paused"
@@ -2269,6 +2384,7 @@ msgid "Paused at {progress}%"
 msgstr "Paused at {progress}%"
 
 #: src/features/farm/PrinterTile.tsx
+#: src/features/farm/status.ts
 msgid "Paused, no filament"
 msgstr "Paused, no filament"
 
@@ -2292,6 +2408,12 @@ msgstr "Permission"
 msgid "Permissions"
 msgstr "Permissions"
 
+#: src/features/account/AccountView.tsx
+#: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/Personalisation.tsx
+msgid "Personalisation"
+msgstr "Personalisation"
+
 #: src/features/printer/PrinterPhotoSection.tsx
 msgid "Photo"
 msgstr "Photo"
@@ -2313,13 +2435,27 @@ msgid "picture"
 msgstr "picture"
 
 #: src/features/farm/CellPicker.tsx
+#: src/features/farm/display.ts
 msgid "Place"
 msgstr "Place"
 
 #: src/features/farm/FarmEdit.tsx
 #: src/features/farm/Places.tsx
+#: src/features/settings/Personalisation.tsx
 msgid "Places"
 msgstr "Places"
+
+#: src/features/farm/display.ts
+msgid "Places as furniture, a name and an icon; for big farms"
+msgstr "Places as furniture, a name and an icon; for big farms"
+
+#: src/features/farm/display.ts
+msgid "Places as furniture, a photo and two lines per printer"
+msgstr "Places as furniture, a photo and two lines per printer"
+
+#: src/features/farm/display.ts
+msgid "Places as furniture, a photo, the full state and the file"
+msgstr "Places as furniture, a photo, the full state and the file"
 
 #: src/features/printer/panels.tsx
 msgid "Plate to clear"
@@ -2355,6 +2491,7 @@ msgstr "Print finished, clear the plate"
 msgid "Print time"
 msgstr "Print time"
 
+#: src/features/farm/display.ts
 #: src/features/printer/PrinterDetail.tsx
 msgid "Printer"
 msgstr "Printer"
@@ -2384,6 +2521,10 @@ msgstr "Printer page"
 #: src/features/printer/PrinterSettings.tsx
 msgid "Printer settings"
 msgstr "Printer settings"
+
+#: src/features/farm/Places.tsx
+msgid "Printers"
+msgstr "Printers"
 
 #: src/features/settings/texts.ts
 msgid "Printers allowed to stand idle"
@@ -2427,6 +2568,9 @@ msgstr "Prints from"
 msgid "Profile"
 msgstr "Profile"
 
+#: src/features/farm/display.ts
+#: src/features/farm/PrinterCards.tsx
+#: src/features/farm/PrinterTables.tsx
 #: src/features/farm/PrinterTile.tsx
 #: src/features/printer/panels.tsx
 msgid "Progress"
@@ -2581,10 +2725,12 @@ msgid "Save"
 msgstr "Save"
 
 #: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/Personalisation.tsx
 msgid "Save farm settings"
 msgstr "Save farm settings"
 
 #: src/features/settings/MySettings.tsx
+#: src/features/settings/Personalisation.tsx
 msgid "Save my settings"
 msgstr "Save my settings"
 
@@ -2693,6 +2839,10 @@ msgstr "Show on the printer page"
 msgid "Show pellet printers"
 msgstr "Show pellet printers"
 
+#: src/features/settings/Personalisation.tsx
+msgid "Show printers as"
+msgstr "Show printers as"
+
 #: src/features/farm/HoldDialog.tsx
 msgid "Shown on every screen, such as \"visitors on site\"."
 msgstr "Shown on every screen, such as \"visitors on site\"."
@@ -2725,6 +2875,10 @@ msgstr "since {time}"
 msgid "Skip to content"
 msgstr "Skip to content"
 
+#: src/features/farm/display.ts
+msgid "Small cards"
+msgstr "Small cards"
+
 #: src/features/printer/TemperatureChart.tsx
 msgid "Solid: temperature"
 msgstr "Solid: temperature"
@@ -2736,6 +2890,10 @@ msgstr "Someone must keep the admin role. Give it to another user first."
 #: src/features/settings/texts.ts
 msgid "Someone who answers “I’m going” to a visit reminder has this long to clear a plate or confirm a check. After that, everyone is reminded again."
 msgstr "Someone who answers “I’m going” to a visit reminder has this long to clear a plate or confirm a check. After that, everyone is reminded again."
+
+#: src/features/farm/Places.tsx
+msgid "Sort by"
+msgstr "Sort by"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "Spoolman"
@@ -2757,6 +2915,7 @@ msgstr "Start with a letter; use a-z, 0-9, - and _."
 msgid "starting"
 msgstr "starting"
 
+#: src/features/farm/display.ts
 #: src/features/printer/panels.tsx
 msgid "State"
 msgstr "State"
@@ -2780,6 +2939,10 @@ msgstr "System"
 #: src/features/farm/PlaceDialog.tsx
 msgid "Table"
 msgstr "Table"
+
+#: src/features/farm/display.ts
+msgid "Table by place"
+msgstr "Table by place"
 
 #: src/features/farm/FarmOverview.tsx
 msgid "Tag"
@@ -2903,11 +3066,16 @@ msgstr "The end must be in the future."
 msgid "The farm needs no visit right now."
 msgstr "The farm needs no visit right now."
 
+#: src/features/settings/Personalisation.tsx
+msgid "The farm page lists the groups in this order. Drag a group by its handle, or move it with the arrows."
+msgstr "The farm page lists the groups in this order. Drag a group by its handle, or move it with the arrows."
+
 #: src/features/account/TelegramPanel.tsx
 msgid "The farm’s bot: <0>{handle}</0>"
 msgstr "The farm’s bot: <0>{handle}</0>"
 
 #: src/features/settings/MySettings.tsx
+#: src/features/settings/Personalisation.tsx
 msgid "The farm’s value: {farmValue}"
 msgstr "The farm’s value: {farmValue}"
 
@@ -3395,6 +3563,10 @@ msgstr "Use {next}"
 msgid "Use at least 8 characters."
 msgstr "Use at least 8 characters."
 
+#: src/features/settings/Personalisation.tsx
+msgid "Use the farm’s display"
+msgstr "Use the farm’s display"
+
 #: src/features/settings/MySettings.tsx
 msgid "Use the farm’s idle allowance"
 msgstr "Use the farm’s idle allowance"
@@ -3410,6 +3582,10 @@ msgstr "Use the farm’s longest clearing time"
 #: src/features/settings/MySettings.tsx
 msgid "Use the farm’s minimum interval"
 msgstr "Use the farm’s minimum interval"
+
+#: src/features/settings/Personalisation.tsx
+msgid "Use the farm’s order"
+msgstr "Use the farm’s order"
 
 #: src/features/settings/MySettings.tsx
 msgid "Use the farm’s shortest clearing time"
@@ -3524,6 +3700,10 @@ msgstr "While the hold lasts, everyone is asked to leave finished prints on the 
 msgid "Why"
 msgstr "Why"
 
+#: src/features/settings/Personalisation.tsx
+msgid "Wide screens: computers and tablets."
+msgstr "Wide screens: computers and tablets."
+
 #: src/features/models/ModelDialog.tsx
 msgid "Width, mm"
 msgstr "Width, mm"
@@ -3593,6 +3773,14 @@ msgstr "Your account"
 #: src/app/api.ts
 msgid "Your session has ended. Sign in again."
 msgstr "Your session has ended. Sign in again."
+
+#: src/features/farm/StyleMenu.tsx
+msgid "Your view on a computer"
+msgstr "Your view on a computer"
+
+#: src/features/farm/StyleMenu.tsx
+msgid "Your view on a phone"
+msgstr "Your view on a phone"
 
 #: src/features/settings/SettingLevels.tsx
 msgctxt "set for"

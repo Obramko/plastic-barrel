@@ -1,0 +1,193 @@
+import {
+  type CarbonIconType,
+  CheckmarkOutline,
+  CircleDash,
+  ConnectionSignalOff,
+  Construction,
+  InProgress,
+  MisuseOutline,
+  PauseOutline,
+  TemperatureFrigid,
+  TemperatureHot,
+  Time,
+  WarningAlt,
+} from '@carbon/icons-react';
+import { useLingui } from '@lingui/react/macro';
+import type { PrinterView } from '../../app/api.ts';
+import { coolingEnd, overrunS, pausedWithoutFilament } from './attention.ts';
+import {
+  type StateLook,
+  useCheckReason,
+  useOutOfServiceLook,
+  usePrinterLook,
+  useStateLook,
+} from './states.tsx';
+import { useTimeText } from './time.ts';
+
+/**
+ * What a printer is doing, as one of the states the small cards' legend explains. A latched check,
+ * a print past its estimate and a pause without filament win over the technical state they sit on.
+ */
+export const LEGEND_KEYS = [
+  'printing',
+  'heating',
+  'cooling',
+  'finished',
+  'paused',
+  'no_filament',
+  'check',
+  'overrun',
+  'error',
+  'out_of_service',
+  'offline',
+  'idle',
+] as const;
+export type LegendKey = (typeof LEGEND_KEYS)[number];
+
+export function legendKey(printer: PrinterView, now: Date): LegendKey {
+  if (printer.mode === 'out_of_service') return 'out_of_service';
+  if (printer.needsCheck !== null) return 'check';
+  if (overrunS(printer, now) !== null) return 'overrun';
+  if (pausedWithoutFilament(printer)) return 'no_filament';
+  if (coolingEnd(printer, now) !== null) return 'cooling';
+  switch (printer.state) {
+    case 'printing':
+    case 'heating':
+    case 'paused':
+    case 'error':
+    case 'offline':
+      return printer.state;
+    case 'awaiting_clear':
+      return 'finished';
+    default:
+      return 'idle';
+  }
+}
+
+/** Everything a printer's state shows in the larger styles, worked out once. */
+export interface PrinterStatus {
+  key: LegendKey;
+  /** The state as an icon and words, never cut short where there is room. */
+  look: StateLook;
+  /** The whole state in words for a screen reader or a tooltip: "Printing, 42%, ends at 16:40". */
+  text: string;
+  /** How far the print has run, from 0 to 1, while it runs or is paused; otherwise null. */
+  progress: number | null;
+  /** "42%" beside the progress. */
+  percent: string | null;
+  /** The end time of a print on time, "16:40". */
+  ends: string | null;
+  /** How far past its estimate a print has run, in seconds. */
+  overS: number | null;
+  /** How the progress bar looks, or null when there is none. */
+  bar: 'busy' | 'paused' | 'overrun' | null;
+  /** Paused while its filament sensor sees none: the reason line "No filament". */
+  noFilament: boolean;
+  /** Why a check is needed, "Print failed". */
+  checkReason: string | null;
+  /** The file of the print that runs, waits or has just finished. */
+  file: string | null;
+}
+
+const WITH_FILE = new Set<LegendKey>([
+  'printing',
+  'paused',
+  'no_filament',
+  'overrun',
+  'finished',
+  'cooling',
+]);
+
+/** Works out a printer's state for the large cards, the small cards and the tables. */
+export function usePrinterStatus(): (printer: PrinterView, now: Date) => PrinterStatus {
+  const { t } = useLingui();
+  const time = useTimeText();
+  const printerLook = usePrinterLook();
+  const stateLook = useStateLook();
+  const broken = useOutOfServiceLook();
+  const checkReason = useCheckReason();
+  return (printer, now) => {
+    const key = legendKey(printer, now);
+    const { progress, filename } = printer.snapshot.job;
+    const over = key === 'overrun' ? overrunS(printer, now) : null;
+    const running = key === 'printing' || key === 'overrun';
+    const paused = key === 'paused' || key === 'no_filament';
+    const shown = running || paused ? (key === 'overrun' ? (progress ?? 1) : progress) : null;
+    const percent = shown === null ? null : `${Math.round(shown * 100)}%`;
+    const ends =
+      key === 'printing' && printer.endsAt !== null
+        ? time.clock(new Date(printer.endsAt), now)
+        : null;
+
+    let look: StateLook;
+    if (key === 'out_of_service') look = broken;
+    else if (key === 'check')
+      look = { label: t`Needs a check`, icon: WarningAlt, tone: 'text-check' };
+    else if (key === 'overrun' && over !== null) {
+      look = { label: time.pastEstimate(over), icon: Time, tone: 'text-check' };
+    } else if (key === 'no_filament') look = stateLook('paused');
+    else look = printerLook(printer, now);
+
+    let text = look.label;
+    if (key === 'no_filament') text = t`Paused, no filament`;
+    else if (percent !== null && ends !== null) {
+      text = t`${look.label}, ${percent}, ends at ${ends}`;
+    } else if (percent !== null && key !== 'overrun') text = t`${look.label}, ${percent}`;
+
+    return {
+      key,
+      look,
+      text,
+      progress: shown,
+      percent,
+      ends,
+      overS: over,
+      bar:
+        key === 'overrun'
+          ? 'overrun'
+          : running
+            ? 'busy'
+            : paused && shown !== null
+              ? 'paused'
+              : null,
+      noFilament: key === 'no_filament',
+      checkReason: printer.needsCheck === null ? null : checkReason(printer.needsCheck.reason),
+      file: WITH_FILE.has(key) ? filename : null,
+    };
+  };
+}
+
+export interface LegendEntry {
+  key: LegendKey;
+  label: string;
+  icons: { icon: CarbonIconType; tone: string }[];
+}
+
+/** The legend of the small cards' icons, in its order. */
+export function useLegendEntries(): LegendEntry[] {
+  const { t } = useLingui();
+  const looks = useStateLook();
+  const one = (icon: CarbonIconType, tone: string) => [{ icon, tone }];
+  const label = (state: string) => looks(state).label;
+  return [
+    { key: 'printing', label: label('printing'), icons: one(InProgress, 'text-busy') },
+    { key: 'heating', label: label('heating'), icons: one(TemperatureHot, 'text-busy') },
+    { key: 'cooling', label: t`Cooling`, icons: one(TemperatureFrigid, 'text-busy') },
+    { key: 'finished', label: label('awaiting_clear'), icons: one(CheckmarkOutline, 'text-done') },
+    { key: 'paused', label: label('paused'), icons: one(PauseOutline, 'text-pause') },
+    {
+      key: 'no_filament',
+      label: t({ context: 'printer tile', message: 'No filament' }),
+      icons: [
+        { icon: PauseOutline, tone: 'text-pause' },
+        { icon: WarningAlt, tone: 'text-check' },
+      ],
+    },
+    { key: 'check', label: t`Needs a check`, icons: one(WarningAlt, 'text-check') },
+    { key: 'overrun', label: t`Past estimate`, icons: one(Time, 'text-check') },
+    { key: 'error', label: label('error'), icons: one(MisuseOutline, 'text-err') },
+    { key: 'out_of_service', label: t`Out of service`, icons: one(Construction, 'text-err') },
+    { key: 'offline', label: label('offline'), icons: one(ConnectionSignalOff, 'text-off') },
+    { key: 'idle', label: label('idle'), icons: one(CircleDash, 'text-muted') },
+  ];
+}

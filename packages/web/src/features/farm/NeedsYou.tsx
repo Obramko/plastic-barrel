@@ -1,12 +1,4 @@
-import {
-  type CarbonIconType,
-  CheckmarkOutline,
-  ChevronRight,
-  MisuseOutline,
-  PauseOutline,
-  Time,
-  WarningAlt,
-} from '@carbon/icons-react';
+import { CheckmarkOutline, ChevronRight, MisuseOutline } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { endSentence } from '@plastic-barrel/core';
@@ -29,7 +21,8 @@ import {
   type AttentionReason,
   attentionGroups,
 } from './attention.ts';
-import { shortCell } from './position.ts';
+import { type GroupLook, useGroupLook } from './groupLooks.ts';
+import { placeText } from './position.ts';
 import { useCheckReason, useCoolingLook } from './states.tsx';
 import { secondsUntil, useTimeText } from './time.ts';
 
@@ -123,33 +116,6 @@ function MarkAllChecked({
   );
 }
 
-interface GroupLook {
-  label: string;
-  icon: CarbonIconType;
-  tone: string;
-}
-
-/** Each group's heading: what a person has to do, so the name is the call to action. */
-function useGroupLook(): Record<AttentionGroup, GroupLook> {
-  const { t } = useLingui();
-  return {
-    check: { label: t`Check`, icon: WarningAlt, tone: 'text-check' },
-    clear: { label: t`Clear the plate`, icon: CheckmarkOutline, tone: 'text-done' },
-    load_filament: { label: t`Load filament`, icon: WarningAlt, tone: 'text-check' },
-    paused: { label: t`Paused`, icon: PauseOutline, tone: 'text-pause' },
-    overrun: { label: t`Past estimate`, icon: Time, tone: 'text-check' },
-  };
-}
-
-/** "Cat tower B2", or only the name where the place has one cell. */
-function placeText(printer: PrinterView, places: Place[]): string | null {
-  const { place } = printer;
-  if (place === null) return null;
-  const size = places.find((candidate) => candidate.id === place.id);
-  const cell = size === undefined ? '' : shortCell(size, place);
-  return cell === '' ? place.name : `${place.name} ${cell}`;
-}
-
 function AttentionRow({
   item,
   places,
@@ -176,7 +142,7 @@ function AttentionRow({
   const coolingLook = useCoolingLook();
   const { printer } = item;
   const name = printer.name;
-  const where = placeText(printer, places);
+  const where = placeText(printer.place, places);
   const done = printer.snapshot.job.progress;
   const progress = done === null ? null : Math.round(done * 100);
   // The group heading names the state; a row keeps only what tells it apart.
@@ -275,6 +241,8 @@ export interface NeedsYouProps {
   now: Date;
   /** Whether the user may confirm checks and cleared plates (`printers.operate`). */
   canOperate: boolean;
+  /** The order of the groups, top to bottom; the default order without it. */
+  order?: readonly AttentionGroup[] | undefined;
 }
 
 /**
@@ -320,7 +288,7 @@ function Group({
  * the plate to clear once the check is done. When to come next is the visit header above it, so
  * nothing here repeats it.
  */
-export function NeedsYou({ items, places, now, canOperate }: NeedsYouProps) {
+export function NeedsYou({ items, places, now, canOperate, order }: NeedsYouProps) {
   const { t } = useLingui();
   const { clear, pending } = useClearChecks();
   const plates = useConfirm('/api/printers/plate-cleared');
@@ -367,7 +335,7 @@ export function NeedsYou({ items, places, now, canOperate }: NeedsYouProps) {
         </p>
       ) : (
         <div className="flex flex-col gap-5">
-          {attentionGroups(items).map(({ group, items: rows }) => (
+          {attentionGroups(items, order).map(({ group, items: rows }) => (
             <Group
               key={group}
               look={looks[group]}

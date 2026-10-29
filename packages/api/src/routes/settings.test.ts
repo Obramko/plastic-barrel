@@ -21,6 +21,17 @@ const DEFAULTS = {
   configBackupKeepVersions: 50,
   coolingMin: 0,
   offlineNotifyMin: 5,
+  displayStyleComputer: 'cards',
+  displayPlacesComputer: 'all',
+  displayStylePhone: 'cards',
+  displayPlacesPhone: 'none',
+  attentionGroupOrder: ['check', 'clear', 'load_filament', 'paused', 'overrun'],
+};
+/** What applies to a person also has the settings only a person holds. */
+const EFFECTIVE_DEFAULTS = {
+  ...DEFAULTS,
+  displaySortComputer: 'name:asc',
+  displaySortPhone: 'name:asc',
 };
 
 beforeAll(async () => {
@@ -49,7 +60,7 @@ describe('settings API', () => {
   it('answers the defaults on an empty database', async () => {
     const response = await get(viewer);
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ farm: DEFAULTS, mine: {}, effective: DEFAULTS });
+    expect(response.json()).toEqual({ farm: DEFAULTS, mine: {}, effective: EFFECTIVE_DEFAULTS });
   });
 
   it('lets settings.manage change farm values for everyone', async () => {
@@ -85,8 +96,75 @@ describe('settings API', () => {
     expect(response.json().error).toMatch(/telegramGroupS/);
   });
 
+  it('keeps a person’s display, table sort and group order, and clears them with null', async () => {
+    const order = ['overrun', 'paused', 'load_filament', 'clear', 'check'];
+    const set = await put(viewer, 'mine', {
+      displayStylePhone: 'small',
+      displaySortComputer: 'state:desc',
+      attentionGroupOrder: order,
+    });
+    expect(set.statusCode).toBe(200);
+    expect(set.json().mine).toMatchObject({
+      displayStylePhone: 'small',
+      displaySortComputer: 'state:desc',
+      attentionGroupOrder: order,
+    });
+    expect(set.json().effective).toMatchObject({
+      displayStylePhone: 'small',
+      displayStyleComputer: 'cards',
+      displaySortComputer: 'state:desc',
+      attentionGroupOrder: order,
+    });
+    const cleared = await put(viewer, 'mine', {
+      displayStylePhone: null,
+      displaySortComputer: null,
+      attentionGroupOrder: null,
+    });
+    expect(cleared.json().effective).toMatchObject({
+      displayStylePhone: 'cards',
+      displaySortComputer: 'name:asc',
+      attentionGroupOrder: DEFAULTS.attentionGroupOrder,
+    });
+  });
+
+  it('sets the farm’s display and group order for everyone without their own', async () => {
+    const order = ['clear', 'check', 'load_filament', 'paused', 'overrun'];
+    const response = await put(admin, 'farm', {
+      displayStyleComputer: 'large',
+      displayPlacesComputer: 'first',
+      attentionGroupOrder: order,
+    });
+    expect(response.statusCode).toBe(200);
+    expect((await get(viewer)).json().effective).toMatchObject({
+      displayStyleComputer: 'large',
+      displayPlacesComputer: 'first',
+      attentionGroupOrder: order,
+    });
+    await put(admin, 'farm', {
+      displayStyleComputer: 'cards',
+      displayPlacesComputer: 'all',
+      attentionGroupOrder: DEFAULTS.attentionGroupOrder,
+    });
+  });
+
+  it('refuses a farm value for the table sort, which is each person’s own', async () => {
+    const response = await put(admin, 'farm', { displaySortComputer: 'name:desc' });
+    expect(response.statusCode).toBe(400);
+    expect(response.json().code).toBe('personal_setting');
+  });
+
   it.each([
     ['an unknown setting', 'farm', { catnipLevel: 11 }],
+    ['an unknown display style', 'mine', { displayStyleComputer: 'mosaic' }],
+    ['an unknown way to open places', 'farm', { displayPlacesPhone: 'some' }],
+    ['a sort by an unknown column', 'mine', { displaySortPhone: 'whiskers:asc' }],
+    ['a group order missing a group', 'farm', { attentionGroupOrder: ['check', 'clear'] }],
+    [
+      'a group order with a group twice',
+      'mine',
+      { attentionGroupOrder: ['check', 'check', 'load_filament', 'paused', 'overrun'] },
+    ],
+    ['a group order as one word', 'mine', { attentionGroupOrder: 'check' }],
     ['an unknown language', 'mine', { language: 'de' }],
     ['an unknown time zone', 'mine', { timeZone: 'Catland/Purrville' }],
     ['a UTC offset as the time zone', 'farm', { timeZone: '+05:30' }],

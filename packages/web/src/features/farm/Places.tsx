@@ -1,12 +1,28 @@
 import { ChevronDown } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
+import {
+  type DisplayStyle,
+  TABLE_SORT_COLUMNS,
+  type TableSort,
+  type TableSortColumn,
+} from '@plastic-barrel/core';
+import { useQuery } from '@tanstack/react-query';
 import { type CSSProperties, Fragment, type ReactNode, useId, useState } from 'react';
 import { Button } from 'react-aria-components';
-import type { Place, PrinterView } from '../../app/api.ts';
+import { type Place, type PrinterView, useApi } from '../../app/api.ts';
+import type { Device } from '../../app/device.ts';
+import { modelsQuery, profilesQuery } from '../../app/models.ts';
+import { InGroupContext } from '../../ui/FieldLabel.tsx';
 import { Section } from '../../ui/Section.tsx';
+import { Select } from '../../ui/Select.tsx';
+import { type FarmDisplay, startsOpen, useColumnTexts } from './display.ts';
+import { LARGE_HEIGHT, LargeCard, Legend, SMALL_HEIGHT, SmallCard } from './PrinterCards.tsx';
+import { PrinterRows, PrinterTable, type SortControl } from './PrinterTables.tsx';
 import { PrinterTile, TILE_HEIGHT } from './PrinterTile.tsx';
-import { rowLabel } from './position.ts';
+import { placeText, rowLabel, shortCell } from './position.ts';
+import { StyleMenu } from './StyleMenu.tsx';
+import { parseSort, sortPrinters } from './tableSort.ts';
 
 /** How a block is drawn: a place's kind, or the printers that have no place. */
 export type BlockKind = Place['kind'] | 'unplaced';
@@ -98,16 +114,6 @@ function cellEdges(
   ].join(' ');
 }
 
-interface BlockProps {
-  title: string;
-  kind: BlockKind;
-  rows: number;
-  columns: number;
-  printers: PrinterView[];
-  now: Date;
-  needsYou: ReadonlySet<string>;
-}
-
 /** One cell of a place as `PlaceCells` lays it out; a caller may draw it, such as a drop target. */
 export interface CellSlot {
   row: number;
@@ -127,6 +133,51 @@ function plainCell({ row, column, className, style, children }: CellSlot) {
   );
 }
 
+/** The furniture styles: the size of a cell decides the grid. */
+export type CellSize = 'cards' | 'large' | 'small';
+
+/**
+ * The grid of each size, written out whole so Tailwind finds the classes. Below the wide layout
+ * (`narrow`) cards sit as many side by side as fit at 15rem each, large cards one per row and small
+ * cards two per row. On a wide screen a cell keeps its size, and the row labels their column.
+ */
+const SIZES: Record<
+  CellSize,
+  {
+    narrow: string;
+    /** Columns of printers without a place, and a width as wide as all of them in one row. */
+    unplaced: string;
+    labelled: string;
+    unlabelled: string;
+    empty: string;
+  }
+> = {
+  cards: {
+    narrow: 'gap-2 grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]',
+    unplaced:
+      'desk:grid-cols-[repeat(auto-fill,16rem)] desk:w-[calc(var(--count)_*_16.5rem_-_0.5rem)]',
+    labelled: 'desk:grid-cols-[1.75rem_repeat(var(--columns),minmax(12rem,16rem))]',
+    unlabelled: 'desk:grid-cols-[repeat(var(--columns),minmax(12rem,16rem))]',
+    empty: TILE_HEIGHT,
+  },
+  large: {
+    narrow: 'gap-2 grid-cols-1',
+    unplaced:
+      'desk:grid-cols-[repeat(auto-fill,17.5rem)] desk:w-[calc(var(--count)_*_18rem_-_0.5rem)]',
+    labelled: 'desk:grid-cols-[1.75rem_repeat(var(--columns),minmax(14rem,17.5rem))]',
+    unlabelled: 'desk:grid-cols-[repeat(var(--columns),minmax(14rem,17.5rem))]',
+    empty: LARGE_HEIGHT,
+  },
+  small: {
+    narrow: 'gap-1.5 grid-cols-2',
+    unplaced:
+      'desk:grid-cols-[repeat(auto-fill,8.5rem)] desk:w-[calc(var(--count)_*_9rem_-_0.5rem)]',
+    labelled: 'desk:grid-cols-[1.25rem_repeat(var(--columns),8.5rem)]',
+    unlabelled: 'desk:grid-cols-[repeat(var(--columns),8.5rem)]',
+    empty: SMALL_HEIGHT,
+  },
+};
+
 export interface PlaceCellsProps {
   kind: BlockKind;
   rows: number;
@@ -136,13 +187,9 @@ export interface PlaceCellsProps {
   renderPrinter: (printer: PrinterView) => ReactNode;
   /** Draws a cell around its content; a plain box by default. */
   renderCell?: (slot: CellSlot) => ReactNode;
+  /** The size of a cell; today's cards by default. */
+  size?: CellSize;
 }
-
-/**
- * Below the wide layout, as many tiles side by side as fit at 15rem each: one on a phone, two on a
- * small tablet. A narrower tile would cut its name and state short beside the photo.
- */
-const NARROW_COLUMNS = 'grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]';
 
 /** The cells of a place drawn as its furniture on a wide screen, and as a plain list on a phone. */
 export function PlaceCells({
@@ -152,10 +199,16 @@ export function PlaceCells({
   printers,
   renderPrinter,
   renderCell = plainCell,
+  size = 'cards',
 }: PlaceCellsProps) {
+  const grid = SIZES[size];
   if (kind === 'unplaced') {
     return (
-      <div className={`grid gap-2 ${NARROW_COLUMNS} desk:grid-cols-[repeat(auto-fill,16rem)]`}>
+      // As wide as one row of them, so they line up side by side until the page is narrower.
+      <div
+        style={{ '--count': printers.length } as CSSProperties}
+        className={`grid ${grid.narrow} desk:max-w-full desk:gap-2 ${grid.unplaced}`}
+      >
         {printers.map((printer) => (
           <Fragment key={printer.id}>{renderPrinter(printer)}</Fragment>
         ))}
@@ -179,10 +232,8 @@ export function PlaceCells({
       <div
         data-kind={kind}
         style={{ '--columns': columns } as CSSProperties}
-        className={`grid gap-2 ${NARROW_COLUMNS} desk:w-fit desk:max-w-full desk:gap-0 desk:border-furniture ${
-          labelled
-            ? 'desk:grid-cols-[1.75rem_repeat(var(--columns),minmax(12rem,16rem))]'
-            : 'desk:grid-cols-[repeat(var(--columns),minmax(12rem,16rem))]'
+        className={`grid ${grid.narrow} desk:w-fit desk:max-w-full desk:gap-0 desk:border-furniture ${
+          labelled ? grid.labelled : grid.unlabelled
         }`}
       >
         {ys.map((y) => (
@@ -211,7 +262,7 @@ export function PlaceCells({
                     } ${cellEdges(kind, y, x, rows, columns)}`,
                     children:
                       here.length === 0 ? (
-                        <div aria-hidden="true" className={TILE_HEIGHT} />
+                        <div aria-hidden="true" className={grid.empty} />
                       ) : (
                         // The server keeps cells unique; should two printers still share one, both show.
                         here.map((printer) => (
@@ -229,51 +280,171 @@ export function PlaceCells({
   );
 }
 
+/** The printers of a place in the order of its cells, row by row; unplaced ones by name. */
+function inCellOrder(printers: PrinterView[]): PrinterView[] {
+  return [...printers].sort(
+    (a, b) =>
+      (a.place?.row ?? 0) - (b.place?.row ?? 0) ||
+      (a.place?.column ?? 0) - (b.place?.column ?? 0) ||
+      a.name.localeCompare(b.name),
+  );
+}
+
+interface BlockProps {
+  title: string;
+  kind: BlockKind;
+  rows: number;
+  columns: number;
+  printers: PrinterView[];
+  now: Date;
+  needsYou: ReadonlySet<string>;
+  style: Exclude<DisplayStyle, 'table'>;
+  device: Device;
+  initiallyOpen: boolean;
+  /** Each printer's model name, for large cards. */
+  models: ReadonlyMap<string, string>;
+}
+
 /**
- * One place under the name its owner gave it. On a phone it starts collapsed to one line with how many
- * printers it holds and how many need you; on a wide screen it is always open.
+ * One place under the name its owner gave it, drawn in the page's style. Its heading folds it to
+ * one line with how many printers it holds and how many need you; the setting decides whether it
+ * starts open, and a fold by hand lasts until the page is loaded again. On a phone that line is
+ * the place's whole heading.
  */
 function PlaceBlock(props: BlockProps) {
   const { t } = useLingui();
-  const { title, printers, needsYou } = props;
-  const titleId = useId();
+  const { title, printers, needsYou, style, device, now } = props;
   const bodyId = useId();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(props.initiallyOpen);
   const count = printers.length;
   const waiting = printers.filter((printer) => needsYou.has(printer.id)).length;
   const printersText = t({ message: plural(count, { one: '# printer', other: '# printers' }) });
   const needsText = t({ message: plural(waiting, { one: '# needs you', other: '# need you' }) });
   const summary =
     waiting === 0 ? t`${title} · ${printersText}` : t`${title} · ${printersText}, ${needsText}`;
+  const toggle = () => setOpen((previous) => !previous);
+
+  let body: ReactNode;
+  if (style === 'tablePlaces') {
+    const where = (printer: PrinterView) =>
+      printer.place === null
+        ? ''
+        : shortCell({ rows: props.rows, columns: props.columns }, printer.place);
+    const rows = inCellOrder(printers);
+    body =
+      device === 'computer' ? (
+        <PrinterTable label={title} printers={rows} now={now} where={where} whereColumn="cell" />
+      ) : (
+        <PrinterRows label={title} printers={rows} now={now} where={where} />
+      );
+  } else {
+    body = (
+      <PlaceCells
+        kind={props.kind}
+        rows={props.rows}
+        columns={props.columns}
+        printers={printers}
+        size={style}
+        renderPrinter={(printer) =>
+          style === 'large' ? (
+            <LargeCard
+              printer={printer}
+              now={now}
+              model={
+                printer.profileId === null ? null : (props.models.get(printer.profileId) ?? null)
+              }
+            />
+          ) : style === 'small' ? (
+            <SmallCard printer={printer} now={now} />
+          ) : (
+            <PrinterTile printer={printer} now={now} />
+          )
+        }
+      />
+    );
+  }
 
   return (
-    <section aria-labelledby={titleId} className="flex min-w-0 max-w-full flex-col gap-3">
-      <h3 id={titleId} className="m-0 hidden font-semibold text-label desk:block">
-        {title}
-      </h3>
-      <Button
-        aria-expanded={open}
-        aria-controls={bodyId}
-        onPress={() => setOpen((previous) => !previous)}
-        className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 border-0 border-rule border-b bg-transparent px-0 text-left font-medium text-text outline-brass-hi data-[focus-visible]:outline-2 desk:hidden"
-      >
-        <span className="min-w-0">{summary}</span>
-        <ChevronDown
-          size={16}
-          aria-hidden="true"
-          className={`shrink-0 text-muted ${open ? 'rotate-180' : ''}`}
-        />
-      </Button>
-      <div id={bodyId} className={open ? 'block' : 'hidden desk:block'}>
-        <PlaceCells
-          kind={props.kind}
-          rows={props.rows}
-          columns={props.columns}
-          printers={printers}
-          renderPrinter={(printer) => <PrinterTile printer={printer} now={props.now} />}
-        />
+    <section
+      aria-label={title}
+      className={`flex min-w-0 max-w-full flex-col ${device === 'computer' ? 'gap-2' : 'gap-3'} ${style === 'tablePlaces' ? 'w-full' : ''}`}
+    >
+      {device === 'computer' ? (
+        <h3 className="m-0 font-semibold text-label">
+          <Button
+            aria-expanded={open}
+            aria-controls={bodyId}
+            onPress={toggle}
+            className="-ml-1 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-control border-0 bg-transparent px-1 text-left font-semibold text-label text-text outline-brass-hi data-[focus-visible]:outline-2"
+          >
+            <ChevronDown
+              size={16}
+              aria-hidden="true"
+              className={`shrink-0 text-muted ${open ? '' : '-rotate-90'}`}
+            />
+            {open ? (
+              <span>
+                {title}
+                {style === 'tablePlaces' && (
+                  <span className="mono font-normal text-meta text-muted"> {count}</span>
+                )}
+              </span>
+            ) : (
+              <span>{summary}</span>
+            )}
+          </Button>
+        </h3>
+      ) : (
+        <Button
+          aria-expanded={open}
+          aria-controls={bodyId}
+          onPress={toggle}
+          className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 border-0 border-rule border-b bg-transparent px-0 text-left font-medium text-text outline-brass-hi data-[focus-visible]:outline-2"
+        >
+          <span className="min-w-0">{summary}</span>
+          <ChevronDown
+            size={16}
+            aria-hidden="true"
+            className={`shrink-0 text-muted ${open ? 'rotate-180' : ''}`}
+          />
+        </Button>
+      )}
+      <div id={bodyId} hidden={!open}>
+        {open && body}
       </div>
     </section>
+  );
+}
+
+/** The model name of each printer profile, for the large cards; loaded only for them. */
+function useModelNames(enabled: boolean): ReadonlyMap<string, string> {
+  const api = useApi();
+  const models = useQuery({ ...modelsQuery(api), enabled });
+  const profiles = useQuery({ ...profilesQuery(api), enabled });
+  const names = new Map((models.data ?? []).map((model) => [model.id, model.name]));
+  return new Map(
+    (profiles.data ?? []).flatMap((profile) => {
+      const name = names.get(profile.modelId);
+      return name === undefined ? [] : [[profile.id, name] as const];
+    }),
+  );
+}
+
+function SortSelect({ sort }: { sort: SortControl }) {
+  const { t } = useLingui();
+  const columns = useColumnTexts();
+  const label = (column: TableSortColumn) => (column === 'name' ? t`Name` : columns[column]);
+  // A control of the list under it rather than a setting of its own, so its label stays small.
+  return (
+    <InGroupContext.Provider value={true}>
+      <Select
+        label={t`Sort by`}
+        value={parseSort(sort.value).column}
+        onChange={(column) => sort.onChange(`${column as TableSortColumn}:asc`)}
+        options={TABLE_SORT_COLUMNS.map((column) => ({ id: column, label: label(column) }))}
+        className="justify-between"
+      />
+    </InGroupContext.Provider>
   );
 }
 
@@ -282,46 +453,116 @@ export interface PlacesProps {
   /** The farm's places in their order; may be empty while they load. */
   places: Place[];
   now: Date;
-  /** The printers on the "Needs you" list, counted in each place's summary on a phone. */
+  /** The printers on the "Needs you" list, counted in each place's folded line. */
   needsYou: ReadonlySet<string>;
+  /** How the person sees the page on this device (spec 4.1.10). */
+  display: FarmDisplay;
+  /** The person chose another style with the button beside the heading. */
+  onStyleChange: (style: DisplayStyle) => void;
+  /** The person sorted the one table by another column or direction. */
+  onSortChange: (sort: TableSort) => void;
 }
 
-/** Where the printers stand: one block per place, drawn like its furniture, then the unplaced ones. */
-export function Places({ printers, places, now, needsYou }: PlacesProps) {
+/**
+ * Where the printers stand, in the style the person chose for this device: one block per place,
+ * drawn like its furniture or as a table, then the unplaced ones; or one table of every printer.
+ */
+export function Places({
+  printers,
+  places,
+  now,
+  needsYou,
+  display,
+  onStyleChange,
+  onSortChange,
+}: PlacesProps) {
   const { t } = useLingui();
+  const { style, device } = display;
+  const models = useModelNames(style === 'large');
   const placed = printers.filter((printer) => printer.place !== null);
   const unplaced = printers
     .filter((printer) => printer.place === null)
     .sort((a, b) => a.name.localeCompare(b.name));
   const grids = placeGrids(places, placed);
+  const unplacedText = t`Unplaced`;
 
-  return (
-    <Section title={t`Places`}>
-      <div className="flex flex-col gap-4 desk:flex-row desk:flex-wrap desk:items-start desk:gap-x-12 desk:gap-y-8">
-        {grids.map((grid) => (
+  let content: ReactNode;
+  if (style === 'table') {
+    const order = new Map(grids.map((grid, index) => [grid.id, index]));
+    const rows = sortPrinters(printers, display.sort, order, now);
+    const sort: SortControl = { value: display.sort, onChange: onSortChange };
+    const where = (printer: PrinterView) => placeText(printer.place, grids) ?? unplacedText;
+    content =
+      device === 'computer' ? (
+        <PrinterTable
+          label={t`Printers`}
+          printers={rows}
+          now={now}
+          where={where}
+          whereColumn="place"
+          sort={sort}
+        />
+      ) : (
+        <div className="flex flex-col gap-2">
+          <SortSelect sort={sort} />
+          <PrinterRows label={t`Printers`} printers={rows} now={now} where={where} />
+        </div>
+      );
+  } else {
+    const blocks = [
+      ...grids.map((grid) => ({
+        ...grid,
+        printers: placed.filter((printer) => printer.place?.id === grid.id),
+      })),
+      ...(unplaced.length > 0
+        ? [
+            {
+              id: 'unplaced',
+              name: unplacedText,
+              kind: 'unplaced' as const,
+              rows: 1,
+              columns: unplaced.length,
+              printers: unplaced,
+            },
+          ]
+        : []),
+    ];
+    const layout =
+      style === 'tablePlaces'
+        ? 'flex flex-col gap-4 desk:gap-6'
+        : style === 'small'
+          ? 'flex flex-col gap-4 desk:flex-row desk:flex-wrap desk:items-start desk:gap-x-8 desk:gap-y-6'
+          : 'flex flex-col gap-4 desk:flex-row desk:flex-wrap desk:items-start desk:gap-x-12 desk:gap-y-8';
+    content = (
+      <div data-style={style} className={layout}>
+        {blocks.map((block, index) => (
           <PlaceBlock
-            key={grid.id}
-            title={grid.name}
-            kind={grid.kind}
-            rows={grid.rows}
-            columns={grid.columns}
-            printers={placed.filter((printer) => printer.place?.id === grid.id)}
+            // A new setting, or another kind of screen, opens the places the way it says.
+            key={`${block.id}:${device}:${display.places}`}
+            title={block.name}
+            kind={block.kind}
+            rows={block.rows}
+            columns={block.columns}
+            printers={block.printers}
             now={now}
             needsYou={needsYou}
+            style={style}
+            device={device}
+            initiallyOpen={startsOpen(display.places, index)}
+            models={models}
           />
         ))}
-        {unplaced.length > 0 && (
-          <PlaceBlock
-            title={t`Unplaced`}
-            kind="unplaced"
-            rows={1}
-            columns={unplaced.length}
-            printers={unplaced}
-            now={now}
-            needsYou={needsYou}
-          />
-        )}
       </div>
+    );
+  }
+
+  return (
+    <Section
+      title={t`Places`}
+      aside={<StyleMenu style={style} device={device} onChange={onStyleChange} />}
+    >
+      {style === 'small' && <Legend printers={printers} now={now} />}
+      {style === 'table' ? <div data-style="table">{content}</div> : content}
     </Section>
   );
 }

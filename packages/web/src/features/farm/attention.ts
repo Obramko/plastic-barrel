@@ -1,4 +1,7 @@
+import { ATTENTION_GROUPS, type AttentionGroup } from '@plastic-barrel/core';
 import type { PrinterView } from '../../app/api.ts';
+
+export type { AttentionGroup };
 
 /**
  * Why a printer is on the "Needs you" list. `runout` is a pause while a filament sensor sees no
@@ -13,17 +16,8 @@ export type AttentionReason =
   | 'paused'
   | 'overrun';
 
-/** What a person has to do about a printer on the list; each group's name is that action. */
-export type AttentionGroup = 'check' | 'clear' | 'load_filament' | 'paused' | 'overrun';
-
 /** The order of the groups, top to bottom, until a farm or a person sets their own. */
-export const ATTENTION_GROUP_ORDER: readonly AttentionGroup[] = [
-  'check',
-  'clear',
-  'load_filament',
-  'paused',
-  'overrun',
-];
+export const ATTENTION_GROUP_ORDER: readonly AttentionGroup[] = ATTENTION_GROUPS;
 
 const GROUP_OF: Record<AttentionReason, AttentionGroup> = {
   check: 'check',

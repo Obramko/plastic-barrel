@@ -51,6 +51,7 @@ const ERROR_TEXTS: Record<ErrorCode, MessageDescriptor> = {
   cross_origin: msg`The server refused a connection from another site.`,
   unknown_setting: msg`The server does not know this setting.`,
   farm_only_setting: msg`This setting is set for the whole farm only.`,
+  personal_setting: msg`Each person sets this for themselves; the farm has no value for it.`,
   not_overridable_setting: msg`A printer model or a printer cannot have its own value for this setting.`,
   invalid_setting: msg`The server did not accept this value. Check the field.`,
   clearing_range_inverted: msg`The shortest clearing time cannot be longer than the longest.`,

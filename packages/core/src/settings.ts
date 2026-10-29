@@ -2,6 +2,32 @@
 export const LANGUAGES = ['en', 'uk'] as const;
 export type Language = (typeof LANGUAGES)[number];
 
+/** How the farm page shows its printers (spec 4.1.10): from today's cards to one table. */
+export const DISPLAY_STYLES = ['cards', 'large', 'small', 'tablePlaces', 'table'] as const;
+export type DisplayStyle = (typeof DISPLAY_STYLES)[number];
+
+/** Which places start open on the farm page: all of them, the first one, or none. */
+export const PLACES_OPEN = ['all', 'first', 'none'] as const;
+export type PlacesOpen = (typeof PLACES_OPEN)[number];
+
+/** The columns the one table can be sorted by. */
+export const TABLE_SORT_COLUMNS = ['name', 'place', 'state', 'progress', 'ends', 'file'] as const;
+export type TableSortColumn = (typeof TABLE_SORT_COLUMNS)[number];
+export type SortDirection = 'asc' | 'desc';
+/** A sort of the one table as a column and a direction, such as `state:desc`. */
+export type TableSort = `${TableSortColumn}:${SortDirection}`;
+export const TABLE_SORTS: readonly TableSort[] = TABLE_SORT_COLUMNS.flatMap((column) => [
+  `${column}:asc` as const,
+  `${column}:desc` as const,
+]);
+
+/**
+ * The groups of the "Needs you" list, named by what a person has to do (spec 4.1.9), in their
+ * default order.
+ */
+export const ATTENTION_GROUPS = ['check', 'clear', 'load_filament', 'paused', 'overrun'] as const;
+export type AttentionGroup = (typeof ATTENTION_GROUPS)[number];
+
 /** Everything configured in the UI rather than the environment (spec 9.4, 9.4a, ADR 0011). */
 export interface Settings {
   language: Language;
@@ -48,6 +74,20 @@ export interface Settings {
    * it at once. A printer back sooner is reported neither offline nor online.
    */
   offlineNotifyMin: number;
+  /** How the farm page shows printers on a wide screen: a computer or a tablet (spec 4.1.10). */
+  displayStyleComputer: DisplayStyle;
+  /** Which places start open on a wide screen. */
+  displayPlacesComputer: PlacesOpen;
+  /** How the one table is sorted on a wide screen; a person's own, with no farm value. */
+  displaySortComputer: TableSort;
+  /** How the farm page shows printers on a phone. */
+  displayStylePhone: DisplayStyle;
+  /** Which places start open on a phone. */
+  displayPlacesPhone: PlacesOpen;
+  /** How the one table is sorted on a phone; a person's own, with no farm value. */
+  displaySortPhone: TableSort;
+  /** The order of the "Needs you" groups, top to bottom (spec 4.1.9). */
+  attentionGroupOrder: AttentionGroup[];
 }
 
 export type SettingKey = keyof Settings;
@@ -57,7 +97,7 @@ export type SettingKey = keyof Settings;
  * applies to a person along farm, user. No setting belongs to both.
  */
 export type SettingScope = 'farm' | 'model' | 'printer' | 'user';
-/** The settings a person may override for themselves. */
+/** The settings a person may override for themselves, or hold alone. */
 export type UserSettingKey =
   | 'language'
   | 'timeZone'
@@ -65,7 +105,14 @@ export type UserSettingKey =
   | 'visitIntervalMin'
   | 'visitIdleAllowance'
   | 'clearMinS'
-  | 'clearMaxS';
+  | 'clearMaxS'
+  | 'displayStyleComputer'
+  | 'displayPlacesComputer'
+  | 'displaySortComputer'
+  | 'displayStylePhone'
+  | 'displayPlacesPhone'
+  | 'displaySortPhone'
+  | 'attentionGroupOrder';
 export type UserSettings = Pick<Settings, UserSettingKey>;
 /** The settings a printer model and a printer may override. */
 export type PrinterSettingKey = 'coolingMin' | 'offlineNotifyMin';
@@ -73,6 +120,8 @@ export type PrinterSettings = Pick<Settings, PrinterSettingKey>;
 
 export type SettingType =
   | { kind: 'choice'; values: readonly string[] }
+  /** Every one of the values exactly once, in the order that matters. */
+  | { kind: 'order'; values: readonly string[] }
   | { kind: 'integer'; minimum: number; maximum: number }
   | { kind: 'timeZone' };
 
@@ -80,11 +129,16 @@ export interface SettingDefinition<K extends SettingKey> {
   type: SettingType;
   /** Used while no level has a value, so a fresh database needs no setup. */
   default: Settings[K];
-  /** The levels the setting may be stored at; every setting has a farm value. */
+  /**
+   * The levels the setting may be stored at. Nearly every setting has a farm value; one that only a
+   * person holds, such as how they sorted a table, has `user` alone and falls back to the default.
+   */
   scopes: readonly SettingScope[];
 }
 
 const BOTH: readonly SettingScope[] = ['farm', 'user'];
+/** A person's own choice that the farm has no say in. */
+const PERSONAL: readonly SettingScope[] = ['user'];
 /** Set for the farm, and differently for a printer model and a printer (ADR 0013 `catalog`). */
 const CATALOG: readonly SettingScope[] = ['farm', 'model', 'printer'];
 
@@ -156,6 +210,42 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
     default: 5,
     scopes: CATALOG,
   },
+  displayStyleComputer: {
+    type: { kind: 'choice', values: DISPLAY_STYLES },
+    default: 'cards',
+    scopes: BOTH,
+  },
+  displayPlacesComputer: {
+    type: { kind: 'choice', values: PLACES_OPEN },
+    default: 'all',
+    scopes: BOTH,
+  },
+  displaySortComputer: {
+    type: { kind: 'choice', values: TABLE_SORTS },
+    default: 'name:asc',
+    scopes: PERSONAL,
+  },
+  displayStylePhone: {
+    type: { kind: 'choice', values: DISPLAY_STYLES },
+    default: 'cards',
+    scopes: BOTH,
+  },
+  // A phone has room for one place at a time, so places start closed there.
+  displayPlacesPhone: {
+    type: { kind: 'choice', values: PLACES_OPEN },
+    default: 'none',
+    scopes: BOTH,
+  },
+  displaySortPhone: {
+    type: { kind: 'choice', values: TABLE_SORTS },
+    default: 'name:asc',
+    scopes: PERSONAL,
+  },
+  attentionGroupOrder: {
+    type: { kind: 'order', values: ATTENTION_GROUPS },
+    default: [...ATTENTION_GROUPS],
+    scopes: BOTH,
+  },
 };
 
 export const SETTING_KEYS = Object.keys(SETTINGS) as SettingKey[];
@@ -206,6 +296,13 @@ export function isValidSetting<K extends SettingKey>(key: K, value: unknown): va
         Number.isInteger(value) &&
         value >= type.minimum &&
         value <= type.maximum
+      );
+    case 'order':
+      return (
+        Array.isArray(value) &&
+        value.length === type.values.length &&
+        new Set(value).size === value.length &&
+        value.every((item) => typeof item === 'string' && type.values.includes(item))
       );
     case 'timeZone':
       return typeof value === 'string' && isKnownTimeZone(value);

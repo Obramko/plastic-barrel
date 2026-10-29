@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   clearingRangeInverted,
   DEFAULT_SETTINGS,
+  DISPLAY_STYLES,
   effectiveSettings,
   isValidSetting,
   NO_OVERRIDES,
@@ -34,6 +35,13 @@ describe('settings registry', () => {
       configBackupKeepVersions: 50,
       coolingMin: 0,
       offlineNotifyMin: 5,
+      displayStyleComputer: 'cards',
+      displayPlacesComputer: 'all',
+      displaySortComputer: 'name:asc',
+      displayStylePhone: 'cards',
+      displayPlacesPhone: 'none',
+      displaySortPhone: 'name:asc',
+      attentionGroupOrder: ['check', 'clear', 'load_filament', 'paused', 'overrun'],
     });
   });
 
@@ -83,6 +91,13 @@ describe('settings registry', () => {
       'visitIdleAllowance',
       'clearMinS',
       'clearMaxS',
+      'displayStyleComputer',
+      'displayPlacesComputer',
+      'displaySortComputer',
+      'displayStylePhone',
+      'displayPlacesPhone',
+      'displaySortPhone',
+      'attentionGroupOrder',
     ]);
     expect(SETTINGS.telegramGroupS.scopes).toEqual(['farm']);
   });
@@ -103,6 +118,62 @@ describe('settings registry', () => {
       const scopes = SETTINGS[key].scopes;
       expect(scopes.includes('user') && scopes.includes('printer'), key).toBe(false);
     }
+  });
+
+  it('sets how the farm page shows printers for a computer and a phone, farm and person', () => {
+    for (const key of [
+      'displayStyleComputer',
+      'displayStylePhone',
+      'displayPlacesComputer',
+      'displayPlacesPhone',
+    ] as const) {
+      expect(SETTINGS[key].scopes, key).toEqual(['farm', 'user']);
+    }
+    for (const style of DISPLAY_STYLES) {
+      expect(isValidSetting('displayStyleComputer', style)).toBe(true);
+    }
+    expect(DISPLAY_STYLES).toEqual(['cards', 'large', 'small', 'tablePlaces', 'table']);
+    expect(isValidSetting('displayStylePhone', 'tiles')).toBe(false);
+    expect(isValidSetting('displayPlacesPhone', 'first')).toBe(true);
+    expect(isValidSetting('displayPlacesPhone', 'some')).toBe(false);
+  });
+
+  it('keeps the sort of the one table for each person only, column and direction', () => {
+    expect(SETTINGS.displaySortComputer.scopes).toEqual(['user']);
+    expect(SETTINGS.displaySortPhone.scopes).toEqual(['user']);
+    expect(isValidSetting('displaySortComputer', 'state:desc')).toBe(true);
+    expect(isValidSetting('displaySortComputer', 'file:asc')).toBe(true);
+    expect(isValidSetting('displaySortComputer', 'cell:asc')).toBe(false);
+    expect(isValidSetting('displaySortComputer', 'name')).toBe(false);
+  });
+
+  it('takes the order of the Needs you groups as every group exactly once', () => {
+    expect(SETTINGS.attentionGroupOrder.scopes).toEqual(['farm', 'user']);
+    expect(
+      isValidSetting('attentionGroupOrder', [
+        'overrun',
+        'paused',
+        'load_filament',
+        'clear',
+        'check',
+      ]),
+    ).toBe(true);
+    expect(
+      isValidSetting('attentionGroupOrder', ['check', 'clear', 'load_filament', 'paused']),
+    ).toBe(false);
+    expect(
+      isValidSetting('attentionGroupOrder', [
+        'check',
+        'check',
+        'load_filament',
+        'paused',
+        'overrun',
+      ]),
+    ).toBe(false);
+    expect(
+      isValidSetting('attentionGroupOrder', ['check', 'clear', 'load_filament', 'paused', 'naps']),
+    ).toBe(false);
+    expect(isValidSetting('attentionGroupOrder', 'check')).toBe(false);
   });
 
   it('accepts every time zone the runtime knows, aliases included', () => {
@@ -161,6 +232,12 @@ describe('readSettings', () => {
     expect(readSettings(stored, 'user')).toEqual({ language: 'uk' });
   });
 
+  it('keeps a setting a person alone may hold out of the farm layer', () => {
+    const stored = { displaySortPhone: 'state:asc', displayStylePhone: 'small' };
+    expect(readSettings(stored, 'farm')).toEqual({ displayStylePhone: 'small' });
+    expect(readSettings(stored, 'user')).toEqual(stored);
+  });
+
   it('reads a printer model’s or a printer’s layer with only the settings they may override', () => {
     const stored = { coolingMin: 10, offlineNotifyMin: 999, language: 'uk' };
     expect(readSettings(stored, 'model')).toEqual({ coolingMin: 10 });
@@ -206,6 +283,13 @@ describe('effectiveSettings', () => {
     expect(
       effectiveSettings({ language: 'uk', visitToleranceMin: 30 }, { visitToleranceMin: 10 }),
     ).toEqual({ ...DEFAULT_SETTINGS, language: 'uk', visitToleranceMin: 10 });
+  });
+
+  it('takes the default for a setting only a person holds when they have none', () => {
+    expect(effectiveSettings({}, {}).displaySortComputer).toBe('name:asc');
+    expect(effectiveSettings({}, { displaySortComputer: 'ends:desc' }).displaySortComputer).toBe(
+      'ends:desc',
+    );
   });
 
   it('ignores a personal value for a farm-only setting', () => {

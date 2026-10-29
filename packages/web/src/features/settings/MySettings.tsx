@@ -1,6 +1,6 @@
 import { Reset } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
-import type { UserSettingKey } from '@plastic-barrel/core';
+import { USER_SETTING_KEYS, type UserSettingKey } from '@plastic-barrel/core';
 import { type ReactNode, useState } from 'react';
 import type { SettingsBody } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
@@ -15,9 +15,9 @@ import { SettingLevels } from './SettingLevels.tsx';
 import { runSave, type SaveState, SettingsForm } from './SettingsForm.tsx';
 import { bounds, useSettingTexts } from './texts.ts';
 
-type Farm = SettingsBody['farm'];
+type Effective = SettingsBody['effective'];
 /** A personal value per setting; null follows the farm. */
-type Draft = { [K in UserSettingKey]: Farm[K] | null };
+type Draft = { [K in UserSettingKey]: Effective[K] | null };
 type SetDraft = <K extends UserSettingKey>(key: K, value: Draft[K]) => void;
 
 const GENERAL_KEYS: UserSettingKey[] = ['language', 'timeZone'];
@@ -30,19 +30,11 @@ const VISIT_KEYS: UserSettingKey[] = [
 ];
 
 function draftOf(mine: SettingsBody['mine']): Draft {
-  return {
-    language: mine.language ?? null,
-    timeZone: mine.timeZone ?? null,
-    visitToleranceMin: mine.visitToleranceMin ?? null,
-    visitIntervalMin: mine.visitIntervalMin ?? null,
-    visitIdleAllowance: mine.visitIdleAllowance ?? null,
-    clearMinS: mine.clearMinS ?? null,
-    clearMaxS: mine.clearMaxS ?? null,
-  };
+  return Object.fromEntries(USER_SETTING_KEYS.map((key) => [key, mine[key] ?? null])) as Draft;
 }
 
 /** One personal setting: its control, where its value comes from and a way back to the farm's. */
-function Personal({
+export function Personal({
   control,
   own,
   farmValue,
@@ -308,7 +300,7 @@ function VisitFields({ settings, draft, set }: FieldsProps) {
 }
 
 /** Waits for the settings, then shows them; a failed load says so. */
-function WithSettings({ children }: { children: (settings: SettingsBody) => ReactNode }) {
+export function WithSettings({ children }: { children: (settings: SettingsBody) => ReactNode }) {
   const settings = useSettings();
   if (settings.data !== undefined) return children(settings.data);
   return (

@@ -26,6 +26,8 @@ export interface SettingsFormProps {
   /** Saves and resolves to whether it worked; `state` shows how it went. */
   onSave: () => Promise<boolean>;
   children: ReactNode;
+  /** Room for settings side by side, such as one for a computer and one for a phone. */
+  wide?: boolean;
 }
 
 /**
@@ -39,6 +41,7 @@ export function SettingsForm({
   isDirty,
   onSave,
   children,
+  wide = false,
 }: SettingsFormProps) {
   const { t } = useLingui();
   const formRef = useRef<HTMLFormElement>(null);
@@ -53,7 +56,7 @@ export function SettingsForm({
         ref={formRef}
         aria-label={label}
         onSubmit={submit}
-        className="flex max-w-[40rem] flex-col gap-6"
+        className={`flex ${wide ? 'max-w-[62.5rem]' : 'max-w-[40rem]'} flex-col gap-6`}
       >
         {children}
         <div className="flex flex-col items-start gap-3">

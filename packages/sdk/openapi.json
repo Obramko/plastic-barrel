@@ -139,6 +139,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -269,6 +270,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -478,6 +480,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -637,6 +640,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -710,6 +714,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -804,6 +809,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -1055,6 +1061,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -1149,6 +1156,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -1442,6 +1450,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -1515,6 +1524,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -3382,6 +3392,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -3455,6 +3466,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -3528,6 +3540,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -4452,6 +4465,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -5459,6 +5473,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -5532,6 +5547,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -5605,6 +5621,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -5699,6 +5716,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -5944,6 +5962,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -6179,6 +6198,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -6526,6 +6546,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -6651,6 +6672,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -6724,6 +6746,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -6852,6 +6875,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -6925,6 +6949,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -6998,6 +7023,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -7118,6 +7144,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -8063,6 +8090,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -8136,6 +8164,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -9059,6 +9088,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -10020,6 +10050,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -10970,6 +11001,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -11920,6 +11952,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -12860,6 +12893,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -13801,6 +13835,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -13874,6 +13909,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -14146,6 +14182,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -14336,6 +14373,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -14409,6 +14447,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -14581,6 +14620,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -14882,6 +14922,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -14955,6 +14996,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -15199,6 +15241,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -15283,6 +15326,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -15560,6 +15604,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -15771,6 +15816,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -15844,6 +15890,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -15939,6 +15986,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -16531,6 +16579,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -16919,6 +16968,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -16992,6 +17042,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -17087,6 +17138,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -17160,6 +17212,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -17474,6 +17527,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -17547,6 +17601,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -17839,6 +17894,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -18469,6 +18525,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -18885,6 +18942,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -18958,6 +19016,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -19063,6 +19122,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -19136,6 +19196,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -19209,6 +19270,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -19326,6 +19388,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -19514,6 +19577,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -19586,6 +19650,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -19677,6 +19742,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -19948,6 +20014,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -20020,6 +20087,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -20111,6 +20179,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -20246,6 +20315,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -20318,6 +20388,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -20409,6 +20480,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -20960,6 +21032,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -21032,6 +21105,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -21123,6 +21197,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -21417,6 +21492,7 @@
                                 "cross_origin",
                                 "unknown_setting",
                                 "farm_only_setting",
+                                "personal_setting",
                                 "not_overridable_setting",
                                 "invalid_setting",
                                 "clearing_range_inverted",
@@ -21516,6 +21592,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -21588,6 +21665,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -21679,6 +21757,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -21881,6 +21960,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -22187,6 +22267,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -22311,6 +22392,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -22467,6 +22549,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -22757,6 +22840,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -23034,6 +23118,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -23229,7 +23314,12 @@
                         "configBackupIntervalH",
                         "configBackupKeepVersions",
                         "coolingMin",
-                        "offlineNotifyMin"
+                        "offlineNotifyMin",
+                        "displayStyleComputer",
+                        "displayPlacesComputer",
+                        "displayStylePhone",
+                        "displayPlacesPhone",
+                        "attentionGroupOrder"
                       ],
                       "properties": {
                         "language": {
@@ -23322,6 +23412,63 @@
                           "minimum": 0,
                           "maximum": 240,
                           "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
+                        },
+                        "displayStyleComputer": {
+                          "type": "string",
+                          "description": "How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).",
+                          "enum": [
+                            "cards",
+                            "large",
+                            "small",
+                            "tablePlaces",
+                            "table"
+                          ]
+                        },
+                        "displayPlacesComputer": {
+                          "type": "string",
+                          "description": "Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a wide screen.",
+                          "enum": [
+                            "all",
+                            "first",
+                            "none"
+                          ]
+                        },
+                        "displayStylePhone": {
+                          "type": "string",
+                          "description": "How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).",
+                          "enum": [
+                            "cards",
+                            "large",
+                            "small",
+                            "tablePlaces",
+                            "table"
+                          ]
+                        },
+                        "displayPlacesPhone": {
+                          "type": "string",
+                          "description": "Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a phone.",
+                          "enum": [
+                            "all",
+                            "first",
+                            "none"
+                          ]
+                        },
+                        "attentionGroupOrder": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "check",
+                              "clear",
+                              "load_filament",
+                              "paused",
+                              "overrun"
+                            ]
+                          },
+                          "minItems": 5,
+                          "maxItems": 5,
+                          "uniqueItems": true,
+                          "description": "The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate)."
                         }
                       }
                     },
@@ -23370,6 +23517,99 @@
                           "minimum": 0,
                           "maximum": 1800,
                           "description": "The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet."
+                        },
+                        "displayStyleComputer": {
+                          "type": "string",
+                          "description": "How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).",
+                          "enum": [
+                            "cards",
+                            "large",
+                            "small",
+                            "tablePlaces",
+                            "table"
+                          ]
+                        },
+                        "displayPlacesComputer": {
+                          "type": "string",
+                          "description": "Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a wide screen.",
+                          "enum": [
+                            "all",
+                            "first",
+                            "none"
+                          ]
+                        },
+                        "displaySortComputer": {
+                          "type": "string",
+                          "description": "How the one table is sorted, as a column and a direction (`state:desc`). A person’s own: the farm has no value for it (`personal_setting`), and without one the table is sorted by name. On a wide screen.",
+                          "enum": [
+                            "name:asc",
+                            "name:desc",
+                            "place:asc",
+                            "place:desc",
+                            "state:asc",
+                            "state:desc",
+                            "progress:asc",
+                            "progress:desc",
+                            "ends:asc",
+                            "ends:desc",
+                            "file:asc",
+                            "file:desc"
+                          ]
+                        },
+                        "displayStylePhone": {
+                          "type": "string",
+                          "description": "How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).",
+                          "enum": [
+                            "cards",
+                            "large",
+                            "small",
+                            "tablePlaces",
+                            "table"
+                          ]
+                        },
+                        "displayPlacesPhone": {
+                          "type": "string",
+                          "description": "Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a phone.",
+                          "enum": [
+                            "all",
+                            "first",
+                            "none"
+                          ]
+                        },
+                        "displaySortPhone": {
+                          "type": "string",
+                          "description": "How the one table is sorted, as a column and a direction (`state:desc`). A person’s own: the farm has no value for it (`personal_setting`), and without one the table is sorted by name. On a phone.",
+                          "enum": [
+                            "name:asc",
+                            "name:desc",
+                            "place:asc",
+                            "place:desc",
+                            "state:asc",
+                            "state:desc",
+                            "progress:asc",
+                            "progress:desc",
+                            "ends:asc",
+                            "ends:desc",
+                            "file:asc",
+                            "file:desc"
+                          ]
+                        },
+                        "attentionGroupOrder": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "check",
+                              "clear",
+                              "load_filament",
+                              "paused",
+                              "overrun"
+                            ]
+                          },
+                          "minItems": 5,
+                          "maxItems": 5,
+                          "uniqueItems": true,
+                          "description": "The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate)."
                         }
                       }
                     },
@@ -23390,7 +23630,14 @@
                         "configBackupIntervalH",
                         "configBackupKeepVersions",
                         "coolingMin",
-                        "offlineNotifyMin"
+                        "offlineNotifyMin",
+                        "displayStyleComputer",
+                        "displayPlacesComputer",
+                        "displaySortComputer",
+                        "displayStylePhone",
+                        "displayPlacesPhone",
+                        "displaySortPhone",
+                        "attentionGroupOrder"
                       ],
                       "properties": {
                         "language": {
@@ -23483,6 +23730,99 @@
                           "minimum": 0,
                           "maximum": 240,
                           "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
+                        },
+                        "displayStyleComputer": {
+                          "type": "string",
+                          "description": "How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).",
+                          "enum": [
+                            "cards",
+                            "large",
+                            "small",
+                            "tablePlaces",
+                            "table"
+                          ]
+                        },
+                        "displayPlacesComputer": {
+                          "type": "string",
+                          "description": "Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a wide screen.",
+                          "enum": [
+                            "all",
+                            "first",
+                            "none"
+                          ]
+                        },
+                        "displaySortComputer": {
+                          "type": "string",
+                          "description": "How the one table is sorted, as a column and a direction (`state:desc`). A person’s own: the farm has no value for it (`personal_setting`), and without one the table is sorted by name. On a wide screen.",
+                          "enum": [
+                            "name:asc",
+                            "name:desc",
+                            "place:asc",
+                            "place:desc",
+                            "state:asc",
+                            "state:desc",
+                            "progress:asc",
+                            "progress:desc",
+                            "ends:asc",
+                            "ends:desc",
+                            "file:asc",
+                            "file:desc"
+                          ]
+                        },
+                        "displayStylePhone": {
+                          "type": "string",
+                          "description": "How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).",
+                          "enum": [
+                            "cards",
+                            "large",
+                            "small",
+                            "tablePlaces",
+                            "table"
+                          ]
+                        },
+                        "displayPlacesPhone": {
+                          "type": "string",
+                          "description": "Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a phone.",
+                          "enum": [
+                            "all",
+                            "first",
+                            "none"
+                          ]
+                        },
+                        "displaySortPhone": {
+                          "type": "string",
+                          "description": "How the one table is sorted, as a column and a direction (`state:desc`). A person’s own: the farm has no value for it (`personal_setting`), and without one the table is sorted by name. On a phone.",
+                          "enum": [
+                            "name:asc",
+                            "name:desc",
+                            "place:asc",
+                            "place:desc",
+                            "state:asc",
+                            "state:desc",
+                            "progress:asc",
+                            "progress:desc",
+                            "ends:asc",
+                            "ends:desc",
+                            "file:asc",
+                            "file:desc"
+                          ]
+                        },
+                        "attentionGroupOrder": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "check",
+                              "clear",
+                              "load_filament",
+                              "paused",
+                              "overrun"
+                            ]
+                          },
+                          "minItems": 5,
+                          "maxItems": 5,
+                          "uniqueItems": true,
+                          "description": "The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate)."
                         }
                       }
                     }
@@ -23499,7 +23839,7 @@
         "tags": [
           "settings"
         ],
-        "description": "Changes farm values. Keys left out keep their value; a farm value cannot be cleared, so null is refused. A change of `clearMinS` or `clearMaxS` that leaves the shortest clearing time above the longest is refused (`clearing_range_inverted`); a person whose own value it inverts keeps theirs, and the other end moves to it in their effective settings.",
+        "description": "Changes farm values. Keys left out keep their value; a farm value cannot be cleared, so null is refused, and so is a setting that only a person holds (`personal_setting`). A change of `clearMinS` or `clearMaxS` that leaves the shortest clearing time above the longest is refused (`clearing_range_inverted`); a person whose own value it inverts keeps theirs, and the other end moves to it in their effective settings.",
         "requestBody": {
           "required": true,
           "content": {
@@ -23643,6 +23983,82 @@
                     "minimum": 0,
                     "maximum": 240,
                     "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
+                  },
+                  "displayStyleComputer": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).",
+                    "enum": [
+                      "cards",
+                      "large",
+                      "small",
+                      "tablePlaces",
+                      "table",
+                      null
+                    ]
+                  },
+                  "displayPlacesComputer": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a wide screen.",
+                    "enum": [
+                      "all",
+                      "first",
+                      "none",
+                      null
+                    ]
+                  },
+                  "displayStylePhone": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).",
+                    "enum": [
+                      "cards",
+                      "large",
+                      "small",
+                      "tablePlaces",
+                      "table",
+                      null
+                    ]
+                  },
+                  "displayPlacesPhone": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a phone.",
+                    "enum": [
+                      "all",
+                      "first",
+                      "none",
+                      null
+                    ]
+                  },
+                  "attentionGroupOrder": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "check",
+                        "clear",
+                        "load_filament",
+                        "paused",
+                        "overrun"
+                      ]
+                    },
+                    "minItems": 5,
+                    "maxItems": 5,
+                    "uniqueItems": true,
+                    "description": "The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate)."
                   }
                 }
               }
@@ -23679,7 +24095,12 @@
                         "configBackupIntervalH",
                         "configBackupKeepVersions",
                         "coolingMin",
-                        "offlineNotifyMin"
+                        "offlineNotifyMin",
+                        "displayStyleComputer",
+                        "displayPlacesComputer",
+                        "displayStylePhone",
+                        "displayPlacesPhone",
+                        "attentionGroupOrder"
                       ],
                       "properties": {
                         "language": {
@@ -23772,6 +24193,63 @@
                           "minimum": 0,
                           "maximum": 240,
                           "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
+                        },
+                        "displayStyleComputer": {
+                          "type": "string",
+                          "description": "How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).",
+                          "enum": [
+                            "cards",
+                            "large",
+                            "small",
+                            "tablePlaces",
+                            "table"
+                          ]
+                        },
+                        "displayPlacesComputer": {
+                          "type": "string",
+                          "description": "Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a wide screen.",
+                          "enum": [
+                            "all",
+                            "first",
+                            "none"
+                          ]
+                        },
+                        "displayStylePhone": {
+                          "type": "string",
+                          "description": "How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).",
+                          "enum": [
+                            "cards",
+                            "large",
+                            "small",
+                            "tablePlaces",
+                            "table"
+                          ]
+                        },
+                        "displayPlacesPhone": {
+                          "type": "string",
+                          "description": "Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a phone.",
+                          "enum": [
+                            "all",
+                            "first",
+                            "none"
+                          ]
+                        },
+                        "attentionGroupOrder": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "check",
+                              "clear",
+                              "load_filament",
+                              "paused",
+                              "overrun"
+                            ]
+                          },
+                          "minItems": 5,
+                          "maxItems": 5,
+                          "uniqueItems": true,
+                          "description": "The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate)."
                         }
                       }
                     },
@@ -23820,6 +24298,99 @@
                           "minimum": 0,
                           "maximum": 1800,
                           "description": "The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet."
+                        },
+                        "displayStyleComputer": {
+                          "type": "string",
+                          "description": "How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).",
+                          "enum": [
+                            "cards",
+                            "large",
+                            "small",
+                            "tablePlaces",
+                            "table"
+                          ]
+                        },
+                        "displayPlacesComputer": {
+                          "type": "string",
+                          "description": "Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a wide screen.",
+                          "enum": [
+                            "all",
+                            "first",
+                            "none"
+                          ]
+                        },
+                        "displaySortComputer": {
+                          "type": "string",
+                          "description": "How the one table is sorted, as a column and a direction (`state:desc`). A person’s own: the farm has no value for it (`personal_setting`), and without one the table is sorted by name. On a wide screen.",
+                          "enum": [
+                            "name:asc",
+                            "name:desc",
+                            "place:asc",
+                            "place:desc",
+                            "state:asc",
+                            "state:desc",
+                            "progress:asc",
+                            "progress:desc",
+                            "ends:asc",
+                            "ends:desc",
+                            "file:asc",
+                            "file:desc"
+                          ]
+                        },
+                        "displayStylePhone": {
+                          "type": "string",
+                          "description": "How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).",
+                          "enum": [
+                            "cards",
+                            "large",
+                            "small",
+                            "tablePlaces",
+                            "table"
+                          ]
+                        },
+                        "displayPlacesPhone": {
+                          "type": "string",
+                          "description": "Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a phone.",
+                          "enum": [
+                            "all",
+                            "first",
+                            "none"
+                          ]
+                        },
+                        "displaySortPhone": {
+                          "type": "string",
+                          "description": "How the one table is sorted, as a column and a direction (`state:desc`). A person’s own: the farm has no value for it (`personal_setting`), and without one the table is sorted by name. On a phone.",
+                          "enum": [
+                            "name:asc",
+                            "name:desc",
+                            "place:asc",
+                            "place:desc",
+                            "state:asc",
+                            "state:desc",
+                            "progress:asc",
+                            "progress:desc",
+                            "ends:asc",
+                            "ends:desc",
+                            "file:asc",
+                            "file:desc"
+                          ]
+                        },
+                        "attentionGroupOrder": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "check",
+                              "clear",
+                              "load_filament",
+                              "paused",
+                              "overrun"
+                            ]
+                          },
+                          "minItems": 5,
+                          "maxItems": 5,
+                          "uniqueItems": true,
+                          "description": "The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate)."
                         }
                       }
                     },
@@ -23840,7 +24411,14 @@
                         "configBackupIntervalH",
                         "configBackupKeepVersions",
                         "coolingMin",
-                        "offlineNotifyMin"
+                        "offlineNotifyMin",
+                        "displayStyleComputer",
+                        "displayPlacesComputer",
+                        "displaySortComputer",
+                        "displayStylePhone",
+                        "displayPlacesPhone",
+                        "displaySortPhone",
+                        "attentionGroupOrder"
                       ],
                       "properties": {
                         "language": {
@@ -23933,6 +24511,99 @@
                           "minimum": 0,
                           "maximum": 240,
                           "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
+                        },
+                        "displayStyleComputer": {
+                          "type": "string",
+                          "description": "How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).",
+                          "enum": [
+                            "cards",
+                            "large",
+                            "small",
+                            "tablePlaces",
+                            "table"
+                          ]
+                        },
+                        "displayPlacesComputer": {
+                          "type": "string",
+                          "description": "Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a wide screen.",
+                          "enum": [
+                            "all",
+                            "first",
+                            "none"
+                          ]
+                        },
+                        "displaySortComputer": {
+                          "type": "string",
+                          "description": "How the one table is sorted, as a column and a direction (`state:desc`). A person’s own: the farm has no value for it (`personal_setting`), and without one the table is sorted by name. On a wide screen.",
+                          "enum": [
+                            "name:asc",
+                            "name:desc",
+                            "place:asc",
+                            "place:desc",
+                            "state:asc",
+                            "state:desc",
+                            "progress:asc",
+                            "progress:desc",
+                            "ends:asc",
+                            "ends:desc",
+                            "file:asc",
+                            "file:desc"
+                          ]
+                        },
+                        "displayStylePhone": {
+                          "type": "string",
+                          "description": "How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).",
+                          "enum": [
+                            "cards",
+                            "large",
+                            "small",
+                            "tablePlaces",
+                            "table"
+                          ]
+                        },
+                        "displayPlacesPhone": {
+                          "type": "string",
+                          "description": "Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a phone.",
+                          "enum": [
+                            "all",
+                            "first",
+                            "none"
+                          ]
+                        },
+                        "displaySortPhone": {
+                          "type": "string",
+                          "description": "How the one table is sorted, as a column and a direction (`state:desc`). A person’s own: the farm has no value for it (`personal_setting`), and without one the table is sorted by name. On a phone.",
+                          "enum": [
+                            "name:asc",
+                            "name:desc",
+                            "place:asc",
+                            "place:desc",
+                            "state:asc",
+                            "state:desc",
+                            "progress:asc",
+                            "progress:desc",
+                            "ends:asc",
+                            "ends:desc",
+                            "file:asc",
+                            "file:desc"
+                          ]
+                        },
+                        "attentionGroupOrder": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "check",
+                              "clear",
+                              "load_filament",
+                              "paused",
+                              "overrun"
+                            ]
+                          },
+                          "minItems": 5,
+                          "maxItems": 5,
+                          "uniqueItems": true,
+                          "description": "The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate)."
                         }
                       }
                     }
@@ -23967,6 +24638,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -24094,6 +24766,126 @@
                     "minimum": 0,
                     "maximum": 1800,
                     "description": "The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet."
+                  },
+                  "displayStyleComputer": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).",
+                    "enum": [
+                      "cards",
+                      "large",
+                      "small",
+                      "tablePlaces",
+                      "table",
+                      null
+                    ]
+                  },
+                  "displayPlacesComputer": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a wide screen.",
+                    "enum": [
+                      "all",
+                      "first",
+                      "none",
+                      null
+                    ]
+                  },
+                  "displaySortComputer": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "How the one table is sorted, as a column and a direction (`state:desc`). A person’s own: the farm has no value for it (`personal_setting`), and without one the table is sorted by name. On a wide screen.",
+                    "enum": [
+                      "name:asc",
+                      "name:desc",
+                      "place:asc",
+                      "place:desc",
+                      "state:asc",
+                      "state:desc",
+                      "progress:asc",
+                      "progress:desc",
+                      "ends:asc",
+                      "ends:desc",
+                      "file:asc",
+                      "file:desc",
+                      null
+                    ]
+                  },
+                  "displayStylePhone": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).",
+                    "enum": [
+                      "cards",
+                      "large",
+                      "small",
+                      "tablePlaces",
+                      "table",
+                      null
+                    ]
+                  },
+                  "displayPlacesPhone": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a phone.",
+                    "enum": [
+                      "all",
+                      "first",
+                      "none",
+                      null
+                    ]
+                  },
+                  "displaySortPhone": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "How the one table is sorted, as a column and a direction (`state:desc`). A person’s own: the farm has no value for it (`personal_setting`), and without one the table is sorted by name. On a phone.",
+                    "enum": [
+                      "name:asc",
+                      "name:desc",
+                      "place:asc",
+                      "place:desc",
+                      "state:asc",
+                      "state:desc",
+                      "progress:asc",
+                      "progress:desc",
+                      "ends:asc",
+                      "ends:desc",
+                      "file:asc",
+                      "file:desc",
+                      null
+                    ]
+                  },
+                  "attentionGroupOrder": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "check",
+                        "clear",
+                        "load_filament",
+                        "paused",
+                        "overrun"
+                      ]
+                    },
+                    "minItems": 5,
+                    "maxItems": 5,
+                    "uniqueItems": true,
+                    "description": "The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate)."
                   }
                 }
               }
@@ -24130,7 +24922,12 @@
                         "configBackupIntervalH",
                         "configBackupKeepVersions",
                         "coolingMin",
-                        "offlineNotifyMin"
+                        "offlineNotifyMin",
+                        "displayStyleComputer",
+                        "displayPlacesComputer",
+                        "displayStylePhone",
+                        "displayPlacesPhone",
+                        "attentionGroupOrder"
                       ],
                       "properties": {
                         "language": {
@@ -24223,6 +25020,63 @@
                           "minimum": 0,
                           "maximum": 240,
                           "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
+                        },
+                        "displayStyleComputer": {
+                          "type": "string",
+                          "description": "How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).",
+                          "enum": [
+                            "cards",
+                            "large",
+                            "small",
+                            "tablePlaces",
+                            "table"
+                          ]
+                        },
+                        "displayPlacesComputer": {
+                          "type": "string",
+                          "description": "Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a wide screen.",
+                          "enum": [
+                            "all",
+                            "first",
+                            "none"
+                          ]
+                        },
+                        "displayStylePhone": {
+                          "type": "string",
+                          "description": "How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).",
+                          "enum": [
+                            "cards",
+                            "large",
+                            "small",
+                            "tablePlaces",
+                            "table"
+                          ]
+                        },
+                        "displayPlacesPhone": {
+                          "type": "string",
+                          "description": "Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a phone.",
+                          "enum": [
+                            "all",
+                            "first",
+                            "none"
+                          ]
+                        },
+                        "attentionGroupOrder": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "check",
+                              "clear",
+                              "load_filament",
+                              "paused",
+                              "overrun"
+                            ]
+                          },
+                          "minItems": 5,
+                          "maxItems": 5,
+                          "uniqueItems": true,
+                          "description": "The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate)."
                         }
                       }
                     },
@@ -24271,6 +25125,99 @@
                           "minimum": 0,
                           "maximum": 1800,
                           "description": "The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet."
+                        },
+                        "displayStyleComputer": {
+                          "type": "string",
+                          "description": "How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).",
+                          "enum": [
+                            "cards",
+                            "large",
+                            "small",
+                            "tablePlaces",
+                            "table"
+                          ]
+                        },
+                        "displayPlacesComputer": {
+                          "type": "string",
+                          "description": "Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a wide screen.",
+                          "enum": [
+                            "all",
+                            "first",
+                            "none"
+                          ]
+                        },
+                        "displaySortComputer": {
+                          "type": "string",
+                          "description": "How the one table is sorted, as a column and a direction (`state:desc`). A person’s own: the farm has no value for it (`personal_setting`), and without one the table is sorted by name. On a wide screen.",
+                          "enum": [
+                            "name:asc",
+                            "name:desc",
+                            "place:asc",
+                            "place:desc",
+                            "state:asc",
+                            "state:desc",
+                            "progress:asc",
+                            "progress:desc",
+                            "ends:asc",
+                            "ends:desc",
+                            "file:asc",
+                            "file:desc"
+                          ]
+                        },
+                        "displayStylePhone": {
+                          "type": "string",
+                          "description": "How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).",
+                          "enum": [
+                            "cards",
+                            "large",
+                            "small",
+                            "tablePlaces",
+                            "table"
+                          ]
+                        },
+                        "displayPlacesPhone": {
+                          "type": "string",
+                          "description": "Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a phone.",
+                          "enum": [
+                            "all",
+                            "first",
+                            "none"
+                          ]
+                        },
+                        "displaySortPhone": {
+                          "type": "string",
+                          "description": "How the one table is sorted, as a column and a direction (`state:desc`). A person’s own: the farm has no value for it (`personal_setting`), and without one the table is sorted by name. On a phone.",
+                          "enum": [
+                            "name:asc",
+                            "name:desc",
+                            "place:asc",
+                            "place:desc",
+                            "state:asc",
+                            "state:desc",
+                            "progress:asc",
+                            "progress:desc",
+                            "ends:asc",
+                            "ends:desc",
+                            "file:asc",
+                            "file:desc"
+                          ]
+                        },
+                        "attentionGroupOrder": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "check",
+                              "clear",
+                              "load_filament",
+                              "paused",
+                              "overrun"
+                            ]
+                          },
+                          "minItems": 5,
+                          "maxItems": 5,
+                          "uniqueItems": true,
+                          "description": "The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate)."
                         }
                       }
                     },
@@ -24291,7 +25238,14 @@
                         "configBackupIntervalH",
                         "configBackupKeepVersions",
                         "coolingMin",
-                        "offlineNotifyMin"
+                        "offlineNotifyMin",
+                        "displayStyleComputer",
+                        "displayPlacesComputer",
+                        "displaySortComputer",
+                        "displayStylePhone",
+                        "displayPlacesPhone",
+                        "displaySortPhone",
+                        "attentionGroupOrder"
                       ],
                       "properties": {
                         "language": {
@@ -24384,6 +25338,99 @@
                           "minimum": 0,
                           "maximum": 240,
                           "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
+                        },
+                        "displayStyleComputer": {
+                          "type": "string",
+                          "description": "How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).",
+                          "enum": [
+                            "cards",
+                            "large",
+                            "small",
+                            "tablePlaces",
+                            "table"
+                          ]
+                        },
+                        "displayPlacesComputer": {
+                          "type": "string",
+                          "description": "Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a wide screen.",
+                          "enum": [
+                            "all",
+                            "first",
+                            "none"
+                          ]
+                        },
+                        "displaySortComputer": {
+                          "type": "string",
+                          "description": "How the one table is sorted, as a column and a direction (`state:desc`). A person’s own: the farm has no value for it (`personal_setting`), and without one the table is sorted by name. On a wide screen.",
+                          "enum": [
+                            "name:asc",
+                            "name:desc",
+                            "place:asc",
+                            "place:desc",
+                            "state:asc",
+                            "state:desc",
+                            "progress:asc",
+                            "progress:desc",
+                            "ends:asc",
+                            "ends:desc",
+                            "file:asc",
+                            "file:desc"
+                          ]
+                        },
+                        "displayStylePhone": {
+                          "type": "string",
+                          "description": "How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).",
+                          "enum": [
+                            "cards",
+                            "large",
+                            "small",
+                            "tablePlaces",
+                            "table"
+                          ]
+                        },
+                        "displayPlacesPhone": {
+                          "type": "string",
+                          "description": "Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a phone.",
+                          "enum": [
+                            "all",
+                            "first",
+                            "none"
+                          ]
+                        },
+                        "displaySortPhone": {
+                          "type": "string",
+                          "description": "How the one table is sorted, as a column and a direction (`state:desc`). A person’s own: the farm has no value for it (`personal_setting`), and without one the table is sorted by name. On a phone.",
+                          "enum": [
+                            "name:asc",
+                            "name:desc",
+                            "place:asc",
+                            "place:desc",
+                            "state:asc",
+                            "state:desc",
+                            "progress:asc",
+                            "progress:desc",
+                            "ends:asc",
+                            "ends:desc",
+                            "file:asc",
+                            "file:desc"
+                          ]
+                        },
+                        "attentionGroupOrder": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "check",
+                              "clear",
+                              "load_filament",
+                              "paused",
+                              "overrun"
+                            ]
+                          },
+                          "minItems": 5,
+                          "maxItems": 5,
+                          "uniqueItems": true,
+                          "description": "The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate)."
                         }
                       }
                     }
@@ -24418,6 +25465,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -24491,6 +25539,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -24741,6 +25790,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -25019,6 +26069,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -25092,6 +26143,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -25302,6 +26354,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -25540,6 +26593,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -25613,6 +26667,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -26188,6 +27243,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -26272,6 +27328,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -26433,6 +27490,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -26506,6 +27564,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -26579,6 +27638,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",
@@ -26684,6 +27744,7 @@
                         "cross_origin",
                         "unknown_setting",
                         "farm_only_setting",
+                        "personal_setting",
                         "not_overridable_setting",
                         "invalid_setting",
                         "clearing_range_inverted",

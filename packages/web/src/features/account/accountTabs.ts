@@ -1,5 +1,11 @@
 /** The parts of the account page; the first has no `tab` in its address. */
-export const ACCOUNT_TABS = ['general', 'visits', 'notifications', 'tokens'] as const;
+export const ACCOUNT_TABS = [
+  'general',
+  'visits',
+  'notifications',
+  'personalisation',
+  'tokens',
+] as const;
 
 export type AccountTab = (typeof ACCOUNT_TABS)[number];
 

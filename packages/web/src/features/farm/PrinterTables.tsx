@@ -1,0 +1,318 @@
+import { ArrowDown, ArrowUp, Construction, Time, Tools, WarningAlt } from '@carbon/icons-react';
+import { useLingui } from '@lingui/react/macro';
+import type { TableSort, TableSortColumn } from '@plastic-barrel/core';
+import { Link } from '@tanstack/react-router';
+import { useId } from 'react';
+import { Button } from 'react-aria-components';
+import type { PrinterView } from '../../app/api.ts';
+import { imageUrl } from '../../app/models.ts';
+import { ProgressBar } from '../../ui/ProgressBar.tsx';
+import { StatusMark } from '../../ui/StatusMark.tsx';
+import { useColumnTexts } from './display.ts';
+import { OUT_OF_SERVICE_TILE, useModeLabel } from './states.tsx';
+import { type PrinterStatus, usePrinterStatus } from './status.ts';
+import { parseSort } from './tableSort.ts';
+import { useTimeText } from './time.ts';
+
+function Photo({ printer, size }: { printer: PrinterView; size: 'size-8' | 'size-10' }) {
+  if (printer.photo === null) return null;
+  return (
+    <img
+      src={imageUrl(printer.photo.id)}
+      alt=""
+      loading="lazy"
+      className={`${size} shrink-0 rounded-control bg-ground object-contain`}
+    />
+  );
+}
+
+function ModeIcon({ printer }: { printer: PrinterView }) {
+  const mode = useModeLabel()(printer.mode);
+  if (mode === null || printer.mode === 'out_of_service') return null;
+  const Icon = printer.mode === 'manual' ? Tools : Construction;
+  return (
+    <span title={mode} className="relative z-10 inline-flex shrink-0 items-center text-muted">
+      <Icon size={16} aria-hidden="true" />
+      <span className="sr-only">{mode}</span>
+    </span>
+  );
+}
+
+/** "No filament" beside a pause, or why a check is needed, after the state. */
+function Reason({ status }: { status: PrinterStatus }) {
+  const { t } = useLingui();
+  if (status.noFilament) {
+    return (
+      <span className="inline-flex shrink-0 items-center gap-1 font-medium text-check text-meta">
+        <WarningAlt size={14} aria-hidden="true" />
+        {t({ context: 'printer tile', message: 'No filament' })}
+      </span>
+    );
+  }
+  if (status.checkReason !== null) {
+    return <span className="min-w-0 truncate text-muted">{status.checkReason}</span>;
+  }
+  return null;
+}
+
+function Bar({ status }: { status: PrinterStatus }) {
+  const { t } = useLingui();
+  if (status.bar === null || status.progress === null) return null;
+  return (
+    <ProgressBar
+      value={status.progress}
+      label={t`Progress`}
+      overrun={status.bar === 'overrun'}
+      paused={status.bar === 'paused'}
+      {...(status.bar === 'overrun' ? { valueText: status.text } : {})}
+    />
+  );
+}
+
+/** The end time of a print on time, or how far past its estimate it has run. */
+function Ends({ status }: { status: PrinterStatus }) {
+  const time = useTimeText();
+  if (status.overS !== null) {
+    return (
+      <span className="mono inline-flex items-center gap-1 text-check">
+        <Time size={14} aria-hidden="true" />+{time.duration(status.overS)}
+      </span>
+    );
+  }
+  return status.ends === null ? null : <span className="mono">{status.ends}</span>;
+}
+
+export interface SortControl {
+  value: TableSort;
+  onChange: (sort: TableSort) => void;
+}
+
+/** A column header that sorts the table: the sorted one says so and turns the order round. */
+function SortHeader({
+  column,
+  label,
+  sort,
+}: {
+  column: TableSortColumn;
+  label: string;
+  sort: SortControl;
+}) {
+  const current = parseSort(sort.value);
+  const sorted = current.column === column;
+  const Arrow = current.direction === 'asc' ? ArrowDown : ArrowUp;
+  return (
+    <th
+      scope="col"
+      {...(sorted ? { 'aria-sort': current.direction === 'asc' ? 'ascending' : 'descending' } : {})}
+      className="p-0 pr-3 text-left font-medium text-meta"
+    >
+      <Button
+        onPress={() =>
+          sort.onChange(sorted && current.direction === 'asc' ? `${column}:desc` : `${column}:asc`)
+        }
+        className={`-ml-1 inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-control border-0 bg-transparent px-1 text-meta outline-brass-hi hover:text-text data-[focus-visible]:outline-2 ${sorted ? 'font-semibold text-text' : 'font-medium text-muted'}`}
+      >
+        {label}
+        {sorted && <Arrow size={14} aria-hidden="true" />}
+      </Button>
+    </th>
+  );
+}
+
+export interface PrinterTableProps {
+  /** The table's name: a place, or the farm for the one table. */
+  label: string;
+  printers: PrinterView[];
+  now: Date;
+  /** Where a printer stands: its cell ("B2") in a place's table, its place in the one table. */
+  where: (printer: PrinterView) => string;
+  whereColumn: 'cell' | 'place';
+  /** Lets every header sort the table; a place's table has none. */
+  sort?: SortControl;
+}
+
+/**
+ * Printers as rows of a table on a wide screen: the name with its photo, where it stands, the state
+ * with its reason, the progress, the end time and the file. The name is a link that covers its row.
+ */
+export function PrinterTable({
+  label,
+  printers,
+  now,
+  where,
+  whereColumn,
+  sort,
+}: PrinterTableProps) {
+  const columns = useColumnTexts();
+  const status = usePrinterStatus();
+  const headers: TableSortColumn[] = ['name', 'place', 'state', 'progress', 'ends', 'file'];
+  const headerText = (column: TableSortColumn) =>
+    column === 'place' && whereColumn === 'cell' ? columns.cell : columns[column];
+  return (
+    <div className="max-w-full overflow-x-auto">
+      <table
+        aria-label={label}
+        className="w-full min-w-[56rem] table-fixed border-collapse text-left"
+      >
+        <colgroup>
+          <col className="w-44" />
+          <col className={whereColumn === 'cell' ? 'w-22' : 'w-44'} />
+          <col className="w-76" />
+          <col className="w-44" />
+          <col className="w-28" />
+          <col />
+        </colgroup>
+        <thead>
+          <tr className="border-rule border-b">
+            {headers.map((column) =>
+              sort === undefined ? (
+                <th
+                  key={column}
+                  scope="col"
+                  className="h-11 p-0 pr-3 text-left font-medium text-meta text-muted"
+                >
+                  {headerText(column)}
+                </th>
+              ) : (
+                <SortHeader key={column} column={column} label={headerText(column)} sort={sort} />
+              ),
+            )}
+          </tr>
+        </thead>
+        <tbody>
+          {printers.map((printer) => {
+            const state = status(printer, now);
+            const outOfService = state.key === 'out_of_service';
+            return (
+              <tr
+                key={printer.id}
+                data-out-of-service={outOfService}
+                className={`relative h-11 border-rule border-b hover:bg-surface-hover ${outOfService ? `${OUT_OF_SERVICE_TILE} text-muted` : ''}`}
+              >
+                <td className="py-1.5 pr-3">
+                  <span className="flex min-w-0 items-center gap-2">
+                    <Photo printer={printer} size="size-8" />
+                    <Link
+                      to="/printers/$printerId"
+                      params={{ printerId: printer.id }}
+                      className={`min-w-0 truncate font-semibold no-underline outline-brass-hi after:absolute after:inset-0 after:content-[''] ${outOfService ? 'text-muted' : 'text-text'}`}
+                    >
+                      {printer.name}
+                    </Link>
+                    <ModeIcon printer={printer} />
+                  </span>
+                </td>
+                <td className={`truncate pr-3 ${whereColumn === 'cell' ? 'mono' : ''}`}>
+                  {where(printer)}
+                </td>
+                <td className="pr-3">
+                  <span className="flex min-w-0 items-center gap-3">
+                    <StatusMark
+                      icon={state.look.icon}
+                      tone={state.look.tone}
+                      label={state.look.label}
+                      className="shrink-0"
+                    />
+                    <Reason status={state} />
+                  </span>
+                </td>
+                <td className="pr-3">
+                  {state.bar !== null && (
+                    <span className="flex items-center gap-2">
+                      <span className="min-w-0 flex-1">
+                        <Bar status={state} />
+                      </span>
+                      <span className="mono w-9 shrink-0 text-right text-meta text-muted">
+                        {state.percent}
+                      </span>
+                    </span>
+                  )}
+                </td>
+                <td className="pr-3">
+                  <Ends status={state} />
+                </td>
+                <td className="truncate text-muted">{state.file}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/**
+ * Printers as a list of rows on a phone, in place of a table: the photo, the name and where it
+ * stands, then the state, the progress and the end time, the bar, and the reason. Each row is the
+ * link to its printer.
+ */
+export function PrinterRows({
+  label,
+  printers,
+  now,
+  where,
+}: {
+  label: string;
+  printers: PrinterView[];
+  now: Date;
+  where: (printer: PrinterView) => string;
+}) {
+  const status = usePrinterStatus();
+  return (
+    <ul aria-label={label} className="m-0 flex list-none flex-col p-0">
+      {printers.map((printer) => (
+        <li key={printer.id} className="border-rule border-b">
+          <PrinterRow printer={printer} status={status(printer, now)} where={where(printer)} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function PrinterRow({
+  printer,
+  status,
+  where,
+}: {
+  printer: PrinterView;
+  status: PrinterStatus;
+  where: string;
+}) {
+  const nameId = useId();
+  const stateId = useId();
+  const outOfService = status.key === 'out_of_service';
+  return (
+    <Link
+      to="/printers/$printerId"
+      params={{ printerId: printer.id }}
+      aria-labelledby={nameId}
+      aria-describedby={stateId}
+      data-out-of-service={outOfService}
+      className={`flex min-w-0 items-start gap-3 py-3 no-underline outline-brass-hi ${outOfService ? `${OUT_OF_SERVICE_TILE} text-muted` : 'text-text'}`}
+    >
+      <Photo printer={printer} size="size-10" />
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="flex min-w-0 items-baseline justify-between gap-3">
+          <span id={nameId} className="truncate font-semibold text-label">
+            {printer.name}
+          </span>
+          <span className="shrink-0 text-meta text-muted">{where}</span>
+        </span>
+        <span className="flex min-w-0 items-center justify-between gap-3">
+          <StatusMark icon={status.look.icon} tone={status.look.tone} label={status.look.label} />
+          {(status.percent !== null || status.ends !== null || status.overS !== null) && (
+            <span className="mono inline-flex shrink-0 items-center gap-2 text-meta text-muted">
+              {status.percent}
+              <Ends status={status} />
+            </span>
+          )}
+        </span>
+        <Bar status={status} />
+        <Reason status={status} />
+      </span>
+      <span id={stateId} className="sr-only">
+        {status.text}
+      </span>
+    </Link>
+  );
+}

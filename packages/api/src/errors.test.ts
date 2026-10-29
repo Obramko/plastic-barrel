@@ -90,6 +90,12 @@ describe('error codes', () => {
       'farm_only_setting',
     ],
     [
+      'a farm value for a setting each person holds alone',
+      { method: 'PUT', url: '/api/settings/farm', payload: { displaySortPhone: 'name:asc' } },
+      400,
+      'personal_setting',
+    ],
+    [
       'an invalid setting value',
       { method: 'PUT', url: '/api/settings/farm', payload: { timeZone: 'Catland/Purrville' } },
       400,

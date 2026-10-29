@@ -1,4 +1,4 @@
-import { FakeClock } from '@plastic-barrel/core';
+import { DEFAULT_SETTINGS, FakeClock } from '@plastic-barrel/core';
 import { createMemoryHistory } from '@tanstack/react-router';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -27,6 +27,16 @@ class SilentSocket {
   onmessage = null;
   onclose = null;
   close() {}
+}
+
+/** Makes the app see a phone: narrower than the `desk` breakpoint. */
+function stubPhone() {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
 }
 
 function ago(minutes: number): string {
@@ -144,10 +154,20 @@ const manager = me({
 function serve(
   user: Me,
   printers: PrinterView[],
-  options: { places?: Place[]; visit?: VisitPlan; clearFails?: boolean } = {},
+  options: {
+    places?: Place[];
+    visit?: VisitPlan;
+    clearFails?: boolean;
+    /** What applies to the user; the server answers no settings without it. */
+    settings?: Record<string, unknown>;
+  } = {},
 ) {
   return fakeFetch((method, path, body) => {
     if (path === '/api/auth/me') return { status: 200, body: user };
+    if (path === '/api/settings' && options.settings !== undefined) {
+      const effective = { ...DEFAULT_SETTINGS, ...options.settings };
+      return { status: 200, body: { farm: DEFAULT_SETTINGS, mine: {}, effective } };
+    }
     if (path === '/api/printers' && method === 'GET') return { status: 200, body: printers };
     if (path === '/api/visit') return { status: 200, body: options.visit ?? visitPlan() };
     if (path === '/api/places') {
@@ -596,6 +616,23 @@ describe('farm page: what needs you', () => {
     expect(within(list).queryByText('Patches')).toBeNull();
   });
 
+  it('lists the groups in the order the person’s settings give', async () => {
+    renderFarm(
+      serve(operator, [whiskers, tabby, felix, luna], {
+        settings: { attentionGroupOrder: ['overrun', 'paused', 'load_filament', 'clear', 'check'] },
+      }),
+    );
+    const list = await needsYou();
+    await waitFor(() =>
+      expect(within(list).getAllByRole('list').map(accessibleName)).toEqual([
+        'Past estimate',
+        'Paused',
+        'Clear the plate',
+        'Check',
+      ]),
+    );
+  });
+
   it('hides the groups nobody is in', async () => {
     renderFarm(serve(operator, [felix, tabby]));
     const list = await needsYou();
@@ -983,6 +1020,7 @@ describe('farm page: places', () => {
   });
 
   it('collapses each place on a phone with how many printers it holds and how many need you', async () => {
+    stubPhone();
     const mittens = printer({ id: 'm', name: 'Mittens', place: on(sunnyTable, 1, 0) });
     renderFarm(serve(operator, [felix, mittens, luna]));
     const table = await screen.findByRole('region', { name: 'Sunny table' });
@@ -990,13 +1028,26 @@ describe('farm page: places', () => {
       name: 'Sunny table · 2 printers, 1 needs you',
     });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    // Collapsed on a phone only: the sidebar layout always shows the place.
     const body = document.getElementById(toggle.getAttribute('aria-controls') as string);
-    expect(body).toHaveClass('hidden', 'desk:block');
+    expect(body).not.toBeVisible();
     await userEvent.setup().click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    expect(body).not.toHaveClass('hidden');
-    expect(toggle).toHaveClass('desk:hidden', 'min-h-11');
+    expect(body).toBeVisible();
+    expect(within(table).getByRole('link', { name: 'Mittens' })).toBeInTheDocument();
+    expect(toggle).toHaveClass('min-h-11');
+  });
+
+  it('keeps every place open on a computer, each folding from its heading', async () => {
+    renderFarm(serve(operator, [felix, luna]));
+    const table = await screen.findByRole('region', { name: 'Sunny table' });
+    const toggle = within(table).getByRole('button', { name: 'Sunny table' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle.closest('h3')).not.toBeNull();
+    expect(within(table).getByRole('link', { name: 'Felix' })).toBeInTheDocument();
+    await userEvent.setup().click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveAccessibleName('Sunny table · 1 printer, 1 needs you');
+    expect(within(table).queryByRole('link', { name: 'Felix' })).toBeNull();
   });
 
   it('keeps setup off the page: no Add printer, no Set position', async () => {
@@ -1026,6 +1077,7 @@ describe('farm page: places', () => {
     [4, 1, 'Sunny table · 4 принтери, 1 потребує вас'],
   ])('counts %i printers and %i that need you in Ukrainian', async (count, waiting, label) => {
     activateLocale('uk');
+    stubPhone();
     const big = place({ id: SUNNY_ID, name: 'Sunny table', kind: 'table', rows: 2, columns: 3 });
     const list = Array.from({ length: count }, (_, i) =>
       printer({
@@ -1041,6 +1093,7 @@ describe('farm page: places', () => {
 
   it('counts five and more printers with the Ukrainian many form', async () => {
     activateLocale('uk');
+    stubPhone();
     const big = place({ id: SUNNY_ID, name: 'Sunny table', kind: 'table', rows: 2, columns: 3 });
     const list = Array.from({ length: 5 }, (_, i) =>
       printer({

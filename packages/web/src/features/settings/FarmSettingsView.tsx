@@ -1,5 +1,6 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useState } from 'react';
+import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import type { SettingsBody } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
 import { LanguageSwitch } from '../../app/LanguageSwitch.tsx';
@@ -8,19 +9,25 @@ import { can, useMe } from '../../app/session.ts';
 import { type FarmSettingsChanges, useSaveSettings, useSettings } from '../../app/settings.ts';
 import { FieldGroup } from '../../ui/FieldGroup.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
+import { PAGE_TAB_CLASS, PAGE_TAB_LIST_CLASS, PAGE_TAB_PANEL_CLASS } from '../../ui/pageTabs.ts';
 import { TimeZoneField } from '../../ui/TimeZoneField.tsx';
 import { GitHubTokenForm } from './GitHubTokenForm.tsx';
+import { FarmPersonalisation, PERSONALISATION_KEYS } from './Personalisation.tsx';
 import { SettingLevels } from './SettingLevels.tsx';
 import { runSave, type SaveState, SettingsForm } from './SettingsForm.tsx';
+import { FARM_SETTINGS_TABS, type FarmSettingsTab } from './settingsTabs.ts';
 import { bounds, useSettingTexts } from './texts.ts';
 
 type FarmSettings = SettingsBody['farm'];
+
+/** The settings on the Personalisation tab; this form leaves them alone. */
+const ELSEWHERE: ReadonlySet<string> = new Set(PERSONALISATION_KEYS);
 
 /** The farm's own values that differ from what is stored, as a partial update. */
 function changed(draft: FarmSettings, stored: FarmSettings): FarmSettingsChanges {
   const changes: Record<string, unknown> = {};
   for (const key of Object.keys(draft) as (keyof FarmSettings)[]) {
-    if (draft[key] !== stored[key]) changes[key] = draft[key];
+    if (!ELSEWHERE.has(key) && draft[key] !== stored[key]) changes[key] = draft[key];
   }
   return changes as FarmSettingsChanges;
 }
@@ -207,12 +214,24 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
   );
 }
 
-/** The farm-wide defaults (`settings.manage`); each person may override some on their account page. */
-export function FarmSettingsView() {
+export interface FarmSettingsViewProps {
+  /** The tab shown; the page keeps it in its address. Without it the view keeps its own. */
+  tab?: FarmSettingsTab;
+  onTabChange?: (tab: FarmSettingsTab) => void;
+}
+
+/**
+ * The farm-wide defaults (`settings.manage`) in two tabs: General, and Personalisation for how the
+ * app looks (spec 9.4a). Each person may override some on their account page.
+ */
+export function FarmSettingsView({ tab, onTabChange }: FarmSettingsViewProps) {
   const { t } = useLingui();
   const me = useMe().data;
   const allowed = me != null && can(me, 'settings.manage');
   const settings = useSettings();
+  const [ownTab, setOwnTab] = useState<FarmSettingsTab>('general');
+  const current = tab ?? ownTab;
+  const changeTab = onTabChange ?? setOwnTab;
 
   return (
     <>
@@ -230,10 +249,30 @@ export function FarmSettingsView() {
           )}
         </p>
       ) : (
-        <>
-          <FarmSettingsForm farm={settings.data.farm} />
-          <GitHubTokenForm />
-        </>
+        <Tabs
+          selectedKey={current}
+          onSelectionChange={(key) => {
+            const next = FARM_SETTINGS_TABS.find((name) => name === key);
+            if (next !== undefined) changeTab(next);
+          }}
+          className="flex min-w-0 max-w-[62.5rem] flex-col gap-6"
+        >
+          <TabList aria-label={t`Farm settings`} className={PAGE_TAB_LIST_CLASS}>
+            <Tab id="general" className={PAGE_TAB_CLASS}>
+              <Trans>General</Trans>
+            </Tab>
+            <Tab id="personalisation" className={PAGE_TAB_CLASS}>
+              <Trans>Personalisation</Trans>
+            </Tab>
+          </TabList>
+          <TabPanel id="general" className={PAGE_TAB_PANEL_CLASS}>
+            <FarmSettingsForm farm={settings.data.farm} />
+            <GitHubTokenForm />
+          </TabPanel>
+          <TabPanel id="personalisation" className={PAGE_TAB_PANEL_CLASS}>
+            <FarmPersonalisation settings={settings.data} />
+          </TabPanel>
+        </Tabs>
       )}
     </>
   );
