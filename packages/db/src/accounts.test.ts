@@ -8,7 +8,7 @@ const now = new Date('2026-10-26T02:00:00Z');
 
 beforeAll(async () => {
   test = await createTestDatabase();
-  accounts = new AccountRepository(test.db, () => []);
+  accounts = new AccountRepository(test.db, () => ['printers.operate']);
 });
 
 afterAll(async () => {
@@ -26,7 +26,7 @@ describe('AccountRepository', () => {
   });
 
   it('resolves permissions as the union of roles', async () => {
-    await accounts.upsertRole('feeder', {
+    await accounts.createRole('feeder', {
       labels: { en: 'Feeder' },
       permissions: ['printers.operate'],
     });

@@ -8,9 +8,9 @@ export type User =
 export type Role =
   paths['/api/roles']['get']['responses'][200]['content']['application/json'][number];
 
-export type PermissionName = NonNullable<
-  paths['/api/roles/{name}']['put']['requestBody']['content']['application/json']['permissions']
->[number];
+/** A core permission name, as API tokens take them. */
+export type PermissionName =
+  paths['/api/tokens']['post']['requestBody']['content']['application/json']['permissions'][number];
 
 export const USERS_KEY = ['users'] as const;
 export const ROLES_KEY = ['roles'] as const;

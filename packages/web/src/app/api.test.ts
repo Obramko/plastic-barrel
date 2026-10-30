@@ -5,10 +5,10 @@ import { CatalogError } from './catalog.ts';
 
 describe('errorMessage', () => {
   it('says what a known code means in the app language', () => {
-    const body = { error: 'Username already taken', code: 'username_taken' };
-    expect(errorMessage(body)).toBe('That username is already taken.');
+    const body = { error: 'Username already taken', code: 'name_taken' };
+    expect(errorMessage(body)).toBe('That name is already taken. Choose another.');
     activateLocale('uk');
-    expect(errorMessage(body)).toBe('Це ім’я користувача вже зайняте.');
+    expect(errorMessage(body)).toBe('Це ім’я вже зайняте. Оберіть інше.');
   });
 
   it('shows the server text for a code it does not know', () => {

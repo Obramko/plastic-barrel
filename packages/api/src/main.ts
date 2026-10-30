@@ -43,7 +43,7 @@ await migrateToLatest(db, { warn: (message) => console.warn(message) });
 const permissions = createPermissionRegistry(PERMISSIONS);
 const accounts = new AccountRepository(db, () => permissions.list().map((p) => p.name));
 // Before the bootstrap admin below, which needs the admin role.
-await accounts.deliverBuiltinRoles(BUILTIN_ROLES);
+await accounts.deliverBuiltinRoles(BUILTIN_ROLES, { warn: (message) => console.warn(message) });
 const channels = new ChannelRepository(db);
 const printers = new PrinterRepository(db, config.secretKey);
 const settings = new SettingsRepository(db);

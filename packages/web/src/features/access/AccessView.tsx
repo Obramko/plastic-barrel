@@ -23,7 +23,7 @@ export function AccessView() {
         </p>
       )}
       <div className="flex max-w-[62.5rem] flex-col gap-6">
-        {manageUsers && me != null && <UsersPanel meId={me.id} roles={roles.data ?? []} />}
+        {manageUsers && me != null && <UsersPanel meId={me.id} roles={roles} />}
         {manageRoles && <RolesPanel />}
       </div>
     </>

@@ -1,6 +1,6 @@
 import { Add, Edit, TrashCan } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { type UseQueryResult, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { Form } from 'react-aria-components';
 import { errorMessage, useApi } from '../../app/api.ts';
@@ -37,19 +37,26 @@ function RoleName({ role }: { role: { name: string; labels: Role['labels'] } }) 
   );
 }
 
+/** What the panel needs of the roles query: the list and enough to say it is loading or failed. */
+export type RolesState = Pick<
+  UseQueryResult<Role[]>,
+  'data' | 'isError' | 'isFetching' | 'refetch'
+>;
+
 function UserForm({
   target,
-  roles: offered,
+  roles: rolesState,
   onDone,
 }: {
   target: Extract<Target, { kind: 'add' | 'edit' }>;
-  roles: Role[];
+  roles: RolesState;
   onDone: () => void;
 }) {
   const { t } = useLingui();
   const api = useApi();
   const queryClient = useQueryClient();
   const editing = target.kind === 'edit' ? target.user : null;
+  const offered = rolesState.data ?? [];
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [roles, setRoles] = useState<string[]>(editing?.roles ?? []);
@@ -60,6 +67,9 @@ function UserForm({
   ];
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // A new user cannot be saved without knowing the roles; an existing user's roles stay as they are
+  // until the list is there, so changing only the password needs no list.
+  const waitingForRoles = rolesState.data === undefined && editing === null;
   const formRef = useRef<HTMLFormElement>(null);
   const unsaved = useUnsavedChanges({
     isDirty: username !== '' || password !== '' || !sameSet(roles, editing?.roles ?? []),
@@ -148,30 +158,47 @@ function UserForm({
           <legend className="p-0 font-medium text-meta text-muted">
             <Trans>Roles</Trans>
           </legend>
-          <div className="flex flex-wrap gap-x-4">
-            {roleNames.map((name) => (
-              <Checkbox
-                key={name}
-                isSelected={roles.includes(name)}
-                onChange={(on) =>
-                  setRoles((previous) =>
-                    on ? [...previous, name] : previous.filter((role) => role !== name),
-                  )
-                }
-              >
-                <RoleName
-                  role={offered.find((role) => role.name === name) ?? { name, labels: {} }}
-                />
-              </Checkbox>
-            ))}
-          </div>
+          {rolesState.data === undefined ? (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <p role={rolesState.isError ? 'alert' : 'status'} className="m-0 text-muted">
+                {rolesState.isError ? (
+                  <Trans>Could not load the roles.</Trans>
+                ) : (
+                  <Trans>Loading the roles…</Trans>
+                )}
+              </p>
+              {rolesState.isError && (
+                <Button isPending={rolesState.isFetching} onPress={() => void rolesState.refetch()}>
+                  <Trans>Try again</Trans>
+                </Button>
+              )}
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-x-4">
+              {roleNames.map((name) => (
+                <Checkbox
+                  key={name}
+                  isSelected={roles.includes(name)}
+                  onChange={(on) =>
+                    setRoles((previous) =>
+                      on ? [...previous, name] : previous.filter((role) => role !== name),
+                    )
+                  }
+                >
+                  <RoleName
+                    role={offered.find((role) => role.name === name) ?? { name, labels: {} }}
+                  />
+                </Checkbox>
+              ))}
+            </div>
+          )}
         </fieldset>
         {error !== null && <Alert tone="error">{error}</Alert>}
         <div className="flex flex-wrap justify-end gap-2">
           <Button onPress={() => unsaved.confirmLeave(onDone)}>
             <Trans>Cancel</Trans>
           </Button>
-          <Button type="submit" variant="brass" isPending={pending}>
+          <Button type="submit" variant="brass" isPending={pending} isDisabled={waitingForRoles}>
             {editing === null ? <Trans>Add user</Trans> : <Trans>Save</Trans>}
           </Button>
         </div>
@@ -199,8 +226,8 @@ function useDeleteUser(): (user: User) => Promise<string | null> {
 export interface UsersPanelProps {
   /** The signed-in user, who is not offered to delete themselves. */
   meId: string;
-  /** The roles to offer, in display order (`GET /api/roles`); empty until they have loaded. */
-  roles: Role[];
+  /** The roles to offer, in display order (`GET /api/roles`), as the query reports them. */
+  roles: RolesState;
 }
 
 /** Users and their roles (`users.manage`). */
@@ -212,7 +239,7 @@ export function UsersPanel({ meId, roles }: UsersPanelProps) {
   const list = users.data ?? [];
   const roleLabel = useRoleLabel();
   const shown = (roleName: string) => {
-    const role = roles.find((item) => item.name === roleName);
+    const role = roles.data?.find((item) => item.name === roleName);
     return role === undefined ? roleName : roleLabel(role);
   };
 

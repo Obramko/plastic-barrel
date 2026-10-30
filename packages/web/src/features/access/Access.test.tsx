@@ -7,6 +7,7 @@ import { App } from '../../app/App.tsx';
 import type { Me } from '../../app/api.ts';
 import { activateLocale } from '../../i18n/i18n.ts';
 import { fakeFetch, me } from '../../test/fixtures.ts';
+import { PERMISSIONS } from './permissions.ts';
 
 const clock = new FakeClock(new Date('2026-10-26T23:43:00Z'));
 
@@ -58,8 +59,8 @@ function role(overrides: Partial<Role> & { name: string }): Role {
   };
 }
 
-/** `more` adds users who hold only `camera_watchers`. */
-function serve(user: Me, more: string[] = []) {
+/** `more` adds users who hold only `camera_watchers`; `extraRoles` adds roles to the list. */
+function serve(user: Me, more: string[] = [], extraRoles: Role[] = []) {
   const users = [
     { ...admin, createdAt: '2026-10-20T10:00:00.000Z' },
     {
@@ -87,6 +88,7 @@ function serve(user: Me, more: string[] = []) {
     role({ name: 'operator', permissions: ['printers.operate', 'printers.view'], builtin: true }),
     role({ name: 'viewer', permissions: ['printers.view'], builtin: true }),
     role({ name: 'camera_watchers', permissions: ['printers.view'], userCount: 3, kioskCount: 1 }),
+    ...extraRoles,
   ];
   return fakeFetch((method, path, body) => {
     if (path === '/api/auth/me') return { status: 200, body: user };
@@ -105,16 +107,34 @@ function serve(user: Me, more: string[] = []) {
       }
       return { status: 200, body: users[0] };
     }
+    if (path === '/api/permissions') {
+      return {
+        status: 200,
+        body: [...PERMISSIONS, 'settings.manage', 'clearing.hold'].map((name) => ({
+          name,
+          labels: {},
+          hints: {},
+        })),
+      };
+    }
     if (path === '/api/roles' && method === 'GET') return { status: 200, body: roles };
+    if (method === 'POST' && path === '/api/roles') {
+      const given = body as Pick<Role, 'name' | 'labels'> & Partial<Pick<Role, 'permissions'>>;
+      if (roles.some((item) => item.name === given.name)) {
+        return { status: 400, body: { error: 'Taken', code: 'name_taken' } };
+      }
+      const created = role({ ...given });
+      roles = [...roles, created];
+      return { status: 201, body: created };
+    }
     if (method === 'PUT' && path.startsWith('/api/roles/')) {
       const name = path.slice('/api/roles/'.length);
       const current = roles.find((item) => item.name === name);
-      const given = body as Partial<Pick<Role, 'labels' | 'permissions'>>;
-      const updated = { ...(current ?? role({ name })), ...given };
-      roles =
-        current === undefined
-          ? [...roles, updated]
-          : roles.map((r) => (r === current ? updated : r));
+      if (current === undefined) {
+        return { status: 404, body: { error: 'No such role', code: 'role_not_found' } };
+      }
+      const updated = { ...current, ...(body as Partial<Pick<Role, 'labels' | 'permissions'>>) };
+      roles = roles.map((r) => (r === current ? updated : r));
       return { status: 200, body: updated };
     }
     if (method === 'DELETE' && path.startsWith('/api/roles/')) {
@@ -221,6 +241,94 @@ describe('access', () => {
       'Viewer viewer',
       'camera_watchers',
     ]);
+  });
+
+  describe('the roles in the user form', () => {
+    /** Lets `answer` replace the reply to `GET /api/roles`; `forward` gives the real one. */
+    function withRoles(
+      server: ReturnType<typeof serve>,
+      answer: (forward: () => Promise<Response>) => Promise<Response> | undefined,
+    ) {
+      return Object.assign(
+        async (input: RequestInfo | URL, init?: RequestInit) => {
+          const request = input instanceof Request ? input : new Request(input, init);
+          if (request.method === 'GET' && new URL(request.url).pathname === '/api/roles') {
+            const early = answer(() => server(request));
+            if (early !== undefined) return early;
+          }
+          return server(request);
+        },
+        { calls: server.calls },
+      );
+    }
+
+    it('says the roles are loading and keeps Add user disabled until they are there', async () => {
+      let release = () => {};
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      renderAccess(withRoles(serve(admin), (forward) => gate.then(forward)));
+      const user = userEvent.setup();
+
+      await user.click(await screen.findByRole('button', { name: 'Add user' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Add user' });
+
+      expect(within(dialog).getByText('Loading the roles…')).toBeVisible();
+      expect(within(dialog).getByRole('button', { name: 'Add user' })).toBeDisabled();
+
+      release();
+      expect(await within(dialog).findByRole('checkbox', { name: 'Viewer viewer' })).toBeVisible();
+      expect(within(dialog).queryByText('Loading the roles…')).toBeNull();
+      expect(within(dialog).getByRole('button', { name: 'Add user' })).toBeEnabled();
+    });
+
+    it('says the roles failed to load and tries again on request', async () => {
+      let failing = true;
+      const server = serve(admin);
+      const fetch = withRoles(server, () =>
+        failing ? Promise.resolve(new Response('{}', { status: 403 })) : undefined,
+      );
+      renderAccess(fetch);
+      const user = userEvent.setup();
+
+      await user.click(await screen.findByRole('button', { name: 'Add user' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Add user' });
+
+      expect(await within(dialog).findByText('Could not load the roles.')).toBeVisible();
+      expect(within(dialog).getByRole('button', { name: 'Add user' })).toBeDisabled();
+
+      failing = false;
+      await user.click(within(dialog).getByRole('button', { name: 'Try again' }));
+
+      expect(await within(dialog).findByRole('checkbox', { name: 'Viewer viewer' })).toBeVisible();
+      expect(within(dialog).queryByText('Could not load the roles.')).toBeNull();
+      expect(within(dialog).getByRole('button', { name: 'Add user' })).toBeEnabled();
+    });
+
+    it('still saves a new password for an existing user while the roles failed', async () => {
+      const server = serve(admin);
+      const fetch = withRoles(server, () => Promise.resolve(new Response('{}', { status: 403 })));
+      renderAccess(fetch);
+      const user = userEvent.setup();
+
+      const users = await screen.findByRole('region', { name: 'Users' });
+      await user.click(await within(users).findByRole('button', { name: 'Edit tiger' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Edit tiger' });
+      expect(await within(dialog).findByText('Could not load the roles.')).toBeVisible();
+
+      await user.type(within(dialog).getByLabelText('New password'), 'catnip-catnip');
+      const save = within(dialog).getByRole('button', { name: 'Save' });
+      expect(save).toBeEnabled();
+      await user.click(save);
+
+      await waitFor(() =>
+        expect(fetch.calls).toContainEqual({
+          method: 'PATCH',
+          path: '/api/users/00000000-0000-4000-8000-0000000000bb',
+          body: { password: 'catnip-catnip' },
+        }),
+      );
+    });
   });
 
   it('offers the roles to someone who manages users but not roles', async () => {
@@ -336,6 +444,43 @@ describe('access', () => {
       expect(screen.getByRole('checkbox', { name: 'Viewer: View printers' })).toBeEnabled();
     });
 
+    it('marks a permission the farm no longer knows, and only lets its ticks be removed', async () => {
+      const fetch = serve(
+        admin,
+        [],
+        [role({ name: 'helpers', permissions: ['printers.view', 'printers.dance'] })],
+      );
+      renderAccess(fetch);
+      const user = userEvent.setup();
+
+      const row = await screen.findByRole('rowheader', { name: /printers\.dance/ });
+      expect(await within(row).findByText('This permission no longer exists')).toBeVisible();
+      expect(within(row).getByText('printers.dance')).toHaveClass('mono');
+      expect(
+        within(screen.getByRole('rowheader', { name: /Manage printers/ })).queryByText(
+          'This permission no longer exists',
+        ),
+      ).toBeNull();
+      expect(screen.getByRole('checkbox', { name: 'Viewer: printers.dance' })).toBeDisabled();
+      expect(
+        screen.getByRole('checkbox', { name: 'camera_watchers: printers.dance' }),
+      ).toBeDisabled();
+
+      await user.click(screen.getByRole('checkbox', { name: 'helpers: printers.dance' }));
+
+      await waitFor(() =>
+        expect(fetch.calls).toContainEqual({
+          method: 'PUT',
+          path: '/api/roles/helpers',
+          body: { permissions: ['printers.view'] },
+        }),
+      );
+      // With no role holding it any more, the row is gone.
+      await waitFor(() =>
+        expect(screen.queryByRole('rowheader', { name: /printers\.dance/ })).toBeNull(),
+      );
+    });
+
     it('sends only the permissions when a permission is ticked', async () => {
       const fetch = serve(admin);
       renderAccess(fetch);
@@ -410,9 +555,9 @@ describe('access', () => {
 
       await waitFor(() =>
         expect(fetch.calls).toContainEqual({
-          method: 'PUT',
-          path: '/api/roles/cat_toys',
-          body: { labels: { en: 'Cat toys' } },
+          method: 'POST',
+          path: '/api/roles',
+          body: { name: 'cat_toys', labels: { en: 'Cat toys' } },
         }),
       );
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -488,6 +633,125 @@ describe('access', () => {
         }),
       );
       expect(await screen.findByRole('button', { name: 'Actions for Operator' })).toBeVisible();
+    });
+  });
+
+  describe('taking your own access away', () => {
+    const keepers = role({
+      name: 'keepers',
+      permissions: ['printers.view', 'roles.manage', 'users.manage'],
+      userCount: 1,
+    });
+    const keeper = me({
+      id: '00000000-0000-4000-8000-0000000000cc',
+      username: 'mina',
+      roles: ['keepers'],
+      permissions: ['printers.view', 'roles.manage', 'users.manage'],
+    });
+
+    it('asks first when you untick roles.manage on your only role, and saves after you confirm', async () => {
+      const fetch = serve(keeper, [], [keepers]);
+      renderAccess(fetch);
+      const user = userEvent.setup();
+
+      await user.click(await screen.findByRole('checkbox', { name: 'keepers: Manage roles' }));
+
+      const dialog = await screen.findByRole('dialog', { name: /Manage roles/ });
+      expect(
+        within(dialog).getByText(/so you will no longer be able to change roles/),
+      ).toBeVisible();
+      expect(fetch.calls.some((call) => call.method === 'PUT')).toBe(false);
+      await user.click(within(dialog).getByRole('button', { name: 'Remove permission' }));
+
+      await waitFor(() =>
+        expect(fetch.calls).toContainEqual({
+          method: 'PUT',
+          path: '/api/roles/keepers',
+          body: { permissions: ['printers.view', 'users.manage'] },
+        }),
+      );
+    });
+
+    it('sends nothing when you cancel', async () => {
+      const fetch = serve(keeper, [], [keepers]);
+      renderAccess(fetch);
+      const user = userEvent.setup();
+
+      await user.click(await screen.findByRole('checkbox', { name: 'keepers: Manage users' }));
+      const dialog = await screen.findByRole('dialog', { name: /Manage users/ });
+      expect(
+        within(dialog).getByText(/so you will no longer be able to manage users/),
+      ).toBeVisible();
+      await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(fetch.calls.some((call) => call.method === 'PUT')).toBe(false);
+      expect(screen.getByRole('checkbox', { name: 'keepers: Manage users' })).toBeChecked();
+    });
+
+    it('saves at once on a role you do not hold', async () => {
+      const fetch = serve(
+        keeper,
+        [],
+        [keepers, role({ name: 'helpers', permissions: ['roles.manage'] })],
+      );
+      renderAccess(fetch);
+      const user = userEvent.setup();
+
+      await user.click(await screen.findByRole('checkbox', { name: 'helpers: Manage roles' }));
+
+      await waitFor(() =>
+        expect(fetch.calls).toContainEqual({
+          method: 'PUT',
+          path: '/api/roles/helpers',
+          body: { permissions: [] },
+        }),
+      );
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('saves at once when another role of yours still gives the permission', async () => {
+      const both = me({ ...keeper, roles: ['keepers', 'helpers'] });
+      const fetch = serve(
+        both,
+        [],
+        [keepers, role({ name: 'helpers', permissions: ['roles.manage'] })],
+      );
+      renderAccess(fetch);
+      const user = userEvent.setup();
+
+      await user.click(await screen.findByRole('checkbox', { name: 'keepers: Manage roles' }));
+
+      await waitFor(() =>
+        expect(
+          fetch.calls.some((call) => call.method === 'PUT' && call.path === '/api/roles/keepers'),
+        ).toBe(true),
+      );
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('says in the delete dialog that deleting your only role takes your own access', async () => {
+      renderAccess(serve(keeper, [], [keepers]));
+      const user = userEvent.setup();
+
+      await user.click(await screen.findByRole('button', { name: 'Actions for keepers' }));
+      await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+
+      const dialog = await screen.findByRole('dialog', { name: 'Delete role keepers?' });
+      expect(
+        within(dialog).getByText(/This is your only role, so you will lose access yourself/),
+      ).toBeVisible();
+    });
+
+    it('does not say so when the role is not your only one', async () => {
+      renderAccess(serve(keeper, [], [keepers]));
+      const user = userEvent.setup();
+
+      await user.click(await screen.findByRole('button', { name: 'Actions for camera_watchers' }));
+      await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+
+      const dialog = await screen.findByRole('dialog', { name: 'Delete role camera_watchers?' });
+      expect(within(dialog).queryByText(/lose access yourself/)).toBeNull();
     });
   });
 

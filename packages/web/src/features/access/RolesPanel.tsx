@@ -1,4 +1,4 @@
-import { Add, Checkmark, Locked, Reset, TrashCan } from '@carbon/icons-react';
+import { Add, Checkmark, Locked, Reset, Subtract, TrashCan, WarningAlt } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -13,7 +13,12 @@ import { Modal } from '../../ui/Modal.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { DeletedBuiltinRoles } from './DeletedBuiltinRoles.tsx';
 import { useRoleLabel, useRoles } from './labels.ts';
-import { allPermissions, RESTRICTED, usePermissionLabel } from './permissions.ts';
+import {
+  allPermissions,
+  RESTRICTED,
+  useIsStalePermission,
+  usePermissionLabel,
+} from './permissions.ts';
 import { ROLES_KEY, type Role, usersQuery } from './queries.ts';
 import { RoleDialog } from './RoleDialog.tsx';
 import { RoleMenu } from './RoleMenu.tsx';
@@ -23,7 +28,11 @@ type Target =
   | { kind: 'add' }
   | { kind: 'edit'; role: Role }
   | { kind: 'restore'; role: Role }
-  | { kind: 'delete'; role: Role };
+  | { kind: 'delete'; role: Role }
+  | { kind: 'revoke'; role: Role; permission: string };
+
+/** Taking these from a role you hold can lock you out of this page. */
+const SELF_LOCKING: readonly string[] = ['roles.manage', 'users.manage'];
 
 /** At most this many people are named in the delete dialog; the rest are counted. */
 const NAMED = 5;
@@ -44,7 +53,9 @@ function useHolders() {
 function DeleteEffect({ role }: { role: Role }) {
   const { t, i18n } = useLingui();
   const users = useHolders();
+  const me = useMe().data;
   const { userCount, kioskCount } = role;
+  const onlyRole = me != null && me.roles.length === 1 && me.roles[0] === role.name;
 
   const held = (() => {
     if (userCount > 0 && kioskCount > 0) {
@@ -102,6 +113,11 @@ function DeleteEffect({ role }: { role: Role }) {
         </p>
       )}
       {count > 0 && <p className="m-0">{left}</p>}
+      {onlyRole && (
+        <p className="m-0">
+          <Trans>This is your only role, so you will lose access yourself.</Trans>
+        </p>
+      )}
       <p className="m-0">
         {role.builtin ? (
           <Trans>You can restore it later under Deleted built-in roles.</Trans>
@@ -120,12 +136,14 @@ function DeleteEffect({ role }: { role: Role }) {
 export function RolesPanel() {
   const { t } = useLingui();
   const roles = useRoles();
+  const me = useMe().data;
   const queryClient = useQueryClient();
   const save = useSaveRole();
   /** The last save queued for each role; the next one for that role waits for it. */
   const queues = useRef(new Map<string, Promise<void>>());
   const roleLabel = useRoleLabel();
   const permissionLabel = usePermissionLabel();
+  const isStale = useIsStalePermission();
   // The delete dialog names who is left with no role, so it waits for the list before it lets go.
   const holders = useHolders();
   const [target, setTarget] = useState<Target | null>(null);
@@ -162,9 +180,26 @@ export function RolesPanel() {
     });
   }
 
+  /**
+   * Whether unticking this would cost the viewer their own access to the page: they hold the role
+   * and no other role of theirs gives the permission (the admin role gives every one).
+   */
+  function locksOut(role: Role, permission: string): boolean {
+    if (me == null || !SELF_LOCKING.includes(permission) || !me.roles.includes(role.name)) {
+      return false;
+    }
+    return !list.some(
+      (other) =>
+        other.name !== role.name &&
+        me.roles.includes(other.name) &&
+        (other.isAdmin || other.permissions.includes(permission)),
+    );
+  }
+
   const deleteRole = useDeleteRole();
   const restoreRole = useRestoreRole();
   const label = target === null || target.kind === 'add' ? '' : roleLabel(target.role);
+  const revoked = target?.kind === 'revoke' ? permissionLabel(target.permission).label : '';
 
   return (
     <Section
@@ -223,6 +258,7 @@ export function RolesPanel() {
             <tbody>
               {permissions.map((permission, index) => {
                 const restricted = RESTRICTED.includes(permission);
+                const stale = isStale(permission);
                 const { label: name, hint } = permissionLabel(permission);
                 return (
                   <tr
@@ -230,17 +266,29 @@ export function RolesPanel() {
                     className="[&:not(:last-child)>*]:border-rule [&:not(:last-child)>*]:border-b"
                   >
                     <th scope="row" className="px-3 py-1.5 text-left font-normal">
-                      <span className="font-medium">{name}</span>
-                      {restricted && (
-                        <span className="ml-2 inline-flex items-center gap-1 text-meta text-check">
-                          <Locked size={12} aria-hidden="true" />
-                          <Trans>restricted</Trans>
-                        </span>
+                      {stale ? (
+                        <>
+                          <span className="mono font-medium">{permission}</span>
+                          <span className="ml-2 inline-flex items-center gap-1 text-meta text-check">
+                            <WarningAlt size={12} aria-hidden="true" />
+                            <Trans>This permission no longer exists</Trans>
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <span className="font-medium">{name}</span>
+                          {restricted && (
+                            <span className="ml-2 inline-flex items-center gap-1 text-meta text-check">
+                              <Locked size={12} aria-hidden="true" />
+                              <Trans>restricted</Trans>
+                            </span>
+                          )}
+                          <span className="block text-meta text-muted">
+                            <span className="mono">{permission}</span>
+                            {hint !== null && ` (${hint})`}
+                          </span>
+                        </>
                       )}
-                      <span className="block text-meta text-muted">
-                        <span className="mono">{permission}</span>
-                        {hint !== null && ` (${hint})`}
-                      </span>
                     </th>
                     {list.map((role) => {
                       if (role.isAdmin) {
@@ -263,8 +311,15 @@ export function RolesPanel() {
                           <Checkbox
                             aria-label={`${roleLabel(role)}: ${name}`}
                             isSelected={role.permissions.includes(permission)}
-                            isDisabled={pending.has(`${role.name}:${permission}`)}
-                            onChange={(on) => toggle(role.name, permission, on)}
+                            isDisabled={
+                              pending.has(`${role.name}:${permission}`) ||
+                              (stale && !role.permissions.includes(permission))
+                            }
+                            onChange={(on) =>
+                              !on && locksOut(role, permission)
+                                ? setTarget({ kind: 'revoke', role, permission })
+                                : toggle(role.name, permission, on)
+                            }
                             className="justify-center"
                           />
                         </td>
@@ -310,6 +365,29 @@ export function RolesPanel() {
         }
       >
         {target?.kind === 'delete' && <DeleteEffect role={target.role} />}
+      </ConfirmDialog>
+      <ConfirmDialog
+        title={t`Remove ${revoked} from ${label}?`}
+        isOpen={target?.kind === 'revoke'}
+        onClose={() => setTarget(null)}
+        confirmLabel={t`Remove permission`}
+        confirmIcon={Subtract}
+        onConfirm={() => {
+          if (target?.kind === 'revoke') toggle(target.role.name, target.permission, false);
+          return Promise.resolve(null);
+        }}
+      >
+        {target?.kind === 'revoke' && target.permission === 'users.manage' ? (
+          <Trans>
+            No other role of yours gives this permission, so you will no longer be able to manage
+            users.
+          </Trans>
+        ) : (
+          <Trans>
+            No other role of yours gives this permission, so you will no longer be able to change
+            roles.
+          </Trans>
+        )}
       </ConfirmDialog>
       <ConfirmDialog
         title={t`Restore defaults for ${label}?`}

@@ -72,6 +72,7 @@ function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator 
       : {
           ...MIGRATIONS,
           '0005-places': { ...m0005, up: (db: Kysely<unknown>) => m0005.up(db, warn) },
+          '0026-builtin-roles': { ...m0026, up: (db: Kysely<unknown>) => m0026.up(db, warn) },
         };
   return new Migrator({ db, provider: { getMigrations: async () => migrations } });
 }

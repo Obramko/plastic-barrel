@@ -1,4 +1,5 @@
 import { type Kysely, sql } from 'kysely';
+import type { MigrationWarn } from './0005-places.ts';
 import { describeTable } from './comments.ts';
 
 /**
@@ -24,7 +25,19 @@ const DELIVERED: Record<string, string[]> = {
   viewer: ['notifications.view', 'printers.view'],
 };
 
-export async function up(db: Kysely<unknown>): Promise<void> {
+export async function up(db: Kysely<unknown>, warn: MigrationWarn = () => {}): Promise<void> {
+  // Before this version an owner could trim the admin role; from now on it holds everything.
+  const admin = await sql<{
+    permissions: string[];
+  }>`select permissions from roles where name = 'admin'`.execute(db);
+  const stored = admin.rows[0]?.permissions;
+  const regained =
+    DELIVERED.admin?.filter((p) => stored !== undefined && !stored.includes(p)) ?? [];
+  if (regained.length > 0) {
+    warn(
+      `The admin role now holds every permission, including ones removed from it before: ${regained.join(', ')}.`,
+    );
+  }
   await sql`alter table roles
               add column labels jsonb not null default '{}',
               add column is_admin boolean not null default false`.execute(db);

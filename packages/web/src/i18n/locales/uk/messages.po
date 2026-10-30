@@ -1148,6 +1148,7 @@ msgid "Could not load the profile’s own settings."
 msgstr "Не вдалося завантажити власні налаштування профілю."
 
 #: src/features/access/RolesPanel.tsx
+#: src/features/access/UsersPanel.tsx
 msgid "Could not load the roles."
 msgstr "Не вдалося завантажити ролі."
 
@@ -2167,6 +2168,7 @@ msgid "Loading the profile…"
 msgstr "Завантаження профілю…"
 
 #: src/features/access/RolesPanel.tsx
+#: src/features/access/UsersPanel.tsx
 msgid "Loading the roles…"
 msgstr "Завантаження ролей…"
 
@@ -2538,6 +2540,14 @@ msgstr "Жодна модель {vendor} не підходить."
 msgid "No notifications yet."
 msgstr "Сповіщень ще немає."
 
+#: src/features/access/RolesPanel.tsx
+msgid "No other role of yours gives this permission, so you will no longer be able to change roles."
+msgstr "Жодна інша ваша роль не дає цього дозволу, тож ви більше не зможете змінювати ролі."
+
+#: src/features/access/RolesPanel.tsx
+msgid "No other role of yours gives this permission, so you will no longer be able to manage users."
+msgstr "Жодна інша ваша роль не дає цього дозволу, тож ви більше не зможете керувати користувачами."
+
 #: src/features/printer/PrinterPhotoSection.tsx
 msgid "No photo yet. Upload one, or give the printer a profile whose model has a picture."
 msgstr "Фото ще немає. Завантажте його або призначте принтеру профіль, у моделі якого є зображення."
@@ -2784,6 +2794,10 @@ msgstr "На телефоні"
 #: src/features/settings/BedLevelSettings.tsx
 msgid "One command per line, at most 5, such as BED_MESH_CALIBRATE PROFILE={BED_PROFILE}. Only named commands with parameters, no raw G-code."
 msgstr "Одна команда на рядок, не більше 5, наприклад BED_MESH_CALIBRATE PROFILE={BED_PROFILE}. Лише іменовані команди з параметрами, без сирого G-коду."
+
+#: src/app/api.ts
+msgid "One of the permissions no longer exists. Reload the page."
+msgstr "Одного з дозволів уже немає. Оновіть сторінку."
 
 #: src/app/api.ts
 msgid "One of the roles no longer exists. Reload the page."
@@ -3190,6 +3204,14 @@ msgstr "не прийняв ключ API"
 #: src/app/RouteStatus.tsx
 msgid "Reload"
 msgstr "Перезавантажити"
+
+#: src/features/access/RolesPanel.tsx
+msgid "Remove {revoked} from {label}?"
+msgstr "Прибрати «{revoked}» з ролі {label}?"
+
+#: src/features/access/RolesPanel.tsx
+msgid "Remove permission"
+msgstr "Прибрати дозвіл"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "Remove the API key"
@@ -3603,8 +3625,8 @@ msgid "That chat is not linked."
 msgstr "Цей чат не прив’язано."
 
 #: src/app/api.ts
-msgid "That is not a built-in role."
-msgstr "Це не вбудована роль."
+msgid "That name is already taken. Choose another."
+msgstr "Це ім’я вже зайняте. Оберіть інше."
 
 #: src/app/api.ts
 msgid "That picture no longer exists."
@@ -3642,12 +3664,12 @@ msgid "That printer profile no longer exists. Pick another one."
 msgstr "Цього профілю принтера вже немає. Виберіть інший."
 
 #: src/app/api.ts
-msgid "That user no longer exists."
-msgstr "Цього користувача вже немає."
+msgid "That role no longer exists. Reload the page."
+msgstr "Цієї ролі вже немає. Оновіть сторінку."
 
 #: src/app/api.ts
-msgid "That username is already taken."
-msgstr "Це ім’я користувача вже зайняте."
+msgid "That user no longer exists."
+msgstr "Цього користувача вже немає."
 
 #: src/app/api.ts
 msgid "That version of the file is no longer kept."
@@ -4117,6 +4139,10 @@ msgstr "Ця форма задає значення профілю."
 msgid "This form sets your own value."
 msgstr "Ця форма задає ваше власне значення."
 
+#: src/features/access/RolesPanel.tsx
+msgid "This is your only role, so you will lose access yourself."
+msgstr "Це ваша єдина роль, тож ви самі втратите доступ."
+
 #: src/features/access/RoleDialog.tsx
 msgid "This machine name is already taken."
 msgstr "Таке машинне ім’я вже зайняте."
@@ -4124,6 +4150,10 @@ msgstr "Таке машинне ім’я вже зайняте."
 #: src/features/models/ProfileDialog.tsx
 msgid "This nozzle has its own bed size"
 msgstr "Для цього сопла свій розмір столу"
+
+#: src/features/access/RolesPanel.tsx
+msgid "This permission no longer exists"
+msgstr "Цього дозволу вже не існує"
 
 #: src/features/printer/BedLevelPanel.tsx
 msgid "This printer has no bed mesh set up, so its bed cannot be measured."
@@ -4194,6 +4224,7 @@ msgid "Trouble"
 msgstr "Біда"
 
 #: src/app/Root.tsx
+#: src/features/access/UsersPanel.tsx
 #: src/features/notifications/NotificationsView.tsx
 msgid "Try again"
 msgstr "Спробувати ще раз"

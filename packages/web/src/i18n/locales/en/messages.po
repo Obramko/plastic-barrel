@@ -1148,6 +1148,7 @@ msgid "Could not load the profile’s own settings."
 msgstr "Could not load the profile’s own settings."
 
 #: src/features/access/RolesPanel.tsx
+#: src/features/access/UsersPanel.tsx
 msgid "Could not load the roles."
 msgstr "Could not load the roles."
 
@@ -2167,6 +2168,7 @@ msgid "Loading the profile…"
 msgstr "Loading the profile…"
 
 #: src/features/access/RolesPanel.tsx
+#: src/features/access/UsersPanel.tsx
 msgid "Loading the roles…"
 msgstr "Loading the roles…"
 
@@ -2538,6 +2540,14 @@ msgstr "No models of {vendor} match."
 msgid "No notifications yet."
 msgstr "No notifications yet."
 
+#: src/features/access/RolesPanel.tsx
+msgid "No other role of yours gives this permission, so you will no longer be able to change roles."
+msgstr "No other role of yours gives this permission, so you will no longer be able to change roles."
+
+#: src/features/access/RolesPanel.tsx
+msgid "No other role of yours gives this permission, so you will no longer be able to manage users."
+msgstr "No other role of yours gives this permission, so you will no longer be able to manage users."
+
 #: src/features/printer/PrinterPhotoSection.tsx
 msgid "No photo yet. Upload one, or give the printer a profile whose model has a picture."
 msgstr "No photo yet. Upload one, or give the printer a profile whose model has a picture."
@@ -2784,6 +2794,10 @@ msgstr "On a phone"
 #: src/features/settings/BedLevelSettings.tsx
 msgid "One command per line, at most 5, such as BED_MESH_CALIBRATE PROFILE={BED_PROFILE}. Only named commands with parameters, no raw G-code."
 msgstr "One command per line, at most 5, such as BED_MESH_CALIBRATE PROFILE={BED_PROFILE}. Only named commands with parameters, no raw G-code."
+
+#: src/app/api.ts
+msgid "One of the permissions no longer exists. Reload the page."
+msgstr "One of the permissions no longer exists. Reload the page."
 
 #: src/app/api.ts
 msgid "One of the roles no longer exists. Reload the page."
@@ -3190,6 +3204,14 @@ msgstr "refused the API key"
 #: src/app/RouteStatus.tsx
 msgid "Reload"
 msgstr "Reload"
+
+#: src/features/access/RolesPanel.tsx
+msgid "Remove {revoked} from {label}?"
+msgstr "Remove {revoked} from {label}?"
+
+#: src/features/access/RolesPanel.tsx
+msgid "Remove permission"
+msgstr "Remove permission"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "Remove the API key"
@@ -3603,8 +3625,8 @@ msgid "That chat is not linked."
 msgstr "That chat is not linked."
 
 #: src/app/api.ts
-msgid "That is not a built-in role."
-msgstr "That is not a built-in role."
+msgid "That name is already taken. Choose another."
+msgstr "That name is already taken. Choose another."
 
 #: src/app/api.ts
 msgid "That picture no longer exists."
@@ -3642,12 +3664,12 @@ msgid "That printer profile no longer exists. Pick another one."
 msgstr "That printer profile no longer exists. Pick another one."
 
 #: src/app/api.ts
-msgid "That user no longer exists."
-msgstr "That user no longer exists."
+msgid "That role no longer exists. Reload the page."
+msgstr "That role no longer exists. Reload the page."
 
 #: src/app/api.ts
-msgid "That username is already taken."
-msgstr "That username is already taken."
+msgid "That user no longer exists."
+msgstr "That user no longer exists."
 
 #: src/app/api.ts
 msgid "That version of the file is no longer kept."
@@ -4117,6 +4139,10 @@ msgstr "This form sets the profile’s value."
 msgid "This form sets your own value."
 msgstr "This form sets your own value."
 
+#: src/features/access/RolesPanel.tsx
+msgid "This is your only role, so you will lose access yourself."
+msgstr "This is your only role, so you will lose access yourself."
+
 #: src/features/access/RoleDialog.tsx
 msgid "This machine name is already taken."
 msgstr "This machine name is already taken."
@@ -4124,6 +4150,10 @@ msgstr "This machine name is already taken."
 #: src/features/models/ProfileDialog.tsx
 msgid "This nozzle has its own bed size"
 msgstr "This nozzle has its own bed size"
+
+#: src/features/access/RolesPanel.tsx
+msgid "This permission no longer exists"
+msgstr "This permission no longer exists"
 
 #: src/features/printer/BedLevelPanel.tsx
 msgid "This printer has no bed mesh set up, so its bed cannot be measured."
@@ -4194,6 +4224,7 @@ msgid "Trouble"
 msgstr "Trouble"
 
 #: src/app/Root.tsx
+#: src/features/access/UsersPanel.tsx
 #: src/features/notifications/NotificationsView.tsx
 msgid "Try again"
 msgstr "Try again"

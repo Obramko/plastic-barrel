@@ -325,7 +325,7 @@ describe('Notifier', () => {
     it('reaches an operator without notifications.view, but not a person with neither', async () => {
       const operator = await linkedChat();
       const outsider = await linkedChat();
-      await t.accounts.upsertRole('clearer', {
+      await t.accounts.createRole('clearer', {
         labels: { en: 'Clearer' },
         permissions: ['printers.operate'],
       });

@@ -52,13 +52,14 @@ export const ERROR_CODES = [
   'catalog_unavailable',
   // Users, roles and tokens
   'user_not_found',
-  'username_taken',
+  'name_taken',
   'unknown_roles',
   'cannot_delete_self',
   'last_admin',
   'admin_role_protected',
   'invalid_role',
   'role_not_found',
+  'unknown_permissions',
   'permissions_not_held',
   // Linked chats
   'invalid_link_code',

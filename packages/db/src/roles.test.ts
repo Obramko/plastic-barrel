@@ -55,7 +55,7 @@ function ruleCode(promise: Promise<unknown>): Promise<string> {
 
 describe('the built-in roles migration', () => {
   it('migrating an old database keeps admin working', async () => {
-    const test = await fresh('0022-setting-values');
+    const test = await fresh('0025-profile-setting-values');
     const mina = { id: await insertOldUser(test.db, 'mina', ['admin']) };
     await sql`insert into roles (name, permissions) values ('night-shift', '{printers.view}')`.execute(
       test.db,
@@ -95,10 +95,28 @@ describe('the built-in roles migration', () => {
     expect((await accounts.getUser(socks))?.permissions).toEqual(['printers.view']);
   });
 
+  it('migrating says which permissions admin holds again', async () => {
+    const test = await fresh('0025-profile-setting-values');
+    await sql`update roles set permissions = array_remove(permissions, 'notifications.manage')
+              where name = 'admin'`.execute(test.db);
+    const warnings: string[] = [];
+    await migrateToLatest(test.db, { warn: (message) => warnings.push(message) });
+    expect(warnings).toEqual([
+      'The admin role now holds every permission, including ones removed from it before: notifications.manage.',
+    ]);
+  });
+
+  it('migrating an untouched admin says nothing', async () => {
+    const test = await fresh('0025-profile-setting-values');
+    const warnings: string[] = [];
+    await migrateToLatest(test.db, { warn: (message) => warnings.push(message) });
+    expect(warnings).toEqual([]);
+  });
+
   it('migrating twice down and up gives the same record', async () => {
     const test = await fresh();
     const first = await record(test);
-    await migrateTo(test.db, '0022-setting-values');
+    await migrateTo(test.db, '0025-profile-setting-values');
     expect(await record(test)).toBeUndefined();
     const { rows } = await sql<{ comment: string }>`select col_description('roles'::regclass,
       (select attnum from pg_attribute where attrelid = 'roles'::regclass and attname = 'permissions'))
@@ -126,14 +144,14 @@ describe('roles', () => {
 
   it('admin cannot have its permissions edited', async () => {
     const { accounts } = await setup();
-    expect(await ruleCode(accounts.upsertRole('admin', { permissions: KNOWN }))).toBe(
+    expect(await ruleCode(accounts.updateRole('admin', { permissions: KNOWN }))).toBe(
       'admin_role_protected',
     );
-    const renamed = await accounts.upsertRole('admin', {
+    const renamed = await accounts.updateRole('admin', {
       labels: { en: ' Head cat ', uk: 'Головний кіт' },
     });
     expect(renamed.labels).toEqual({ en: 'Head cat', uk: 'Головний кіт' });
-    const cleared = await accounts.upsertRole('admin', { labels: { en: 'Head cat', uk: '' } });
+    const cleared = await accounts.updateRole('admin', { labels: { en: 'Head cat', uk: '' } });
     expect(cleared.labels).toEqual({ en: 'Head cat' });
     expect(cleared.isAdmin).toBe(true);
   });
@@ -151,13 +169,15 @@ describe('roles', () => {
     const { accounts } = await setup();
     const label = { labels: { en: 'Camera watchers' } };
     for (const name of ['Camera', 'cam-watchers', `c${'a'.repeat(32)}`]) {
-      expect(await ruleCode(accounts.upsertRole(name, label)), name).toBe('invalid_role');
+      expect(await ruleCode(accounts.createRole(name, label)), name).toBe('invalid_role');
     }
-    expect(await ruleCode(accounts.upsertRole('camera_watchers', {}))).toBe('invalid_role');
-    expect(await ruleCode(accounts.upsertRole('camera_watchers', { labels: { en: '  ' } }))).toBe(
+    expect(await ruleCode(accounts.createRole('camera_watchers', { labels: {} }))).toBe(
       'invalid_role',
     );
-    const created = await accounts.upsertRole('camera_watchers', label);
+    expect(await ruleCode(accounts.createRole('camera_watchers', { labels: { en: '  ' } }))).toBe(
+      'invalid_role',
+    );
+    const created = await accounts.createRole('camera_watchers', label);
     expect(created).toEqual({
       name: 'camera_watchers',
       labels: { en: 'Camera watchers' },
@@ -165,7 +185,7 @@ describe('roles', () => {
       isAdmin: false,
       userCount: 0,
     });
-    const ticked = await accounts.upsertRole('camera_watchers', {
+    const ticked = await accounts.updateRole('camera_watchers', {
       permissions: ['printers.view'],
     });
     expect(ticked).toMatchObject({
@@ -174,12 +194,68 @@ describe('roles', () => {
     });
   });
 
+  it('a taken machine name is refused, and only an existing role can be edited', async () => {
+    const { accounts } = await setup();
+    await accounts.createRole('cat_sitters', { labels: { en: 'Cat sitters' } });
+    expect(
+      await ruleCode(accounts.createRole('cat_sitters', { labels: { en: 'Other sitters' } })),
+    ).toBe('name_taken');
+    expect(await ruleCode(accounts.createRole('viewer', { labels: { en: 'Watchers' } }))).toBe(
+      'name_taken',
+    );
+    expect((await accounts.listRoles()).find((r) => r.name === 'cat_sitters')?.labels).toEqual({
+      en: 'Cat sitters',
+    });
+    expect(await ruleCode(accounts.updateRole('laser_mice', { labels: { en: 'Laser' } }))).toBe(
+      'role_not_found',
+    );
+  });
+
+  it('a permission the farm does not know cannot be added, but a stored one may stay or go', async () => {
+    const { test, accounts } = await setup();
+    expect(
+      await ruleCode(
+        accounts.createRole('cat_sitters', {
+          labels: { en: 'Cat sitters' },
+          permissions: ['cats.pet'],
+        }),
+      ),
+    ).toBe('unknown_permissions');
+    await sql`insert into roles (name, permissions) values ('night_shift', '{printers.dance,printers.view}')`.execute(
+      test.db,
+    );
+    expect(
+      (await accounts.updateRole('night_shift', { permissions: ['printers.dance', 'tokens.own'] }))
+        .permissions,
+    ).toEqual(['printers.dance', 'tokens.own']);
+    expect(
+      await ruleCode(
+        accounts.updateRole('night_shift', { permissions: ['tokens.own', 'cats.pet'] }),
+      ),
+    ).toBe('unknown_permissions');
+    expect(
+      (await accounts.updateRole('night_shift', { permissions: ['tokens.own'] })).permissions,
+    ).toEqual(['tokens.own']);
+    expect(
+      await ruleCode(accounts.updateRole('night_shift', { permissions: ['printers.dance'] })),
+    ).toBe('unknown_permissions');
+  });
+
+  it('a permission declared on top of the core can be given to a role', async () => {
+    const { accounts } = await setup([...KNOWN, 'cameras.watch']);
+    const role = await accounts.createRole('camera_watchers', {
+      labels: { en: 'Camera watchers' },
+      permissions: ['cameras.watch'],
+    });
+    expect(role.permissions).toEqual(['cameras.watch']);
+  });
+
   it('an old role keeps its odd name', async () => {
     const { test, accounts } = await setup();
     await sql`insert into roles (name, permissions) values ('night-shift', '{printers.view}')`.execute(
       test.db,
     );
-    const edited = await accounts.upsertRole('night-shift', { permissions: ['printers.operate'] });
+    const edited = await accounts.updateRole('night-shift', { permissions: ['printers.operate'] });
     expect(edited).toMatchObject({
       name: 'night-shift',
       labels: {},
@@ -223,11 +299,11 @@ describe('delivering built-in roles', () => {
   it('the upgrade example from the spec', async () => {
     const { test, accounts } = await setup(NEXT_KNOWN);
     await accounts.deliverBuiltinRoles(BUILTIN_ROLES);
-    await accounts.upsertRole('operator', {
+    await accounts.updateRole('operator', {
       permissions: ['notifications.view', 'printers.view', 'tokens.own'],
     });
     await accounts.deleteRole('viewer');
-    await accounts.upsertRole('admin', { labels: { en: 'Head cat' } });
+    await accounts.updateRole('admin', { labels: { en: 'Head cat' } });
 
     await accounts.deliverBuiltinRoles(NEXT);
     const roles = await roleMap(accounts);
@@ -255,7 +331,7 @@ describe('delivering built-in roles', () => {
 
   it('a name collision is left alone', async () => {
     const { test, accounts } = await setup(NEXT_KNOWN);
-    await accounts.upsertRole('kiosk', {
+    await accounts.createRole('kiosk', {
       labels: { en: 'Cat kiosk' },
       permissions: ['notifications.view'],
     });
@@ -265,6 +341,33 @@ describe('delivering built-in roles', () => {
       permissions: ['notifications.view'],
     });
     expect((await record(test)) as object).toHaveProperty('kiosk', ['printers.view']);
+  });
+
+  it('a malformed record stops delivery and says why', async () => {
+    const { test, accounts } = await setup(NEXT_KNOWN);
+    for (const value of ['"meow"', '{"operator": "printers.view"}', '{"operator": [1]}', '[]']) {
+      await sql`update system_state set value = ${value}::jsonb where key = 'builtin_roles'`.execute(
+        test.db,
+      );
+      await expect(accounts.deliverBuiltinRoles(NEXT), value).rejects.toThrow(/builtin_roles/);
+    }
+    expect((await accounts.listRoles()).map((r) => r.name)).not.toContain('kiosk');
+  });
+
+  it('a missing record on a farm with users is delivered with a warning', async () => {
+    const { test, accounts } = await setup(NEXT_KNOWN);
+    await sql`delete from system_state where key = 'builtin_roles'`.execute(test.db);
+    const quiet: string[] = [];
+    await accounts.deliverBuiltinRoles(NEXT, { warn: (message) => quiet.push(message) });
+    expect(quiet).toEqual([]);
+
+    await sql`delete from system_state where key = 'builtin_roles'`.execute(test.db);
+    await accounts.createUser('mina', 'hash', ['viewer']);
+    const warnings: string[] = [];
+    await accounts.deliverBuiltinRoles(NEXT, { warn: (message) => warnings.push(message) });
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toMatch(/builtin_roles/);
+    expect(await record(test)).toBeDefined();
   });
 
   it('two deliveries at once create the role once', async () => {
@@ -305,7 +408,7 @@ describe('delivering built-in roles', () => {
     const { accounts } = await setup(NEXT_KNOWN);
     await accounts.deliverBuiltinRoles(BUILTIN_ROLES);
     await accounts.deleteRole('viewer');
-    await accounts.upsertRole('viewer', { labels: { en: 'Watcher' } });
+    await accounts.createRole('viewer', { labels: { en: 'Watcher' } });
     await accounts.deliverBuiltinRoles(NEXT);
     expect((await roleMap(accounts)).viewer?.permissions).toEqual(['printers.clear']);
   });
@@ -333,7 +436,7 @@ describe('restoring built-in roles', () => {
 
   it('restore defaults replaces permissions and clears labels', async () => {
     const { test, accounts } = await setup();
-    await accounts.upsertRole('operator', {
+    await accounts.updateRole('operator', {
       labels: { en: 'Feeder' },
       permissions: ['printers.view', 'printers.manage'],
     });

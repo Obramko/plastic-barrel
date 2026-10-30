@@ -30,6 +30,18 @@ export function allPermissions(seen: Iterable<string>): string[] {
   return [...known, ...extra];
 }
 
+/**
+ * Tells a permission the farm no longer knows: stored on a role, but neither in the core list nor
+ * reported by the server. Nothing is stale until the server's list has arrived.
+ */
+export function useIsStalePermission(): (name: string) => boolean {
+  const known = useQuery(permissionsQuery(useApi())).data;
+  return (name) =>
+    known !== undefined &&
+    !(PERMISSIONS as readonly string[]).includes(name) &&
+    !known.some((item) => item.name === name);
+}
+
 /** A few words on what a permission allows, shown next to its name. */
 export function usePermissionHint(): (permission: string) => string | null {
   const { t } = useLingui();

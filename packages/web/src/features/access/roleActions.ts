@@ -3,7 +3,7 @@ import type { Labels } from '@plastic-barrel/core';
 import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { errorMessage, useApi } from '../../app/api.ts';
 import { ME_KEY } from '../../app/session.ts';
-import { type PermissionName, ROLES_KEY, type Role, USERS_KEY } from './queries.ts';
+import { ROLES_KEY, type Role, USERS_KEY } from './queries.ts';
 
 /** Puts a role the server returned into the cached list, replacing the one with its name. */
 function putRole(queryClient: QueryClient, role: Role): void {
@@ -26,10 +26,24 @@ function refreshAccess(queryClient: QueryClient): Promise<unknown> {
 /** What a save changes: the labels or the permissions, never both, so one cannot undo the other. */
 export type RoleChange = { labels: Labels } | { permissions: string[] };
 
-/**
- * Saves a change to a role, creating the role when the name is new. The server's refusal comes back
- * as a message, a saved role as null.
- */
+/** Creates a role with its labels. The server's refusal comes back as a message, success as null. */
+export function useCreateRole() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const { t } = useLingui();
+  return async (name: string, labels: Labels): Promise<string | null> => {
+    try {
+      const { data, error } = await api.POST('/api/roles', { body: { name, labels } });
+      if (data === undefined) return errorMessage(error) ?? t`The server did not save the role.`;
+      putRole(queryClient, data);
+      return null;
+    } catch {
+      return t`Could not reach the server. Try again in a moment.`;
+    }
+  };
+}
+
+/** Saves a change to a role that exists. The server's refusal comes back as a message, success as null. */
 export function useSaveRole() {
   const api = useApi();
   const queryClient = useQueryClient();
@@ -42,7 +56,7 @@ export function useSaveRole() {
         body:
           'labels' in change
             ? { labels: change.labels }
-            : { permissions: [...change.permissions].sort() as PermissionName[] },
+            : { permissions: [...change.permissions].sort() },
       });
       if (data === undefined) return errorMessage(error) ?? t`The server did not save the role.`;
       putRole(queryClient, data);

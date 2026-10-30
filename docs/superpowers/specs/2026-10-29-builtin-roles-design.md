@@ -75,8 +75,10 @@ A role is built-in when its machine name is in the constant. The `roles.builtin`
   later versions and by extensions. The stored permission list of that role is ignored, and the roles page
   hides its permission editor.
 - The role cannot be deleted. Its machine name cannot change. Only its labels can be edited.
-- A kiosk keeps its cap (kiosk design, section 1): a kiosk with the `admin` role still holds only the
-  permissions a kiosk may hold.
+- A kiosk can never hold an `is_admin` role. The kiosk dialog does not offer such roles, and the server
+  answers `400 admin_role_protected` when a request gives one to a kiosk, on create or when its roles
+  change. Every other role a kiosk holds is still cut to the permissions a kiosk may hold (kiosk design,
+  section 1).
 
 Because `admin` holds everything, new permissions such as `kiosks.manage` reach it without any migration.
 The migrations that did this by hand (`settings.manage`, `channels.link`, `notifications.manage`,
@@ -156,10 +158,12 @@ The roles page lists built-in roles that were deleted in a block "Deleted built-
 - `admin` cannot be deleted and keeps every permission, so nobody can lock the farm out of user and role
   management by editing it. Its permission list cannot be edited.
 - The last user with the `admin` role cannot lose the role, be deleted or be blocked. User blocking does
-  not exist yet (backlog, {12.4w}); the rule is written now so it holds when blocking arrives.
+  not exist yet (backlog, {12.4w}); the rule is written now so it holds when blocking arrives. Kiosks
+  never hold `admin` (section 3), so the rule counts people only and needs no kiosk exclusion.
 - The two older codes go away: `admin_role_permissions` (nothing can remove permissions from `admin`) and
   `builtin_role` (built-in roles other than `admin` can be deleted). One new code, `admin_role_protected`
-  (400), covers deleting `admin` and editing its permissions **[default]**. `last_admin` stays.
+  (400), covers deleting `admin`, editing its permissions and giving it to a kiosk **[default]**.
+  `last_admin` stays.
 
 ## 9. API and data
 
@@ -169,8 +173,9 @@ The roles page lists built-in roles that were deleted in a block "Deleted built-
 - `GET /api/roles` returns each role with `name`, `labels`, `permissions`, `isAdmin`, `builtin` (computed
   from the constant), `userCount` and `kioskCount`. For `admin`, `permissions` lists everything the farm
   knows.
-- `PUT /api/roles/{name}` creates or updates a role: labels, and for roles other than `admin` the
-  permissions. `DELETE /api/roles/{name}` deletes a role.
+- `POST /api/roles` creates a role; a machine name in use answers `name_taken`. `PUT /api/roles/{name}`
+  changes a role that exists: labels, and for roles other than `admin` the permissions (owner ruling,
+  2026-10-30). `DELETE /api/roles/{name}` deletes a role.
 - `POST /api/roles/{name}/restore` restores a built-in role as described in section 7 **[default]**.
 - The permission registry gains labels and hints per locale, and the API returns them so extensions can
   show them. `docs/api/permissions.md` and `docs/api/errors.md` are updated with the change.
@@ -230,3 +235,6 @@ open:
 10. In the permission matrix the `admin` column is one "Holds every permission" cell.
 11. Core permission labels live in the web catalogs. `GET /api/permissions` carries texts only for
     permissions declared by extensions, and nothing declares one yet.
+12. Owner ruling of 2026-10-30: a kiosk can never hold an `is_admin` role. The kiosk dialog does not offer
+    one and the server answers `400 admin_role_protected`. This replaces the earlier rule that capped a
+    kiosk's `admin` role (section 3).

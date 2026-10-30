@@ -49,7 +49,10 @@ Values the owner did not rule on are marked **[default]** and listed in section 
 - **Each permission declares whether a kiosk may hold it.** A kiosk's permissions are its roles'
   permissions limited to those. Today a kiosk may hold `printers.view`, `printers.operate` and
   `notifications.view`. A later permission, for example one for printer control (backlog), declares
-  whether a kiosk may hold it. Even a kiosk given the `admin` role can do no more than that.
+  whether a kiosk may hold it. **A kiosk can never hold an `is_admin` role** (owner ruling, 2026-10-30).
+  The kiosk dialog does not list such roles, and the server answers `400 admin_role_protected` when a
+  kiosk is created with one or its roles are changed to include one. Every other role is cut to the
+  permissions a kiosk may hold.
 - **A display board holds `printers.view` only,** whatever its roles. **[default]** It shows no
   notifications and has no buttons.
 - **The built-in role `kiosk`:** `printers.view`, `printers.operate`, `notifications.view`. It is
@@ -265,9 +268,9 @@ Farm settings gets a third tab, **"Kiosks"** (`/settings?tab=kiosks`), for peopl
 - **Right, "Every kiosk":** "The farm’s values. A kiosk can set its own." and the settings from section
   12 with the "Farm · Kiosk" level icons, then "Save".
 - **The kiosk dialog** ("Kiosk “Farm screen”"): Name, Kind (two radio cards with hints), Roles
-  (checkboxes with the permission hints), a note "On a kiosk only these permissions work: see printers,
-  work with printers, read notifications. A display board can only see.", "Shows" (section 13a), and
-  "Own settings" with the kiosk settings, language, time zone and animations. "Add a kiosk" opens the
+  (checkboxes with the permission hints; roles with `is_admin` are not listed), a note "On a kiosk only
+  these permissions work: see printers, work with printers, read notifications. A display board can only
+  see.", "Shows" (section 13a), and "Own settings" with the kiosk settings, language, time zone and animations. "Add a kiosk" opens the
   same dialog empty, with the `kiosk` role ticked.
 
 ### 13a. What a kiosk shows

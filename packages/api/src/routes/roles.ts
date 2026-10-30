@@ -5,12 +5,21 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import Type from 'typebox';
 import type { AccountChanges } from '../account-changes.ts';
 import { fail } from '../errors.ts';
-import { ErrorBody, Labels, PermissionName, Role } from '../schemas.ts';
+import { ErrorBody, Labels, Role } from '../schemas.ts';
 
 const config = { permission: 'roles.manage' as const };
 /** The user form needs the list and the two permissions are equally strong, so either may read it. */
 const readConfig = { permission: ['roles.manage', 'users.manage'] as const };
 const NameParams = Type.Object({ name: Type.String({ pattern: '^[a-z][a-z0-9_-]{0,39}$' }) });
+/**
+ * Any name: the farm's permission registry decides which are known, and a role may keep a name a
+ * later version dropped (see AccountRepository.updateRole).
+ */
+const PermissionList = Type.Array(Type.String({ minLength: 1, maxLength: 100 }), { maxItems: 200 });
+
+function unique(permissions: string[] | undefined): string[] | undefined {
+  return permissions === undefined ? undefined : [...new Set(permissions)];
+}
 
 function toRole(role: RoleRecord, kioskCounts: ReadonlyMap<string, number>) {
   const kioskCount = kioskCounts.get(role.name) ?? 0;
@@ -49,6 +58,36 @@ export function roleRoutes(
     },
   );
 
+  api.post(
+    '/api/roles',
+    {
+      config,
+      schema: {
+        tags: ['roles'],
+        body: Type.Object({
+          name: Type.String({ minLength: 1, maxLength: 64 }),
+          labels: Labels,
+          permissions: Type.Optional(PermissionList),
+        }),
+        response: { 201: Role, 400: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      try {
+        const { name, labels, permissions } = request.body;
+        const role = await deps.accounts.createRole(name, {
+          labels,
+          permissions: unique(permissions),
+        });
+        deps.accountChanges.emit();
+        return reply.code(201).send(toRole(role, await kioskCounts()));
+      } catch (error) {
+        if (error instanceof AccountRuleError) return refuse(reply, error);
+        throw error;
+      }
+    },
+  );
+
   api.put(
     '/api/roles/:name',
     {
@@ -58,17 +97,17 @@ export function roleRoutes(
         params: NameParams,
         body: Type.Object({
           labels: Type.Optional(Labels),
-          permissions: Type.Optional(Type.Array(PermissionName)),
+          permissions: Type.Optional(PermissionList),
         }),
-        response: { 200: Role, 400: ErrorBody },
+        response: { 200: Role, 400: ErrorBody, 404: ErrorBody },
       },
     },
     async (request, reply) => {
       try {
         const { labels, permissions } = request.body;
-        const role = await deps.accounts.upsertRole(request.params.name, {
+        const role = await deps.accounts.updateRole(request.params.name, {
           labels,
-          permissions: permissions === undefined ? undefined : [...new Set(permissions)],
+          permissions: unique(permissions),
         });
         deps.accountChanges.emit();
         return toRole(role, await kioskCounts());

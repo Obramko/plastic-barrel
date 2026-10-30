@@ -41,6 +41,8 @@ export interface TokenRecord {
 export type AccountRuleCode =
   | 'last_admin'
   | 'admin_role_protected'
+  | 'name_taken'
+  | 'unknown_permissions'
   | 'invalid_role'
   | 'role_not_found';
 
@@ -180,54 +182,92 @@ export class AccountRepository {
   }
 
   /**
-   * Creates or changes a role. An admin role takes label changes only. A new role needs a machine
-   * name in the `isRoleName` format and at least one label; roles that exist keep their names
-   * whatever they look like. `labels` replaces the stored map; omitted fields are kept.
+   * Creates a role. The machine name must be in the `isRoleName` format and free, and the role needs
+   * at least one label. Every permission must be one the farm knows.
    */
-  async upsertRole(
+  async createRole(
+    name: string,
+    role: { labels: Labels; permissions?: string[] | undefined },
+  ): Promise<RoleRecord> {
+    if (!isRoleName(name)) {
+      throw new AccountRuleError(
+        'invalid_role',
+        'A machine name is a lower-case letter followed by letters, digits and underscores, 32 characters at most',
+      );
+    }
+    const labels = cleanLabels(role.labels);
+    if (Object.keys(labels).length === 0) {
+      throw new AccountRuleError('invalid_role', 'A new role needs at least one label');
+    }
+    const permissions = role.permissions ?? [];
+    this.#assertKnown(permissions, []);
+    return this.#db.transaction().execute(async (trx) => {
+      const inserted = await trx
+        .insertInto('roles')
+        .values({ name, permissions, labels: JSON.stringify(labels) })
+        .onConflict((oc) => oc.column('name').doNothing())
+        .returning('name')
+        .executeTakeFirst();
+      if (inserted === undefined) {
+        throw new AccountRuleError('name_taken', `A role named ${name} exists already`);
+      }
+      const row = await this.#selectRoles(trx).where('name', '=', name).executeTakeFirstOrThrow();
+      return this.#toRole(row);
+    });
+  }
+
+  /**
+   * Changes a role that exists. An admin role takes label changes only. `labels` replaces the stored
+   * map; omitted fields are kept. A permission must be one the farm knows or one the role holds
+   * already, so a name a later version dropped can stay or go but never comes in anew.
+   */
+  async updateRole(
     name: string,
     change: { labels?: Labels | undefined; permissions?: string[] | undefined },
   ): Promise<RoleRecord> {
-    const labels = change.labels === undefined ? undefined : cleanLabels(change.labels);
     return this.#db.transaction().execute(async (trx) => {
       const existing = await trx
         .selectFrom('roles')
-        .select('is_admin')
+        .select(['is_admin', 'permissions'])
         .where('name', '=', name)
         .forUpdate()
         .executeTakeFirst();
-      if (existing?.is_admin && change.permissions !== undefined) {
-        throw new AccountRuleError(
-          'admin_role_protected',
-          `The permissions of the ${name} role cannot be edited`,
-        );
-      }
-      const set = {
-        ...(labels === undefined ? {} : { labels: JSON.stringify(labels) }),
-        ...(change.permissions === undefined ? {} : { permissions: change.permissions }),
-      };
       if (existing === undefined) {
-        if (!isRoleName(name)) {
+        throw new AccountRuleError('role_not_found', `There is no role ${name}`);
+      }
+      if (change.permissions !== undefined) {
+        if (existing.is_admin) {
           throw new AccountRuleError(
-            'invalid_role',
-            'A machine name is a lower-case letter followed by letters, digits and underscores, 32 characters at most',
+            'admin_role_protected',
+            `The permissions of the ${name} role cannot be edited`,
           );
         }
-        if (labels === undefined || Object.keys(labels).length === 0) {
-          throw new AccountRuleError('invalid_role', 'A new role needs at least one label');
-        }
-        await trx
-          .insertInto('roles')
-          .values({ name, permissions: change.permissions ?? [], labels: JSON.stringify(labels) })
-          // Two creates of one name at once merge: the later one edits what the earlier made.
-          .onConflict((oc) => oc.column('name').doUpdateSet(set))
-          .execute();
-      } else if (Object.keys(set).length > 0) {
+        this.#assertKnown(change.permissions, existing.permissions);
+      }
+      const set = {
+        ...(change.labels === undefined
+          ? {}
+          : { labels: JSON.stringify(cleanLabels(change.labels)) }),
+        ...(change.permissions === undefined ? {} : { permissions: change.permissions }),
+      };
+      if (Object.keys(set).length > 0) {
         await trx.updateTable('roles').set(set).where('name', '=', name).execute();
       }
       const row = await this.#selectRoles(trx).where('name', '=', name).executeTakeFirstOrThrow();
       return this.#toRole(row);
     });
+  }
+
+  /** Throws unless every permission is known to the farm or already held by the role. */
+  #assertKnown(permissions: readonly string[], held: readonly string[]): void {
+    const known = new Set([...this.#knownPermissions(), ...held]);
+    const unknown = permissions.filter((p) => !known.has(p));
+    if (unknown.length > 0) {
+      throw new AccountRuleError(
+        'unknown_permissions',
+        `Unknown permissions: ${unknown.join(', ')}`,
+      );
+    }
   }
 
   /** Deletes a role and takes it from its holders. An admin role is refused; an unknown name is a no-op. */
@@ -250,7 +290,10 @@ export class AccountRepository {
    * for each other. A default permission the farm does not know is refused before anything is
    * written: delivery never takes anything back, so a misspelt name would stay for good.
    */
-  async deliverBuiltinRoles(defs: readonly BuiltinRole[]): Promise<void> {
+  async deliverBuiltinRoles(
+    defs: readonly BuiltinRole[],
+    options: { warn?: (message: string) => void } = {},
+  ): Promise<void> {
     const known = new Set(this.#knownPermissions());
     const unknown = defs.flatMap((def) =>
       def.permissions.filter((p) => !known.has(p)).map((p) => `${def.name}: ${p}`),
@@ -265,12 +308,20 @@ export class AccountRepository {
         .select('value')
         .where('key', '=', DELIVERY_KEY)
         .executeTakeFirst();
+      const record = stored === undefined ? null : stored.value;
+      if (record !== null && !isDeliveryRecord(record)) {
+        // A broken record could hand out or lose permissions; better not to start.
+        throw new Error(
+          `The system_state entry ${DELIVERY_KEY} is not a map of role names to permission lists: ${JSON.stringify(record)}`,
+        );
+      }
+      if (record === null && (await hasUsers(trx))) {
+        options.warn?.(
+          `The system_state entry ${DELIVERY_KEY} is missing on a farm with users; built-in roles that exist count as delivered with today's defaults.`,
+        );
+      }
       const existing = await trx.selectFrom('roles').select('name').execute();
-      const plan = planDelivery(
-        defs,
-        (stored?.value ?? null) as DeliveryRecord | null,
-        new Set(existing.map((row) => row.name)),
-      );
+      const plan = planDelivery(defs, record, new Set(existing.map((row) => row.name)));
       for (const role of plan.create) {
         await trx
           .insertInto('roles')
@@ -448,6 +499,22 @@ function toToken(row: {
 
 /** The `system_state` key of the record of delivered built-in roles. */
 const DELIVERY_KEY = 'builtin_roles';
+
+function isDeliveryRecord(value: unknown): value is DeliveryRecord {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.values(value).every(
+      (permissions) =>
+        Array.isArray(permissions) && permissions.every((p) => typeof p === 'string'),
+    )
+  );
+}
+
+async function hasUsers(trx: Transaction<Database>): Promise<boolean> {
+  return (await trx.selectFrom('users').select('id').limit(1).executeTakeFirst()) !== undefined;
+}
 
 async function writeRecord(trx: Transaction<Database>, record: DeliveryRecord): Promise<void> {
   const value = JSON.stringify(record);

@@ -36,6 +36,10 @@ design in Task 14) and `docs/superpowers/specs/2026-10-25-farm-manager-design.md
   tokens in `packages/web/src/styles/tokens.css`. Touch targets on kiosk screens: at least 44 px at 100 %.
 - Kiosk-safe permissions: exactly `printers.view`, `printers.operate`, `notifications.view`; a display
   board: `printers.view` only.
+- A kiosk can never hold an `is_admin` role (owner ruling, 2026-10-30; built-in roles design, section 3).
+  The kiosk dialog does not offer such roles, and the server answers 400 `admin_role_protected` when a
+  kiosk is created with one or its roles are changed to include one. Every other role is cut to the
+  kiosk-safe set.
 - Values from the kiosk design: pairing code lifetime 10 min; QR code 10 characters; typed code 8 digits;
   5 wrong codes per minute per address, then 429; claim polling every 2 s; last seen written at most
   once a minute; "online now" within 2 min; session length 1-365 days, default 14.
@@ -51,14 +55,18 @@ design in Task 14) and `docs/superpowers/specs/2026-10-25-farm-manager-design.md
 1. **A revoked or expired kiosk screen must land on the connect screen, never on the password sign-in
    page.** Test in Task 9: with the kiosk flag in local storage and `/api/auth/me` answering 401, `Root`
    renders the connect screen.
-2. **A kiosk must not reach any route outside its allowlist, even with the `admin` role.** Test in
-   Task 4: a kiosk with `admin` gets 403 `kiosk_forbidden` from `PUT /api/settings/mine`,
-   `POST /api/tokens` and `GET /api/users`, and its `Me.permissions` lists only the three kiosk-safe ones.
-3. **A photographed QR code must not give a session.** Test in Task 6: approving a pairing and then
+2. **A kiosk must not reach any route outside its allowlist, even with a role that holds more than a
+   kiosk may.** Test in Task 4: a kiosk whose role holds `users.manage` and `settings.manage` as well gets
+   403 `kiosk_forbidden` from `PUT /api/settings/mine`, `POST /api/tokens` and `GET /api/users`, and its
+   `Me.permissions` lists only the three kiosk-safe ones.
+3. **A kiosk must never hold the `admin` role.** Test in Task 5: creating a kiosk with `admin`, or
+   changing a kiosk's roles to include it, answers 400 `admin_role_protected` and changes nothing; test in
+   Task 13: the kiosk dialog lists no `is_admin` role.
+4. **A photographed QR code must not give a session.** Test in Task 6: approving a pairing and then
    claiming with a wrong secret answers 404 and sets no cookie; claiming with the right secret works once.
-4. **The first touch on the screen saver must not press what is under it.** Test in Task 10: with the
+5. **The first touch on the screen saver must not press what is under it.** Test in Task 10: with the
    saver up, a click on the overlay hides it and the `Cleared` button's handler is not called.
-5. **A kiosk that shows only some places must not see other printers through any door:** list, single
+6. **A kiosk that shows only some places must not see other printers through any door:** list, single
    printer, visit plan, event stream. Test in Task 7 for each.
 
 ---
@@ -172,7 +180,7 @@ design in Task 14) and `docs/superpowers/specs/2026-10-25-farm-manager-design.md
 - Kiosk allowlist: `GET /api/auth/me`, `POST /api/auth/logout`, `GET /api/events`, `GET /api/settings`, `GET /api/printers`, `GET /api/printers/:id`, printer images and cameras (`GET`), `GET /api/places`, `GET /api/printer-models` (names for large cards), `GET /api/visit`, `GET /api/hold`, `POST /api/printers/plate-cleared`, `POST /api/printers/needs-check/clear`, `PUT /api/printers/:id/mode`, `GET /api/notifications`, the mark-read route, `GET /api/printers/:id/events` (recent events), `POST /api/kiosk/pairings/claim`.
 
 - [ ] **Step 1: Write the failing tests** in `kiosk-auth.test.ts` (create a kiosk with the repository, sign the screen in through `createScreenSession` and a cookie):
-  - `a kiosk holds only kiosk-safe permissions even with admin`: `Me.permissions` sorted equals `['notifications.view', 'printers.operate', 'printers.view']`; `Me.kiosk.kind === 'touch'`.
+  - `a kiosk holds only kiosk-safe permissions even with a stronger role`: the kiosk "Mittens-screen" holds an owner-made role `cat_wranglers` with `users.manage` and `settings.manage` as well as the kiosk-safe ones; `Me.permissions` sorted equals `['notifications.view', 'printers.operate', 'printers.view']`; `Me.kiosk.kind === 'touch'`.
   - `a display board holds printers.view only`.
   - `a kiosk is refused outside its allowlist`: `PUT /api/settings/mine`, `POST /api/tokens`, `GET /api/users`, `PUT /api/settings/farm` → 403 `kiosk_forbidden`.
   - `a kiosk can clear a plate` → 200.
@@ -197,8 +205,8 @@ design in Task 14) and `docs/superpowers/specs/2026-10-25-farm-manager-design.md
 - Consumes: `KioskRepository` (Task 3), `SettingsRepository.setUser/setFarm` and `SettingsService` (existing), `AccountChanges.emit()`.
 - Produces routes, all `kiosks.manage`:
   - `GET /api/kiosks` → `Kiosk[]` where `Kiosk = { id, name, kind, roles, shows: { places, printers } | null, screens: { id, name, connectedBy, connectedAt, lastSeenAt }[] }`
-  - `POST /api/kiosks` `{ name, kind, roles?, shows? }` → 201 `Kiosk`; `roles` defaults to `['kiosk']`; a `board` gets its own `kioskDisplayStyle: 'small'`. Errors `kiosk_name_taken`, `unknown_roles`.
-  - `PATCH /api/kiosks/:id` `{ name?, kind?, roles?, shows? }` → `Kiosk`; 404 `kiosk_not_found`.
+  - `POST /api/kiosks` `{ name, kind, roles?, shows? }` → 201 `Kiosk`; `roles` defaults to `['kiosk']`; a `board` gets its own `kioskDisplayStyle: 'small'`. Errors `kiosk_name_taken`, `unknown_roles`, and 400 `admin_role_protected` when any listed role has `is_admin`.
+  - `PATCH /api/kiosks/:id` `{ name?, kind?, roles?, shows? }` → `Kiosk`; 404 `kiosk_not_found`; 400 `admin_role_protected` when `roles` includes a role with `is_admin`. The check reads the `is_admin` flag of the stored role, not the name `admin`.
   - `DELETE /api/kiosks/:id` → 204.
   - `GET /api/kiosks/:id/settings` → `{ own, effective }`; `PUT /api/kiosks/:id/settings` with kiosk keys plus `language`, `timeZone`, `animations` (null clears) → same shape; other keys 400 `invalid_setting`.
   - `PUT /api/kiosks/settings` with kiosk keys only → the farm values; lets `kiosks.manage` change them without `settings.manage`.
@@ -207,9 +215,9 @@ design in Task 14) and `docs/superpowers/specs/2026-10-25-farm-manager-design.md
 - Wiring: `app.ts` passes `kioskCounts: () => kiosks.countByRole()` to the roles routes (built-in roles plan,
   Task 5), so the role list and the delete dialog count kiosks. Until then the count is 0.
 
-- [ ] **Step 1: Write the failing tests:** `lists kiosks with screens`; `creates a kiosk with the kiosk role by default`; `a new board shows small cards`; `refuses a taken name`; `edits roles and shows`; `sets a kiosk's own size and reads it back`; `refuses a non-kiosk setting on a kiosk`; `changes the farm kiosk values with kiosks.manage only` (operator → 403); `disconnecting a screen signs it out at once` (the screen's `GET /api/auth/me` → 401 right after); `deleting a kiosk signs all its screens out`; `the Access user list does not include kiosks` (`GET /api/users` excludes them; add the filter to `listUsers`).
+- [ ] **Step 1: Write the failing tests:** `lists kiosks with screens`; `creates a kiosk with the kiosk role by default`; `a new board shows small cards`; `refuses a taken name`; `edits roles and shows`; `a kiosk cannot be created with the admin role` (`POST /api/kiosks` "Mittens-screen" with `roles: ['admin']` → 400 `admin_role_protected`, and `GET /api/kiosks` lists no new kiosk); `a kiosk cannot be given the admin role` (`PATCH` of an existing kiosk with `roles: ['kiosk', 'admin']` → 400 `admin_role_protected`, and its roles are unchanged); `any is_admin role is refused, not only admin` (insert an `is_admin` role straight into the test database; the same `POST` and `PATCH` answer 400 `admin_role_protected`); `the last human admin cannot drop admin while kiosks exist` (admin Whiskers is the only user with `admin` and two kiosks exist; removing the role from Whiskers or deleting Whiskers → 400 `last_admin`; once a second person has `admin`, both succeed; kiosks never count); `sets a kiosk's own size and reads it back`; `refuses a non-kiosk setting on a kiosk`; `changes the farm kiosk values with kiosks.manage only` (operator → 403); `disconnecting a screen signs it out at once` (the screen's `GET /api/auth/me` → 401 right after); `deleting a kiosk signs all its screens out`; `the Access user list does not include kiosks` (`GET /api/users` excludes them; add the filter to `listUsers`).
 - [ ] **Step 2: Run** `pnpm vitest run packages/api/src/routes/kiosks.test.ts`. Expected: FAIL.
-- [ ] **Step 3: Implement** the routes, the `listUsers` filter, and `GET /api/kiosks/count` (`users.manage`) → `{ count }` for the Access line in Task 13.
+- [ ] **Step 3: Implement** the routes (the `is_admin` check runs before any write, on create and on a change of `roles`), the `listUsers` filter, and `GET /api/kiosks/count` (`users.manage`) → `{ count }` for the Access line in Task 13.
 - [ ] **Step 4: Run** the tests, `pnpm api:generate`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(api): manage kiosks and their screens`.
 
@@ -318,7 +326,7 @@ design in Task 14) and `docs/superpowers/specs/2026-10-25-farm-manager-design.md
   - `useWakeLock(enabled: boolean)`: `navigator.wakeLock.request('screen')`, again on `visibilitychange` to visible; a no-op when the API is missing.
   - `/printers`: kiosk → `KioskPrinters` (Task 11); anyone else → redirect to `/`.
 
-- [ ] **Step 1: Write the failing tests:** `the shell has no sidebar and a bottom bar of three`; `size 150 sets the root font size`; `an admin page shows Not on this screen with a way back`; `after 2 idle minutes the printer page goes back to the overview`; `the screen saver comes after 5 idle minutes and the first touch only wakes` (Review Focus 4: the `Cleared` handler is not called); `the saver counts printers that need you`; `a board shows no saver and no bar`; `keep awake requests a wake lock and asks again when the page is visible again`; `/printers sends a person to the farm page`.
+- [ ] **Step 1: Write the failing tests:** `the shell has no sidebar and a bottom bar of three`; `size 150 sets the root font size`; `an admin page shows Not on this screen with a way back`; `after 2 idle minutes the printer page goes back to the overview`; `the screen saver comes after 5 idle minutes and the first touch only wakes` (Review Focus 5: the `Cleared` handler is not called); `the saver counts printers that need you`; `a board shows no saver and no bar`; `keep awake requests a wake lock and asks again when the page is visible again`; `/printers sends a person to the farm page`.
 - [ ] **Step 2: Run** the test files. Expected: FAIL.
 - [ ] **Step 3: Implement.** Use the test clock for idle timers (`ClockContext`), not `setTimeout` on real time.
 - [ ] **Step 4: Run** the tests; i18n. Expected: PASS.
@@ -373,9 +381,9 @@ design in Task 14) and `docs/superpowers/specs/2026-10-25-farm-manager-design.md
 
 **Interfaces:**
 - Consumes: the kiosk routes (Tasks 5 and 6), `SettingLevels` (shows "Farm · Kiosk" for kiosk keys: map scope `kiosk` to the Carbon `Screen` icon and the tooltip word "Kiosk"), `CodeRing` (Task 9).
-- Produces: `KiosksTab()`: kiosk cards (kind icon, name, "Touch screen · operator", Edit, Connect a screen) with screen rows (online within 2 min, connected by and when, last seen, Disconnect with a confirmation, rename on click); the "Every kiosk" form saved with `PUT /api/kiosks/settings`. `KioskDialog({ kiosk | null })`: Name, Kind, Roles (with permission hints), the cap note, Shows (`ShowsField`: "All places" or a checklist of places and single printers), Own settings (kiosk keys, language, time zone, animations; empty fields show "Farm: {value}"). `CodeDialog({ kioskId })`: the 8-digit code in two groups, the ring, New code, Done.
+- Produces: `KiosksTab()`: kiosk cards (kind icon, name, "Touch screen · operator", Edit, Connect a screen) with screen rows (online within 2 min, connected by and when, last seen, Disconnect with a confirmation, rename on click); the "Every kiosk" form saved with `PUT /api/kiosks/settings`. `KioskDialog({ kiosk | null })`: Name, Kind, Roles (with permission hints; roles with `is_admin` are not listed), the cap note, Shows (`ShowsField`: "All places" or a checklist of places and single printers), Own settings (kiosk keys, language, time zone, animations; empty fields show "Farm: {value}"). `CodeDialog({ kioskId })`: the 8-digit code in two groups, the ring, New code, Done.
 
-- [ ] **Step 1: Write the failing tests:** `the Kiosks tab lists kiosks and their screens`; `a screen seen a minute ago is online now`; `Disconnect asks first and removes the screen`; `Add a kiosk ticks the kiosk role`; `a kiosk's own size saves`; `the farm kiosk values save with kiosks.manage alone`; `Connect a screen shows an 8-digit code`; `the tab is hidden without kiosks.manage`; `a person with only kiosks.manage sees Farm settings with only the Kiosks tab`; `the Access users list says how many kiosks there are`.
+- [ ] **Step 1: Write the failing tests:** `the Kiosks tab lists kiosks and their screens`; `a screen seen a minute ago is online now`; `Disconnect asks first and removes the screen`; `Add a kiosk ticks the kiosk role`; `the kiosk dialog lists no is_admin role` (the roles API returns `admin` with `isAdmin: true` and an owner-made "Cat wrangler"; the dialog offers "Cat wrangler" and not `admin`); `a stale role list that still holds admin shows the server's refusal in the dialog`; `a kiosk's own size saves`; `the farm kiosk values save with kiosks.manage alone`; `Connect a screen shows an 8-digit code`; `the tab is hidden without kiosks.manage`; `a person with only kiosks.manage sees Farm settings with only the Kiosks tab`; `the Access users list says how many kiosks there are`.
 - [ ] **Step 2: Run** the test. Expected: FAIL.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run** the test, the web project, i18n. Expected: PASS.

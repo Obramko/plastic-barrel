@@ -9,7 +9,7 @@ beforeAll(async () => {
   t = await createTestApp({ kioskCounts: async () => new Map([['operator', 1]]) });
   await t.createUser('mina', 'mina-purrs', ['admin']);
   await t.createUser('socks', 'socks-purrs', ['operator']);
-  await t.accounts.upsertRole('camera_watchers', {
+  await t.accounts.createRole('camera_watchers', {
     labels: { en: 'Camera watchers' },
     permissions: ['printers.view'],
   });
@@ -69,11 +69,12 @@ describe('roles API', () => {
   });
 
   it('creates a role with a label, rejects a bad name and no label', async () => {
-    const created = await call('PUT', '/api/roles/cat_sitters', {
+    const created = await call('POST', '/api/roles', {
+      name: 'cat_sitters',
       labels: { en: 'Cat sitters' },
       permissions: ['printers.view', 'printers.view'],
     });
-    expect(created.statusCode).toBe(200);
+    expect(created.statusCode).toBe(201);
     expect(created.json()).toMatchObject({
       name: 'cat_sitters',
       labels: { en: 'Cat sitters' },
@@ -81,27 +82,59 @@ describe('roles API', () => {
       builtin: false,
     });
 
-    const noLabel = await call('PUT', '/api/roles/laser_mice', { permissions: [] });
+    const noLabel = await call('POST', '/api/roles', { name: 'laser_mice', labels: {} });
     expect(noLabel.statusCode).toBe(400);
     expect(noLabel.json().code).toBe('invalid_role');
 
-    const badName = await call('PUT', '/api/roles/laser-mice', { labels: { en: 'Laser mice' } });
+    const badName = await call('POST', '/api/roles', {
+      name: 'Laser-mice',
+      labels: { en: 'Laser mice' },
+    });
     expect(badName.statusCode).toBe(400);
     expect(badName.json().code).toBe('invalid_role');
   });
 
+  it('refuses a taken machine name and edits only a role that exists', async () => {
+    const taken = await call('POST', '/api/roles', { name: 'viewer', labels: { en: 'Watchers' } });
+    expect(taken.statusCode).toBe(400);
+    expect(taken.json().code).toBe('name_taken');
+
+    const missing = await call('PUT', '/api/roles/laser_mice', { labels: { en: 'Laser mice' } });
+    expect(missing.statusCode).toBe(404);
+    expect(missing.json().code).toBe('role_not_found');
+  });
+
+  it('gives a role a declared permission, refuses one nobody declared', async () => {
+    t.permissions.declare({ name: 'cameras.look', labels: { en: 'Look at cameras' }, hints: {} });
+    const given = await call('PUT', '/api/roles/camera_watchers', {
+      permissions: ['cameras.look', 'printers.view'],
+    });
+    expect(given.statusCode).toBe(200);
+    expect(given.json().permissions).toEqual(['cameras.look', 'printers.view']);
+
+    const unknown = await call('PUT', '/api/roles/camera_watchers', {
+      permissions: ['cameras.lick'],
+    });
+    expect(unknown.statusCode).toBe(400);
+    expect(unknown.json().code).toBe('unknown_permissions');
+  });
+
   it('rejects a ru label key, a 200-character label, and a whitespace-only first label', async () => {
-    const ru = await call('PUT', '/api/roles/scratchers', {
+    const ru = await call('POST', '/api/roles', {
+      name: 'scratchers',
       labels: { en: 'Scratchers', ru: 'x' },
     });
     expect(ru.statusCode).toBe(400);
     expect(ru.json().code).toBe('invalid_request');
 
-    const long = await call('PUT', '/api/roles/scratchers', { labels: { en: 'x'.repeat(200) } });
+    const long = await call('POST', '/api/roles', {
+      name: 'scratchers',
+      labels: { en: 'x'.repeat(200) },
+    });
     expect(long.statusCode).toBe(400);
     expect(long.json().code).toBe('invalid_request');
 
-    const blank = await call('PUT', '/api/roles/scratchers', { labels: { en: '   ' } });
+    const blank = await call('POST', '/api/roles', { name: 'scratchers', labels: { en: '   ' } });
     expect(blank.statusCode).toBe(400);
     expect(blank.json().code).toBe('invalid_role');
     expect((await list()).some((role) => role.name === 'scratchers')).toBe(false);
@@ -117,7 +150,10 @@ describe('roles API', () => {
     expect(relabelled.json()).toMatchObject({
       name: 'admin',
       labels: { en: 'Head cat' },
-      permissions: [...PERMISSIONS],
+      permissions: t.permissions
+        .list()
+        .map((p) => p.name)
+        .sort(),
     });
   });
 
@@ -197,7 +233,7 @@ describe('roles API', () => {
   });
 
   it('GET /api/roles works with users.manage alone and is 403 without either permission', async () => {
-    await t.accounts.upsertRole('door_keepers', {
+    await t.accounts.createRole('door_keepers', {
       labels: { en: 'Door keepers' },
       permissions: ['users.manage'],
     });

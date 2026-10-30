@@ -11,7 +11,7 @@ beforeAll(async () => {
   t = await createTestApp();
   whiskersId = (await t.createUser('whiskers', 'purr-purr', ['admin'])).id;
   patchesId = (await t.createUser('patches', 'mrrp-mrrp', ['admin'])).id;
-  await t.accounts.upsertRole('keeper', {
+  await t.accounts.createRole('keeper', {
     labels: { en: 'Keeper' },
     permissions: ['users.manage'],
   });

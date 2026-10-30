@@ -63,8 +63,13 @@ from its message catalogs. A permission is shown with its label in the viewer's 
 language, then its name.
 
 The `admin` role holds a declared permission as soon as it is declared, because it reads the same
-registry. `PUT /api/roles/{name}` accepts only the core's permissions for now, so a declared permission
-cannot yet be given to another role; that arrives with the first extension that declares one.
+registry, and any other role can be given it.
+
+`POST /api/roles` creates a role (`name`, `labels`, optional `permissions`); a name in use answers
+`name_taken`. `PUT /api/roles/{name}` changes a role that exists (`role_not_found` otherwise). Both
+check permissions against the registry and answer `unknown_permissions` for a name the farm does not
+know. A role may keep a permission it already holds that a later version dropped, so such a name can be
+left or removed but not added anew.
 
 ## Linked chats
 

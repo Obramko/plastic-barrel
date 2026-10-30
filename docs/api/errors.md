@@ -3,7 +3,7 @@
 Every error answer has a JSON body with two fields:
 
 ```json
-{ "error": "Username already taken", "code": "username_taken" }
+{ "error": "Username already taken", "code": "name_taken" }
 ```
 
 - `code` is a stable name. Clients decide what to do and what to show from it, in their own
@@ -63,13 +63,14 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `catalog_token_rejected` | 502 | GitHub refused the farm's GitHub token. Replace or remove it in Farm settings. |
 | `catalog_unavailable` | 502 | The printer database could not be reached or answered something unreadable. |
 | `user_not_found` | 404 | No user with that id. |
-| `username_taken` | 400 | Another user has that username. |
+| `name_taken` | 400 | Another user has that username, or another role has that machine name. |
 | `unknown_roles` | 400 | A user was given a role that does not exist. |
 | `cannot_delete_self` | 400 | Users cannot delete themselves. |
 | `last_admin` | 400 | The last user with the `admin` role cannot lose it or be deleted. |
 | `admin_role_protected` | 400 | The admin role cannot be deleted, restored or given other permissions; it always holds every permission. Its labels can change. |
 | `invalid_role` | 400 | A new role needs a machine name of lower-case letters, digits and underscores (starting with a letter) and a label in at least one language; a label cannot be blank. |
-| `role_not_found` | 404 | Only a built-in role can be restored, and this name is not one. |
+| `role_not_found` | 404 | There is no role with that name to change, or the name is not a built-in role that could be restored. |
+| `unknown_permissions` | 400 | The farm knows none of these permissions. A role may keep a permission a later version dropped, but cannot be given a new unknown one. |
 | `permissions_not_held` | 400 | A token was asked for permissions its owner does not have. |
 | `invalid_link_code` | 400 | A chat link code is unknown, already used or expired. |
 | `link_not_found` | 404 | No chat of that channel is linked at that address. |

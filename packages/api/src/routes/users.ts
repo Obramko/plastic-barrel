@@ -41,7 +41,7 @@ export function userRoutes(
       if (unknown.length > 0)
         return reply.code(400).send(fail('unknown_roles', `Unknown roles: ${unknown.join(', ')}`));
       if ((await deps.accounts.findUserByUsername(request.body.username)) !== null) {
-        return reply.code(400).send(fail('username_taken', 'Username already taken'));
+        return reply.code(400).send(fail('name_taken', 'Username already taken'));
       }
       const user = await deps.accounts.createUser(
         request.body.username,

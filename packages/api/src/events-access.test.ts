@@ -14,7 +14,7 @@ beforeAll(async () => {
   t = await createTestApp({ eventsRecheckMs: 60_000 });
   await t.createUser('mittens', 'boss-boss', ['admin']);
   admin = await t.login('mittens', 'boss-boss');
-  await t.accounts.upsertRole('kitten', {
+  await t.accounts.createRole('kitten', {
     labels: { en: 'Kitten' },
     permissions: ['printers.view', 'tokens.own'],
   });
@@ -105,7 +105,7 @@ describe('event stream access after account changes', () => {
   });
 
   it('stops sending printers at once when a role loses printers.view', async () => {
-    await t.accounts.upsertRole('kitten', {
+    await t.accounts.updateRole('kitten', {
       labels: { en: 'Kitten' },
       permissions: ['printers.view', 'tokens.own'],
     });
@@ -142,7 +142,7 @@ describe('event stream access after account changes', () => {
   });
 
   it('keeps the rights of the latest re-check when an older one finishes after it', async () => {
-    await t.accounts.upsertRole('tabby', {
+    await t.accounts.createRole('tabby', {
       labels: { en: 'Tabby' },
       permissions: ['printers.view', 'tokens.own'],
     });
@@ -167,6 +167,7 @@ describe('event stream access after account changes', () => {
       });
     try {
       // An unrelated change starts a re-check that reads Ginger's rights while she still has them.
+      await t.accounts.createRole('scratcher', { labels: { en: 'Scratcher' } });
       expect((await putRole('scratcher', ['tokens.own'])).statusCode).toBe(200);
       const older = held.splice(0);
       await Promise.all(older.map((check) => check.read));
@@ -190,7 +191,7 @@ describe('event stream access after account changes', () => {
   });
 
   it('drops a held-back visit when the stream loses printers.view', async () => {
-    await t.accounts.upsertRole('calico', {
+    await t.accounts.createRole('calico', {
       labels: { en: 'Calico' },
       permissions: ['printers.view', 'tokens.own'],
     });

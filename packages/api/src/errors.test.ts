@@ -154,7 +154,7 @@ describe('error codes', () => {
         payload: { username: 'socks', password: 'long-enough', roles: [] },
       },
       400,
-      'username_taken',
+      'name_taken',
     ],
     [
       'unknown roles',
@@ -198,9 +198,15 @@ describe('error codes', () => {
     ],
     [
       'a new role without a label',
-      { method: 'PUT', url: '/api/roles/camera_watchers', payload: { permissions: [] } },
+      { method: 'POST', url: '/api/roles', payload: { name: 'camera_watchers', labels: {} } },
       400,
       'invalid_role',
+    ],
+    [
+      'a permission nobody declared',
+      { method: 'PUT', url: '/api/roles/viewer', payload: { permissions: ['cats.pet'] } },
+      400,
+      'unknown_permissions',
     ],
     [
       'restoring a role that is not built in',
@@ -267,7 +273,7 @@ describe('error codes', () => {
   });
 
   it('refuses a token with permissions its owner lacks, with a code', async () => {
-    await t.accounts.upsertRole('kitten', {
+    await t.accounts.createRole('kitten', {
       labels: { en: 'Kitten' },
       permissions: ['tokens.own'],
     });

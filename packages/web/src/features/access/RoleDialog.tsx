@@ -17,7 +17,7 @@ import { differs, useUnsavedChanges } from '../../ui/unsavedChanges.tsx';
 import { useRoles } from './labels.ts';
 import { machineNameFromLabel } from './machineName.ts';
 import type { Role } from './queries.ts';
-import { useSaveRole } from './roleActions.ts';
+import { useCreateRole, useSaveRole } from './roleActions.ts';
 
 const MAX_LABEL = 80;
 
@@ -47,6 +47,7 @@ function labelsOf(draft: Draft): Labels {
 export function RoleDialog({ role, onDone }: { role: Role | null; onDone: () => void }) {
   const { t } = useLingui();
   const save = useSaveRole();
+  const create = useCreateRole();
   const roles = useRoles().data ?? [];
   const [draft, setDraft] = useState<Draft>(() => draftOf(role?.labels ?? {}));
   const [typedName, setTypedName] = useState<string | null>(null);
@@ -91,7 +92,7 @@ export function RoleDialog({ role, onDone }: { role: Role | null; onDone: () => 
     if (problem !== null) return false;
     setPending(true);
     setError(null);
-    const failure = await save(role?.name ?? name, { labels });
+    const failure = role === null ? await create(name, labels) : await save(role.name, { labels });
     setPending(false);
     if (failure !== null) setError(failure);
     return failure === null;
