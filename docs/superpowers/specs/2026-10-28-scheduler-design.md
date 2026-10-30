@@ -55,7 +55,9 @@ scheduler never stops a running print.
   expected end, the round that clears it, the expected idle time, the plate likely to follow it, and
   the reasons (section 11);
 - `wait`: one reason, such as "no plate matches its tags, loaded filament and queues" or "print block
-  until 07:00 (neighbours sleep)".
+  until 07:00 (neighbours sleep)";
+- `measure`: a bed measurement (bed level 6.2) on a printer with nothing to print, or a forced one;
+  a `start` may also carry a measurement in front of its plate.
 
 {2.3} A second output is the round forecast. It groups the predicted finishes of all printers into
 rounds ("round at 22:00: Luna, Mittens, Socks, Tiger") for the overview and the bots (spec 4.3.12).
@@ -65,8 +67,8 @@ Busy printers show the plate likely to follow, marked as likely and never locked
 
 {3.1} The loop runs on events: a plate cleared, a print ended, an external print adopted, a presence
 change, an order or priority changed, a spool replaced, a power capacity changed, a power slot freed, a
-print block set, changed, lifted, beginning or ending, a start confirmed. A slow tick, every five
-minutes, catches ETA drift.
+print block set, changed, lifted, beginning or ending, a start confirmed, a bed measurement finished. A slow
+tick, every five minutes, catches ETA drift.
 
 {3.2} Each run decides only for printers that are ready: in auto, idle and cleared (spec 4.1.3). For
 busy printers it forecasts, and a forecast is never a commitment.
@@ -117,6 +119,13 @@ holds the permission to clear plates there (`printers.operate`) and clears every
 location; the server builds presence only from such people. Covering only some places of a location is
 not in M3 (SQ13).
 
+{4.1a} A location also has staffed hours: weekly stretches, with date exceptions, during which someone
+is there without saying who. They count as the presence of "someone" with the farm's round values, and
+people's schedules add to them by union; a person's schedule never narrows them, only a date exception
+on the hours does. A person without a schedule is not on shift and inherits nothing from the hours. A
+location with no staffed hours, no schedules and no announced changes has an unknown schedule: it has
+no rounds, and its reminders go to the group chats only (4.9).
+
 {4.2} A change is about one person's presence:
 
 | Said | Change | Effect on presence |
@@ -125,11 +134,12 @@ not in M3 (SQ13).
 | "I'm leaving at 18:00 instead of 20:00" | `leave_at` 18:00 | the stretch that contains 18:00 ends then; at the current time it means "leaving now" |
 | "I won't come tomorrow morning" | `not_coming` 00:00 to 12:00 | that span is cut out of their stretches, splitting one if needed |
 | "Tomorrow I'll be here 10 to 20" | `coming` 10:00 to 20:00 | a new stretch |
-| "I'll drop by at 20:00 and 22:00" | two `coming` | two short stretches, 20 minutes each unless the person says otherwise |
+| "I'll drop by at 20:00 and 22:00" | two `coming` | two short stretches, `dropInMin` each (20 minutes by default) unless the person says otherwise |
 
 Everyone changes their own presence. The permission `presence.manage`, held only by admins by default,
-lets a person change anyone's. "Nobody tomorrow" for a whole location is `not_coming` for everyone and
-needs that permission (SQ18). Parsing such phrases from free text stays as in spec 4.3.11.
+lets a person change anyone's. "Nobody tomorrow" for a whole location is `not_coming` for everyone who
+works there and for the location's staffed hours (4.1a), and needs that permission (SQ18). Every way of
+saying "I'll drop by" should ask for how long. Parsing such phrases from free text stays as in spec 4.3.11.
 
 {4.3} Rounds come from the union of everyone's presence. Stretches that overlap or touch merge first,
 so two people on site at 14:00 make one round. The first round of a merged stretch is at its start and
@@ -185,7 +195,10 @@ at most every 90 minutes between, as finishes call for them. The 22:00 visit com
 who is reminded. The round reminder is the visit reminder of spec 4.8.6. From M3 it goes to the private
 chats of the people present and once to the farm's group chat, and the "I'm going" answer of spec
 4.8.6a works as built. The first visit recorded ends the reminder for the rest (SQ14). A person who is
-not on shift gets no reminder (D4).
+not on shift gets no reminder (D4). A round that belongs to the staffed hours alone (4.1a) is announced
+in the group chats only, and so is every reminder of a location without presence data. "The group
+chat" means every group chat whose binding covers the printers concerned; until chats are bound to
+locations or printers (backlog), every group chat is bound to the farm.
 
 {4.10} A plate cleared by someone outside their presence is only an event. The printer is ready, the
 loop decides for it as usual, and the clear creates no presence and no extra round (SQ16). Check-in and
@@ -212,7 +225,10 @@ person takes to clear one printer, a range from a shortest to a longest time per
   never promises a start too early. A faster person starts it earlier, and the next run replans.
 
 The walk order is the order in which the printers of a round become ready. The overview shows it for
-the next round.
+the next round. A printer paused for a spool swap (4.5.7) is an action of the walk like a clear, with
+its own duration: the spool change time per person, a range like the clearing duration
+(`spoolChangeMinS` and `spoolChangeMaxS`, 2 and 5 minutes by default). The paused print resumes at its
+place in the walk, not at the round's start.
 
 ## 5. Print blocks
 
@@ -220,7 +236,9 @@ the next round.
 place or one printer, and a printer is covered by every block on its chain: the farm's, its location's,
 its place's and its own. A window is one-off (a start and an end; no start means "from now", no end
 means "until someone lifts it") or weekly, as stretches of local time in the location's time zone. A
-weekly stretch whose end is at or before its start runs past midnight. Every block has a note that
+block on the whole farm is one window in absolute time, entered in the farm's time zone and in force on
+every location at the same instants, whatever their zones. A weekly stretch whose end is at or before
+its start runs past midnight. Every block has a note that
 people see, such as "neighbours sleep", "planned power cut" or "moving Tiger". The scheduler never reads
 the note.
 
@@ -243,7 +261,9 @@ block's policy, set when it is created:
 app or the bots, or a G-code file or macro on the printer. It needs `printers.operate` (D5). A round
 never starts a print, and neither does a person merely being there: a reservation that does not start
 by itself waits for the confirmation, whenever it comes (SQ29). The wait counts as idle time from the
-window's end.
+window's end. A confirmation freezes the reserved plate: the person checked that start, so a later run
+that finds a better plate changes nothing and only says so on the printer ("a better plate is
+available, confirm again").
 
 {5.5} For every printer the scheduler:
 
@@ -427,8 +447,13 @@ infinity turns the rule off and leaves pure priority; N set to 0 makes the sched
 and use priority only to break ties.
 
 {6.8} Deadline forecast. The scheduler plays the queue forward with the same rule and the known rounds,
-and flags an order when its last part lands after the deadline (SQ8). It warns the owner ahead, by
-`deadlineWarningLeadH` (24 hours by default, D6), which the farm sets and an order can override.
+and flags an order when its last part lands after the deadline less a margin (SQ8). The margin is
+`deadlineMarginPct` of the work still left on the order, 20% by default, which the farm sets and an
+order can override; it absorbs a printer failing along the way. It warns the owner ahead, by
+`deadlineWarningLeadH` (24 hours by default, D6), which the farm sets and an order can override. Each
+order's verdict is computed without the boost its own flag would give it, so a flag does not flap; a
+flag stays until the order is done or its deadline has passed, and clears only when the replay without
+the boost makes it with the margin.
 Spreading the remaining work evenly over the fitting printers is not enough: in the draft's
 simulation such a forecast flagged an order only after a day of other work and the order missed its
 deadline.
@@ -614,12 +639,18 @@ be set, a default, and a description that the screen shows next to the control. 
 | Setting | Scale and levels | Default | Description |
 |---|---|---|---|
 | `swapThresholdMin` (N) | equipment: farm, location, place, printer | 120 | How much idle time a lower-priority plate must save to go first (6.3). |
-| `swapStrategy` | equipment: farm, location, place, printer | `step_by_step` | How the scheduler walks down the candidates, with the example of 6.5. |
+| `swapStrategy` | equipment: farm, location, place, printer | `step_by_step` | How the scheduler walks down the candidates, with the example of 6.5; `priority_only` turns the rule of 6.3 off and leaves pure priority (the setting of 6.7). |
 | `reservationMinSavingMin` | equipment: farm, location, place, printer | 15 | How much a new choice must save to replace a reserved plate; a deadline or a presence change skips it (3.5). |
 | `runoutPolicy` | farm only | `product_first` | Product first or spool timing first, with the example of 8.3. |
 | `blockMarginPct`, `blockMarginMin` | farm only | 5, 10 | How far before a block's start plus its overrun a plate must end (5.5). Shown as one control. |
 | `blockedPrintsCall` | farm only | no | Whether a print that finished on a blocked printer counts toward calling people (5.12). |
 | `deadlineWarningLeadH` | order: farm, order | 24 | How long before a forecast miss the owner is warned (6.8). |
+| `deadlineMarginPct` | order: farm, order | 20 | How much of the work left an order must finish ahead of its deadline before it counts as on time (6.8). |
+| `preheatMin` | catalog: farm, profile, printer | 10 | How long the bed takes to heat for a print, a conservative value the printer is guaranteed to stay within, never less (7.1). |
+| `startMeshMin` | catalog: farm, profile, printer | 3 | How long the printer's own bed mesh at the start of a print takes, which the slicer's estimate leaves out; conservative, guaranteed, never less. Added to every plate's duration. |
+| `dropInMin` | farm only | 20 | How long a drop-in lasts when the person does not say (4.2). |
+| `spoolChangeMinS`, `spoolChangeMaxS` | person: farm, user | 120, 300 | The shortest and longest time a person takes to change a spool (4.13). Shown as one control, like the clearing duration. |
+| `fullSpoolG` | farm only | 1000 | The weight assumed for a new spool after a swap when Spoolman does not say (8.2). |
 
 {12.2} Settings the scheduler reads that exist already: the minimum interval, tolerance and idle
 allowance of the next visit, which are also the round values (person scale, spec 9.4a, D2); the
@@ -627,12 +658,23 @@ clearing duration per printer (person scale, spec 4.3.4); the cooling time (spec
 once model and printer settings exist); `onMyWayTimeoutMin` (spec 4.8.6a); and the maximum idle time
 after a runout for runout advice (spec 4.5.8).
 
+{12.3} Later, from history instead of the settings (backlog, in the owner's words): the heat-up time
+of each printer measured from its own heat-ups, counted from the mean temperature of a switched-off,
+cooled printer (where the temperature stopped falling, which amounts to the room's mean temperature
+over about a month; there is enough data for that); the start mesh time per file, or from the nearest
+file with similar X and Y extents. The settings of 12.1 stay as the fallback.
+
 ## 13. Permissions
 
 {13.1} New permissions, held only by admins by default:
 
 - `blocks.manage`: create, change and lift print blocks of every kind (5.2);
-- `presence.manage`: change anyone's presence, including "nobody tomorrow" for a location (4.2).
+- `presence.manage`: change anyone's presence, including "nobody tomorrow" for a location (4.2);
+- `locations.manage`: create, change and delete locations and their staffed hours;
+- `power.manage`: create, change and delete power sources and set a printer's start cost (section 7).
+
+Permissions are cheap: a thing of its own gets its own permission rather than sharing one, and the list
+does not grow by one per button.
 
 {13.2} Changing one's own presence and confirming a start need `printers.operate` (4.1, 5.4).
 
@@ -692,6 +734,12 @@ not on shift gets none (4.9).
 {D6} The deadline warning lead time defaults to 24 hours (6.8).
 
 {D7} The permission names `blocks.manage` and `presence.manage` (13.1).
+
+{D8} On 30 October 2026 the owner settled the open calls of the implementation plan
+(`docs/superpowers/plans/2026-10-30-m3-scheduler.md`, "Holes found"): staffed hours of a location
+(4.1a), the drop-in and spool change settings (4.2, 4.13), the farm block's zone (5.1), the frozen
+confirmation (5.4), the deadline margin (6.8), the settings of 12.1 added that day, the permissions of
+13.1, and the latch after any restart or reconnect (spec 4.1.4).
 
 ## 16. Left to the builder
 

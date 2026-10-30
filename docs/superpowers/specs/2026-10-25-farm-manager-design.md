@@ -196,11 +196,14 @@ service covers both broken and under maintenance and takes an optional reason.
 
 {4.1.4} A safety latch, "needs check", keeps a printer out of auto until a person explicitly returns it.
 It is set by a Klipper error or shutdown, an emergency stop, a failed or cancelled print, the printer's
-first connection, leaving out of service, and an unclean shutdown of the manager. It is not set when a
-printer drops out and comes back while it was cleared or awaiting clear, by a host reboot, by a routine
-`FIRMWARE_RESTART` or `SAVE_CONFIG` while idle, or by a Moonraker-only restart: the plate still has to be
-cleared before anything starts, so these add no risk, and a blackout on inverter power does not require a
-visit to every printer.
+first connection, leaving out of service, any restart of the manager, and any lost and regained
+connection between the manager and the printer, in each case for a printer that is not printing or
+paused at that moment; a printer found printing or paused is adopted as a known state (4.2.12). While
+the manager could not see a printer, someone may have printed on it, cleared it or taken it apart, and
+neither the printer's state nor Moonraker's job history (which not every printer offers) can prove
+otherwise. A routine `FIRMWARE_RESTART` or `SAVE_CONFIG` over a live connection does not set the latch:
+the manager watched the whole time. The owner chose this over the earlier exemptions for clean restarts
+and short drops on 30 October 2026; a screen that makes the walk after a latch quick is in the backlog.
 
 {4.1.5} Mode can be changed from the UI, from bots and from printer macros. Every change is an event. A
 maintenance log can be built on these events later, as a plugin.

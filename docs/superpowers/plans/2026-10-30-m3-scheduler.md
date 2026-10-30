@@ -1,0 +1,1539 @@
+# M3 Scheduler Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Build the M3 scheduler: locations, people's schedules and presence, rounds and the round
+forecast, print blocks, the power budget, spools, and the pure decision engine that picks the next
+plate for every cleared printer and explains why.
+
+**Architecture:** Every rule lives as pure functions in `packages/core/src/scheduler/`, fed by a
+`SchedulerInput` snapshot and a `Clock`, and tested on fixtures taken from the spec's worked example.
+A `SchedulerLoop` in core turns events into short decision runs, persists reservations, and hands each
+reserved printer to a dispatch job of its own that talks to the printer through a `Dispatcher` port.
+The API exposes locations, schedules, blocks, power sources, the round forecast and the decisions; the
+web app and the Telegram bot build their text from the structured decisions.
+
+**Tech Stack:** TypeScript on Node 24, Kysely on PostgreSQL, Fastify with TypeBox, tapable hooks,
+React with React Aria Components and Lingui, vitest, the Moonraker simulator.
+
+**Spec:** `docs/superpowers/specs/2026-10-28-scheduler-design.md` (the scheduler spec), with the main
+design `docs/superpowers/specs/2026-10-25-farm-manager-design.md` (the spec), the draft
+`docs/superpowers/specs/2026-10-27-scheduler-draft.md` and the bed level check
+`docs/superpowers/specs/2026-10-27-bed-level-check-design.md` (bed level) with its plan
+`docs/superpowers/plans/2026-10-30-bed-level-check.md` (the bed plan). The reference prototype is
+`packages/scheduler` on the branch `claude/scheduler-prototype-settled`.
+
+**Where `main` stands (30 October 2026):** the bed plan's part A tasks A1 to A15 are built (bed
+measurements, `PrinterView.bedLevel`, the twelve `bed*` settings on the catalog scale, migrations 0023
+and 0024); A16 onwards (the write path, the runner) is not. Built-in roles are built (`BUILTIN_ROLES`,
+migration 0026). The settings cascade has the levels farm, model, profile, printer and user
+(migration 0025). The highest migration is 0026.
+
+## This plan needs a second pass after M2
+
+M2 ("queue and clear", spec 11.3) is not built: there are no plates, parts, products, orders, queues,
+batches, stock, uploaded files, print runs, spools, power sources or farm-side pre-heat, and the
+Moonraker adapter sends read-only calls only. The owner decided on 30 October 2026 to build M3 as
+"core plus contract": every phase below that does not need M2 is built now, against fixtures where the
+input would come from M2, and the section "What M3 needs from M2" states the contract M2 has to meet.
+Phase 7 wires the scheduler to the real entities and waits for M2. **When the M2 specs (M2a catalog,
+M2b files and printing, M2c queues) are approved, re-read this plan against them: the types in "What
+M3 needs from M2", the dispatcher port and every task of Phase 7 must be checked and corrected before
+Phase 7 starts.**
+
+An independent review of the first version of this plan (30 October 2026) found 5 critical, 21
+important and 15 minor issues. The section "Review" at the end says what happened to each; the
+resolutions are folded into the holes and tasks below.
+
+## Holes found
+
+Each hole names the gap, then the resolution. **[owner]** marks a decision the owner made on 30
+October 2026, either for the first version or while going through the defaults one by one;
+**[default]** marks a call made inside the spec's intent that the owner has not overturned.
+
+**H1. M2 does not exist, and the scheduler consumes almost nothing else.** **[owner]** Core plus
+contract: Phases 0 to 6 build what stands on its own, the engine is tested on fixtures, Phase 7 wires
+it to M2 and waits for it. The power budget and Spoolman are in M3 by spec 11.4 and are built here.
+
+**H2. There is no location.** Spec 3.1 and 5.1.7 give a location the schedule, the power sources, the
+printers and its own time zone. The code has places and one farm time zone. **[owner]** Phase 0 adds
+locations with a migration that creates one default location and attaches every place to it; a
+printer belongs to its place's location, else to the default location. "Farm" may later be renamed
+"organisation"; this plan renames nothing and says `location` wherever a location is meant. Phase 0
+may become a plan of its own if the owner wants it earlier.
+
+**H3. Nobody has a schedule, so there are no rounds.** **[owner]** A location has weekly "staffed
+hours" with date exceptions. They count as the presence of "someone" with the farm's round values.
+People's schedules add to them by union and never narrow them; only a date exception does ("nobody
+tomorrow" writes an `off` exception on the hours as well as a `not_coming` for every person). A
+person's empty schedule inherits nothing.
+
+**H4. Rounds, the next visit and "on my way" are per location.** **[owner]** The two sites may be in
+different cities. `nextVisits` runs over one location's printers with that location's last visit,
+`GET /api/visit` and the `visit` message carry one plan per location, reminders are planned per
+location and name it when the farm has more than one, and one person is on the way per location
+(Task 0.6).
+
+**H5. Reminders on a location without presence data.** **[owner]** A location with no staffed hours,
+no schedule and no announced change has an unknown schedule: its reminders go to the group chats
+only. As soon as it has any presence data, the rule of spec 4.9 applies (the people on shift and the
+group chats). This changes today's behaviour, where every linked private chat is reminded.
+
+**H6. 5.12 mixes a duration with a count.** **[owner]** Read the spec's own example: with
+`blockedPrintsCall` on, a finished print on a blocked printer counts as a waiting printer from the
+moment it is ready, under the usual idle allowance and tolerance; with it off (the default) it never
+counts until the block ends and the visit lists it as blocked. The first bullet of 5.12 explains why
+the setting is useful and adds no rule.
+
+**H7. Hooks are async, the engine is pure and re-lists candidates inside the lookahead.** **[owner]**
+The loop runs the `filterCandidates` hook (which plates a printer may consider) once per run and hands
+`decide` a mask `allowed(printerId, plateId)`. Ranking (reordering a printer's candidates before the
+swap rule) is a `SyncWaterfallHook`, `rankCandidates`, called between steps 3 and 4 of spec 3.4.
+Ranking from another process is not in M3 (backlog).
+
+**H8. N set to infinity.** **[owner]** `swapStrategy` gets a third value, `priority_only`: pure
+priority, and the screen hides the threshold. `swapThresholdMin` is 0 to 1440.
+
+**H9. Pre-heat time and the start-of-print mesh have no source.** The engine needs how long a bed
+heats (power hold, start times) and how long the printer's own mesh at the start of a print takes
+(the slicer's estimate leaves it out). **[owner]** Two settings on the levels farm, profile and
+printer: `preheatMin` (10) and `startMeshMin` (3), both described as conservative values the printer
+is guaranteed to stay within. Learning them from history goes to the spec's backlog in the owner's
+words: heat-up measured from the mean temperature of a switched-off, cooled printer (where the
+temperature stopped falling, which amounts to the room's mean over about a month); the mesh time per
+file or from the nearest file with similar X/Y extents.
+
+**H10. Notifications have no recipients.** **[owner]** `notifications` gets `recipient_ids` (null
+means everyone) and `to_group_chats`. The centre, its badge, the event stream and the Telegram
+notifier show a notification to a person only when they are among the recipients or the list is
+null; extension tokens see everything so they can route. `to_group_chats` means every group chat
+whose binding covers the subject; today every group chat is bound to the farm, so it means all of
+them. Binding chats to a location or to printers is backlog.
+
+**H11. A restart of the manager, or a printer that was out of reach.** **[owner]** After any restart
+of the manager, and after any lost and regained connection to a printer, a printer that is not
+printing or paused is latched (`needs check`, reasons `restart` and `reconnected`) and waits for a
+person; a printer that is printing or paused is adopted as a known state. Job history is not trusted:
+it is not available on every printer, and it cannot tell that a printer was taken apart. A Klipper
+restart over a live connection is not a reconnect. This changes spec 4.1.4, which exempted clean
+restarts and short drops. Reservations are stored with `preheatSentAt`, written only after the heater
+command was acknowledged; after a restart a reservation whose print is not running is `interrupted`,
+and its heaters are switched off only when the bed's targets are the ones the farm set and no job
+runs (the one command the loop may send under the latch). A reserved printer found printing the
+reserved plate becomes that plate's print run (I17). A UI that makes the walk after a latch quick is
+backlog.
+
+**H12. A confirmed start, then a changed reservation.** **[owner]** A start confirmation freezes the
+reserved plate. A later run that finds a better plate shows "a better plate is available, confirm
+again" on the printer and changes nothing by itself.
+
+**H13. A spool runs out for real.** **[owner]** The sensor pauses the print; the printer is busy, its
+expected end is `the round at its location that swaps the spool + the swap's place in the walk +
+remaining`. Spool swaps join the round's walk next to clears, with their own duration: new settings
+`spoolChangeMinS` and `spoolChangeMaxS` (120 and 300, farm and person, one field with two ends like
+the clearing duration). The k-th action of a round ends at the round's start plus the longest times
+of the actions before it; the visit uses the shortest times. A `spool_replaced` event replans.
+
+**H14. Daylight saving and clock jumps.** **[owner]** A wall time that does not exist on a changeover
+resolves to the first instant after it; an ambiguous one resolves to its first occurrence. A night
+block 22:00 to 07:00 is 8 or 10 hours that night, never split. Intervals, tolerances and horizons are
+counted in instants. The loop's timers never reach further than the slow tick (5 minutes) and
+everything is recomputed from `clock.now()`, so a jump of the server clock only shifts the next tick.
+
+**H15. Blocks and time zones.** **[owner]** A block on a location follows that location's zone. A
+farm-wide block is one window in absolute time, entered in the farm's zone (shown in the viewer's
+zone with the farm's named) and in force on every location at the same instants, whatever their
+zones.
+
+**H16. The deadline forecast replays the queue (6.8, 16.2).** **[owner]** `forecastDeadlines` runs
+`decide` without lookahead over a simulated farm, from print end to clearing round to the next
+decision, until every order with a deadline has no remaining demand or the horizon ends (the latest
+deadline plus one day, at most 14 days). Each order's verdict is computed with every other at-risk
+order boosted and its own boost removed, so the flag does not flap; a flag stays until the order is
+done or its deadline has passed, and clears only when the replay without the boost makes it with the
+margin. The margin is the new setting `deadlineMarginPct` (20, farm and order): an order is at risk
+when its last part lands later than `deadline minus 20% of the work left`, which also absorbs one
+printer failing. `deadline_at_risk` notifies once per flag, `deadlineWarningLeadH` ahead.
+
+**H17. The likely next plate of busy printers (SQ17).** **[owner]** After the ready printers have
+chosen, the round forecast runs `nextPlate` for each busy and locked printer in the order of their
+clear times, consuming demand. Marked `likely`, never stored as a reservation.
+
+**H18. A full spool after a swap.** **[owner]** The spool's initial weight from Spoolman when known,
+else the farm setting `fullSpoolG` (1000).
+
+**H19. "Spool replaced" is the first write to Moonraker.** **[owner]** One write guard in the adapter
+for every command the manager sends, checking the method and its parameters: `printer.gcode.script`
+takes only lines built from typed steps (a heater the printer listed, a target within its `max_temp`,
+never `SAVE_CONFIG`, `M112`, `RESTART`), `server.spoolman.proxy` takes only `GET` under `/v1/spool`,
+`server.spoolman.post_spool_id` takes a spool id, uploads go only to the `gcodes` root under the
+manager's path prefix. The bed plan's A16 creates `createWriteGuard` if it lands first; whichever
+lands second extends it.
+
+**H20. The measurement's hand-over.** **[owner]** A start decision carries `measurementFirst`; the
+loop calls `runMeasurement(printerId, { thenPlate, preheatAt })`. When a plate follows and its pre-heat
+is due within a minute of the measurement's end, the bed stays hot and the power slot passes to the
+pre-heat (`handOverToPreheat`); otherwise, and always when `thenPlate` is null, heaters and motors go
+off. Pre-heat accepts a bed that is already hot.
+
+**H21. Block warnings and manual printers.** **[owner]** Every running print on a covered printer
+counts, whatever its mode: the block is about the room.
+
+**H22. "The reply shows what starts next" (spec 4.2.11).** **[owner]** The plate-cleared handler pokes
+the loop and waits for the decision run that covers the printer, at most 2 seconds, then answers with
+the decision; the event stream carries it to everyone else. Decision runs never wait for hardware
+(C3), so 2 seconds is realistic.
+
+**H23. Cooling is not in the prototype.** **[owner]** `run()` adds the printer's `coolingS` to the
+print's end before looking for the clearing round (spec 4.1.8).
+
+**H24. The first round of a stretch under way.** **[owner]** When the last visit at the location lies
+inside the same merged stretch, the stretch's first round is at `max(now, lastVisitAt + interval in
+force)`, clamped to the stretch's end. A separate stretch (the 22:00 drop-in of spec 4.8) always has
+its round at its start.
+
+**H25. Two margins shown as one control.** **[owner]** `blockMarginPct` and `blockMarginMin` are two
+settings and one field.
+
+**H26. The settings cascade is a dependency.** `main` has the levels farm, model, profile, printer
+and user. **[owner]** The remaining levels of ADR 0013 that M3 needs, location, place and order, and a
+resolver that takes a definition and a context, are built before the rest of M3 (Task 0.5). Deleting
+a location, place or order deletes its rows in the same transaction. `farm_settings` and
+`user_settings` stay (spec 9.4b).
+
+**H27. "Works at the location", "on shift during the window".** **[owner]** Works at: has a schedule,
+a date exception or an announced change at the location within the last 8 weeks. On shift during a
+window: their presence overlaps it. Old announced changes are pruned.
+
+**H28. A drop-in's length.** **[owner]** The farm setting `dropInMin` (20); a time the person gives
+wins. Every "drop by" UI should ask for how long (backlog).
+
+**H29. Where explanations live.** **[owner]** The current decision of every printer is kept in memory
+and sent on the event stream; a reservation stores its decision as JSON. A history of decisions is
+backlog.
+
+**H30. Existing farm settings and the location level.** **[owner]** No existing setting moves to the
+location level; `timeZone` becomes a column of the location (null means the farm's). The host and
+MCU temperature limits move to the catalog scale (farm, model, profile, printer), since boards and
+cooling differ per printer (Task 1.3). The notification grouping window is really about every
+channel, not Telegram; renaming it and giving it a person level is backlog.
+
+**H31. The "avoid runouts" day (spec 3.13).** **[owner]** A flag on a location's date exception, set
+on the schedule screen.
+
+**H32. Guards.** **[owner]** The `beforeStart` guard runs before pre-heat and again right before the
+print is sent, never inside `decide`. A veto makes the printer `wait` with reason `guard_vetoed` and
+the guard's text; the next event tries again. A guard that waits for a person is backlog.
+
+**H33. The group chats and rounds.** **[owner]** The group chats get one reminder per round, whoever
+is on shift; a round that belongs to "someone" (H3) reaches only the group chats.
+
+**H34. Permissions.** **[owner]** Four new permissions, admin only by default: `locations.manage`,
+`power.manage`, `blocks.manage`, `presence.manage`. Permissions are cheap: a thing of its own gets
+its own, and the list does not bloat with one per button. Place-level setting values need
+`printers.manage`. Spool actions and one's own presence need `printers.operate`. New permissions are
+delivered through `PERMISSIONS`, their labels and `BUILTIN_ROLES` (the roles plan is on `main`), not
+by a grant migration.
+
+## What M3 needs from M2
+
+The contract the engine and the loop consume. M2's specs (M2a catalog, M2b files and printing, M2c
+queues and their consequences) must provide these or say why the shape differs; then Phase 7 is
+corrected. Types live in `packages/core/src/scheduler/model.ts` from Task 2.0 on, so M2 can import them.
+
+```ts
+/** A plate as the engine sees it (spec 3.8, 4.6.3). From M2a and M2b. */
+export interface SchedulerPlate {
+  id: string;
+  /** The immutable file version queued work refers to (spec 4.6.1). */
+  versionId: string;
+  name: string;
+  /** The printer profile the file was sliced for (spec 3.8). A plate without one never fits a printer. */
+  profileId: string;
+  requiredTags: string[];
+  material: string;
+  colour: string;
+  durationS: number;
+  filamentG: number;
+  /** First-layer bed temperature, what pre-heat targets (spec 4.10.1). */
+  bedTempC: number;
+  /** Parts one print yields, by part id. */
+  yields: Record<string, number>;
+}
+
+/** An order with the demand of its open batch (spec 3.9, 4.3.13 to 4.3.15). From M2a. */
+export interface SchedulerOrder {
+  id: string;
+  name: string;
+  queueId: string;
+  priority: number;
+  deadline: Date | null;
+  /**
+   * Parts still to print: demand minus stock minus every plate running. M3's own reservations are
+   * NOT subtracted here; the engine subtracts and gives back its own (I17).
+   */
+  remaining: Record<string, number>;
+}
+
+/** A queue and the printers that serve it (spec 3.4, 4.3.7). From M2c. */
+export interface SchedulerQueue {
+  id: string;
+  name: string;
+  priority: number;
+  partsOrder: 'balanced_kits' | 'part_by_part';
+  printerIds: string[];
+}
+
+/** What a busy printer prints, for rounds and same-part rounds (spec 4.2.4). From M2b. */
+export interface RunningPrint {
+  printerId: string;
+  plateId: string | null;
+  parts: string[];
+  endsAt: Date;
+  /** Grams the running print still needs, from gcode metadata and progress; null when unknown. */
+  filamentRemainingG: number | null;
+}
+
+/** What a dispatch job asks a printer to do (spec 4.2.1 to 4.2.3). From M2b, except the last two. */
+export interface Dispatcher {
+  /** Puts the plate's file on the printer when a file of its unique name is not there; resolves when it is. */
+  uploadPlate(printerId: string, plate: SchedulerPlate, signal: AbortSignal): Promise<void>;
+  /** Heats every bed zone to `bedTempC` (clamped to each heater's max_temp) with non-blocking commands; resolves on the acknowledgement. */
+  preheat(printerId: string, bedTempC: number, signal: AbortSignal): Promise<void>;
+  /** Resolves when every bed zone is within tolerance of its target, or rejects on `signal`. */
+  waitForBed(printerId: string, bedTempC: number, signal: AbortSignal): Promise<void>;
+  cancelPreheat(printerId: string): Promise<void>;
+  /** Sends the print; resolves once Moonraker reports it running (spec 4.4.2); rejects with `StartRefused` on a definite refusal, `StartUnclear` otherwise (spec 4.2.3). */
+  startPrint(printerId: string, plate: SchedulerPlate): Promise<void>;
+  /** Switches off the heaters the farm turned on; a no-op when a job runs or the targets are not ours (I3). */
+  heatersOff(printerId: string): Promise<void>;
+  /** Bed level 5.3 to 5.5; the bed plan implements it. Resolves once the run is under way. */
+  runMeasurement(printerId: string, options: { thenPlate: SchedulerPlate | null; preheatAt: Date | null }): Promise<void>;
+}
+```
+
+Events the loop listens for (spec 3.1) and who raises them: `plate_cleared`, `print_ended` and
+`power_freed` (hooks added in Task 7.3), `external_print_adopted` (M2c), `order_changed` (M2a: a new
+order, a priority or deadline change, a batch closing), `spool_replaced` (Phase 6), `power_changed`
+(Phase 6), `presence_changed` (Phase 2), `block_changed` and the block boundary timers (Phase 4 and
+Task 7.3), `start_confirmed` (Phase 7), `measurement_finished` (bed plan). M2a must compute
+`remaining` with running work counted (spec 4.3.13) and open the next batch when the current one is
+covered. M2b must give every plate its profile, keep the clear token and the service files, and
+report job history so M2c can bind a print found running after a restart to its plate (I17). M2c's
+reconciliation adopts prints; it never clears a latch (H11).
+
+## Interfaces for other plans
+
+Names other plans may rely on. They are created in the phase named and do not change afterwards
+without a note in this file.
+
+| Interface | Where | Phase | Who relies on it |
+|---|---|---|---|
+| `Location`, `LocationRepository`, `PrinterView.location: { id, name }`, `locations.time_zone`, permission `locations.manage` | `packages/core/src/location.ts`, `packages/db/src/locations.ts` | 0 | M2 (queues per location), kiosk, bed level |
+| `GET /api/visit` as `{ locations: [{ location, plan }] }`, `visit` and `on_my_way` messages with `locationId`, `OnMyWay.locationId` | `packages/api/src/routes/visit.ts`, `packages/core/src/on-my-way.ts` | 0 | web, Telegram, kiosk, favicon badge |
+| `SettingScope` with `location`, `place`, `order`; `resolveSetting(definition, values, context)` | `packages/core/src/settings.ts` | 0 | bed level, M2a (`order` level) |
+| `Presence`, `PresenceChange`, `presenceFor(...)`, permission `presence.manage` | `packages/core/src/scheduler/presence.ts` | 2 | Telegram, kiosk |
+| `Round`, `roundsFor(...)`, `RoundForecast`, `GET /api/rounds`, event `rounds` | `packages/core/src/scheduler/rounds.ts`, `packages/api/src/routes/rounds.ts` | 3 | web, Telegram, favicon badge |
+| `PrintBlock`, `PrintBlockPolicy.measurementsAllowed`, `blockedStretches(...)`, `blockAllowsMeasurement(stretches, at)`, permission `blocks.manage` | `packages/core/src/scheduler/blocks.ts` | 4 | bed plan 6.7 |
+| `BlockSchedule` (the bed plan's `PrintBlocks`): `at(printerId, at)`, `measurementFits(printerId, from, to)`, `onChange(listener)` | `packages/core/src/scheduler/block-schedule.ts` | 4 | bed plan B3, B4, B6 |
+| `SchedulerPrinter.measurement: MeasurementNeed | null`, `Decision` kind `measure`, `StartDecision.measurementFirst`, `StartDecision.measurementSkipped`, `Dispatcher.runMeasurement(printerId, { thenPlate, preheatAt })` | `packages/core/src/scheduler/model.ts` | 2, 5, 7 | bed plan part B |
+| `readyForDispatch(view)` (the bed plan's B5) is the dispatcher's precondition; `readyForCommand(view, reservation)` extends it during the farm's own pre-heat | `packages/core/src/printer.ts`, `packages/core/src/scheduler/loop.ts` | 7 | bed plan B5 |
+| `SchedulerInput`, `decide`, `explain`, `forecastDeadlines`, `roundForecast` | `packages/core/src/scheduler/` | 5 | M2 (input builder), simulation |
+| `PowerSource`, `PowerBudget` with `tryClaim`, and the bed plan's `PowerGate` (`acquire(printerId, purpose, signal)` → `PowerHold { release, handOverToPreheat }`) implemented by it; `Spool`; `createWriteGuard` with parameter checks; permission `power.manage` | core, `packages/adapter-moonraker/src/write-guard.ts` | 6 | bed plan A17, B4; M2b pre-heat |
+| `SchedulerLoop`, `SchedulerInputSource`, `ReservationStore`, `SchedulerEvent`, `DispatchJob` | `packages/core/src/scheduler/loop.ts`, `dispatch.ts` | 7 | M2, bed level |
+
+For the bed plan, part B: `SchedulerPrinter.measurement` is `{ due: boolean; forced: boolean;
+expectedS: number; heatUpS: number }` (null when the feature is off or the printer has no probe). A
+start decision carries `measurementFirst: { at: Date; endsAt: Date } | null` and, when a due
+measurement was not placed, `measurementSkipped: 'would_add_idle' | 'deadline_at_risk' | 'block' |
+'waiting_for_power' | null`; a printer with nothing to print gets `{ kind: 'measure', at, endsAt,
+reason: 'nothing_to_print' | 'forced' }`. The loop calls `runMeasurement(printerId, { thenPlate,
+preheatAt })` from the printer's dispatch job and, on `measurement_finished`, runs again. A printer
+whose `bedLevel.running` is not null is `{ kind: 'measuring', endsAt }` to the engine: busy for the
+rounds, never ready. The power slot for the measurement's heat-up is acquired by the bed side
+through `PowerGate.acquire(printerId, 'bed_measurement', signal)`, which `PowerBudget` implements.
+
+## Global Constraints
+
+- Domain code reads no system time: every function takes a `Clock` or a `now: Date` (spec 5.1.1; the
+  Biome plugin rejects `Date.now()` and `new Date()`).
+- Exported scheduler types use `Date` for instants and seconds (`...S`) for durations, as core does;
+  the engine may compute in epoch milliseconds internally.
+- Every new table and column gets `describeTable` in its migration; `pnpm docs:schema` runs after each
+  migration and `docs/schema.md` is committed with it. Migration numbers below are placeholders
+  (`00NN-name`); take the next free number when the task runs (0027 is the next on `main` today).
+- Every setting has a description shown next to the control (ADR 0013) and a default that works on an
+  empty database. New settings and defaults: `swapThresholdMin` 120, `swapStrategy` `step_by_step`,
+  `reservationMinSavingMin` 15, `runoutPolicy` `product_first`, `blockMarginPct` 5, `blockMarginMin`
+  10, `blockedPrintsCall` off, `deadlineWarningLeadH` 24, `deadlineMarginPct` 20, `preheatMin` 10,
+  `startMeshMin` 3, `dropInMin` 20, `spoolChangeMinS` 120, `spoolChangeMaxS` 300, `fullSpoolG` 1000,
+  `runoutIdleMaxMin` 120.
+- No real products, people, places or hosts anywhere; examples are cats and cat toys (printers Luna,
+  Mittens, Socks, Tiger, Ginger, Nala, Pumpkin, Smokey; plates "Wand handles x4", "Laser mouse shells
+  x8", "Scratching post base"; time zone `Europe/Paris` in tests).
+- Nothing is ever sent to a real printer from tests; anything that heats or moves a printer is tested
+  against `packages/moonraker-sim` only, and every command goes through the write guard.
+- UI work goes through the better-design skill and its MCP (ADR 0010): principles before, review rules
+  after; the owner reviews mockups before a screen is built (spec 7.8). The Ukrainian texts keep
+  "блокування друку" (a block) apart from "заборона зняття" (the hold) and avoid literal translations.
+- English and Ukrainian strings together; `pnpm i18n:extract` after UI changes; `pnpm check` before
+  every commit; commits carry `Co-Authored-By: Claude <noreply@anthropic.com>`.
+- Permissions: see H34.
+
+## Review Focus
+
+1. A weekly stretch across a daylight-saving change: a block 22:00 to 07:00 on the night the clocks
+   move must be one stretch of 8 or 10 hours, and a round interval must stay 90 minutes of real time.
+   Pinned in Tasks 2.1 and 4.2.
+2. The same input decided twice gives the same decisions, three runs in a row give the same at-risk
+   set, and a reservation whose pre-heat has not begun is replaced only above
+   `reservationMinSavingMin`. Pinned in Tasks 5.5, 5.6 and 5.8.
+3. A printer that is `offline`, `manual`, `out_of_service`, latched, measuring, heating by hand or
+   not cleared never receives a reservation, a pre-heat or a measurement, and nothing is sent to a
+   printer inside a block or over the power budget at the moment of the command (anti-goal 2.3.3).
+   Pinned in Tasks 5.5, 7.1 and 7.4.
+4. Removing a location, a place or a person with presence must not leave rounds, blocks or
+   reservations pointing at nothing. Pinned in Tasks 0.2, 2.2 and 4.1.
+5. Reminders during a clearing hold, on a location without presence data, and to a person whose
+   shift ended an hour ago: the first sends nothing, the second goes to the group chats only, the
+   third goes to the people on shift and the group chats and not to that person. Pinned in Task 3.4.
+
+## File structure
+
+```
+packages/core/src/
+  location.ts                      Location, zoneOf
+  scheduler/
+    model.ts                       every exported type (Task 2.0 skeleton, grown by later tasks)
+    time.ts                        wall time in a zone: localToInstant, expandWeekly (H14)
+    presence.ts                    presenceFor, applyPresenceChange, onShift, hasPresenceData
+    rounds.ts                      roundsFor, valuesInForce, clearAt, walk, roundForecast
+    blocks.ts                      blockedStretches, stretchAt, firstFree, blockAllowsMeasurement
+    block-schedule.ts              BlockSchedule: the runtime view with timers and onChange
+    power.ts                       earliestSlot, peakLoad
+    spools.ts                      runoutAt, spoolAfter, runoutAdvice
+    candidates.ts                  candidatesFor, fits, waitReasonFor, consume, surplus
+    decide.ts                      decide, nextPlate, the swap rule
+    measurement.ts                 placeMeasurement
+    forecast.ts                    forecastDeadlines
+    explain.ts                     explain (English), describePresenceChange
+    loop.ts                        SchedulerLoop (decision runs, timers, reservations)
+    dispatch.ts                    DispatchJob (one printer: claim, upload, heat, wait, start)
+    index.ts
+    fixtures/worked-example.ts     the farm of spec section 10
+  power-budget.ts                  PowerBudget: holds from heater readings, tryClaim, PowerGate
+  settings.ts                      new scopes, resolveSetting
+  hooks.ts                         filterCandidates, rankCandidates, plateCleared, printEnded, powerFreed, schedulerDecided, roundsChanged, blockChanged, presenceChanged
+packages/db/src/
+  locations.ts  schedules.ts  print-blocks.ts  power-sources.ts  spools.ts  reservations.ts
+packages/api/src/routes/
+  locations.ts  schedules.ts  presence.ts  rounds.ts  print-blocks.ts  power-sources.ts  spools.ts  scheduler.ts
+packages/web/src/features/
+  locations/  schedule/  rounds/  blocks/  power/  scheduler/
+packages/ext-telegram/src/presence-commands.ts  rounds.ts
+packages/moonraker-sim/src/  (heater commands, print start, upload, spoolman proxy)
+tools/scheduler-sim/
+```
+
+## Phases
+
+| Phase | Ships | Needs |
+|---|---|---|
+| 0 Locations and levels | locations, places in locations, zone, the next visit and "on my way" per location, settings levels location/place/order with the resolver | nothing |
+| 1 Settings | the scheduler settings, temperature limits per printer, the Scheduler tab with the swap timeline | 0 |
+| 2 Presence | the model skeleton, wall time, schedules, staffed hours, exceptions, announced changes, API, bot commands, screens | 0 |
+| 3 Rounds | rounds per location, the round forecast, reminders to people on shift, round announcements in the bot | 2 (all), 5.1 (the fixture) |
+| 4 Print blocks | blocks with policy, the runtime block schedule, announcements with recipients, banner and warnings, the next visit under blocks | 0, 1, 2.0, 2.1, 2.3 |
+| 5 Engine | the pure engine on fixtures: candidates, power slots, spools, lookahead, deadline forecast, measurement placement, explanations, the simulation | 2.0, 2.1, 2.3, 3.1, 4.1, 4.2 |
+| 6 Power and spools | power sources, holds from heaters, the power gate, the write guard, the Spoolman spool, manual filament, "spool replaced", runout advice | 0, 1, 2.0 |
+| 7 Wiring | input builder, reservations, the loop, dispatch jobs, the dispatcher, decisions in the API, UI and bots, real-history simulation | everything above and M2 |
+
+Order of work: 0 → 2.0, 2.1 → (1, 2.2 to 2.6) → 3.1 → 4.1, 4.2 → 5.1 → (3.2 to 3.5, 4.3 to 4.8,
+5.2 to 5.4, 6.1 to 6.3) in parallel → 5.5 to 5.10 → 6.4 → 7. Tasks that edit the same file
+(`model.ts`, `hooks.ts`, `settings.ts`, `events.ts`) only add to it, each in its own commit, so the
+parallel groups above do not conflict. The bed plan's A4 and A5 have landed; Task 0.5 builds on
+their `settings.ts`.
+
+---
+
+## Phase 0: Locations and the settings levels
+
+### Task 0.1: The location entity and its migration
+
+**Files:**
+- Create: `packages/core/src/location.ts`, `packages/db/src/locations.ts`,
+  `packages/db/src/migrations/00NN-locations.ts`, `packages/db/src/locations.test.ts`
+- Modify: `packages/db/src/database.ts`, `packages/db/src/migrations.ts`, `packages/db/src/index.ts`,
+  `packages/core/src/index.ts`, `docs/schema.md`
+
+**Interfaces:**
+- Produces:
+  ```ts
+  export interface Location { id: string; name: string; timeZone: string | null; isDefault: boolean; sort: number; lastVisitAt: Date | null }
+  export function zoneOf(location: Pick<Location, 'timeZone'>, farmZone: string): string
+  export class LocationRepository {
+    list(): Promise<Location[]>; get(id): Promise<Location | null>; default(): Promise<Location>;
+    create(input: { name: string; timeZone: string | null }): Promise<Location>;
+    update(id, changes: Partial<{ name; timeZone; sort }>): Promise<Location>;
+    remove(id): Promise<void>;  // LocationRuleError 'has_places' | 'is_default'; deletes its setting_values rows
+    saveLastVisitAt(id, at: Date): Promise<void>;
+  }
+  ```
+- Migration: table `locations(id uuid pk, name text, time_zone text null, is_default boolean, sort int, last_visit_at timestamptz null, created_at)`, unique partial index on `is_default where is_default`; inserts one row "Farm" with `is_default = true` and `last_visit_at` copied from `system_state` key `last_visit_at` (a JSON string); adds `places.location_id uuid not null references locations` filled with that row.
+
+**Delegate:** strong. A data-moving migration on a table every screen reads.
+
+- [ ] **Step 1: Write the failing repository tests** with `createTestDatabase()`: `creates the default
+  location on migration` (one row, `isDefault` true, name `Farm`, every existing place has its id),
+  `copies the farm's last visit` (migrate to the previous migration, set `system_state.last_visit_at`,
+  migrate up, read it back), `refuses to delete the default`, `refuses to delete a location with
+  places`, `zoneOf falls back to the farm zone`.
+- [ ] **Step 2: Run** `pnpm vitest run packages/db/src/locations.test.ts`; expected: missing module.
+- [ ] **Step 3: Implement** the migration with `describeTable`, the repository and `location.ts`.
+- [ ] **Step 4: Run** the tests, `pnpm docs:schema`, `pnpm check`.
+- [ ] **Step 5: Commit** `feat(db): add locations with one default location`.
+
+### Task 0.2: Printers know their location; the last visit is per location
+
+**Files:**
+- Modify: `packages/core/src/hooks.ts` (`PrinterView.location`), `packages/core/src/farm.ts`
+  (`StoredPrinter.location`, `lastVisitAt(locationId?)`, `#recordVisit(locationIds)`),
+  `packages/db/src/printers.ts` (join `places.location_id`, fall back to the default location),
+  `packages/db/src/places.ts` (`locationId`, `PlaceRuleError 'unknown_location'`),
+  `packages/api/src/store.ts`, `packages/api/src/schemas.ts`, `packages/sdk` (regenerated)
+- Test: `farm.test.ts`, `printers.test.ts`, `places.test.ts`
+
+**Interfaces:**
+- Produces: `PrinterView.location: { id: string; name: string }`; `FarmRuntime.lastVisitAt(locationId?: string): Date | null` (without an argument the latest over all locations, until Task 0.6 splits the visit); `FarmStore.saveLastVisitAt(locationId: string, at: Date)`.
+
+**Delegate:** sonnet. Plumbing through four packages with existing tests to extend.
+
+- [ ] **Step 1: Write the failing tests:** `a printer without a place is in the default location`,
+  `a printer in a place is in the place's location`, `clearing a plate records the visit on the
+  printer's location only`, `a bulk clear across two locations records a visit on each` (M14).
+- [ ] **Step 2: Run them**; expected failures on missing fields.
+- [ ] **Step 3: Implement**, keeping `system_state.last_visit_at` written too until Task 0.6 removes it.
+- [ ] **Step 4: Run** `pnpm api:generate` and `pnpm check`.
+- [ ] **Step 5: Commit** `feat: printers belong to a location, visits are recorded per location`.
+
+### Task 0.3: Locations in the API
+
+**Files:**
+- Create: `packages/api/src/routes/locations.ts`, tests
+- Modify: `packages/api/src/app.ts`, `packages/api/src/routes/places.ts` (`locationId` on create and update), `packages/api/src/permissions.ts` (`locations.manage`, with labels), `packages/core/src/builtin-roles.ts` (admin holds it), `docs/api/permissions.md`
+
+**Interfaces:**
+- `GET /api/locations` (`printers.view`), `POST`, `PUT /:id`, `DELETE /:id` (`locations.manage`); 409
+  `location_has_places`, 409 `location_is_default`; `timeZone` validated like the `timeZone` setting. A
+  changed location calls `farm.refreshAll()`.
+
+**Delegate:** sonnet. Routes in the shape of the hold routes, with the tests written below.
+
+- [ ] **Step 1: Write the failing route tests** with `test-app.ts`: list shows the default, create with
+  `Europe/Paris`, refuse `+02:00`, delete the default gives 409, `settings.manage` alone is refused,
+  moving a place changes its printers' `location` on the event stream.
+- [ ] **Step 2: Run**; expected 404s.
+- [ ] **Step 3: Implement**.
+- [ ] **Step 4: Run** `pnpm api:generate` and `pnpm check`.
+- [ ] **Step 5: Commit** `feat(api): manage locations`.
+
+### Task 0.4: Locations in the web app
+
+**Files:**
+- Create: `packages/web/src/features/locations/LocationsPanel.tsx`, `LocationDialog.tsx`, tests
+- Modify: `settingsTabs.ts` (tab "Locations"), `PlaceDialog.tsx` (location select), `Places.tsx`
+  (places fold under their location heading when there is more than one), i18n catalogs
+
+**Delegate:** sonnet. Ordinary UI on existing components, mockup first.
+
+- [ ] **Step 1: Mockup** the Locations tab and the place dialog's location field (better-design
+  principles first); the owner reviews before Step 2. The tab shows the zone in use and warns while
+  the farm's zone is still the default `UTC` (M10).
+- [ ] **Step 2: Write the failing component tests:** `shows the farm's locations with their zones`,
+  `the place dialog offers every location and defaults to the default one`, `places fold under a
+  location heading only with two or more locations`, `a UTC farm zone shows the warning`.
+- [ ] **Step 3: Implement**; `pnpm i18n:extract` and translate.
+- [ ] **Step 4: Run** `pnpm check`; design review.
+- [ ] **Step 5: Commit** `feat(web): locations tab and the place's location`.
+
+### Task 0.5: Settings levels `location`, `place` and `order`, and the resolver
+
+**Files:**
+- Modify: `packages/core/src/settings.ts` (`SettingScope` gains `location`, `place`, `order`;
+  `resolveSetting`), `packages/db/src/migrations/00NN-setting-levels.ts` (the `level` check grows),
+  `packages/db/src/settings.ts` (`OverrideLevel` grows; `valuesFor(context)`),
+  `packages/db/src/places.ts` and `locations.ts` (delete their rows in the same transaction, M4),
+  `packages/api/src/routes/setting-overrides.ts` (`/api/settings/location/:id` with
+  `locations.manage`, `/api/settings/place/:id` with `printers.manage`),
+  `packages/web/src/features/settings/SettingLevels.tsx` (icons for location and place)
+- Test: `settings.test.ts` in core and db
+
+**Interfaces:**
+- Produces:
+  ```ts
+  export type SettingScope = 'farm' | 'location' | 'place' | 'printer' | 'model' | 'profile' | 'order' | 'user';
+  export interface SettingContext { location?: string; place?: string; printer?: string; model?: string; profile?: string; order?: string; user?: string }
+  export type SettingValues = Partial<Record<SettingScope, Record<string, Partial<Settings>>>>;  // by scope, then target id
+  export function resolveSetting<T>(definition: { scopes: readonly SettingScope[]; default: T }, values: SettingValues, context: SettingContext): { value: T; from: SettingScope }
+  ```
+  The chain is the definition's `scopes` from the most specific to `farm`; a scope the context cannot
+  reach is skipped. `resolvePrinterSettings` and `effectiveSettings` stay as wrappers over it, so the
+  bed level code keeps working.
+
+**Delegate:** strong. The resolver is read by every later task and by two other plans.
+
+- [ ] **Step 1: Write the failing tests** with ad-hoc definitions passed to `resolveSetting`: `the
+  equipment chain walks printer, place, location, farm` (a value 60 on the place and 30 on the
+  location gives 60, `from: 'place'`), `a scope the context cannot reach is skipped`, `the catalog chain
+  ignores place and location`, `readSettings drops a key that may not be stored at the level`,
+  `deleting a place deletes its setting rows`.
+- [ ] **Step 2: Run**; expected type errors on the new scopes.
+- [ ] **Step 3: Implement** core, migration, repository and routes; `SettingLevels` draws `location`
+  with the Carbon `Location` icon and `place` with `Table`.
+- [ ] **Step 4: Run** `pnpm docs:schema`, `pnpm api:generate`, `pnpm check`.
+- [ ] **Step 5: Commit** `feat: settings resolve along a definition's chain, with location, place and order levels`.
+
+### Task 0.6: The next visit and "on my way" per location
+
+**Files:**
+- Modify: `packages/core/src/visit.ts` (`nextVisits` takes one location's views and its `lastVisitAt`;
+  no logic change inside), `packages/core/src/farm.ts` (`onMyWay(locationId)`, `goOnMyWay` with a
+  `locationId`, `lastMissedAt(locationId)`; a visit recorded on a location ends only that location's
+  "on my way"), `packages/core/src/on-my-way.ts` (`OnMyWay.locationId`),
+  `packages/db/src/migrations/00NN-on-my-way-location.ts` (`on_my_way.location_id`, filled with the
+  default location; the "one open" index becomes one per location), `packages/db/src/on-my-way.ts`,
+  `packages/api/src/routes/visit.ts` (`GET /api/visit` returns `{ locations: [{ location: { id, name }, plan }] }`;
+  `POST /api/visit/on-my-way` takes `locationId`, required when the farm has more than one;
+  `/api/channel-links/visit-reminders` plans per location and carries `location`),
+  `packages/api/src/events.ts` (`visit` and `on_my_way` messages carry `locationId`), `docs/api/events.md`,
+  `packages/ext-telegram/src/reminders.ts` and `messages.ts` (the reminder names the location when
+  the farm has more than one; the "I'm going" button carries the location),
+  `packages/web/src/features/farm/NextVisit.tsx` (one block per location), `docs/schema.md`
+- Test: `visit.test.ts`, `farm.test.ts`, `on-my-way.test.ts`, the API visit tests, `reminders.test.ts`, `NextVisit` tests
+
+**Delegate:** strong. It changes the visit API contract that the web app and the bot both read, and a migration moves the open "on my way".
+
+- [ ] **Step 1: Write the failing tests:** `two locations get two plans, each from its own printers and
+  last visit` (Luna at the farm waiting, Smokey at home printing until 23:00: the farm's plan says
+  now, home's says 23:00), `a visit at the farm does not end an "on my way" at home`, `one person on
+  the way per location, two across locations`, `the reminder for a home printer names the location`,
+  `with one location the body has one entry and the bot says no location name`, `the migration puts an
+  open "on my way" on the default location`.
+- [ ] **Step 2: Run**; expected failures on the missing `locationId`.
+- [ ] **Step 3: Implement**, keeping `nextVisits` itself untouched; drop the farm-wide
+  `system_state.last_visit_at` write.
+- [ ] **Step 4: Run** `pnpm docs:schema`, `pnpm api:generate`, `pnpm i18n:extract`, `pnpm check`.
+- [ ] **Step 5: Commit** `feat: the next visit and "on my way" per location`.
+
+---
+
+## Phase 1: Scheduler settings
+
+### Task 1.1: The setting definitions
+
+**Files:**
+- Modify: `packages/core/src/settings.ts`, `settings.test.ts`, `packages/api/src/routes/settings.ts`, `packages/web/src/features/settings/texts.ts`
+
+**Interfaces:**
+- Produces, in `SETTINGS`: `swapThresholdMin` (0 to 1440, 120, equipment: farm, location, place,
+  printer), `swapStrategy` (`step_by_step | cheapest_saving | priority_only`, equipment),
+  `reservationMinSavingMin` (0 to 240, 15, equipment), `runoutPolicy` (`product_first |
+  spool_timing_first`, farm), `blockMarginPct` (0 to 50, 5, farm), `blockMarginMin` (0 to 120, 10,
+  farm), `blockedPrintsCall` (on/off, off, farm), `deadlineWarningLeadH` (1 to 168, 24, farm and
+  order), `deadlineMarginPct` (0 to 80, 20, farm and order), `preheatMin` (1 to 60, 10, farm,
+  profile, printer), `startMeshMin` (0 to 30, 3, farm, profile, printer), `dropInMin` (5 to 240, 20,
+  farm), `spoolChangeMinS` (0 to 1800, 120, farm and user), `spoolChangeMaxS` (0 to 3600, 300, farm
+  and user; the pair is checked like `clearMinS`/`clearMaxS`), `fullSpoolG` (100 to 10000, 1000,
+  farm), `runoutIdleMaxMin` (0 to 1440, 120, farm). Types `SwapStrategy`, `RunoutPolicy` exported.
+  The descriptions of `preheatMin` and `startMeshMin` say: a conservative value the printer is
+  guaranteed to stay within, never less.
+
+**Delegate:** haiku. Definitions with the tests below; the texts are given here and in spec 12.1. The Ukrainian texts are checked by a reviewer against the project's terms (M15).
+
+- [ ] **Step 1: Write the failing tests:** `every scheduler setting has a description in both
+  languages`, `swapStrategy accepts priority_only`, `deadlineMarginPct may be set on an order and not on
+  a printer`, `preheatMin may be set on a profile and not on a model`, `spoolChangeMinS above
+  spoolChangeMaxS is refused`.
+- [ ] **Step 2: Run**; expected failures on missing keys.
+- [ ] **Step 3: Add** the definitions and the texts.
+- [ ] **Step 4: Run** `pnpm check`.
+- [ ] **Step 5: Commit** `feat(core): the scheduler's settings`.
+
+### Task 1.2: The Scheduler tab with the swap timeline
+
+**Files:**
+- Create: `packages/web/src/features/settings/SchedulerSettings.tsx`, `SwapTimeline.tsx`, tests
+- Modify: `settingsTabs.ts`, `FarmSettingsView.tsx`, the printer and profile settings pages (equipment and catalog fields in "Own settings"), the account page's Visits tab (`spoolChange*`), i18n
+
+**Delegate:** sonnet. The timeline draws spec 6.5 (handles 8 h, mice 6 h, post base 5 h, a 2-hour threshold) as an SVG that follows the chosen strategy; mockup first.
+
+- [ ] **Step 1: Mockup** the tab and the timeline (three strategies, the margin field as one control, the levels row), owner review.
+- [ ] **Step 2: Write the failing tests:** `step by step highlights the mice`, `cheapest saving highlights the post base`, `priority only highlights the handles and hides the threshold`, `the margin field saves both settings`.
+- [ ] **Step 3: Implement**; `pnpm i18n:extract`.
+- [ ] **Step 4: Run** `pnpm check`; design review.
+- [ ] **Step 5: Commit** `feat(web): scheduler settings with the swap timeline`.
+
+### Task 1.3: Temperature limits per model, profile and printer
+
+**Files:**
+- Modify: `packages/core/src/settings.ts` (`hostTemperatureLimitC`, `mcuTemperatureLimitC` move to the catalog scopes), `packages/core/src/farm.ts` (`#limits` resolved per printer from `#settings(entry)`), `packages/api/src/app.ts` (`followFarmSettings`), the model, profile and printer settings pages, tests
+
+**Delegate:** sonnet. A scope change on two settings and one resolver call per printer.
+
+- [ ] Steps: failing tests (`a printer's own MCU limit wins over the farm's`, `a warning uses the printer's limit`); implement; `pnpm api:generate`, `pnpm check`; commit `feat: temperature limits per model, profile and printer`.
+
+---
+
+## Phase 2: Presence
+
+### Task 2.0: The scheduler's model skeleton
+
+**Files:**
+- Create: `packages/core/src/scheduler/model.ts`, `packages/core/src/scheduler/index.ts`; export from `packages/core/src/index.ts`
+
+**Interfaces:**
+- Produces every type of "What M3 needs from M2" and the shared types below, with doc comments that
+  cite the spec. Later tasks add fields and never rename.
+  ```ts
+  export interface WeeklyStretch { day: 1 | 2 | 3 | 4 | 5 | 6 | 7; from: string; to: string }  // ISO weekday, "HH:MM" local; to <= from runs past midnight
+  export interface Presence { locationId: string; userId: string | null; from: Date; to: Date }
+  export type PresenceChange = /* as in Task 2.3 */;
+  export interface RoundValues { intervalS: number; toleranceS: number; clearMaxS: number; spoolChangeMaxS: number }
+  export interface Round { locationId: string; at: Date; latestAt: Date; userIds: string[] }
+  export interface PrintBlockPolicy { overrunMin: number; preheatBeforeEndMin: number; autoStartAfter: boolean; measurementsAllowed: boolean }
+  export type BlockScope = { kind: 'farm' } | { kind: 'location'; id: string } | { kind: 'place'; id: string } | { kind: 'printer'; id: string };
+  export type BlockTiming = { kind: 'once'; from: Date | null; until: Date | null } | { kind: 'weekly'; stretches: WeeklyStretch[] };
+  export interface PrintBlock { id: string; scope: BlockScope; note: string; timing: BlockTiming; policy: PrintBlockPolicy; announce: Announcement; setById: string | null; setBy: string; createdAt: Date; liftedAt: Date | null; liftedBy: string | null }
+  export interface BlockedStretch { from: Date; to: Date | null; blockIds: string[]; notes: string[]; policy: PrintBlockPolicy }
+  export interface Announcement { recipients: 'nobody' | 'on_shift' | 'location' | 'admins' | { userIds: string[] }; groupChats: boolean }
+  export interface PowerSource { id: string; locationId: string; name: string; capacity: number }
+  export interface PowerHold { sourceId: string; cost: number; from: Date; to: Date }
+  export interface Spool { id: string | null; material: string; colour: string; remainingG: number | null; initialG: number | null; source: 'spoolman' | 'manual' }
+  export interface MeasurementNeed { due: boolean; forced: boolean; expectedS: number; heatUpS: number }
+  export type SchedulerPrinterState =
+    | { kind: 'ready' }
+    | { kind: 'busy'; endsAt: Date; plateId: string | null; parts: string[]; paused: boolean }
+    | { kind: 'measuring'; endsAt: Date }
+    | { kind: 'reserved'; plateId: string; orderId: string; heatAt: Date; printAt: Date; endsAt: Date; awaitsConfirmation: boolean; confirmedAt: Date | null; preheatSentAt: Date | null }
+    | { kind: 'unavailable'; reason: 'offline' | 'manual' | 'out_of_service' | 'needs_check' | 'not_cleared' | 'cooling' | 'heating_by_hand' | 'error' };
+  export interface SchedulerPrinter { id; name; locationId; placeId: string | null; tags: string[]; profileId: string | null; queueIds: string[]; power: { sourceId: string; cost: number } | null; preheatS: number; startMeshS: number; coolingS: number; spool: Spool | null; state: SchedulerPrinterState; settings: { swapThresholdS: number; swapStrategy: SwapStrategy; reservationMinSavingS: number }; measurement: MeasurementNeed | null }
+  export interface SchedulerInput {
+    now: Date;
+    printers: SchedulerPrinter[]; plates: SchedulerPlate[]; queues: SchedulerQueue[]; orders: SchedulerOrder[];
+    powerSources: PowerSource[]; powerHolds: PowerHold[];
+    presence: Presence[];  // expanded to the replay horizon (I11), people without printers.operate left out (I13)
+    people: Record<string, Partial<RoundValues> & { name: string }>; farmValues: RoundValues;
+    lastVisitAt: Record<string, Date | null>; zones: Record<string, string>; farmZone: string;
+    blocks: PrintBlock[];
+    runoutPolicy: RunoutPolicy; avoidRunoutsOn: Record<string, string[]>;  // local dates by location
+    blockMargin: { share: number; minS: number }; fullSpoolG: number; deadlineMarginShare: number;
+  }
+  export interface DecideOptions { lookahead?: boolean; presenceChange?: PresenceChange; allowed?: (printerId: string, plateId: string) => boolean; rank?: (printerId: string, options: Option[]) => Option[]; atRisk?: Set<string> }
+  export type Decision = StartDecision | WaitDecision | MeasureDecision;
+  export interface StartDecision { printerId; kind: 'start'; chosen: Option; rule: Rule; passedOver: PassedOver[]; powerWaitS; thresholdS; minReplaceSavingS; awaitsConfirmation; frozen: boolean; replaces; presenceChange; cancelsPreheat; stretch: BlockedStretch | null; skipped: SkippedPlate[]; measurementFirst: { at: Date; endsAt: Date } | null; measurementSkipped: 'would_add_idle' | 'deadline_at_risk' | 'block' | 'waiting_for_power' | null }
+  export type WaitReason = 'no_queue' | 'no_filament' | 'no_matching_plate' | 'no_demand' | 'over_power_capacity' | 'print_block' | 'guard_vetoed' | 'cancelled_by_person' | 'better_plate_available';
+  export interface WaitDecision { printerId; kind: 'wait'; reason: WaitReason; stretch?: BlockedStretch; cancelsPreheat?: boolean; skipped?: SkippedPlate[]; text?: string }
+  export interface MeasureDecision { printerId; kind: 'measure'; at: Date; endsAt: Date; reason: 'nothing_to_print' | 'forced' }
+  ```
+  `Option`, `FollowUp`, `PassedOver`, `Rule` and `SkippedPlate` as in the prototype's `model.ts`
+  with `Date` instants; `Rule` gains `'measurement_first'` and `'frozen'`.
+
+**Delegate:** strong. The contract the bed plan, M2 and every engine test build on; a wrong field here is copied everywhere.
+
+- [ ] **Step 1: Write a test** that imports every exported type and builds one value of each (a type-level test with `satisfies`).
+- [ ] **Step 2: Run**; expected missing module.
+- [ ] **Step 3: Write** the file with the doc comments.
+- [ ] **Step 4: Run** `pnpm check`.
+- [ ] **Step 5: Commit** `feat(core): the scheduler's model`.
+
+### Task 2.1: Wall time in a zone
+
+**Files:** Create `packages/core/src/scheduler/time.ts`, `time.test.ts`.
+
+**Interfaces:**
+- `localToInstant(date: string /* YYYY-MM-DD */, hhmm: string, zone: string): Date` (H14 rules),
+  `localDate(at: Date, zone: string): string`,
+  `expandWeekly(stretches: WeeklyStretch[], zone: string, from: Date, to: Date): Array<{ from: Date; to: Date }>` (sorted, merged).
+
+**Delegate:** strong. DST is where this kind of code goes wrong quietly.
+
+- [ ] **Step 1: Write the failing tests** (zone `Europe/Paris`): `a stretch past midnight ends the next
+  day`, `the night the clocks go back is ten hours` (last Sunday of October 2026, 22:00 to 07:00),
+  `the night the clocks go forward is eight hours` (last Sunday of March 2027), `a start at 02:30 on
+  the spring changeover moves to 03:00` (M1), `02:30 on 25 October 2026 resolves to its first
+  occurrence`, `touching stretches merge`, `the week boundary wraps` (Sunday 22:00 to Monday 07:00).
+- [ ] **Step 2: Run**; expected missing module.
+- [ ] **Step 3: Port** `expandWeekly` and `localToInstant` from the prototype's `blocks.ts` with the H14 rules.
+- [ ] **Step 4: Run** the tests and `pnpm check`.
+- [ ] **Step 5: Commit** `feat(core): weekly stretches in a location's time zone`.
+
+### Task 2.2: Schedules in the database
+
+**Files:**
+- Create: `packages/db/src/schedules.ts`, tests, `migrations/00NN-schedules.ts`
+- Modify: `database.ts`, `migrations.ts`, `index.ts`, `docs/schema.md`
+
+**Interfaces:**
+- Tables: `person_schedules(user_id, location_id, weekly jsonb, updated_at; pk user_id, location_id)`,
+  `location_hours(location_id pk, weekly jsonb, updated_at)`,
+  `schedule_exceptions(id, location_id, user_id null, date date, kind 'off' | 'present', from_hhmm null, to_hhmm null, avoid_runouts boolean default false, created_at; unique (location_id, user_id, date) NULLS NOT DISTINCT (M3))`
+  (`user_id` null means the location's hours; `avoid_runouts` is read only on location rows),
+  `presence_changes(id, user_id null, location_id, kind, at null, from_at null, to_at null, said_at, said_by_id null, said_by_name)` (`user_id` null means the location's hours, for "nobody tomorrow").
+  Foreign keys on `users` and `locations` cascade on delete.
+- `ScheduleRepository`: `personSchedule`, `setPersonSchedule`, `locationHours`, `setLocationHours`,
+  `exceptions(locationId, from, to)`, `setException`, `removeException`, `changes(locationId, since)`,
+  `addChange`, `pruneChanges(before: Date)`, `peopleAt(locationId, since: Date): Promise<string[]>` (H27).
+
+**Delegate:** sonnet. Four tables and a repository in the shape of `holds.ts`.
+
+- [ ] **Step 1: Write the failing tests:** round trip of each table, `deleting a user deletes their
+  schedule, exceptions and changes`, `two location rows for one date are refused`, `peopleAt lists
+  anyone with a schedule, an exception or a change since the date given`.
+- [ ] Steps 2 to 5 as usual; `pnpm docs:schema`; commit `feat(db): schedules, staffed hours, exceptions and announced changes`.
+
+### Task 2.3: Presence from schedules
+
+**Files:** Create `packages/core/src/scheduler/presence.ts`, `presence.test.ts`; extend `model.ts`.
+
+**Interfaces:**
+- ```ts
+  export type PresenceChange =
+    | { kind: 'stay_until'; userId: string; locationId: string; until: Date }
+    | { kind: 'leave_at'; userId: string; locationId: string; at: Date }
+    | { kind: 'not_coming'; userId: string | null; locationId: string; from: Date; to: Date }  // null: the location's hours
+    | { kind: 'coming'; userId: string; locationId: string; from: Date; to: Date };
+  export interface ScheduleInput {
+    locationId: string; zone: string;
+    hours: WeeklyStretch[];
+    people: Array<{ userId: string; weekly: WeeklyStretch[]; mayOperate: boolean }>;  // I13: only mayOperate people make presence
+    exceptions: Array<{ userId: string | null; date: string; kind: 'off' | 'present'; from?: string; to?: string }>;
+    changes: PresenceChange[];  // in the order they were said
+    dropInS: number;
+  }
+  export function presenceFor(input: ScheduleInput, from: Date, to: Date, now: Date): Presence[]
+  export function applyPresenceChange(presence: Presence[], change: PresenceChange, now: Date, dropInS: number): Presence[]
+  export function onShift(presence: Presence[], userId: string, at: Date, toleranceS: number): boolean
+  export function hasPresenceData(input: ScheduleInput): boolean  // H5
+  ```
+
+**Delegate:** sonnet. The change rules are the prototype's `presence.ts`; the schedule expansion is mechanical over Task 2.1.
+
+- [ ] **Step 1: Write the failing tests:** the five rows of the spec's 4.2 table; `an off exception
+  removes the day`, `a present exception adds a stretch to a day off`, `staffed hours make presence of
+  nobody`, `a person's empty schedule inherits nothing`, `a person without printers.operate makes no
+  presence`, `not_coming for the hours leaves no presence tomorrow` (I12), `stay_until said while away
+  opens a stretch now`, `not_coming splits a stretch in two`, `the horizon is filled from the weekly
+  schedule`, `onShift is true within the tolerance after a shift ends`, `two drop-ins use dropInS`.
+- [ ] Steps 2 to 5; commit `feat(core): presence from schedules, staffed hours and announced changes`.
+
+### Task 2.4: Presence and schedules in the API
+
+**Files:**
+- Create: `packages/api/src/routes/schedules.ts`, `routes/presence.ts`, tests
+- Modify: `permissions.ts` (`presence.manage` with labels), `builtin-roles.ts`, `docs/api/permissions.md`, `hooks.ts` (`presenceChanged`), `app.ts`, `events.ts` (message `presence`), `docs/api/events.md`
+
+**Interfaces:**
+- `GET/PUT /api/schedules/me/:locationId` (`printers.operate`), `GET/PUT /api/schedules/users/:userId/:locationId` (`presence.manage`),
+  `GET/PUT /api/locations/:id/hours` (`locations.manage`), `GET/POST/DELETE /api/schedules/exceptions` (own: `printers.operate`; others and location rows: `presence.manage` or `locations.manage`),
+  `POST /api/presence/changes` (own: `printers.operate`; another's or `userId: null`: `presence.manage`), `GET /api/presence?locationId=&from=&to=` (`printers.view`; shows who is in when, kiosks included **[default]**).
+  "Nobody tomorrow" writes `not_coming` for every person who works there and for the hours.
+
+**Delegate:** sonnet. Routes over the repository of Task 2.2 and the hook pattern of the hold.
+
+- [ ] **Step 1: Write the failing route tests:** own schedule round trip, `another person's schedule
+  needs presence.manage`, `"nobody tomorrow" writes one not_coming per person and one for the hours`,
+  `the presence message follows a change`.
+- [ ] Steps 2 to 5; `pnpm api:generate`; commit `feat(api): schedules, staffed hours and presence changes`.
+
+### Task 2.5: Presence commands in the Telegram bot
+
+**Files:** Create `packages/ext-telegram/src/presence-commands.ts`, tests; modify `bot.ts`, `messages.ts`, `CONTRIBUTING.md`.
+
+**Interfaces:**
+- Private chats only: `/leaving`, `/leaving 18:00`, `/staying 23:00`, `/skip tomorrow`, `/skip
+  tomorrow morning` (00:00 to 12:00), `/skip tomorrow afternoon` (12:00 to 24:00), `/coming tomorrow
+  10:00-20:00`, `/dropby 20:00 22:00`, `/dropby 20:00-20:45`. Times are read in the location's zone
+  (M2); the answer echoes them in the person's zone too when the zones differ. With several locations
+  the location name is the last word; with one it is implied.
+
+**Delegate:** sonnet. A fixed grammar over one API call; the fake Telegram covers it.
+
+- [ ] Steps: failing tests (one per command, `a group chat is refused`, `an unknown location name is refused with the list`, `a time is read in the location's zone`); implement; commit `feat(ext-telegram): announce presence changes from the bot`.
+
+### Task 2.6: Schedule screens
+
+**Files:**
+- Create: `packages/web/src/features/schedule/WeeklyEditor.tsx`, `ExceptionsList.tsx`, `MySchedulePanel.tsx`, `PeopleSchedulesPage.tsx`, `QuickChange.tsx`, tests
+- Modify: account page tabs (tab "Schedule"), `LocationsPanel.tsx` (staffed hours), `NextVisit.tsx` (quick change buttons), router, i18n
+
+**Delegate:** sonnet. Mockups first; the weekly editor is the one new component.
+
+- [ ] **Step 1: Mockup** the weekly editor, the exceptions list with the "avoid runouts" flag on
+  location rows, the quick-change buttons ("Leaving now", "Staying until…", "Not coming tomorrow",
+  "Dropping by for…" that asks how long) and the admin page; the editor shows the location's zone and
+  warns while the farm zone is `UTC` (M10); owner review.
+- [ ] **Step 2: Write the failing tests:** `adds a stretch past midnight`, `saves my schedule for the chosen location`, `quick change posts stay_until with the typed time`, `the admin page needs presence.manage`.
+- [ ] Steps 3 to 5; commit `feat(web): schedules, staffed hours and quick presence changes`.
+
+---
+
+## Phase 3: Rounds and the round forecast
+
+### Task 3.1: Rounds from presence
+
+**Files:** Create `packages/core/src/scheduler/rounds.ts`, `rounds.test.ts`.
+
+**Interfaces:**
+- ```ts
+  export interface RoundsInput { presence: Presence[]; farmValues: RoundValues; people: Record<string, Partial<RoundValues>>; finishes: Date[]; lastVisitAt: Date | null; now: Date; horizonS?: number }
+  export function roundsFor(input: RoundsInput): Round[]
+  export function valuesInForce(input: Pick<RoundsInput, 'presence' | 'farmValues' | 'people'>, at: Date): RoundValues
+  export function roundIndexFor(endsAt: Date, rounds: Round[]): number
+  export function clearAt(endsAt: Date, rounds: Round[]): Date | null
+  export type WalkAction = { printerId: string; kind: 'clear' | 'spool_change'; readyAt: Date }
+  export function walk(round: Round, actions: WalkAction[], values: RoundValues): Array<WalkAction & { doneAt: Date }>  // H13: longest times, in readiness order
+  ```
+
+**Delegate:** strong. The grouping rules of spec 4.3 to 4.8 have many edges; the prototype's tests come along.
+
+- [ ] **Step 1: Port the prototype's `rounds.test.ts`** and add: `the three-people example of spec 4.8`,
+  `the first round of a stretch under way is not before the last visit plus the interval, when the
+  last visit is in the stretch` (H24), `a separate drop-in after a shift has its round at its start`
+  (I9), `the first round never passes the stretch's end`, `a stretch of nobody uses the farm values`,
+  `a stretch shorter than the interval is one round`, `the walk puts a spool change after a clear
+  with its own time` (two clears and two spool changes, 90 s and 300 s: 08:01:30, 08:06:30, 08:08:00, 08:13:00).
+- [ ] Steps 2 to 5; commit `feat(core): rounds from presence`.
+
+### Task 3.2: The round forecast
+
+**Files:** Create `packages/core/src/scheduler/forecast.ts` (the `roundForecast` half), tests.
+
+**Interfaces:**
+- ```ts
+  export interface ForecastPrinter { printerId: string; readyAt: Date; action: 'clear' | 'spool_change'; doneAt: Date; likelyNext: { plateId: string; orderId: string; endsAt: Date } | null }
+  export interface ForecastRound extends Round { printers: ForecastPrinter[] }
+  export interface RoundForecast { locations: Array<{ locationId: string; rounds: ForecastRound[] }>; advice: Record<string, RunoutAdvice>; computedAt: Date }
+  export function roundForecast(input: SchedulerInput, decisions: Decision[]): RoundForecast
+  ```
+  The tests write their decisions by hand; `likelyNext` is filled by the loop in Task 7.3.
+
+**Delegate:** sonnet.
+
+- [ ] **Step 1: Write the failing tests** on the fixture of Task 5.1: `groups the worked example's
+  finishes into 20:00, 22:00 and 08:00` (spec 10.6, decisions written by hand), `a cooling plate is
+  ready at the end of cooling`, `a paused printer is a spool change in the walk`, `a busy printer
+  without an estimate is left out`, `two locations give two lists`.
+- [ ] Steps 2 to 5; commit `feat(core): the round forecast`.
+
+### Task 3.3: Rounds in the API and on the overview
+
+**Files:**
+- Create: `packages/api/src/routes/rounds.ts`, tests, `packages/api/src/scheduler-input.ts` (the first
+  input builder: printers from `farm.views()`, presence from `ScheduleRepository` with `pruneChanges`
+  on the way, values from `SettingsService`; it caches its database inputs and rebuilds on a state, an
+  end time moved by more than a minute, or a presence or settings change, M11),
+  `packages/web/src/features/rounds/NextRound.tsx`, tests
+- Modify: `events.ts` (message `rounds`, coalesced to one per 500 ms), `docs/api/events.md`, `FarmOverview.tsx`, i18n
+
+**Delegate:** sonnet. Mockup of the "Next round" block first (beside "Next visit", the printers in walk order with the people on shift).
+
+- [ ] Steps: mockup, owner review; failing tests (route returns two locations' rounds, `the rounds message follows a presence change`, `telemetry alone does not rebuild the inputs`, the component shows `Round at 22:00: Luna, Mittens, Socks, Tiger` with the people); implement; `pnpm api:generate`, `pnpm i18n:extract`, `pnpm check`; commit `feat: the round forecast on the overview`.
+
+### Task 3.4: Reminders to the people on shift
+
+**Files:** Modify `packages/api/src/routes/visit.ts` (`/api/channel-links/visit-reminders`: per location from Task 0.6; private chats only for people `onShift`; group chats always; H5: no presence data at the location → group chats only), API visit tests, `CONTRIBUTING.md`.
+
+**Delegate:** sonnet. A filter over an existing route, with the five cases below.
+
+- [ ] **Step 1: Write the failing tests:** `a person off shift gets no reminder`, `a person whose shift
+  ended within the tolerance still gets it`, `the group chats get one`, `a location without presence
+  data reminds the group chats only`, `during a clearing hold nobody`.
+- [ ] Steps 2 to 5; commit `feat(api): visit reminders go to the people on shift`.
+
+### Task 3.5: Round announcements in the bot
+
+**Files:** Create `packages/ext-telegram/src/rounds.ts`, tests; modify `main.ts`, `messages.ts`, `events-client.ts` (listens to `rounds`).
+
+**Interfaces:** One message per upcoming round per location, "Round at 14:30 at Farm: Luna, Mittens (5 printers), change the spool on Tiger", to the people on shift and the group chats, edited in place when the round's time or printers change (spec 4.3.12), grouped under the notification window (spec 4.8.5), carrying the runout advice lines of Task 6.4 once they exist.
+
+**Delegate:** sonnet. The reminder code is the pattern; this is a second message kind over the `rounds` event.
+
+- [ ] Steps: failing tests with the fake Telegram (`a round is announced once`, `a drifted round edits the message`, `a round of nobody goes to the group chats only`); implement; commit `feat(ext-telegram): announce upcoming rounds`.
+
+---
+
+## Phase 4: Print blocks
+
+### Task 4.1: Blocks in the database
+
+**Files:**
+- Create: `packages/db/src/print-blocks.ts`, tests, `migrations/00NN-print-blocks.ts`
+- Modify: `database.ts`, `migrations.ts`, `index.ts`, `permissions.ts` (`blocks.manage` with labels), `builtin-roles.ts`, `docs/api/permissions.md`, `docs/schema.md`
+
+**Interfaces:**
+- Table `print_blocks` with the columns of `PrintBlock` (`scope_kind`, `scope_id uuid null`, `weekly
+  jsonb null`, `announce jsonb`), `lifted_at` null while in force or scheduled. `listOpen(now)` leaves
+  out one-off blocks whose `until` has passed (M6). Deleting a place or a printer that an open block
+  names is refused (`has_blocks`). `PrintBlockRepository`: `listOpen`, `get`, `create`, `update`,
+  `lift(id, by, at)`, `history(limit)`.
+
+**Delegate:** sonnet. A repository and a migration like the holds, plus one rule on deletion.
+
+- [ ] Steps: failing tests (round trip of a once and a weekly block, `lift keeps the row`, `a one-off block past its end is not open`, `a place with an open block cannot be deleted`); implement; `pnpm docs:schema`; commit `feat(db): print blocks`.
+
+### Task 4.2: Blocked stretches
+
+**Files:** Create `packages/core/src/scheduler/blocks.ts`, `blocks.test.ts`.
+
+**Interfaces:**
+- ```ts
+  export interface PrinterChain { printerId: string; placeId: string | null; locationId: string }
+  export function blocksOn(chain: PrinterChain, blocks: PrintBlock[]): PrintBlock[]
+  export function blockedStretches(chain: PrinterChain, blocks: PrintBlock[], zones: { location: string; farm: string }, from: Date, to: Date): BlockedStretch[]  // merged, strictest per field; farm blocks in the farm zone (H15)
+  export function stretchAt(stretches, at): BlockedStretch | null
+  export function nextStretch(stretches, at): BlockedStretch | null
+  export function firstFree(stretches, at): Date | null
+  export function blockedMs(stretches, from, to): number
+  export function blockAllowsMeasurement(stretches, at): boolean
+  export function preheatAllowedAt(stretches, at): boolean
+  export function boundaries(stretches, from, to): Date[]  // every start, end and "pre-heat allowed from" instant, for the loop's timers (C2)
+  ```
+
+**Delegate:** strong. The merge and the DST cases carry Review Focus 1.
+
+- [ ] **Step 1: Port the prototype's `blocks.test.ts`** and add `the spec's 5.16 overlap`,
+  `measurementsAllowed merges as "every window allows"`, `a weekly block on a location expands in that
+  location's zone`, `a farm block expands in the farm zone for every location`, `boundaries lists the
+  pre-heat opening of a window that starts prints by itself`.
+- [ ] Steps 2 to 5; commit `feat(core): print blocks merge into blocked stretches`.
+
+### Task 4.3: Notifications with recipients
+
+**Files:**
+- Create: `migrations/00NN-notification-recipients.ts`
+- Modify: `hooks.ts` (`FarmNotification.recipientIds: string[] | null`, `toGroupChats: boolean`, kinds `print_block_set | print_block_changed | print_block_lifted | deadline_at_risk`), `packages/db/src/notifications.ts` (`listFor(userId)`, `countUnread(userId)` filter), `packages/api/src/routes/notifications.ts`, `packages/api/src/events.ts` (the `notification` message only to recipients and extension tokens, I14), `packages/ext-telegram/src/notifier.ts` (recipients' private chats; the group chats on the flag), `packages/web/src/features/notifications/kinds.tsx`, `docs/api/events.md`
+- Test: `notifications.test.ts` in db and api, `events.test.ts`, `notifier.test.ts`
+
+**Interfaces:**
+- `recipientsOf(announcement: Announcement, context: { onShift: string[]; atLocation: string[]; admins: string[] }): string[] | null`; `'nobody'` with `groupChats: false` stores no notification.
+
+**Delegate:** strong. Touches delivery to every channel; a wrong default would spam or silence people.
+
+- [ ] **Step 1: Write the failing tests:** `old notifications have null recipients and reach everyone`,
+  `a notification for two people is listed and counted for them only`, `it is not streamed to a third
+  browser`, `an extension token is streamed everything`, `the Telegram notifier sends to the
+  recipients' private chats and to the group chats when asked`, `'nobody' and no group chats stores nothing`.
+- [ ] Steps 2 to 5; `pnpm docs:schema`, `pnpm api:generate`; commit `feat: notifications can name their recipients`.
+
+### Task 4.4: Blocks in the API, with announcements and warnings
+
+**Files:**
+- Create: `packages/api/src/routes/print-blocks.ts`, tests, `packages/core/src/scheduler/block-warnings.ts` (`printsPastOverrun(views, stretchesByPrinter, now)`), tests
+- Modify: `hooks.ts` (`blockChanged`), `events.ts` (messages `blocks`, `block_warnings`), `app.ts`, `docs/api/events.md`
+
+**Interfaces:**
+- `GET /api/print-blocks` (`printers.view`; open blocks and the merged stretches per printer for the
+  next 8 days), `POST`, `PUT /:id`, `DELETE /:id` (lift), all `blocks.manage`; each write takes
+  `announce`. `POST` answers with `warnings`: the running prints, whatever the mode (H21), that will
+  not end before the window's start plus its overrun. The event `block_warnings` carries the same
+  list whenever an ETA moves past that point.
+
+**Delegate:** sonnet. Routes over Tasks 4.1 to 4.3; the warning function is a comparison of two dates per printer.
+
+- [ ] **Step 1: Write the failing tests:** create a weekly block and read the stretches for Tiger, `a
+  block on a place covers its printers only`, `the creation answer names a running print that ends
+  after the overrun` (spec 5.15: a cut 14:00 to 16:00 with 30 min of overrun, a print ending 14:31),
+  `a manual printer's print is named too`, `lifting announces to the chosen recipients`, `a weekly
+  block needs blocks.manage, not settings.manage`.
+- [ ] Steps 2 to 5; `pnpm api:generate`; commit `feat(api): print blocks with announcements and overrun warnings`.
+
+### Task 4.5: The next visit under blocks
+
+**Files:** Modify `packages/core/src/visit.ts` (`VisitOptions.blocks?: Record<printerId, { until: Date | null }>`, `VisitOptions.blockedPrintsCall?: boolean`, `VisitPlan.blocked: VisitPrinter[]`), tests, `routes/visit.ts`, `NextVisit.tsx`, i18n.
+
+**Delegate:** sonnet. The rule is H6 as the spec's example reads.
+
+- [ ] **Step 1: Write the failing tests:** `Luna finished at 22:30 inside a block to 07:00 is listed as
+  blocked and not counted with the setting off`, `with the setting on Luna counts from 22:30`
+  (spec 5.12), `a printer waiting for a start confirmation counts like any ready printer`, `after
+  the block ends Luna is ordinary`.
+- [ ] Steps 2 to 5; commit `feat: the next visit knows about print blocks`.
+
+### Task 4.6: Block screens
+
+**Files:**
+- Create: `packages/web/src/features/blocks/BlocksPage.tsx`, `BlockDialog.tsx`, `BlockBanner.tsx`, `OverrunWarning.tsx`, tests
+- Modify: router (`/blocks`), `Shell.tsx`, `FarmOverview.tsx`, i18n
+
+**Delegate:** sonnet. Mockups first; the dialog shows the four policy fields with the "0 or no means" texts of spec 5.3, and a farm-wide block says it is in the farm's zone and in force everywhere at once (H15).
+
+- [ ] Steps: mockup, owner review; failing tests (`the dialog needs a note`, `a weekly stretch past midnight shows as such`, `a farm block shows the farm zone`, `the banner names the block and who set it`, `the red warning names the printer and the block`, `the announcement choice defaults to nobody`); implement; `pnpm i18n:extract`; `pnpm check`; design review; commit `feat(web): print blocks`.
+
+### Task 4.7: The hold's announcement choice
+
+**Files:** Modify `packages/core/src/hold.ts` (`ClearingHold.announce`), `farm.ts` (`setHold` and `endHold` take `announce` and use `recipientsOf`; an automatic end uses the stored choice, M6), `migrations/00NN-hold-announce.ts`, `routes/hold.ts`, `HoldDialog.tsx`, tests.
+
+**Delegate:** sonnet. One field through the stack, split from Task 4.4 so the hold's behaviour is reviewed on its own.
+
+- [ ] Steps: failing tests (`the hold's announce reaches only the chosen chats`, `a hold that runs out announces with its stored choice`, `the default is nobody`); implement; `pnpm docs:schema`, `pnpm api:generate`; commit `feat: the clearing hold chooses whom to tell`.
+
+### Task 4.8: The runtime block schedule
+
+**Files:** Create `packages/core/src/scheduler/block-schedule.ts`, tests.
+
+**Interfaces:**
+- ```ts
+  export class BlockSchedule {
+    constructor(deps: { clock: Clock; blocks: () => PrintBlock[]; chains: () => PrinterChain[]; zones: () => { byLocation: Record<string, string>; farm: string }; blockMargin: () => { share: number; minS: number } });
+    at(printerId: string, at: Date): { measurementsAllowed: boolean; preheatAllowed: boolean; blocking: Array<{ id: string; note: string; endsAt: Date | null }> };
+    measurementFits(printerId: string, from: Date, to: Date): boolean;   // bed level 13.6
+    stretches(printerId: string, from: Date, to: Date): BlockedStretch[];
+    nextBoundary(after: Date): Date | null;                               // for the loop's timer (C2)
+    onChange(listener: (printerId: string | null) => void): () => void;   // set, changed, lifted, begins, ends; null = every printer
+    refresh(): void;                                                      // after a repository change
+  }
+  ```
+  The bed plan's `PrintBlocks` interface is this class.
+
+**Delegate:** strong. The loop and the bed runner both cancel work on its word.
+
+- [ ] Steps: failing tests with `FakeClock` (`a window beginning fires onChange for the covered printers`, `nextBoundary names the pre-heat opening`, `measurementFits applies the margin`, `a lifted block fires onChange`); implement; commit `feat(core): the runtime view of print blocks`.
+
+---
+
+## Phase 5: The decision engine
+
+Pure code over fixtures, no database. Each task ports a prototype module, keeps its tests and adds
+the cases below. Tasks 5.2 to 5.4 run in parallel after 5.1; 5.5 needs them; 5.6 to 5.10 need 5.5.
+
+### Task 5.1: The worked-example fixture
+
+**Files:** Create `packages/core/src/scheduler/fixtures/worked-example.ts`, tests.
+
+**Interfaces:** `workedExample(now: Date): SchedulerInput`: the eight printers (four large, four small), three plates, two queues, three orders, one inverter of capacity 4, orange PLA, ten-minute pre-heats, the operator's presence of spec 10.2 (20:00 to 20:20, 22:00 to 23:00, from 08:00), interval 90 minutes, tolerance 20, threshold 2 hours, `step_by_step`.
+
+**Delegate:** strong. Every engine test treats it as ground truth; the implementer checks it against spec 10.1 to 10.3 line by line and says so in the commit body.
+
+- [ ] Steps: a test `the worked example matches spec 10.1 to 10.3` asserting every number above; build the fixture; commit `test(core): the scheduler's worked example`.
+
+### Task 5.2: Power slots
+
+**Files:** Create `packages/core/src/scheduler/power.ts`, tests. `peakLoad(holds, sourceId, from, to)`, `earliestSlot(holds, source, cost, from, durationS): Date | null`.
+
+**Delegate:** haiku. A direct port with the prototype's tests.
+
+- [ ] Steps: port the tests; run; port the module with `Date`; run; commit `feat(core): power slots`.
+
+### Task 5.3: Spools and runouts
+
+**Files:** Create `packages/core/src/scheduler/spools.ts`, tests.
+
+**Interfaces:** `runoutAt(printAt, plate, spoolG): Date | null`, `spoolAfter(spool, plate, fullSpoolG): number | null` (H18), `runoutAdvice({ runoutAt, rounds, now, maxIdleS, avoidRunouts }): RunoutAdvice` with `RunoutAdvice = { advice: 'change_now' | 'leave_it' | 'none'; idleS: number; runoutAt: Date | null }`.
+
+**Delegate:** sonnet. Small arithmetic with the spec's numbers as tests; the advice has three outcomes.
+
+- [ ] Steps: failing tests (`a spool below the plate's need runs out at the matching share`, `unknown remaining counts as enough`, `after a swap the spool is the initial weight when known`, `runs out at 23:30 with the person leaving at 23:00 and back at 08:00: change it now`, `runs out at 04:00 with someone at 08:00 and a 5-hour maximum: leave it`, `an avoid-runouts day says change it now`); implement; commit `feat(core): spool runouts and runout advice`.
+
+### Task 5.4: Candidates
+
+**Files:** Create `packages/core/src/scheduler/candidates.ts`, tests.
+
+**Interfaces:** `fits(printer, plate)` (the plate's profile equals the printer's, tags, material and colour), `candidatesFor(printer, input, demand, allowed?)`, `waitReasonFor(printer, input): WaitReason`, `consume`, `surplus`, `Demand`.
+
+**Delegate:** sonnet. A port of the prototype's candidate functions with one new reason per wait.
+
+- [ ] Steps: failing tests (`a small printer sees two candidates and a large one three`, `no spool means no candidates and the reason no_filament`, `a plate for another profile does not fit`, `a printer without a profile has no candidates` (I21), `the mask of allowed pairs removes a plate`, `consume never goes below zero`); implement; commit `feat(core): scheduling candidates`.
+
+### Task 5.5: `decide`, the port
+
+**Files:** Create `packages/core/src/scheduler/decide.ts`, `decide.test.ts`.
+
+**Interfaces:** `decide(input, options?): Decision[]`; `nextPlate(printer, at, spoolG, demand, context): FollowUp | null` exported for the forecast. Rounds per location from Task 3.1 with `lastVisitAt[locationId]`; blocked stretches from Task 4.2; the prototype's crude deadline check is gone, `options.atRisk` replaces it; `priorityOnly` next to the two walks.
+
+**Delegate:** strong. The selection rule the milestone exists for.
+
+- [ ] **Step 1: Port the prototype's `decide.test.ts`** and add: `the worked example at 20:00 gives the
+  table of spec 10.6`, `Ginger's free swap` (10.4), `Luna's idle swap saves 8 h 15 min` (10.5),
+  `priority_only leaves the handles everywhere`, `the same input twice gives equal decisions`, `the
+  ranking callback reorders within a priority`, `the allowed mask removes a candidate from the lookahead
+  too`, `an unavailable printer gets no decision` (one case per reason, measuring included), `blocked
+  time is not idle: Tiger's 9 h 20 min costs 20 min` (10.8), `a window without an end reserves nothing`
+  (5.5), `the wait for a confirmation counts as idle from the window's end` (5.4).
+- [ ] Steps 2 to 5; commit `feat(core): the scheduling decision`.
+
+### Task 5.6: `decide`, cooling, pauses, locations and presence
+
+**Files:** Modify `decide.ts`, `decide.test.ts`.
+
+**Delegate:** strong.
+
+- [ ] **Step 1: Write the failing tests:** `cooling moves the clearing round` (a 20-minute cooling time
+  moves a 21:50 end past a 22:00 round with a 10-minute tolerance to 08:00), `a paused printer ends
+  after its spool change in the walk` (H13), `two locations keep their own rounds` (Smokey at home
+  finishing 23:00 with nobody until 08:00 idles 9 h while Tiger at the farm with someone until 23:00
+  idles 0), `the presence table of spec 10.7` (both rows), `startMeshS is added to every plate's duration`.
+- [ ] Steps 2 to 5; commit `feat(core): the decision knows cooling, pauses and locations`.
+
+### Task 5.7: Reservations and replanning
+
+**Files:** Modify `decide.ts`, `decide.test.ts`.
+
+**Delegate:** strong. The replanning rules decide what a printer prints after an event; a wrong one thrashes.
+
+- [ ] **Step 1: Write the failing tests:** `a reservation gives its parts back before the step`, `a
+  reservation stays below the minimum saving` (spec 3.5: 8 minutes with 15 set), `it switches with the
+  setting at 0`, `a presence change switches it whatever the saving`, `a deadline at risk switches it`,
+  `a locked reservation is busy and holds its power`, `a block that forbids heating now stops a
+  pre-heat whose print was not sent` (spec 5.14: 06:45 stops, 06:50 stays), `a reservation awaiting
+  confirmation is not locked and does not pre-heat`, `a confirmed reservation is frozen: a better plate
+  gives rule frozen and a better_plate_available hint, the plate stays` (H12).
+- [ ] Steps 2 to 5; commit `feat(core): reservations replan within the minimum saving and freeze on confirmation`.
+
+### Task 5.8: Measurement placement
+
+**Files:** Create `packages/core/src/scheduler/measurement.ts`, tests; modify `decide.ts`.
+
+**Interfaces:** `placeMeasurement({ option, need, stretches, rounds, powerSlot, margin, atRisk }): { placed: { at: Date; endsAt: Date } } | { skipped: 'would_add_idle' | 'deadline_at_risk' | 'block' | 'waiting_for_power' }`. The second play starts at the measurement's end (the power slot's start plus `heatUpS`, then the rest), not at `now` (bed plan gap 4). `measure` for a printer with nothing to print; `forced` places it whatever the cost.
+
+**Delegate:** strong. It touches the cost model and the bed plan builds on its exact output.
+
+- [ ] Steps: failing tests = the bed plan's acceptance cases 1 to 7 and 10 as named there (`a 35-minute measurement before mouse shells ending 21:40 keeps the 22:00 round when the round waits to 22:20`, `it is skipped would_add_idle when the plate would slip to 08:00`, `nothing to print measures now`, `forced measures even when the plate slips`, `an order at risk skips deadline_at_risk unless forced`, `a block that forbids measurements skips block`, `two overlapping blocks: strictest wins`, `one heater of capacity and Luna pre-heating: waiting_for_power`); implement; commit `feat(core): bed measurements in free time`.
+
+### Task 5.9: The deadline forecast
+
+**Files:** Modify `forecast.ts`, tests.
+
+**Interfaces:** `forecastDeadlines(input, options?: { atRisk?: Set<string>; maxDays?: number }): Map<string, { lastPartAt: Date | null; deadline: Date; misses: boolean }>` (H16: each order's verdict without its own boost, with the margin), `nextAtRisk(previous: Set<string>, forecast): Set<string>` (hysteresis: a flag stays until the order is done or past its deadline, clears only when the unboosted replay makes it with the margin).
+
+**Delegate:** strong. A replay that drives the engine; its cost, its stopping rule and its stability need judgement.
+
+- [ ] **Step 1: Write the failing tests:** `the draft's scenario flags the scratching posts on the first
+  morning`, `three runs in a row give the same at-risk set` (I10), `an order without a deadline is never
+  flagged`, `an order nothing can print is flagged with lastPartAt null`, `an order due in five days
+  with ample capacity is not at risk` (I11, presence expanded to the horizon), `the margin flags an
+  order that would make it by an hour with 20% of a day's work left`, `the replay ends at the latest
+  deadline plus a day`, `the forecast of the worked example runs under 200 ms` (skipped when `CI` is set).
+- [ ] Steps 2 to 5; commit `feat(core): the deadline forecast replays the queue`.
+
+### Task 5.10: Explanations
+
+**Files:** Create `packages/core/src/scheduler/explain.ts`, tests. `explain(decision, input, formatTime): string[]`, `describePresenceChange`, `formatDuration`; the lines of spec 11.2 exactly, plus `measured first, 35 min`, `measurement skipped: would add idle time`, `plate frozen by a confirmation; a better plate is available`.
+
+**Delegate:** haiku. A port with the four examples of spec 11.2 as tests.
+
+- [ ] Steps: the four tests with the exact lines of 11.2 plus the three new lines; port; fix the prototype's leftover (a deadline decision says "deadline", not "would save only X"); commit `feat(core): explanations in English for logs and tests`.
+
+### Task 5.11: The simulation
+
+**Files:** Create `tools/scheduler-sim/` ported to `@plastic-barrel/core`; `tools/package.json` script `sim`.
+
+**Delegate:** sonnet. A port; the thresholds of the draft's 12.5 stay.
+
+- [ ] Steps: port `simulate.test.ts` (the idle rule with lookahead idles less and prints no less than priority alone; hearing presence changes idles less than ignoring them; no print is sent inside a block) and add `the deadline forecast flags the posts before noon of day one`; implement; commit `feat(tools): the scheduler simulation on the core engine`.
+
+---
+
+## Phase 6: Power and spools
+
+### Task 6.1: Power sources
+
+**Files:**
+- Create: `packages/db/src/power-sources.ts`, tests, `migrations/00NN-power-sources.ts` (`power_sources(id, location_id, name, capacity int)`; `printers.power_source_id null`, `printers.start_cost int default 1`), `packages/api/src/routes/power-sources.ts`, tests, `packages/web/src/features/power/PowerSourcesPanel.tsx` and the printer settings fields
+- Modify: `PrinterView.power: { sourceId; sourceName; cost } | null`, printer routes, `permissions.ts` (`power.manage` with labels), `builtin-roles.ts`, `docs/schema.md`
+
+**Interfaces:** `GET /api/power-sources` (`printers.view`), `POST`, `PUT /:id` (a capacity change raises `powerChanged`), `DELETE` (`power.manage`; refused while printers use it). A printer's source must be in the printer's location (M15).
+
+**Delegate:** sonnet. A table, a repository, routes and a panel in the shape of places.
+
+- [ ] Steps: failing tests (`capacity change raises the hook`, `delete refused while in use`, `a source in another location is refused`, `a printer without a source has no limit`); implement; mockup and build the panel; `pnpm docs:schema`, `pnpm api:generate`, `pnpm check`; commit `feat: power sources and start costs`.
+
+### Task 6.2: The power budget
+
+**Files:** Create `packages/core/src/power-budget.ts`, tests; modify `farm.ts` (feed snapshots), `hooks.ts` (`powerChanged`, `powerFreed`).
+
+**Interfaces:**
+- ```ts
+  export class PowerBudget implements PowerGate {
+    constructor(deps: { clock: Clock; sources: () => PowerSource[]; printers: () => Array<{ id; locationId; power; preheatS }>; onFreed: (sourceId: string) => void });
+    observe(printerId: string, snapshot: PrinterSnapshot): void;   // a bed heating outside the scheduler holds its cost: power/max_power time-weighted, or target > 0 && temperature < target - margin when power is null (C1)
+    tryClaim(printerId: string, purpose: 'preheat' | 'bed_measurement', now: Date): PowerClaim | null;  // atomic against live holds
+    acquire(printerId: string, purpose, signal: AbortSignal): Promise<PowerHold>;  // waits on onFreed; the bed plan's PowerGate
+    holds(now: Date): PowerHold[];
+  }
+  export interface PowerClaim extends PowerHold { release(): void; handOverToPreheat(): void }
+  ```
+  A hold outside the scheduler ends when the bed's draw has fallen below half for 60 s (the `M140 S0` dip of 4.10.3 does not count), or after `2 * preheatS` as the fallback; an own claim is released by its job after the print is confirmed running (4.4.2).
+
+**Delegate:** strong. The incident spec 4.4.2 cites lives here.
+
+- [ ] **Step 1: Write the failing tests:** `a manual print heating its bed holds its cost`, `a printer
+  without power readings counts while below target`, `an M140 S0 dip does not release`, `tryClaim
+  refuses when a manual heat-up took the slot` (C1: four reserved, Whiskers starts by hand, the fifth
+  claim is refused), `acquire resolves when a hold ends`, `handOverToPreheat keeps the slot`, `the
+  fallback ends a hold after twice the pre-heat time`, `a printer without a source holds nothing`.
+- [ ] Steps 2 to 5; commit `feat(core): the power budget observes holds and gates claims`.
+
+### Task 6.3: The write guard and the Spoolman spool
+
+**Files:**
+- Create or extend: `packages/adapter-moonraker/src/write-guard.ts`, tests (the bed plan's A16 creates it if it lands first); `packages/moonraker-sim/src/spoolman.ts`
+- Modify: `adapter.ts` (reads the active spool on connect and on `notify_active_spool_set`; `setSpool` through the guard), `normalize.ts`, `packages/core/src/adapter.ts` (`AdapterEvent 'spool'`, `PrinterAdapter.setSpool(spoolId)`), `printer.ts` (`PrinterSnapshot.spool`)
+
+**Interfaces:**
+- ```ts
+  export interface WriteGuard {
+    gcode(lines: string[], printer: { heaters: Array<{ id: string; maxTempC: number }> }): void;  // throws WriteRefusedError unless every line is a typed step's line (I6)
+    rpc(method: string, params: unknown): void;  // 'server.spoolman.post_spool_id' with a numeric spool_id; 'server.spoolman.proxy' with request_method GET and a path under /v1/spool
+    upload(path: string, root: string): void;    // root 'gcodes' and the manager's path prefix only
+  }
+  export function createWriteGuard(): WriteGuard
+  ```
+  Spoolman 0 g with a sensor that sees filament is `remainingG: null` (4.5.4); the last known spool is kept while Spoolman is unreachable (I18).
+
+**Delegate:** strong. The first commands that are not reads.
+
+- [ ] **Step 1: Write the failing tests:** `the guard refuses SAVE_CONFIG inside printer.gcode.script`,
+  `a heater the printer never listed is refused`, `a DELETE through the proxy is refused`, `an upload
+  outside gcodes is refused`, `the active spool appears in the snapshot with material, colour,
+  remaining and initial weight`, `0 g with filament present is unknown remaining`, `Spoolman down
+  keeps the last spool`, `setSpool sends post_spool_id and nothing else`.
+- [ ] Steps 2 to 5 on the simulator; commit `feat(adapter-moonraker): the write guard and the Spoolman spool`.
+
+### Task 6.4: Spool replaced, manual filament, runout advice
+
+**Files:**
+- Create: `packages/api/src/routes/spools.ts`, tests; `packages/web/src/features/printer/SpoolCard.tsx`, tests
+- Modify: `farm.ts` (`replaceSpool(printerId, by)`: binds a full spool of the same filament not handed to another printer, tracking its own reservations, 4.5.5; `changeFilament(printerId, { spoolId } | { material; colour; remainingG | null })`: a Spoolman spool or a manual filament, I18), `hooks.ts` (`spoolReplaced`), `PrinterView.spool`, `routes/rounds.ts` (advice per printer with the running print's remaining filament from metadata), the Telegram `/status` line and the round message of Task 3.5, i18n
+
+**Interfaces:** `POST /api/printers/:id/spool-replaced`, `PUT /api/printers/:id/filament` (`printers.operate`); `RoundForecast.advice`.
+
+**Delegate:** strong. Spools are bound from an external service under concurrency (4.5.5), and a farm without Spoolman must still print.
+
+- [ ] Steps: failing tests (`spool replaced binds a spool nobody else holds`, `two printers replaced at once get two spools`, `a manual filament makes the printer a candidate without Spoolman`, `the forecast says change it now for a runout at 23:30 with the person leaving at 23:00`); mockup the spool card; implement; `pnpm check`; commit `feat: spool replaced, manual filament and runout advice`.
+
+---
+
+## Phase 7: Wiring (waits for M2)
+
+Re-read "What M3 needs from M2" against the approved M2 specs before starting. Every task here names
+the M2 piece it uses.
+
+### Task 7.1: The input builder
+
+**Files:** Modify `packages/api/src/scheduler-input.ts` to produce the whole `SchedulerInput`: plates, orders, queues (M2a, M2c), running prints (M2b), spools (6.3), power holds (6.2), blocks (4.1), presence expanded to the replay horizon (2.3), people with `printers.operate` only (I13), values (1.1), measurements from `bedLevel` (`measuring` when `bedLevel.running` is set), `allowed` from the `filterCandidates` hook.
+
+**Delegate:** strong. Every "never heat this printer" rule is decided where this task maps views to states (I2).
+
+- [ ] **Step 1: Write the failing tests**, one per state, each asserting that `decide` gives no `start`
+  and no `measure` for the printer: offline, manual, out of service, latched, error, not cleared,
+  cooling, heating by hand (a cleared idle printer whose bed target the farm did not set, I1),
+  measuring, paused (busy), an external print running (busy with `plateId: null`); plus `remaining
+  demand counts a running plate and not a reservation` (I17).
+- [ ] Steps 2 to 5; commit `feat(api): the scheduler's input from the farm`.
+
+### Task 7.2: Reservations in the database
+
+**Files:** Create `packages/db/src/reservations.ts`, tests, `migrations/00NN-scheduler-reservations.ts` (`scheduler_reservations(printer_id pk, plate_id, plate_version_id, order_id, heat_at, print_at, ends_at, awaits_confirmation, confirmed_at, confirmed_by, frozen, preheat_sent_at, decision jsonb, created_at)`).
+
+**Interfaces:** `ReservationStore`: `list()`, `save(reservation)`, `remove(printerId)`, `markPreheatSent(printerId, at)`, `markConfirmed(printerId, at, by)` (sets `frozen`).
+
+**Delegate:** haiku. A repository in the shape of `holds.ts` with the tests below.
+
+- [ ] Steps: failing round-trip tests, `one reservation per printer`, `deleting the printer deletes it`, `confirming freezes`; implement; `pnpm docs:schema`; commit `feat(db): scheduler reservations`.
+
+### Task 7.3: The loop: decision runs, events and timers
+
+**Files:** Create `packages/core/src/scheduler/loop.ts`, tests; modify `hooks.ts` (`plateCleared`, `printEnded` fired from `FarmRuntime` (I5), `schedulerDecided`, `roundsChanged`, `filterCandidates: AsyncSeriesWaterfallHook`, `rankCandidates: SyncWaterfallHook`).
+
+**Interfaces:**
+- ```ts
+  export type SchedulerEvent = { kind: 'plate_cleared' | 'print_ended' | 'external_print_adopted' | 'order_changed' | 'spool_replaced' | 'power_changed' | 'power_freed' | 'presence_changed' | 'block_changed' | 'block_boundary' | 'start_confirmed' | 'measurement_finished' | 'cancelled_by_person' | 'tick'; printerId?: string; presenceChange?: PresenceChange };
+  export interface SchedulerInputSource { snapshot(now: Date): Promise<SchedulerInput> }
+  export class SchedulerLoop {
+    constructor(deps: { clock: Clock; input: SchedulerInputSource; reservations: ReservationStore; blocks: BlockSchedule; power: PowerBudget; jobs: DispatchJobFactory; hooks: FarmHooks; tickMs?: number; onError });
+    start(): Promise<void>; stop(): Promise<void>;
+    poke(event: SchedulerEvent): Promise<void>;   // coalesces events within 500 ms, runs decision runs serially, resolves when the run that saw the event is done (H22)
+    decisions(): ReadonlyMap<string, Decision>;
+    forecast(): RoundForecast;
+    confirmStart(printerId: string, by: HoldActor): Promise<void>;   // 409 when nothing awaits; freezes the plate
+    cancelNext(printerId: string, by: HoldActor): Promise<void>;     // the printer waits with cancelled_by_person until the next plate clear or mode change (M8)
+    switchNext(printerId: string, plateId: string, by: HoldActor): Promise<void>;
+  }
+  ```
+  A decision run: snapshot, `forecastDeadlines` with the previous at-risk set, `decide`, save new or
+  changed reservations and announce them, hand each reservation whose `heatAt` has come to its
+  `DispatchJob` (Task 7.4) and abort the job of a reservation that changed or was dropped, fill
+  `likelyNext` with `nextPlate` for busy and locked printers (H17). The run never awaits hardware
+  (C3). Timers: one armed for the earliest of the next block boundary of any printer
+  (`BlockSchedule.nextBoundary`), the next `heatAt`, and the tick (C2); each fires a `poke`. Restart
+  (H11): every printer not printing is latched by `FarmRuntime`; a reservation with `preheatSentAt`
+  and no running print becomes `interrupted` and its job runs `heatersOff` once the printer is idle;
+  a reservation whose plate is found printing is handed to M2c to become its print run (I17).
+
+**Delegate:** strong. Anything that decides what starts.
+
+- [ ] **Step 1: Write the failing tests** with a fake job factory and `FakeClock`: `a cleared plate gets a
+  reservation and a job at its heatAt`, `events within 500 ms make one run`, `a decision run finishes
+  while another printer's job waits for its bed`, `a window beginning pokes within a second, not at
+  the tick`, `a changed reservation aborts the old job`, `a restart with a reservation without
+  preheatSentAt decides again`, `a restart with a sent pre-heat and no running job asks the job for
+  heatersOff`, `confirmStart on a printer not awaiting one throws`, `cancelNext makes the printer wait
+  until its next clear`, `the slow tick runs every five minutes`, `poke resolves after the run that saw
+  the event`, `clearing a plate pokes the loop without waiting for the tick`.
+- [ ] Steps 2 to 5; commit `feat(core): the scheduler loop`.
+
+### Task 7.4: Dispatch jobs and the dispatcher on the simulator
+
+**Files:** Create `packages/core/src/scheduler/dispatch.ts`, tests; `packages/api/src/dispatcher.ts`, tests against `moonraker-sim` (which gains `SET_HEATER_TEMPERATURE` via `printer.gcode.script`, `server.files.upload`, `printer.print.start`, a heater curve and a print that ends); extend the write guard; `packages/core/src/printer.ts` (`readyForCommand`).
+
+**Interfaces:**
+- ```ts
+  export function readyForCommand(view: PrinterView, reservation: Reservation | null): boolean  // readyForDispatch (bed plan B5), or, during the farm's own pre-heat, heating with every bed target equal to the one the farm set (I1)
+  export class DispatchJob {
+    constructor(printerId, reservation, deps: { dispatcher: Dispatcher; power: PowerBudget; blocks: BlockSchedule; guards; clock; view: () => PrinterView; onDone; onWait: (reason: WaitReason, text?: string) => void });
+    start(): void; abort(reason: string): void;   // not abortable once startPrint was sent
+  }
+  ```
+  The job, with one per-printer lock: no pre-heat before a confirmation when one is awaited; run the
+  `beforeStart` guard; `readyForCommand`; `blocks.at(printerId, now).preheatAllowed` (C2);
+  `power.tryClaim` (C1, refusal → `over_power_capacity` and a poke on `power_freed`); `uploadPlate`;
+  `preheat` (`bedTempC` clamped to each heater's `max_temp`, M15); `markPreheatSent` after the
+  acknowledgement; `waitForBed` with a timeout of `3 × preheatS` (I4: on timeout `heatersOff`,
+  release, wait with reason `preheat_timeout`), ending early when a bed target drops to 0 without our
+  command; the guard again (M9); `readyForCommand` and the block check again, refusing when the window
+  is in force or the plate can no longer end before the window's start plus its overrun less the
+  margin (C2); `startPrint`; release the claim once the print is confirmed running. `StartRefused`
+  → `heatersOff`, release, wait `start_refused`, no latch; `StartUnclear` → the printer stays held
+  (spec 4.2.3). An abort before `startPrint` sends `cancelPreheat` only when the bed's targets are
+  ours and no job runs (I3).
+
+**Delegate:** strong. It heats and starts prints; every command is re-checked against the printer's state.
+
+- [ ] **Step 1: Write the failing tests:** `pre-heat sets every bed zone to the plate's bedTempC, clamped`,
+  `the print starts only once the bed is within tolerance`, `a bed that reaches temperature after the
+  window began does not start` (C2), `a manual heat-up after the plan makes the pre-heat wait` (C1),
+  `a cancel during the bed wait never sends the print`, `a cancel after startPrint was sent sends no
+  heater command`, `an external print on a reserved printer keeps its heaters` (I3), `a pre-heat that
+  never reaches temperature times out and switches off`, `a target dropped by the firmware ends the
+  job`, `nothing is sent to a measuring printer` (C4), `no pre-heat before a confirmation`, `a refused
+  start switches off and waits without a latch`, `an upload is skipped when a file of the plate's
+  unique name is on the printer`, `a guard veto before the start cancels the pre-heat`.
+- [ ] Steps 2 to 5; commit `feat: dispatch jobs heat and start prints on the simulator`.
+
+### Task 7.5: Decisions in the API and the event stream
+
+**Files:** Create `packages/api/src/routes/scheduler.ts`, tests; modify `events.ts` (messages `scheduler` per printer, `rounds`), `routes/printers.ts` (`plate-cleared` answers with the decision after `poke`, H22; `POST /api/printers/:id/next-plate/cancel`, `PUT /api/printers/:id/next-plate`, both through the loop, M8), `docs/api/events.md`.
+
+**Interfaces:** `GET /api/scheduler/decisions` (`printers.view`), `GET /api/printers/:id/candidates`, `POST /api/printers/:id/start-confirmation` (`printers.operate`), `GET /api/orders/:id/why` (spec 11.3; needs M2a).
+
+**Delegate:** sonnet. Routes and stream messages over the loop of Task 7.3.
+
+- [ ] Steps: failing route tests (`plate cleared answers with the decision`, `cancel makes the printer wait`, `switch reserves the chosen candidate`); implement; `pnpm api:generate`; commit `feat(api): scheduler decisions, candidates and start confirmation`.
+
+### Task 7.6: Start confirmation from the printer and the bot
+
+**Files:** Modify `adapter.ts` (console action `action:plastic_barrel:start_confirmed`, spec 4.10.6) → loop; `ext-telegram` command `/confirm <printer>` and a "Confirm start" button on the round message for printers awaiting one; docs: the macro `PB_START_CONFIRM` with `action_respond_info`.
+
+**Delegate:** sonnet. A console action in the adapter and one bot command.
+
+- [ ] Steps: failing tests (`the console line confirms the printer's reserved start`, `the bot's button confirms with the chat user's permissions`); implement; commit `feat: start confirmation from the printer and the bot`.
+
+### Task 7.7: Decisions in the web app
+
+**Files:** Create `packages/web/src/features/scheduler/DecisionPanel.tsx`, `NextPlate.tsx` (the tile's "then likely …"), `StartConfirmation.tsx` (with the "a better plate is available, confirm again" hint), `DeadlineWarnings.tsx`; modify `NeedsYou.tsx` (a group "Confirm start"), i18n.
+
+**Delegate:** sonnet. Mockups first; the texts are translations of the `explain` structure, built in the web app (spec 11.1).
+
+- [ ] Steps: mockup, owner review; failing tests (`Luna's decision of spec 11.2 renders in Ukrainian with the same numbers`, `a wait shows its one reason`, `the confirm button needs printers.operate`, `a frozen reservation shows the better-plate hint`); implement; `pnpm i18n:extract`; `pnpm check`; design review; commit `feat(web): why the scheduler chose what it chose`.
+
+### Task 7.8: Deadline warnings
+
+**Files:** Modify the loop (`deadline_at_risk` once per flag, `deadlineWarningLeadH` ahead, to admins and the people at the queue's printers' locations by H10), the web order page (M2a), i18n.
+
+**Delegate:** sonnet. A notification rule over the forecast of Task 5.9.
+
+- [ ] Steps: failing tests (`one notification per flag, none while it flaps`, `the lead time and the margin of the order win over the farm's`); implement; commit `feat: deadline warnings`.
+
+### Task 7.9: The simulation on real history
+
+**Files:** Extend `tools/scheduler-sim/` with a reader of the farm's print history (M2b's print runs) from a gitignored directory (spec 8.6) and a `README`; nothing from the real data enters the repository.
+
+**Delegate:** sonnet. A reader and a runner; nothing from the real data may enter the repository.
+
+- [ ] Steps: a test on a synthetic export in the same format; implement; commit `feat(tools): replay a farm's print history through the scheduler`.
+
+---
+
+## Review
+
+The independent review of the first version (`.local-data/review/m3-plan-review.md`, not in the
+repository) and what happened to each finding. "Owner" means the owner decided it while going
+through the defaults; the hole or task named carries the resolution.
+
+| Finding | Outcome | Where |
+|---|---|---|
+| C1 power limit not enforced at heat time | accepted | `PowerBudget.tryClaim`, Tasks 6.2, 7.4 |
+| C2 a print can be sent inside a block | accepted | `boundaries`, `BlockSchedule.nextBoundary`, timers in 7.3, re-check in 7.4 |
+| C3 hardware waits inside the serial loop | accepted | decision runs (7.3) and `DispatchJob` per printer (7.4) |
+| C4 no measuring state | accepted | `{ kind: 'measuring' }`, `readyForDispatch`, Tasks 2.0, 7.1, 7.4 |
+| C5 stale "plate cleared" after a reconnect | accepted with the owner's stronger rule | H11: any reconnect latches a printer that is not printing; spec 4.1.4 changes |
+| I1 dispatcher precondition vs `heating` | accepted | `readyForCommand`, `heating_by_hand`, Task 7.4 |
+| I2 input builder too light | accepted | Task 7.1 strong, one test per state |
+| I3 heaters off on someone else's print | accepted | `heatersOff` and `cancelPreheat` guarded, Task 7.4 |
+| I4 pre-heat without timeout, refusal of `startPrint` | accepted | Task 7.4 |
+| I5 events nobody raises | accepted | hooks `plateCleared`, `printEnded`, `powerFreed`, block boundaries, Task 7.3 |
+| I6 the write guard guards the wrong thing | accepted | `WriteGuard` with parameter checks, Task 6.3 |
+| I7 farm-wide visit with two locations | superseded by the owner | H4, Task 0.6 |
+| I8 H6 contradicts the spec's example | accepted (owner) | H6, Task 4.5 |
+| I9 H24 erases a drop-in's round | accepted (owner) | H24, Task 3.1 |
+| I10 at-risk set flaps | accepted (owner) | H16, Task 5.9 |
+| I11 replay past the presence horizon | accepted | presence expanded to the horizon, Tasks 2.0, 7.1, 5.9 |
+| I12 "nobody tomorrow" leaves the staffed hours | accepted (owner) | H3, Tasks 2.3, 2.4 |
+| I13 presence of people who may not clear | accepted | `mayOperate`, Tasks 2.3, 7.1 |
+| I14 recipients leak through the stream | accepted | Task 4.3 |
+| I15 bed plan gaps 3, 5, 7, 8 | accepted | `measuring`, `measurementSkipped`, `preheatAt`, `PowerGate`, `BlockSchedule`; Interfaces table |
+| I16 dependencies and parallelism | accepted | Task 2.0 skeleton, the order of work under Phases |
+| I17 who subtracts reservations; a restart prints twice | accepted | contract note on `remaining`; H11; Task 7.3 |
+| I18 a farm without Spoolman never prints | accepted | manual filament, last known spool, 0 g rule; Tasks 6.3, 6.4 |
+| I19 delegation and task sizes | accepted | 2.0, 5.1, 6.4 strong; 4.4 split (4.7); 7.3 split (7.4); 5.5 split (5.6) |
+| I20 round announcements in the bot | accepted | Task 3.5 |
+| I21 a plate without a profile | accepted | `profileId: string`, Task 5.4 |
+| M1 DST test time | accepted | Task 2.1 |
+| M2 bot times in the wrong zone | accepted | Task 2.5 |
+| M3 exception uniqueness with null | accepted | Task 2.2 |
+| M4 setting rows on delete, place permission | accepted | Tasks 0.1, 0.5 |
+| M5 grant migrations vs the roles plan | accepted | H34 |
+| M6 automatic ends lose the announcement; ended blocks stay open | accepted | Tasks 4.1, 4.7 |
+| M7 freeze the plate on confirmation | accepted (owner) | H12 |
+| M8 "cancel the next plate" undefined | accepted | `cancelled_by_person`, Tasks 7.3, 7.5 |
+| M9 guards before heating only | accepted (owner) | H32, Task 7.4; the pending verdict is backlog |
+| M10 default zone UTC | accepted | warnings in Tasks 0.4, 2.6 |
+| M11 `rounds` rebuilds on telemetry | accepted | Task 3.3 |
+| M12 "works at" grows without end | accepted (owner) | H27, 8 weeks and pruning |
+| M13 spec cases without a test | accepted | Task 5.5 |
+| M14 bulk clears across locations; the stored key | accepted | Tasks 0.1, 0.2 |
+| M15 bed temperature clamp, Ukrainian texts, presence visibility, source location | accepted; presence visible to `printers.view` **[default]** | Tasks 7.4, 1.1, 2.4, 6.1 |
+| Declined to judge: file hash on upload | resolved | uploads are skipped by the manager's unique file name (spec 4.6.1), not a hash; Task 7.4 |
+| Declined to judge: `idle_timeout` on forks | deferred | the pre-heat timeout and the "target dropped" rule cover it either way |
+| Declined to judge: forecast cost at 50 printers | deferred | the budget test of Task 5.9 grows to 50 printers once the simulation has a farm that size |
+
+Backlog items the owner raised while going through the defaults (recorded by the parent session):
+chat bindings to a location or printers; every "drop by" UI asks for how long; a UI for the walk
+after a restart latch; the notification grouping window renamed and per person; a history of
+decisions; multi-toolhead spools; a bed mesh picture like Fluidd's; a warning when an idle printer
+keeps heaters or motors on past a threshold.
+
+## Self-review notes
+
+- Spec coverage: sections 2 to 13 of the scheduler spec map to tasks above; 14 (failure modes) is
+  covered by H11, H13, H14, H16 and Review Focus; 16.1 to 16.4 are decided in Tasks 3.1, 5.9, 7.6 and
+  the mockup steps. Spec 4.3.7 (balanced kits, part by part) is a ranking key in Task 5.5's
+  `compareOptions` once M2c gives `partsOrder`; its test `balanced kits prefer the part the kit lacks`
+  goes into Task 5.5 when Phase 7 starts.
+- Names used in more than one task: `SchedulerInput`, `Decision`, `BlockedStretch`, `BlockSchedule`,
+  `Presence`, `Round`, `RoundValues`, `Dispatcher`, `DispatchJob`, `ReservationStore`,
+  `resolveSetting`, `blockAllowsMeasurement`, `runMeasurement`, `preheatSentAt`, `tryClaim`,
+  `readyForCommand`. Each appears with the same spelling and type throughout.
+- The spec changes the owner approved here (4.1.4, the farm block's zone, the new settings, the
+  frozen confirmation, the reminders rule, the measure decision) are in the `docs(spec)` commit next
+  to this plan.
