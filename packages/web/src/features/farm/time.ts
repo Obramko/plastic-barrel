@@ -62,6 +62,9 @@ export function useTimeText() {
   };
 }
 
+/** Anything due within a minute counts as now: the server and this device may disagree by seconds. */
+export const NOW_WITHIN_S = 60;
+
 /** Seconds from `now` until `at`. */
 export function secondsUntil(at: Date, now: Date): number {
   return (at.getTime() - now.getTime()) / 1000;

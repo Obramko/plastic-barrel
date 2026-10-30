@@ -1234,7 +1234,7 @@ handles.
 say whether to go to the printers: green when you can go, orange (and "Пора") when it is time, red
 (and "Біда") when a printer is in error. It reuses the overview's data, has one setting with a farm
 value and a personal override, and is absent for people without `printers.view` and on kiosks.
-Designed in `2026-10-29-favicon-badge-design.md`; not built.
+Designed in `2026-10-29-favicon-badge-design.md`; built.
 
 {12.5} Doubtful: a customer portal.
 

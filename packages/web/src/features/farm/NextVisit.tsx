@@ -14,10 +14,7 @@ import { VISIT_KEY, visitQuery } from '../../app/printers.ts';
 import { can, useMe } from '../../app/session.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
-import { secondsUntil, useTimeText } from './time.ts';
-
-/** Anything due within a minute counts as now: the server and this device may disagree by seconds. */
-const NOW_WITHIN_S = 60;
+import { NOW_WITHIN_S, secondsUntil, useTimeText } from './time.ts';
 
 function VisitPrinters({ visit }: { visit: Visit }) {
   return (

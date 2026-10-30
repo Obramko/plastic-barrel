@@ -22,6 +22,7 @@ import { HoldBanner } from './HoldBanner.tsx';
 import { SignOutButton } from './SignOutButton.tsx';
 import { can } from './session.ts';
 import { useEffectiveLanguage } from './settings.ts';
+import { TabBadge } from './TabBadge.tsx';
 
 type To =
   | '/'
@@ -143,6 +144,7 @@ export function Shell({ me }: { me: Me }) {
 
   return (
     <LiveContext value={live}>
+      {can(me, 'printers.view') && <TabBadge />}
       <a
         href="#main"
         className="sr-only z-10 rounded-control bg-surface px-4 py-2 text-text focus:not-sr-only focus:fixed focus:top-2 focus:left-2"

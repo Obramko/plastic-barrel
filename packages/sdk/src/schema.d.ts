@@ -6389,6 +6389,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 animations: "on" | "off";
+                                /**
+                                 * @description Whether the browser tab shows a dot on its icon and a word in its title when the farm needs a person: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                tabBadge: "on" | "off";
                             };
                             mine: {
                                 /** @enum {string} */
@@ -6442,6 +6447,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 animations?: "on" | "off";
+                                /**
+                                 * @description Whether the browser tab shows a dot on its icon and a word in its title when the farm needs a person: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                tabBadge?: "on" | "off";
                             };
                             effective: {
                                 /** @enum {string} */
@@ -6511,6 +6521,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 animations: "on" | "off";
+                                /**
+                                 * @description Whether the browser tab shows a dot on its icon and a word in its title when the farm needs a person: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                tabBadge: "on" | "off";
                             };
                         };
                     };
@@ -6601,6 +6616,11 @@ export interface paths {
                          * @enum {string|null}
                          */
                         animations?: "on" | "off" | null;
+                        /**
+                         * @description Whether the browser tab shows a dot on its icon and a word in its title when the farm needs a person: `on` or `off`.
+                         * @enum {string|null}
+                         */
+                        tabBadge?: "on" | "off" | null;
                     };
                 };
             };
@@ -6670,6 +6690,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 animations: "on" | "off";
+                                /**
+                                 * @description Whether the browser tab shows a dot on its icon and a word in its title when the farm needs a person: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                tabBadge: "on" | "off";
                             };
                             mine: {
                                 /** @enum {string} */
@@ -6723,6 +6748,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 animations?: "on" | "off";
+                                /**
+                                 * @description Whether the browser tab shows a dot on its icon and a word in its title when the farm needs a person: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                tabBadge?: "on" | "off";
                             };
                             effective: {
                                 /** @enum {string} */
@@ -6792,6 +6822,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 animations: "on" | "off";
+                                /**
+                                 * @description Whether the browser tab shows a dot on its icon and a word in its title when the farm needs a person: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                tabBadge: "on" | "off";
                             };
                         };
                     };
@@ -6892,6 +6927,11 @@ export interface paths {
                          * @enum {string|null}
                          */
                         animations?: "on" | "off" | null;
+                        /**
+                         * @description Whether the browser tab shows a dot on its icon and a word in its title when the farm needs a person: `on` or `off`.
+                         * @enum {string|null}
+                         */
+                        tabBadge?: "on" | "off" | null;
                     };
                 };
             };
@@ -6961,6 +7001,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 animations: "on" | "off";
+                                /**
+                                 * @description Whether the browser tab shows a dot on its icon and a word in its title when the farm needs a person: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                tabBadge: "on" | "off";
                             };
                             mine: {
                                 /** @enum {string} */
@@ -7014,6 +7059,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 animations?: "on" | "off";
+                                /**
+                                 * @description Whether the browser tab shows a dot on its icon and a word in its title when the farm needs a person: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                tabBadge?: "on" | "off";
                             };
                             effective: {
                                 /** @enum {string} */
@@ -7083,6 +7133,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 animations: "on" | "off";
+                                /**
+                                 * @description Whether the browser tab shows a dot on its icon and a word in its title when the farm needs a person: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                tabBadge: "on" | "off";
                             };
                         };
                     };

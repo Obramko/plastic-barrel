@@ -43,6 +43,7 @@ describe('settings registry', () => {
       displaySortPhone: 'name:asc',
       attentionGroupOrder: ['check', 'clear', 'load_filament', 'paused', 'overrun'],
       animations: 'on',
+      tabBadge: 'on',
     });
   });
 
@@ -100,6 +101,7 @@ describe('settings registry', () => {
       'displaySortPhone',
       'attentionGroupOrder',
       'animations',
+      'tabBadge',
     ]);
     expect(SETTINGS.telegramGroupS.scopes).toEqual(['farm']);
   });
@@ -113,6 +115,17 @@ describe('settings registry', () => {
     expect(isValidSetting('animations', 'auto')).toBe(false);
     expect(isValidSetting('animations', true)).toBe(false);
     expect(isValidSetting('animations', null)).toBe(false);
+  });
+
+  it('shows a badge on the tab icon, for the farm and for each person, on by default', () => {
+    expect(SETTINGS.tabBadge.scopes).toEqual(['farm', 'user']);
+    expect(SETTINGS.tabBadge.type).toEqual({ kind: 'choice', values: ['on', 'off'] });
+    expect(DEFAULT_SETTINGS.tabBadge).toBe('on');
+    expect(isValidSetting('tabBadge', 'on')).toBe(true);
+    expect(isValidSetting('tabBadge', 'off')).toBe(true);
+    expect(isValidSetting('tabBadge', 'auto')).toBe(false);
+    expect(isValidSetting('tabBadge', true)).toBe(false);
+    expect(isValidSetting('tabBadge', null)).toBe(false);
   });
 
   it('lets a printer model and a printer override exactly the cooling and offline times', () => {

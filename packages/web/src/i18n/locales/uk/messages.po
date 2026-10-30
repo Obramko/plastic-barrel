@@ -292,6 +292,10 @@ msgstr "Токен GitHub піднімає обмеження до 5000 на г�
 msgid "A GitHub token raises the limit to 5,000 an hour. Someone who manages the farm settings can add one."
 msgstr "Токен GitHub піднімає обмеження до 5000 на годину. Його може додати той, хто керує налаштуваннями ферми."
 
+#: src/features/settings/TabIconExplainer.tsx
+msgid "A green dot. You can go to the printers now, but nobody is calling you yet."
+msgstr "Зелена крапка. Можна йти до принтерів, але вас ще не кличуть."
+
 #: src/features/printer/HealthPanel.tsx
 msgid "A hardware warning"
 msgstr "Попередження про обладнання"
@@ -379,6 +383,10 @@ msgstr "Принтер попередить один раз, коли його �
 #: src/features/settings/texts.ts
 msgid "A printer warns once when the computer it runs on gets this hot."
 msgstr "Принтер попередить один раз, коли комп’ютер, на якому він працює, нагріється до цієї температури."
+
+#: src/features/settings/TabIconExplainer.tsx
+msgid "A red dot, and “Trouble” in the title. A printer in service is in error."
+msgstr "Червона крапка і слово «Біда» в заголовку. Принтер у роботі стоїть із помилкою."
 
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/MySettings.tsx
@@ -520,6 +528,10 @@ msgstr "На годину менше"
 msgid "An hour more"
 msgstr "На годину більше"
 
+#: src/features/settings/TabIconExplainer.tsx
+msgid "An orange dot, and “Time to go” in the tab title. It is time to go."
+msgstr "Помаранчева крапка і слово «Пора» в заголовку вкладки. Час іти."
+
 #: src/features/settings/Personalisation.tsx
 msgid "Animations"
 msgstr "Анімації"
@@ -595,6 +607,10 @@ msgstr "Назад до моделей принтерів"
 msgid "Back up now"
 msgstr "Створити резервну копію зараз"
 
+#: src/features/settings/Personalisation.tsx
+msgid "Badge on the tab icon"
+msgstr "Індикатор на іконці вкладки"
+
 #: src/features/models/OrcaPicker.tsx
 msgid "bed"
 msgstr "стіл"
@@ -621,6 +637,10 @@ msgstr "Камера"
 #: src/features/printer/PrinterSettings.tsx
 msgid "Cameras"
 msgstr "Камери"
+
+#: src/features/settings/TabIconExplainer.tsx
+msgid "Can go"
+msgstr "Можна йти"
 
 #: src/features/access/RolesPanel.tsx
 #: src/features/access/UsersPanel.tsx
@@ -1857,6 +1877,10 @@ msgstr "Пам’ять"
 msgid "Minimum time between visits (minutes)"
 msgstr "Найменший проміжок між обходами (хвилини)"
 
+#: src/features/settings/TabIconExplainer.tsx
+msgid "Mittens waits for her plate: the dot is green until it is time, then orange."
+msgstr "Мурка чекає на свою пластину: крапка зелена, доки не настане час, а тоді помаранчева."
+
 #: src/features/printer/ModeSwitch.tsx
 msgid "Mode"
 msgstr "Режим"
@@ -2035,6 +2059,10 @@ msgstr "Жоден чат ще не прив’язано."
 msgid "No connection to the farm."
 msgstr "Немає зв’язку з фермою."
 
+#: src/features/settings/TabIconExplainer.tsx
+msgid "No dot. Nobody has to go yet."
+msgstr "Крапки немає. Йти нікому не треба."
+
 #: src/features/printer/panels.tsx
 msgid "No end time yet"
 msgstr "Час завершення ще невідомий"
@@ -2174,6 +2202,10 @@ msgstr "Поки нічого не записано: ні повідомлень
 #: src/features/farm/NextVisit.tsx
 msgid "Nothing to collect"
 msgstr "Нема чого забирати"
+
+#: src/features/settings/TabIconExplainer.tsx
+msgid "Nothing to do"
+msgstr "Тихо"
 
 #: src/features/printer/HealthPanel.tsx
 msgid "Noticed {raised}"
@@ -2864,6 +2896,10 @@ msgstr "Показувати принтери як"
 msgid "Shown on every screen, such as \"visitors on site\"."
 msgstr "Видно на кожному екрані, наприклад «на фермі гості»."
 
+#: src/features/settings/Personalisation.tsx
+msgid "Shows a dot on the tab icon when the farm needs you."
+msgstr "Показує крапку на іконці вкладки, коли ферма на вас чекає."
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "shut down"
 msgstr "зупинений"
@@ -3490,6 +3526,12 @@ msgstr "Час дістатися після «Я йду» (хвилини)"
 msgid "Time to go"
 msgstr "Пора йти"
 
+#: src/app/TabBadge.tsx
+#: src/features/settings/TabIconExplainer.tsx
+msgctxt "tab badge"
+msgid "Time to go"
+msgstr "Пора"
+
 #: src/features/settings/texts.ts
 msgid "Time zone"
 msgstr "Часовий пояс"
@@ -3521,6 +3563,12 @@ msgstr "Токен збережено."
 #: src/features/account/AccountView.tsx
 msgid "Tokens"
 msgstr "Токени"
+
+#: src/app/TabBadge.tsx
+#: src/features/settings/TabIconExplainer.tsx
+msgctxt "tab badge"
+msgid "Trouble"
+msgstr "Біда"
 
 #: src/app/Root.tsx
 #: src/features/notifications/NotificationsView.tsx
@@ -3587,6 +3635,10 @@ msgstr "Використайте щонайменше 8 символів."
 #: src/features/settings/Personalisation.tsx
 msgid "Use the farm’s animations"
 msgstr "Використати анімації ферми"
+
+#: src/features/settings/Personalisation.tsx
+msgid "Use the farm’s badge"
+msgstr "Використати індикатор ферми"
 
 #: src/features/settings/Personalisation.tsx
 msgid "Use the farm’s display"
@@ -3696,6 +3748,10 @@ msgstr "Вебкамера"
 #: src/features/notifications/kinds.tsx
 msgid "Went offline"
 msgstr "Зник зі зв’язку"
+
+#: src/features/settings/TabIconExplainer.tsx
+msgid "What is this icon?"
+msgstr "Що це за значок?"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "What it can do"

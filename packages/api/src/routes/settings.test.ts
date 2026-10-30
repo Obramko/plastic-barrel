@@ -27,6 +27,7 @@ const DEFAULTS = {
   displayPlacesPhone: 'none',
   attentionGroupOrder: ['check', 'clear', 'load_filament', 'paused', 'overrun'],
   animations: 'on',
+  tabBadge: 'on',
 };
 /** What applies to a person also has the settings only a person holds. */
 const EFFECTIVE_DEFAULTS = {
@@ -158,6 +159,7 @@ describe('settings API', () => {
     ['an unknown setting', 'farm', { catnipLevel: 11 }],
     ['an unknown display style', 'mine', { displayStyleComputer: 'mosaic' }],
     ['an animations value other than on or off', 'mine', { animations: 'auto' }],
+    ['a tabBadge value other than on or off', 'mine', { tabBadge: 'auto' }],
     ['an unknown way to open places', 'farm', { displayPlacesPhone: 'some' }],
     ['a sort by an unknown column', 'mine', { displaySortPhone: 'whiskers:asc' }],
     ['a group order missing a group', 'farm', { attentionGroupOrder: ['check', 'clear'] }],

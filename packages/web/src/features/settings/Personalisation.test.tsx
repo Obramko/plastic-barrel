@@ -430,4 +430,63 @@ describe('personalisation: the logo animation', () => {
       }),
     );
   });
+  it('shows the tab badge setting to someone with printers.view, on by default', async () => {
+    renderAt('/settings?tab=personalisation', serve());
+    const badge = await screen.findByRole('radiogroup', { name: 'Badge on the tab icon' });
+    expect(within(badge).getByRole('radio', { name: 'On' })).toBeChecked();
+    expect(
+      screen.getByText('Shows a dot on the tab icon when the farm needs you.'),
+    ).toBeInTheDocument();
+  });
+
+  it('hides the tab badge setting from someone without printers.view', async () => {
+    const limited = me({ username: 'tom', permissions: ['settings.manage', 'tokens.own'] });
+    renderAt('/settings?tab=personalisation', serve({ user: limited }));
+    await screen.findByRole('radiogroup', { name: 'Animations' });
+    expect(screen.queryByRole('radiogroup', { name: 'Badge on the tab icon' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'What is this icon?' })).toBeNull();
+  });
+
+  it('lets a person turn their tab badge off, and go back to the farm’s', async () => {
+    const fetch = serve();
+    renderAt('/account?tab=personalisation', fetch);
+    const user = userEvent.setup();
+    const panel = await screen.findByRole('tabpanel', { name: 'Personalisation' });
+    const badge = await within(panel).findByRole('radiogroup', { name: 'Badge on the tab icon' });
+    await user.click(within(badge).getByRole('radio', { name: 'Off' }));
+    await user.click(within(panel).getByRole('button', { name: 'Save my settings' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/mine',
+        body: { tabBadge: 'off' },
+      }),
+    );
+    await user.click(await within(panel).findByRole('button', { name: 'Use the farm’s badge' }));
+    expect(within(badge).getByRole('radio', { name: 'On' })).toBeChecked();
+    await user.click(within(panel).getByRole('button', { name: 'Save my settings' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/mine',
+        body: { tabBadge: null },
+      }),
+    );
+  });
+
+  it('turns the tab badge off for the farm', async () => {
+    const fetch = serve();
+    renderAt('/settings?tab=personalisation', fetch);
+    const user = userEvent.setup();
+    const badge = await screen.findByRole('radiogroup', { name: 'Badge on the tab icon' });
+    await user.click(within(badge).getByRole('radio', { name: 'Off' }));
+    await user.click(screen.getByRole('button', { name: 'Save farm settings' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/farm',
+        body: { tabBadge: 'off' },
+      }),
+    );
+  });
 });

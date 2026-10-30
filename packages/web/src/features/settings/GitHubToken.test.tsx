@@ -31,12 +31,13 @@ const admin = me({
   permissions: ['notifications.view', 'printers.view', 'settings.manage'],
 });
 
-function serve(configured = false) {
+function serve(configured = false, language = 'en') {
   let state = { configured, updatedAt: configured ? '2026-10-20T10:00:00.000Z' : null };
   return fakeFetch((method, path, body) => {
     if (path === '/api/auth/me') return { status: 200, body: admin };
     if (path === '/api/settings') {
-      return { status: 200, body: { farm: FARM, mine: {}, effective: FARM } };
+      const farm = { ...FARM, language };
+      return { status: 200, body: { farm, mine: {}, effective: farm } };
     }
     if (path === '/api/printers') return { status: 200, body: [] };
     if (path === '/api/visit') return { status: 200, body: visitPlan() };
@@ -142,7 +143,7 @@ describe('the rate-limit notification', () => {
 
   it('reads in Ukrainian', async () => {
     await activateLocale('uk');
-    renderAt('/notifications', serve());
+    renderAt('/notifications', serve(false, 'uk'));
     expect(await screen.findByText('База принтерів')).toBeInTheDocument();
   });
 });

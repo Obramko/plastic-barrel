@@ -12,6 +12,7 @@ import { useId, useState } from 'react';
 import { Radio, RadioGroup } from 'react-aria-components';
 import type { SettingsBody } from '../../app/api.ts';
 import type { Device } from '../../app/device.ts';
+import { can, useMe } from '../../app/session.ts';
 import {
   type FarmSettingsChanges,
   type MySettingsChanges,
@@ -28,6 +29,7 @@ import { GroupOrderField } from './GroupOrderField.tsx';
 import { WithSettings } from './MySettings.tsx';
 import { SettingLevels } from './SettingLevels.tsx';
 import { runSave, type SaveState, SettingsForm } from './SettingsForm.tsx';
+import { TabIconExplainer } from './TabIconExplainer.tsx';
 
 /** The settings on the Personalisation tab: how the app looks, for the farm and for each person. */
 export const PERSONALISATION_KEYS = [
@@ -37,6 +39,7 @@ export const PERSONALISATION_KEYS = [
   'displayPlacesPhone',
   'attentionGroupOrder',
   'animations',
+  'tabBadge',
 ] as const;
 type Key = (typeof PERSONALISATION_KEYS)[number];
 type Effective = SettingsBody['effective'];
@@ -214,6 +217,9 @@ function DeviceDisplay(props: DeviceDisplayProps) {
 function PersonalisationForm({ settings, level }: { settings: SettingsBody; level: Level }) {
   const { t } = useLingui();
   const save = useSaveSettings();
+  // The badge is for people who see the printers; to anyone else the setting would mean nothing.
+  const me = useMe().data;
+  const showsBadge = me != null && can(me, 'printers.view');
   const looks = useGroupLook();
   const stored = storedDraft(settings, level);
   const [draft, setDraft] = useState<Draft>(stored);
@@ -244,7 +250,7 @@ function PersonalisationForm({ settings, level }: { settings: SettingsBody; leve
   const orderText = (order: Effective['attentionGroupOrder']) =>
     order.map((group) => looks[group].label).join(' → ');
   const orderLabel = t`Order of the “Needs you” groups`;
-  const animationWords: Record<OnOff, string> = { on: t`On`, off: t`Off` };
+  const onOffWords: Record<OnOff, string> = { on: t`On`, off: t`Off` };
   const device = (kind: Device) => {
     const keys = DEVICE_KEYS[kind];
     return (
@@ -313,7 +319,7 @@ function PersonalisationForm({ settings, level }: { settings: SettingsBody; leve
         {level === 'user' && (
           <FarmLine
             own={draft.animations !== null}
-            farmValue={animationWords[farm.animations]}
+            farmValue={onOffWords[farm.animations]}
             resetLabel={t`Use the farm’s animations`}
             onReset={() => set('animations', null)}
           />
@@ -325,10 +331,38 @@ function PersonalisationForm({ settings, level }: { settings: SettingsBody; leve
             layout="stacked"
             value={value('animations')}
             onChange={(next) => set('animations', next)}
-            options={ON_OFF.map((id) => ({ id, label: animationWords[id] }))}
+            options={ON_OFF.map((id) => ({ id, label: onOffWords[id] }))}
           />
         </InGroupContext.Provider>
       </Section>
+      {showsBadge && (
+        <Section
+          title={t`Badge on the tab icon`}
+          aside={<SettingLevels setting="tabBadge" editing={level} />}
+        >
+          <p className="m-0 max-w-prose text-meta text-muted">
+            {t`Shows a dot on the tab icon when the farm needs you.`}
+          </p>
+          {level === 'user' && (
+            <FarmLine
+              own={draft.tabBadge !== null}
+              farmValue={onOffWords[farm.tabBadge]}
+              resetLabel={t`Use the farm’s badge`}
+              onReset={() => set('tabBadge', null)}
+            />
+          )}
+          <InGroupContext.Provider value={true}>
+            <SegmentedControl
+              label={t`Badge on the tab icon`}
+              layout="stacked"
+              value={value('tabBadge')}
+              onChange={(next) => set('tabBadge', next)}
+              options={ON_OFF.map((id) => ({ id, label: onOffWords[id] }))}
+            />
+          </InGroupContext.Provider>
+          <TabIconExplainer />
+        </Section>
+      )}
     </SettingsForm>
   );
 }

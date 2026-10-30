@@ -97,6 +97,11 @@ export interface Settings {
    * and stops the other animations the app owns (kiosk spec section 11).
    */
   animations: OnOff;
+  /**
+   * Whether the browser tab shows a coloured dot on its icon, and a word in its title, when the farm
+   * needs a person (favicon badge spec).
+   */
+  tabBadge: OnOff;
 }
 
 export type SettingKey = keyof Settings;
@@ -122,7 +127,8 @@ export type UserSettingKey =
   | 'displayPlacesPhone'
   | 'displaySortPhone'
   | 'attentionGroupOrder'
-  | 'animations';
+  | 'animations'
+  | 'tabBadge';
 export type UserSettings = Pick<Settings, UserSettingKey>;
 /** The settings a printer model and a printer may override. */
 export type PrinterSettingKey = 'coolingMin' | 'offlineNotifyMin';
@@ -259,6 +265,11 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   // Animates the logo on sign-in and in the sidebar, and every other animation the app owns except
   // loading spinners; the still logo shows when it is off (kiosk spec section 11).
   animations: {
+    type: { kind: 'choice', values: ON_OFF },
+    default: 'on',
+    scopes: BOTH,
+  },
+  tabBadge: {
     type: { kind: 'choice', values: ON_OFF },
     default: 'on',
     scopes: BOTH,

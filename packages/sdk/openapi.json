@@ -23320,7 +23320,8 @@
                         "displayStylePhone",
                         "displayPlacesPhone",
                         "attentionGroupOrder",
-                        "animations"
+                        "animations",
+                        "tabBadge"
                       ],
                       "properties": {
                         "language": {
@@ -23474,6 +23475,14 @@
                         "animations": {
                           "type": "string",
                           "description": "Whether the logo animates: `on` or `off`. Off, or a system “reduce motion” preference, shows the still logo and stops the other animations.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "tabBadge": {
+                          "type": "string",
+                          "description": "Whether the browser tab shows a dot on its icon and a word in its title when the farm needs a person: `on` or `off`.",
                           "enum": [
                             "on",
                             "off"
@@ -23627,6 +23636,14 @@
                             "on",
                             "off"
                           ]
+                        },
+                        "tabBadge": {
+                          "type": "string",
+                          "description": "Whether the browser tab shows a dot on its icon and a word in its title when the farm needs a person: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         }
                       }
                     },
@@ -23655,7 +23672,8 @@
                         "displayPlacesPhone",
                         "displaySortPhone",
                         "attentionGroupOrder",
-                        "animations"
+                        "animations",
+                        "tabBadge"
                       ],
                       "properties": {
                         "language": {
@@ -23845,6 +23863,14 @@
                         "animations": {
                           "type": "string",
                           "description": "Whether the logo animates: `on` or `off`. Off, or a system “reduce motion” preference, shows the still logo and stops the other animations.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "tabBadge": {
+                          "type": "string",
+                          "description": "Whether the browser tab shows a dot on its icon and a word in its title when the farm needs a person: `on` or `off`.",
                           "enum": [
                             "on",
                             "off"
@@ -24097,6 +24123,18 @@
                       "off",
                       null
                     ]
+                  },
+                  "tabBadge": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether the browser tab shows a dot on its icon and a word in its title when the farm needs a person: `on` or `off`.",
+                    "enum": [
+                      "on",
+                      "off",
+                      null
+                    ]
                   }
                 }
               }
@@ -24139,7 +24177,8 @@
                         "displayStylePhone",
                         "displayPlacesPhone",
                         "attentionGroupOrder",
-                        "animations"
+                        "animations",
+                        "tabBadge"
                       ],
                       "properties": {
                         "language": {
@@ -24293,6 +24332,14 @@
                         "animations": {
                           "type": "string",
                           "description": "Whether the logo animates: `on` or `off`. Off, or a system “reduce motion” preference, shows the still logo and stops the other animations.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "tabBadge": {
+                          "type": "string",
+                          "description": "Whether the browser tab shows a dot on its icon and a word in its title when the farm needs a person: `on` or `off`.",
                           "enum": [
                             "on",
                             "off"
@@ -24446,6 +24493,14 @@
                             "on",
                             "off"
                           ]
+                        },
+                        "tabBadge": {
+                          "type": "string",
+                          "description": "Whether the browser tab shows a dot on its icon and a word in its title when the farm needs a person: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         }
                       }
                     },
@@ -24474,7 +24529,8 @@
                         "displayPlacesPhone",
                         "displaySortPhone",
                         "attentionGroupOrder",
-                        "animations"
+                        "animations",
+                        "tabBadge"
                       ],
                       "properties": {
                         "language": {
@@ -24664,6 +24720,14 @@
                         "animations": {
                           "type": "string",
                           "description": "Whether the logo animates: `on` or `off`. Off, or a system “reduce motion” preference, shows the still logo and stops the other animations.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "tabBadge": {
+                          "type": "string",
+                          "description": "Whether the browser tab shows a dot on its icon and a word in its title when the farm needs a person: `on` or `off`.",
                           "enum": [
                             "on",
                             "off"
@@ -24962,6 +25026,18 @@
                       "off",
                       null
                     ]
+                  },
+                  "tabBadge": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether the browser tab shows a dot on its icon and a word in its title when the farm needs a person: `on` or `off`.",
+                    "enum": [
+                      "on",
+                      "off",
+                      null
+                    ]
                   }
                 }
               }
@@ -25004,7 +25080,8 @@
                         "displayStylePhone",
                         "displayPlacesPhone",
                         "attentionGroupOrder",
-                        "animations"
+                        "animations",
+                        "tabBadge"
                       ],
                       "properties": {
                         "language": {
@@ -25158,6 +25235,14 @@
                         "animations": {
                           "type": "string",
                           "description": "Whether the logo animates: `on` or `off`. Off, or a system “reduce motion” preference, shows the still logo and stops the other animations.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "tabBadge": {
+                          "type": "string",
+                          "description": "Whether the browser tab shows a dot on its icon and a word in its title when the farm needs a person: `on` or `off`.",
                           "enum": [
                             "on",
                             "off"
@@ -25311,6 +25396,14 @@
                             "on",
                             "off"
                           ]
+                        },
+                        "tabBadge": {
+                          "type": "string",
+                          "description": "Whether the browser tab shows a dot on its icon and a word in its title when the farm needs a person: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         }
                       }
                     },
@@ -25339,7 +25432,8 @@
                         "displayPlacesPhone",
                         "displaySortPhone",
                         "attentionGroupOrder",
-                        "animations"
+                        "animations",
+                        "tabBadge"
                       ],
                       "properties": {
                         "language": {
@@ -25529,6 +25623,14 @@
                         "animations": {
                           "type": "string",
                           "description": "Whether the logo animates: `on` or `off`. Off, or a system “reduce motion” preference, shows the still logo and stops the other animations.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "tabBadge": {
+                          "type": "string",
+                          "description": "Whether the browser tab shows a dot on its icon and a word in its title when the farm needs a person: `on` or `off`.",
                           "enum": [
                             "on",
                             "off"

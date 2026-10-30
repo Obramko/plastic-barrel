@@ -1,6 +1,6 @@
 # Favicon badge: design
 
-Status: designed with the owner on 2026-10-29, not built. It is in the backlog as {12.4z} of the main
+Status: designed with the owner on 2026-10-29, built (plan: `docs/superpowers/plans/2026-10-30-favicon-badge.md`). It is in the backlog as {12.4z} of the main
 design (`2026-10-25-farm-manager-design.md`).
 
 The farm is usually open in a tab that nobody is looking at. This design puts a small coloured dot on the
@@ -24,8 +24,8 @@ Values the owner did not rule on are marked **[default]** and listed in section 
 |---|---|---|---|
 | Quiet | Nobody has to go: no printer waits, or none is ready yet | none | `plastic-barrel` |
 | Can go | The visit's can-go time has come, the should-go time has not (2.1.8) | green, steady | `plastic-barrel` |
-| Time to go | The visit's should-go time has come (2.1.8, 4.8.6) | orange, pulsing slowly | `● Пора · plastic-barrel` |
-| Trouble | A printer in service is in the `error` state | red, pulsing faster | `▲ Біда · plastic-barrel` |
+| Time to go | The visit's should-go time has come (2.1.8, 4.8.6) | orange, steady | `● Пора · plastic-barrel` |
+| Trouble | A printer in service is in the `error` state | red, steady | `▲ Біда · plastic-barrel` |
 
 Example. Mittens finished her print and the plate is cold, while Whiskers, Socks and Tiger print for
 another hour. The farm allows one idle printer, so nobody is called yet: the dot is green. When Socks
@@ -65,11 +65,12 @@ it is too close to the logo itself.
 - The dot sits at the lower right of the 64 × 64 icon: centre (47, 47), radius 14, with a 4-unit ring in
   the icon's own background `#181A1F`, so it reads on light and dark tab strips. At 16 pixels it is about
   7 pixels wide. **[default]**
-- Time to go pulses between full and 35 % opacity every 1.6 seconds; Trouble every 0.9 seconds. **[default]**
-- Pulsing follows the Animations setting (kiosk spec 11): with Animations off, or with the system "reduce
-  motion" preference, the dot is steady at every level. The colour and the title still tell the level.
-- Browsers do not animate an SVG icon, so the page redraws the icon itself (a canvas or an SVG data URL)
-  while a level pulses, and stops redrawing when it is steady or hidden. How is the builder's call.
+- The dot is still at every level and fully opaque. It does not pulse or fade. The owner tried a pulse on
+  a real tab on 2026-10-30: a tab icon is redrawn only a few times a second, and the half-transparent
+  frames were barely visible, so the animation was dropped. The colour and the title word carry the
+  level. The Animations setting does not affect the badge.
+- The page draws the icon itself (a canvas, set as a PNG data URL) and redraws it only when the level
+  changes. The server's content security policy must allow `data:` images for this.
 - The static `favicon.svg`, the touch icon and the manifest icons stay as they are. The badge does not
   touch the installed-app icon. **[default]**
 
@@ -82,7 +83,7 @@ drawing above is the spec; no image is kept in the repository.
   It is on by default. Off removes the dot and the title word.
 - Next to it, a collapsible "What is this icon?" explains the dot: it shows the four levels with a small
   picture of each, what each means, and one example in cats ("Mittens waits for her plate: green until
-  it is time, then orange"). It says that pulsing follows Animations.
+  it is time, then orange").
 - Someone without `printers.view` sees neither the dot nor the setting (section 6).
 
 ## 6. Who sees it
@@ -112,7 +113,8 @@ for people without `printers.view`, and nothing on kiosks. Everything marked **[
 1. Trouble shows at once, whatever the visit schedule says.
 2. Only the `error` state is Trouble; a latched check is not.
 3. The dot's size and place: centre (47, 47), radius 14, ring of 4 in `#181A1F`.
-4. Pulse timing: 1.6 s for Time to go and 0.9 s for Trouble, between 100 % and 35 % opacity.
+4. No animation: the dot is still and fully opaque at every level (owner's decision, 2026-10-30, after
+   seeing a pulse on a real tab).
 5. The installed-app icon, the touch icon and the manifest icons do not get the badge.
 6. The English words are "Time to go" and "Trouble"; the Ukrainian ones are "Пора" and "Біда". The glyph
    in front of the word is `●` for Time to go and `▲` for Trouble.

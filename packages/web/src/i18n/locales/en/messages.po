@@ -292,6 +292,10 @@ msgstr "A GitHub token raises the limit to 5,000 an hour. Add one in <0>Farm set
 msgid "A GitHub token raises the limit to 5,000 an hour. Someone who manages the farm settings can add one."
 msgstr "A GitHub token raises the limit to 5,000 an hour. Someone who manages the farm settings can add one."
 
+#: src/features/settings/TabIconExplainer.tsx
+msgid "A green dot. You can go to the printers now, but nobody is calling you yet."
+msgstr "A green dot. You can go to the printers now, but nobody is calling you yet."
+
 #: src/features/printer/HealthPanel.tsx
 msgid "A hardware warning"
 msgstr "A hardware warning"
@@ -379,6 +383,10 @@ msgstr "A printer warns once when its controller board gets this hot."
 #: src/features/settings/texts.ts
 msgid "A printer warns once when the computer it runs on gets this hot."
 msgstr "A printer warns once when the computer it runs on gets this hot."
+
+#: src/features/settings/TabIconExplainer.tsx
+msgid "A red dot, and “Trouble” in the title. A printer in service is in error."
+msgstr "A red dot, and “Trouble” in the title. A printer in service is in error."
 
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/MySettings.tsx
@@ -520,6 +528,10 @@ msgstr "An hour less"
 msgid "An hour more"
 msgstr "An hour more"
 
+#: src/features/settings/TabIconExplainer.tsx
+msgid "An orange dot, and “Time to go” in the tab title. It is time to go."
+msgstr "An orange dot, and “Time to go” in the tab title. It is time to go."
+
 #: src/features/settings/Personalisation.tsx
 msgid "Animations"
 msgstr "Animations"
@@ -595,6 +607,10 @@ msgstr "Back to the printer models"
 msgid "Back up now"
 msgstr "Back up now"
 
+#: src/features/settings/Personalisation.tsx
+msgid "Badge on the tab icon"
+msgstr "Badge on the tab icon"
+
 #: src/features/models/OrcaPicker.tsx
 msgid "bed"
 msgstr "bed"
@@ -621,6 +637,10 @@ msgstr "Camera"
 #: src/features/printer/PrinterSettings.tsx
 msgid "Cameras"
 msgstr "Cameras"
+
+#: src/features/settings/TabIconExplainer.tsx
+msgid "Can go"
+msgstr "Can go"
 
 #: src/features/access/RolesPanel.tsx
 #: src/features/access/UsersPanel.tsx
@@ -1857,6 +1877,10 @@ msgstr "Memory"
 msgid "Minimum time between visits (minutes)"
 msgstr "Minimum time between visits (minutes)"
 
+#: src/features/settings/TabIconExplainer.tsx
+msgid "Mittens waits for her plate: the dot is green until it is time, then orange."
+msgstr "Mittens waits for her plate: the dot is green until it is time, then orange."
+
 #: src/features/printer/ModeSwitch.tsx
 msgid "Mode"
 msgstr "Mode"
@@ -2035,6 +2059,10 @@ msgstr "No chat is linked yet."
 msgid "No connection to the farm."
 msgstr "No connection to the farm."
 
+#: src/features/settings/TabIconExplainer.tsx
+msgid "No dot. Nobody has to go yet."
+msgstr "No dot. Nobody has to go yet."
+
 #: src/features/printer/panels.tsx
 msgid "No end time yet"
 msgstr "No end time yet"
@@ -2174,6 +2202,10 @@ msgstr "Nothing logged yet: no problems reported and no configuration changes."
 #: src/features/farm/NextVisit.tsx
 msgid "Nothing to collect"
 msgstr "Nothing to collect"
+
+#: src/features/settings/TabIconExplainer.tsx
+msgid "Nothing to do"
+msgstr "Nothing to do"
 
 #: src/features/printer/HealthPanel.tsx
 msgid "Noticed {raised}"
@@ -2864,6 +2896,10 @@ msgstr "Show printers as"
 msgid "Shown on every screen, such as \"visitors on site\"."
 msgstr "Shown on every screen, such as \"visitors on site\"."
 
+#: src/features/settings/Personalisation.tsx
+msgid "Shows a dot on the tab icon when the farm needs you."
+msgstr "Shows a dot on the tab icon when the farm needs you."
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "shut down"
 msgstr "shut down"
@@ -3490,6 +3526,12 @@ msgstr "Time to arrive after “I’m going” (minutes)"
 msgid "Time to go"
 msgstr "Time to go"
 
+#: src/app/TabBadge.tsx
+#: src/features/settings/TabIconExplainer.tsx
+msgctxt "tab badge"
+msgid "Time to go"
+msgstr "Time to go"
+
 #: src/features/settings/texts.ts
 msgid "Time zone"
 msgstr "Time zone"
@@ -3521,6 +3563,12 @@ msgstr "Token saved."
 #: src/features/account/AccountView.tsx
 msgid "Tokens"
 msgstr "Tokens"
+
+#: src/app/TabBadge.tsx
+#: src/features/settings/TabIconExplainer.tsx
+msgctxt "tab badge"
+msgid "Trouble"
+msgstr "Trouble"
 
 #: src/app/Root.tsx
 #: src/features/notifications/NotificationsView.tsx
@@ -3587,6 +3635,10 @@ msgstr "Use at least 8 characters."
 #: src/features/settings/Personalisation.tsx
 msgid "Use the farm’s animations"
 msgstr "Use the farm’s animations"
+
+#: src/features/settings/Personalisation.tsx
+msgid "Use the farm’s badge"
+msgstr "Use the farm’s badge"
 
 #: src/features/settings/Personalisation.tsx
 msgid "Use the farm’s display"
@@ -3696,6 +3748,10 @@ msgstr "Webcam"
 #: src/features/notifications/kinds.tsx
 msgid "Went offline"
 msgstr "Went offline"
+
+#: src/features/settings/TabIconExplainer.tsx
+msgid "What is this icon?"
+msgstr "What is this icon?"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "What it can do"

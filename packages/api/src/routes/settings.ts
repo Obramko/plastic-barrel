@@ -131,6 +131,12 @@ const USER_FIELDS = {
     description:
       'Whether the logo animates: `on` or `off`. Off, or a system “reduce motion” preference, shows the still logo and stops the other animations.',
   },
+  tabBadge: {
+    type: 'string',
+    enum: choices('tabBadge'),
+    description:
+      'Whether the browser tab shows a dot on its icon and a word in its title when the farm needs a person: `on` or `off`.',
+  },
 } satisfies Record<UserSettingKey, Field>;
 const FARM_FIELDS = {
   ...USER_FIELDS,
@@ -229,6 +235,7 @@ const AllSettings = Type.Object({
   displaySortPhone: field<'displaySortPhone'>(FARM_FIELDS.displaySortPhone),
   attentionGroupOrder: field<'attentionGroupOrder'>(FARM_FIELDS.attentionGroupOrder),
   animations: field<'animations'>(FARM_FIELDS.animations),
+  tabBadge: field<'tabBadge'>(FARM_FIELDS.tabBadge),
 });
 /** Settings only the farm has; a person cannot override them. */
 const FARM_ONLY = [
@@ -280,6 +287,7 @@ const AllChanges = Type.Object({
   displaySortPhone: nullable<'displaySortPhone'>(FARM_FIELDS.displaySortPhone),
   attentionGroupOrder: nullable<'attentionGroupOrder'>(FARM_FIELDS.attentionGroupOrder),
   animations: nullable<'animations'>(FARM_FIELDS.animations),
+  tabBadge: nullable<'tabBadge'>(FARM_FIELDS.tabBadge),
 });
 const FarmChanges = Type.Omit(AllChanges, PERSONAL);
 const OverrideChanges = Type.Omit(AllChanges, FARM_ONLY);
