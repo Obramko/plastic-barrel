@@ -1,3 +1,5 @@
+import type { Labels } from '@plastic-barrel/core';
+
 /**
  * Every permission the core knows (spec 6). Extensions will add their own later.
  *
@@ -22,4 +24,33 @@ export type Permission = (typeof PERMISSIONS)[number];
 
 export function isPermission(value: string): value is Permission {
   return (PERMISSIONS as readonly string[]).includes(value);
+}
+
+/** A permission with the texts that explain it. The core's permissions have empty texts (spec 4). */
+export interface PermissionInfo {
+  name: string;
+  labels: Labels;
+  hints: Labels;
+}
+
+export interface PermissionRegistry {
+  /** Adds a permission. Throws when the name is already present, core names included. */
+  declare(info: PermissionInfo): void;
+  /** Every permission, core and declared, sorted by name. */
+  list(): PermissionInfo[];
+}
+
+/** Keeps the core permissions and the ones declared on top of them (spec 6.2). */
+export function createPermissionRegistry(core: readonly string[]): PermissionRegistry {
+  const entries = new Map<string, PermissionInfo>();
+  for (const name of core) entries.set(name, { name, labels: {}, hints: {} });
+  return {
+    declare(info) {
+      if (entries.has(info.name)) throw new Error(`Permission ${info.name} is already present`);
+      entries.set(info.name, info);
+    },
+    list() {
+      return [...entries.values()].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    },
+  };
 }

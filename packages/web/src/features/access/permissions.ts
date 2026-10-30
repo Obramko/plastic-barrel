@@ -1,4 +1,9 @@
 import { useLingui } from '@lingui/react/macro';
+import { pickText } from '@plastic-barrel/core';
+import { useQuery } from '@tanstack/react-query';
+import { useApi } from '../../app/api.ts';
+import { useFarmLanguage, useViewerLanguage } from './labels.ts';
+import { permissionsQuery } from './queries.ts';
 
 /** The permissions the core knows (docs/api/permissions.md), in the order the matrix lists them. */
 export const PERMISSIONS = [
@@ -17,10 +22,6 @@ export const PERMISSIONS = [
 
 /** As strong as the admin role: whoever holds one can give themselves everything else. */
 export const RESTRICTED: readonly string[] = ['users.manage', 'roles.manage'];
-
-/** The server refuses to take these from the admin role, so nobody is locked out. */
-export const ADMIN_ROLE = 'admin';
-export const ADMIN_KEEPS: readonly string[] = ['users.manage', 'roles.manage'];
 
 /** Every known permission first, then any a newer server reports, so none is hidden. */
 export function allPermissions(seen: Iterable<string>): string[] {
@@ -46,4 +47,39 @@ export function usePermissionHint(): (permission: string) => string | null {
     'roles.manage': t`roles and permissions`,
   };
   return (permission) => hints[permission] ?? null;
+}
+
+/**
+ * What to show for a permission: a name people read and a few words on what it allows. Core
+ * permissions have texts in the app; others use the texts an extension gave (viewer's language, then
+ * the farm's); with neither, the permission name stands in for the label.
+ */
+export function usePermissionLabel(): (name: string) => { label: string; hint: string | null } {
+  const { t } = useLingui();
+  const hint = usePermissionHint();
+  const viewer = useViewerLanguage();
+  const farm = useFarmLanguage();
+  const known = useQuery(permissionsQuery(useApi())).data;
+  const labels: Record<string, string> = {
+    'printers.view': t`View printers`,
+    'printers.operate': t`Operate printers`,
+    'printers.manage': t`Manage printers`,
+    'clearing.hold': t`Hold clearing`,
+    'notifications.view': t`View notifications`,
+    'notifications.manage': t`Manage notifications`,
+    'tokens.own': t`Own access tokens`,
+    'channels.link': t`Link chats`,
+    'settings.manage': t`Manage settings`,
+    'users.manage': t`Manage users`,
+    'roles.manage': t`Manage roles`,
+  };
+  return (name) => {
+    const core = labels[name];
+    if (core !== undefined) return { label: core, hint: hint(name) };
+    const info = known?.find((item) => item.name === name);
+    return {
+      label: pickText(info?.labels, viewer, farm) ?? name,
+      hint: pickText(info?.hints, viewer, farm),
+    };
+  };
 }

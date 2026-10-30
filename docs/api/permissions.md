@@ -15,7 +15,7 @@ hold. An API token has the permissions it was created with, narrowed to what its
 | `channels.link` | For chat extensions such as the Telegram bot: redeem link codes, list every linked chat with its user's name and current permissions, list the visit reminders due for linked chats, say "I'm going" for a linked chat's user who has `printers.operate` and take it back, remove any link, report the bot account people link to (`PUT /api/channel-links/{channel}/bot`; everyone signed in reads it). Only the first report is used; a different username waits for `settings.manage`. |
 | `settings.manage` | Change the farm-wide settings (`PUT /api/settings/farm`) and the GitHub token the server uses for printer database imports (`/api/settings/github-token`; the token is never sent back). See, accept or dismiss a different bot username a channel extension reported, and clear the bot (`/api/channel-links/{channel}/bot/pending`, `…/bot/accept`, `DELETE …/bot`). Everyone signed in reads the settings and changes their own overrides; an API token reads its owner's settings but cannot change them. |
 | `users.manage` | Create, edit and delete users and give them roles. **Restricted.** |
-| `roles.manage` | Create, edit and delete roles. **Restricted.** |
+| `roles.manage` | Create, edit, delete and restore roles, and edit their labels (`/api/roles`). **Restricted.** `GET /api/roles` can also be read with `users.manage`, because the user form needs the list. |
 
 ## Restricted permissions
 
@@ -25,14 +25,46 @@ they hold. Grant them only to people you would make admins.
 
 ## Lock-out protection
 
-The manager refuses changes that would leave nobody able to manage users and roles:
+The `admin` role has an `is_admin` flag. It holds every permission the farm knows, including permissions
+that later versions and extensions add, whatever its stored list says. The manager refuses changes that
+would leave nobody able to manage users and roles:
 
-- the `admin` role always keeps `users.manage` and `roles.manage`;
-- the last user with the `admin` role cannot lose it or be deleted;
-- built-in roles (`admin`, `operator`, `viewer`) cannot be deleted.
+- `admin` cannot be deleted and its permissions cannot be edited, even to the same list; only its labels
+  can change (`400 admin_role_protected`);
+- the last user with the `admin` role cannot lose it or be deleted (`400 last_admin`).
 
-These requests answer `400` with the codes `admin_role_permissions`, `last_admin` and `builtin_role`
-(`docs/api/errors.md`).
+Every other role, built-in or not, can be edited and deleted. A deleted built-in role (`operator`,
+`viewer`) can be brought back with `POST /api/roles/{name}/restore`, which needs `roles.manage`. It
+creates the role again with the default permissions and labels, or resets an existing one to them. People
+who held the deleted role do not get it back. Restoring a name that is not a built-in role answers
+`404 role_not_found`.
+
+The older codes `admin_role_permissions` and `builtin_role` no longer exist. The codes are listed in
+`docs/api/errors.md`.
+
+## Roles and labels
+
+A role has a machine name that never changes (a new one is a lower-case letter followed by lower-case
+letters, digits and underscores, 32 characters at most; a bad name answers `400 invalid_role`) and labels
+by language, for example `{ "en": "Camera watchers", "uk": "Спостерігачі за камерами" }`. `PUT
+/api/roles/{name}` creates or updates a role with `{ labels?, permissions? }`. The label map is replaced
+as a whole, so a language left out goes back to the default.
+
+A role is shown by the first label that exists, in this order:
+
+1. the stored label in the viewer's language, then, for a built-in role, the label in the code;
+2. the same two steps in the farm's language;
+3. the machine name.
+
+`GET /api/permissions` lists every permission the farm knows, as `{ name, labels, hints }`. Any signed-in
+user can read it. Permissions declared by adapters and extensions carry their own labels and hints per
+language. The core's permissions come with empty `labels` and `hints`, and the web app takes their texts
+from its message catalogs. A permission is shown with its label in the viewer's language, then the farm's
+language, then its name.
+
+The `admin` role holds a declared permission as soon as it is declared, because it reads the same
+registry. `PUT /api/roles/{name}` accepts only the core's permissions for now, so a declared permission
+cannot yet be given to another role; that arrives with the first extension that declares one.
 
 ## Linked chats
 

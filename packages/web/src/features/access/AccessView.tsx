@@ -1,20 +1,18 @@
 import { Trans, useLingui } from '@lingui/react/macro';
-import { useQuery } from '@tanstack/react-query';
-import { useApi } from '../../app/api.ts';
 import { PageHeader } from '../../app/PageHeader.tsx';
 import { can, useMe } from '../../app/session.ts';
-import { rolesQuery } from './queries.ts';
+import { useRoles } from './labels.ts';
 import { RolesPanel } from './RolesPanel.tsx';
 import { UsersPanel } from './UsersPanel.tsx';
 
 /** Who may do what (spec 6): users for `users.manage`, roles for `roles.manage`. */
 export function AccessView() {
   const { t } = useLingui();
-  const api = useApi();
   const me = useMe().data;
   const manageUsers = me != null && can(me, 'users.manage');
   const manageRoles = me != null && can(me, 'roles.manage');
-  const roles = useQuery({ ...rolesQuery(api), enabled: manageRoles });
+  // Either permission may read the list: the user form needs it as much as the matrix.
+  const roles = useRoles({ enabled: manageUsers || manageRoles });
 
   return (
     <>
@@ -25,12 +23,7 @@ export function AccessView() {
         </p>
       )}
       <div className="flex max-w-[62.5rem] flex-col gap-6">
-        {manageUsers && me != null && (
-          <UsersPanel
-            meId={me.id}
-            roleNames={roles.data === undefined ? null : roles.data.map((role) => role.name)}
-          />
-        )}
+        {manageUsers && me != null && <UsersPanel meId={me.id} roles={roles.data ?? []} />}
         {manageRoles && <RolesPanel />}
       </div>
     </>

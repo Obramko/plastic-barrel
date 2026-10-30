@@ -91,6 +91,7 @@ describe('access control', () => {
 
   it('refuses a route registered without a permission', async () => {
     const fresh = await buildApp({
+      permissions: t.permissions,
       farm: t.farm,
       hooks: createFarmHooks(),
       accounts: t.accounts,

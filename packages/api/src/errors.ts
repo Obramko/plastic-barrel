@@ -56,8 +56,9 @@ export const ERROR_CODES = [
   'unknown_roles',
   'cannot_delete_self',
   'last_admin',
-  'admin_role_permissions',
-  'builtin_role',
+  'admin_role_protected',
+  'invalid_role',
+  'role_not_found',
   'permissions_not_held',
   // Linked chats
   'invalid_link_code',

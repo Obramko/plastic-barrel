@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest';
+import {
+  BUILTIN_ROLES,
+  builtinRole,
+  isBuiltinRole,
+  isRoleName,
+  pickText,
+  roleLabel,
+} from './builtin-roles.ts';
+import { LANGUAGES } from './settings.ts';
+
+describe('built-in roles', () => {
+  it('every built-in role has a label in every supported language', () => {
+    for (const role of BUILTIN_ROLES) {
+      for (const language of LANGUAGES) {
+        expect(role.labels[language], `${role.name} / ${language}`).toBeTypeOf('string');
+        expect(role.labels[language].length).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('only admin is the admin role', () => {
+    const admins = BUILTIN_ROLES.filter((role) => role.isAdmin);
+    expect(admins.map((role) => role.name)).toEqual(['admin']);
+  });
+
+  it('lists the default permissions of operator and viewer', () => {
+    expect(builtinRole('operator')?.permissions).toEqual([
+      'notifications.view',
+      'printers.operate',
+      'printers.view',
+      'tokens.own',
+    ]);
+    expect(builtinRole('viewer')?.permissions).toEqual(['notifications.view', 'printers.view']);
+    expect(builtinRole('admin')?.permissions).toEqual([]);
+  });
+
+  it('knows which names are built in', () => {
+    expect(isBuiltinRole('operator')).toBe(true);
+    expect(isBuiltinRole('camera_watchers')).toBe(false);
+    expect(builtinRole('camera_watchers')).toBeUndefined();
+  });
+
+  it('role names follow the machine name format', () => {
+    expect(isRoleName('camera_watchers')).toBe(true);
+    expect(isRoleName('Camera')).toBe(false);
+    expect(isRoleName('1cam')).toBe(false);
+    expect(isRoleName('cam-watchers')).toBe(false);
+    expect(isRoleName('')).toBe(false);
+    expect(isRoleName('a'.repeat(33))).toBe(false);
+    expect(isRoleName('a'.repeat(32))).toBe(true);
+  });
+});
+
+describe('pickText', () => {
+  it('takes the viewer language, then the farm language, else null', () => {
+    expect(pickText({ en: 'Cats', uk: 'Коти' }, 'uk', 'en')).toBe('Коти');
+    expect(pickText({ en: 'Cats' }, 'uk', 'en')).toBe('Cats');
+    expect(pickText({ uk: 'Коти' }, 'en', 'en')).toBeNull();
+    expect(pickText({}, 'uk', 'en')).toBeNull();
+    expect(pickText(undefined, 'uk', 'en')).toBeNull();
+  });
+
+  it('counts an empty string as missing', () => {
+    expect(pickText({ en: 'Cats', uk: '' }, 'uk', 'en')).toBe('Cats');
+    expect(pickText({ en: '', uk: '' }, 'uk', 'en')).toBeNull();
+  });
+});
+
+describe('roleLabel', () => {
+  it('label order', () => {
+    expect(roleLabel({ name: 'operator', labels: { uk: 'Старший' } }, 'uk', 'en')).toBe('Старший');
+    expect(roleLabel({ name: 'operator', labels: {} }, 'uk', 'en')).toBe('Оператор');
+    expect(
+      roleLabel({ name: 'camera_watchers', labels: { en: 'Camera watchers' } }, 'uk', 'en'),
+    ).toBe('Camera watchers');
+    expect(roleLabel({ name: 'camera_watchers', labels: {} }, 'uk', 'en')).toBe('camera_watchers');
+    expect(roleLabel({ name: 'operator', labels: { en: 'Senior' } }, 'uk', 'en')).toBe('Оператор');
+  });
+
+  it('ignores empty stored labels', () => {
+    expect(roleLabel({ name: 'viewer', labels: { uk: '' } }, 'uk', 'en')).toBe('Глядач');
+    expect(roleLabel({ name: 'camera_watchers', labels: { uk: '' } }, 'uk', 'en')).toBe(
+      'camera_watchers',
+    );
+  });
+});

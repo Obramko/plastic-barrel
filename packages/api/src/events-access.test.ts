@@ -14,7 +14,10 @@ beforeAll(async () => {
   t = await createTestApp({ eventsRecheckMs: 60_000 });
   await t.createUser('mittens', 'boss-boss', ['admin']);
   admin = await t.login('mittens', 'boss-boss');
-  await t.accounts.upsertRole('kitten', ['printers.view', 'tokens.own']);
+  await t.accounts.upsertRole('kitten', {
+    labels: { en: 'Kitten' },
+    permissions: ['printers.view', 'tokens.own'],
+  });
   base = (await t.app.listen({ port: 0, host: '127.0.0.1' })).replace('http', 'ws');
 });
 
@@ -102,7 +105,10 @@ describe('event stream access after account changes', () => {
   });
 
   it('stops sending printers at once when a role loses printers.view', async () => {
-    await t.accounts.upsertRole('kitten', ['printers.view', 'tokens.own']);
+    await t.accounts.upsertRole('kitten', {
+      labels: { en: 'Kitten' },
+      permissions: ['printers.view', 'tokens.own'],
+    });
     await t.createUser('tiger', 'roar-roar', ['kitten']);
     const tiger = await stream('tiger', 'roar-roar');
     const changed = await t.app.inject({
@@ -136,7 +142,10 @@ describe('event stream access after account changes', () => {
   });
 
   it('keeps the rights of the latest re-check when an older one finishes after it', async () => {
-    await t.accounts.upsertRole('tabby', ['printers.view', 'tokens.own']);
+    await t.accounts.upsertRole('tabby', {
+      labels: { en: 'Tabby' },
+      permissions: ['printers.view', 'tokens.own'],
+    });
     await t.createUser('ginger', 'hiss-hiss', ['tabby']);
     const ginger = await stream('ginger', 'hiss-hiss');
     // Stream re-checks wait for a release, so the test decides the order they finish in.
@@ -154,7 +163,7 @@ describe('event stream access after account changes', () => {
         method: 'PUT',
         url: `/api/roles/${name}`,
         cookies: { pb_session: admin },
-        payload: { permissions },
+        payload: { labels: { en: name }, permissions },
       });
     try {
       // An unrelated change starts a re-check that reads Ginger's rights while she still has them.
@@ -181,7 +190,10 @@ describe('event stream access after account changes', () => {
   });
 
   it('drops a held-back visit when the stream loses printers.view', async () => {
-    await t.accounts.upsertRole('calico', ['printers.view', 'tokens.own']);
+    await t.accounts.upsertRole('calico', {
+      labels: { en: 'Calico' },
+      permissions: ['printers.view', 'tokens.own'],
+    });
     await t.createUser('pumpkin', 'mew-mew', ['calico']);
     const pumpkin = await stream('pumpkin', 'mew-mew');
     const session = await t.login('pumpkin', 'mew-mew');

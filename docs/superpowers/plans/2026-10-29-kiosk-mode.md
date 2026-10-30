@@ -95,12 +95,12 @@ design in Task 14) and `docs/superpowers/specs/2026-10-25-farm-manager-design.md
 - [ ] **Step 8: Run** the API test, then `pnpm api:generate`. Expected: PASS; sdk files change.
 - [ ] **Step 9: Commit** `feat(core): kiosk settings and the animations setting`.
 
-### Task 2: Schema: kiosks, screens, pairings, the `kiosk` role, `kiosks.manage`
+### Task 2: Schema: kiosks, screens, pairings, the `kiosk` built-in role, `kiosks.manage`
 
 **Files:**
-- Create: `packages/db/src/migrations/0023-kiosks.ts`
+- Create: `packages/db/src/migrations/0027-kiosks.ts` (0023-0025 are the bed level check, 0026 the built-in roles)
 - Modify: `packages/db/src/migrations.ts` (import and `MIGRATIONS` entry), `packages/db/src/database.ts` (`KiosksTable`, `KioskPairingsTable`, new `SessionsTable` columns, `Database`)
-- Modify: `packages/api/src/permissions.ts`, `packages/web/src/features/access/permissions.ts`
+- Modify: `packages/api/src/permissions.ts`, `packages/web/src/features/access/permissions.ts`, `packages/core/src/builtin-roles.ts` (the `kiosk` entry)
 - Test: `packages/db/src/kiosks.test.ts` (migration part), `packages/api/src/permissions.test.ts` (create if missing)
 - Regenerate: `docs/schema.md`
 
@@ -109,13 +109,20 @@ design in Task 14) and `docs/superpowers/specs/2026-10-25-farm-manager-design.md
   - `kiosks(user_id uuid pk → users.id on delete cascade, name text not null unique, kind text not null check in ('touch','board'), shows_places text[] null, shows_printers text[] null, created_at timestamptz)`; `null` shows means all.
   - `sessions` gains `screen_id uuid null unique`, `screen_name text null`, `connected_by text null` (username), `connected_at timestamptz null`, `last_seen_at timestamptz null`. A row with `screen_id` is a kiosk screen.
   - `kiosk_pairings(id uuid pk, kind text check in ('qr','code'), code_hash text unique not null, secret_hash text null, kiosk_id uuid null → kiosks.user_id on delete cascade, screen_name text null, approved_by text null, expires_at timestamptz not null)`.
-- Produces role `kiosk` (builtin) with `printers.view`, `printers.operate`, `notifications.view`; `admin` gains `kiosks.manage`.
+- Consumes: `BUILTIN_ROLES` in `packages/core/src/builtin-roles.ts` and `accounts.deliverBuiltinRoles` (built-in
+  roles plan). Adds one entry to the constant: `{ name: 'kiosk', isAdmin: false, labels: { en: 'Kiosk', uk: 'Кіоск' }, permissions: ['printers.view', 'printers.operate', 'notifications.view'] }`.
+  The labels test in the built-in roles plan fails until every language is filled.
+- The migration creates tables and columns only. It does not insert the `kiosk` role and does not add
+  `kiosks.manage` to `admin`. The next start delivers the role (created once, and not again after the owner
+  deletes it), and `admin` holds `kiosks.manage` because it holds every permission.
+- If this migration lands before the built-in roles work and has already inserted `kiosk`, nothing breaks:
+  delivery finds a role with that name, leaves it alone and records it as delivered.
 - Produces in `packages/api/src/permissions.ts`: `'kiosks.manage'` in `PERMISSIONS`; `const KIOSK_PERMISSIONS: ReadonlySet<Permission>` (the three); `const BOARD_PERMISSIONS: ReadonlySet<Permission>` (`printers.view`). Each permission's kiosk flag lives in one record `PERMISSION_KIOSK: Record<Permission, boolean>` so a new permission must declare it (type error otherwise).
 - Web: `kiosks.manage` in the matrix list with the hint `kiosks and their screens`.
 
-- [ ] **Step 1: Write the failing tests:** `migrates kiosks` (createTestDatabase; the three tables/columns exist; role `kiosk` is builtin with exactly the three permissions; `admin` has `kiosks.manage`; migrating down removes them and `kiosks.manage` from admin); `every permission declares whether a kiosk may hold it` (`Object.keys(PERMISSION_KIOSK)` equals `PERMISSIONS`; true exactly for the three).
+- [ ] **Step 1: Write the failing tests:** `migrates kiosks` (createTestDatabase; the three tables/columns exist; migrating down drops them); `delivers the kiosk role` (after `accounts.deliverBuiltinRoles(BUILTIN_ROLES)`, `kiosk` exists with exactly the three permissions and a second call changes nothing; a deleted `kiosk` is not created again; `admin` holds `kiosks.manage`); `every permission declares whether a kiosk may hold it` (`Object.keys(PERMISSION_KIOSK)` equals `PERMISSIONS`; true exactly for the three).
 - [ ] **Step 2: Run** `pnpm vitest run packages/db/src/kiosks.test.ts packages/api/src/permissions.test.ts`. Expected: FAIL.
-- [ ] **Step 3: Implement** the migration (with `describeTable` for every new table and column, `array_append`/`array_remove` for admin, insert/delete of the `kiosk` role), the table types, and the permission constants.
+- [ ] **Step 3: Implement** the migration (with `describeTable` for every new table and column; no change to `roles`), the table types, and the permission constants.
 - [ ] **Step 4: Run** the tests, `pnpm docs:schema`, `pnpm api:generate`. Expected: PASS; `docs/schema.md` and sdk change.
 - [ ] **Step 5: Commit** `feat(db): kiosks, kiosk screens and pairings`.
 
@@ -133,13 +140,14 @@ design in Task 14) and `docs/superpowers/specs/2026-10-25-farm-manager-design.md
   - `class KioskRepository(db)`:
     - `create(input: { name; kind; roles; shows }, now): Promise<KioskRecord>` (creates the `users` row with username `kiosk-<8 hex>` and an unusable password hash `!`, the `kiosks` row and roles)
     - `list(): Promise<KioskRecord[]>`, `get(id): Promise<KioskRecord | null>`, `findByUser(userId): Promise<{ kind; shows } | null>`
+    - `countByRole(): Promise<Map<string, number>>` (kiosks per role name; the roles routes show it as `kioskCount`)
     - `update(id, changes: Partial<{ name; kind; roles; shows }>)`, `delete(id)` (deletes the user; sessions cascade)
     - `createScreenSession(kioskId, tokenHash, screenName: string | null, connectedBy, now, expiresAt): Promise<ScreenRecord>` (null name → the first free number N for that kiosk, stored as "Screen N" in the farm's language: `Screen N` or `Екран N`)
     - `renameScreen(kioskId, screenId, name)`, `deleteScreen(kioskId, screenId): Promise<string | null>` (returns the session hash)
     - `touchScreen(tokenHash, now, expiresAt): Promise<void>` (updates `expires_at` and `last_seen_at` only when `last_seen_at` is null or older than 60 s)
     - `createPairing(kind, codeHash, secretHash | null, kioskId | null, screenName | null, approvedBy | null, expiresAt)`, `approvePairing(codeHash, kioskId, screenName, approvedBy, now): Promise<boolean>`, `findPairingBySecret(secretHash, now)`, `takeCode(codeHash, now)` (deletes and returns an approved code pairing), `deletePairing(id)`, `deleteExpiredPairings(now)`.
 
-- [ ] **Step 1: Write the failing tests:** `creates a kiosk with the kiosk role and no usable password`; `lists kiosks with their screens`; `names screens Screen 1, Screen 2 and reuses a freed number`; `touchScreen moves the expiry and writes last seen at most once a minute` (FakeClock: two touches 30 s apart write last seen once, expiry twice); `deleting a kiosk deletes its sessions`; `takeCode works once and not after expiry`; `approvePairing fails for an expired or unknown code`.
+- [ ] **Step 1: Write the failing tests:** `creates a kiosk with the kiosk role and no usable password` (the role comes from `deliverBuiltinRoles` in the test setup); `counts kiosks per role`; `lists kiosks with their screens`; `names screens Screen 1, Screen 2 and reuses a freed number`; `touchScreen moves the expiry and writes last seen at most once a minute` (FakeClock: two touches 30 s apart write last seen once, expiry twice); `deleting a kiosk deletes its sessions`; `takeCode works once and not after expiry`; `approvePairing fails for an expired or unknown code`.
 - [ ] **Step 2: Run** `pnpm vitest run packages/db/src/kiosks.test.ts`. Expected: FAIL.
 - [ ] **Step 3: Implement** `KioskRepository`.
 - [ ] **Step 4: Run** the test. Expected: PASS.
@@ -196,6 +204,8 @@ design in Task 14) and `docs/superpowers/specs/2026-10-25-farm-manager-design.md
   - `PUT /api/kiosks/settings` with kiosk keys only → the farm values; lets `kiosks.manage` change them without `settings.manage`.
   - `PATCH /api/kiosks/:id/screens/:screenId` `{ name }`; `DELETE /api/kiosks/:id/screens/:screenId` → 204, deletes the session and calls `accountChanges.emit()` so the screen's event stream closes with 4401.
 - Every change calls `accountChanges.emit()`.
+- Wiring: `app.ts` passes `kioskCounts: () => kiosks.countByRole()` to the roles routes (built-in roles plan,
+  Task 5), so the role list and the delete dialog count kiosks. Until then the count is 0.
 
 - [ ] **Step 1: Write the failing tests:** `lists kiosks with screens`; `creates a kiosk with the kiosk role by default`; `a new board shows small cards`; `refuses a taken name`; `edits roles and shows`; `sets a kiosk's own size and reads it back`; `refuses a non-kiosk setting on a kiosk`; `changes the farm kiosk values with kiosks.manage only` (operator → 403); `disconnecting a screen signs it out at once` (the screen's `GET /api/auth/me` → 401 right after); `deleting a kiosk signs all its screens out`; `the Access user list does not include kiosks` (`GET /api/users` excludes them; add the filter to `listUsers`).
 - [ ] **Step 2: Run** `pnpm vitest run packages/api/src/routes/kiosks.test.ts`. Expected: FAIL.
@@ -377,7 +387,7 @@ design in Task 14) and `docs/superpowers/specs/2026-10-25-farm-manager-design.md
 - Modify: `docs/superpowers/specs/2026-10-25-farm-manager-design.md`, `docs/api/permissions.md`, `docs/api/events.md`, `docs/api/errors.md` (check complete), `README.md` or the user docs if they list roles
 
 - [ ] **Step 1: Spec.** Add section **4.16 Kiosks** (`{4.16.1}`…) from the kiosk design's sections 1-13 in
-  spec style (short numbered paragraphs, cat examples). Update `{6.2}` (built-in roles add `kiosk`;
+  spec style (short numbered paragraphs, cat examples). Update `{6.2}` (built-in roles add `kiosk`, which is an entry in the `BUILTIN_ROLES` constant, not a migration;
   permissions declare whether a kiosk may hold them), add `{6.6}` sessions (normal sessions last 14 days
   from sign-in; kiosk sessions renew), update `{9.4a}` (the `animations` setting, the Kiosks tab, kiosk
   settings with farm and kiosk levels), and change `{12.4o}` to "implemented, see 4.16". Mark the kiosk

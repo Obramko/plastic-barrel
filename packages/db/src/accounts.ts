@@ -1,4 +1,12 @@
-import type { Kysely, Transaction } from 'kysely';
+import {
+  type BuiltinRole,
+  type DeliveryRecord,
+  isRoleName,
+  LANGUAGES,
+  type Labels,
+  planDelivery,
+} from '@plastic-barrel/core';
+import { type Kysely, sql, type Transaction } from 'kysely';
 import type { Database } from './database.ts';
 
 export interface UserRecord {
@@ -11,8 +19,13 @@ export interface UserRecord {
 
 export interface RoleRecord {
   name: string;
+  /** For an admin role, every permission the farm knows. */
   permissions: string[];
-  builtin: boolean;
+  /** Stored labels only; built-in defaults are added where the role is shown. */
+  labels: Labels;
+  isAdmin: boolean;
+  /** Every holder, kiosk accounts included. */
+  userCount: number;
 }
 
 export interface TokenRecord {
@@ -24,14 +37,14 @@ export interface TokenRecord {
   lastUsedAt: Date | null;
 }
 
-/** The role that can always manage users and roles; someone must hold it (spec 6.2). */
-export const ADMIN_ROLE = 'admin';
-const ADMIN_REQUIRED_PERMISSIONS = ['roles.manage', 'users.manage'];
-
 /** Why a change to users or roles was refused. */
-export type AccountRuleCode = 'admin_role_permissions' | 'last_admin' | 'builtin_role';
+export type AccountRuleCode =
+  | 'last_admin'
+  | 'admin_role_protected'
+  | 'invalid_role'
+  | 'role_not_found';
 
-/** A change that would lock everyone out of user and role management, or delete a built-in role. */
+/** A change that would lock everyone out of user and role management, or a malformed role. */
 export class AccountRuleError extends Error {
   readonly code: AccountRuleCode;
 
@@ -44,9 +57,21 @@ export class AccountRuleError extends Error {
 /** Users, roles, sessions and API tokens (spec 6). Secrets are stored as hashes only. */
 export class AccountRepository {
   readonly #db: Kysely<Database>;
+  readonly #knownPermissions: () => readonly string[];
 
-  constructor(db: Kysely<Database>) {
+  /**
+   * `knownPermissions` lists every permission the farm knows right now; a holder of an admin role
+   * gets all of them (built-in roles design, section 3).
+   */
+  constructor(db: Kysely<Database>, knownPermissions: () => readonly string[]) {
     this.#db = db;
+    this.#knownPermissions = knownPermissions;
+  }
+
+  /** The permissions a holder of these roles has. */
+  #permissionsOf(roles: { permissions: string[]; is_admin: boolean }[]): string[] {
+    if (roles.some((role) => role.is_admin)) return [...this.#knownPermissions()].sort();
+    return [...new Set(roles.flatMap((role) => role.permissions))].sort();
   }
 
   async createUser(username: string, passwordHash: string, roles: string[]): Promise<UserRecord> {
@@ -77,16 +102,15 @@ export class AccountRepository {
     const roles = await this.#db
       .selectFrom('user_roles')
       .innerJoin('roles', 'roles.name', 'user_roles.role')
-      .select(['roles.name', 'roles.permissions'])
+      .select(['roles.name', 'roles.permissions', 'roles.is_admin'])
       .where('user_roles.user_id', '=', id)
       .orderBy('roles.name')
       .execute();
-    const permissions = [...new Set(roles.flatMap((role) => role.permissions))].sort();
     return {
       id: row.id,
       username: row.username,
       roles: roles.map((role) => role.name),
-      permissions,
+      permissions: this.#permissionsOf(roles),
       createdAt: row.created_at,
     };
   }
@@ -108,7 +132,15 @@ export class AccountRepository {
 
   async setUserRoles(userId: string, roles: string[]): Promise<void> {
     await this.#db.transaction().execute(async (trx) => {
-      if (!roles.includes(ADMIN_ROLE)) await assertNotLastAdmin(trx, userId);
+      const admin =
+        roles.length > 0 &&
+        (await trx
+          .selectFrom('roles')
+          .select('name')
+          .where('name', 'in', roles)
+          .where('is_admin', '=', true)
+          .executeTakeFirst()) !== undefined;
+      if (!admin) await assertNotLastAdmin(trx, userId);
       await trx.deleteFrom('user_roles').where('user_id', '=', userId).execute();
       if (roles.length > 0) {
         await trx
@@ -143,41 +175,185 @@ export class AccountRepository {
   }
 
   async listRoles(): Promise<RoleRecord[]> {
-    const rows = await this.#db.selectFrom('roles').selectAll().orderBy('name').execute();
-    return rows.map((row) => ({
-      name: row.name,
-      permissions: [...row.permissions].sort(),
-      builtin: row.builtin,
-    }));
+    const rows = await this.#selectRoles(this.#db).orderBy('name').execute();
+    return rows.map((row) => this.#toRole(row));
   }
 
-  async upsertRole(name: string, permissions: string[]): Promise<RoleRecord> {
-    const missing = ADMIN_REQUIRED_PERMISSIONS.filter((p) => !permissions.includes(p));
-    if (name === ADMIN_ROLE && missing.length > 0) {
-      throw new AccountRuleError(
-        'admin_role_permissions',
-        `The ${ADMIN_ROLE} role must keep ${missing.join(', ')}`,
-      );
-    }
-    const row = await this.#db
-      .insertInto('roles')
-      .values({ name, permissions })
-      .onConflict((oc) => oc.column('name').doUpdateSet({ permissions }))
-      .returningAll()
-      .executeTakeFirstOrThrow();
-    return { name: row.name, permissions: [...row.permissions].sort(), builtin: row.builtin };
+  /**
+   * Creates or changes a role. An admin role takes label changes only. A new role needs a machine
+   * name in the `isRoleName` format and at least one label; roles that exist keep their names
+   * whatever they look like. `labels` replaces the stored map; omitted fields are kept.
+   */
+  async upsertRole(
+    name: string,
+    change: { labels?: Labels | undefined; permissions?: string[] | undefined },
+  ): Promise<RoleRecord> {
+    const labels = change.labels === undefined ? undefined : cleanLabels(change.labels);
+    return this.#db.transaction().execute(async (trx) => {
+      const existing = await trx
+        .selectFrom('roles')
+        .select('is_admin')
+        .where('name', '=', name)
+        .forUpdate()
+        .executeTakeFirst();
+      if (existing?.is_admin && change.permissions !== undefined) {
+        throw new AccountRuleError(
+          'admin_role_protected',
+          `The permissions of the ${name} role cannot be edited`,
+        );
+      }
+      const set = {
+        ...(labels === undefined ? {} : { labels: JSON.stringify(labels) }),
+        ...(change.permissions === undefined ? {} : { permissions: change.permissions }),
+      };
+      if (existing === undefined) {
+        if (!isRoleName(name)) {
+          throw new AccountRuleError(
+            'invalid_role',
+            'A machine name is a lower-case letter followed by letters, digits and underscores, 32 characters at most',
+          );
+        }
+        if (labels === undefined || Object.keys(labels).length === 0) {
+          throw new AccountRuleError('invalid_role', 'A new role needs at least one label');
+        }
+        await trx
+          .insertInto('roles')
+          .values({ name, permissions: change.permissions ?? [], labels: JSON.stringify(labels) })
+          // Two creates of one name at once merge: the later one edits what the earlier made.
+          .onConflict((oc) => oc.column('name').doUpdateSet(set))
+          .execute();
+      } else if (Object.keys(set).length > 0) {
+        await trx.updateTable('roles').set(set).where('name', '=', name).execute();
+      }
+      const row = await this.#selectRoles(trx).where('name', '=', name).executeTakeFirstOrThrow();
+      return this.#toRole(row);
+    });
   }
 
+  /** Deletes a role and takes it from its holders. An admin role is refused; an unknown name is a no-op. */
   async deleteRole(name: string): Promise<void> {
     const role = await this.#db
       .selectFrom('roles')
-      .select('builtin')
+      .select('is_admin')
       .where('name', '=', name)
       .executeTakeFirst();
-    if (role?.builtin) {
-      throw new AccountRuleError('builtin_role', `Role ${name} is built-in and cannot be deleted`);
+    if (role?.is_admin) {
+      throw new AccountRuleError('admin_role_protected', `The ${name} role cannot be deleted`);
     }
     await this.#db.deleteFrom('roles').where('name', '=', name).execute();
+  }
+
+  /**
+   * Brings the built-in roles up to the definitions (built-in roles design, section 5): creates roles
+   * new to the record and adds new default permissions, but never re-adds what the owner removed or
+   * recreates what the owner deleted. Runs at every start, after migrations; concurrent starts wait
+   * for each other. A default permission the farm does not know is refused before anything is
+   * written: delivery never takes anything back, so a misspelt name would stay for good.
+   */
+  async deliverBuiltinRoles(defs: readonly BuiltinRole[]): Promise<void> {
+    const known = new Set(this.#knownPermissions());
+    const unknown = defs.flatMap((def) =>
+      def.permissions.filter((p) => !known.has(p)).map((p) => `${def.name}: ${p}`),
+    );
+    if (unknown.length > 0) {
+      throw new Error(`Built-in roles name unknown permissions (${unknown.join(', ')})`);
+    }
+    await this.#db.transaction().execute(async (trx) => {
+      await sql`select pg_advisory_xact_lock(hashtext(${DELIVERY_KEY}))`.execute(trx);
+      const stored = await trx
+        .selectFrom('system_state')
+        .select('value')
+        .where('key', '=', DELIVERY_KEY)
+        .executeTakeFirst();
+      const existing = await trx.selectFrom('roles').select('name').execute();
+      const plan = planDelivery(
+        defs,
+        (stored?.value ?? null) as DeliveryRecord | null,
+        new Set(existing.map((row) => row.name)),
+      );
+      for (const role of plan.create) {
+        await trx
+          .insertInto('roles')
+          .values({ name: role.name, permissions: [...role.permissions], is_admin: role.isAdmin })
+          // The owner may create a role with this name while the server starts; it is left alone,
+          // as a role that existed before (built-in roles design, section 5).
+          .onConflict((oc) => oc.column('name').doNothing())
+          .execute();
+      }
+      for (const { name, permissions } of plan.add) {
+        await trx
+          .updateTable('roles')
+          .set({
+            permissions: sql<string[]>`array(
+              select distinct p from unnest(permissions || ${permissions}::text[]) as p order by p)`,
+          })
+          .where('name', '=', name)
+          .execute();
+      }
+      await writeRecord(trx, plan.record);
+    });
+  }
+
+  /**
+   * Restores a built-in role (built-in roles design, section 7): creates it again or resets its
+   * permissions to the defaults and clears its labels. Nobody is given the role. The admin role is
+   * refused; it cannot be deleted and holds everything anyway.
+   */
+  async restoreBuiltinRole(def: BuiltinRole): Promise<RoleRecord> {
+    if (def.isAdmin) {
+      throw new AccountRuleError('admin_role_protected', `The ${def.name} role cannot be restored`);
+    }
+    return this.#db.transaction().execute(async (trx) => {
+      await sql`select pg_advisory_xact_lock(hashtext(${DELIVERY_KEY}))`.execute(trx);
+      const permissions = [...def.permissions];
+      await trx
+        .insertInto('roles')
+        .values({ name: def.name, permissions, labels: '{}', is_admin: false })
+        .onConflict((oc) => oc.column('name').doUpdateSet({ permissions, labels: '{}' }))
+        .execute();
+      const stored = await trx
+        .selectFrom('system_state')
+        .select('value')
+        .where('key', '=', DELIVERY_KEY)
+        .executeTakeFirst();
+      await writeRecord(trx, {
+        ...((stored?.value ?? {}) as DeliveryRecord),
+        [def.name]: def.permissions,
+      });
+      const row = await this.#selectRoles(trx)
+        .where('name', '=', def.name)
+        .executeTakeFirstOrThrow();
+      return this.#toRole(row);
+    });
+  }
+
+  #selectRoles(db: Kysely<Database>) {
+    return db
+      .selectFrom('roles')
+      .select(['name', 'permissions', 'labels', 'is_admin'])
+      .select((eb) =>
+        eb
+          .selectFrom('user_roles')
+          .select(eb.fn.countAll<string>().as('n'))
+          .whereRef('user_roles.role', '=', 'roles.name')
+          .as('user_count'),
+      );
+  }
+
+  #toRole(row: {
+    name: string;
+    permissions: string[];
+    labels: unknown;
+    is_admin: boolean;
+    user_count: string | null;
+  }): RoleRecord {
+    return {
+      name: row.name,
+      permissions: this.#permissionsOf([row]),
+      labels: cleanLabels((row.labels ?? {}) as Labels),
+      isAdmin: row.is_admin,
+      userCount: Number(row.user_count ?? 0),
+    };
   }
 
   async createSession(userId: string, tokenHash: string, expiresAt: Date): Promise<void> {
@@ -270,21 +446,46 @@ function toToken(row: {
   };
 }
 
+/** The `system_state` key of the record of delivered built-in roles. */
+const DELIVERY_KEY = 'builtin_roles';
+
+async function writeRecord(trx: Transaction<Database>, record: DeliveryRecord): Promise<void> {
+  const value = JSON.stringify(record);
+  await trx
+    .insertInto('system_state')
+    .values({ key: DELIVERY_KEY, value })
+    .onConflict((oc) => oc.column('key').doUpdateSet({ value }))
+    .execute();
+}
+
+/** Label values trimmed, empty ones and unsupported languages dropped. */
+function cleanLabels(labels: Labels): Labels {
+  const clean: Labels = {};
+  for (const language of LANGUAGES) {
+    const text = labels[language]?.trim();
+    if (text) clean[language] = text;
+  }
+  return clean;
+}
+
 /**
- * Throws when `userId` is the only holder of the admin role. Locks the admin role row first, so two
- * concurrent changes cannot each see the other admin and both go through.
+ * Throws when `userId` is the only holder of an admin role. Locks the admin role rows first, so two
+ * concurrent changes cannot each see the other admin and both go through. Call it before taking an
+ * admin role from a user, deleting or blocking them.
  */
-async function assertNotLastAdmin(trx: Transaction<Database>, userId: string): Promise<void> {
-  await trx.selectFrom('roles').select('name').where('name', '=', ADMIN_ROLE).forUpdate().execute();
+export async function assertNotLastAdmin(
+  trx: Transaction<Database>,
+  userId: string,
+): Promise<void> {
+  await trx.selectFrom('roles').select('name').where('is_admin', '=', true).forUpdate().execute();
   const holders = await trx
     .selectFrom('user_roles')
-    .select('user_id')
-    .where('role', '=', ADMIN_ROLE)
+    .innerJoin('roles', 'roles.name', 'user_roles.role')
+    .select('user_roles.user_id')
+    .distinct()
+    .where('roles.is_admin', '=', true)
     .execute();
   if (holders.length === 1 && holders[0]?.user_id === userId) {
-    throw new AccountRuleError(
-      'last_admin',
-      `Cannot remove the last user with the ${ADMIN_ROLE} role`,
-    );
+    throw new AccountRuleError('last_admin', 'Cannot remove the last user with the admin role');
   }
 }

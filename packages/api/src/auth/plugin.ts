@@ -18,8 +18,11 @@ export interface Principal {
   sessionHash: string | null;
 }
 
-/** A route needs a specific permission, any signed-in principal, or nothing (`null`, public). */
-export type RouteAccess = Permission | 'authenticated' | null;
+/**
+ * A route needs a specific permission, any one of several permissions, any signed-in principal, or
+ * nothing (`null`, public).
+ */
+export type RouteAccess = Permission | readonly Permission[] | 'authenticated' | null;
 
 export interface RouteEntry {
   method: string;
@@ -115,6 +118,9 @@ export function registerAuth(
         `Route ${String(route.method)} ${route.url} has no permission. Set config.permission (null for public routes).`,
       );
     }
+    if (Array.isArray(permission) && permission.length === 0) {
+      throw new Error(`Route ${String(route.method)} ${route.url} has an empty permission list.`);
+    }
     for (const method of Array.isArray(route.method) ? route.method : [route.method]) {
       app.routeTable.push({ method: String(method), url: route.url, permission });
     }
@@ -131,8 +137,13 @@ export function registerAuth(
       if (request.routeOptions.config?.websocket === true && isWebSocketUpgrade(request)) return;
       return reply.code(401).send(fail('authentication_required', 'Authentication required'));
     }
-    if (permission !== 'authenticated' && !request.principal.permissions.has(permission)) {
-      return reply.code(403).send(fail('missing_permission', `Missing permission ${permission}`));
+    if (permission === 'authenticated') return;
+    const anyOf: readonly Permission[] = typeof permission === 'string' ? [permission] : permission;
+    const principal = request.principal;
+    if (!anyOf.some((p) => principal.permissions.has(p))) {
+      return reply
+        .code(403)
+        .send(fail('missing_permission', `Missing permission ${anyOf.join(' or ')}`));
     }
   });
 }

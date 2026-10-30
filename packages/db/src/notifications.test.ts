@@ -4,7 +4,7 @@ import { AccountRepository } from './accounts.ts';
 import { migrateToLatest } from './migrations.ts';
 import { NotificationRepository } from './notifications.ts';
 import { SystemStateRepository } from './system.ts';
-import { createTestDatabase, type TestDatabase } from './test-db.ts';
+import { createTestDatabase, insertOldUser, type TestDatabase } from './test-db.ts';
 
 let test: TestDatabase;
 
@@ -24,7 +24,7 @@ describe('NotificationRepository', () => {
   let socks: string;
 
   beforeAll(async () => {
-    const accounts = new AccountRepository(test.db);
+    const accounts = new AccountRepository(test.db, () => []);
     mittens = (await accounts.createUser('mittens', 'hash', ['viewer'])).id;
     socks = (await accounts.createUser('socks', 'hash', ['viewer'])).id;
     notifications = new NotificationRepository(test.db);
@@ -187,10 +187,11 @@ describe('NotificationRepository', () => {
 
 describe('the notification management migration', () => {
   it('grants notifications.manage to the admin role only', async () => {
-    const roles = await new AccountRepository(test.db).listRoles();
-    expect(
-      roles.filter((role) => role.permissions.includes('notifications.manage')).map((r) => r.name),
-    ).toEqual(['admin']);
+    // The stored lists: an admin role holds everything anyway, so listRoles would not show it.
+    const { rows } = await sql<{
+      name: string;
+    }>`select name from roles where 'notifications.manage' = any(permissions)`.execute(test.db);
+    expect(rows.map((r) => r.name)).toEqual(['admin']);
   });
 });
 
@@ -198,9 +199,8 @@ describe('the notification reads migration', () => {
   it('keeps read notifications read for every existing person', async () => {
     const old = await createTestDatabase({ migrateTo: '0007-notification-reason' });
     try {
-      const accounts = new AccountRepository(old.db);
-      const ginger = (await accounts.createUser('ginger', 'hash', ['viewer'])).id;
-      const oreo = (await accounts.createUser('oreo', 'hash', ['viewer'])).id;
+      const ginger = await insertOldUser(old.db, 'ginger', ['viewer']);
+      const oreo = await insertOldUser(old.db, 'oreo', ['viewer']);
       for (const [name, readAt] of [
         ['Read', at('02:00')],
         ['Unread', null],

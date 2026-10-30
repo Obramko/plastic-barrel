@@ -10,7 +10,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { buildApp } from '@plastic-barrel/api';
+import { buildApp, createPermissionRegistry, PERMISSIONS } from '@plastic-barrel/api';
 import { createFarmHooks, type FarmRuntime, systemClock } from '@plastic-barrel/core';
 
 const GENERATOR = [
@@ -27,6 +27,7 @@ const check = process.argv.includes('--check');
 // Routes only need their dependencies when they run; registering them for the schema needs none.
 const unused = {} as never;
 const app = await buildApp({
+  permissions: createPermissionRegistry(PERMISSIONS),
   farm: {
     setHealthLimits: () => {},
     setFarmSettings: async () => {},

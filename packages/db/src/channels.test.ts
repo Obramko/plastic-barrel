@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AccountRepository } from './accounts.ts';
 import { ChannelRepository } from './channels.ts';
 import { migrateToLatest } from './migrations.ts';
-import { createTestDatabase, type TestDatabase } from './test-db.ts';
+import { createTestDatabase, insertOldUser, type TestDatabase } from './test-db.ts';
 
 let test: TestDatabase;
 let channels: ChannelRepository;
@@ -15,7 +15,9 @@ const expires = new Date('2026-10-26T05:10:00Z');
 beforeAll(async () => {
   test = await createTestDatabase();
   channels = new ChannelRepository(test.db);
-  userId = (await new AccountRepository(test.db).createUser('whiskers', 'hash', ['viewer'])).id;
+  userId = (
+    await new AccountRepository(test.db, () => []).createUser('whiskers', 'hash', ['viewer'])
+  ).id;
 });
 
 afterAll(async () => {
@@ -44,7 +46,9 @@ describe('ChannelRepository', () => {
   });
 
   it('relinks an address to the newest user and deletes links', async () => {
-    const other = (await new AccountRepository(test.db).createUser('socks', 'hash', ['viewer'])).id;
+    const other = (
+      await new AccountRepository(test.db, () => []).createUser('socks', 'hash', ['viewer'])
+    ).id;
     await channels.createCode(other, 'telegram', 'code-3', expires);
     await channels.redeemCode('code-3', 'telegram', 'chat-1', later);
     expect(await channels.listLinks('telegram')).toEqual([
@@ -111,7 +115,7 @@ describe('the chat kind migration', () => {
   it('marks old Telegram links with a negative chat id as groups', async () => {
     const old = await createTestDatabase({ migrateTo: '0005-places' });
     try {
-      const user = await new AccountRepository(old.db).createUser('mittens', 'hash', ['viewer']);
+      const user = { id: await insertOldUser(old.db, 'mittens', ['viewer']) };
       for (const address of ['4242', '-1004242']) {
         await sql`insert into channel_links (channel, address, user_id, created_at)
                   values ('telegram', ${address}, ${user.id}, ${now})`.execute(old.db);

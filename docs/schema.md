@@ -204,7 +204,8 @@ erDiagram
   roles {
     text name PK
     text_array permissions
-    boolean builtin
+    jsonb labels
+    boolean is_admin
   }
   sessions {
     text id PK
@@ -640,13 +641,14 @@ A printer the farm manages, reached through one adapter.
 
 ## roles
 
-A named set of permissions (Drupal-style RBAC).
+A named set of permissions (Drupal-style RBAC). A role is built-in when the code lists its name; upgrades add to built-in roles but never take anything away.
 
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
-| `name` | `text` | no |  | Role name, for example `operator`. |
-| `permissions` | `text[]` | no | `'{}'::text[]` | Permission names granted by this role. |
-| `builtin` | `boolean` | no | `false` | Shipped with the product; cannot be deleted, permissions can change. |
+| `name` | `text` | no |  | Machine name, never changes, for example `operator`. |
+| `permissions` | `text[]` | no | `'{}'::text[]` | Permission names granted by this role; ignored for a role with `is_admin`, which holds every permission. |
+| `labels` | `jsonb` | no | `'{}'::jsonb` | Display names by language, for example `{"en": "Camera watchers"}`; a missing language falls back to the default. |
+| `is_admin` | `boolean` | no | `false` | True only for `admin`: holds every permission the farm knows and cannot be deleted. Set by the code, never by a screen. |
 
 - Primary key: `name`
 - Referenced by: [`user_roles`](#user_roles)`.role`

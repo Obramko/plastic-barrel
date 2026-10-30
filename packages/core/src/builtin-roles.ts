@@ -1,0 +1,103 @@
+import type { Language } from './settings.ts';
+
+/** Display texts by language; a language may be missing or empty, which means "use the default". */
+export type Labels = Partial<Record<Language, string>>;
+
+/**
+ * A built-in role kept in the code (built-in roles design, section 2). Its machine name is the role's
+ * identity and never changes. Adding a language means adding its labels here.
+ */
+export interface BuiltinRole {
+  /** The machine name, the primary key of the role. */
+  name: string;
+  /** True only for `admin`. */
+  isAdmin: boolean;
+  /** The default label in every supported language. */
+  labels: Record<Language, string>;
+  /**
+   * The default permissions, the full list for the current version. The code ignores it for the admin
+   * role, which can do everything.
+   */
+  permissions: readonly string[];
+}
+
+/**
+ * The built-in roles. A role is built-in when its machine name is listed here. A later feature that
+ * wants a built-in role adds an entry; it needs no migration of its own.
+ */
+export const BUILTIN_ROLES: readonly BuiltinRole[] = [
+  {
+    name: 'admin',
+    isAdmin: true,
+    labels: { en: 'Admin', uk: 'Адміністратор' },
+    permissions: [],
+  },
+  {
+    name: 'operator',
+    isAdmin: false,
+    labels: { en: 'Operator', uk: 'Оператор' },
+    permissions: ['notifications.view', 'printers.operate', 'printers.view', 'tokens.own'],
+  },
+  {
+    name: 'viewer',
+    isAdmin: false,
+    labels: { en: 'Viewer', uk: 'Глядач' },
+    permissions: ['notifications.view', 'printers.view'],
+  },
+];
+
+/** The built-in role with this machine name, or undefined for a custom role. */
+export function builtinRole(name: string): BuiltinRole | undefined {
+  return BUILTIN_ROLES.find((role) => role.name === name);
+}
+
+/** Whether the machine name belongs to a built-in role. */
+export function isBuiltinRole(name: string): boolean {
+  return builtinRole(name) !== undefined;
+}
+
+/**
+ * The format of a machine name for a new role (role identity design, section 1): a lower-case letter
+ * followed by lower-case letters, digits and underscores, 32 characters at most. Roles that exist
+ * already keep their names whatever they look like; the rule applies to new roles only.
+ */
+export const ROLE_NAME_PATTERN = /^[a-z][a-z0-9_]{0,31}$/;
+
+/** Whether `value` is a valid machine name for a new role. */
+export function isRoleName(value: string): boolean {
+  return ROLE_NAME_PATTERN.test(value);
+}
+
+/**
+ * The text in the viewer's language, then in the farm's language, else null. An empty string counts as
+ * missing.
+ */
+export function pickText(
+  texts: Labels | undefined,
+  viewer: Language,
+  farm: Language,
+): string | null {
+  for (const language of [viewer, farm]) {
+    const text = texts?.[language];
+    if (text) return text;
+  }
+  return null;
+}
+
+/**
+ * The name to show for a role (built-in roles design, sections 1 and 2). For the viewer's language and
+ * then the farm's: the stored label, then, for a built-in role, the label in the code constant. Falls
+ * back to the machine name, so a missing label never hides a role.
+ */
+export function roleLabel(
+  role: { name: string; labels: Labels },
+  viewer: Language,
+  farm: Language,
+): string {
+  const builtin = builtinRole(role.name);
+  for (const language of [viewer, farm]) {
+    const text = role.labels[language] || builtin?.labels[language];
+    if (text) return text;
+  }
+  return role.name;
+}

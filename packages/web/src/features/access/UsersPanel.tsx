@@ -14,10 +14,9 @@ import { Modal } from '../../ui/Modal.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { useUnsavedChanges } from '../../ui/unsavedChanges.tsx';
-import { USERS_KEY, type User, usersQuery } from './queries.ts';
+import { useRoleLabel } from './labels.ts';
+import { type Role, USERS_KEY, type User, usersQuery } from './queries.ts';
 
-/** The roles every installation has; used when the user may not list roles (no `roles.manage`). */
-const BUILTIN_ROLES = ['admin', 'operator', 'viewer'];
 const MIN_PASSWORD = 8;
 
 type Target = { kind: 'add' } | { kind: 'edit'; user: User } | { kind: 'delete'; user: User };
@@ -26,13 +25,25 @@ function sameSet(a: string[], b: string[]): boolean {
   return a.length === b.length && a.every((item) => b.includes(item));
 }
 
+/** A role as a name people read; the machine name next to it, in mono, unless it is the same text. */
+function RoleName({ role }: { role: { name: string; labels: Role['labels'] } }) {
+  const label = useRoleLabel()(role);
+  return label === role.name ? (
+    <span className="mono">{role.name}</span>
+  ) : (
+    <span>
+      {label} <span className="mono text-meta text-muted">{role.name}</span>
+    </span>
+  );
+}
+
 function UserForm({
   target,
-  roleNames,
+  roles: offered,
   onDone,
 }: {
   target: Extract<Target, { kind: 'add' | 'edit' }>;
-  roleNames: string[];
+  roles: Role[];
   onDone: () => void;
 }) {
   const { t } = useLingui();
@@ -42,6 +53,11 @@ function UserForm({
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [roles, setRoles] = useState<string[]>(editing?.roles ?? []);
+  // A role the user holds that the list does not show is kept, never dropped by an edit.
+  const roleNames = [
+    ...offered.map((role) => role.name),
+    ...(editing?.roles ?? []).filter((name) => !offered.some((role) => role.name === name)),
+  ];
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -143,7 +159,9 @@ function UserForm({
                   )
                 }
               >
-                {name}
+                <RoleName
+                  role={offered.find((role) => role.name === name) ?? { name, labels: {} }}
+                />
               </Checkbox>
             ))}
           </div>
@@ -181,20 +199,22 @@ function useDeleteUser(): (user: User) => Promise<string | null> {
 export interface UsersPanelProps {
   /** The signed-in user, who is not offered to delete themselves. */
   meId: string;
-  /** Role names to offer, or null to offer the built-in ones and those users already hold. */
-  roleNames: string[] | null;
+  /** The roles to offer, in display order (`GET /api/roles`); empty until they have loaded. */
+  roles: Role[];
 }
 
 /** Users and their roles (`users.manage`). */
-export function UsersPanel({ meId, roleNames }: UsersPanelProps) {
+export function UsersPanel({ meId, roles }: UsersPanelProps) {
   const { t } = useLingui();
   const dates = useDates();
   const users = useQuery(usersQuery(useApi()));
   const [target, setTarget] = useState<Target | null>(null);
   const list = users.data ?? [];
-  const offered = roleNames ?? [
-    ...new Set([...BUILTIN_ROLES, ...list.flatMap((user) => user.roles)]),
-  ];
+  const roleLabel = useRoleLabel();
+  const shown = (roleName: string) => {
+    const role = roles.find((item) => item.name === roleName);
+    return role === undefined ? roleName : roleLabel(role);
+  };
 
   const deleteUser = useDeleteUser();
   const name = target === null || target.kind === 'add' ? '' : target.user.username;
@@ -247,13 +267,13 @@ export function UsersPanel({ meId, roleNames }: UsersPanelProps) {
                     className="[&:not(:last-child)>td]:border-rule [&:not(:last-child)>td]:border-b"
                   >
                     <td className="px-3 py-1.5 font-medium">{name}</td>
-                    <td className="mono px-3 py-1.5 text-meta">
+                    <td className="px-3 py-1.5 text-meta">
                       {user.roles.length === 0 ? (
                         <span className="text-faint">
                           <Trans>none</Trans>
                         </span>
                       ) : (
-                        user.roles.join(', ')
+                        user.roles.map(shown).join(', ')
                       )}
                     </td>
                     <td className="mono hidden px-3 py-1.5 text-meta text-muted sm:table-cell">
@@ -298,7 +318,7 @@ export function UsersPanel({ meId, roleNames }: UsersPanelProps) {
         }}
       >
         {target !== null && target.kind !== 'delete' && (
-          <UserForm target={target} roleNames={offered} onDone={() => setTarget(null)} />
+          <UserForm target={target} roles={roles} onDone={() => setTarget(null)} />
         )}
       </Modal>
       <ConfirmDialog

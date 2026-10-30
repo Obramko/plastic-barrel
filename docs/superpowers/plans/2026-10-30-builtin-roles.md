@@ -183,7 +183,7 @@ Rules (spec section 5), per definition `def`:
 locked out of user and role management.
 
 **Files:**
-- Create: `packages/db/src/migrations/0023-builtin-roles.ts`
+- Create: `packages/db/src/migrations/0026-builtin-roles.ts`
 - Modify: `packages/db/src/migrations.ts`, `packages/db/src/database.ts` (`RolesTable`: remove `builtin`, add
   `labels`, `is_admin`), `packages/db/src/accounts.ts`, `packages/db/src/accounts.test.ts`
 - Modify (compile fixes only): `packages/api/src/main.ts`, `packages/api/src/test-app.ts` (second argument of

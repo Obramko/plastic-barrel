@@ -1,4 +1,6 @@
 import {
+  LANGUAGES,
+  type Language,
   type PrinterLogCondition,
   WARNING_CONDITIONS,
   type WarningCondition,
@@ -9,6 +11,21 @@ import { PERMISSIONS } from './permissions.ts';
 export { ErrorBody } from './errors.ts';
 
 export const PermissionName = Type.Union(PERMISSIONS.map((permission) => Type.Literal(permission)));
+
+/** Display texts by language: one optional string for each supported language, nothing else. */
+const LabelText = Type.Optional(Type.String({ maxLength: 80 }));
+export const Labels = Type.Object(
+  Object.fromEntries(LANGUAGES.map((language) => [language, LabelText])) as Record<
+    Language,
+    typeof LabelText
+  >,
+  {
+    additionalProperties: false,
+    // The server's validator strips unknown keys without complaint, so a language it does not
+    // support would be dropped silently; `propertyNames` makes it a 400.
+    propertyNames: { enum: [...LANGUAGES] },
+  },
+);
 
 /** Serialised as an ISO 8601 string; handlers return `Date` objects. */
 export const DateTime = Type.Unsafe<Date>({ type: 'string', format: 'date-time' });
@@ -30,8 +47,16 @@ export const User = Type.Object({
 
 export const Role = Type.Object({
   name: Type.String(),
+  /** Stored labels only; a built-in role falls back to the labels in the code. */
+  labels: Labels,
+  /** For an admin role, every permission the farm knows. */
   permissions: Type.Array(Type.String()),
+  isAdmin: Type.Boolean(),
+  /** The machine name is listed in the code's built-in roles. */
   builtin: Type.Boolean(),
+  /** Holders that are people; kiosk accounts are counted apart. */
+  userCount: Type.Integer(),
+  kioskCount: Type.Integer(),
 });
 
 export const Token = Type.Object({

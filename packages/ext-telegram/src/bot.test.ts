@@ -147,7 +147,10 @@ describe('bot commands', () => {
 
   it('keeps printer states from a linked user who cannot see printers', async () => {
     // The extension token has printers.view; the answer must follow the linked user instead.
-    await t.accounts.upsertRole('listener', ['notifications.view']);
+    await t.accounts.upsertRole('listener', {
+      labels: { en: 'Listener' },
+      permissions: ['notifications.view'],
+    });
     await t.createUser('ginger', 'mew-mew-mew', ['listener']);
     const code = await codeFor(await t.login('ginger', 'mew-mew-mew'));
     expect(await reply(506, `/link ${code}`)).toMatch(/ginger/);

@@ -97,7 +97,9 @@ export interface UsersTable {
 export interface RolesTable {
   name: string;
   permissions: string[];
-  builtin: Generated<boolean>;
+  /** Display names by language (`Labels` from `@plastic-barrel/core`). */
+  labels: JsonWithDefault;
+  is_admin: Generated<boolean>;
 }
 
 export interface UserRolesTable {

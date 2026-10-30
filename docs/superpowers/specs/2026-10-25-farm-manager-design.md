@@ -958,8 +958,42 @@ use.
 {6.1} Roles work like Drupal's: every action requires a permission, a role is a named set of
 permissions, a user may have several roles, and admins can create roles.
 
-{6.2} The core, adapters and extensions declare their permissions. The bundled default roles are admin,
-operator and viewer.
+{6.2} The core, adapters and extensions declare their permissions. The built-in roles are a constant in
+the code: for each, a machine name, a label in every supported language and the default permissions. Today
+they are admin, operator and viewer. A role is built-in when its machine name is in the constant, and a
+feature that wants another built-in role adds an entry; it needs no migration. Every built-in role except
+`admin` can be edited and deleted like any other role. Deleting asks first and says who is affected. An
+upgrade only adds to them (6.2b). `admin` has an `is_admin` flag instead of a permission list. It holds
+every permission the farm knows, including ones that later versions and extensions add; its stored list is
+ignored and cannot be edited, it cannot be deleted, and only its labels can change. The last user with the
+`admin` role cannot lose it or be deleted.
+
+{6.2a} A role's machine name is its identity. Users, API tokens and extensions refer to it, and it never
+changes. A role also has labels, the names people see, one per supported language. For a new role the
+machine name is a lower-case letter followed by lower-case letters, digits and underscores, 32 characters
+at most, and it is locked after the first save. A new role needs at least one label, and a label is at most
+80 characters. Roles from before this rule keep their names whatever they look like. A label is picked in
+the viewer's language, then the farm's language, then the machine name; for a built-in role each language
+first looks at the stored label and then at the label in the code. An untouched built-in role is
+therefore translated by the code, and a language added later shows up without a migration. Permissions have
+a label and a short hint per language in the same way: the core's come from the web message catalogs, and
+adapters and extensions send theirs with the permission they declare. Example: the owner types "Camera
+watchers" for a role that only watches the cameras, the form proposes `camera_watchers`, and the Ukrainian
+label can be added later without touching the name.
+
+{6.2b} The server keeps a record of what it has already delivered to built-in roles, under the key
+`builtin_roles` in `system_state`, so it can tell "the owner removed this" from "this is new". On every
+start, after migrations, it compares the constant with the record. A built-in role the record has not seen
+is created with its default permissions, unless a role with that name already exists; that role is left
+alone. A default permission the record has not seen is added to its role if the role still exists. Either
+way the record is updated, and nothing is ever removed from a role. A permission the owner removed is not
+added again and a deleted role is not created again. Example: the owner took `printers.operate` away from
+`operator` and deleted `viewer`. A new version adds `printers.clear` to both and adds a built-in role
+`kiosk`. Afterwards `operator` has `printers.clear` and still lacks `printers.operate`, `viewer` is still
+gone, and `kiosk` exists once. The roles page lists deleted built-in roles with a "Restore" button, which
+creates the role again with the default permissions and labels. Every other built-in role except `admin`
+has "Restore defaults", which replaces its permissions with the defaults and clears its stored labels.
+Restoring needs `roles.manage` and does not give the role back to the people who held it.
 
 {6.3} MVP has local accounts with argon2 password hashes. OIDC comes later.
 
@@ -1206,8 +1240,8 @@ work brings the animated logo and an "Animations" setting for everyone. Designed
 {12.4p} Built-in roles that can change. The built-in roles are the ones a fresh install creates, and
 an update that adds a feature adds its permissions to them. An owner can edit and delete them like any
 other role, except `admin`; deleting one asks first. Roles get a fixed machine name and labels in
-several languages, and permissions get labels too. Designed in `2026-10-29-builtin-roles-design.md`;
-not built. Today built-in roles cannot be deleted (6.2).
+several languages, and permissions get labels too. Implemented, see 6.2; designed in
+`2026-10-29-builtin-roles-design.md`.
 
 {12.4q} Printer control on the printer page: load and unload filament, cold pull, motors and
 temperatures, in a "Control" tab beside the printer's status. The kiosk design leaves room for it.

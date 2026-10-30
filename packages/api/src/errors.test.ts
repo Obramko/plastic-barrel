@@ -185,16 +185,28 @@ describe('error codes', () => {
       'last_admin',
     ],
     [
-      'stripping the admin role',
+      'editing the permissions of the admin role',
       { method: 'PUT', url: '/api/roles/admin', payload: { permissions: [] } },
       400,
-      'admin_role_permissions',
+      'admin_role_protected',
     ],
     [
-      'deleting a built-in role',
-      { method: 'DELETE', url: '/api/roles/viewer' },
+      'deleting the admin role',
+      { method: 'DELETE', url: '/api/roles/admin' },
       400,
-      'builtin_role',
+      'admin_role_protected',
+    ],
+    [
+      'a new role without a label',
+      { method: 'PUT', url: '/api/roles/camera_watchers', payload: { permissions: [] } },
+      400,
+      'invalid_role',
+    ],
+    [
+      'restoring a role that is not built in',
+      { method: 'POST', url: '/api/roles/camera_watchers/restore' },
+      404,
+      'role_not_found',
     ],
     [
       'a bad link code',
@@ -255,7 +267,10 @@ describe('error codes', () => {
   });
 
   it('refuses a token with permissions its owner lacks, with a code', async () => {
-    await t.accounts.upsertRole('kitten', ['tokens.own']);
+    await t.accounts.upsertRole('kitten', {
+      labels: { en: 'Kitten' },
+      permissions: ['tokens.own'],
+    });
     await t.createUser('tiger', 'tiger-pass', ['kitten']);
     const tiger = await t.login('tiger', 'tiger-pass');
     const response = await t.app.inject({

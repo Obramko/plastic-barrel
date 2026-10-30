@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createMoonrakerAdapter } from '@plastic-barrel/adapter-moonraker';
 import { folderTransport, githubTransport, OrcaCatalogSource } from '@plastic-barrel/catalog-orca';
-import { createFarmHooks, FarmRuntime, systemClock } from '@plastic-barrel/core';
+import { BUILTIN_ROLES, createFarmHooks, FarmRuntime, systemClock } from '@plastic-barrel/core';
 import {
   AccountRepository,
   BedMeasurementRepository,
@@ -30,6 +30,7 @@ import {
 import { buildApp } from './app.ts';
 import { hashPassword } from './auth/passwords.ts';
 import { loadConfig, replacedVariableWarnings } from './config.ts';
+import { createPermissionRegistry, PERMISSIONS } from './permissions.ts';
 import { createFarmStore } from './store.ts';
 
 const VERSION = '0.0.0';
@@ -39,7 +40,10 @@ const db = createDatabase(config.databaseUrl);
 // The server's log does not exist yet; a migration's warning goes to stderr as one line.
 await migrateToLatest(db, { warn: (message) => console.warn(message) });
 
-const accounts = new AccountRepository(db);
+const permissions = createPermissionRegistry(PERMISSIONS);
+const accounts = new AccountRepository(db, () => permissions.list().map((p) => p.name));
+// Before the bootstrap admin below, which needs the admin role.
+await accounts.deliverBuiltinRoles(BUILTIN_ROLES);
 const channels = new ChannelRepository(db);
 const printers = new PrinterRepository(db, config.secretKey);
 const settings = new SettingsRepository(db);
@@ -90,6 +94,7 @@ const farm = new FarmRuntime({
     createMoonrakerAdapter({ baseUrl: printer.baseUrl, apiKey: secret }, { version: VERSION }),
 });
 const app = await buildApp({
+  permissions,
   farm,
   hooks,
   accounts,

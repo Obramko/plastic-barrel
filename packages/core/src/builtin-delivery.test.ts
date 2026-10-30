@@ -1,0 +1,91 @@
+import { describe, expect, it } from 'vitest';
+import { type DeliveryRecord, planDelivery } from './builtin-delivery.ts';
+import type { BuiltinRole } from './builtin-roles.ts';
+
+function role(name: string, permissions: string[], isAdmin = false): BuiltinRole {
+  return { name, isAdmin, labels: { en: name, uk: name }, permissions };
+}
+
+const admin = role('admin', [], true);
+const operator = role('operator', ['printers.view', 'printers.operate', 'printers.clear']);
+const viewer = role('viewer', ['printers.view', 'printers.clear']);
+const kiosk = role('kiosk', ['printers.view']);
+const defs = [admin, operator, viewer, kiosk];
+
+describe('planDelivery', () => {
+  it('the example from the spec', () => {
+    const record: DeliveryRecord = {
+      admin: [],
+      operator: ['printers.view', 'printers.operate'],
+      viewer: ['printers.view'],
+    };
+    const plan = planDelivery(defs, record, new Set(['admin', 'operator']));
+    expect(plan.create).toEqual([kiosk]);
+    expect(plan.add).toEqual([{ name: 'operator', permissions: ['printers.clear'] }]);
+    expect(plan.record).toEqual({
+      admin: [],
+      operator: ['printers.view', 'printers.operate', 'printers.clear'],
+      viewer: ['printers.view', 'printers.clear'],
+      kiosk: ['printers.view'],
+    });
+  });
+
+  it('a permission the owner removed is not added again', () => {
+    const record = { operator: ['printers.view', 'printers.operate', 'printers.clear'] };
+    const plan = planDelivery([operator], record, new Set(['operator']));
+    expect(plan.add).toEqual([]);
+    expect(plan.create).toEqual([]);
+  });
+
+  it('a deleted role is not created again', () => {
+    const plan = planDelivery([viewer], { viewer: ['printers.view'] }, new Set());
+    expect(plan.create).toEqual([]);
+    expect(plan.add).toEqual([]);
+    expect(plan.record.viewer).toEqual(['printers.view', 'printers.clear']);
+  });
+
+  it('a role the owner made with the name of a new built-in role is left alone', () => {
+    const plan = planDelivery([kiosk], {}, new Set(['kiosk']));
+    expect(plan.create).toEqual([]);
+    expect(plan.add).toEqual([]);
+    expect(plan.record).toEqual({ kiosk: ['printers.view'] });
+  });
+
+  it('running it again on its own result changes nothing', () => {
+    const first = planDelivery(defs, { operator: ['printers.view'] }, new Set(['operator']));
+    const second = planDelivery(defs, first.record, new Set(['admin', 'operator', 'kiosk']));
+    expect(second.create).toEqual([]);
+    expect(second.add).toEqual([]);
+    expect(second.record).toEqual(first.record);
+  });
+
+  it('a null record treats every role as new', () => {
+    const plan = planDelivery(defs, null, new Set());
+    expect(plan.create).toEqual(defs);
+    expect(plan.add).toEqual([]);
+    expect(Object.keys(plan.record)).toEqual(['admin', 'operator', 'viewer', 'kiosk']);
+  });
+
+  it('keeps permissions and roles the definitions no longer list', () => {
+    const record = { operator: ['printers.dance'], scratcher: ['printers.view'] };
+    const plan = planDelivery([operator], record, new Set(['operator']));
+    expect(plan.record).toEqual({
+      operator: ['printers.dance', 'printers.view', 'printers.operate', 'printers.clear'],
+      scratcher: ['printers.view'],
+    });
+    expect(plan.add).toEqual([
+      { name: 'operator', permissions: ['printers.view', 'printers.operate', 'printers.clear'] },
+    ]);
+  });
+
+  it('the inputs are not changed', () => {
+    const record = Object.freeze({ operator: Object.freeze(['printers.view']) });
+    const existing = new Set(['operator']);
+    const frozenDefs = Object.freeze(defs.map((d) => Object.freeze({ ...d })));
+    const plan = planDelivery(frozenDefs, record, existing);
+    expect(record).toEqual({ operator: ['printers.view'] });
+    expect([...existing]).toEqual(['operator']);
+    plan.record.operator = [];
+    expect(record.operator).toEqual(['printers.view']);
+  });
+});

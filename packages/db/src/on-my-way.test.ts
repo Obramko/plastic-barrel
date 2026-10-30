@@ -10,7 +10,7 @@ let accounts: AccountRepository;
 beforeAll(async () => {
   test = await createTestDatabase();
   ways = new OnMyWayRepository(test.db);
-  accounts = new AccountRepository(test.db);
+  accounts = new AccountRepository(test.db, () => []);
 });
 
 afterAll(async () => {

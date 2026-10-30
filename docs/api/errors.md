@@ -67,8 +67,9 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `unknown_roles` | 400 | A user was given a role that does not exist. |
 | `cannot_delete_self` | 400 | Users cannot delete themselves. |
 | `last_admin` | 400 | The last user with the `admin` role cannot lose it or be deleted. |
-| `admin_role_permissions` | 400 | The `admin` role must keep `users.manage` and `roles.manage`. |
-| `builtin_role` | 400 | Built-in roles (`admin`, `operator`, `viewer`) cannot be deleted. |
+| `admin_role_protected` | 400 | The admin role cannot be deleted, restored or given other permissions; it always holds every permission. Its labels can change. |
+| `invalid_role` | 400 | A new role needs a machine name of lower-case letters, digits and underscores (starting with a letter) and a label in at least one language; a label cannot be blank. |
+| `role_not_found` | 404 | Only a built-in role can be restored, and this name is not one. |
 | `permissions_not_held` | 400 | A token was asked for permissions its owner does not have. |
 | `invalid_link_code` | 400 | A chat link code is unknown, already used or expired. |
 | `link_not_found` | 404 | No chat of that channel is linked at that address. |

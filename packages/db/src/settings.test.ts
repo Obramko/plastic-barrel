@@ -18,7 +18,7 @@ const now = new Date('2026-10-26T05:00:00Z');
 beforeAll(async () => {
   test = await createTestDatabase();
   settings = new SettingsRepository(test.db);
-  const accounts = new AccountRepository(test.db);
+  const accounts = new AccountRepository(test.db, () => []);
   whiskers = (await accounts.createUser('whiskers', 'hash', ['viewer'])).id;
   socks = (await accounts.createUser('socks', 'hash', ['viewer'])).id;
 });
@@ -59,7 +59,7 @@ describe('SettingsRepository', () => {
   });
 
   it('drops a person’s overrides with the person', async () => {
-    await new AccountRepository(test.db).deleteUser(socks);
+    await new AccountRepository(test.db, () => []).deleteUser(socks);
     const { rows } = await sql<{
       n: number;
     }>`select count(*)::int as n from user_settings where user_id = ${socks}`.execute(test.db);
@@ -67,10 +67,10 @@ describe('SettingsRepository', () => {
   });
 
   it('grants settings.manage to the admin role', async () => {
-    const admin = (await new AccountRepository(test.db).listRoles()).find(
-      (r) => r.name === 'admin',
-    );
-    expect(admin?.permissions).toContain('settings.manage');
+    const { rows } = await sql<{
+      permissions: string[];
+    }>`select permissions from roles where name = 'admin'`.execute(test.db);
+    expect(rows[0]?.permissions).toContain('settings.manage');
   });
 });
 

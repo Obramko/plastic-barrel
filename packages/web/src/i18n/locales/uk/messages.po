@@ -174,6 +174,14 @@ msgstr "ще {hours} год {padded} хв"
 msgid "{idle, plural, one {Nobody is called: # printer idle, within the allowance} other {Nobody is called: # printers idle, within the allowance}}"
 msgstr "{idle, plural, one {Нікого не кличемо: # принтер простоює, у межах дозволеного} few {Нікого не кличемо: # принтери простоюють, у межах дозволеного} many {Нікого не кличемо: # принтерів простоюють, у межах дозволеного} other {Нікого не кличемо: # принтера простоюють, у межах дозволеного}}"
 
+#: src/features/access/RolesPanel.tsx
+msgid "{kioskCount, plural, one {# kiosk has this role.} other {# kiosks have this role.}}"
+msgstr "{kioskCount, plural, one {# кіоск має цю роль.} few {# кіоски мають цю роль.} many {# кіосків мають цю роль.} other {# кіоска мають цю роль.}}"
+
+#: src/features/access/RolesPanel.tsx
+msgid "{kioskCount, plural, one {# kiosk} other {# kiosks}}"
+msgstr "{kioskCount, plural, one {# кіоск} few {# кіоски} many {# кіосків} other {# кіоска}}"
+
 #: src/features/account/TelegramPanel.tsx
 msgid "{language}, linked on {date}"
 msgstr "{language}, прив’язано {date}"
@@ -210,6 +218,16 @@ msgstr "{name} уже в дорозі з {since}"
 msgid "{name} settings"
 msgstr "Налаштування {name}"
 
+#: src/features/access/RolesPanel.tsx
+msgctxt "one person"
+msgid "{names} will be left without a role and will see nothing until someone gives them another."
+msgstr "{names} залишиться без ролі й нічого не бачитиме, доки хтось не призначить іншу."
+
+#: src/features/access/RolesPanel.tsx
+msgctxt "several people"
+msgid "{names} will be left without a role and will see nothing until someone gives them another."
+msgstr "{names} залишаться без ролі й нічого не бачитимуть, доки хтось не призначить іншу."
+
 #: src/features/account/TelegramPanel.tsx
 msgid "{next} was reported by {by} on {day} at {time} and is not used until you accept it."
 msgstr "Ім’я {next} надійшло від {by} {day} о {time} і не використовується, доки ви його не приймете."
@@ -221,6 +239,10 @@ msgstr "{number, plural, =1 {щодня} one {кожні # день} few {кож
 #: src/features/farm/FarmEdit.tsx
 msgid "{only} stays on the farm without a place."
 msgstr "{only} залишиться на фермі без місця."
+
+#: src/features/access/RolesPanel.tsx
+msgid "{people} and {kiosks} have this role."
+msgstr "{people} і {kiosks} мають цю роль."
 
 #: src/features/models/OrcaPicker.tsx
 msgid "{pickedModels, plural, one {# model picked} other {# models picked}}"
@@ -251,6 +273,10 @@ msgstr "{reason}. Принтер не працюватиме в автомати
 msgid "{removed, plural, one {# line removed} other {# lines removed}}"
 msgstr "{removed, plural, one {вилучено # рядок} few {вилучено # рядки} many {вилучено # рядків} other {вилучено # рядка}}"
 
+#: src/features/access/RolesPanel.tsx
+msgid "{rest} more"
+msgstr "ще {rest}"
+
 #: src/features/printer/ConfigHistory.tsx
 msgid "{takenAt} · removed"
 msgstr "{takenAt} · видалено"
@@ -280,6 +306,14 @@ msgstr "{total, plural, one {# принтер, {online} на зв’язку} fe
 #: src/features/printer/BedLevelPanel.tsx
 msgid "{total, plural, one {Show all # measurement} other {Show all # measurements}}"
 msgstr "{total, plural, one {Показати всі # вимірювання} few {Показати всі # вимірювання} many {Показати всі # вимірювань} other {Показати всі # вимірювання}}"
+
+#: src/features/access/RolesPanel.tsx
+msgid "{userCount, plural, one {# user has this role.} other {# users have this role.}}"
+msgstr "{userCount, plural, one {# користувач має цю роль.} few {# користувачі мають цю роль.} many {# користувачів мають цю роль.} other {# користувача мають цю роль.}}"
+
+#: src/features/access/RolesPanel.tsx
+msgid "{userCount, plural, one {# user} other {# users}}"
+msgstr "{userCount, plural, one {# користувач} few {# користувачі} many {# користувачів} other {# користувача}}"
 
 #: src/features/settings/MySettings.tsx
 msgid "{value} applies to you, to fit your own clearing time."
@@ -411,6 +445,10 @@ msgstr "На хвилину менше"
 msgid "A minute more"
 msgstr "На хвилину більше"
 
+#: src/app/api.ts
+msgid "A new role needs a label and a machine name of lower-case letters, digits and underscores."
+msgstr "Нова роль потребує назви й машинного імені з малих латинських літер, цифр і підкреслень."
+
 #: src/features/settings/texts.ts
 msgid "A new version is kept only when a file changes. Older ones are deleted at the next backup."
 msgstr "Нова версія зберігається, лише коли файл змінюється. Старіші видаляються під час наступного резервного копіювання."
@@ -467,6 +505,10 @@ msgstr "Принтер попередить один раз, коли комп�
 #: src/features/settings/TabIconExplainer.tsx
 msgid "A red dot, and “Trouble” in the title. A printer in service is in error."
 msgstr "Червона крапка і слово «Біда» в заголовку. Принтер у роботі стоїть із помилкою."
+
+#: src/features/access/DeletedBuiltinRoles.tsx
+msgid "A restored role starts with its default permissions and no holders."
+msgstr "Відновлена роль повертається з типовими дозволами й без жодного власника."
 
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/MySettings.tsx
@@ -528,9 +570,17 @@ msgstr "Акаунт"
 msgid "Actions"
 msgstr "Дії"
 
+#: src/features/access/RoleMenu.tsx
+msgid "Actions for {label}"
+msgstr "Дії для {label}"
+
 #: src/features/farm/FarmOverview.tsx
 msgid "Add a Klipper printer in <0>Edit farm</0>."
 msgstr "Додайте принтер Klipper у розділі <0>Редагувати ферму</0>."
+
+#: src/features/access/RoleDialog.tsx
+msgid "Add a name in at least one language."
+msgstr "Додайте назву хоча б однією мовою."
 
 #: src/features/models/ModelDialog.tsx
 msgid "Add a printer model"
@@ -560,6 +610,7 @@ msgstr "Додати принтер"
 msgid "Add profile"
 msgstr "Додати профіль"
 
+#: src/features/access/RoleDialog.tsx
 #: src/features/access/RolesPanel.tsx
 msgid "Add role"
 msgstr "Додати роль"
@@ -599,6 +650,10 @@ msgstr "Усі принтери в одній таблиці, без місць"
 #: src/features/farm/NoPrinterAccess.tsx
 msgid "An administrator can give you a role with the printers.view permission."
 msgstr "Адміністратор може надати вам роль із дозволом printers.view."
+
+#: src/features/access/RoleDialog.tsx
+msgid "An empty language uses the default name."
+msgstr "Якщо мову залишити порожньою, буде типова назва."
 
 #: src/features/settings/FarmSettingsView.tsx
 msgid "An hour less"
@@ -656,6 +711,10 @@ msgstr "У певний час"
 #: src/features/access/UsersPanel.tsx
 msgid "At least 8 characters."
 msgstr "Щонайменше 8 символів."
+
+#: src/features/access/RoleDialog.tsx
+msgid "At least one language is required."
+msgstr "Потрібна хоча б одна мова."
 
 #: src/features/printer/ModeSwitch.tsx
 msgid "Auto"
@@ -738,10 +797,6 @@ msgstr "Перевірка рівня столу"
 msgid "Brass"
 msgstr "Латунь"
 
-#: src/app/api.ts
-msgid "Built-in roles cannot be deleted."
-msgstr "Вбудовані ролі не можна видалити."
-
 #: src/features/printer/Cameras.tsx
 msgid "Camera"
 msgstr "Камера"
@@ -755,7 +810,7 @@ msgstr "Камери"
 msgid "Can go"
 msgstr "Можна йти"
 
-#: src/features/access/RolesPanel.tsx
+#: src/features/access/RoleDialog.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/TokensPanel.tsx
 #: src/features/farm/AddPrinterDialog.tsx
@@ -832,6 +887,10 @@ msgstr "Перевірити"
 #: src/features/printer/panels.tsx
 msgid "Checked, ready to run"
 msgstr "Перевірено, можна запускати"
+
+#: src/features/access/RolesPanel.tsx
+msgid "Checking who holds this role…"
+msgstr "Перевіряємо, хто має цю роль…"
 
 #: src/features/settings/MaintenanceGroup.tsx
 msgid "Checks that keep the printers in good shape."
@@ -1143,7 +1202,7 @@ msgid "Could not reach the server."
 msgstr "Не вдалося зв’язатися із сервером."
 
 #: src/app/SignIn.tsx
-#: src/features/access/RolesPanel.tsx
+#: src/features/access/roleActions.ts
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/TelegramPanel.tsx
 #: src/features/account/TokensPanel.tsx
@@ -1220,6 +1279,7 @@ msgstr "Пунктир: межа"
 msgid "Dashed: target"
 msgstr "Пунктир: ціль"
 
+#: src/features/access/RoleMenu.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "Delete"
 msgstr "Видалити"
@@ -1270,16 +1330,16 @@ msgid "Delete role"
 msgstr "Видалити роль"
 
 #: src/features/access/RolesPanel.tsx
-msgid "Delete role {name}"
-msgstr "Видалити роль {name}"
-
-#: src/features/access/RolesPanel.tsx
-msgid "Delete role {roleName}?"
-msgstr "Видалити роль {roleName}?"
+msgid "Delete role {label}?"
+msgstr "Видалити роль {label}?"
 
 #: src/features/access/UsersPanel.tsx
 msgid "Delete user"
 msgstr "Видалити користувача"
+
+#: src/features/access/DeletedBuiltinRoles.tsx
+msgid "Deleted built-in roles"
+msgstr "Видалені вбудовані ролі"
 
 #: src/features/models/ModelDialog.tsx
 msgid "Depth, mm"
@@ -1339,6 +1399,10 @@ msgstr "Раніше"
 msgid "Edit"
 msgstr "Змінити"
 
+#: src/features/access/RolesPanel.tsx
+msgid "Edit {label}"
+msgstr "Змінити {label}"
+
 #: src/features/access/UsersPanel.tsx
 #: src/features/farm/FarmEdit.tsx
 #: src/features/farm/PlaceDialog.tsx
@@ -1349,6 +1413,10 @@ msgstr "Змінити {name}"
 #: src/features/farm/FarmOverview.tsx
 msgid "Edit farm"
 msgstr "Редагувати ферму"
+
+#: src/features/access/RoleMenu.tsx
+msgid "Edit labels"
+msgstr "Змінити назви"
 
 #: src/features/farm/states.tsx
 msgid "Emergency stop"
@@ -1411,6 +1479,10 @@ msgstr "Час завершення"
 #: src/features/farm/HoldDialog.tsx
 msgid "Ends"
 msgstr "Завершується"
+
+#: src/features/access/RoleDialog.tsx
+msgid "Enter a machine name made of letters, digits and _."
+msgstr "Введіть машинне ім’я з літер, цифр і _."
 
 #: src/features/access/UsersPanel.tsx
 msgid "Enter a username."
@@ -1537,6 +1609,10 @@ msgstr "Розгорнуте перше"
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Fixed"
 msgstr "Фіксована"
+
+#: src/features/access/RoleDialog.tsx
+msgid "Fixed once the role is saved."
+msgstr "Після збереження ролі не змінюється."
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Fixed temperature (°C)"
@@ -1742,6 +1818,7 @@ msgstr "Історія"
 msgid "History of {path}"
 msgstr "Історія {path}"
 
+#: src/features/access/permissions.ts
 #: src/features/farm/HoldDialog.tsx
 msgid "Hold clearing"
 msgstr "Заборонити зняття"
@@ -1749,6 +1826,10 @@ msgstr "Заборонити зняття"
 #: src/features/farm/FarmOverview.tsx
 msgid "Hold clearing…"
 msgstr "Заборонити зняття…"
+
+#: src/features/access/RolesPanel.tsx
+msgid "Holds every permission"
+msgstr "Має всі дозволи"
 
 #: src/features/printer/HostPanel.tsx
 msgid "Host"
@@ -1850,6 +1931,10 @@ msgstr "Успадкувати"
 msgctxt "bed measurement run"
 msgid "Interrupted"
 msgstr "Перервано"
+
+#: src/features/access/RolesPanel.tsx
+msgid "It replaces its permissions with the defaults and clears its labels."
+msgstr "Дозволи буде замінено типовими, а назви очищено."
 
 #: src/features/account/TelegramPanel.tsx
 msgid "Keep {stored}"
@@ -1971,6 +2056,10 @@ msgstr "Рядок {line}: ферма ніколи не надсилає цю к
 #: src/features/printer/TemperatureChart.tsx
 msgid "Line styles"
 msgstr "Стилі ліній"
+
+#: src/features/access/permissions.ts
+msgid "Link chats"
+msgstr "Прив’язувати чати"
 
 #: src/features/account/TelegramPanel.tsx
 msgid "Linked chats"
@@ -2113,13 +2202,13 @@ msgstr "Найдовша"
 msgid "Low voltage on the host board"
 msgstr "Низька напруга живлення плати хоста"
 
-#: src/features/access/RolesPanel.tsx
-msgid "Lower-case letters, digits, - and _, such as night-shift. Tick its permissions in the table afterwards."
-msgstr "Малі латинські літери, цифри, - і _, наприклад night-shift. Дозволи позначте потім у таблиці."
-
 #: src/features/printer/TemperatureChart.tsx
 msgid "Lowest"
 msgstr "Найнижча"
+
+#: src/features/access/RoleDialog.tsx
+msgid "Machine name"
+msgstr "Машинне ім’я"
 
 #: src/app/Shell.tsx
 msgid "Main menu"
@@ -2133,6 +2222,26 @@ msgstr "Обслуговування"
 #: src/features/settings/FarmSettingsView.tsx
 msgid "Maintenance settings"
 msgstr "Налаштування обслуговування"
+
+#: src/features/access/permissions.ts
+msgid "Manage notifications"
+msgstr "Керувати сповіщеннями"
+
+#: src/features/access/permissions.ts
+msgid "Manage printers"
+msgstr "Керувати принтерами"
+
+#: src/features/access/permissions.ts
+msgid "Manage roles"
+msgstr "Керувати ролями"
+
+#: src/features/access/permissions.ts
+msgid "Manage settings"
+msgstr "Керувати налаштуваннями"
+
+#: src/features/access/permissions.ts
+msgid "Manage users"
+msgstr "Керувати користувачами"
 
 #: src/features/farm/states.tsx
 #: src/features/printer/ModeSwitch.tsx
@@ -2279,7 +2388,7 @@ msgstr "Перевести на"
 msgid "name"
 msgstr "назва"
 
-#: src/features/access/RolesPanel.tsx
+#: src/features/access/RoleDialog.tsx
 #: src/features/account/TokensPanel.tsx
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/farm/PlaceDialog.tsx
@@ -2736,6 +2845,10 @@ msgstr "Відкрити трансляцію"
 msgid "Open warnings"
 msgstr "Є попередження"
 
+#: src/features/access/permissions.ts
+msgid "Operate printers"
+msgstr "Працювати з принтерами"
+
 #: src/features/printer/HostPanel.tsx
 msgid "Operating system"
 msgstr "Операційна система"
@@ -2761,6 +2874,10 @@ msgstr "Огляд"
 #: src/features/access/permissions.ts
 msgid "own access tokens"
 msgstr "власні токени доступу"
+
+#: src/features/access/permissions.ts
+msgid "Own access tokens"
+msgstr "Мати власні токени доступу"
 
 #. placeholder {0}: bedText.size(profile.bed)
 #. placeholder {1}: bedText.height(profile.bed)
@@ -3110,6 +3227,23 @@ msgstr "Сповіщати про втрату зв'язку через (хви�
 msgid "Reports a hardware problem"
 msgstr "Повідомляє про проблему з обладнанням"
 
+#: src/features/access/DeletedBuiltinRoles.tsx
+msgid "Restore"
+msgstr "Відновити"
+
+#: src/features/access/DeletedBuiltinRoles.tsx
+msgid "Restore {name}"
+msgstr "Відновити {name}"
+
+#: src/features/access/RoleMenu.tsx
+#: src/features/access/RolesPanel.tsx
+msgid "Restore defaults"
+msgstr "Відновити типові"
+
+#: src/features/access/RolesPanel.tsx
+msgid "Restore defaults for {label}?"
+msgstr "Відновити типові налаштування для {label}?"
+
 #: src/features/access/RolesPanel.tsx
 msgid "restricted"
 msgstr "обмежений"
@@ -3166,6 +3300,7 @@ msgstr "Ряди"
 msgid "Runs that did not finish"
 msgstr "Запуски, що не завершилися"
 
+#: src/features/access/RoleDialog.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/farm/HoldDialog.tsx
 #: src/features/farm/PlaceDialog.tsx
@@ -3383,9 +3518,9 @@ msgstr "Нержавна сталь"
 msgid "Start the URL with http:// or https://."
 msgstr "Адреса має починатися з http:// або https://."
 
-#: src/features/access/RolesPanel.tsx
-msgid "Start with a letter; use a-z, 0-9, - and _."
-msgstr "Почніть із літери; використовуйте a-z, 0-9, - і _."
+#: src/features/access/RoleDialog.tsx
+msgid "Start with a letter; use a-z, 0-9 and _, up to 32 characters."
+msgstr "Почніть із літери; використовуйте a-z, 0-9 і _, не більше 32 символів."
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "starting"
@@ -3468,6 +3603,10 @@ msgid "That chat is not linked."
 msgstr "Цей чат не прив’язано."
 
 #: src/app/api.ts
+msgid "That is not a built-in role."
+msgstr "Це не вбудована роль."
+
+#: src/app/api.ts
 msgid "That picture no longer exists."
 msgstr "Цього зображення вже немає."
 
@@ -3515,8 +3654,8 @@ msgid "That version of the file is no longer kept."
 msgstr "Ця версія файлу вже не зберігається."
 
 #: src/app/api.ts
-msgid "The admin role must keep user and role management."
-msgstr "Роль admin має зберегти керування користувачами й ролями."
+msgid "The admin role cannot be deleted, and its permissions cannot be changed."
+msgstr "Роль адміністратора не можна видалити, а її дозволи не можна змінити."
 
 #: src/features/models/ModelDialog.tsx
 msgid "The bed has a shaped outline from its source. Changing its size here makes it a plain rectangle or circle."
@@ -3804,7 +3943,7 @@ msgstr "Сервер не видалив принтер."
 msgid "The server did not delete the profile."
 msgstr "Сервер не видалив профіль."
 
-#: src/features/access/RolesPanel.tsx
+#: src/features/access/roleActions.ts
 msgid "The server did not delete the role."
 msgstr "Сервер не видалив роль."
 
@@ -3832,11 +3971,15 @@ msgstr "Сервер не перемістив принтер."
 msgid "The server did not remove the photo."
 msgstr "Сервер не прибрав фото."
 
+#: src/features/access/roleActions.ts
+msgid "The server did not restore the role."
+msgstr "Сервер не відновив роль."
+
 #: src/features/account/TokensPanel.tsx
 msgid "The server did not revoke the token."
 msgstr "Сервер не відкликав токен."
 
-#: src/features/access/RolesPanel.tsx
+#: src/features/access/roleActions.ts
 msgid "The server did not save the role."
 msgstr "Сервер не зберіг роль."
 
@@ -3942,6 +4085,10 @@ msgstr "Цей браузер не може зв’язатися з камер�
 msgid "This browser does not know the time zone {unknown}."
 msgstr "Цей браузер не знає часового поясу {unknown}."
 
+#: src/features/access/RolesPanel.tsx
+msgid "This cannot be undone."
+msgstr "Це не можна скасувати."
+
 #: src/features/farm/NeedsYou.tsx
 msgid "This confirms that you have looked at {names}."
 msgstr "Цим ви підтверджуєте, що оглянули {names}."
@@ -3970,6 +4117,10 @@ msgstr "Ця форма задає значення профілю."
 msgid "This form sets your own value."
 msgstr "Ця форма задає ваше власне значення."
 
+#: src/features/access/RoleDialog.tsx
+msgid "This machine name is already taken."
+msgstr "Таке машинне ім’я вже зайняте."
+
 #: src/features/models/ProfileDialog.tsx
 msgid "This nozzle has its own bed size"
 msgstr "Для цього сопла свій розмір столу"
@@ -3981,10 +4132,6 @@ msgstr "У цього принтера не налаштована сітка с
 #: src/features/printer/BedLevelPanel.tsx
 msgid "This printer has no probe, so its bed cannot be measured."
 msgstr "У цього принтера немає щупа, тому стіл не можна виміряти."
-
-#: src/features/access/RolesPanel.tsx
-msgid "This role already exists."
-msgstr "Така роль уже є."
 
 #: src/app/api.ts
 msgid "This setting is set for the whole farm only."
@@ -4193,10 +4340,6 @@ msgstr "Користувачі"
 msgid "users and their roles"
 msgstr "користувачі та їхні ролі"
 
-#: src/features/access/RolesPanel.tsx
-msgid "Users who hold this role lose the permissions it gives them."
-msgstr "Користувачі з цією роллю втратять дозволи, які вона дає."
-
 #: src/features/models/OrcaPicker.tsx
 msgid "vendor"
 msgstr "виробник"
@@ -4212,6 +4355,14 @@ msgstr "Виробники"
 #: src/features/printer/ConfigHistory.tsx
 msgid "Versions"
 msgstr "Версії"
+
+#: src/features/access/permissions.ts
+msgid "View notifications"
+msgstr "Переглядати сповіщення"
+
+#: src/features/access/permissions.ts
+msgid "View printers"
+msgstr "Переглядати принтери"
 
 #: src/features/settings/MySettings.tsx
 msgid "Visit settings"
@@ -4305,6 +4456,10 @@ msgstr "Учора"
 #: src/app/api.ts
 msgid "You are not on your way right now."
 msgstr "Зараз ви не в дорозі."
+
+#: src/features/access/RolesPanel.tsx
+msgid "You can restore it later under Deleted built-in roles."
+msgstr "Пізніше її можна відновити в розділі «Видалені вбудовані ролі»."
 
 #: src/features/models/CatalogStopMessage.tsx
 msgid "You can try again after {time}."

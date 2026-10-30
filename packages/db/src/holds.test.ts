@@ -11,7 +11,7 @@ let accounts: AccountRepository;
 beforeAll(async () => {
   test = await createTestDatabase();
   holds = new HoldRepository(test.db);
-  accounts = new AccountRepository(test.db);
+  accounts = new AccountRepository(test.db, () => []);
 });
 
 afterAll(async () => {

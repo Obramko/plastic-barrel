@@ -1,12 +1,13 @@
 # Built-in roles that can change: design
 
-Status: designed with the owner on 2026-10-29, not built. It is backlog item {12.4p} of the main design
-(`2026-10-25-farm-manager-design.md`) and replaces the rule in 6.2 that built-in roles are fixed.
+Status: designed with the owner on 2026-10-29, built on 2026-10-30. It was backlog item {12.4p} of the
+main design (`2026-10-25-farm-manager-design.md`); the result is described in 6.2 to 6.2b there. The plan
+is `docs/superpowers/plans/2026-10-30-builtin-roles.md`.
 
-Today a fresh install creates three roles (`admin`, `operator`, `viewer`). They cannot be deleted, their
-names are their identity, and a new permission reaches them only when a migration adds it by hand, and
-only ever to `admin`. This design makes built-in roles ordinary roles that the owner can edit and
-delete, makes upgrades deliver new permissions and new built-in roles without undoing the owner's
+Before this was built, a fresh install created three roles (`admin`, `operator`, `viewer`). They could not
+be deleted, their names were their identity, and a new permission reached them only when a migration added
+it by hand, and only ever to `admin`. This design makes built-in roles ordinary roles that the owner can
+edit and delete, makes upgrades deliver new permissions and new built-in roles without undoing the owner's
 changes, and gives roles and permissions names that can be shown in several languages.
 
 Values the owner did not rule on are marked **[default]** and listed in section 11.
@@ -203,3 +204,29 @@ permissions edited; delete and restore of a built-in role; label fallback order;
 7. The role response carries `userCount` and `kioskCount`, and the delete dialog's wording and red button.
 8. The endpoint `POST /api/roles/{name}/restore`.
 9. A role created by hand with the machine name of a deleted built-in role counts as that built-in role.
+
+## 12. What the plan fixed
+
+All nine values in section 11 kept their defaults. The plan also settled these points, which the design left
+open:
+
+1. Machine names are lower-case ASCII (`^[a-z][a-z0-9_]{0,31}$`). The design said "letters"; the form lowers
+   case anyway and the old role names were lower case.
+2. A label is at most 80 characters. `PUT /api/roles/{name}` replaces the whole label map, so a cleared
+   input is simply absent.
+3. The `admin` entry in the constant has an empty permission list, because the flag makes the list
+   irrelevant.
+4. Two codes beyond `admin_role_protected`: `invalid_role` (400, a bad machine name or no label) and
+   `role_not_found` (404, restoring a name that is not built-in). Removing `admin_role_permissions` and
+   `builtin_role` breaks the rule that error codes never change once released. That is deliberate.
+5. `PUT /api/roles/admin` with a `permissions` field is refused even when the list is the same.
+6. `GET /api/roles` can be read with `users.manage` or `roles.manage`, since the two are equally strong.
+   Writing stays with `roles.manage`. Merging the two permissions is not part of this work.
+7. The migration records a literal copy of that version's default lists, so later changes to the constant
+   arrive through delivery.
+8. `userCount` leaves out kiosk accounts. `kioskCount` comes from a function the kiosk work wires in, and is
+   0 until then.
+9. The delete dialog names the people left without a role only when the viewer has `users.manage`.
+10. In the permission matrix the `admin` column is one "Holds every permission" cell.
+11. Core permission labels live in the web catalogs. `GET /api/permissions` carries texts only for
+    permissions declared by extensions, and nothing declares one yet.

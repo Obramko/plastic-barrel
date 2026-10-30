@@ -27,6 +27,7 @@ import * as m0022 from './migrations/0022-setting-values.ts';
 import * as m0023 from './migrations/0023-bed-measurements.ts';
 import * as m0024 from './migrations/0024-notification-bed.ts';
 import * as m0025 from './migrations/0025-profile-setting-values.ts';
+import * as m0026 from './migrations/0026-builtin-roles.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -60,6 +61,7 @@ const MIGRATIONS: Record<string, Migration> = {
   '0023-bed-measurements': m0023,
   '0024-notification-bed': m0024,
   '0025-profile-setting-values': m0025,
+  '0026-builtin-roles': m0026,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

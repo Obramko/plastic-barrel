@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import type { Kysely } from 'kysely';
+import { type Kysely, sql } from 'kysely';
 import pg from 'pg';
 import { createDatabase, type Database } from './database.ts';
 import { migrateTo, migrateToLatest } from './migrations.ts';
@@ -53,4 +53,22 @@ export async function createTestDatabase(options: TestDatabaseOptions = {}): Pro
       await admin.end();
     },
   };
+}
+
+/**
+ * Inserts a user with plain SQL, so it works on a database left at an older migration, where the
+ * repository's queries may not fit the tables yet. Returns the user id.
+ */
+export async function insertOldUser(
+  db: Kysely<Database>,
+  username: string,
+  roles: string[],
+): Promise<string> {
+  const { rows } = await sql<{ id: string }>`insert into users (username, password_hash)
+    values (${username}, 'hash') returning id`.execute(db);
+  const id = rows[0]?.id as string;
+  for (const role of roles) {
+    await sql`insert into user_roles (user_id, role) values (${id}, ${role})`.execute(db);
+  }
+  return id;
 }

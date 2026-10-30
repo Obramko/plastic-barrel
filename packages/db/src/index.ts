@@ -1,7 +1,8 @@
 export {
   AccountRepository,
+  type AccountRuleCode,
   AccountRuleError,
-  ADMIN_ROLE,
+  assertNotLastAdmin,
   type RoleRecord,
   type TokenRecord,
   type UserRecord,

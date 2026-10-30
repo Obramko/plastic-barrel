@@ -8,7 +8,7 @@ const now = new Date('2026-10-26T02:00:00Z');
 
 beforeAll(async () => {
   test = await createTestDatabase();
-  accounts = new AccountRepository(test.db);
+  accounts = new AccountRepository(test.db, () => []);
 });
 
 afterAll(async () => {
@@ -26,7 +26,10 @@ describe('AccountRepository', () => {
   });
 
   it('resolves permissions as the union of roles', async () => {
-    await accounts.upsertRole('feeder', ['printers.operate']);
+    await accounts.upsertRole('feeder', {
+      labels: { en: 'Feeder' },
+      permissions: ['printers.operate'],
+    });
     const user = await accounts.createUser('whiskers', 'hash', ['viewer', 'feeder']);
     const loaded = await accounts.getUser(user.id);
     expect(loaded?.roles).toEqual(['feeder', 'viewer']);
@@ -40,10 +43,6 @@ describe('AccountRepository', () => {
       passwordHash: 'hash',
     });
     expect(JSON.stringify(loaded)).not.toContain('hash');
-  });
-
-  it('refuses to delete a built-in role', async () => {
-    await expect(accounts.deleteRole('admin')).rejects.toThrow(/built-in/);
   });
 
   it('expires sessions by the given time', async () => {

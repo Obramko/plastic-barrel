@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { createMoonrakerAdapter } from '@plastic-barrel/adapter-moonraker';
 import {
+  BUILTIN_ROLES,
   type CatalogSource,
   createFarmHooks,
   FakeClock,
@@ -29,10 +30,13 @@ import { createTestDatabase, type TestDatabase } from '@plastic-barrel/db/testin
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from './app.ts';
 import { hashPassword } from './auth/passwords.ts';
+import { createPermissionRegistry, PERMISSIONS, type PermissionRegistry } from './permissions.ts';
 import { createFarmStore } from './store.ts';
 
 export interface TestApp {
   app: FastifyInstance;
+  /** The farm's permission registry; a test may declare permissions on it. */
+  permissions: PermissionRegistry;
   database: TestDatabase;
   accounts: AccountRepository;
   channels: ChannelRepository;
@@ -60,6 +64,8 @@ export interface TestAppOptions {
   webDist?: string;
   /** How often event streams re-check their credentials; 50 ms by default, so tests see it quickly. */
   eventsRecheckMs?: number;
+  /** How many holders of each role are kiosk accounts; none by default. */
+  kioskCounts?: () => Promise<ReadonlyMap<string, number>>;
   /** Printer databases to import from; none by default. */
   catalogs?: (deps: { secrets: FarmSecretRepository; clock: FakeClock }) => CatalogSource[];
 }
@@ -67,7 +73,9 @@ export interface TestAppOptions {
 /** A full app over a throwaway database. Printers connect through the real Moonraker adapter. */
 export async function createTestApp(options: TestAppOptions = {}): Promise<TestApp> {
   const database = await createTestDatabase();
-  const accounts = new AccountRepository(database.db);
+  const permissions = createPermissionRegistry(PERMISSIONS);
+  const accounts = new AccountRepository(database.db, () => permissions.list().map((p) => p.name));
+  await accounts.deliverBuiltinRoles(BUILTIN_ROLES);
   const channels = new ChannelRepository(database.db);
   const secretKey = randomBytes(32);
   const printers = new PrinterRepository(database.db, secretKey);
@@ -112,6 +120,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   });
   await farm.start();
   const app = await buildApp({
+    permissions,
     farm,
     hooks,
     accounts,
@@ -131,10 +140,12 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     cookieSecure: false,
     eventsRecheckMs: options.eventsRecheckMs ?? 50,
     webDist: options.webDist ?? null,
+    ...(options.kioskCounts === undefined ? {} : { kioskCounts: options.kioskCounts }),
   });
   await app.ready();
   return {
     app,
+    permissions,
     database,
     accounts,
     channels,

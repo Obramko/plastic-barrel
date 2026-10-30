@@ -32,6 +32,7 @@ import { registerErrorHandler } from './errors.ts';
 import { registerEvents } from './events.ts';
 import { registerImageParser } from './images.ts';
 import { NotificationChanges } from './notification-changes.ts';
+import type { PermissionRegistry } from './permissions.ts';
 import { authRoutes } from './routes/auth.ts';
 import { bedMeasurementRoutes } from './routes/bed-measurements.ts';
 import { catalogRoutes } from './routes/catalog.ts';
@@ -41,6 +42,7 @@ import { githubTokenRoutes } from './routes/github-token.ts';
 import { holdRoutes } from './routes/hold.ts';
 import { imageRoutes } from './routes/images.ts';
 import { notificationRoutes } from './routes/notifications.ts';
+import { permissionRoutes } from './routes/permissions.ts';
 import { placeRoutes } from './routes/places.ts';
 import { printerModelRoutes } from './routes/printer-models.ts';
 import { printerRoutes } from './routes/printers.ts';
@@ -55,6 +57,8 @@ import { SettingsService } from './settings.ts';
 import { registerWebApp } from './static.ts';
 
 export interface AppDeps {
+  /** Every permission the farm knows; the same registry gives the admin role its permissions. */
+  permissions: PermissionRegistry;
   farm: FarmRuntime;
   hooks: FarmHooks;
   accounts: AccountRepository;
@@ -79,6 +83,8 @@ export interface AppDeps {
   eventsRecheckMs?: number;
   /** A built web app to serve at `/`, or null to serve only the API. */
   webDist?: string | null;
+  /** How many holders of each role are kiosk accounts; none by default. */
+  kioskCounts?: () => Promise<ReadonlyMap<string, number>>;
   /** How often the configuration backup schedule is checked; once a minute by default. */
   configBackupCheckMs?: number;
 }
@@ -206,6 +212,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   userRoutes(app, { ...deps, accountChanges });
   roleRoutes(app, { ...deps, accountChanges });
   tokenRoutes(app, { ...deps, accountChanges });
+  permissionRoutes(app, { permissions: deps.permissions });
   printerRoutes(app, deps);
   bedMeasurementRoutes(app, deps);
   configBackupRoutes(app, { ...deps, backups });
