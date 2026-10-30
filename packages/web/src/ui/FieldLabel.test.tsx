@@ -25,6 +25,22 @@ describe('field labels', () => {
   });
 });
 
+describe('small field labels', () => {
+  it('can set a label smaller, and leaves the other labels at the heading size', () => {
+    render(
+      <>
+        <TextField label="Username" labelSize="small" isRequired />
+        <TextField label="Cat name" />
+      </>,
+    );
+    const small = screen.getByText('Username');
+    expect(small).toHaveClass('text-meta', 'font-medium', 'text-muted');
+    expect(small).not.toHaveClass('text-heading');
+    expect(asterisk('Username')).toHaveClass('text-meta');
+    expect(screen.getByText('Cat name')).toHaveClass('text-heading');
+  });
+});
+
 describe('fields in a group', () => {
   it('labels them smaller than the group, so the size shows which name is above which', () => {
     render(

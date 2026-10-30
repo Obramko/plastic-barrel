@@ -50,6 +50,7 @@ export function SignIn() {
           >
             <TextField
               label={t`Username`}
+              labelSize="small"
               name="username"
               autoComplete="username"
               autoFocus
@@ -60,6 +61,7 @@ export function SignIn() {
             />
             <TextField
               label={t`Password`}
+              labelSize="small"
               name="password"
               type="password"
               autoComplete="current-password"

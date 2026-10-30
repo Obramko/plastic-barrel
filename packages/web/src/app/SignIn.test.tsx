@@ -51,6 +51,23 @@ describe('sign-in', () => {
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled();
   });
 
+  it('keeps the field labels at the small size they had before settings got bigger labels', async () => {
+    const fetch = fakeFetch((_method, path) =>
+      path === '/api/auth/me'
+        ? { status: 401, body: { error: 'Authentication required' } }
+        : { status: 404 },
+    );
+    renderApp(fetch);
+
+    await screen.findByLabelText('Username');
+    for (const label of ['Username', 'Password']) {
+      const element = screen.getByText(label);
+      expect(element, label).toHaveClass('text-meta', 'font-medium', 'text-muted');
+      expect(element, label).not.toHaveClass('text-heading');
+      expect(element.nextElementSibling, `${label} asterisk`).toHaveClass('text-meta');
+    }
+  });
+
   it('asks for both fields before it calls the server', async () => {
     const fetch = fakeFetch((_method, path) =>
       path === '/api/auth/me'

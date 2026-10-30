@@ -5,13 +5,15 @@ import {
   Input,
   Text,
 } from 'react-aria-components';
-import { FieldLabel } from './FieldLabel.tsx';
+import { FieldLabel, type FieldLabelSize } from './FieldLabel.tsx';
 
 export interface TextFieldProps extends Omit<AriaTextFieldProps, 'className' | 'children'> {
   label: string;
   /** A hint under the field, such as the format it expects. */
   description?: string;
   placeholder?: string;
+  /** The label size: `small` sets it at the caption size instead of the heading size a lone label gets. */
+  labelSize?: FieldLabelSize;
 }
 
 export function TextField({
@@ -19,6 +21,7 @@ export function TextField({
   description,
   placeholder,
   isRequired,
+  labelSize,
   ...props
 }: TextFieldProps) {
   return (
@@ -27,7 +30,9 @@ export function TextField({
       {...(isRequired === undefined ? {} : { isRequired })}
       className="flex flex-col gap-1.5"
     >
-      <FieldLabel isRequired={isRequired}>{label}</FieldLabel>
+      <FieldLabel isRequired={isRequired} {...(labelSize === undefined ? {} : { labelSize })}>
+        {label}
+      </FieldLabel>
       <Input
         {...(placeholder === undefined ? {} : { placeholder })}
         className="field min-h-11 px-3 text-label text-text desk:text-body outline-brass-hi placeholder:text-faint data-[invalid]:border-err data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2"

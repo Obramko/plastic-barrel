@@ -10,17 +10,29 @@ export interface FieldLabelProps {
   isRequired?: boolean | undefined;
   /** Beside the label and outside it, such as the levels a setting can be set at. */
   aside?: ReactNode;
+  /** `small` sets a quiet label at the caption size, below the heading size a lone label otherwise gets. */
+  labelSize?: FieldLabelSize;
 }
+
+export type FieldLabelSize = 'default' | 'small';
 
 /** True inside a `FieldGroup`: its legend names the setting, so the fields' own labels step down. */
 export const InGroupContext = createContext(false);
 
-const SIZE = { alone: 'text-heading', inGroup: 'text-label' } as const;
+const SIZE = { alone: 'text-heading', inGroup: 'text-label', small: 'text-meta' } as const;
 
 /** The label above or beside a form field, the same in every form; smaller inside a group. */
-export function FieldLabel({ children, isRequired = false, aside }: FieldLabelProps) {
-  const size = useContext(InGroupContext) ? SIZE.inGroup : SIZE.alone;
-  const labelClass = `font-semibold ${size} text-text`;
+export function FieldLabel({
+  children,
+  isRequired = false,
+  aside,
+  labelSize = 'default',
+}: FieldLabelProps) {
+  const inGroup = useContext(InGroupContext);
+  const size = labelSize === 'small' ? SIZE.small : inGroup ? SIZE.inGroup : SIZE.alone;
+  // A small label keeps the quieter look labels had before settings got their bigger ones.
+  const labelClass =
+    labelSize === 'small' ? `font-medium ${size} text-muted` : `font-semibold ${size} text-text`;
   const label = !isRequired ? (
     <Label className={labelClass}>{children}</Label>
   ) : (
