@@ -158,7 +158,8 @@ export function usePrinterStatus(): (printer: PrinterView, now: Date) => Printer
 }
 
 export interface LegendEntry {
-  key: LegendKey;
+  /** A state, or `warning`, which any state can carry on top. */
+  key: LegendKey | 'warning';
   label: string;
   icons: { icon: CarbonIconType; tone: string }[];
 }
@@ -184,6 +185,7 @@ export function useLegendEntries(): LegendEntry[] {
       ],
     },
     { key: 'check', label: t`Needs a check`, icons: one(WarningAlt, 'text-check') },
+    { key: 'warning', label: t`Open warnings`, icons: one(WarningAlt, 'text-check') },
     { key: 'overrun', label: t`Past estimate`, icons: one(Time, 'text-check') },
     { key: 'error', label: label('error'), icons: one(MisuseOutline, 'text-err') },
     { key: 'out_of_service', label: t`Out of service`, icons: one(Construction, 'text-err') },

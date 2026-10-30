@@ -16,6 +16,7 @@ import { StatusMark } from '../../ui/StatusMark.tsx';
 import { NoPrinterAccess } from '../farm/NoPrinterAccess.tsx';
 import { formatCell, shortCell } from '../farm/position.ts';
 import { useOfflineReason, useOutOfServiceLook, usePrinterLook } from '../farm/states.tsx';
+import { BedLevelPanel } from './BedLevelPanel.tsx';
 import { Cameras } from './Cameras.tsx';
 import { ConfigFilesPanel } from './ConfigFiles.tsx';
 import { FilamentSensorsPanel } from './FilamentSensors.tsx';
@@ -206,6 +207,7 @@ export function PrinterDetail({ printerId, tab, onTabChange }: PrinterDetailProp
               {canSeeEvents && <RecentEvents printerId={printer.id} now={now} />}
             </div>
             <TemperaturePanel printer={printer} canOperate={canOperate} />
+            <BedLevelPanel printer={printer} />
           </TabPanel>
           {/* What the printer's software and host say about themselves, seldom needed. */}
           <TabPanel id="system" className={PAGE_TAB_PANEL_CLASS}>

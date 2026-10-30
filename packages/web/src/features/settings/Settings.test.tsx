@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App.tsx';
 import type { Me } from '../../app/api.ts';
-import { fakeFetch, me, TEST_NOW } from '../../test/fixtures.ts';
+import { BED_DEFAULTS, fakeFetch, me, TEST_NOW } from '../../test/fixtures.ts';
 
 const clock = new FakeClock(TEST_NOW);
 
@@ -32,6 +32,7 @@ const FARM = {
   configBackupKeepVersions: 50,
   coolingMin: 0,
   offlineNotifyMin: 5,
+  ...BED_DEFAULTS,
 };
 
 const admin = me({
@@ -311,6 +312,170 @@ describe('settings', () => {
       }),
     );
   }, 15_000);
+
+  describe('the bed level check', () => {
+    const farmPuts = (fetch: ReturnType<typeof serve>) =>
+      fetch.calls.filter((call) => call.method === 'PUT' && call.path === '/api/settings/farm');
+
+    it('opens with one switch and shows the rest once the check is on', async () => {
+      const fetch = serve();
+      renderAt('/settings?tab=maintenance', fetch);
+      const user = userEvent.setup();
+      const form = await screen.findByRole('form', { name: 'Maintenance settings' });
+      const bed = within(form).getByRole('group', { name: 'Bed level' });
+      expect(within(bed).getAllByRole('radiogroup')).toHaveLength(1);
+      expect(within(bed).queryByLabelText('Measurement command')).toBeNull();
+
+      await user.click(within(bed).getByRole('radio', { name: 'On' }));
+      expect(within(bed).getByLabelText('Measurement command')).toHaveValue(
+        'BED_MESH_CALIBRATE PROFILE=plastic_barrel',
+      );
+      expect(within(bed).getByLabelText('Controlled limit L (mm)')).toHaveValue('0.5');
+      await user.click(within(form).getByRole('button', { name: 'Save maintenance settings' }));
+      await waitFor(() =>
+        expect(farmPuts(fetch)).toContainEqual({
+          method: 'PUT',
+          path: '/api/settings/farm',
+          body: { bedCheck: 'on' },
+        }),
+      );
+    }, 15_000);
+
+    it('reads an unset quick limit as 2 × L and saves 0.8 when it is typed', async () => {
+      const fetch = serve({ farm: { bedCheck: 'on' } });
+      renderAt('/settings?tab=maintenance', fetch);
+      const user = userEvent.setup();
+      const form = await screen.findByRole('form', { name: 'Maintenance settings' });
+      const quick = within(form).getByLabelText('Quick limit (mm)');
+      expect(quick).toHaveValue('');
+      expect(quick).toHaveAttribute('placeholder', '2 × L (1.00 mm)');
+      await user.type(quick, '0.8');
+      await user.click(within(form).getByRole('button', { name: 'Save maintenance settings' }));
+      await waitFor(() =>
+        expect(farmPuts(fetch)).toContainEqual({
+          method: 'PUT',
+          path: '/api/settings/farm',
+          body: { bedQuickLimitMm: 0.8 },
+        }),
+      );
+    }, 15_000);
+
+    it('saves 0 for a forced measurement that is turned off and for a measurement at the next plate', async () => {
+      const fetch = serve({ farm: { bedCheck: 'on', bedForceDays: 30, bedTempC: 80 } });
+      renderAt('/settings?tab=maintenance', fetch);
+      const user = userEvent.setup();
+      const form = await screen.findByRole('form', { name: 'Maintenance settings' });
+      await user.click(
+        within(within(form).getByRole('radiogroup', { name: 'Forced measurement' })).getByRole(
+          'radio',
+          { name: 'Off' },
+        ),
+      );
+      await user.click(
+        within(within(form).getByRole('radiogroup', { name: 'Measurement temperature' })).getByRole(
+          'radio',
+          { name: 'As the next plate' },
+        ),
+      );
+      await user.click(within(form).getByRole('button', { name: 'Save maintenance settings' }));
+      await waitFor(() =>
+        expect(farmPuts(fetch)).toContainEqual({
+          method: 'PUT',
+          path: '/api/settings/farm',
+          body: { bedForceDays: 0, bedTempC: 0 },
+        }),
+      );
+    }, 15_000);
+
+    it('shows the message of an invalid command and does not save', async () => {
+      const fetch = serve({ farm: { bedCheck: 'on' } });
+      renderAt('/settings?tab=maintenance', fetch);
+      const user = userEvent.setup();
+      const form = await screen.findByRole('form', { name: 'Maintenance settings' });
+      const command = within(form).getByLabelText('Measurement command');
+      await user.clear(command);
+      await user.paste('BED_MESH_CALIBRATE PROFILE=plastic_barrel\nG28');
+      expect(
+        within(form).getByText(
+          'Line 2: only named commands such as BED_MESH_CALIBRATE, no raw G-code.',
+        ),
+      ).toBeVisible();
+      await user.click(within(form).getByRole('button', { name: 'Save maintenance settings' }));
+      expect(command).toHaveFocus();
+      expect(farmPuts(fetch)).toEqual([]);
+    }, 15_000);
+
+    it('speaks Ukrainian with the terms of the check', async () => {
+      renderAt('/settings?tab=maintenance', serve({ farm: { bedCheck: 'on', language: 'uk' } }));
+      const form = await screen.findByRole('form', { name: 'Налаштування обслуговування' });
+      const bed = within(form).getByRole('group', { name: 'Рівень столу' });
+      expect(within(bed).getByRole('radiogroup', { name: 'Перевірка рівня столу' })).toBeVisible();
+      expect(
+        within(bed).getByRole('radiogroup', { name: 'Автоматичне контрольне вимірювання' }),
+      ).toBeVisible();
+      expect(within(bed).getByLabelText('Межа швидкої сітки (мм)')).toHaveAttribute(
+        'placeholder',
+        '2 × L (1,00 мм)',
+      );
+    }, 15_000);
+
+    it('keeps the check off the General tab and in a Maintenance tab the address names', async () => {
+      renderAt('/settings', serve());
+      const user = userEvent.setup();
+      const tabs = await screen.findByRole('tablist', { name: 'Farm settings' });
+      expect(
+        within(tabs)
+          .getAllByRole('tab')
+          .map((tab) => tab.textContent),
+      ).toEqual(['General', 'Maintenance', 'Personalisation']);
+      const general = await screen.findByRole('form', { name: 'Farm settings' });
+      expect(within(general).queryByRole('group', { name: 'Bed level' })).toBeNull();
+
+      await user.click(within(tabs).getByRole('tab', { name: 'Maintenance' }));
+      expect(await screen.findByRole('form', { name: 'Maintenance settings' })).toBeVisible();
+      expect(screen.getByRole('group', { name: 'Bed level' })).toBeVisible();
+      expect(screen.queryByRole('form', { name: 'Farm settings' })).toBeNull();
+    }, 15_000);
+
+    it('opens the Maintenance tab from ?tab=maintenance', async () => {
+      renderAt('/settings?tab=maintenance', serve());
+      const tabs = await screen.findByRole('tablist', { name: 'Farm settings' });
+      expect(within(tabs).getByRole('tab', { name: 'Maintenance' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+      const form = await screen.findByRole('form', { name: 'Maintenance settings' });
+      expect(within(form).getByRole('group', { name: 'Bed level' })).toBeVisible();
+    }, 15_000);
+
+    it('saves only the bed level values from the Maintenance tab', async () => {
+      const fetch = serve();
+      renderAt('/settings?tab=maintenance', fetch);
+      const user = userEvent.setup();
+      const form = await screen.findByRole('form', { name: 'Maintenance settings' });
+      expect(within(form).getByRole('button', { name: 'Save maintenance settings' })).toBeVisible();
+      expect(within(form).queryByLabelText('Cooling before clearing (minutes)')).toBeNull();
+      await user.click(within(form).getByRole('radio', { name: 'On' }));
+      await user.click(within(form).getByRole('button', { name: 'Save maintenance settings' }));
+      await waitFor(() =>
+        expect(farmPuts(fetch)).toEqual([
+          { method: 'PUT', path: '/api/settings/farm', body: { bedCheck: 'on' } },
+        ]),
+      );
+    }, 15_000);
+
+    it('names the tab and the form in Ukrainian', async () => {
+      renderAt('/settings?tab=maintenance', serve({ farm: { language: 'uk' } }));
+      const tabs = await screen.findByRole('tablist', { name: 'Налаштування ферми' });
+      expect(within(tabs).getByRole('tab', { name: 'Обслуговування' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+      expect(
+        await screen.findByRole('button', { name: 'Зберегти налаштування обслуговування' }),
+      ).toBeVisible();
+    }, 15_000);
+  });
 
   it('sets how often configuration files are backed up and how many versions stay', async () => {
     const fetch = serve();

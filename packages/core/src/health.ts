@@ -12,7 +12,8 @@ export type WarningCondition =
   | 'driver_short_circuit'
   | 'software_warning'
   | 'klipper_shutdown'
-  | 'klipper_error';
+  | 'klipper_error'
+  | 'bed_out_of_level';
 
 export type WarningSeverity = 'warning' | 'critical';
 
@@ -20,7 +21,7 @@ export type WarningSeverity = 'warning' | 'critical';
  * Where the facts behind a condition come from. A snapshot that cannot know a source (the printer is
  * offline, or Klipper is down and its sensors are stale) neither raises nor clears its conditions.
  */
-export type WarningSource = 'host' | 'software' | 'klippy' | 'klipper';
+export type WarningSource = 'host' | 'software' | 'klippy' | 'klipper' | 'bed';
 
 export interface PrinterWarning {
   condition: WarningCondition;
@@ -108,6 +109,16 @@ export const WARNING_CONDITIONS: { readonly [C in WarningCondition]: ConditionRu
   // A shutdown is a discrete event: it ends when Klipper runs again, and another reason is another.
   klipper_shutdown: { severity: 'critical', source: 'klippy', notifies: false, ...EVENT },
   klipper_error: { severity: 'critical', source: 'klippy', notifies: false, ...EVENT },
+  // The bed warning is the farm's to open and close (see `stepBedWarning`), so no snapshot detection
+  // lists its source and `update` never clears it. `subject` is the kind of measurement that opened it
+  // and `value` the deviation. The farm raises its notification itself, with the numbers.
+  bed_out_of_level: {
+    severity: 'warning',
+    source: 'bed',
+    notifies: false,
+    quiet: false,
+    shown: true,
+  },
 };
 
 /** Temperatures at or above which a board counts as overheating (spec 13.5: farm settings). */
@@ -220,7 +231,7 @@ export function detectWarnings(snapshot: PrinterSnapshot, limits: HealthLimits):
   return { warnings, sources };
 }
 
-function keyOf(warning: PrinterWarning): string {
+function keyOf(warning: Pick<PrinterWarning, 'condition' | 'subject'>): string {
   return `${warning.condition}\u0000${warning.subject ?? ''}`;
 }
 
@@ -275,6 +286,25 @@ export class WarningTracker {
   /** Starts an occurrence after it was recorded under `id`. */
   open(warning: PrinterWarning, id: string, raisedAt: Date): void {
     this.#open.set(keyOf(warning), { warning: { ...warning, id, raisedAt }, seenAt: raisedAt });
+  }
+
+  /** Ends an open occurrence at the request of its owner and returns it, or null when none is open. */
+  close(condition: WarningCondition, subject: string | null): OpenWarning | null {
+    const key = keyOf({ condition, subject });
+    const open = this.#open.get(key);
+    if (open === undefined) return null;
+    this.#open.delete(key);
+    return open.warning;
+  }
+
+  /** Gives an open occurrence another subject; its id and the time it was raised stay. */
+  retitle(condition: WarningCondition, from: string | null, to: string | null): void {
+    const key = keyOf({ condition, subject: from });
+    const open = this.#open.get(key);
+    if (open === undefined) return;
+    this.#open.delete(key);
+    open.warning = { ...open.warning, subject: to };
+    this.#open.set(keyOf(open.warning), open);
   }
 
   /** The open warnings to show, oldest first; past events are left out (see `shown`). */

@@ -114,6 +114,16 @@ export class PrinterLogRepository {
       .execute();
   }
 
+  /** Gives an open entry another subject, such as a bed warning that a better measurement took over. */
+  async retitle(id: string, subject: string): Promise<void> {
+    await this.#db
+      .updateTable('printer_log')
+      .set({ subject })
+      .where('id', '=', id)
+      .where('cleared_at', 'is', null)
+      .execute();
+  }
+
   /** Every warning still open, of every printer, oldest first. Events are never open. */
   async open(): Promise<OpenLogWarning[]> {
     const rows = await this.#db

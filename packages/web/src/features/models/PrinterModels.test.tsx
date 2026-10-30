@@ -7,6 +7,8 @@ import { App } from '../../app/App.tsx';
 import type { PrinterModel, PrinterProfile } from '../../app/api.ts';
 import { activateLocale } from '../../i18n/i18n.ts';
 import {
+  type BedKey,
+  bedLevels,
   fakeFetch,
   me,
   printerModel,
@@ -34,22 +36,61 @@ const manager = me({
 let deletes: Array<{ path: string; replacement: string }> = [];
 
 /** A fake server with models and profiles that change as the requests say. */
-function serve(start: { models?: PrinterModel[]; profiles?: PrinterProfile[] } = {}) {
+function serve(
+  start: {
+    models?: PrinterModel[];
+    profiles?: PrinterProfile[];
+    /** The bed level values the farm sets. */
+    farm?: Partial<Record<BedKey, unknown>>;
+    /** The bed level values the model sets. */
+    modelBed?: Partial<Record<BedKey, unknown>>;
+  } = {},
+) {
   let models = start.models ?? [printerModel()];
   let profiles = start.profiles ?? [printerProfile()];
-  const own: Record<string, number | null> = { coolingMin: 20, offlineNotifyMin: null };
+  const own: Record<string, unknown> = { coolingMin: 20, offlineNotifyMin: null };
   const level = (key: string, farm: number) => ({
     value: own[key] ?? farm,
     from: own[key] === null ? 'farm' : 'model',
     farm,
     model: own[key],
   });
+  /** What the profile sets itself; the model's cooling time is the one `own` holds. */
+  const ownProfile: Record<string, unknown> = { coolingMin: null, offlineNotifyMin: null };
+  const profileLevel = (key: string, farm: number) => {
+    const inherited = own[key] ?? farm;
+    return {
+      value: ownProfile[key] ?? inherited,
+      from: ownProfile[key] !== null ? 'profile' : own[key] === null ? 'farm' : 'model',
+      farm,
+      model: own[key],
+      profile: ownProfile[key],
+    };
+  };
   return fakeFetch((method, path, body, query) => {
+    if (path.startsWith('/api/printer-profiles/') && path.endsWith('/settings')) {
+      if (method === 'PUT') Object.assign(ownProfile, body);
+      return {
+        status: 200,
+        body: {
+          ...bedLevels(
+            { farm: start.farm ?? {}, model: { ...start.modelBed, ...own }, profile: ownProfile },
+            'profile',
+          ),
+          coolingMin: profileLevel('coolingMin', 0),
+          offlineNotifyMin: profileLevel('offlineNotifyMin', 5),
+        },
+      };
+    }
+    if (path.startsWith('/api/printer-profiles/') && method === 'PATCH') {
+      return { status: 200, body: profiles[0] };
+    }
     if (path.startsWith('/api/printer-models/') && path.endsWith('/settings')) {
       if (method === 'PUT') Object.assign(own, body);
       return {
         status: 200,
         body: {
+          ...bedLevels({ farm: start.farm ?? {}, model: { ...start.modelBed, ...own } }),
           coolingMin: level('coolingMin', 0),
           offlineNotifyMin: level('offlineNotifyMin', 5),
         },
@@ -245,6 +286,66 @@ describe('the printer models page', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
+  it('sets the bed level check for a model, with the farm value as what it follows', async () => {
+    const fetch = serve({ farm: { bedCheck: 'on', bedQuickLimitMm: 0.8, bedForceDays: 14 } });
+    renderAt(fetch);
+    const user = userEvent.setup();
+    const card = (
+      await screen.findByRole('heading', { name: 'Whiskers Works Mittens 220' })
+    ).closest('li') as HTMLElement;
+    await user.click(
+      within(card).getAllByRole('button', {
+        name: 'Change Whiskers Works Mittens 220',
+      })[0] as HTMLElement,
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Change Whiskers Works Mittens 220' });
+    const maintenance = within(dialog).getByRole('group', { name: 'Maintenance' });
+    const bed = within(maintenance).getByRole('group', { name: 'Bed level' });
+    const check = within(bed).getByRole('radiogroup', { name: 'Bed level check' });
+    expect(within(check).getByRole('radio', { name: 'Inherit' })).toBeChecked();
+    expect(check).toHaveAccessibleDescription('Follows the farm: on');
+    expect(within(bed).getByLabelText('Quick limit (mm)')).toHaveAttribute('placeholder', '0.8');
+    const forced = within(bed).getByRole('radiogroup', { name: 'Forced measurement' });
+    expect(forced).toHaveAccessibleDescription('Follows the farm: every 14 days');
+
+    await user.click(within(check).getByRole('radio', { name: 'Off' }));
+    expect(check).toHaveAccessibleDescription('The farm’s value: on');
+    expect(within(bed).queryByLabelText('Quick limit (mm)')).toBeNull();
+    await user.click(within(check).getByRole('radio', { name: 'Inherit' }));
+    await user.type(within(bed).getByLabelText('Controlled limit L (mm)'), '0.35');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/printer-models/00000000-0000-4000-8000-0000000000d1/settings',
+        body: { bedLimitMm: 0.35 },
+      }),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('keeps a model with an invalid measurement command open and unsaved', async () => {
+    const fetch = serve({ farm: { bedCheck: 'on' } });
+    renderAt(fetch);
+    const user = userEvent.setup();
+    const card = (
+      await screen.findByRole('heading', { name: 'Whiskers Works Mittens 220' })
+    ).closest('li') as HTMLElement;
+    await user.click(
+      within(card).getAllByRole('button', {
+        name: 'Change Whiskers Works Mittens 220',
+      })[0] as HTMLElement,
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Change Whiskers Works Mittens 220' });
+    const command = within(dialog).getByLabelText('Measurement command');
+    await user.click(command);
+    await user.paste('SAVE_CONFIG');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(command).toHaveFocus();
+    expect(fetch.calls.filter((call) => call.method === 'PUT')).toEqual([]);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
   it('asks before closing a model with an own setting not saved', async () => {
     renderAt(serve());
     const user = userEvent.setup();
@@ -262,6 +363,124 @@ describe('the printer models page', () => {
     expect(
       await screen.findByRole('dialog', { name: 'You have unsaved changes' }),
     ).toBeInTheDocument();
+  });
+
+  describe('a profile’s own settings', () => {
+    const PROFILE_ID = '00000000-0000-4000-8000-0000000000e1';
+    const PROFILE = 'Whiskers Works Mittens 220 0.4 nozzle';
+
+    async function openProfile(fetch: typeof globalThis.fetch) {
+      renderAt(fetch);
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole('button', { name: `Change ${PROFILE}` }));
+      const dialog = await screen.findByRole('dialog', { name: `Change ${PROFILE}` });
+      return { user, dialog };
+    }
+
+    it('changes them, with the model’s value as what an empty field uses', async () => {
+      const fetch = serve();
+      const { user, dialog } = await openProfile(fetch);
+      const own = await within(dialog).findByRole('group', { name: 'Own settings' });
+      const cooling = within(own).getByLabelText('Cooling before clearing (minutes)');
+      expect(cooling).toHaveValue('');
+      expect(cooling).toHaveAttribute('placeholder', '20');
+      expect(cooling).toHaveAccessibleDescription(/Empty uses the model’s value: 20 minutes\./);
+      const offline = within(own).getByLabelText('Report a lost connection after (minutes)');
+      expect(offline).toHaveAttribute('placeholder', '5');
+      expect(offline).toHaveAccessibleDescription(/Empty uses the farm value: 5 minutes\./);
+
+      await user.type(cooling, '45');
+      await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+      await waitFor(() =>
+        expect(fetch.calls).toContainEqual({
+          method: 'PUT',
+          path: `/api/printer-profiles/${PROFILE_ID}/settings`,
+          body: { coolingMin: 45 },
+        }),
+      );
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    });
+
+    it('sets the bed level check, with the model’s value as what it follows', async () => {
+      const fetch = serve({
+        farm: { bedCheck: 'on' },
+        modelBed: { bedLimitMm: 0.3 },
+      });
+      const { user, dialog } = await openProfile(fetch);
+      const maintenance = await within(dialog).findByRole('group', { name: 'Maintenance' });
+      const bed = within(maintenance).getByRole('group', { name: 'Bed level' });
+      const check = within(bed).getByRole('radiogroup', { name: 'Bed level check' });
+      expect(check).toHaveAccessibleDescription('Follows the farm: on');
+      const limit = within(bed).getByLabelText('Controlled limit L (mm)');
+      expect(limit).toHaveAttribute('placeholder', '0.3');
+      expect(limit).toHaveAccessibleDescription(/Empty uses the model’s value: 0\.30 mm\./);
+      // The profile is the level being edited.
+      const where = within(bed).getAllByRole('button', { name: 'Where this setting can be set' });
+      expect(where[0]?.querySelector('[data-editing]')?.getAttribute('data-level')).toBe('profile');
+
+      await user.type(limit, '0.25');
+      await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+      await waitFor(() =>
+        expect(fetch.calls).toContainEqual({
+          method: 'PUT',
+          path: `/api/printer-profiles/${PROFILE_ID}/settings`,
+          body: { bedLimitMm: 0.25 },
+        }),
+      );
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    });
+
+    it('clears one with an empty field', async () => {
+      const fetch = serve();
+      const { user, dialog } = await openProfile(fetch);
+      const cooling = await within(dialog).findByLabelText('Cooling before clearing (minutes)');
+      await user.type(cooling, '45');
+      await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      await user.click(await screen.findByRole('button', { name: `Change ${PROFILE}` }));
+      const again = await screen.findByLabelText('Cooling before clearing (minutes)');
+      await waitFor(() => expect(again).toHaveValue('45'));
+      await user.clear(again);
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save' }));
+      await waitFor(() =>
+        expect(fetch.calls.filter((call) => call.method === 'PUT').at(-1)).toEqual({
+          method: 'PUT',
+          path: `/api/printer-profiles/${PROFILE_ID}/settings`,
+          body: { coolingMin: null },
+        }),
+      );
+    });
+
+    it('leaves the settings alone when only the name changed', async () => {
+      const fetch = serve();
+      const { user, dialog } = await openProfile(fetch);
+      const name = await within(dialog).findByLabelText('Name');
+      await user.type(name, ' B');
+      await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(fetch.calls.some((call) => call.method === 'PUT')).toBe(false);
+    });
+
+    it('asks before closing with an own setting not saved', async () => {
+      const { user, dialog } = await openProfile(serve());
+      await user.type(
+        await within(dialog).findByLabelText('Report a lost connection after (minutes)'),
+        '3',
+      );
+      await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+      expect(
+        await screen.findByRole('dialog', { name: 'You have unsaved changes' }),
+      ).toBeInTheDocument();
+    });
+
+    it('is not offered while the profile is being added, as it has no printers yet', async () => {
+      renderAt(serve({ profiles: [] }));
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole('button', { name: 'Add profile' }));
+      const dialog = await screen.findByRole('dialog');
+      expect(within(dialog).queryByRole('group', { name: 'Own settings' })).toBeNull();
+      expect(within(dialog).queryByRole('group', { name: 'Bed level' })).toBeNull();
+    });
   });
 
   it('names a new profile after the model and its nozzle until the name is typed', async () => {
@@ -298,7 +517,7 @@ describe('the printer models page', () => {
       await screen.findByRole('button', { name: 'Change Whiskers Works Mittens 220 0.4 nozzle' }),
     );
     const dialog = await screen.findByRole('dialog');
-    const variant = within(dialog).getByRole('radiogroup', { name: 'Nozzle variant' });
+    const variant = await within(dialog).findByRole('radiogroup', { name: 'Nozzle variant' });
     await user.click(within(variant).getByRole('radio', { name: '0.6' }));
     expect(within(dialog).getByLabelText('Name')).toHaveValue(
       'Whiskers Works Mittens 220 0.4 nozzle',
@@ -342,7 +561,7 @@ describe('the printer models page', () => {
       await screen.findByRole('button', { name: 'Change Whiskers Works Mittens 220 0.4 nozzle' }),
     );
     const dialog = await screen.findByRole('dialog');
-    const type = within(dialog).getByRole('radiogroup', { name: 'Nozzle type' });
+    const type = await within(dialog).findByRole('radiogroup', { name: 'Nozzle type' });
     expect(within(type).getByRole('radio', { name: 'Custom' })).toBeChecked();
     expect(within(dialog).getByRole('textbox', { name: 'Custom nozzle type' })).toHaveValue(
       'tungsten_carbide',

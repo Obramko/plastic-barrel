@@ -19,6 +19,23 @@ erDiagram
     timestamptz created_at
     timestamptz last_used_at
   }
+  bed_measurements {
+    uuid id PK
+    uuid printer_id FK
+    text kind
+    text outcome
+    text trigger
+    timestamptz started_at
+    integer duration_s
+    double_precision bed_temperature_c
+    double_precision nozzle_temperature_c
+    jsonb points
+    jsonb area_min
+    jsonb area_max
+    double_precision deviation_mm
+    double_precision limit_mm
+    text error
+  }
   channel_bots {
     text channel PK
     text username
@@ -97,6 +114,7 @@ erDiagram
     text hold_note
     text hold_by
     timestamptz hold_ends_at
+    jsonb bed
   }
   on_my_way {
     uuid id PK
@@ -220,6 +238,7 @@ erDiagram
     timestamptz created_at
   }
   users ||--o{ api_tokens : "user_id"
+  printers ||--o{ bed_measurements : "printer_id"
   users ||--o{ channel_link_codes : "user_id"
   users ||--o{ channel_links : "user_id"
   users |o--o{ clearing_holds : "set_by_id"
@@ -259,6 +278,34 @@ Bearer tokens for extensions and scripts.
 - Primary key: `id`
 - Unique: `token_hash`
 - `user_id` → [`users`](#users)`.id` (on delete cascade)
+
+## bed_measurements
+
+The bed measurements of each printer: one row per quick mesh or controlled measurement, whatever its outcome.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Measurement id. |
+| `printer_id` | `uuid` | no |  | The printer that was measured. Deleting it deletes its measurements. |
+| `kind` | `text` | no |  | `quick` for the mesh the printer made before a print, `controlled` for the measurement the farm runs itself. |
+| `outcome` | `text` | no |  | `done`, `failed` or `interrupted`. |
+| `trigger` | `text` | yes |  | What started a controlled measurement: `manual`, `automatic` or `forced`; null for quick meshes. |
+| `started_at` | `timestamp with time zone` | no |  | When the measurement began. |
+| `duration_s` | `integer` | yes |  | How long it took, in seconds; null when it did not finish. |
+| `bed_temperature_c` | `double precision` | yes |  | The bed temperature it was measured at, in °C; null when not recorded. |
+| `nozzle_temperature_c` | `double precision` | yes |  | The nozzle temperature it was measured at, in °C; null when not recorded. |
+| `points` | `jsonb` | yes |  | The probed heights in millimetres as a JSON array of rows, one per Y line; null when no mesh was read. |
+| `area_min` | `jsonb` | yes |  | The lowest-X, lowest-Y corner `[x, y]` of the probed area, in bed millimetres; null when unknown. |
+| `area_max` | `jsonb` | yes |  | The highest-X, highest-Y corner `[x, y]` of the probed area, in bed millimetres; null when unknown. |
+| `deviation_mm` | `double precision` | yes |  | The highest point minus the lowest, in millimetres; null when there are no points. |
+| `limit_mm` | `double precision` | yes |  | The limit the deviation was judged against, in millimetres; null when not judged. |
+| `error` | `text` | yes |  | Why the measurement failed or was interrupted; null otherwise. |
+
+- Primary key: `id`
+- `printer_id` → [`printers`](#printers)`.id` (on delete cascade)
+- Check: `CHECK ((kind = ANY (ARRAY['quick'::text, 'controlled'::text])))`
+- Check: `CHECK ((outcome = ANY (ARRAY['done'::text, 'failed'::text, 'interrupted'::text])))`
+- Check: `CHECK ((trigger = ANY (ARRAY['manual'::text, 'automatic'::text, 'forced'::text])))`
 
 ## channel_bots
 
@@ -426,6 +473,7 @@ Events shown in the notification centre and sent to channels.
 | `hold_note` | `text` | yes |  | For `clearing_hold_set`, `clearing_hold_changed` and `clearing_hold_ended`: the hold’s note; null for other kinds. |
 | `hold_by` | `text` | yes |  | For the clearing hold kinds: who set, changed or ended the hold; null for other kinds and when the hold ran out at its end time. |
 | `hold_ends_at` | `timestamp with time zone` | yes |  | For the clearing hold kinds: when the hold ends or ended by itself; null for other kinds and for a hold without an end time. |
+| `bed` | `jsonb` | yes |  | For a `printer_warning` about a bed out of level: `{ kind, deviationMm, limitMm }`, the kind of measurement (`quick` or `controlled`), how far the bed deviates and the limit it was judged against, in millimetres; null for other kinds. |
 
 - Primary key: `id`
 - `printer_id` → [`printers`](#printers)`.id` (on delete set null)
@@ -588,7 +636,7 @@ A printer the farm manages, reached through one adapter.
 - Check: `CHECK ((place_column >= 0))`
 - Check: `CHECK ((place_row >= 0))`
 - Check: `CHECK ((((place_row IS NULL) = (place_column IS NULL)) AND ((place_id IS NULL) OR (place_row IS NOT NULL))))`
-- Referenced by: [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`
+- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`
 
 ## roles
 
@@ -618,18 +666,18 @@ Browser sign-in sessions behind the `pb_session` cookie.
 
 ## setting_values
 
-Setting values of a printer model or a printer, over the farm value (ADR 0013); a missing row means the next level up applies.
+Setting values of a printer model, a printer profile or a printer, over the farm value (ADR 0013); a missing row means the next level up applies.
 
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
-| `level` | `text` | no |  | What the value is set for: `model` or `printer`. |
-| `target_id` | `uuid` | no |  | The id of that printer model or printer. Deleting it deletes its rows in the same transaction. |
+| `level` | `text` | no |  | What the value is set for: `model`, `profile` or `printer`. |
+| `target_id` | `uuid` | no |  | The id of that printer model, printer profile or printer. Deleting it deletes its rows in the same transaction. |
 | `key` | `text` | no |  | Setting name, for example `coolingMin`. |
 | `value` | `jsonb` | no |  | JSON value; ignored when it is no longer valid for the setting or the level. |
 | `updated_at` | `timestamp with time zone` | no |  | When the value was last changed. |
 
 - Primary key: `level`, `target_id`, `key`
-- Check: `CHECK ((level = ANY (ARRAY['model'::text, 'printer'::text])))`
+- Check: `CHECK ((level = ANY (ARRAY['model'::text, 'profile'::text, 'printer'::text])))`
 
 ## system_state
 

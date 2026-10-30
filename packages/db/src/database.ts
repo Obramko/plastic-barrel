@@ -130,6 +130,7 @@ export interface NotificationsTable {
   hold_note: string | null;
   hold_by: string | null;
   hold_ends_at: Date | null;
+  bed: unknown;
   created_at: Date;
 }
 
@@ -183,7 +184,7 @@ export interface UserSettingsTable {
 }
 
 export interface SettingValuesTable {
-  level: 'model' | 'printer';
+  level: 'model' | 'profile' | 'printer';
   target_id: string;
   key: string;
   value: unknown;
@@ -200,6 +201,24 @@ export interface PrinterLogTable {
   value: number | null;
   raised_at: Date;
   cleared_at: Date | null;
+}
+
+export interface BedMeasurementsTable {
+  id: Generated<string>;
+  printer_id: string;
+  kind: string;
+  outcome: string;
+  trigger: string | null;
+  started_at: Date;
+  duration_s: number | null;
+  bed_temperature_c: number | null;
+  nozzle_temperature_c: number | null;
+  points: NullableJson;
+  area_min: NullableJson;
+  area_max: NullableJson;
+  deviation_mm: number | null;
+  limit_mm: number | null;
+  error: string | null;
 }
 
 export interface ClearingHoldsTable {
@@ -258,6 +277,7 @@ export interface Database {
   user_settings: UserSettingsTable;
   setting_values: SettingValuesTable;
   printer_log: PrinterLogTable;
+  bed_measurements: BedMeasurementsTable;
   images: ImagesTable;
   printer_models: PrinterModelsTable;
   printer_profiles: PrinterProfilesTable;

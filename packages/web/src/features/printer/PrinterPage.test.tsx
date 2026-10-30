@@ -409,6 +409,25 @@ describe('printer page', () => {
     }
   });
 
+  it('shows the bed level panel only while the check is on', async () => {
+    const on: PrinterView = {
+      ...luna,
+      bedLevel: { ...luna.bedLevel, enabled: true, availability: 'available' },
+    };
+    const { unmount } = render(
+      <App
+        fetch={serve(viewer, on)}
+        clock={clock}
+        history={createMemoryHistory({ initialEntries: [`/printers/${luna.id}`] })}
+      />,
+    );
+    expect(await screen.findByRole('region', { name: 'Bed level' })).toBeInTheDocument();
+    unmount();
+    renderPrinter(serve(viewer, luna));
+    await screen.findByRole('heading', { level: 1, name: 'Luna' });
+    expect(screen.queryByRole('region', { name: 'Bed level' })).toBeNull();
+  });
+
   it('shows a viewer the printer without controls or the address', async () => {
     const fetch = serve(viewer, { ...luna, needsCheck: { reason: 'print_cancelled' } });
     renderPrinter(fetch);

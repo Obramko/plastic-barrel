@@ -7,7 +7,8 @@ import { imageUrl } from '../../app/models.ts';
 import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { OUT_OF_SERVICE_TILE, useModeLabel } from './states.tsx';
-import { type LegendKey, useLegendEntries, usePrinterStatus } from './status.ts';
+import { type LegendEntry, useLegendEntries, usePrinterStatus } from './status.ts';
+import { describedWith, useWarningSummary, WarningMark } from './WarningMark.tsx';
 
 /** A large card's height on a wide screen, 184 px in every state, so a rack stays an even grid. */
 export const LARGE_HEIGHT = 'desk:h-46';
@@ -41,6 +42,7 @@ export interface LargeCardProps {
 export function LargeCard({ printer, now, model }: LargeCardProps) {
   const { t } = useLingui();
   const status = usePrinterStatus()(printer, now);
+  const warnings = useWarningSummary()(printer);
   const nameId = useId();
   const stateId = useId();
   const outOfService = status.key === 'out_of_service';
@@ -115,12 +117,13 @@ export function LargeCard({ printer, now, model }: LargeCardProps) {
         {status.checkReason !== null && (
           <span className="truncate text-meta text-muted">{status.checkReason}</span>
         )}
+        {warnings !== null && <WarningMark summary={warnings} />}
         {status.file !== null && (
           <span className="truncate text-meta text-muted">{status.file}</span>
         )}
       </span>
       <span id={stateId} className="sr-only">
-        {status.text}
+        {describedWith(status.text, warnings)}
       </span>
     </Link>
   );
@@ -136,8 +139,9 @@ const BAR_COLOURS = { busy: 'bg-busy', paused: 'bg-off', overrun: 'bg-check' } a
 export function SmallCard({ printer, now }: { printer: PrinterView; now: Date }) {
   const { t } = useLingui();
   const status = usePrinterStatus()(printer, now);
+  const warnings = useWarningSummary()(printer);
   const outOfService = status.key === 'out_of_service';
-  const label = t`${printer.name}: ${status.text}`;
+  const label = t`${printer.name}: ${describedWith(status.text, warnings)}`;
   const Icon = status.look.icon;
   const width = status.bar === 'overrun' ? 100 : Math.round((status.progress ?? 0) * 100);
   return (
@@ -154,6 +158,7 @@ export function SmallCard({ printer, now }: { printer: PrinterView; now: Date })
       {status.noFilament && (
         <WarningAlt size={14} aria-hidden="true" className="shrink-0 text-check" />
       )}
+      {warnings !== null && <WarningMark summary={warnings} compact />}
       <ModeMark printer={printer} size={14} />
       {status.bar !== null && (
         <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.75">
@@ -175,12 +180,13 @@ export function Legend({ printers, now }: { printers: PrinterView[]; now: Date }
   const { t } = useLingui();
   const entries = useLegendEntries();
   const status = usePrinterStatus();
-  const present = new Set<LegendKey>();
+  const present = new Set<LegendEntry['key']>();
   for (const printer of printers) {
     const { key } = status(printer, now);
     present.add(key);
     // A pause without filament is a pause too.
     if (key === 'no_filament') present.add('paused');
+    if (printer.warnings.length > 0) present.add('warning');
   }
   return (
     <ul

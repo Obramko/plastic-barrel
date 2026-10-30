@@ -3,6 +3,13 @@ import WebSocket from 'ws';
 
 type Client = ReturnType<typeof createPlasticBarrelClient>;
 
+/** What a notification about a bed out of level says. */
+export interface BedNotice {
+  kind: 'quick' | 'controlled';
+  deviationMm: number;
+  limitMm: number;
+}
+
 /** A notification as the core's event stream and REST API carry it. */
 export interface FarmEvent {
   id: string;
@@ -16,6 +23,8 @@ export interface FarmEvent {
   reason?: string | null;
   /** What a `clearing_hold_*` notification says; null or missing for every other kind. */
   hold?: { by: string | null; note: string; endsAt: string | null } | null;
+  /** The bed numbers of a `printer_warning` about a bed out of level; null or missing otherwise. */
+  bed?: BedNotice | null;
   createdAt: string;
 }
 

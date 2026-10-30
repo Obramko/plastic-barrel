@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_MEASUREMENT_COMMAND, parseMeasurementCommand } from './bed-command.ts';
+import { BED_SETTING_KEYS } from './bed-level-settings.ts';
 import {
   clearingRangeInverted,
   DEFAULT_SETTINGS,
@@ -44,6 +46,18 @@ describe('settings registry', () => {
       attentionGroupOrder: ['check', 'clear', 'load_filament', 'paused', 'overrun'],
       animations: 'on',
       tabBadge: 'on',
+      bedCheck: 'off',
+      bedAutoMeasure: 'off',
+      bedLimitMm: 0.5,
+      bedQuickLimitMm: 0,
+      bedIntervalDays: 7,
+      bedForceDays: 0,
+      bedTempC: 0,
+      bedNoPlateTempC: 60,
+      bedSoakHeightMm: 10,
+      bedSoakMin: 20,
+      bedNozzleTempC: 0,
+      bedCommand: 'BED_MESH_CALIBRATE PROFILE=plastic_barrel',
     });
   });
 
@@ -128,13 +142,14 @@ describe('settings registry', () => {
     expect(isValidSetting('tabBadge', null)).toBe(false);
   });
 
-  it('lets a printer model and a printer override exactly the cooling and offline times', () => {
-    expect(PRINTER_SETTING_KEYS).toEqual(['coolingMin', 'offlineNotifyMin']);
-    expect(SETTINGS.coolingMin.scopes).toEqual(['farm', 'model', 'printer']);
-    expect(SETTINGS.offlineNotifyMin.scopes).toEqual(['farm', 'model', 'printer']);
+  it('lets a printer model, a profile and a printer override the cooling, offline and bed level settings', () => {
+    expect(PRINTER_SETTING_KEYS).toEqual(['coolingMin', 'offlineNotifyMin', ...BED_SETTING_KEYS]);
+    expect(SETTINGS.coolingMin.scopes).toEqual(['farm', 'model', 'profile', 'printer']);
+    expect(SETTINGS.offlineNotifyMin.scopes).toEqual(['farm', 'model', 'profile', 'printer']);
     for (const key of SETTING_KEYS) {
       if (PRINTER_SETTING_KEYS.includes(key as never)) continue;
       expect(SETTINGS[key].scopes, key).not.toContain('model');
+      expect(SETTINGS[key].scopes, key).not.toContain('profile');
       expect(SETTINGS[key].scopes, key).not.toContain('printer');
     }
   });
@@ -246,6 +261,104 @@ describe('settings registry', () => {
   });
 });
 
+describe('decimal settings', () => {
+  it('accepts a finite number in range that is a whole multiple of the step', () => {
+    expect(SETTINGS.bedLimitMm.type).toEqual({
+      kind: 'decimal',
+      minimum: 0.05,
+      maximum: 5,
+      step: 0.01,
+    });
+    expect(isValidSetting('bedLimitMm', 0.5)).toBe(true);
+    expect(isValidSetting('bedLimitMm', 0.52)).toBe(true);
+    expect(isValidSetting('bedLimitMm', 0.05)).toBe(true);
+    expect(isValidSetting('bedLimitMm', 5)).toBe(true);
+    expect(isValidSetting('bedLimitMm', 0.001)).toBe(false);
+    expect(isValidSetting('bedLimitMm', 0.504)).toBe(false);
+    expect(isValidSetting('bedLimitMm', 5.01)).toBe(false);
+    expect(isValidSetting('bedLimitMm', Number.NaN)).toBe(false);
+    expect(isValidSetting('bedLimitMm', Number.POSITIVE_INFINITY)).toBe(false);
+    expect(isValidSetting('bedLimitMm', '0.5')).toBe(false);
+    expect(isValidSetting('bedLimitMm', null)).toBe(false);
+  });
+
+  it('lets the quick limit be 0 for unset, up to 10 mm', () => {
+    expect(isValidSetting('bedQuickLimitMm', 0)).toBe(true);
+    expect(isValidSetting('bedQuickLimitMm', 1.37)).toBe(true);
+    expect(isValidSetting('bedQuickLimitMm', 10)).toBe(true);
+    expect(isValidSetting('bedQuickLimitMm', 10.01)).toBe(false);
+    expect(isValidSetting('bedQuickLimitMm', -0.01)).toBe(false);
+  });
+});
+
+describe('text settings', () => {
+  it('accepts the measurement command only when it parses, within 1000 characters', () => {
+    expect(SETTINGS.bedCommand.type).toMatchObject({ kind: 'text', maxLength: 1000 });
+    expect(isValidSetting('bedCommand', DEFAULT_SETTINGS.bedCommand)).toBe(true);
+    expect(isValidSetting('bedCommand', 'SAVE_CONFIG')).toBe(false);
+    expect(isValidSetting('bedCommand', 42)).toBe(false);
+    // Blank lines parse, so only the length refuses this one.
+    expect(parseMeasurementCommand(`${'\n'.repeat(1000)}${DEFAULT_MEASUREMENT_COMMAND}`).ok).toBe(
+      true,
+    );
+    expect(isValidSetting('bedCommand', `${'\n'.repeat(1000)}${DEFAULT_MEASUREMENT_COMMAND}`)).toBe(
+      false,
+    );
+  });
+});
+
+describe('the bed level check settings', () => {
+  it('has the bounds of the spec', () => {
+    expect(isValidSetting('bedCheck', 'on')).toBe(true);
+    expect(isValidSetting('bedCheck', 'yes')).toBe(false);
+    expect(isValidSetting('bedAutoMeasure', 'off')).toBe(true);
+    expect(isValidSetting('bedIntervalDays', 0)).toBe(false);
+    expect(isValidSetting('bedIntervalDays', 90)).toBe(true);
+    expect(isValidSetting('bedIntervalDays', 91)).toBe(false);
+    expect(isValidSetting('bedForceDays', 0)).toBe(true);
+    expect(isValidSetting('bedForceDays', 365)).toBe(true);
+    expect(isValidSetting('bedForceDays', 366)).toBe(false);
+    expect(isValidSetting('bedTempC', 120)).toBe(true);
+    expect(isValidSetting('bedTempC', 121)).toBe(false);
+    expect(isValidSetting('bedNoPlateTempC', 29)).toBe(false);
+    expect(isValidSetting('bedNoPlateTempC', 30)).toBe(true);
+    expect(isValidSetting('bedSoakHeightMm', 0)).toBe(false);
+    expect(isValidSetting('bedSoakHeightMm', 100)).toBe(true);
+    expect(isValidSetting('bedSoakMin', 0)).toBe(true);
+    expect(isValidSetting('bedSoakMin', 121)).toBe(false);
+    expect(isValidSetting('bedNozzleTempC', 300)).toBe(true);
+    expect(isValidSetting('bedNozzleTempC', 301)).toBe(false);
+  });
+
+  it('can be set for the farm, a model, a profile and a printer, not for a person', () => {
+    for (const key of BED_SETTING_KEYS) {
+      expect(SETTINGS[key].scopes, key).toEqual(['farm', 'model', 'profile', 'printer']);
+    }
+  });
+
+  it('is read at the model and printer level, and an invalid stored value is dropped', () => {
+    const stored = { bedLimitMm: 0.3, bedCommand: 'SAVE_CONFIG', bedCheck: 'on' };
+    expect(readSettings(stored, 'model')).toEqual({ bedLimitMm: 0.3, bedCheck: 'on' });
+    expect(readSettings(stored, 'profile')).toEqual({ bedLimitMm: 0.3, bedCheck: 'on' });
+    expect(readSettings(stored, 'printer')).toEqual({ bedLimitMm: 0.3, bedCheck: 'on' });
+    expect(readSettings({ bedLimitMm: 0.001 }, 'farm')).toEqual({});
+    expect(readSettings(stored, 'user')).toEqual({});
+  });
+
+  it('resolves a printer value from the printer, its model or the farm', () => {
+    expect(
+      resolvePrinterSettings(
+        { bedLimitMm: 0.4 },
+        { model: { bedLimitMm: 0.3 }, profile: {}, printer: { bedIntervalDays: 3 } },
+      ),
+    ).toMatchObject({
+      bedLimitMm: { value: 0.3, from: 'model' },
+      bedIntervalDays: { value: 3, from: 'printer' },
+      bedSoakMin: { value: 20, from: 'farm' },
+    });
+  });
+});
+
 describe('readSettings', () => {
   it('drops unknown keys, invalid values and keys outside the scope', () => {
     const stored = {
@@ -267,13 +380,14 @@ describe('readSettings', () => {
   it('reads a printer model’s or a printer’s layer with only the settings they may override', () => {
     const stored = { coolingMin: 10, offlineNotifyMin: 999, language: 'uk' };
     expect(readSettings(stored, 'model')).toEqual({ coolingMin: 10 });
+    expect(readSettings(stored, 'profile')).toEqual({ coolingMin: 10 });
     expect(readSettings(stored, 'printer')).toEqual({ coolingMin: 10 });
   });
 });
 
 describe('resolvePrinterSettings', () => {
   it('takes the farm value, or the default, when nothing overrides it', () => {
-    expect(resolvePrinterSettings({ coolingMin: 15 }, NO_OVERRIDES)).toEqual({
+    expect(resolvePrinterSettings({ coolingMin: 15 }, NO_OVERRIDES)).toMatchObject({
       coolingMin: { value: 15, from: 'farm' },
       offlineNotifyMin: { value: 5, from: 'farm' },
     });
@@ -282,22 +396,60 @@ describe('resolvePrinterSettings', () => {
   it('takes the model’s value over the farm’s, and the printer’s over both', () => {
     const farm = { coolingMin: 15, offlineNotifyMin: 10 };
     expect(
-      resolvePrinterSettings(farm, { model: { coolingMin: 30, offlineNotifyMin: 2 }, printer: {} }),
-    ).toEqual({
+      resolvePrinterSettings(farm, {
+        ...NO_OVERRIDES,
+        model: { coolingMin: 30, offlineNotifyMin: 2 },
+      }),
+    ).toMatchObject({
       coolingMin: { value: 30, from: 'model' },
       offlineNotifyMin: { value: 2, from: 'model' },
     });
     expect(
-      resolvePrinterSettings(farm, { model: { coolingMin: 30 }, printer: { coolingMin: 0 } }),
-    ).toEqual({
+      resolvePrinterSettings(farm, {
+        ...NO_OVERRIDES,
+        model: { coolingMin: 30 },
+        printer: { coolingMin: 0 },
+      }),
+    ).toMatchObject({
       coolingMin: { value: 0, from: 'printer' },
       offlineNotifyMin: { value: 10, from: 'farm' },
+    });
+  });
+
+  it('takes the profile’s value over the model’s, and the printer’s over both', () => {
+    const farm = { coolingMin: 15 };
+    const model = { coolingMin: 30, offlineNotifyMin: 2 };
+    expect(
+      resolvePrinterSettings(farm, { model, profile: { coolingMin: 45 }, printer: {} }),
+    ).toMatchObject({
+      coolingMin: { value: 45, from: 'profile' },
+      offlineNotifyMin: { value: 2, from: 'model' },
+    });
+    expect(
+      resolvePrinterSettings(farm, {
+        model,
+        profile: { coolingMin: 45 },
+        printer: { coolingMin: 0 },
+      }),
+    ).toMatchObject({ coolingMin: { value: 0, from: 'printer' } });
+  });
+
+  it('falls through a profile that holds nothing for the key', () => {
+    expect(
+      resolvePrinterSettings(
+        {},
+        { model: { bedLimitMm: 0.3 }, profile: { bedCheck: 'on' }, printer: {} },
+      ),
+    ).toMatchObject({
+      bedLimitMm: { value: 0.3, from: 'model' },
+      bedCheck: { value: 'on', from: 'profile' },
     });
   });
 
   it('ignores an override of a setting the level may not hold', () => {
     const overrides = {
       model: { visitToleranceMin: 5 },
+      profile: { clearMinS: 5 },
       printer: { telegramGroupS: 1 },
     } as unknown as Parameters<typeof resolvePrinterSettings>[1];
     expect(resolvePrinterSettings({}, overrides).coolingMin).toEqual({ value: 0, from: 'farm' });

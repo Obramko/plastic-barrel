@@ -6,7 +6,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App.tsx';
 import type { Me, PrinterView } from '../../app/api.ts';
 import { activateLocale } from '../../i18n/i18n.ts';
-import { cell, fakeFetch, me, printer, TEST_NOW, visitPlan } from '../../test/fixtures.ts';
+import {
+  type BedKey,
+  bedLevels,
+  cell,
+  fakeFetch,
+  me,
+  printer,
+  TEST_NOW,
+  visitPlan,
+} from '../../test/fixtures.ts';
 
 const clock = new FakeClock(TEST_NOW);
 
@@ -34,16 +43,42 @@ const luna = printer({
 function serve(
   user: Me,
   start: PrinterView = luna,
-  options: { hasApiKey?: boolean; patchStatus?: number } = {},
+  options: {
+    hasApiKey?: boolean;
+    patchStatus?: number;
+    /** The bed level values the printer's model sets. */
+    model?: Partial<Record<BedKey, unknown>>;
+    /** The bed level values the printer's profile sets. */
+    profile?: Partial<Record<BedKey, unknown>>;
+    /** The cooling time the printer's profile sets. */
+    profileCoolingMin?: number;
+    /** The bed level values the farm sets. */
+    farm?: Partial<Record<BedKey, unknown>>;
+  } = {},
 ) {
   let current = start;
-  const own: Record<string, number | null> = { coolingMin: null, offlineNotifyMin: null };
+  const own: Record<string, unknown> = { coolingMin: null, offlineNotifyMin: null };
   const levels = () => ({
+    ...bedLevels(
+      {
+        farm: options.farm ?? {},
+        model: options.model ?? {},
+        profile: options.profile ?? {},
+        printer: own,
+      },
+      'printer',
+    ),
     coolingMin: {
-      value: own.coolingMin ?? 30,
-      from: own.coolingMin === null ? 'model' : 'printer',
+      value: own.coolingMin ?? options.profileCoolingMin ?? 30,
+      from:
+        own.coolingMin !== null
+          ? 'printer'
+          : options.profileCoolingMin !== undefined
+            ? 'profile'
+            : 'model',
       farm: 0,
       model: 30,
+      profile: options.profileCoolingMin ?? null,
       printer: own.coolingMin,
     },
     offlineNotifyMin: {
@@ -51,6 +86,7 @@ function serve(
       from: own.offlineNotifyMin === null ? 'farm' : 'printer',
       farm: 5,
       model: null,
+      profile: null,
       printer: own.offlineNotifyMin,
     },
   });
@@ -159,6 +195,14 @@ describe('printer settings', () => {
     expect(offline).toHaveAccessibleDescription(/Empty uses the farm value: 5 minutes\./);
   });
 
+  it('says the printer inherits from its profile when the profile sets a value', async () => {
+    renderSettings(serve(manager, luna, { profileCoolingMin: 45 }));
+    const own = await screen.findByRole('form', { name: 'Own settings' });
+    const cooling = within(own).getByLabelText('Cooling before clearing (minutes)');
+    expect(cooling).toHaveAttribute('placeholder', '45');
+    expect(cooling).toHaveAccessibleDescription(/Empty uses the profile’s value: 45 minutes\./);
+  });
+
   it('sets the printer’s own cooling time and clears it again', async () => {
     const fetch = serve(manager);
     renderSettings(fetch);
@@ -198,6 +242,111 @@ describe('printer settings', () => {
     expect(
       await screen.findByRole('dialog', { name: 'You have unsaved changes' }),
     ).toBeInTheDocument();
+  });
+
+  describe('the bed level check', () => {
+    const putsOf = (fetch: ReturnType<typeof serve>) =>
+      fetch.calls.filter((call) => call.method === 'PUT' && call.path.endsWith('/settings'));
+
+    it('follows the model and says so, and shows the rest while the model has the check on', async () => {
+      renderSettings(serve(manager, luna, { model: { bedCheck: 'on', bedLimitMm: 0.3 } }));
+      const own = await screen.findByRole('form', { name: 'Own settings' });
+      const check = within(own).getByRole('radiogroup', { name: 'Bed level check' });
+      expect(within(check).getByRole('radio', { name: 'Inherit' })).toBeChecked();
+      expect(check).toHaveAccessibleDescription('Follows the model: on');
+      const limit = within(own).getByLabelText('Controlled limit L (mm)');
+      expect(limit).toHaveAttribute('placeholder', '0.3');
+      expect(limit).toHaveAccessibleDescription(/Empty uses the model’s value: 0\.30 mm\./);
+    });
+
+    it('follows the profile before the model, and says so', async () => {
+      renderSettings(
+        serve(manager, luna, {
+          model: { bedCheck: 'on', bedLimitMm: 0.3 },
+          profile: { bedLimitMm: 0.25 },
+        }),
+      );
+      const own = await screen.findByRole('form', { name: 'Own settings' });
+      const check = within(own).getByRole('radiogroup', { name: 'Bed level check' });
+      expect(check).toHaveAccessibleDescription('Follows the model: on');
+      const limit = within(own).getByLabelText('Controlled limit L (mm)');
+      expect(limit).toHaveAttribute('placeholder', '0.25');
+      expect(limit).toHaveAccessibleDescription(/Empty uses the profile’s value: 0\.25 mm\./);
+    });
+
+    it('shows one switch while the farm has the check off', async () => {
+      renderSettings(serve(manager));
+      const own = await screen.findByRole('form', { name: 'Own settings' });
+      const maintenance = within(own).getByRole('group', { name: 'Maintenance' });
+      const group = within(maintenance).getByRole('group', { name: 'Bed level' });
+      expect(within(group).getAllByRole('radiogroup')).toHaveLength(1);
+      expect(within(group).getByRole('radio', { name: 'Inherit' })).toBeChecked();
+      expect(within(group).getByRole('radiogroup')).toHaveAccessibleDescription(
+        'Follows the farm: off',
+      );
+    });
+
+    it('turns the check on for this printer and saves the numbers typed', async () => {
+      const fetch = serve(manager);
+      renderSettings(fetch);
+      const user = userEvent.setup();
+      const own = await screen.findByRole('form', { name: 'Own settings' });
+      const check = within(own).getByRole('radiogroup', { name: 'Bed level check' });
+      await user.click(within(check).getByRole('radio', { name: 'On' }));
+      await user.type(within(own).getByLabelText('Quick limit (mm)'), '0.8');
+      await user.type(within(own).getByLabelText('Soak time (minutes)'), '5');
+      await user.click(within(own).getByRole('button', { name: 'Save own settings' }));
+      await waitFor(() =>
+        expect(fetch.calls).toContainEqual({
+          method: 'PUT',
+          path: `/api/printers/${luna.id}/settings`,
+          body: { bedCheck: 'on', bedQuickLimitMm: 0.8, bedSoakMin: 5 },
+        }),
+      );
+      expect(await within(own).findByText('Saved.')).toBeInTheDocument();
+    });
+
+    it('does not save while the command is not valid', async () => {
+      const fetch = serve(manager, luna, { farm: { bedCheck: 'on' } });
+      renderSettings(fetch);
+      const user = userEvent.setup();
+      const own = await screen.findByRole('form', { name: 'Own settings' });
+      const command = within(own).getByLabelText('Measurement command');
+      expect(command).toHaveValue('');
+      await user.click(command);
+      await user.paste('Z_TILT_ADJUST\nG28');
+      expect(
+        await within(own).findByText(
+          'Line 2: only named commands such as BED_MESH_CALIBRATE, no raw G-code.',
+        ),
+      ).toBeVisible();
+      await user.click(within(own).getByRole('button', { name: 'Save own settings' }));
+      expect(command).toHaveFocus();
+      expect(putsOf(fetch)).toEqual([]);
+
+      await user.clear(command);
+      await user.paste('BED_MESH_CALIBRATE PROFILE=plastic_barrel');
+      await user.click(within(own).getByRole('button', { name: 'Save own settings' }));
+      await waitFor(() =>
+        expect(putsOf(fetch).at(-1)?.body).toEqual({
+          bedCommand: 'BED_MESH_CALIBRATE PROFILE=plastic_barrel',
+        }),
+      );
+    });
+
+    it('shows a red cross and disabled switches for a printer without a bed probe', async () => {
+      const blind = printer({
+        ...luna,
+        bedLevel: { ...luna.bedLevel, availability: 'no_probe' },
+      });
+      renderSettings(serve(manager, blind, { farm: { bedCheck: 'on' } }));
+      const own = await screen.findByRole('form', { name: 'Own settings' });
+      expect(await within(own).findByText('No bed probe')).toBeVisible();
+      for (const name of ['Bed level check', 'Automatic controlled measurement']) {
+        const group = within(own).getByRole('radiogroup', { name });
+        for (const radio of within(group).getAllByRole('radio')) expect(radio).toBeDisabled();
+      }
+    });
   });
 
   it('changes the address without resending the key', async () => {

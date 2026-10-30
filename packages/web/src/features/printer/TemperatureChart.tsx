@@ -74,7 +74,7 @@ function useSeriesName(): (series: TemperatureSeries) => string {
 }
 
 /** The width the element has on screen, so the chart draws at its real size and text stays legible. */
-function useWidth(fallback: number) {
+export function useWidth(fallback: number) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(fallback);
   useEffect(() => {

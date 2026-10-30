@@ -51,7 +51,7 @@ msgid "{0}, per core {1}"
 msgstr "{0}, по ядрах {1}"
 
 #. placeholder {0}: printer.name
-#. placeholder {1}: status.text
+#. placeholder {1}: describedWith(status.text, warnings)
 #: src/features/farm/PrinterCards.tsx
 msgid "{0}: {1}"
 msgstr "{0}: {1}"
@@ -60,10 +60,23 @@ msgstr "{0}: {1}"
 msgid "{added, plural, one {# line added} other {# lines added}}"
 msgstr "{added, plural, one {додано # рядок} few {додано # рядки} many {додано # рядків} other {додано # рядка}}"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "{amount} °C"
+msgstr "{amount} °C"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "{amount} mm"
+msgstr "{amount} мм"
+
 #: src/features/farm/farmChanges.ts
 msgid "{count, plural, one {{names} would stand outside {placeName}. Move it first.} other {{names} would stand outside {placeName}. Move them first.}}"
 msgstr "{count, plural, one {{names} опиниться поза місцем «{placeName}». Спершу перемістіть його.} few {{names} опиняться поза місцем «{placeName}». Спершу перемістіть їх.} many {{names} опиняться поза місцем «{placeName}». Спершу перемістіть їх.} other {{names} опиняться поза місцем «{placeName}». Спершу перемістіть їх.}}"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "{count, plural, one {# day} other {# days}}"
+msgstr "{count, plural, one {# день} few {# дні} many {# днів} other {# дня}}"
+
+#: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/texts.ts
 msgid "{count, plural, one {# minute} other {# minutes}}"
 msgstr "{count, plural, one {# хвилина} few {# хвилини} many {# хвилин} other {# хвилини}}"
@@ -75,6 +88,10 @@ msgstr "{count, plural, one {# модель} few {# моделі} many {# мод
 #: src/features/notifications/NotificationsView.tsx
 msgid "{count, plural, one {# new} other {# new}}"
 msgstr "{count, plural, one {# нове} few {# нові} many {# нових} other {# нового}}"
+
+#: src/app/PrintersBadge.tsx
+msgid "{count, plural, one {# printer needs attention} other {# printers need attention}}"
+msgstr "{count, plural, one {# принтер потребує уваги} few {# принтери потребують уваги} many {# принтерів потребують уваги} other {# принтера потребують уваги}}"
 
 #: src/features/farm/FarmEdit.tsx
 msgid "{count, plural, one {# printer stays on the farm without a place.} other {# printers stay on the farm without a place.}}"
@@ -101,6 +118,10 @@ msgstr "{count, plural, one {# секунда} few {# секунди} many {# с
 msgid "{count, plural, one {# unread} other {# unread}}"
 msgstr "{count, plural, one {# непрочитане} few {# непрочитані} many {# непрочитаних} other {# непрочитаного}}"
 
+#: src/features/farm/WarningMark.tsx
+msgid "{count, plural, one {# warning} other {# warnings}}"
+msgstr "{count, plural, one {# попередження} few {# попередження} many {# попереджень} other {# попередження}}"
+
 #: src/features/farm/NeedsYou.tsx
 msgid "{count, plural, one {Mark # printer as checked?} other {Mark # printers as checked?}}"
 msgstr "{count, plural, one {Позначити # принтер як перевірений?} few {Позначити # принтери як перевірені?} many {Позначити # принтерів як перевірені?} other {Позначити # принтера як перевірені?}}"
@@ -116,6 +137,10 @@ msgstr "{count, plural, one {Використовує # принтер} few {В�
 #: src/features/notifications/NotificationsView.tsx
 msgid "{day}, {time}"
 msgstr "{day}, {time}"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "{deviation} over the {limit} limit"
+msgstr "{deviation}, межа {limit}"
 
 #: src/features/settings/Personalisation.tsx
 msgid "{farmStyle}, {farmPlaces}"
@@ -189,6 +214,10 @@ msgstr "Налаштування {name}"
 msgid "{next} was reported by {by} on {day} at {time} and is not used until you accept it."
 msgstr "Ім’я {next} надійшло від {by} {day} о {time} і не використовується, доки ви його не приймете."
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "{number, plural, =1 {every day} other {every # days}}"
+msgstr "{number, plural, =1 {щодня} one {кожні # день} few {кожні # дні} many {кожні # днів} other {кожні # дня}}"
+
 #: src/features/farm/FarmEdit.tsx
 msgid "{only} stays on the farm without a place."
 msgstr "{only} залишиться на фермі без місця."
@@ -248,9 +277,17 @@ msgstr "{title} · {printersText}, {needsText}"
 msgid "{total, plural, one {# printer, {online} online} other {# printers, {online} online}}"
 msgstr "{total, plural, one {# принтер, {online} на зв’язку} few {# принтери, {online} на зв’язку} many {# принтерів, {online} на зв’язку} other {# принтера, {online} на зв’язку}}"
 
+#: src/features/printer/BedLevelPanel.tsx
+msgid "{total, plural, one {Show all # measurement} other {Show all # measurements}}"
+msgstr "{total, plural, one {Показати всі # вимірювання} few {Показати всі # вимірювання} many {Показати всі # вимірювань} other {Показати всі # вимірювання}}"
+
 #: src/features/settings/MySettings.tsx
 msgid "{value} applies to you, to fit your own clearing time."
 msgstr "Для вас діє {value}, щоб узгодити з вашим власним часом зняття."
+
+#: src/features/printer/BedChart.tsx
+msgid "{value} mm"
+msgstr "{value} мм"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "{variant} mm nozzle"
@@ -268,6 +305,18 @@ msgstr "{width} × {depth} мм"
 msgid "{width} × {depth} mm, shaped"
 msgstr "{width} × {depth} мм, фігурний"
 
+#: src/features/printer/BedLevelPanel.tsx
+msgid "1 year"
+msgstr "1 рік"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "2 × L ({twice})"
+msgstr "2 × L ({twice})"
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "30 days"
+msgstr "30 днів"
+
 #: src/features/printer/TemperatureChart.tsx
 msgid "30 min"
 msgstr "30 хв"
@@ -276,10 +325,20 @@ msgstr "30 хв"
 msgid "60 min"
 msgstr "60 хв"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "A day less"
+msgstr "На день менше"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "A day more"
+msgstr "На день більше"
+
+#: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
 msgid "A degree less"
 msgstr "На градус менше"
 
+#: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
 msgid "A degree more"
 msgstr "На градус більше"
@@ -300,15 +359,29 @@ msgstr "Зелена крапка. Можна йти до принтерів, а
 msgid "A hardware warning"
 msgstr "Попередження про обладнання"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "A hundredth of a millimetre less"
+msgstr "На соту частку міліметра менше"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "A hundredth of a millimetre more"
+msgstr "На соту частку міліметра більше"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "A measurement goes ahead of the next plate once the last one is older than this, even if that delays the plate. It still needs every safety condition."
+msgstr "Вимірювання проходить раніше за наступну пластину, щойно останнє стає старшим за цей строк, навіть якщо пластина через це затримається. Усі умови безпеки все одно мають виконуватися."
+
 #: src/features/models/ModelDialog.tsx
 msgid "A millimetre deeper"
 msgstr "На міліметр глибше"
 
 #: src/features/models/ModelDialog.tsx
+#: src/features/settings/BedLevelSettings.tsx
 msgid "A millimetre higher"
 msgstr "На міліметр вище"
 
 #: src/features/models/ModelDialog.tsx
+#: src/features/settings/BedLevelSettings.tsx
 msgid "A millimetre lower"
 msgstr "На міліметр нижче"
 
@@ -324,12 +397,14 @@ msgstr "На міліметр мілкіше"
 msgid "A millimetre wider"
 msgstr "На міліметр ширше"
 
+#: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/MySettings.tsx
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "A minute less"
 msgstr "На хвилину менше"
 
+#: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/MySettings.tsx
 #: src/features/settings/OwnSettingsFields.tsx
@@ -371,6 +446,11 @@ msgstr "Модель принтера чи принтер не можуть ма
 #: src/features/settings/MySettings.tsx
 msgid "A printer more"
 msgstr "На один принтер більше"
+
+#: src/features/settings/SettingLevels.tsx
+msgctxt "set for"
+msgid "a printer profile"
+msgstr "профілю принтера"
 
 #: src/features/settings/texts.ts
 msgid "A printer that comes back sooner is reported neither lost nor back. 0 reports it at once."
@@ -541,6 +621,14 @@ msgstr "Анімації"
 msgid "API key"
 msgstr "Ключ API"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "as the next plate"
+msgstr "як для наступної пластини"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "As the next plate"
+msgstr "Як для наступної пластини"
+
 #: src/features/models/ProfileDialog.tsx
 msgid "As the slicer names it, such as 0.4 or 0.8HF."
 msgstr "Як його називає слайсер, наприклад 0.4 чи 0.8HF."
@@ -572,6 +660,10 @@ msgstr "Щонайменше 8 символів."
 #: src/features/printer/ModeSwitch.tsx
 msgid "Auto"
 msgstr "Авто"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Automatic controlled measurement"
+msgstr "Автоматичне контрольне вимірювання"
 
 #: src/features/farm/states.tsx
 msgid "Back from out of service"
@@ -620,6 +712,27 @@ msgstr "стіл"
 #: src/features/printer/TemperatureChart.tsx
 msgid "Bed"
 msgstr "Стіл"
+
+#: src/features/notifications/kinds.tsx
+msgid "Bed deviation {deviation} mm, limit {limit} (controlled measurement)"
+msgstr "Відхилення столу {deviation} мм, межа {limit} (контрольне вимірювання)"
+
+#: src/features/notifications/kinds.tsx
+msgid "Bed deviation {deviation} mm, limit {limit} (quick mesh)"
+msgstr "Відхилення столу {deviation} мм, межа {limit} (швидка сітка)"
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Bed deviation measurements, newest first"
+msgstr "Відхилення столу, від нових до старих"
+
+#: src/features/printer/BedLevelPanel.tsx
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Bed level"
+msgstr "Рівень столу"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Bed level check"
+msgstr "Перевірка рівня столу"
 
 #: src/features/models/ProfileDialog.tsx
 msgid "Brass"
@@ -704,6 +817,10 @@ msgstr "Щоб змінювати принтер, потрібен дозвіл 
 msgid "Changing the farm needs the printers.manage permission."
 msgstr "Щоб змінювати ферму, потрібен дозвіл printers.manage."
 
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Chart key"
+msgstr "Умовні позначення графіка"
+
 #: src/features/access/permissions.ts
 msgid "chat bots"
 msgstr "чат-боти"
@@ -715,6 +832,10 @@ msgstr "Перевірити"
 #: src/features/printer/panels.tsx
 msgid "Checked, ready to run"
 msgstr "Перевірено, можна запускати"
+
+#: src/features/settings/MaintenanceGroup.tsx
+msgid "Checks that keep the printers in good shape."
+msgstr "Перевірки, що підтримують принтери в доброму стані."
 
 #: src/features/account/TokensPanel.tsx
 msgid "Choose at least one permission."
@@ -837,6 +958,18 @@ msgstr "Під’єднання"
 msgid "Console messages"
 msgstr "Повідомлення консолі"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Controlled limit L (mm)"
+msgstr "Контрольна межа L (мм)"
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Controlled measurement"
+msgstr "Контрольне вимірювання"
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Controlled measurement: filled points, joined"
+msgstr "Контрольне вимірювання: суцільні точки, з’єднані лінією"
+
 #: src/features/farm/status.ts
 msgid "Cooling"
 msgstr "Остигає"
@@ -880,6 +1013,10 @@ msgstr "Не вдалося порівняти версії."
 #: src/features/models/OrcaPicker.tsx
 msgid "Could not load Orca Slicer’s printer database."
 msgstr "Не вдалося завантажити базу принтерів Orca Slicer."
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Could not load the bed measurements."
+msgstr "Не вдалося завантажити вимірювання столу."
 
 #: src/features/printer/ConfigFiles.tsx
 msgid "Could not load the configuration files."
@@ -946,6 +1083,10 @@ msgstr "Не вдалося завантажити власні налаштув
 #: src/features/printer/PrinterSettings.tsx
 msgid "Could not load the printers."
 msgstr "Не вдалося завантажити принтери."
+
+#: src/features/models/ProfileDialog.tsx
+msgid "Could not load the profile’s own settings."
+msgstr "Не вдалося завантажити власні налаштування профілю."
 
 #: src/features/access/RolesPanel.tsx
 msgid "Could not load the roles."
@@ -1071,6 +1212,10 @@ msgstr "Інший тип сопла"
 msgid "Custom nozzle variant"
 msgstr "Інший варіант сопла"
 
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Dashed line: limit"
+msgstr "Пунктир: межа"
+
 #: src/features/printer/TemperatureChart.tsx
 msgid "Dashed: target"
 msgstr "Пунктир: ціль"
@@ -1140,6 +1285,14 @@ msgstr "Видалити користувача"
 msgid "Depth, mm"
 msgstr "Глибина, мм"
 
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Deviation"
+msgstr "Відхилення"
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Deviation, mm"
+msgstr "Відхилення, мм"
+
 #: src/features/models/ModelDialog.tsx
 msgid "Diameter, mm"
 msgstr "Діаметр, мм"
@@ -1201,13 +1354,41 @@ msgstr "Редагувати ферму"
 msgid "Emergency stop"
 msgstr "Аварійна зупинка"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Empty uses the farm command."
+msgstr "Порожнє поле бере команду ферми."
+
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "Empty uses the farm value: {minutes}."
 msgstr "Порожнє поле бере значення ферми: {minutes}."
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Empty uses the farm value: {value}."
+msgstr "Порожнє поле бере значення ферми: {value}."
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Empty uses the model’s command."
+msgstr "Порожнє поле бере команду моделі."
+
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "Empty uses the model’s value: {minutes}."
 msgstr "Порожнє поле бере значення моделі: {minutes}."
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Empty uses the model’s value: {value}."
+msgstr "Порожнє поле бере значення моделі: {value}."
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Empty uses the profile’s command."
+msgstr "Порожнє поле бере команду профілю."
+
+#: src/features/settings/OwnSettingsFields.tsx
+msgid "Empty uses the profile’s value: {minutes}."
+msgstr "Порожнє поле бере значення профілю: {minutes}."
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Empty uses the profile’s value: {value}."
+msgstr "Порожнє поле бере значення профілю: {value}."
 
 #: src/features/farm/HoldDialog.tsx
 msgid "End date"
@@ -1235,6 +1416,10 @@ msgstr "Завершується"
 msgid "Enter a username."
 msgstr "Введіть ім’я користувача."
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Enter at least one command."
+msgstr "Введіть щонайменше одну команду."
+
 #: src/app/SignIn.tsx
 msgid "Enter your password."
 msgstr "Введіть пароль."
@@ -1246,6 +1431,10 @@ msgstr "Введіть ім’я користувача."
 #: src/features/printer/PrinterSettings.tsx
 msgid "error"
 msgstr "помилка"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Every"
+msgstr "Кожні"
 
 #: src/features/farm/FarmEdit.tsx
 msgid "Every printer has a place."
@@ -1266,6 +1455,11 @@ msgstr "Вийти з повного екрана"
 #: src/features/printer/panels.tsx
 msgid "Failed"
 msgstr "Не вдався"
+
+#: src/features/printer/BedLevelPanel.tsx
+msgctxt "bed measurement run"
+msgid "Failed"
+msgstr "Не вдалося"
 
 #: src/app/Shell.tsx
 #: src/features/farm/FarmOverview.tsx
@@ -1340,6 +1534,14 @@ msgstr "Перше під’єднання"
 msgid "First one open"
 msgstr "Розгорнуте перше"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Fixed"
+msgstr "Фіксована"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Fixed temperature (°C)"
+msgstr "Фіксована температура (°C)"
+
 #: src/features/farm/PlaceDialog.tsx
 msgid "Floor"
 msgstr "Підлога"
@@ -1349,13 +1551,37 @@ msgstr "Підлога"
 msgid "Follows the farm: {farmValue}"
 msgstr "Як на фермі: {farmValue}"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Follows the farm: {value}"
+msgstr "Як на фермі: {value}"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Follows the model: {value}"
+msgstr "Як у моделі: {value}"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Follows the profile: {value}"
+msgstr "Як у профілі: {value}"
+
 #: src/features/models/ModelDialog.tsx
 msgid "For every printer of this model; a printer can still set its own."
 msgstr "Для всіх принтерів цієї моделі; принтер усе одно може задати власне."
 
+#: src/features/models/ProfileDialog.tsx
+msgid "For every printer with this profile; a printer can still set its own."
+msgstr "Для всіх принтерів із цим профілем; принтер усе одно може задати власне."
+
 #: src/features/settings/FarmSettingsView.tsx
 msgid "For everyone who has not chosen their own, and for group chats."
 msgstr "Для всіх, хто не вибрав власну, і для групових чатів."
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Forced every (days)"
+msgstr "Інтервал примусового вимірювання (днів)"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Forced measurement"
+msgstr "Примусове вимірювання"
 
 #: src/ui/TimeZoneField.tsx
 msgid "formerly {former}"
@@ -1484,6 +1710,10 @@ msgstr "Йти зараз"
 msgid "Hardened steel"
 msgstr "Загартована сталь"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Heated"
+msgstr "Нагріте"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "Heater power"
 msgstr "Потужність нагрівачів"
@@ -1532,6 +1762,10 @@ msgstr "Температура попередження для плати хос
 msgid "Host name"
 msgstr "Ім’я хоста"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "How long a measurement stays current before the next controlled one is due."
+msgstr "Скільки вимірювання лишається актуальним, перш ніж настане час наступного контрольного."
+
 #: src/features/settings/texts.ts
 msgid "How long a person takes to clear one printer. Some people are faster, so it is a range."
 msgstr "Скільки часу людині потрібно, щоб зняти друк з одного принтера. Хтось справляється швидше, тому це діапазон."
@@ -1543,6 +1777,10 @@ msgstr "Скільки друк остигає на столі після зав
 #: src/features/settings/texts.ts
 msgid "How long a visit may wait for more printers to finish, so one trip covers them."
 msgstr "Скільки обхід може зачекати, доки допрацюють інші принтери, щоб один прихід охопив їх усі."
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "How long the bed stays at its temperature before it is probed. 0 probes as soon as it is hot. A bed that has not settled bends while it is probed."
+msgstr "Як довго стіл тримається за своєї температури, перш ніж його проміряє щуп. 0 означає міряти, щойно стіл нагрівся. Стіл, який ще не стабілізувався, гнеться під час вимірювання."
 
 #: src/features/settings/texts.ts
 msgid "How many printers may stand idle before anyone is called. Anyone can still go for them."
@@ -1604,11 +1842,21 @@ msgstr "за {hours} год {padded} хв"
 msgid "In your time zone."
 msgstr "У вашому часовому поясі."
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Inherit"
+msgstr "Успадкувати"
+
+#: src/features/printer/BedLevelPanel.tsx
+msgctxt "bed measurement run"
+msgid "Interrupted"
+msgstr "Перервано"
+
 #: src/features/account/TelegramPanel.tsx
 msgid "Keep {stored}"
 msgstr "Залишити {stored}"
 
 #: src/features/farm/PlaceDialog.tsx
+#: src/features/printer/BedLevelPanel.tsx
 msgid "Kind"
 msgstr "Вид"
 
@@ -1683,9 +1931,42 @@ msgstr "Залиште друк на столі до кінця заборони
 msgid "less than a minute ago"
 msgstr "менше хвилини тому"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Lets the farm measure a bed by itself when one is due. Off by default even with the check on, so you can allow it for one model or one printer at a time."
+msgstr "Дозволяє фермі вимірювати стіл самій, коли настає час. Типово вимкнено, навіть коли перевірка ввімкнена, тож це можна дозволити для однієї моделі чи одного принтера за раз."
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Limit"
+msgstr "Межа"
+
+#: src/features/printer/BedChart.tsx
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Limit {limit}"
+msgstr "Межа {limit}"
+
 #: src/features/printer/ConfigHistory.tsx
 msgid "Line {before} before, line {after} after"
 msgstr "Рядок {before} до, рядок {after} після"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Line {line}: at most 5 commands, one per line."
+msgstr "Рядок {line}: щонайбільше 5 команд, по одній на рядок."
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Line {line}: BED_MESH_CALIBRATE needs PROFILE={BED_PROFILE}, so Klipper keeps your own mesh profile."
+msgstr "Рядок {line}: BED_MESH_CALIBRATE потребує PROFILE={BED_PROFILE}, щоб Klipper зберіг ваш власний профіль сітки."
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Line {line}: longer than 200 characters."
+msgstr "Рядок {line}: довший за 200 символів."
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Line {line}: only named commands such as BED_MESH_CALIBRATE, no raw G-code."
+msgstr "Рядок {line}: лише іменовані команди, як-от BED_MESH_CALIBRATE, без сирого G-коду."
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Line {line}: the farm never sends this command during a measurement."
+msgstr "Рядок {line}: ферма ніколи не надсилає цю команду під час вимірювання."
 
 #: src/features/printer/TemperatureChart.tsx
 msgid "Line styles"
@@ -1722,6 +2003,10 @@ msgstr "Заправити філамент"
 #: src/features/models/OrcaPicker.tsx
 msgid "Loading Orca Slicer’s printer database…"
 msgstr "Завантажуємо базу принтерів Orca Slicer…"
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Loading the bed measurements…"
+msgstr "Завантажуємо вимірювання столу…"
 
 #: src/features/printer/ConfigFiles.tsx
 msgid "Loading the configuration files…"
@@ -1788,6 +2073,10 @@ msgstr "Завантаження власних налаштувань прин�
 msgid "Loading the printers…"
 msgstr "Завантаження принтерів…"
 
+#: src/features/models/ProfileDialog.tsx
+msgid "Loading the profile…"
+msgstr "Завантаження профілю…"
+
 #: src/features/access/RolesPanel.tsx
 msgid "Loading the roles…"
 msgstr "Завантаження ролей…"
@@ -1836,6 +2125,15 @@ msgstr "Найнижча"
 msgid "Main menu"
 msgstr "Головне меню"
 
+#: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/MaintenanceGroup.tsx
+msgid "Maintenance"
+msgstr "Обслуговування"
+
+#: src/features/settings/FarmSettingsView.tsx
+msgid "Maintenance settings"
+msgstr "Налаштування обслуговування"
+
 #: src/features/farm/states.tsx
 #: src/features/printer/ModeSwitch.tsx
 msgid "Manual"
@@ -1868,6 +2166,26 @@ msgstr "матеріал"
 #: src/features/settings/texts.ts
 msgid "MCU board warning temperature (°C)"
 msgstr "Температура попередження для плати MCU (°C)"
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Measured"
+msgstr "Виміряно"
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Measured {measured}"
+msgstr "Виміряно {measured}"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Measurement command"
+msgstr "Команда вимірювання"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Measurement interval (days)"
+msgstr "Інтервал вимірювання (днів)"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Measurement temperature"
+msgstr "Температура вимірювання"
 
 #: src/features/printer/HostPanel.tsx
 msgid "Memory"
@@ -2051,6 +2369,14 @@ msgstr "Наступний обхід"
 msgid "No backup of this file yet."
 msgstr "Резервної копії цього файлу ще немає."
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "No bed mesh section in the printer configuration"
+msgstr "У конфігурації принтера немає розділу сітки столу"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "No bed probe"
+msgstr "Немає щупа столу"
+
 #: src/features/account/TelegramPanel.tsx
 msgid "No chat is linked yet."
 msgstr "Жоден чат ще не прив’язано."
@@ -2082,6 +2408,18 @@ msgstr "Без філаменту"
 #: src/features/printer/panels.tsx
 msgid "No heaters reported yet."
 msgstr "Принтер ще не повідомив про нагрівачі."
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "No measurement yet"
+msgstr "Ще не вимірювали"
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "No measurements in the last 30 days."
+msgstr "За останні 30 днів вимірювань немає."
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "No measurements yet. They appear after the next quick mesh or controlled measurement."
+msgstr "Вимірювань ще немає. Вони з’являться після наступної швидкої сітки або контрольного вимірювання."
 
 #: src/features/models/OrcaPicker.tsx
 msgid "No models of {vendor} match."
@@ -2250,6 +2588,14 @@ msgstr "діаметр сопла"
 msgid "Nozzle diameter, mm"
 msgstr "Діаметр сопла, мм"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Nozzle temperature (°C)"
+msgstr "Температура сопла (°C)"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Nozzle temperature while measuring"
+msgstr "Температура сопла під час вимірювання"
+
 #: src/features/models/OrcaPicker.tsx
 msgid "nozzle type"
 msgstr "тип сопла"
@@ -2284,12 +2630,22 @@ msgstr "Ø {width} мм"
 
 #: src/features/printer/panels.tsx
 #: src/features/printer/TemperatureChart.tsx
+#: src/features/settings/BedLevelSettings.tsx
 msgid "off"
 msgstr "вимкнено"
 
+#: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/Personalisation.tsx
 msgid "Off"
 msgstr "Вимкнено"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Off by default. While it is off, no meshes are read, no history is kept and no warnings are raised. The settings below apply only while it is on."
+msgstr "Типово вимкнено. Поки перевірка вимкнена, сітки не читаються, історія не ведеться й попередження не з’являються. Налаштування нижче діють лише за ввімкненої перевірки."
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Off leaves the nozzle cold. Some printers probe with a hot nozzle, such as one with a nozzle-contact sensor."
+msgstr "Вимкнено: сопло лишається холодним. Деякі принтери міряють гарячим соплом, наприклад ті, у яких щупом править саме сопло."
 
 #: src/app/LiveIndicator.tsx
 msgid "offline"
@@ -2299,6 +2655,11 @@ msgstr "офлайн"
 msgid "Offline"
 msgstr "Не на зв’язку"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "on"
+msgstr "увімкнено"
+
+#: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/Personalisation.tsx
 msgid "On"
 msgstr "Увімкнено"
@@ -2310,6 +2671,10 @@ msgstr "На комп’ютері"
 #: src/features/settings/Personalisation.tsx
 msgid "On a phone"
 msgstr "На телефоні"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "One command per line, at most 5, such as BED_MESH_CALIBRATE PROFILE={BED_PROFILE}. Only named commands with parameters, no raw G-code."
+msgstr "Одна команда на рядок, не більше 5, наприклад BED_MESH_CALIBRATE PROFILE={BED_PROFILE}. Лише іменовані команди з параметрами, без сирого G-коду."
 
 #: src/app/api.ts
 msgid "One of the roles no longer exists. Reload the page."
@@ -2367,6 +2732,10 @@ msgstr "Відкрити в Telegram"
 msgid "Open stream"
 msgstr "Відкрити трансляцію"
 
+#: src/features/farm/status.ts
+msgid "Open warnings"
+msgstr "Є попередження"
+
 #: src/features/printer/HostPanel.tsx
 msgid "Operating system"
 msgstr "Операційна система"
@@ -2380,6 +2749,10 @@ msgstr "Порядок груп «Потребують вас»"
 #: src/features/printer/ModeSwitch.tsx
 msgid "Out of service"
 msgstr "Не працює"
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Over the limit"
+msgstr "Понад межу"
 
 #: src/features/printer/PrinterDetail.tsx
 msgid "Overview"
@@ -2396,6 +2769,7 @@ msgid "Own bed: {0}, {1}"
 msgstr "Свій стіл: {0}, {1}"
 
 #: src/features/models/ModelDialog.tsx
+#: src/features/models/ProfileDialog.tsx
 #: src/features/printer/PrinterOwnSettings.tsx
 msgid "Own settings"
 msgstr "Власні налаштування"
@@ -2445,6 +2819,7 @@ msgstr "гранули"
 msgid "Pellets"
 msgstr "Гранули"
 
+#: src/features/printer/BedLevelPanel.tsx
 #: src/features/printer/TemperatureChart.tsx
 msgid "Period"
 msgstr "Період"
@@ -2633,6 +3008,22 @@ msgstr "заборона зняття"
 msgid "QR code of {url}"
 msgstr "QR-код посилання {url}"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Quick limit (mm)"
+msgstr "Межа швидкої сітки (мм)"
+
+#: src/features/printer/BedChart.tsx
+msgid "Quick limit {quickLimit}"
+msgstr "Межа швидкої сітки {quickLimit}"
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Quick mesh"
+msgstr "Швидка сітка"
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Quick mesh: hollow points"
+msgstr "Швидка сітка: порожні точки"
+
 #: src/features/farm/PlaceDialog.tsx
 msgid "Rack"
 msgstr "Стелаж"
@@ -2648,6 +3039,10 @@ msgstr "читання сповіщень"
 #: src/features/models/OrcaPicker.tsx
 msgid "Reading the models from the printer database…"
 msgstr "Читаємо моделі з бази принтерів…"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Reads how flat each bed is, keeps the history and warns when a bed drifts out of level."
+msgstr "Читає, наскільки рівний кожен стіл, веде історію й попереджає, коли стіл виходить з рівня."
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "ready"
@@ -2723,6 +3118,10 @@ msgstr "обмежений"
 msgid "Restricted permissions are as strong as the admin role: whoever holds one can give themselves every other permission. The admin role always keeps them."
 msgstr "Обмежені дозволи такі ж сильні, як роль admin: хто має один із них, може дати собі всі інші дозволи. Роль admin завжди їх зберігає."
 
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Result"
+msgstr "Результат"
+
 #: src/features/models/OrcaPicker.tsx
 msgid "Review the import"
 msgstr "Переглянути імпорт"
@@ -2763,6 +3162,10 @@ msgstr "Круглий"
 msgid "Rows"
 msgstr "Ряди"
 
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Runs that did not finish"
+msgstr "Запуски, що не завершилися"
+
 #: src/features/access/UsersPanel.tsx
 #: src/features/farm/HoldDialog.tsx
 #: src/features/farm/PlaceDialog.tsx
@@ -2777,6 +3180,10 @@ msgstr "Зберегти"
 #: src/features/settings/Personalisation.tsx
 msgid "Save farm settings"
 msgstr "Зберегти налаштування ферми"
+
+#: src/features/settings/FarmSettingsView.tsx
+msgid "Save maintenance settings"
+msgstr "Зберегти налаштування обслуговування"
 
 #: src/features/settings/MySettings.tsx
 #: src/features/settings/Personalisation.tsx
@@ -2857,6 +3264,10 @@ msgstr "Задається лише для всієї ферми."
 msgid "Set for the whole farm, and differently for {list}."
 msgstr "Задається для всієї ферми, а окремо — для {list}."
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Set here to {twice}."
+msgstr "Тут задано {twice}."
+
 #: src/features/farm/FarmEdit.tsx
 msgid "Settings of {name}"
 msgstr "Налаштування {name}"
@@ -2879,6 +3290,10 @@ msgstr "Показати"
 #: src/features/printer/ConfigFiles.tsx
 msgid "Show {0}"
 msgstr "Показати {0}"
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Show fewer"
+msgstr "Показати менше"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "Show on the printer page"
@@ -2931,6 +3346,14 @@ msgstr "Перейти до вмісту"
 #: src/features/farm/display.ts
 msgid "Small cards"
 msgstr "Малі картки"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Soak height (mm)"
+msgstr "Висота витримки (мм)"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Soak time (minutes)"
+msgstr "Час витримки (хвилин)"
 
 #: src/features/printer/TemperatureChart.tsx
 msgid "Solid: temperature"
@@ -3022,6 +3445,10 @@ msgstr "Чат Telegram {address}"
 msgid "Telegram grouping window (seconds)"
 msgstr "Вікно групування в Telegram (секунди)"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Temperature without a plate (°C)"
+msgstr "Температура без пластини (°C)"
+
 #: src/features/printer/TemperatureChart.tsx
 msgid "Temperatures"
 msgstr "Температури"
@@ -3095,6 +3522,18 @@ msgstr "Роль admin має зберегти керування користу
 msgid "The bed has a shaped outline from its source. Changing its size here makes it a plain rectangle or circle."
 msgstr "Стіл має фігурний контур із джерела. Якщо змінити розмір тут, він стане звичайним прямокутником або колом."
 
+#: src/features/printer/HealthPanel.tsx
+msgid "The bed is out of level"
+msgstr "Стіл не вирівняний"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "The bed temperature of a controlled measurement. As the next plate measures at the temperature of the plate that prints next, such as 80 °C for a PETG plate."
+msgstr "Температура столу під час контрольного вимірювання. «Як для наступної пластини» міряє при температурі пластини, що друкуватиметься наступною, наприклад 80 °C для пластини з PETG."
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "The bed temperature when no plate is queued for the printer."
+msgstr "Температура столу, коли для принтера немає пластини в черзі."
+
 #: src/features/account/TelegramPanel.tsx
 msgid "The bot reported a new username."
 msgstr "Бот повідомив нове ім’я."
@@ -3132,6 +3571,10 @@ msgstr "Бот ферми: <0>{handle}</0>"
 msgid "The farm’s value: {farmValue}"
 msgstr "Значення ферми: {farmValue}"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "The farm’s value: {value}"
+msgstr "Значення ферми: {value}"
+
 #: src/app/api.ts
 msgid "The file is not a PNG, JPEG or WebP picture."
 msgstr "Файл не є зображенням PNG, JPEG чи WebP."
@@ -3143,6 +3586,10 @@ msgstr "Файл завеликий, щоб показати його тут."
 #: src/features/farm/NextVisit.tsx
 msgid "The first print ends at <0>{clock}</0>"
 msgstr "Найближчий друк закінчиться о <0>{clock}</0>"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "The height the head waits at over the centre of the bed while it soaks. A probe in the head warms as it does when printing."
+msgstr "Висота, на якій голова чекає над центром столу під час витримки. Щуп у голові прогрівається так само, як під час друку."
 
 #: src/features/notifications/kinds.tsx
 #: src/features/printer/HealthPanel.tsx
@@ -3163,6 +3610,14 @@ msgstr "Плата хоста перегрівається: {temperature} °C"
 msgid "The host board is throttling"
 msgstr "Плата хоста знижує частоту (тротлінг)"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "The largest deviation of the bed that a controlled measurement allows. With 0.5, a bed that deviates by 0.67 mm raises a warning."
+msgstr "Найбільше відхилення столу, яке дозволяє контрольне вимірювання. За 0,5 стіл, що відхиляється на 0,67 мм, викликає попередження."
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "The limit for a quick mesh taken from a print. It is looser than L because a quick mesh is noisier. Empty means 2 × L."
+msgstr "Межа для швидкої сітки, знятої під час друку. Вона м’якша за L, бо швидка сітка шумніша. Порожнє поле означає 2 × L."
+
 #: src/features/settings/Personalisation.tsx
 msgid "The logo moves on the sign-in page, and in the sidebar while a printer prints. Off, or a system setting for less motion, shows the still logo and stops the other animations."
 msgstr "Логотип рухається на сторінці входу та в бічному меню, поки друкує принтер. Якщо вимкнено або в системі ввімкнено зменшення руху, показується нерухомий логотип і зупиняються інші анімації."
@@ -3179,6 +3634,10 @@ msgstr "Плата MCU перегрівається: {temperature} °C"
 #: src/features/models/PrinterModelsView.tsx
 msgid "The model and its profiles are removed. This cannot be undone."
 msgstr "Модель і її профілі буде видалено. Цього не скасувати."
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "The model’s value: {value}"
+msgstr "Значення моделі: {value}"
 
 #: src/ui/PictureUpload.tsx
 msgid "The picture is larger than 5 MB. Pick a smaller one."
@@ -3251,6 +3710,10 @@ msgstr "Принтер додано, але він не запустився. П
 msgid "The profile is removed from its model. This cannot be undone."
 msgstr "Профіль буде видалено з моделі. Цього не скасувати."
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "The profile’s value: {value}"
+msgstr "Значення профілю: {value}"
+
 #: src/features/settings/texts.ts
 msgid "The quickest a printer is cleared. A visit starts earlier by this for each printer already waiting: with 9 printers waiting and 60 seconds each, 9 minutes before the last print ends."
 msgstr "Найшвидше, за скільки знімають друк з одного принтера. Обхід починається раніше на цей час за кожен принтер, що вже чекає: якщо чекають 9 принтерів, по 60 секунд на кожен, — за 9 хвилин до кінця останнього друку."
@@ -3272,6 +3735,7 @@ msgid "The server did not accept the model. Check the fields."
 msgstr "Сервер не прийняв модель. Перевірте поля."
 
 #: src/features/models/ModelDialog.tsx
+#: src/features/models/ProfileDialog.tsx
 msgid "The server did not accept the own settings. Check the fields."
 msgstr "Сервер не прийняв власні налаштування. Перевірте поля."
 
@@ -3499,12 +3963,24 @@ msgid "This form sets the printer’s value."
 msgstr "Ця форма задає значення принтера."
 
 #: src/features/settings/SettingLevels.tsx
+msgid "This form sets the profile’s value."
+msgstr "Ця форма задає значення профілю."
+
+#: src/features/settings/SettingLevels.tsx
 msgid "This form sets your own value."
 msgstr "Ця форма задає ваше власне значення."
 
 #: src/features/models/ProfileDialog.tsx
 msgid "This nozzle has its own bed size"
 msgstr "Для цього сопла свій розмір столу"
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "This printer has no bed mesh set up, so its bed cannot be measured."
+msgstr "У цього принтера не налаштована сітка столу, тому стіл не можна виміряти."
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "This printer has no probe, so its bed cannot be measured."
+msgstr "У цього принтера немає щупа, тому стіл не можна виміряти."
 
 #: src/features/access/RolesPanel.tsx
 msgid "This role already exists."
@@ -3628,6 +4104,10 @@ msgstr "Час роботи"
 msgid "Use {next}"
 msgstr "Використати {next}"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Use 2 × L"
+msgstr "Використати 2 × L"
+
 #: src/features/access/UsersPanel.tsx
 msgid "Use at least 8 characters."
 msgstr "Використайте щонайменше 8 символів."
@@ -3672,9 +4152,21 @@ msgstr "Використати найкоротший час зняття фер
 msgid "Use the farm’s time zone"
 msgstr "Використати часовий пояс ферми"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Use the farm’s value"
+msgstr "Використати значення ферми"
+
 #: src/features/settings/MySettings.tsx
 msgid "Use the farm’s visit tolerance"
 msgstr "Використати допуск обходу ферми"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Use the model’s value"
+msgstr "Використати значення моделі"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Use the profile’s value"
+msgstr "Використати значення профілю"
 
 #: src/features/account/TokensPanel.tsx
 msgid "Used {duration} ago"
@@ -3788,6 +4280,10 @@ msgstr "Широкі екрани: комп’ютери й планшети."
 #: src/features/models/ModelDialog.tsx
 msgid "Width, mm"
 msgstr "Ширина, мм"
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Within the limit"
+msgstr "У межах"
 
 #: src/features/models/CatalogStopMessage.tsx
 msgid "Without a token GitHub answers a server 60 times an hour, and an import of many models uses that up."

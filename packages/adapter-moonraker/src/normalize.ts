@@ -1,4 +1,5 @@
 import type {
+  BedMeshReading,
   Camera,
   Capability,
   ConnectionState,
@@ -346,7 +347,77 @@ export function capabilitiesFrom(
   if (configSections.includes('respond')) capabilities.add('console_respond');
   if (components.includes('webcam')) capabilities.add('webcams');
   if (components.includes('spoolman')) capabilities.add('spoolman');
+  if (objects.includes('bed_mesh')) capabilities.add('bed_mesh');
+  if (objects.some(isBedProbe)) capabilities.add('bed_probe');
   return capabilities;
+}
+
+/**
+ * The sections that make a Klipper probe: `probe`, `bltouch`, `smart_effector`, `probe_eddy_current
+ * <name>`, `load_cell_probe` (named or not), and the eddy-current probes with their own section
+ * (`beacon`, `cartographer`, `scanner`).
+ */
+function isBedProbe(objectName: string): boolean {
+  return (
+    objectName === 'probe' ||
+    objectName === 'bltouch' ||
+    objectName === 'smart_effector' ||
+    objectName === 'beacon' ||
+    objectName === 'cartographer' ||
+    objectName === 'scanner' ||
+    objectName.startsWith('probe_eddy_current') ||
+    objectName.startsWith('load_cell_probe')
+  );
+}
+
+function matrixFrom(value: unknown): number[][] | null {
+  if (!Array.isArray(value)) return null;
+  const rows: number[][] = [];
+  for (const row of value) {
+    if (!Array.isArray(row) || !row.every((cell) => num(cell) !== null)) return null;
+    rows.push(row as number[]);
+  }
+  return rows;
+}
+
+function cornerFrom(value: unknown): [number, number] | null {
+  if (!Array.isArray(value) || value.length < 2) return null;
+  const x = num(value[0]);
+  const y = num(value[1]);
+  return x === null || y === null ? null : [x, y];
+}
+
+/**
+ * A bed mesh reading from Moonraker's `bed_mesh` fields: the probed matrix (empty after
+ * `BED_MESH_CLEAR`) and, when given, `mesh_min`, `mesh_max`, `profile_name` and `profiles`. Null when
+ * the matrix is not rows of numbers. Other fields that are missing or malformed read as unknown.
+ */
+export function bedMeshFrom(
+  probedMatrix: unknown,
+  fields: Record<string, unknown>,
+): BedMeshReading | null {
+  const matrix = matrixFrom(probedMatrix);
+  if (matrix === null) return null;
+  const profileName = fields.profile_name;
+  return {
+    matrix,
+    min: cornerFrom(fields.mesh_min),
+    max: cornerFrom(fields.mesh_max),
+    profileName: typeof profileName === 'string' && profileName !== '' ? profileName : null,
+    savedProfiles: savedProfilesFrom(fields.profiles),
+  };
+}
+
+/** The `profiles` field of `bed_mesh` as each profile's probed matrix; profiles without points are left out. */
+export function savedProfilesFrom(profiles: unknown): Record<string, number[][]> {
+  const savedProfiles: Record<string, number[][]> = {};
+  if (typeof profiles === 'object' && profiles !== null) {
+    for (const [name, profile] of Object.entries(profiles)) {
+      const points = matrixFrom((profile as { points?: unknown } | null)?.points);
+      if (points !== null) savedProfiles[name] = points;
+    }
+  }
+  return savedProfiles;
 }
 
 function fields(value: unknown): Record<string, unknown> {

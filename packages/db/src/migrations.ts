@@ -24,6 +24,9 @@ import * as m0019 from './migrations/0019-on-my-way-checks.ts';
 import * as m0020 from './migrations/0020-hidden-temperature-series.ts';
 import * as m0021 from './migrations/0021-hidden-cameras.ts';
 import * as m0022 from './migrations/0022-setting-values.ts';
+import * as m0023 from './migrations/0023-bed-measurements.ts';
+import * as m0024 from './migrations/0024-notification-bed.ts';
+import * as m0025 from './migrations/0025-profile-setting-values.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -54,6 +57,9 @@ const MIGRATIONS: Record<string, Migration> = {
   '0020-hidden-temperature-series': m0020,
   '0021-hidden-cameras': m0021,
   '0022-setting-values': m0022,
+  '0023-bed-measurements': m0023,
+  '0024-notification-bed': m0024,
+  '0025-profile-setting-values': m0025,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

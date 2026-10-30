@@ -14,6 +14,7 @@ import {
   usePrinterLook,
 } from './states.tsx';
 import { useTimeText } from './time.ts';
+import { describedWith, useWarningSummary, WarningMark } from './WarningMark.tsx';
 
 /** The fixed height of a tile, 96 px; an empty cell beside one keeps it too. */
 export const TILE_HEIGHT = 'h-24';
@@ -37,6 +38,7 @@ export function PrinterTile({ printer, now }: PrinterTileProps) {
   const look = usePrinterLook()(printer, now);
   const broken = useOutOfServiceLook();
   const mode = useModeLabel()(printer.mode);
+  const warnings = useWarningSummary()(printer);
   const nameId = useId();
   const stateId = useId();
   const { progress } = printer.snapshot.job;
@@ -46,6 +48,7 @@ export function PrinterTile({ printer, now }: PrinterTileProps) {
   const ModeIcon = printer.mode === 'manual' ? Tools : Construction;
   const noFilament = !outOfService && printer.needsCheck === null && pausedWithoutFilament(printer);
   const percent = progress === null ? null : `${Math.round(progress * 100)}%`;
+  const extras = noFilament || warnings !== null;
 
   let state = <StatusMark icon={look.icon} tone={look.tone} label={look.label} />;
   let stateText = look.label;
@@ -98,7 +101,7 @@ export function PrinterTile({ printer, now }: PrinterTileProps) {
       aria-labelledby={nameId}
       aria-describedby={stateId}
       data-out-of-service={outOfService}
-      className={`surface flex ${TILE_HEIGHT} min-w-0 items-center gap-3 ${noFilament ? 'px-4 py-3' : 'p-4'} no-underline outline-brass-hi hover:bg-surface-hover ${outOfService ? `${OUT_OF_SERVICE_TILE} text-muted` : 'text-text'}`}
+      className={`surface flex ${TILE_HEIGHT} min-w-0 items-center gap-3 ${extras ? 'px-4 py-3' : 'p-4'} no-underline outline-brass-hi hover:bg-surface-hover ${outOfService ? `${OUT_OF_SERVICE_TILE} text-muted` : 'text-text'}`}
     >
       {printer.photo !== null && (
         <img
@@ -121,18 +124,23 @@ export function PrinterTile({ printer, now }: PrinterTileProps) {
           )}
         </span>
         <span className="flex min-w-0 text-label">{state}</span>
-        {noFilament && (
-          <span className="inline-flex min-w-0 items-center gap-1 font-medium text-body text-check">
-            <WarningAlt size={16} aria-hidden="true" className="shrink-0" />
-            {/* Its own message: the tile's words must fit the narrow edge cells of a table. */}
-            <span className="truncate">
-              {t({ context: 'printer tile', message: 'No filament' })}
-            </span>
+        {extras && (
+          <span data-extras="" className="flex min-w-0 items-center gap-3">
+            {noFilament && (
+              <span className="inline-flex min-w-0 shrink-0 items-center gap-1 font-medium text-body text-check">
+                <WarningAlt size={16} aria-hidden="true" className="shrink-0" />
+                {/* Its own message: the tile's words must fit the narrow edge cells of a table. */}
+                <span className="truncate">
+                  {t({ context: 'printer tile', message: 'No filament' })}
+                </span>
+              </span>
+            )}
+            {warnings !== null && <WarningMark summary={warnings} />}
           </span>
         )}
       </span>
       <span id={stateId} className="sr-only">
-        {stateText}
+        {describedWith(stateText, warnings)}
       </span>
     </Link>
   );

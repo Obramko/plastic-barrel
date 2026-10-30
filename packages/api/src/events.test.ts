@@ -43,6 +43,13 @@ function view(name: string): PrinterView {
     coolingUntil: null,
     coolingS: 0,
     warnings: [],
+    bedLevel: {
+      enabled: false,
+      availability: 'unknown',
+      limitMm: 0.5,
+      quickLimitMm: 1,
+      latest: { quick: null, controlled: null },
+    },
   };
 }
 
@@ -53,6 +60,7 @@ const notification: FarmNotification = {
   printerName: 'Mittens',
   reason: null,
   hold: null,
+  bed: null,
   createdAt: new Date('2026-10-26T04:00:00Z'),
 };
 

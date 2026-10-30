@@ -1,4 +1,5 @@
 import { endSentence } from '@plastic-barrel/core';
+import type { BedNotice } from './events-client.ts';
 
 /** Bot texts. Ukrainian and English ship together (spec 2.1.7); there is no Russian. */
 export type Language = 'en' | 'uk';
@@ -235,13 +236,33 @@ const FARM_NOTIFICATIONS: Record<Language, Record<string, (reason: string | null
   },
 };
 
+/** The bed numbers of a warning, such as "bed deviation 0.67 mm, limit 0.5 (controlled measurement)". */
+const BED: Record<Language, (deviation: string, limit: string, kind: BedNotice['kind']) => string> =
+  {
+    en: (deviation, limit, kind) =>
+      `bed deviation ${deviation} mm, limit ${limit} (${kind === 'quick' ? 'quick mesh' : 'controlled measurement'})`,
+    uk: (deviation, limit, kind) =>
+      `відхилення столу ${deviation} мм, межа ${limit} (${kind === 'quick' ? 'швидка сітка' : 'контрольне вимірювання'})`,
+  };
+
+function bedText(language: Language, bed: BedNotice): string {
+  const deviation = new Intl.NumberFormat(language, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(bed.deviationMm);
+  const limit = new Intl.NumberFormat(language, { maximumFractionDigits: 3 }).format(bed.limitMm);
+  return BED[language](deviation, limit, bed.kind);
+}
+
 export function notificationLine(
   language: Language,
   kind: string,
   printer: string,
   reason: string | null = null,
+  bed: BedNotice | null = null,
 ): string {
   if (kind === 'printer_warning') {
+    if (bed !== null) return `${printer}: ${bedText(language, bed)}`;
     const what =
       (reason === null ? undefined : WARNINGS[language][reason]) ?? OTHER_WARNING[language];
     return `${printer}: ${what}`;

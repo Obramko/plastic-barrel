@@ -5,6 +5,7 @@ import {
   type NotificationKind,
 } from '@plastic-barrel/core';
 import type {
+  BedMeasurementRepository,
   HoldRepository,
   NotificationRepository,
   OnMyWayRepository,
@@ -16,6 +17,7 @@ import type {
 
 /** The core's storage interface, backed by the PostgreSQL repositories. */
 export function createFarmStore(deps: {
+  bedMeasurements: BedMeasurementRepository;
   printers: PrinterRepository;
   notifications: NotificationRepository;
   system: SystemStateRepository;
@@ -42,6 +44,9 @@ export function createFarmStore(deps: {
     openWarnings: () => deps.printerLog.open(),
     addWarning: (printerId, warning, raisedAt) => deps.printerLog.add(printerId, warning, raisedAt),
     clearWarning: (id, clearedAt) => deps.printerLog.clear(id, clearedAt),
+    retitleWarning: (id, subject) => deps.printerLog.retitle(id, subject),
+    addBedMeasurement: (measurement) => deps.bedMeasurements.add(measurement),
+    latestBedMeasurements: (printerId) => deps.bedMeasurements.latest(printerId),
     openHold: () => deps.holds.open(),
     startHold: (hold) => deps.holds.start(hold),
     changeHold: (id, changes) => deps.holds.change(id, changes),
@@ -57,6 +62,7 @@ export function createFarmStore(deps: {
         printerName: notification.printerName,
         reason: notification.reason,
         hold: notification.hold,
+        bed: notification.bed,
         createdAt: notification.createdAt,
       });
       return {
@@ -66,6 +72,7 @@ export function createFarmStore(deps: {
         printerName: stored.printerName,
         reason: notification.reason,
         hold: stored.hold,
+        bed: stored.bed,
         createdAt: stored.createdAt,
       };
     },

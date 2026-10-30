@@ -1,5 +1,6 @@
 import {
   type AdapterEvent,
+  type BedMeshReading,
   type Capability,
   type ConnectionState,
   type HostHealth,
@@ -11,6 +12,7 @@ import {
   type SensorReading,
 } from '@plastic-barrel/core';
 import {
+  bedMeshFrom,
   camerasFrom,
   capabilitiesFrom,
   configFilesFrom,
@@ -27,6 +29,7 @@ import {
   type ProcStats,
   procStatsFrom,
   type SystemFacts,
+  savedProfilesFrom,
   sensorKinds,
   systemFrom,
   throttleFlags,
@@ -80,6 +83,9 @@ export const READ_ONLY_METHODS = [
 export const READ_ONLY_HTTP_PATHS = ['/server/files/config/'] as const;
 
 type ReadOnlyMethod = (typeof READ_ONLY_METHODS)[number];
+
+/** What `bed_mesh` tells besides the probed matrix; asked for when the matrix changes. */
+const BED_MESH_DETAILS = ['mesh_min', 'mesh_max', 'profile_name', 'profiles'];
 
 const KLIPPY_STATES: ReadonlySet<string> = new Set([
   'ready',
@@ -149,6 +155,14 @@ class MoonrakerAdapter implements PrinterAdapter {
   #hostname: string | null = null;
   #klipperVersion: string | null = null;
   #moonrakerVersion: string | null = null;
+  /** Bed mesh events are built one after the other, so they leave in the order the meshes changed. */
+  #meshQueue: Promise<void> = Promise.resolve();
+  /**
+   * The profiles the printer had saved when the last bed mesh event was built (or, before the first
+   * one, when this connection started); null when they could not be read. Klipper saves a freshly
+   * probed mesh into a profile at once, so an event is judged against what was saved before it.
+   */
+  #savedProfiles: Record<string, number[][]> | null = null;
 
   constructor(config: MoonrakerConfig, options: MoonrakerOptions) {
     this.#config = config;
@@ -234,6 +248,19 @@ class MoonrakerAdapter implements PrinterAdapter {
       chunks.push(chunk);
     }
     return Buffer.concat(chunks).toString('utf8');
+  }
+
+  async bedMesh(): Promise<BedMeshReading | null> {
+    const status = record(
+      record(
+        await this.#call('printer.objects.query', {
+          objects: { bed_mesh: ['probed_matrix', ...BED_MESH_DETAILS] },
+        }),
+      ).status,
+    );
+    const mesh = status.bed_mesh;
+    if (mesh === undefined) return null;
+    return bedMeshFrom(record(mesh).probed_matrix, record(mesh));
   }
 
   /** Sends the one kind of HTTP request this adapter makes (`READ_ONLY_HTTP_PATHS`). */
@@ -493,7 +520,11 @@ class MoonrakerAdapter implements PrinterAdapter {
         if (filamentSensorName(name) !== null) {
           subscription[name] = ['filament_detected', 'enabled'];
         }
+        // Only the matrix: it changes when a mesh is probed, loaded or cleared, and Moonraker sends
+        // a subscribed field only then. The rest is asked for when that happens.
+        if (name === 'bed_mesh') subscription[name] = ['probed_matrix'];
       }
+      this.#savedProfiles = null;
       this.#pendingUpdates = [];
       const subscribed = record(
         await this.#call('printer.objects.subscribe', { objects: subscription }),
@@ -507,6 +538,7 @@ class MoonrakerAdapter implements PrinterAdapter {
       this.#stateMessage = null;
       this.#emit({ type: 'capabilities', capabilities });
       this.#emitSnapshot();
+      if (objects.includes('bed_mesh')) this.#seedSavedProfiles();
       this.#scheduleLiveness();
       await this.#refreshMetadata();
       await this.#readPrinterInfo(false);
@@ -527,6 +559,67 @@ class MoonrakerAdapter implements PrinterAdapter {
     if (sameStrings(warnings, this.#softwareWarnings)) return false;
     this.#softwareWarnings = warnings;
     return true;
+  }
+
+  /**
+   * Reads the saved profiles once the subscription is in place, so the first mesh that changes has
+   * something to be judged against. It waits in the same queue as the events: one that follows is
+   * built after it.
+   */
+  #seedSavedProfiles(): void {
+    const generation = this.#generation;
+    this.#meshQueue = this.#meshQueue.then(async () => {
+      if (generation !== this.#generation || this.#stopped) return;
+      const profiles = await this.#readSavedProfiles();
+      if (generation !== this.#generation || this.#stopped) return;
+      if (profiles !== null) this.#savedProfiles = profiles;
+    });
+  }
+
+  /** Asks for the saved profiles only; null when the printer does not answer or has no `bed_mesh`. */
+  async #readSavedProfiles(): Promise<Record<string, number[][]> | null> {
+    try {
+      const answer = await this.#call('printer.objects.query', {
+        objects: { bed_mesh: ['profiles'] },
+      });
+      const mesh = record(record(record(answer).status).bed_mesh);
+      return 'profiles' in mesh ? savedProfilesFrom(mesh.profiles) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Sends the bed mesh when a status update carries a new `probed_matrix`. The matrix comes with the
+   * update; the area and the profiles are read now.
+   *
+   * The event's `savedProfiles` are the profiles the printer had saved before this mesh changed: the
+   * ones read for the previous event (or at the start of the connection). The profiles read now are
+   * kept for the next event, since a fresh `BED_MESH_CALIBRATE` is already saved in them.
+   */
+  #takeBedMesh(update: Record<string, unknown>): void {
+    if (!('probed_matrix' in update)) return;
+    const matrix = update.probed_matrix;
+    const generation = this.#generation;
+    this.#meshQueue = this.#meshQueue.then(async () => {
+      if (generation !== this.#generation || this.#stopped) return;
+      let details: Record<string, unknown> = {};
+      try {
+        const answer = await this.#call('printer.objects.query', {
+          objects: { bed_mesh: BED_MESH_DETAILS },
+        });
+        details = record(record(record(answer).status).bed_mesh);
+      } catch {
+        // The mesh is worth more than its details: it goes out with the area and profiles unknown,
+        // not dropped, and a later reading can fill them in.
+      }
+      if (generation !== this.#generation || this.#stopped) return;
+      const before = this.#savedProfiles ?? {};
+      if ('profiles' in details) this.#savedProfiles = savedProfilesFrom(details.profiles);
+      const reading = bedMeshFrom(matrix, details);
+      if (reading !== null)
+        this.#emit({ type: 'bed_mesh', reading: { ...reading, savedProfiles: before } });
+    });
   }
 
   /**
@@ -673,6 +766,7 @@ class MoonrakerAdapter implements PrinterAdapter {
         this.#status = mergeStatus(this.#status, record(params[0]) as ObjectState);
         this.#takeWebhooks(record(record(params[0]).webhooks));
         this.#emitSnapshot();
+        this.#takeBedMesh(record(record(params[0]).bed_mesh));
         // A finished job may have left files behind, such as a timelapse.
         if (
           ['complete', 'cancelled', 'error'].includes(

@@ -3,6 +3,7 @@ import { rectangleBed } from '@plastic-barrel/core';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AccountRepository } from './accounts.ts';
+import { migrateTo, migrateToLatest } from './migrations.ts';
 import { PrinterModelRepository } from './printer-models.ts';
 import { PrinterRepository } from './printers.ts';
 import { SettingsRepository } from './settings.ts';
@@ -77,6 +78,7 @@ describe('model and printer overrides', () => {
   let models: PrinterModelRepository;
   let printers: PrinterRepository;
   let mittens: string;
+  let mittensProfile: string;
   let pumpkin: string;
   let luna: string;
 
@@ -91,6 +93,7 @@ describe('model and printer overrides', () => {
       })
     ).id;
     const profile = await models.createProfile({ modelId: mittens, name: 'Mittens 0.4' });
+    mittensProfile = profile.id;
     const printer = (name: string, profileId: string | null) =>
       printers.create({
         name,
@@ -105,24 +108,44 @@ describe('model and printer overrides', () => {
 
   it('has none on a fresh database', async () => {
     expect(await settings.overrides('model', mittens)).toEqual({});
+    expect(await settings.overrides('profile', mittensProfile)).toEqual({});
     expect(await settings.overrides('printer', pumpkin)).toEqual({});
   });
 
-  it('stores a model’s and a printer’s values, and clears one with null', async () => {
+  it('stores a model’s, a profile’s and a printer’s values, and clears one with null', async () => {
     await settings.setOverrides('model', mittens, { coolingMin: 30, offlineNotifyMin: 2 }, now);
+    await settings.setOverrides('profile', mittensProfile, { coolingMin: 20, bedCheck: 'on' }, now);
     await settings.setOverrides('printer', pumpkin, { coolingMin: 10 }, now);
     await settings.setOverrides('model', mittens, { offlineNotifyMin: null }, now);
+    await settings.setOverrides('profile', mittensProfile, { bedCheck: null }, now);
     expect(await settings.overrides('model', mittens)).toEqual({ coolingMin: 30 });
+    expect(await settings.overrides('profile', mittensProfile)).toEqual({ coolingMin: 20 });
     expect(await settings.overrides('printer', pumpkin)).toEqual({ coolingMin: 10 });
   });
 
-  it('gives each printer its own values and its model’s', async () => {
+  it('gives each printer its own values, its profile’s and its model’s', async () => {
     const all = await settings.printerOverrides([
-      { id: pumpkin, modelId: mittens },
-      { id: luna, modelId: null },
+      { id: pumpkin, modelId: mittens, profileId: mittensProfile },
+      { id: luna, modelId: null, profileId: null },
     ]);
-    expect(all.get(pumpkin)).toEqual({ model: { coolingMin: 30 }, printer: { coolingMin: 10 } });
-    expect(all.get(luna)).toEqual({ model: {}, printer: {} });
+    expect(all.get(pumpkin)).toEqual({
+      model: { coolingMin: 30 },
+      profile: { coolingMin: 20 },
+      printer: { coolingMin: 10 },
+    });
+    expect(all.get(luna)).toEqual({ model: {}, profile: {}, printer: {} });
+  });
+
+  it('accepts the profile level in the table and refuses an unknown one', async () => {
+    await sql`insert into setting_values (level, target_id, key, value, updated_at) values ('profile', ${mittensProfile}, 'bedLimitMm', '0.3', now())`.execute(
+      test.db,
+    );
+    await expect(
+      sql`insert into setting_values (level, target_id, key, value, updated_at) values ('place', ${mittensProfile}, 'bedLimitMm', '0.3', now())`.execute(
+        test.db,
+      ),
+    ).rejects.toThrow();
+    await settings.setOverrides('profile', mittensProfile, { bedLimitMm: null }, now);
   });
 
   it('ignores stored values a level may not hold or that are no longer valid', async () => {
@@ -132,14 +155,47 @@ describe('model and printer overrides', () => {
     expect(await settings.overrides('printer', luna)).toEqual({});
   });
 
-  it('drops a printer’s values with the printer, and a model’s with the model', async () => {
+  it('drops a profile’s values with the profile', async () => {
+    const spare = (await models.createProfile({ modelId: mittens, name: 'Mittens 0.6' })).id;
+    await settings.setOverrides('profile', spare, { coolingMin: 5 }, now);
+    await models.deleteProfile(spare);
+    const { rows } = await sql<{
+      n: number;
+    }>`select count(*)::int as n from setting_values where target_id = ${spare}`.execute(test.db);
+    expect(rows[0]?.n).toBe(0);
+  });
+
+  it('drops a printer’s values with the printer, and a model’s and its profiles’ with the model', async () => {
     await printers.delete(pumpkin);
     await models.deleteModel(mittens);
     const { rows } = await sql<{
       n: number;
-    }>`select count(*)::int as n from setting_values where target_id in (${pumpkin}, ${mittens})`.execute(
+    }>`select count(*)::int as n from setting_values where target_id in (${pumpkin}, ${mittens}, ${mittensProfile})`.execute(
       test.db,
     );
     expect(rows[0]?.n).toBe(0);
+  });
+});
+
+describe('migration 0025', () => {
+  it('migrates down, dropping the profile values, and up again', async () => {
+    const own = await createTestDatabase();
+    try {
+      const id = '6f1c2b9e-0a3d-4c5e-8f7a-1b2c3d4e5f60';
+      await sql`insert into setting_values (level, target_id, key, value, updated_at) values ('profile', ${id}, 'coolingMin', '5', now()), ('model', ${id}, 'coolingMin', '6', now())`.execute(
+        own.db,
+      );
+      await migrateTo(own.db, '0024-notification-bed');
+      const { rows } = await sql<{ level: string }>`select level from setting_values`.execute(
+        own.db,
+      );
+      expect(rows.map((row) => row.level)).toEqual(['model']);
+      await migrateToLatest(own.db);
+      await sql`insert into setting_values (level, target_id, key, value, updated_at) values ('profile', ${id}, 'coolingMin', '7', now())`.execute(
+        own.db,
+      );
+    } finally {
+      await own.drop();
+    }
   });
 });

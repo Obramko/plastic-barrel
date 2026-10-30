@@ -13,6 +13,12 @@ import { OUT_OF_SERVICE_TILE, useModeLabel } from './states.tsx';
 import { type PrinterStatus, usePrinterStatus } from './status.ts';
 import { parseSort } from './tableSort.ts';
 import { useTimeText } from './time.ts';
+import {
+  describedWith,
+  useWarningSummary,
+  WarningMark,
+  type WarningSummary,
+} from './WarningMark.tsx';
 
 function Photo({ printer, size }: { printer: PrinterView; size: 'size-8' | 'size-10' }) {
   if (printer.photo === null) return null;
@@ -145,6 +151,7 @@ export function PrinterTable({
 }: PrinterTableProps) {
   const columns = useColumnTexts();
   const status = usePrinterStatus();
+  const warningsOf = useWarningSummary();
   const headers: TableSortColumn[] = ['name', 'place', 'state', 'progress', 'ends', 'file'];
   const headerText = (column: TableSortColumn) =>
     column === 'place' && whereColumn === 'cell' ? columns.cell : columns[column];
@@ -182,6 +189,7 @@ export function PrinterTable({
         <tbody>
           {printers.map((printer) => {
             const state = status(printer, now);
+            const warnings = warningsOf(printer);
             const outOfService = state.key === 'out_of_service';
             return (
               <tr
@@ -214,6 +222,7 @@ export function PrinterTable({
                       className="shrink-0"
                     />
                     <Reason status={state} />
+                    {warnings !== null && <WarningMark summary={warnings} />}
                   </span>
                 </td>
                 <td className="pr-3">
@@ -258,11 +267,17 @@ export function PrinterRows({
   where: (printer: PrinterView) => string;
 }) {
   const status = usePrinterStatus();
+  const warningsOf = useWarningSummary();
   return (
     <ul aria-label={label} className="m-0 flex list-none flex-col p-0">
       {printers.map((printer) => (
         <li key={printer.id} className="border-rule border-b">
-          <PrinterRow printer={printer} status={status(printer, now)} where={where(printer)} />
+          <PrinterRow
+            printer={printer}
+            status={status(printer, now)}
+            warnings={warningsOf(printer)}
+            where={where(printer)}
+          />
         </li>
       ))}
     </ul>
@@ -272,10 +287,12 @@ export function PrinterRows({
 function PrinterRow({
   printer,
   status,
+  warnings,
   where,
 }: {
   printer: PrinterView;
   status: PrinterStatus;
+  warnings: WarningSummary | null;
   where: string;
 }) {
   const nameId = useId();
@@ -309,9 +326,10 @@ function PrinterRow({
         </span>
         <Bar status={status} />
         <Reason status={status} />
+        {warnings !== null && <WarningMark summary={warnings} />}
       </span>
       <span id={stateId} className="sr-only">
-        {status.text}
+        {describedWith(status.text, warnings)}
       </span>
     </Link>
   );

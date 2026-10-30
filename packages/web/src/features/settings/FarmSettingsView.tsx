@@ -1,4 +1,5 @@
 import { Trans, useLingui } from '@lingui/react/macro';
+import { BED_SETTING_KEYS } from '@plastic-barrel/core';
 import { useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import type { SettingsBody } from '../../app/api.ts';
@@ -11,6 +12,7 @@ import { FieldGroup } from '../../ui/FieldGroup.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
 import { PAGE_TAB_CLASS, PAGE_TAB_LIST_CLASS, PAGE_TAB_PANEL_CLASS } from '../../ui/pageTabs.ts';
 import { TimeZoneField } from '../../ui/TimeZoneField.tsx';
+import { BedLevelSettings } from './BedLevelSettings.tsx';
 import { GitHubTokenForm } from './GitHubTokenForm.tsx';
 import { FarmPersonalisation, PERSONALISATION_KEYS } from './Personalisation.tsx';
 import { SettingLevels } from './SettingLevels.tsx';
@@ -20,14 +22,19 @@ import { bounds, useSettingTexts } from './texts.ts';
 
 type FarmSettings = SettingsBody['farm'];
 
-/** The settings on the Personalisation tab; this form leaves them alone. */
-const ELSEWHERE: ReadonlySet<string> = new Set(PERSONALISATION_KEYS);
+/** The settings on the Personalisation tab and on the Maintenance tab; the General form leaves them alone. */
+const ELSEWHERE: ReadonlySet<string> = new Set([...PERSONALISATION_KEYS, ...BED_SETTING_KEYS]);
+const BED_KEYS: ReadonlySet<string> = new Set(BED_SETTING_KEYS);
 
-/** The farm's own values that differ from what is stored, as a partial update. */
-function changed(draft: FarmSettings, stored: FarmSettings): FarmSettingsChanges {
+/** The farm's own values that differ from what is stored and that `wanted` names, as a partial update. */
+function changed(
+  draft: FarmSettings,
+  stored: FarmSettings,
+  wanted: (key: string) => boolean,
+): FarmSettingsChanges {
   const changes: Record<string, unknown> = {};
   for (const key of Object.keys(draft) as (keyof FarmSettings)[]) {
-    if (!ELSEWHERE.has(key) && draft[key] !== stored[key]) changes[key] = draft[key];
+    if (wanted(key) && draft[key] !== stored[key]) changes[key] = draft[key];
   }
   return changes as FarmSettingsChanges;
 }
@@ -45,7 +52,7 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
     setState('idle');
   }
 
-  const changes = changed(draft, farm);
+  const changes = changed(draft, farm, (key) => !ELSEWHERE.has(key));
 
   async function submit(): Promise<boolean> {
     setState('pending');
@@ -214,6 +221,45 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
   );
 }
 
+/** The farm's machine care settings: today the bed level check, with its own save. */
+function FarmMaintenanceForm({ farm }: { farm: FarmSettings }) {
+  const { t } = useLingui();
+  const save = useSaveSettings();
+  const [draft, setDraft] = useState(farm);
+  const [state, setState] = useState<SaveState>('idle');
+
+  const changes = changed(draft, farm, (key) => BED_KEYS.has(key));
+
+  async function submit(): Promise<boolean> {
+    setState('pending');
+    const result = await runSave(() => save.farm(changes));
+    setState(result);
+    return result === 'saved';
+  }
+
+  return (
+    <SettingsForm
+      label={t`Maintenance settings`}
+      submitLabel={t`Save maintenance settings`}
+      state={state}
+      isDirty={Object.keys(changes).length > 0}
+      onSave={submit}
+    >
+      <BedLevelSettings
+        level="farm"
+        values={draft}
+        inherited={null}
+        onChange={(key, value) => {
+          // The farm has no level above to follow, so a value is never empty here.
+          if (value === null) return;
+          setDraft((previous) => ({ ...previous, [key]: value }));
+          setState('idle');
+        }}
+      />
+    </SettingsForm>
+  );
+}
+
 export interface FarmSettingsViewProps {
   /** The tab shown; the page keeps it in its address. Without it the view keeps its own. */
   tab?: FarmSettingsTab;
@@ -221,8 +267,10 @@ export interface FarmSettingsViewProps {
 }
 
 /**
- * The farm-wide defaults (`settings.manage`) in two tabs: General, and Personalisation for how the
- * app looks (spec 9.4a). Each person may override some on their account page.
+ * The farm-wide defaults (`settings.manage`) in three tabs: General, Maintenance for the care of
+ * the machines, and Personalisation for how the app looks (spec 9.4a). Each person may override
+ * some on their account page. Maintenance sits between the other two: it changes what the farm
+ * does, so it comes before the look of the app.
  */
 export function FarmSettingsView({ tab, onTabChange }: FarmSettingsViewProps) {
   const { t } = useLingui();
@@ -261,6 +309,9 @@ export function FarmSettingsView({ tab, onTabChange }: FarmSettingsViewProps) {
             <Tab id="general" className={PAGE_TAB_CLASS}>
               <Trans>General</Trans>
             </Tab>
+            <Tab id="maintenance" className={PAGE_TAB_CLASS}>
+              <Trans>Maintenance</Trans>
+            </Tab>
             <Tab id="personalisation" className={PAGE_TAB_CLASS}>
               <Trans>Personalisation</Trans>
             </Tab>
@@ -268,6 +319,9 @@ export function FarmSettingsView({ tab, onTabChange }: FarmSettingsViewProps) {
           <TabPanel id="general" className={PAGE_TAB_PANEL_CLASS}>
             <FarmSettingsForm farm={settings.data.farm} />
             <GitHubTokenForm />
+          </TabPanel>
+          <TabPanel id="maintenance" className={PAGE_TAB_PANEL_CLASS}>
+            <FarmMaintenanceForm farm={settings.data.farm} />
           </TabPanel>
           <TabPanel id="personalisation" className={PAGE_TAB_PANEL_CLASS}>
             <FarmPersonalisation settings={settings.data} />

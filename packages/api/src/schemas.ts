@@ -119,7 +119,8 @@ const WarningFields = {
   subject: Nullable(
     Type.String({
       description:
-        'What it is about when a printer can have several, such as `stepper_x` or a sensor.',
+        'What it is about when a printer can have several, such as `stepper_x` or a sensor; for ' +
+        '`bed_out_of_level` the kind of measurement that found it, `quick` or `controlled`.',
     }),
   ),
   severity: Type.Union([Type.Literal('warning'), Type.Literal('critical')]),
@@ -128,11 +129,51 @@ const WarningFields = {
     Type.Number({
       description:
         'The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` ' +
-        'when the host started, in Unix seconds of its own clock.',
+        'when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the ' +
+        'bed deviation in millimetres.',
     }),
   ),
   raisedAt: DateTime,
 };
+
+const BedSummary = Type.Object(
+  {
+    at: DateTime,
+    deviationMm: Type.Number({ description: 'The highest probed point minus the lowest.' }),
+    limitMm: Type.Number({ description: 'The limit it was judged against when it was taken.' }),
+  },
+  { description: 'One bed measurement in short.' },
+);
+
+const BedLevel = Type.Object(
+  {
+    enabled: Type.Boolean({ description: 'Whether the bed level check is on for this printer.' }),
+    availability: Type.Union(
+      [
+        Type.Literal('available'),
+        Type.Literal('no_bed_mesh'),
+        Type.Literal('no_probe'),
+        Type.Literal('unknown'),
+      ],
+      {
+        description:
+          'Whether the printer can take part: `no_bed_mesh` without a `bed_mesh` section, ' +
+          '`no_probe` with one but without a probe, `unknown` until its capabilities are known.',
+      },
+    ),
+    limitMm: Type.Number({
+      description: 'The limit for a controlled measurement that applies to the printer, in mm.',
+    }),
+    quickLimitMm: Type.Number({
+      description: 'The limit for a quick mesh from a print that applies to the printer, in mm.',
+    }),
+    latest: Type.Object({
+      quick: Nullable(BedSummary),
+      controlled: Nullable(BedSummary),
+    }),
+  },
+  { description: 'The bed level check for this printer.' },
+);
 
 /** A warning that has not cleared yet. */
 export const OpenWarning = Type.Object(WarningFields);
@@ -362,6 +403,7 @@ export const PrinterView = Type.Object({
   warnings: Type.Array(OpenWarning, {
     description: 'Trouble the printer reports about itself that has not cleared yet, oldest first.',
   }),
+  bedLevel: BedLevel,
 });
 
 export const Notification = Type.Object({
@@ -395,6 +437,23 @@ export const Notification = Type.Object({
         description:
           'The clearing hold, for `clearing_hold_set`, `clearing_hold_changed` and ' +
           '`clearing_hold_ended`; null for other kinds.',
+      },
+    ),
+  ),
+  bed: Nullable(
+    Type.Object(
+      {
+        kind: Type.Union([Type.Literal('quick'), Type.Literal('controlled')], {
+          description: 'Which kind of measurement found it.',
+        }),
+        deviationMm: Type.Number({ description: 'How far the bed deviates, in millimetres.' }),
+        limitMm: Type.Number({
+          description: 'The limit the deviation was judged against, in millimetres.',
+        }),
+      },
+      {
+        description:
+          'The bed numbers, for a `printer_warning` with reason `bed_out_of_level`; null for other kinds.',
       },
     ),
   ),
@@ -590,4 +649,29 @@ export const PrinterProfile = Type.Object({
   source: Nullable(CatalogOrigin),
   printerCount: Type.Integer({ description: 'Printers with this profile.' }),
   createdAt: DateTime,
+});
+
+/** One bed measurement as the history lists it: the numbers, without the probed points. */
+export const BedMeasurementSummary = Type.Object({
+  id: Type.String({ format: 'uuid' }),
+  kind: Type.Union([Type.Literal('quick'), Type.Literal('controlled')], {
+    description:
+      '`quick` is the mesh the printer took itself at the start of a print; `controlled` is a ' +
+      'measurement the farm ran under fixed conditions.',
+  }),
+  outcome: Type.Union([Type.Literal('done'), Type.Literal('failed'), Type.Literal('interrupted')]),
+  trigger: Nullable(
+    Type.Union([Type.Literal('manual'), Type.Literal('automatic'), Type.Literal('forced')]),
+  ),
+  startedAt: DateTime,
+  durationS: Nullable(Type.Number({ description: 'How long it took, in seconds.' })),
+  bedTemperatureC: Nullable(Type.Number()),
+  nozzleTemperatureC: Nullable(Type.Number()),
+  deviationMm: Nullable(
+    Type.Number({ description: 'The highest point minus the lowest, in millimetres.' }),
+  ),
+  limitMm: Nullable(
+    Type.Number({ description: 'The limit the deviation was judged against, in millimetres.' }),
+  ),
+  error: Nullable(Type.String({ description: 'Why it failed or was interrupted.' })),
 });

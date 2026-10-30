@@ -1,11 +1,18 @@
 import { describe, expect, it, vi } from 'vitest';
-import { type AdapterEvent, emptySnapshot, type PrinterAdapter } from './adapter.ts';
+import {
+  type AdapterEvent,
+  type Capability,
+  emptySnapshot,
+  type PrinterAdapter,
+} from './adapter.ts';
+import type { BedMeasurement, BedMeshReading } from './bed-level.ts';
 import type { Camera } from './camera.ts';
 import { FakeClock } from './clock.ts';
 import {
   FarmRuntime,
   type FarmStore,
   type HoldChanges,
+  type LatestBedMeasurements,
   PlateInUseError,
   type StoredPrinter,
   type StoredRuntime,
@@ -39,6 +46,9 @@ class FakeAdapter implements PrinterAdapter {
     if (content === undefined) throw new PrinterFileError('not_found', path);
     if (content.length > maxBytes) throw new PrinterFileError('too_large', path);
     return content;
+  }
+  async bedMesh(): Promise<BedMeshReading | null> {
+    return null;
   }
   #listeners = new Set<(event: AdapterEvent) => void>();
   start(): void {
@@ -162,6 +172,24 @@ class MemoryStore implements FarmStore {
   async clearWarning(id: string, clearedAt: Date): Promise<void> {
     const entry = this.log.find((candidate) => candidate.id === id);
     if (entry !== undefined) entry.clearedAt = clearedAt;
+  }
+  async retitleWarning(id: string, subject: string): Promise<void> {
+    const entry = this.log.find((candidate) => candidate.id === id);
+    if (entry !== undefined) entry.subject = subject;
+  }
+  bedMeasurements: BedMeasurement[] = [];
+  async addBedMeasurement(measurement: Omit<BedMeasurement, 'id'>): Promise<string> {
+    const id = `m${this.bedMeasurements.length + 1}`;
+    this.bedMeasurements.push({ ...measurement, id });
+    return id;
+  }
+  async latestBedMeasurements(printerId: string): Promise<LatestBedMeasurements> {
+    const mine = this.bedMeasurements.filter((m) => m.printerId === printerId).reverse();
+    return {
+      quick: mine.find((m) => m.kind === 'quick') ?? null,
+      controlled: mine.find((m) => m.kind === 'controlled') ?? null,
+      done: mine.find((m) => m.outcome === 'done') ?? null,
+    };
   }
 }
 
@@ -371,11 +399,11 @@ describe('FarmRuntime', () => {
       const { store, adapters, farm, clock } = await setup([
         printer('a', {
           everConnected: true,
-          overrides: { model: {}, printer: { offlineNotifyMin: 1 } },
+          overrides: { model: {}, profile: {}, printer: { offlineNotifyMin: 1 } },
         }),
         printer('b', {
           everConnected: true,
-          overrides: { model: { offlineNotifyMin: 2 }, printer: {} },
+          overrides: { model: { offlineNotifyMin: 2 }, profile: {}, printer: {} },
         }),
         printer('c', { everConnected: true }),
       ]);
@@ -751,10 +779,13 @@ describe('FarmRuntime', () => {
     it('cools for the model’s time over the farm’s, and the printer’s own over both', async () => {
       const finished = { everConnected: true, plateCleared: false, finishedAt: at('00:50:00') };
       const { adapters, farm } = await setup([
-        printer('a', { ...finished, overrides: { model: { coolingMin: 30 }, printer: {} } }),
+        printer('a', {
+          ...finished,
+          overrides: { model: { coolingMin: 30 }, profile: {}, printer: {} },
+        }),
         printer('b', {
           ...finished,
-          overrides: { model: { coolingMin: 30 }, printer: { coolingMin: 0 } },
+          overrides: { model: { coolingMin: 30 }, profile: {}, printer: { coolingMin: 0 } },
         }),
         printer('c', finished),
       ]);
@@ -766,11 +797,31 @@ describe('FarmRuntime', () => {
       expect(farm.view('c')).toMatchObject({ coolingS: 900, coolingUntil: at('01:05:00') });
     });
 
+    it('cools for the profile’s time over the model’s, and the printer’s own over both', async () => {
+      const finished = { everConnected: true, plateCleared: false, finishedAt: at('00:50:00') };
+      const model = { coolingMin: 30 };
+      const { adapters, farm } = await setup([
+        printer('a', {
+          ...finished,
+          overrides: { model, profile: { coolingMin: 45 }, printer: {} },
+        }),
+        printer('b', {
+          ...finished,
+          overrides: { model, profile: { coolingMin: 45 }, printer: { coolingMin: 0 } },
+        }),
+      ]);
+      await farm.setFarmSettings({ coolingMin: 15, offlineNotifyMin: 0 });
+      for (const id of ['a', 'b']) adapters.get(id)?.push(online('complete'));
+      await farm.whenIdle();
+      expect(farm.view('a')).toMatchObject({ coolingS: 2700, coolingUntil: at('01:35:00') });
+      expect(farm.view('b')).toMatchObject({ coolingS: 0, coolingUntil: null });
+    });
+
     it('plans a running print with its own cooling time', async () => {
       const { adapters, farm } = await setup([
         printer('a', {
           everConnected: true,
-          overrides: { model: { coolingMin: 30 }, printer: {} },
+          overrides: { model: { coolingMin: 30 }, profile: {}, printer: {} },
         }),
       ]);
       await farm.setFarmSettings({ coolingMin: 15, offlineNotifyMin: 0 });
@@ -800,11 +851,60 @@ describe('FarmRuntime', () => {
         published.push(view.coolingS);
       });
       store.printers = [
-        printer('a', { everConnected: true, overrides: { model: {}, printer: { coolingMin: 5 } } }),
+        printer('a', {
+          everConnected: true,
+          overrides: { model: {}, profile: {}, printer: { coolingMin: 5 } },
+        }),
       ];
       await farm.refresh('a');
       await farm.refresh('a');
       expect(published).toEqual([300]);
+    });
+
+    it('republishes a printer whose profile value changed when it is refreshed', async () => {
+      const { adapters, hooks, farm, store } = await setup([printer('a', { everConnected: true })]);
+      adapters.get('a')?.push(online());
+      await farm.whenIdle();
+      const published: number[] = [];
+      hooks.printerUpdated.tap('test', (view) => {
+        published.push(view.coolingS);
+      });
+      store.printers = [
+        printer('a', {
+          everConnected: true,
+          overrides: { model: {}, profile: { coolingMin: 7 }, printer: {} },
+        }),
+      ];
+      await farm.refresh('a');
+      await farm.refresh('a');
+      expect(published).toEqual([420]);
+    });
+
+    it('re-reads a printer whose override of another catalog setting changed', async () => {
+      const { adapters, hooks, farm, store } = await setup([printer('a', { everConnected: true })]);
+      adapters.get('a')?.push(online());
+      await farm.whenIdle();
+      let published = 0;
+      hooks.printerUpdated.tap('test', () => {
+        published += 1;
+      });
+      store.printers = [
+        printer('a', {
+          everConnected: true,
+          overrides: { model: {}, profile: {}, printer: { bedLimitMm: 0.2 } },
+        }),
+      ];
+      await farm.refresh('a');
+      await farm.refresh('a');
+      expect(published).toBe(1);
+      store.printers = [
+        printer('a', {
+          everConnected: true,
+          overrides: { model: { bedLimitMm: 0.2 }, profile: {}, printer: {} },
+        }),
+      ];
+      await farm.refresh('a');
+      expect(published).toBe(2);
     });
   });
 
@@ -1835,5 +1935,470 @@ describe('on my way', () => {
     clock.set(at('01:01:00'));
     await expect.poll(() => store.ways[0]?.endReason).toBe('timed_out');
     await farm.stop();
+  });
+});
+
+describe('bed level check', () => {
+  const FLAT = [
+    [0, 0.2],
+    [0.42, 0.1],
+  ];
+  const BAD = [
+    [0, 0.6],
+    [-0.6, 0.1],
+  ];
+  const BAD_AGAIN = [
+    [0.1, 0.7],
+    [-0.5, 0.2],
+  ];
+
+  function reading(matrix: number[][], savedProfiles: Record<string, number[][]> = {}) {
+    return {
+      matrix,
+      min: [10, 10] as [number, number],
+      max: [200, 200] as [number, number],
+      profileName: 'default',
+      savedProfiles,
+    } satisfies BedMeshReading;
+  }
+
+  function capable(adapter: FakeAdapter | undefined, ...capabilities: Capability[]): void {
+    adapter?.emit({ type: 'capabilities', capabilities: new Set(capabilities) });
+  }
+
+  function controlled(
+    printerId: string,
+    deviationMm: number,
+    at = '2026-10-25T09:00:00Z',
+  ): BedMeasurement {
+    return {
+      id: 'c1',
+      printerId,
+      kind: 'controlled',
+      outcome: 'done',
+      trigger: 'manual',
+      startedAt: new Date(at),
+      durationS: 1500,
+      bedTemperatureC: 60,
+      nozzleTemperatureC: null,
+      matrix: [
+        [0, deviationMm],
+        [0, 0],
+      ],
+      min: null,
+      max: null,
+      deviationMm,
+      limitMm: 0.5,
+      error: null,
+    };
+  }
+
+  function bedWarnings(store: MemoryStore) {
+    return store.log.filter((entry) => entry.condition === 'bed_out_of_level');
+  }
+
+  async function ready(on = true) {
+    const world = await setup([printer('a', { name: 'Mittens', everConnected: true })]);
+    const adapter = world.adapters.get('a');
+    capable(adapter, 'bed_mesh', 'bed_probe');
+    if (on) await world.farm.setFarmSettings({ bedCheck: 'on' });
+    adapter?.push(online());
+    await world.farm.whenIdle();
+    world.store.notifications.length = 0;
+    return { ...world, adapter };
+  }
+
+  it('is off by default: a mesh event records nothing', async () => {
+    const { store, adapter, farm } = await ready(false);
+    adapter?.emit({ type: 'bed_mesh', reading: reading(BAD) });
+    await farm.whenIdle();
+    expect(store.bedMeasurements).toEqual([]);
+    expect(store.notifications).toEqual([]);
+    expect(farm.view('a')?.bedLevel).toMatchObject({ enabled: false, availability: 'available' });
+  });
+
+  it('records a good quick mesh with its numbers and warns about nothing', async () => {
+    const { store, adapter, farm } = await ready();
+    adapter?.emit({ type: 'bed_mesh', reading: reading(FLAT) });
+    await farm.whenIdle();
+    expect(store.bedMeasurements).toEqual([
+      {
+        id: 'm1',
+        printerId: 'a',
+        kind: 'quick',
+        outcome: 'done',
+        trigger: null,
+        startedAt: new Date('2026-10-26T01:00:00Z'),
+        durationS: null,
+        bedTemperatureC: null,
+        nozzleTemperatureC: null,
+        matrix: FLAT,
+        min: [10, 10],
+        max: [200, 200],
+        deviationMm: 0.42,
+        limitMm: 1,
+        error: null,
+      },
+    ]);
+    expect(bedWarnings(store)).toEqual([]);
+    expect(store.notifications).toEqual([]);
+    expect(farm.view('a')?.bedLevel).toEqual({
+      enabled: true,
+      availability: 'available',
+      limitMm: 0.5,
+      quickLimitMm: 1,
+      latest: {
+        quick: { at: new Date('2026-10-26T01:00:00Z'), deviationMm: 0.42, limitMm: 1 },
+        controlled: null,
+      },
+    });
+  });
+
+  it('takes the bed and nozzle temperatures from the snapshot when it has them', async () => {
+    const { store, adapter, farm } = await ready();
+    const snapshot = online();
+    adapter?.push({
+      ...snapshot,
+      heaters: [
+        {
+          id: 'heater_bed',
+          kind: 'bed',
+          temperature: 58.5,
+          target: 60,
+          power: null,
+          maxPower: null,
+        },
+        {
+          id: 'extruder',
+          kind: 'extruder',
+          temperature: 31,
+          target: 0,
+          power: null,
+          maxPower: null,
+        },
+      ],
+    });
+    adapter?.emit({ type: 'bed_mesh', reading: reading(FLAT) });
+    await farm.whenIdle();
+    expect(store.bedMeasurements[0]).toMatchObject({
+      bedTemperatureC: 58.5,
+      nozzleTemperatureC: 31,
+    });
+  });
+
+  it('opens one warning and one notification for a bad quick mesh', async () => {
+    const { store, adapter, farm } = await ready();
+    adapter?.emit({ type: 'bed_mesh', reading: reading(BAD) });
+    await farm.whenIdle();
+    expect(bedWarnings(store)).toMatchObject([
+      {
+        printerId: 'a',
+        subject: 'quick',
+        severity: 'warning',
+        message: '1.20 mm over 1 mm',
+        value: 1.2,
+        clearedAt: null,
+      },
+    ]);
+    expect(store.notifications).toMatchObject([
+      {
+        kind: 'printer_warning',
+        printerId: 'a',
+        printerName: 'Mittens',
+        reason: 'bed_out_of_level',
+        bed: { kind: 'quick', deviationMm: 1.2, limitMm: 1 },
+      },
+    ]);
+    expect(farm.view('a')?.warnings.map((warning) => warning.condition)).toEqual([
+      'bed_out_of_level',
+    ]);
+  });
+
+  it('adds a second bad quick mesh to the history and raises nothing more', async () => {
+    const { store, adapter, farm } = await ready();
+    adapter?.emit({ type: 'bed_mesh', reading: reading(BAD) });
+    adapter?.emit({ type: 'bed_mesh', reading: reading(BAD_AGAIN) });
+    await farm.whenIdle();
+    expect(store.bedMeasurements).toHaveLength(2);
+    expect(bedWarnings(store)).toHaveLength(1);
+    expect(store.notifications).toHaveLength(1);
+  });
+
+  it('records neither the same points twice, nor a loaded saved profile, nor an empty mesh', async () => {
+    const { store, adapter, farm } = await ready();
+    adapter?.emit({ type: 'bed_mesh', reading: reading(FLAT) });
+    adapter?.emit({ type: 'bed_mesh', reading: reading(FLAT) });
+    // BED_MESH_PROFILE LOAD of a profile the printer already had: its points were saved before.
+    adapter?.emit({ type: 'bed_mesh', reading: reading(BAD, { default: BAD }) });
+    adapter?.emit({ type: 'bed_mesh', reading: reading([]) });
+    await farm.whenIdle();
+    expect(store.bedMeasurements).toHaveLength(1);
+    expect(bedWarnings(store)).toEqual([]);
+  });
+
+  it('records a freshly calibrated mesh although the printer saved it into a profile', async () => {
+    const { store, adapter, farm } = await ready();
+    // BED_MESH_CALIBRATE: the profiles saved before hold the old mesh, the new one is in no profile yet.
+    adapter?.emit({ type: 'bed_mesh', reading: reading(BAD, { default: FLAT }) });
+    await farm.whenIdle();
+    expect(store.bedMeasurements).toHaveLength(1);
+    expect(store.bedMeasurements[0]?.kind).toBe('quick');
+    expect(bedWarnings(store)).toHaveLength(1);
+  });
+
+  it('records nothing when three printers load a copied default profile', async () => {
+    const { store, adapters, farm } = await setup([
+      printer('a', { name: 'Mittens' }),
+      printer('b', { name: 'Luna' }),
+      printer('c', { name: 'Socks' }),
+    ]);
+    await farm.setFarmSettings({ bedCheck: 'on' });
+    for (const id of ['a', 'b', 'c']) {
+      const adapter = adapters.get(id);
+      capable(adapter, 'bed_mesh', 'bed_probe');
+      adapter?.emit({ type: 'bed_mesh', reading: reading(BAD, { default: BAD }) });
+    }
+    await farm.whenIdle();
+    expect(store.bedMeasurements).toEqual([]);
+    expect(store.log).toEqual([]);
+  });
+
+  it('closes a quick warning silently when a good quick mesh follows', async () => {
+    const { store, adapter, farm, clock } = await ready();
+    adapter?.emit({ type: 'bed_mesh', reading: reading(BAD) });
+    await farm.whenIdle();
+    clock.advance(60_000);
+    adapter?.emit({ type: 'bed_mesh', reading: reading(FLAT) });
+    await farm.whenIdle();
+    expect(bedWarnings(store)[0]?.clearedAt).toEqual(clock.now());
+    expect(farm.view('a')?.warnings).toEqual([]);
+    expect(store.notifications).toHaveLength(1);
+  });
+
+  it('judges the latest measurement again when the limit changes', async () => {
+    const { store, farm } = await setup(
+      [printer('a', { name: 'Mittens', everConnected: true })],
+      (s) => {
+        s.bedMeasurements.push(controlled('a', 0.4));
+      },
+    );
+    await farm.setFarmSettings({ bedCheck: 'on' });
+    expect(bedWarnings(store)).toEqual([]);
+    await farm.setFarmSettings({ bedCheck: 'on', bedLimitMm: 0.3 });
+    expect(bedWarnings(store)).toMatchObject([{ subject: 'controlled', value: 0.4 }]);
+    expect(store.notifications).toMatchObject([
+      {
+        kind: 'printer_warning',
+        reason: 'bed_out_of_level',
+        bed: { kind: 'controlled', deviationMm: 0.4, limitMm: 0.3 },
+      },
+    ]);
+    // An unrelated change does nothing.
+    await farm.setFarmSettings({ bedCheck: 'on', bedLimitMm: 0.3, coolingMin: 5 });
+    expect(store.notifications).toHaveLength(1);
+    await farm.setFarmSettings({ bedCheck: 'on', bedLimitMm: 0.5 });
+    expect(bedWarnings(store)[0]?.clearedAt).not.toBeNull();
+    expect(store.notifications).toHaveLength(1);
+    expect(farm.view('a')?.warnings).toEqual([]);
+  });
+
+  it('judges again when a printer override changes the quick limit', async () => {
+    const { store, adapter, farm } = await ready();
+    adapter?.emit({ type: 'bed_mesh', reading: reading(BAD) });
+    await farm.whenIdle();
+    expect(bedWarnings(store)).toHaveLength(1);
+    store.printers = [
+      printer('a', {
+        name: 'Mittens',
+        everConnected: true,
+        overrides: { model: {}, profile: {}, printer: { bedQuickLimitMm: 1.5 } },
+      }),
+    ];
+    await farm.refresh('a');
+    expect(bedWarnings(store)[0]?.clearedAt).not.toBeNull();
+    expect(farm.view('a')?.bedLevel).toMatchObject({ limitMm: 0.5, quickLimitMm: 1.5 });
+    expect(store.notifications).toHaveLength(1);
+  });
+
+  it('judges again when a profile value changes the quick limit', async () => {
+    const { store, adapter, farm } = await ready();
+    adapter?.emit({ type: 'bed_mesh', reading: reading(BAD) });
+    await farm.whenIdle();
+    expect(bedWarnings(store)).toHaveLength(1);
+    store.printers = [
+      printer('a', {
+        name: 'Mittens',
+        everConnected: true,
+        profileId: 'mittens-0.4',
+        overrides: { model: {}, profile: { bedQuickLimitMm: 1.5 }, printer: {} },
+      }),
+    ];
+    await farm.refresh('a');
+    expect(bedWarnings(store)[0]?.clearedAt).not.toBeNull();
+    expect(farm.view('a')?.bedLevel).toMatchObject({ limitMm: 0.5, quickLimitMm: 1.5 });
+  });
+
+  it('closes the warning without a notification when the check is switched off', async () => {
+    const { store, adapter, farm } = await ready();
+    adapter?.emit({ type: 'bed_mesh', reading: reading(BAD) });
+    await farm.whenIdle();
+    await farm.setFarmSettings({ bedCheck: 'off' });
+    expect(bedWarnings(store)[0]?.clearedAt).not.toBeNull();
+    expect(store.notifications).toHaveLength(1);
+    expect(farm.view('a')).toMatchObject({ warnings: [], bedLevel: { enabled: false } });
+    adapter?.emit({ type: 'bed_mesh', reading: reading(FLAT) });
+    await farm.whenIdle();
+    expect(store.bedMeasurements).toHaveLength(1);
+  });
+
+  it('closes the warning without a notification when a reload turns the check off', async () => {
+    const { store, adapter, hooks, farm } = await ready();
+    adapter?.emit({ type: 'bed_mesh', reading: reading(BAD) });
+    await farm.whenIdle();
+    expect(farm.view('a')?.warnings).toHaveLength(1);
+    store.printers = [
+      printer('a', {
+        name: 'Mittens',
+        everConnected: true,
+        profileId: 'mittens-0.4',
+        overrides: { model: { bedCheck: 'off' }, profile: {}, printer: {} },
+      }),
+    ];
+    const published: PrinterView[] = [];
+    hooks.printerUpdated.tap('test', (view) => {
+      published.push(view);
+    });
+    await farm.reload('a');
+    await farm.whenIdle();
+    expect(bedWarnings(store)[0]?.clearedAt).not.toBeNull();
+    expect(store.notifications).toHaveLength(1);
+    expect(farm.view('a')).toMatchObject({ warnings: [], bedLevel: { enabled: false } });
+    expect(published.at(-1)?.warnings).toEqual([]);
+  });
+
+  it('judges the latest measurement again when a reload changes the limit', async () => {
+    const { store, farm } = await setup(
+      [printer('a', { name: 'Mittens', everConnected: true })],
+      (s) => {
+        s.bedMeasurements.push(controlled('a', 0.4));
+      },
+    );
+    await farm.setFarmSettings({ bedCheck: 'on' });
+    expect(bedWarnings(store)).toEqual([]);
+    store.printers = [
+      printer('a', {
+        name: 'Mittens',
+        everConnected: true,
+        overrides: { model: { bedLimitMm: 0.3 }, profile: {}, printer: {} },
+      }),
+    ];
+    await farm.reload('a');
+    await farm.whenIdle();
+    expect(bedWarnings(store)).toMatchObject([{ subject: 'controlled', value: 0.4 }]);
+    expect(store.notifications).toMatchObject([
+      { kind: 'printer_warning', bed: { kind: 'controlled', deviationMm: 0.4, limitMm: 0.3 } },
+    ]);
+    expect(farm.view('a')?.warnings.map((warning) => warning.condition)).toEqual([
+      'bed_out_of_level',
+    ]);
+  });
+
+  it('raises no second notification after a restart with the warning open', async () => {
+    const { store, adapters, farm } = await setup(
+      [printer('a', { name: 'Mittens', everConnected: true })],
+      (s) => {
+        s.log.push({
+          id: 'w1',
+          printerId: 'a',
+          condition: 'bed_out_of_level',
+          subject: 'quick',
+          severity: 'warning',
+          message: '1.20 mm over 1 mm',
+          value: 1.2,
+          raisedAt: new Date('2026-10-25T22:00:00Z'),
+          clearedAt: null,
+        });
+        s.bedMeasurements.push({
+          ...controlled('a', 1.2),
+          kind: 'quick',
+          trigger: null,
+          limitMm: 1,
+        });
+      },
+    );
+    await farm.setFarmSettings({ bedCheck: 'on' });
+    const adapter = adapters.get('a');
+    capable(adapter, 'bed_mesh', 'bed_probe');
+    adapter?.emit({ type: 'bed_mesh', reading: reading(BAD_AGAIN) });
+    await farm.whenIdle();
+    expect(farm.view('a')?.warnings.map((warning) => warning.id)).toEqual(['w1']);
+    expect(bedWarnings(store)).toHaveLength(1);
+    expect(store.notifications).toEqual([]);
+    expect(store.bedMeasurements).toHaveLength(2);
+  });
+
+  it('does not take the first mesh after a restart for a new one when it matches the last', async () => {
+    const { store, adapters, farm } = await setup(
+      [printer('a', { name: 'Mittens', everConnected: true })],
+      (s) => {
+        s.bedMeasurements.push({
+          ...controlled('a', 0.42),
+          kind: 'quick',
+          matrix: FLAT,
+          trigger: null,
+          limitMm: 1,
+        });
+      },
+    );
+    await farm.setFarmSettings({ bedCheck: 'on' });
+    const adapter = adapters.get('a');
+    capable(adapter, 'bed_mesh', 'bed_probe');
+    adapter?.emit({ type: 'bed_mesh', reading: reading(FLAT) });
+    await farm.whenIdle();
+    expect(store.bedMeasurements).toHaveLength(1);
+  });
+
+  it('reports availability from the capabilities and records nothing without a probe', async () => {
+    const { store, adapters, farm } = await setup([printer('a', { name: 'Mittens' })]);
+    await farm.setFarmSettings({ bedCheck: 'on' });
+    const adapter = adapters.get('a');
+    expect(farm.view('a')?.bedLevel.availability).toBe('unknown');
+    capable(adapter, 'bed_mesh');
+    await farm.whenIdle();
+    expect(farm.view('a')?.bedLevel.availability).toBe('no_probe');
+    adapter?.emit({ type: 'bed_mesh', reading: reading(BAD) });
+    await farm.whenIdle();
+    expect(store.bedMeasurements).toEqual([]);
+    expect(store.log).toEqual([]);
+    capable(adapter, 'bed_probe');
+    await farm.whenIdle();
+    expect(farm.view('a')?.bedLevel.availability).toBe('no_bed_mesh');
+    capable(adapter, 'bed_mesh', 'bed_probe');
+    await farm.whenIdle();
+    expect(farm.view('a')?.bedLevel.availability).toBe('available');
+  });
+
+  it('keeps a controlled warning when a quick mesh is good, and upgrades a quick one', async () => {
+    const { store, farm } = await setup(
+      [printer('a', { name: 'Mittens', everConnected: true })],
+      (s) => {
+        s.log.push({
+          id: 'w1',
+          printerId: 'a',
+          condition: 'bed_out_of_level',
+          subject: 'quick',
+          severity: 'warning',
+          message: '1.20 mm over 1 mm',
+          value: 1.2,
+          raisedAt: new Date('2026-10-25T22:00:00Z'),
+          clearedAt: null,
+        });
+        s.bedMeasurements.push(controlled('a', 0.4));
+      },
+    );
+    await farm.setFarmSettings({ bedCheck: 'on', bedLimitMm: 0.3 });
+    expect(store.log).toMatchObject([{ id: 'w1', subject: 'controlled', clearedAt: null }]);
+    expect(farm.view('a')?.warnings.map((warning) => warning.subject)).toEqual(['controlled']);
+    expect(store.notifications).toEqual([]);
   });
 });

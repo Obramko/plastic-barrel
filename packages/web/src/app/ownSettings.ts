@@ -1,7 +1,8 @@
+import { BED_SETTING_KEYS, type BedSettingKey, type Settings } from '@plastic-barrel/core';
 import type { paths } from '@plastic-barrel/sdk';
 import { queryOptions } from '@tanstack/react-query';
 import { type Api, ApiError } from './api.ts';
-import { MODELS_KEY } from './models.ts';
+import { MODELS_KEY, PROFILES_KEY } from './models.ts';
 import { PRINTERS_KEY } from './printers.ts';
 
 /** A printer's settings at each level (`GET /api/printers/{id}/settings`). */
@@ -10,11 +11,25 @@ export type PrinterSettingLevels =
 /** A printer model's settings at each level (`GET /api/printer-models/{id}/settings`). */
 export type ModelSettingLevels =
   paths['/api/printer-models/{id}/settings']['get']['responses'][200]['content']['application/json'];
-export type OwnSettingKey = keyof PrinterSettingLevels;
-/** A model's or a printer's own values; null inherits. */
-export type OwnValues = Record<OwnSettingKey, number | null>;
+/** A printer profile's settings at each level (`GET /api/printer-profiles/{id}/settings`). */
+export type ProfileSettingLevels =
+  paths['/api/printer-profiles/{id}/settings']['get']['responses'][200]['content']['application/json'];
+/** The settings a model, a profile and a printer may set for themselves. */
+export type OwnSettingKey = 'coolingMin' | 'offlineNotifyMin' | BedSettingKey;
+/** A model's, a profile's or a printer's own values; null inherits. */
+export type OwnValues = { [K in OwnSettingKey]: Settings[K] | null };
+/** The levels a form sets its own values at. */
+export type OwnLevel = 'model' | 'profile' | 'printer';
+/** What a level uses while its own value is empty, and the level it comes from. */
+export type OwnInherited = {
+  [K in OwnSettingKey]: { value: Settings[K]; from: 'farm' | 'model' | 'profile' };
+};
 
-export const OWN_SETTING_KEYS: readonly OwnSettingKey[] = ['coolingMin', 'offlineNotifyMin'];
+export const OWN_SETTING_KEYS: readonly OwnSettingKey[] = [
+  'coolingMin',
+  'offlineNotifyMin',
+  ...BED_SETTING_KEYS,
+];
 
 export function printerSettingsKey(id: string) {
   return [...PRINTERS_KEY, id, 'settings'] as const;
@@ -22,6 +37,10 @@ export function printerSettingsKey(id: string) {
 
 export function modelSettingsKey(id: string) {
   return [...MODELS_KEY, id, 'settings'] as const;
+}
+
+export function profileSettingsKey(id: string) {
+  return [...PROFILES_KEY, id, 'settings'] as const;
 }
 
 export function printerSettingsQuery(api: Api, id: string) {
@@ -32,6 +51,19 @@ export function printerSettingsQuery(api: Api, id: string) {
         params: { path: { id } },
       });
       if (data === undefined) throw new ApiError('GET printer settings', response.status);
+      return data;
+    },
+  });
+}
+
+export function profileSettingsQuery(api: Api, id: string) {
+  return queryOptions({
+    queryKey: profileSettingsKey(id),
+    queryFn: async () => {
+      const { data, response } = await api.GET('/api/printer-profiles/{id}/settings', {
+        params: { path: { id } },
+      });
+      if (data === undefined) throw new ApiError('GET profile settings', response.status);
       return data;
     },
   });
@@ -50,23 +82,57 @@ export function modelSettingsQuery(api: Api, id: string) {
   });
 }
 
+/**
+ * The levels of one setting in an answer. A model's answer stops at `model`, a profile's at
+ * `profile`; a printer's holds all of them.
+ */
+interface Levels {
+  farm: unknown;
+  model: unknown;
+  profile?: unknown;
+  printer?: unknown;
+}
+
 /** The own values in an answer, as a form edits them. */
 export function ownValues(
-  levels: ModelSettingLevels | PrinterSettingLevels,
-  level: 'model' | 'printer',
+  levels: ModelSettingLevels | ProfileSettingLevels | PrinterSettingLevels,
+  level: OwnLevel,
 ): OwnValues {
-  const own = (key: OwnSettingKey) => {
-    const setting = levels[key];
-    return level === 'printer' && 'printer' in setting ? setting.printer : setting.model;
-  };
-  return { coolingMin: own('coolingMin'), offlineNotifyMin: own('offlineNotifyMin') };
+  // The keys are the same in every answer; the cast only sets aside the per-key value types.
+  const entries = OWN_SETTING_KEYS.map((key) => {
+    const setting: Levels = levels[key];
+    return [key, setting[level]];
+  });
+  return Object.fromEntries(entries) as OwnValues;
+}
+
+/**
+ * What applies to a level while its own value is empty: the nearest level above it that sets a
+ * value, else the farm. A printer follows its profile, then its model; a profile follows its model;
+ * a model follows the farm.
+ */
+export function inheritedValues(
+  levels: ModelSettingLevels | ProfileSettingLevels | PrinterSettingLevels,
+  level: OwnLevel,
+): OwnInherited {
+  const entries = OWN_SETTING_KEYS.map((key) => {
+    const setting: Levels = levels[key];
+    if (level === 'printer' && setting.profile != null) {
+      return [key, { value: setting.profile, from: 'profile' }];
+    }
+    if (level !== 'model' && setting.model !== null) {
+      return [key, { value: setting.model, from: 'model' }];
+    }
+    return [key, { value: setting.farm, from: 'farm' }];
+  });
+  return Object.fromEntries(entries) as OwnInherited;
 }
 
 /** What a save sends: each value that changed, null to clear one. */
 export function ownChanges(draft: OwnValues, stored: OwnValues): Partial<OwnValues> {
-  const changes: Partial<OwnValues> = {};
+  const changes: Record<string, unknown> = {};
   for (const key of OWN_SETTING_KEYS) {
     if (draft[key] !== stored[key]) changes[key] = draft[key];
   }
-  return changes;
+  return changes as Partial<OwnValues>;
 }

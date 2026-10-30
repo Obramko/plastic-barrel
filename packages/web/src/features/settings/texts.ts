@@ -5,8 +5,17 @@ import { SETTINGS, type SettingKey } from '@plastic-barrel/core';
 /** The range a number setting accepts, from the registry the server validates with. */
 export function bounds(key: SettingKey): { minValue: number; maxValue: number } {
   const type = SETTINGS[key].type;
-  if (type.kind !== 'integer') throw new Error(`${key} is not a number setting`);
+  if (type.kind !== 'integer' && type.kind !== 'decimal') {
+    throw new Error(`${key} is not a number setting`);
+  }
   return { minValue: type.minimum, maxValue: type.maximum };
+}
+
+/** The size of one step of a decimal setting, such as 0.01 for hundredths of a millimetre. */
+export function stepOf(key: SettingKey): number {
+  const type = SETTINGS[key].type;
+  if (type.kind !== 'decimal') throw new Error(`${key} is not a decimal setting`);
+  return type.step;
 }
 
 /** What each setting means, in plain words, and how its values read. */

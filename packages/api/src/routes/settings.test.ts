@@ -21,6 +21,18 @@ const DEFAULTS = {
   configBackupKeepVersions: 50,
   coolingMin: 0,
   offlineNotifyMin: 5,
+  bedCheck: 'off',
+  bedAutoMeasure: 'off',
+  bedLimitMm: 0.5,
+  bedQuickLimitMm: 0,
+  bedIntervalDays: 7,
+  bedForceDays: 0,
+  bedTempC: 0,
+  bedNoPlateTempC: 60,
+  bedSoakHeightMm: 10,
+  bedSoakMin: 20,
+  bedNozzleTempC: 0,
+  bedCommand: 'BED_MESH_CALIBRATE PROFILE=plastic_barrel',
   displayStyleComputer: 'cards',
   displayPlacesComputer: 'all',
   displayStylePhone: 'cards',
@@ -149,6 +161,40 @@ describe('settings API', () => {
     });
   });
 
+  it('sets the farm values of the bed level check, a decimal and a command among them', async () => {
+    const response = await put(admin, 'farm', {
+      bedCheck: 'on',
+      bedLimitMm: 0.35,
+      bedIntervalDays: 14,
+      bedCommand: 'BED_MESH_CALIBRATE PROFILE=plastic_barrel METHOD=automatic',
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json().farm).toMatchObject({
+      bedCheck: 'on',
+      bedLimitMm: 0.35,
+      bedIntervalDays: 14,
+      bedCommand: 'BED_MESH_CALIBRATE PROFILE=plastic_barrel METHOD=automatic',
+    });
+    expect((await get(viewer)).json().effective).toMatchObject({ bedLimitMm: 0.35 });
+    await put(admin, 'farm', {
+      bedCheck: 'off',
+      bedLimitMm: 0.5,
+      bedIntervalDays: 7,
+      bedCommand: DEFAULTS.bedCommand,
+    });
+  });
+
+  it.each([
+    ['a limit under the smallest', { bedLimitMm: 0.001 }],
+    ['a limit over the largest', { bedLimitMm: 5.01 }],
+    ['a limit between two steps', { bedLimitMm: 0.123 }],
+    ['a command that writes the configuration', { bedCommand: 'SAVE_CONFIG' }],
+  ] as const)('refuses %s as a farm bed value with invalid_setting', async (_, payload) => {
+    const response = await put(admin, 'farm', payload);
+    expect(response.statusCode).toBe(400);
+    expect(response.json().code).toBe('invalid_setting');
+  });
+
   it('refuses a farm value for the table sort, which is each person’s own', async () => {
     const response = await put(admin, 'farm', { displaySortComputer: 'name:desc' });
     expect(response.statusCode).toBe(400);
@@ -186,6 +232,8 @@ describe('settings API', () => {
     ['a cooling time over 120 minutes', 'farm', { coolingMin: 121 }],
     ['a cooling time as a personal override', 'mine', { coolingMin: 10 }],
     ['an offline delay as a personal override', 'mine', { offlineNotifyMin: 10 }],
+    ['a command over the length', 'farm', { bedCommand: `BED_MESH_CALIBRATE ${'A'.repeat(1000)}` }],
+    ['a bed limit as a personal override', 'mine', { bedLimitMm: 0.3 }],
     ['null for a farm value', 'farm', { language: null }],
   ] as const)('refuses %s', async (_, layer, payload) => {
     const response = await put(admin, layer, payload);

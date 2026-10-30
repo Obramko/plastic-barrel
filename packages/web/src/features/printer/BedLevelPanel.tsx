@@ -1,0 +1,335 @@
+import { WarningAlt } from '@carbon/icons-react';
+import { plural } from '@lingui/core/macro';
+import { Trans, useLingui } from '@lingui/react/macro';
+import { useQuery } from '@tanstack/react-query';
+import { type ReactNode, useState } from 'react';
+import { type PrinterView, useApi } from '../../app/api.ts';
+import { useClock } from '../../app/clock.ts';
+import { useDates } from '../../app/dates.ts';
+import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
+import { BedChart, useMillimetres } from './BedChart.tsx';
+import {
+  type BedHistory,
+  type BedKind,
+  type BedRange,
+  bedMeasurementsQuery,
+  isEmpty,
+  shapeHistory,
+} from './bedChart.ts';
+import { Panel } from './panels.tsx';
+
+/** How many rows of the table show before the rest is asked for. */
+const ROWS_SHOWN = 12;
+
+type Latest = PrinterView['bedLevel']['latest'][BedKind];
+
+function useKindName(): (kind: BedKind) => string {
+  const { t } = useLingui();
+  return (kind) => (kind === 'controlled' ? t`Controlled measurement` : t`Quick mesh`);
+}
+
+function useWhen(): (atMs: number) => string {
+  const dates = useDates();
+  return (atMs) =>
+    dates.format(new Date(atMs), {
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    });
+}
+
+function OverLimit() {
+  return (
+    <span className="inline-flex items-center gap-1">
+      <WarningAlt size={16} aria-hidden="true" className="shrink-0 text-check" />
+      <Trans>Over the limit</Trans>
+    </span>
+  );
+}
+
+/** The latest value of one kind against its limit. The numbers come from the printer's view. */
+function Latest({ kind, latest }: { kind: BedKind; latest: Latest }) {
+  const name = useKindName()(kind);
+  const mm = useMillimetres();
+  const dates = useDates();
+  const limit = latest === null ? '' : mm.limit(latest.limitMm);
+  const measured =
+    latest === null ? '' : dates.format(new Date(latest.at), { day: 'numeric', month: 'short' });
+  return (
+    <fieldset className="m-0 flex min-w-0 flex-col gap-0.5 border-0 p-0">
+      <legend className="float-left mb-0.5 w-full p-0 text-meta text-muted">{name}</legend>
+      {latest === null ? (
+        <p className="m-0 text-muted">
+          <Trans>No measurement yet</Trans>
+        </p>
+      ) : (
+        <>
+          <p className="mono m-0 font-semibold text-heading">{mm.deviation(latest.deviationMm)}</p>
+          <p className="m-0 text-meta text-muted">
+            <Trans>Limit {limit}</Trans>
+          </p>
+          <p className="m-0 text-meta text-muted">
+            <Trans>Measured {measured}</Trans>
+          </p>
+          {latest.deviationMm > latest.limitMm && (
+            <p className="m-0 font-medium text-label">
+              <OverLimit />
+            </p>
+          )}
+        </>
+      )}
+    </fieldset>
+  );
+}
+
+function Key() {
+  const { t } = useLingui();
+  return (
+    <ul
+      aria-label={t`Chart key`}
+      className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-meta text-muted"
+    >
+      <li className="inline-flex items-center gap-2">
+        <svg aria-hidden="true" width="24" height="10" className="shrink-0">
+          <line x1="0" x2="24" y1="5" y2="5" strokeWidth="2" className="stroke-series-2" />
+          <circle cx="12" cy="5" r="4" className="fill-series-2 stroke-ground" />
+        </svg>
+        {t`Controlled measurement: filled points, joined`}
+      </li>
+      <li className="inline-flex items-center gap-2">
+        <svg aria-hidden="true" width="10" height="10" className="shrink-0">
+          <circle cx="5" cy="5" r="3" strokeWidth="1.5" className="fill-ground stroke-series-1" />
+        </svg>
+        {t`Quick mesh: hollow points`}
+      </li>
+      <li className="inline-flex items-center gap-2">
+        <span
+          aria-hidden="true"
+          className="inline-block w-4 border-current border-t-2 border-dashed"
+        />
+        {t`Dashed line: limit`}
+      </li>
+    </ul>
+  );
+}
+
+function MeasurementsTable({ history }: { history: BedHistory }) {
+  const { t } = useLingui();
+  const kindName = useKindName();
+  const when = useWhen();
+  const mm = useMillimetres();
+  const [all, setAll] = useState(false);
+  const total = history.table.length;
+  const shown = all ? history.table : history.table.slice(0, ROWS_SHOWN);
+  return (
+    <div className="flex flex-col gap-2">
+      <table className="w-full border-collapse text-left">
+        <caption className="sr-only">{t`Bed deviation measurements, newest first`}</caption>
+        <thead>
+          <tr className="text-meta text-muted">
+            <th scope="col" className="py-1 pr-3 font-medium">
+              <Trans>Measured</Trans>
+            </th>
+            <th scope="col" className="py-1 pr-3 font-medium">
+              <Trans>Kind</Trans>
+            </th>
+            <th scope="col" className="py-1 pr-3 text-right font-medium">
+              <Trans>Deviation</Trans>
+            </th>
+            <th scope="col" className="py-1 pr-3 text-right font-medium">
+              <Trans>Limit</Trans>
+            </th>
+            <th scope="col" className="py-1 font-medium">
+              <Trans>Result</Trans>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {shown.map((point) => (
+            <tr key={point.id} className="border-rule border-t">
+              <th scope="row" className="mono py-1.5 pr-3 font-normal">
+                {when(point.atMs)}
+              </th>
+              <td className="py-1.5 pr-3">{kindName(point.kind)}</td>
+              <td className="mono py-1.5 pr-3 text-right">{mm.deviation(point.deviationMm)}</td>
+              <td className="mono py-1.5 pr-3 text-right text-muted">
+                {point.limitMm === null ? '—' : mm.limit(point.limitMm)}
+              </td>
+              <td className="py-1.5">
+                {point.over ? (
+                  <OverLimit />
+                ) : (
+                  <span className="sr-only">
+                    <Trans>Within the limit</Trans>
+                  </span>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {total > ROWS_SHOWN && (
+        <button
+          type="button"
+          aria-expanded={all}
+          onClick={() => setAll(!all)}
+          className="min-h-11 cursor-pointer self-start border-0 bg-transparent px-0 text-muted hover:text-text"
+        >
+          {all
+            ? t`Show fewer`
+            : t({
+                message: plural(total, {
+                  one: 'Show all # measurement',
+                  other: 'Show all # measurements',
+                }),
+              })}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Runs that stopped without a result: named and explained, never drawn. */
+function Unfinished({ history }: { history: BedHistory }) {
+  const { t } = useLingui();
+  const kindName = useKindName();
+  const when = useWhen();
+  if (history.unfinished.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-1">
+      <h3 className="m-0 font-semibold text-label">
+        <Trans>Runs that did not finish</Trans>
+      </h3>
+      <ul aria-label={t`Runs that did not finish`} className="m-0 flex list-none flex-col p-0">
+        {history.unfinished.map((one) => (
+          <li key={one.id} className="flex flex-col gap-0.5 border-rule border-t py-1.5">
+            <span className="flex flex-wrap items-baseline gap-x-3">
+              <span className="font-medium">
+                {one.outcome === 'failed'
+                  ? t({ context: 'bed measurement run', message: 'Failed' })
+                  : t({ context: 'bed measurement run', message: 'Interrupted' })}
+              </span>
+              <span>{kindName(one.kind)}</span>
+              <span className="mono text-muted">{when(one.atMs)}</span>
+            </span>
+            {one.error !== null && <span className="break-words text-muted">{one.error}</span>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function BedLevelContent({ printer }: { printer: PrinterView }) {
+  const { t } = useLingui();
+  const api = useApi();
+  const clock = useClock();
+  const [range, setRange] = useState<BedRange>('365');
+  const { bedLevel } = printer;
+  const measurable =
+    bedLevel.availability !== 'no_probe' && bedLevel.availability !== 'no_bed_mesh';
+  const query = useQuery({
+    ...bedMeasurementsQuery(api, printer.id, range, clock),
+    enabled: measurable,
+  });
+  const history = query.data === undefined ? null : shapeHistory(query.data.items);
+
+  let body: ReactNode;
+  if (bedLevel.availability === 'no_probe') {
+    body = (
+      <p className="m-0 text-muted">
+        <Trans>This printer has no probe, so its bed cannot be measured.</Trans>
+      </p>
+    );
+  } else if (bedLevel.availability === 'no_bed_mesh') {
+    body = (
+      <p className="m-0 text-muted">
+        <Trans>This printer has no bed mesh set up, so its bed cannot be measured.</Trans>
+      </p>
+    );
+  } else {
+    body = (
+      <div className="flex flex-col gap-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Latest kind="controlled" latest={bedLevel.latest.controlled} />
+          <Latest kind="quick" latest={bedLevel.latest.quick} />
+        </div>
+        {history === null ? (
+          <p className="m-0 text-muted">
+            {query.isError ? (
+              <Trans>Could not load the bed measurements.</Trans>
+            ) : (
+              <Trans>Loading the bed measurements…</Trans>
+            )}
+          </p>
+        ) : (
+          <>
+            {isEmpty(history) ? (
+              <p className="m-0 text-muted">
+                {range === '30' ? (
+                  <Trans>No measurements in the last 30 days.</Trans>
+                ) : (
+                  <Trans>
+                    No measurements yet. They appear after the next quick mesh or controlled
+                    measurement.
+                  </Trans>
+                )}
+              </p>
+            ) : (
+              <>
+                <div className="flex flex-col gap-2">
+                  <p className="m-0 text-meta text-muted">
+                    <Trans>Deviation, mm</Trans>
+                  </p>
+                  <BedChart
+                    history={history}
+                    range={range}
+                    nowMs={clock.now().getTime()}
+                    limits={{ controlled: bedLevel.limitMm, quick: bedLevel.quickLimitMm }}
+                  />
+                  <Key />
+                </div>
+                <MeasurementsTable history={history} />
+              </>
+            )}
+            <Unfinished history={history} />
+          </>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <Panel
+      title={t`Bed level`}
+      aside={
+        measurable ? (
+          <SegmentedControl
+            label={t`Period`}
+            options={[
+              { id: '30', label: t`30 days` },
+              { id: '365', label: t`1 year` },
+            ]}
+            value={range}
+            onChange={setRange}
+          />
+        ) : undefined
+      }
+    >
+      {body}
+    </Panel>
+  );
+}
+
+/**
+ * The bed level check on the printer page (spec 8.2): the latest controlled and quick values
+ * against their limits, their deviation over time with a limit line for each, and the runs that
+ * failed. The numbers at the top are the printer's own (`bedLevel.latest`), not a warning's text.
+ * Shown only while the check is on.
+ */
+export function BedLevelPanel({ printer }: { printer: PrinterView }) {
+  if (!printer.bedLevel.enabled) return null;
+  return <BedLevelContent printer={printer} />;
+}

@@ -80,6 +80,30 @@ describe('PrinterLogRepository', () => {
     expect((await log.open()).every((open) => open.clearedAt === null)).toBe(true);
   });
 
+  it('gives an open entry another subject and leaves a closed one alone', async () => {
+    const bed: PrinterWarning = {
+      condition: 'bed_out_of_level',
+      subject: 'quick',
+      severity: 'warning',
+      message: '0.67 mm over 0.5 mm',
+      value: 0.67,
+    };
+    const open = await log.add(mittens, bed, at('13:00'));
+    await log.retitle(open, 'controlled');
+    const closed = await log.add(mittens, bed, at('13:10'));
+    await log.clear(closed, at('13:20'));
+    await log.retitle(closed, 'controlled');
+    const entries = await log.list(mittens, { limit: 50 });
+    expect(entries.find((entry) => entry.id === open)).toMatchObject({
+      subject: 'controlled',
+      value: 0.67,
+      clearedAt: null,
+    });
+    expect(entries.find((entry) => entry.id === closed)?.subject).toBe('quick');
+    expect((await log.open()).find((entry) => entry.id === open)?.subject).toBe('controlled');
+    await log.clear(open, at('13:30'));
+  });
+
   it('forgets the log of a deleted printer', async () => {
     await printers.delete(socks);
     expect(await log.list(socks, { limit: 10 })).toEqual([]);

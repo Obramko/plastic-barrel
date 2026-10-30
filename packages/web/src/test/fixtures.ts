@@ -69,6 +69,13 @@ export function printer(overrides: Partial<PrinterView> = {}): PrinterView {
     coolingUntil: null,
     coolingS: 0,
     warnings: [],
+    bedLevel: {
+      enabled: false,
+      availability: 'unknown',
+      limitMm: 0.5,
+      quickLimitMm: 1,
+      latest: { quick: null, controlled: null },
+    },
     ...overrides,
   };
 }
@@ -130,6 +137,7 @@ export function notification(overrides: Partial<Notification> = {}): Notificatio
     printerName: 'Mittens',
     reason: null,
     hold: null,
+    bed: null,
     createdAt: '2026-10-26T23:10:00.000Z',
     readAt: null,
     ...overrides,
@@ -222,4 +230,66 @@ export function printerProfile(overrides: Partial<PrinterProfile> = {}): Printer
     createdAt: '2026-10-01T00:00:00.000Z',
     ...overrides,
   };
+}
+
+/** The bed level check settings as the server defaults them (bed level spec 7.3). */
+export const BED_DEFAULTS = {
+  bedCheck: 'off',
+  bedAutoMeasure: 'off',
+  bedLimitMm: 0.5,
+  bedQuickLimitMm: 0,
+  bedIntervalDays: 7,
+  bedForceDays: 0,
+  bedTempC: 0,
+  bedNoPlateTempC: 60,
+  bedSoakHeightMm: 10,
+  bedSoakMin: 20,
+  bedNozzleTempC: 0,
+  bedCommand: 'BED_MESH_CALIBRATE PROFILE=plastic_barrel',
+} as const;
+
+export type BedKey = keyof typeof BED_DEFAULTS;
+
+/**
+ * What a model's, a profile's or a printer's settings answer holds for the bed keys: each value
+ * with the level it comes from. `farm` changes the farm's value; `model`, `profile` and `printer`
+ * set that level's own values. A profile's answer stops at `profile`, a model's at `model`.
+ */
+export function bedLevels(
+  levels: {
+    farm?: Partial<Record<BedKey, unknown>>;
+    model?: Partial<Record<BedKey, unknown>>;
+    profile?: Partial<Record<BedKey, unknown>>;
+    printer?: Partial<Record<BedKey, unknown>>;
+  } = {},
+  answer: 'model' | 'profile' | 'printer' = 'model',
+) {
+  return Object.fromEntries(
+    (Object.keys(BED_DEFAULTS) as BedKey[]).map((key) => {
+      const farm = levels.farm?.[key] ?? BED_DEFAULTS[key];
+      const model = levels.model?.[key] ?? null;
+      const profile = answer === 'model' ? null : (levels.profile?.[key] ?? null);
+      const printer = answer === 'printer' ? (levels.printer?.[key] ?? null) : null;
+      const value = printer ?? profile ?? model ?? farm;
+      const from =
+        printer !== null
+          ? 'printer'
+          : profile !== null
+            ? 'profile'
+            : model !== null
+              ? 'model'
+              : 'farm';
+      return [
+        key,
+        {
+          value,
+          from,
+          farm,
+          model,
+          ...(answer === 'model' ? {} : { profile }),
+          ...(answer === 'printer' ? { printer } : {}),
+        },
+      ];
+    }),
+  );
 }

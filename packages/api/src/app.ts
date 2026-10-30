@@ -7,9 +7,11 @@ import {
   effectiveSettings,
   type FarmHooks,
   type FarmRuntime,
+  PRINTER_SETTING_KEYS,
 } from '@plastic-barrel/core';
 import type {
   AccountRepository,
+  BedMeasurementRepository,
   ChannelRepository,
   ConfigBackupRepository,
   FarmSecretRepository,
@@ -31,6 +33,7 @@ import { registerEvents } from './events.ts';
 import { registerImageParser } from './images.ts';
 import { NotificationChanges } from './notification-changes.ts';
 import { authRoutes } from './routes/auth.ts';
+import { bedMeasurementRoutes } from './routes/bed-measurements.ts';
 import { catalogRoutes } from './routes/catalog.ts';
 import { channelRoutes } from './routes/channels.ts';
 import { configBackupRoutes } from './routes/config-backups.ts';
@@ -65,6 +68,7 @@ export interface AppDeps {
   catalogs?: CatalogSource[];
   notifications: NotificationRepository;
   printerLog: PrinterLogRepository;
+  bedMeasurements: BedMeasurementRepository;
   configBackups: ConfigBackupRepository;
   settings: SettingsRepository;
   clock: Clock;
@@ -80,8 +84,8 @@ export interface AppDeps {
 }
 
 /**
- * Keeps the farm's health limits and cooling time equal to the farm settings, now and after every
- * change.
+ * Keeps the farm's health limits and the farm values of the settings a model and a printer may
+ * override equal to the farm settings, now and after every change.
  */
 async function followFarmSettings(
   app: FastifyInstance,
@@ -94,10 +98,9 @@ async function followFarmSettings(
       hostTemperatureC: effective.hostTemperatureLimitC,
       mcuTemperatureC: effective.mcuTemperatureLimitC,
     });
-    await farm.setFarmSettings({
-      coolingMin: effective.coolingMin,
-      offlineNotifyMin: effective.offlineNotifyMin,
-    });
+    await farm.setFarmSettings(
+      Object.fromEntries(PRINTER_SETTING_KEYS.map((key) => [key, effective[key]])),
+    );
   };
   await apply();
   const stop = settings.onChange((change) => {
@@ -204,6 +207,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   roleRoutes(app, { ...deps, accountChanges });
   tokenRoutes(app, { ...deps, accountChanges });
   printerRoutes(app, deps);
+  bedMeasurementRoutes(app, deps);
   configBackupRoutes(app, { ...deps, backups });
   holdRoutes(app, deps);
   placeRoutes(app, deps);

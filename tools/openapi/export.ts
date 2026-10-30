@@ -41,6 +41,7 @@ const app = await buildApp({
   secrets: unused,
   notifications: unused,
   printerLog: unused,
+  bedMeasurements: unused,
   configBackups: unused,
   // The farm's health limits are read from the settings while the app is built.
   settings: { farm: async () => ({}) } as never,

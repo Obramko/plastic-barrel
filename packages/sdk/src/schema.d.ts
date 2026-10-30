@@ -828,7 +828,7 @@ export interface paths {
                                  * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
                                  * @enum {string}
                                  */
-                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error";
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level";
                                 subject: string | null;
                                 severity: "warning" | "critical";
                                 message: string | null;
@@ -836,6 +836,35 @@ export interface paths {
                                 /** Format: date-time */
                                 raisedAt: string;
                             }[];
+                            /** @description The bed level check for this printer. */
+                            bedLevel: {
+                                /** @description Whether the bed level check is on for this printer. */
+                                enabled: boolean;
+                                /** @description Whether the printer can take part: `no_bed_mesh` without a `bed_mesh` section, `no_probe` with one but without a probe, `unknown` until its capabilities are known. */
+                                availability: "available" | "no_bed_mesh" | "no_probe" | "unknown";
+                                /** @description The limit for a controlled measurement that applies to the printer, in mm. */
+                                limitMm: number;
+                                /** @description The limit for a quick mesh from a print that applies to the printer, in mm. */
+                                quickLimitMm: number;
+                                latest: {
+                                    quick: {
+                                        /** Format: date-time */
+                                        at: string;
+                                        /** @description The highest probed point minus the lowest. */
+                                        deviationMm: number;
+                                        /** @description The limit it was judged against when it was taken. */
+                                        limitMm: number;
+                                    } | null;
+                                    controlled: {
+                                        /** Format: date-time */
+                                        at: string;
+                                        /** @description The highest probed point minus the lowest. */
+                                        deviationMm: number;
+                                        /** @description The limit it was judged against when it was taken. */
+                                        limitMm: number;
+                                    } | null;
+                                };
+                            };
                         }[];
                     };
                 };
@@ -986,7 +1015,7 @@ export interface paths {
                                  * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
                                  * @enum {string}
                                  */
-                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error";
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level";
                                 subject: string | null;
                                 severity: "warning" | "critical";
                                 message: string | null;
@@ -994,6 +1023,35 @@ export interface paths {
                                 /** Format: date-time */
                                 raisedAt: string;
                             }[];
+                            /** @description The bed level check for this printer. */
+                            bedLevel: {
+                                /** @description Whether the bed level check is on for this printer. */
+                                enabled: boolean;
+                                /** @description Whether the printer can take part: `no_bed_mesh` without a `bed_mesh` section, `no_probe` with one but without a probe, `unknown` until its capabilities are known. */
+                                availability: "available" | "no_bed_mesh" | "no_probe" | "unknown";
+                                /** @description The limit for a controlled measurement that applies to the printer, in mm. */
+                                limitMm: number;
+                                /** @description The limit for a quick mesh from a print that applies to the printer, in mm. */
+                                quickLimitMm: number;
+                                latest: {
+                                    quick: {
+                                        /** Format: date-time */
+                                        at: string;
+                                        /** @description The highest probed point minus the lowest. */
+                                        deviationMm: number;
+                                        /** @description The limit it was judged against when it was taken. */
+                                        limitMm: number;
+                                    } | null;
+                                    controlled: {
+                                        /** Format: date-time */
+                                        at: string;
+                                        /** @description The highest probed point minus the lowest. */
+                                        deviationMm: number;
+                                        /** @description The limit it was judged against when it was taken. */
+                                        limitMm: number;
+                                    } | null;
+                                };
+                            };
                         };
                     };
                 };
@@ -1192,7 +1250,7 @@ export interface paths {
                                  * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
                                  * @enum {string}
                                  */
-                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error";
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level";
                                 subject: string | null;
                                 severity: "warning" | "critical";
                                 message: string | null;
@@ -1200,6 +1258,35 @@ export interface paths {
                                 /** Format: date-time */
                                 raisedAt: string;
                             }[];
+                            /** @description The bed level check for this printer. */
+                            bedLevel: {
+                                /** @description Whether the bed level check is on for this printer. */
+                                enabled: boolean;
+                                /** @description Whether the printer can take part: `no_bed_mesh` without a `bed_mesh` section, `no_probe` with one but without a probe, `unknown` until its capabilities are known. */
+                                availability: "available" | "no_bed_mesh" | "no_probe" | "unknown";
+                                /** @description The limit for a controlled measurement that applies to the printer, in mm. */
+                                limitMm: number;
+                                /** @description The limit for a quick mesh from a print that applies to the printer, in mm. */
+                                quickLimitMm: number;
+                                latest: {
+                                    quick: {
+                                        /** Format: date-time */
+                                        at: string;
+                                        /** @description The highest probed point minus the lowest. */
+                                        deviationMm: number;
+                                        /** @description The limit it was judged against when it was taken. */
+                                        limitMm: number;
+                                    } | null;
+                                    controlled: {
+                                        /** Format: date-time */
+                                        at: string;
+                                        /** @description The highest probed point minus the lowest. */
+                                        deviationMm: number;
+                                        /** @description The limit it was judged against when it was taken. */
+                                        limitMm: number;
+                                    } | null;
+                                };
+                            };
                         };
                     };
                 };
@@ -1409,7 +1496,7 @@ export interface paths {
                                  * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
                                  * @enum {string}
                                  */
-                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error";
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level";
                                 subject: string | null;
                                 severity: "warning" | "critical";
                                 message: string | null;
@@ -1417,6 +1504,35 @@ export interface paths {
                                 /** Format: date-time */
                                 raisedAt: string;
                             }[];
+                            /** @description The bed level check for this printer. */
+                            bedLevel: {
+                                /** @description Whether the bed level check is on for this printer. */
+                                enabled: boolean;
+                                /** @description Whether the printer can take part: `no_bed_mesh` without a `bed_mesh` section, `no_probe` with one but without a probe, `unknown` until its capabilities are known. */
+                                availability: "available" | "no_bed_mesh" | "no_probe" | "unknown";
+                                /** @description The limit for a controlled measurement that applies to the printer, in mm. */
+                                limitMm: number;
+                                /** @description The limit for a quick mesh from a print that applies to the printer, in mm. */
+                                quickLimitMm: number;
+                                latest: {
+                                    quick: {
+                                        /** Format: date-time */
+                                        at: string;
+                                        /** @description The highest probed point minus the lowest. */
+                                        deviationMm: number;
+                                        /** @description The limit it was judged against when it was taken. */
+                                        limitMm: number;
+                                    } | null;
+                                    controlled: {
+                                        /** Format: date-time */
+                                        at: string;
+                                        /** @description The highest probed point minus the lowest. */
+                                        deviationMm: number;
+                                        /** @description The limit it was judged against when it was taken. */
+                                        limitMm: number;
+                                    } | null;
+                                };
+                            };
                         };
                     };
                 };
@@ -1588,7 +1704,7 @@ export interface paths {
                              * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them. `config_changed` is no trouble: a backup found changed, new or removed configuration files, named in `subject`.
                              * @enum {string}
                              */
-                            condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "config_changed";
+                            condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "config_changed";
                             subject: string | null;
                             /** @description `info` for an entry that is no trouble, such as `config_changed`. */
                             severity: "warning" | "critical" | "info";
@@ -2094,7 +2210,7 @@ export interface paths {
                                  * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
                                  * @enum {string}
                                  */
-                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error";
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level";
                                 subject: string | null;
                                 severity: "warning" | "critical";
                                 message: string | null;
@@ -2102,6 +2218,35 @@ export interface paths {
                                 /** Format: date-time */
                                 raisedAt: string;
                             }[];
+                            /** @description The bed level check for this printer. */
+                            bedLevel: {
+                                /** @description Whether the bed level check is on for this printer. */
+                                enabled: boolean;
+                                /** @description Whether the printer can take part: `no_bed_mesh` without a `bed_mesh` section, `no_probe` with one but without a probe, `unknown` until its capabilities are known. */
+                                availability: "available" | "no_bed_mesh" | "no_probe" | "unknown";
+                                /** @description The limit for a controlled measurement that applies to the printer, in mm. */
+                                limitMm: number;
+                                /** @description The limit for a quick mesh from a print that applies to the printer, in mm. */
+                                quickLimitMm: number;
+                                latest: {
+                                    quick: {
+                                        /** Format: date-time */
+                                        at: string;
+                                        /** @description The highest probed point minus the lowest. */
+                                        deviationMm: number;
+                                        /** @description The limit it was judged against when it was taken. */
+                                        limitMm: number;
+                                    } | null;
+                                    controlled: {
+                                        /** Format: date-time */
+                                        at: string;
+                                        /** @description The highest probed point minus the lowest. */
+                                        deviationMm: number;
+                                        /** @description The limit it was judged against when it was taken. */
+                                        limitMm: number;
+                                    } | null;
+                                };
+                            };
                         };
                     };
                 };
@@ -2272,7 +2417,7 @@ export interface paths {
                                  * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
                                  * @enum {string}
                                  */
-                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error";
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level";
                                 subject: string | null;
                                 severity: "warning" | "critical";
                                 message: string | null;
@@ -2280,6 +2425,35 @@ export interface paths {
                                 /** Format: date-time */
                                 raisedAt: string;
                             }[];
+                            /** @description The bed level check for this printer. */
+                            bedLevel: {
+                                /** @description Whether the bed level check is on for this printer. */
+                                enabled: boolean;
+                                /** @description Whether the printer can take part: `no_bed_mesh` without a `bed_mesh` section, `no_probe` with one but without a probe, `unknown` until its capabilities are known. */
+                                availability: "available" | "no_bed_mesh" | "no_probe" | "unknown";
+                                /** @description The limit for a controlled measurement that applies to the printer, in mm. */
+                                limitMm: number;
+                                /** @description The limit for a quick mesh from a print that applies to the printer, in mm. */
+                                quickLimitMm: number;
+                                latest: {
+                                    quick: {
+                                        /** Format: date-time */
+                                        at: string;
+                                        /** @description The highest probed point minus the lowest. */
+                                        deviationMm: number;
+                                        /** @description The limit it was judged against when it was taken. */
+                                        limitMm: number;
+                                    } | null;
+                                    controlled: {
+                                        /** Format: date-time */
+                                        at: string;
+                                        /** @description The highest probed point minus the lowest. */
+                                        deviationMm: number;
+                                        /** @description The limit it was judged against when it was taken. */
+                                        limitMm: number;
+                                    } | null;
+                                };
+                            };
                         };
                     };
                 };
@@ -2450,7 +2624,7 @@ export interface paths {
                                  * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
                                  * @enum {string}
                                  */
-                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error";
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level";
                                 subject: string | null;
                                 severity: "warning" | "critical";
                                 message: string | null;
@@ -2458,6 +2632,35 @@ export interface paths {
                                 /** Format: date-time */
                                 raisedAt: string;
                             }[];
+                            /** @description The bed level check for this printer. */
+                            bedLevel: {
+                                /** @description Whether the bed level check is on for this printer. */
+                                enabled: boolean;
+                                /** @description Whether the printer can take part: `no_bed_mesh` without a `bed_mesh` section, `no_probe` with one but without a probe, `unknown` until its capabilities are known. */
+                                availability: "available" | "no_bed_mesh" | "no_probe" | "unknown";
+                                /** @description The limit for a controlled measurement that applies to the printer, in mm. */
+                                limitMm: number;
+                                /** @description The limit for a quick mesh from a print that applies to the printer, in mm. */
+                                quickLimitMm: number;
+                                latest: {
+                                    quick: {
+                                        /** Format: date-time */
+                                        at: string;
+                                        /** @description The highest probed point minus the lowest. */
+                                        deviationMm: number;
+                                        /** @description The limit it was judged against when it was taken. */
+                                        limitMm: number;
+                                    } | null;
+                                    controlled: {
+                                        /** Format: date-time */
+                                        at: string;
+                                        /** @description The highest probed point minus the lowest. */
+                                        deviationMm: number;
+                                        /** @description The limit it was judged against when it was taken. */
+                                        limitMm: number;
+                                    } | null;
+                                };
+                            };
                         };
                     };
                 };
@@ -2631,7 +2834,7 @@ export interface paths {
                                  * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
                                  * @enum {string}
                                  */
-                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error";
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level";
                                 subject: string | null;
                                 severity: "warning" | "critical";
                                 message: string | null;
@@ -2639,6 +2842,35 @@ export interface paths {
                                 /** Format: date-time */
                                 raisedAt: string;
                             }[];
+                            /** @description The bed level check for this printer. */
+                            bedLevel: {
+                                /** @description Whether the bed level check is on for this printer. */
+                                enabled: boolean;
+                                /** @description Whether the printer can take part: `no_bed_mesh` without a `bed_mesh` section, `no_probe` with one but without a probe, `unknown` until its capabilities are known. */
+                                availability: "available" | "no_bed_mesh" | "no_probe" | "unknown";
+                                /** @description The limit for a controlled measurement that applies to the printer, in mm. */
+                                limitMm: number;
+                                /** @description The limit for a quick mesh from a print that applies to the printer, in mm. */
+                                quickLimitMm: number;
+                                latest: {
+                                    quick: {
+                                        /** Format: date-time */
+                                        at: string;
+                                        /** @description The highest probed point minus the lowest. */
+                                        deviationMm: number;
+                                        /** @description The limit it was judged against when it was taken. */
+                                        limitMm: number;
+                                    } | null;
+                                    controlled: {
+                                        /** Format: date-time */
+                                        at: string;
+                                        /** @description The highest probed point minus the lowest. */
+                                        deviationMm: number;
+                                        /** @description The limit it was judged against when it was taken. */
+                                        limitMm: number;
+                                    } | null;
+                                };
+                            };
                         };
                     };
                 };
@@ -2812,7 +3044,7 @@ export interface paths {
                                  * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
                                  * @enum {string}
                                  */
-                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error";
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level";
                                 subject: string | null;
                                 severity: "warning" | "critical";
                                 message: string | null;
@@ -2820,6 +3052,35 @@ export interface paths {
                                 /** Format: date-time */
                                 raisedAt: string;
                             }[];
+                            /** @description The bed level check for this printer. */
+                            bedLevel: {
+                                /** @description Whether the bed level check is on for this printer. */
+                                enabled: boolean;
+                                /** @description Whether the printer can take part: `no_bed_mesh` without a `bed_mesh` section, `no_probe` with one but without a probe, `unknown` until its capabilities are known. */
+                                availability: "available" | "no_bed_mesh" | "no_probe" | "unknown";
+                                /** @description The limit for a controlled measurement that applies to the printer, in mm. */
+                                limitMm: number;
+                                /** @description The limit for a quick mesh from a print that applies to the printer, in mm. */
+                                quickLimitMm: number;
+                                latest: {
+                                    quick: {
+                                        /** Format: date-time */
+                                        at: string;
+                                        /** @description The highest probed point minus the lowest. */
+                                        deviationMm: number;
+                                        /** @description The limit it was judged against when it was taken. */
+                                        limitMm: number;
+                                    } | null;
+                                    controlled: {
+                                        /** Format: date-time */
+                                        at: string;
+                                        /** @description The highest probed point minus the lowest. */
+                                        deviationMm: number;
+                                        /** @description The limit it was judged against when it was taken. */
+                                        limitMm: number;
+                                    } | null;
+                                };
+                            };
                         };
                     };
                 };
@@ -2991,7 +3252,7 @@ export interface paths {
                                  * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
                                  * @enum {string}
                                  */
-                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error";
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level";
                                 subject: string | null;
                                 severity: "warning" | "critical";
                                 message: string | null;
@@ -2999,6 +3260,35 @@ export interface paths {
                                 /** Format: date-time */
                                 raisedAt: string;
                             }[];
+                            /** @description The bed level check for this printer. */
+                            bedLevel: {
+                                /** @description Whether the bed level check is on for this printer. */
+                                enabled: boolean;
+                                /** @description Whether the printer can take part: `no_bed_mesh` without a `bed_mesh` section, `no_probe` with one but without a probe, `unknown` until its capabilities are known. */
+                                availability: "available" | "no_bed_mesh" | "no_probe" | "unknown";
+                                /** @description The limit for a controlled measurement that applies to the printer, in mm. */
+                                limitMm: number;
+                                /** @description The limit for a quick mesh from a print that applies to the printer, in mm. */
+                                quickLimitMm: number;
+                                latest: {
+                                    quick: {
+                                        /** Format: date-time */
+                                        at: string;
+                                        /** @description The highest probed point minus the lowest. */
+                                        deviationMm: number;
+                                        /** @description The limit it was judged against when it was taken. */
+                                        limitMm: number;
+                                    } | null;
+                                    controlled: {
+                                        /** Format: date-time */
+                                        at: string;
+                                        /** @description The highest probed point minus the lowest. */
+                                        deviationMm: number;
+                                        /** @description The limit it was judged against when it was taken. */
+                                        limitMm: number;
+                                    } | null;
+                                };
+                            };
                         }[];
                     };
                 };
@@ -3170,7 +3460,7 @@ export interface paths {
                                  * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
                                  * @enum {string}
                                  */
-                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error";
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level";
                                 subject: string | null;
                                 severity: "warning" | "critical";
                                 message: string | null;
@@ -3178,6 +3468,35 @@ export interface paths {
                                 /** Format: date-time */
                                 raisedAt: string;
                             }[];
+                            /** @description The bed level check for this printer. */
+                            bedLevel: {
+                                /** @description Whether the bed level check is on for this printer. */
+                                enabled: boolean;
+                                /** @description Whether the printer can take part: `no_bed_mesh` without a `bed_mesh` section, `no_probe` with one but without a probe, `unknown` until its capabilities are known. */
+                                availability: "available" | "no_bed_mesh" | "no_probe" | "unknown";
+                                /** @description The limit for a controlled measurement that applies to the printer, in mm. */
+                                limitMm: number;
+                                /** @description The limit for a quick mesh from a print that applies to the printer, in mm. */
+                                quickLimitMm: number;
+                                latest: {
+                                    quick: {
+                                        /** Format: date-time */
+                                        at: string;
+                                        /** @description The highest probed point minus the lowest. */
+                                        deviationMm: number;
+                                        /** @description The limit it was judged against when it was taken. */
+                                        limitMm: number;
+                                    } | null;
+                                    controlled: {
+                                        /** Format: date-time */
+                                        at: string;
+                                        /** @description The highest probed point minus the lowest. */
+                                        deviationMm: number;
+                                        /** @description The limit it was judged against when it was taken. */
+                                        limitMm: number;
+                                    } | null;
+                                };
+                            };
                         }[];
                     };
                 };
@@ -3217,6 +3536,85 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/printers/{id}/bed-measurements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A printer's bed measurements, newest first, without their probed points: what a chart of the bed level over time needs. `since` (inclusive) defaults to a year ago and `before` (exclusive) to no end; to page back, pass the `startedAt` of the last item as `before`. */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Only measurements that started at or after this time. */
+                    since?: string;
+                    /** @description Only measurements that started before this time. */
+                    before?: string;
+                    kind?: "quick" | "controlled";
+                    limit?: number;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @description `quick` is the mesh the printer took itself at the start of a print; `controlled` is a measurement the farm ran under fixed conditions. */
+                                kind: "quick" | "controlled";
+                                outcome: "done" | "failed" | "interrupted";
+                                trigger: ("manual" | "automatic" | "forced") | null;
+                                /** Format: date-time */
+                                startedAt: string;
+                                durationS: number | null;
+                                bedTemperatureC: number | null;
+                                nozzleTemperatureC: number | null;
+                                deviationMm: number | null;
+                                limitMm: number | null;
+                                error: string | null;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned";
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5639,6 +6037,14 @@ export interface paths {
                                 note: string;
                                 endsAt: string | null;
                             } | null;
+                            bed: {
+                                /** @description Which kind of measurement found it. */
+                                kind: "quick" | "controlled";
+                                /** @description How far the bed deviates, in millimetres. */
+                                deviationMm: number;
+                                /** @description The limit the deviation was judged against, in millimetres. */
+                                limitMm: number;
+                            } | null;
                             /** Format: date-time */
                             createdAt: string;
                             readAt: string | null;
@@ -6363,6 +6769,36 @@ export interface paths {
                                 /** @description How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. */
                                 offlineNotifyMin: number;
                                 /**
+                                 * @description Whether the bed level check is on: `on` or `off`. The other bed level settings apply only while it is on.
+                                 * @enum {string}
+                                 */
+                                bedCheck: "on" | "off";
+                                /**
+                                 * @description Whether the farm measures a bed by itself when a measurement is due: `on` or `off`. It has no effect while the bed level check is off.
+                                 * @enum {string}
+                                 */
+                                bedAutoMeasure: "on" | "off";
+                                /** @description The controlled limit L: the largest deviation of the bed that a controlled measurement allows, in mm, in steps of 0.01. Example: with 0.5, a bed that deviates by 0.67 mm opens a warning on Mittens. From 0.05 to 5, in steps of 0.01. */
+                                bedLimitMm: number;
+                                /** @description The limit for a quick mesh from a print, in mm, in steps of 0.01; 0 means unset, which is twice the controlled limit. A quick mesh is noisier than a controlled measurement, so its limit is looser. From 0 to 10, in steps of 0.01. */
+                                bedQuickLimitMm: number;
+                                /** @description How many days a measurement stays current before the next controlled measurement is due. */
+                                bedIntervalDays: number;
+                                /** @description Forces a controlled measurement when the last one is older than this many days, even if it delays the next plate; 0 is off. It still needs every safety condition. */
+                                bedForceDays: number;
+                                /** @description The bed temperature of a controlled measurement, in °C; 0 means the temperature of the next plate. Example: if Luna prints a PETG plate next at 80 °C, the bed is measured at 80 °C. */
+                                bedTempC: number;
+                                /** @description The bed temperature of a controlled measurement when no plate is queued for the printer, in °C. */
+                                bedNoPlateTempC: number;
+                                /** @description The height the head waits at over the centre of the bed while the bed soaks, in mm, so a probe in the head warms as it does when printing. */
+                                bedSoakHeightMm: number;
+                                /** @description How long the bed soaks at its temperature before it is probed, in minutes; 0 probes as soon as it is hot. A bed that has not settled bends while it is probed. */
+                                bedSoakMin: number;
+                                /** @description The nozzle temperature while measuring, in °C; 0 leaves the nozzle cold. Some printers probe with a hot nozzle, such as one with a nozzle-contact sensor. */
+                                bedNozzleTempC: number;
+                                /** @description The commands of a controlled measurement, one command per line, at most 5 lines. Every line is a named command with `KEY=VALUE` parameters, such as `BED_MESH_CALIBRATE PROFILE=plastic_barrel`; commands that write the configuration or take over the heaters are refused. */
+                                bedCommand: string;
+                                /**
                                  * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
                                  * @enum {string}
                                  */
@@ -6484,6 +6920,36 @@ export interface paths {
                                 coolingMin: number;
                                 /** @description How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. */
                                 offlineNotifyMin: number;
+                                /**
+                                 * @description Whether the bed level check is on: `on` or `off`. The other bed level settings apply only while it is on.
+                                 * @enum {string}
+                                 */
+                                bedCheck: "on" | "off";
+                                /**
+                                 * @description Whether the farm measures a bed by itself when a measurement is due: `on` or `off`. It has no effect while the bed level check is off.
+                                 * @enum {string}
+                                 */
+                                bedAutoMeasure: "on" | "off";
+                                /** @description The controlled limit L: the largest deviation of the bed that a controlled measurement allows, in mm, in steps of 0.01. Example: with 0.5, a bed that deviates by 0.67 mm opens a warning on Mittens. From 0.05 to 5, in steps of 0.01. */
+                                bedLimitMm: number;
+                                /** @description The limit for a quick mesh from a print, in mm, in steps of 0.01; 0 means unset, which is twice the controlled limit. A quick mesh is noisier than a controlled measurement, so its limit is looser. From 0 to 10, in steps of 0.01. */
+                                bedQuickLimitMm: number;
+                                /** @description How many days a measurement stays current before the next controlled measurement is due. */
+                                bedIntervalDays: number;
+                                /** @description Forces a controlled measurement when the last one is older than this many days, even if it delays the next plate; 0 is off. It still needs every safety condition. */
+                                bedForceDays: number;
+                                /** @description The bed temperature of a controlled measurement, in °C; 0 means the temperature of the next plate. Example: if Luna prints a PETG plate next at 80 °C, the bed is measured at 80 °C. */
+                                bedTempC: number;
+                                /** @description The bed temperature of a controlled measurement when no plate is queued for the printer, in °C. */
+                                bedNoPlateTempC: number;
+                                /** @description The height the head waits at over the centre of the bed while the bed soaks, in mm, so a probe in the head warms as it does when printing. */
+                                bedSoakHeightMm: number;
+                                /** @description How long the bed soaks at its temperature before it is probed, in minutes; 0 probes as soon as it is hot. A bed that has not settled bends while it is probed. */
+                                bedSoakMin: number;
+                                /** @description The nozzle temperature while measuring, in °C; 0 leaves the nozzle cold. Some printers probe with a hot nozzle, such as one with a nozzle-contact sensor. */
+                                bedNozzleTempC: number;
+                                /** @description The commands of a controlled measurement, one command per line, at most 5 lines. Every line is a named command with `KEY=VALUE` parameters, such as `BED_MESH_CALIBRATE PROFILE=plastic_barrel`; commands that write the configuration or take over the heaters are refused. */
+                                bedCommand: string;
                                 /**
                                  * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
                                  * @enum {string}
@@ -6590,6 +7056,36 @@ export interface paths {
                         /** @description How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. */
                         offlineNotifyMin?: number | null;
                         /**
+                         * @description Whether the bed level check is on: `on` or `off`. The other bed level settings apply only while it is on.
+                         * @enum {string|null}
+                         */
+                        bedCheck?: "on" | "off" | null;
+                        /**
+                         * @description Whether the farm measures a bed by itself when a measurement is due: `on` or `off`. It has no effect while the bed level check is off.
+                         * @enum {string|null}
+                         */
+                        bedAutoMeasure?: "on" | "off" | null;
+                        /** @description The controlled limit L: the largest deviation of the bed that a controlled measurement allows, in mm, in steps of 0.01. Example: with 0.5, a bed that deviates by 0.67 mm opens a warning on Mittens. From 0.05 to 5, in steps of 0.01. */
+                        bedLimitMm?: number | null;
+                        /** @description The limit for a quick mesh from a print, in mm, in steps of 0.01; 0 means unset, which is twice the controlled limit. A quick mesh is noisier than a controlled measurement, so its limit is looser. From 0 to 10, in steps of 0.01. */
+                        bedQuickLimitMm?: number | null;
+                        /** @description How many days a measurement stays current before the next controlled measurement is due. */
+                        bedIntervalDays?: number | null;
+                        /** @description Forces a controlled measurement when the last one is older than this many days, even if it delays the next plate; 0 is off. It still needs every safety condition. */
+                        bedForceDays?: number | null;
+                        /** @description The bed temperature of a controlled measurement, in °C; 0 means the temperature of the next plate. Example: if Luna prints a PETG plate next at 80 °C, the bed is measured at 80 °C. */
+                        bedTempC?: number | null;
+                        /** @description The bed temperature of a controlled measurement when no plate is queued for the printer, in °C. */
+                        bedNoPlateTempC?: number | null;
+                        /** @description The height the head waits at over the centre of the bed while the bed soaks, in mm, so a probe in the head warms as it does when printing. */
+                        bedSoakHeightMm?: number | null;
+                        /** @description How long the bed soaks at its temperature before it is probed, in minutes; 0 probes as soon as it is hot. A bed that has not settled bends while it is probed. */
+                        bedSoakMin?: number | null;
+                        /** @description The nozzle temperature while measuring, in °C; 0 leaves the nozzle cold. Some printers probe with a hot nozzle, such as one with a nozzle-contact sensor. */
+                        bedNozzleTempC?: number | null;
+                        /** @description The commands of a controlled measurement, one command per line, at most 5 lines. Every line is a named command with `KEY=VALUE` parameters, such as `BED_MESH_CALIBRATE PROFILE=plastic_barrel`; commands that write the configuration or take over the heaters are refused. */
+                        bedCommand?: string | null;
+                        /**
                          * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
                          * @enum {string|null}
                          */
@@ -6663,6 +7159,36 @@ export interface paths {
                                 coolingMin: number;
                                 /** @description How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. */
                                 offlineNotifyMin: number;
+                                /**
+                                 * @description Whether the bed level check is on: `on` or `off`. The other bed level settings apply only while it is on.
+                                 * @enum {string}
+                                 */
+                                bedCheck: "on" | "off";
+                                /**
+                                 * @description Whether the farm measures a bed by itself when a measurement is due: `on` or `off`. It has no effect while the bed level check is off.
+                                 * @enum {string}
+                                 */
+                                bedAutoMeasure: "on" | "off";
+                                /** @description The controlled limit L: the largest deviation of the bed that a controlled measurement allows, in mm, in steps of 0.01. Example: with 0.5, a bed that deviates by 0.67 mm opens a warning on Mittens. From 0.05 to 5, in steps of 0.01. */
+                                bedLimitMm: number;
+                                /** @description The limit for a quick mesh from a print, in mm, in steps of 0.01; 0 means unset, which is twice the controlled limit. A quick mesh is noisier than a controlled measurement, so its limit is looser. From 0 to 10, in steps of 0.01. */
+                                bedQuickLimitMm: number;
+                                /** @description How many days a measurement stays current before the next controlled measurement is due. */
+                                bedIntervalDays: number;
+                                /** @description Forces a controlled measurement when the last one is older than this many days, even if it delays the next plate; 0 is off. It still needs every safety condition. */
+                                bedForceDays: number;
+                                /** @description The bed temperature of a controlled measurement, in °C; 0 means the temperature of the next plate. Example: if Luna prints a PETG plate next at 80 °C, the bed is measured at 80 °C. */
+                                bedTempC: number;
+                                /** @description The bed temperature of a controlled measurement when no plate is queued for the printer, in °C. */
+                                bedNoPlateTempC: number;
+                                /** @description The height the head waits at over the centre of the bed while the bed soaks, in mm, so a probe in the head warms as it does when printing. */
+                                bedSoakHeightMm: number;
+                                /** @description How long the bed soaks at its temperature before it is probed, in minutes; 0 probes as soon as it is hot. A bed that has not settled bends while it is probed. */
+                                bedSoakMin: number;
+                                /** @description The nozzle temperature while measuring, in °C; 0 leaves the nozzle cold. Some printers probe with a hot nozzle, such as one with a nozzle-contact sensor. */
+                                bedNozzleTempC: number;
+                                /** @description The commands of a controlled measurement, one command per line, at most 5 lines. Every line is a named command with `KEY=VALUE` parameters, such as `BED_MESH_CALIBRATE PROFILE=plastic_barrel`; commands that write the configuration or take over the heaters are refused. */
+                                bedCommand: string;
                                 /**
                                  * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
                                  * @enum {string}
@@ -6785,6 +7311,36 @@ export interface paths {
                                 coolingMin: number;
                                 /** @description How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. */
                                 offlineNotifyMin: number;
+                                /**
+                                 * @description Whether the bed level check is on: `on` or `off`. The other bed level settings apply only while it is on.
+                                 * @enum {string}
+                                 */
+                                bedCheck: "on" | "off";
+                                /**
+                                 * @description Whether the farm measures a bed by itself when a measurement is due: `on` or `off`. It has no effect while the bed level check is off.
+                                 * @enum {string}
+                                 */
+                                bedAutoMeasure: "on" | "off";
+                                /** @description The controlled limit L: the largest deviation of the bed that a controlled measurement allows, in mm, in steps of 0.01. Example: with 0.5, a bed that deviates by 0.67 mm opens a warning on Mittens. From 0.05 to 5, in steps of 0.01. */
+                                bedLimitMm: number;
+                                /** @description The limit for a quick mesh from a print, in mm, in steps of 0.01; 0 means unset, which is twice the controlled limit. A quick mesh is noisier than a controlled measurement, so its limit is looser. From 0 to 10, in steps of 0.01. */
+                                bedQuickLimitMm: number;
+                                /** @description How many days a measurement stays current before the next controlled measurement is due. */
+                                bedIntervalDays: number;
+                                /** @description Forces a controlled measurement when the last one is older than this many days, even if it delays the next plate; 0 is off. It still needs every safety condition. */
+                                bedForceDays: number;
+                                /** @description The bed temperature of a controlled measurement, in °C; 0 means the temperature of the next plate. Example: if Luna prints a PETG plate next at 80 °C, the bed is measured at 80 °C. */
+                                bedTempC: number;
+                                /** @description The bed temperature of a controlled measurement when no plate is queued for the printer, in °C. */
+                                bedNoPlateTempC: number;
+                                /** @description The height the head waits at over the centre of the bed while the bed soaks, in mm, so a probe in the head warms as it does when printing. */
+                                bedSoakHeightMm: number;
+                                /** @description How long the bed soaks at its temperature before it is probed, in minutes; 0 probes as soon as it is hot. A bed that has not settled bends while it is probed. */
+                                bedSoakMin: number;
+                                /** @description The nozzle temperature while measuring, in °C; 0 leaves the nozzle cold. Some printers probe with a hot nozzle, such as one with a nozzle-contact sensor. */
+                                bedNozzleTempC: number;
+                                /** @description The commands of a controlled measurement, one command per line, at most 5 lines. Every line is a named command with `KEY=VALUE` parameters, such as `BED_MESH_CALIBRATE PROFILE=plastic_barrel`; commands that write the configuration or take over the heaters are refused. */
+                                bedCommand: string;
                                 /**
                                  * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
                                  * @enum {string}
@@ -6975,6 +7531,36 @@ export interface paths {
                                 /** @description How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. */
                                 offlineNotifyMin: number;
                                 /**
+                                 * @description Whether the bed level check is on: `on` or `off`. The other bed level settings apply only while it is on.
+                                 * @enum {string}
+                                 */
+                                bedCheck: "on" | "off";
+                                /**
+                                 * @description Whether the farm measures a bed by itself when a measurement is due: `on` or `off`. It has no effect while the bed level check is off.
+                                 * @enum {string}
+                                 */
+                                bedAutoMeasure: "on" | "off";
+                                /** @description The controlled limit L: the largest deviation of the bed that a controlled measurement allows, in mm, in steps of 0.01. Example: with 0.5, a bed that deviates by 0.67 mm opens a warning on Mittens. From 0.05 to 5, in steps of 0.01. */
+                                bedLimitMm: number;
+                                /** @description The limit for a quick mesh from a print, in mm, in steps of 0.01; 0 means unset, which is twice the controlled limit. A quick mesh is noisier than a controlled measurement, so its limit is looser. From 0 to 10, in steps of 0.01. */
+                                bedQuickLimitMm: number;
+                                /** @description How many days a measurement stays current before the next controlled measurement is due. */
+                                bedIntervalDays: number;
+                                /** @description Forces a controlled measurement when the last one is older than this many days, even if it delays the next plate; 0 is off. It still needs every safety condition. */
+                                bedForceDays: number;
+                                /** @description The bed temperature of a controlled measurement, in °C; 0 means the temperature of the next plate. Example: if Luna prints a PETG plate next at 80 °C, the bed is measured at 80 °C. */
+                                bedTempC: number;
+                                /** @description The bed temperature of a controlled measurement when no plate is queued for the printer, in °C. */
+                                bedNoPlateTempC: number;
+                                /** @description The height the head waits at over the centre of the bed while the bed soaks, in mm, so a probe in the head warms as it does when printing. */
+                                bedSoakHeightMm: number;
+                                /** @description How long the bed soaks at its temperature before it is probed, in minutes; 0 probes as soon as it is hot. A bed that has not settled bends while it is probed. */
+                                bedSoakMin: number;
+                                /** @description The nozzle temperature while measuring, in °C; 0 leaves the nozzle cold. Some printers probe with a hot nozzle, such as one with a nozzle-contact sensor. */
+                                bedNozzleTempC: number;
+                                /** @description The commands of a controlled measurement, one command per line, at most 5 lines. Every line is a named command with `KEY=VALUE` parameters, such as `BED_MESH_CALIBRATE PROFILE=plastic_barrel`; commands that write the configuration or take over the heaters are refused. */
+                                bedCommand: string;
+                                /**
                                  * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
                                  * @enum {string}
                                  */
@@ -7097,6 +7683,36 @@ export interface paths {
                                 /** @description How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. */
                                 offlineNotifyMin: number;
                                 /**
+                                 * @description Whether the bed level check is on: `on` or `off`. The other bed level settings apply only while it is on.
+                                 * @enum {string}
+                                 */
+                                bedCheck: "on" | "off";
+                                /**
+                                 * @description Whether the farm measures a bed by itself when a measurement is due: `on` or `off`. It has no effect while the bed level check is off.
+                                 * @enum {string}
+                                 */
+                                bedAutoMeasure: "on" | "off";
+                                /** @description The controlled limit L: the largest deviation of the bed that a controlled measurement allows, in mm, in steps of 0.01. Example: with 0.5, a bed that deviates by 0.67 mm opens a warning on Mittens. From 0.05 to 5, in steps of 0.01. */
+                                bedLimitMm: number;
+                                /** @description The limit for a quick mesh from a print, in mm, in steps of 0.01; 0 means unset, which is twice the controlled limit. A quick mesh is noisier than a controlled measurement, so its limit is looser. From 0 to 10, in steps of 0.01. */
+                                bedQuickLimitMm: number;
+                                /** @description How many days a measurement stays current before the next controlled measurement is due. */
+                                bedIntervalDays: number;
+                                /** @description Forces a controlled measurement when the last one is older than this many days, even if it delays the next plate; 0 is off. It still needs every safety condition. */
+                                bedForceDays: number;
+                                /** @description The bed temperature of a controlled measurement, in °C; 0 means the temperature of the next plate. Example: if Luna prints a PETG plate next at 80 °C, the bed is measured at 80 °C. */
+                                bedTempC: number;
+                                /** @description The bed temperature of a controlled measurement when no plate is queued for the printer, in °C. */
+                                bedNoPlateTempC: number;
+                                /** @description The height the head waits at over the centre of the bed while the bed soaks, in mm, so a probe in the head warms as it does when printing. */
+                                bedSoakHeightMm: number;
+                                /** @description How long the bed soaks at its temperature before it is probed, in minutes; 0 probes as soon as it is hot. A bed that has not settled bends while it is probed. */
+                                bedSoakMin: number;
+                                /** @description The nozzle temperature while measuring, in °C; 0 leaves the nozzle cold. Some printers probe with a hot nozzle, such as one with a nozzle-contact sensor. */
+                                bedNozzleTempC: number;
+                                /** @description The commands of a controlled measurement, one command per line, at most 5 lines. Every line is a named command with `KEY=VALUE` parameters, such as `BED_MESH_CALIBRATE PROFILE=plastic_barrel`; commands that write the configuration or take over the heaters are refused. */
+                                bedCommand: string;
+                                /**
                                  * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
                                  * @enum {string}
                                  */
@@ -7192,7 +7808,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The settings a printer may override (`coolingMin`, `offlineNotifyMin`): what applies, where it comes from, and the value at each level. The printer’s own value wins, then the value of its profile’s model, then the farm value (`GET /api/settings`). */
+        /** @description The settings a printer may override (every catalog setting): what applies, where it comes from, and the value at each level. The printer’s own value wins, then its profile’s, then its profile’s model’s, then the farm value (`GET /api/settings`). */
         get: {
             parameters: {
                 query?: never;
@@ -7211,31 +7827,185 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            /** @description How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. */
+                            /** @description How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer). */
                             coolingMin: {
                                 /** @description What applies to the printer. */
                                 value: number;
                                 /** @description Where the value comes from; `farm` covers the default. */
-                                from: "farm" | "model" | "printer";
+                                from: "farm" | "model" | "profile" | "printer";
                                 /** @description The farm value, or the default. */
                                 farm: number;
-                                /** @description The value of the model of the printer’s profile; also null without a profile; null when it has none. */
                                 model: number | null;
-                                /** @description The printer’s own value; null when it has none. */
+                                profile: number | null;
                                 printer: number | null;
                             };
-                            /** @description How long the printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. */
+                            /** @description How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. */
                             offlineNotifyMin: {
                                 /** @description What applies to the printer. */
                                 value: number;
                                 /** @description Where the value comes from; `farm` covers the default. */
-                                from: "farm" | "model" | "printer";
+                                from: "farm" | "model" | "profile" | "printer";
                                 /** @description The farm value, or the default. */
                                 farm: number;
-                                /** @description The value of the model of the printer’s profile; also null without a profile; null when it has none. */
                                 model: number | null;
-                                /** @description The printer’s own value; null when it has none. */
+                                profile: number | null;
                                 printer: number | null;
+                            };
+                            /** @description Whether the bed level check is on: `on` or `off`. The other bed level settings apply only while it is on. */
+                            bedCheck: {
+                                /**
+                                 * @description What applies to the printer.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
+                                printer: ("on" | "off") | null;
+                            };
+                            /** @description Whether the farm measures a bed by itself when a measurement is due: `on` or `off`. It has no effect while the bed level check is off. */
+                            bedAutoMeasure: {
+                                /**
+                                 * @description What applies to the printer.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
+                                printer: ("on" | "off") | null;
+                            };
+                            /** @description The controlled limit L: the largest deviation of the bed that a controlled measurement allows, in mm, in steps of 0.01. Example: with 0.5, a bed that deviates by 0.67 mm opens a warning on Mittens. */
+                            bedLimitMm: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                                printer: number | null;
+                            };
+                            /** @description The limit for a quick mesh from a print, in mm, in steps of 0.01; 0 means unset, which is twice the controlled limit. A quick mesh is noisier than a controlled measurement, so its limit is looser. */
+                            bedQuickLimitMm: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                                printer: number | null;
+                            };
+                            /** @description How many days a measurement stays current before the next controlled measurement is due. */
+                            bedIntervalDays: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                                printer: number | null;
+                            };
+                            /** @description Forces a controlled measurement when the last one is older than this many days, even if it delays the next plate; 0 is off. It still needs every safety condition. */
+                            bedForceDays: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                                printer: number | null;
+                            };
+                            /** @description The bed temperature of a controlled measurement, in °C; 0 means the temperature of the next plate. Example: if Luna prints a PETG plate next at 80 °C, the bed is measured at 80 °C. */
+                            bedTempC: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                                printer: number | null;
+                            };
+                            /** @description The bed temperature of a controlled measurement when no plate is queued for the printer, in °C. */
+                            bedNoPlateTempC: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                                printer: number | null;
+                            };
+                            /** @description The height the head waits at over the centre of the bed while the bed soaks, in mm, so a probe in the head warms as it does when printing. */
+                            bedSoakHeightMm: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                                printer: number | null;
+                            };
+                            /** @description How long the bed soaks at its temperature before it is probed, in minutes; 0 probes as soon as it is hot. A bed that has not settled bends while it is probed. */
+                            bedSoakMin: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                                printer: number | null;
+                            };
+                            /** @description The nozzle temperature while measuring, in °C; 0 leaves the nozzle cold. Some printers probe with a hot nozzle, such as one with a nozzle-contact sensor. */
+                            bedNozzleTempC: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                                printer: number | null;
+                            };
+                            /** @description The commands of a controlled measurement, one command per line, at most 5 lines. Every line is a named command with `KEY=VALUE` parameters, such as `BED_MESH_CALIBRATE PROFILE=plastic_barrel`; commands that write the configuration or take over the heaters are refused. */
+                            bedCommand: {
+                                /** @description What applies to the printer. */
+                                value: string;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: string;
+                                model: string | null;
+                                profile: string | null;
+                                printer: string | null;
                             };
                         };
                     };
@@ -7259,7 +8029,7 @@ export interface paths {
                 };
             };
         };
-        /** @description Changes the printer’s own values. Keys left out keep their value; null clears one, so the model’s or the farm value applies again. Other settings are refused (`not_overridable_setting`). The ranges are the farm setting’s. */
+        /** @description Changes the printer’s own values. Keys left out keep their value; null clears one, so the profile’s, the model’s or the farm value applies again. Other settings are refused (`not_overridable_setting`). The ranges are the farm setting’s. */
         put: {
             parameters: {
                 query?: never;
@@ -7272,10 +8042,40 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        /** @description How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. Null clears the override, so the next level up applies. */
+                        /** @description How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer). Null clears the override, so the next level up applies. */
                         coolingMin?: number | null;
-                        /** @description How long the printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. Null clears the override, so the next level up applies. */
+                        /** @description How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. Null clears the override, so the next level up applies. */
                         offlineNotifyMin?: number | null;
+                        /**
+                         * @description Whether the bed level check is on: `on` or `off`. The other bed level settings apply only while it is on. Null clears the override, so the next level up applies.
+                         * @enum {string|null}
+                         */
+                        bedCheck?: "on" | "off" | null;
+                        /**
+                         * @description Whether the farm measures a bed by itself when a measurement is due: `on` or `off`. It has no effect while the bed level check is off. Null clears the override, so the next level up applies.
+                         * @enum {string|null}
+                         */
+                        bedAutoMeasure?: "on" | "off" | null;
+                        /** @description The controlled limit L: the largest deviation of the bed that a controlled measurement allows, in mm, in steps of 0.01. Example: with 0.5, a bed that deviates by 0.67 mm opens a warning on Mittens. From 0.05 to 5, in steps of 0.01. Null clears the override, so the next level up applies. */
+                        bedLimitMm?: number | null;
+                        /** @description The limit for a quick mesh from a print, in mm, in steps of 0.01; 0 means unset, which is twice the controlled limit. A quick mesh is noisier than a controlled measurement, so its limit is looser. From 0 to 10, in steps of 0.01. Null clears the override, so the next level up applies. */
+                        bedQuickLimitMm?: number | null;
+                        /** @description How many days a measurement stays current before the next controlled measurement is due. Null clears the override, so the next level up applies. */
+                        bedIntervalDays?: number | null;
+                        /** @description Forces a controlled measurement when the last one is older than this many days, even if it delays the next plate; 0 is off. It still needs every safety condition. Null clears the override, so the next level up applies. */
+                        bedForceDays?: number | null;
+                        /** @description The bed temperature of a controlled measurement, in °C; 0 means the temperature of the next plate. Example: if Luna prints a PETG plate next at 80 °C, the bed is measured at 80 °C. Null clears the override, so the next level up applies. */
+                        bedTempC?: number | null;
+                        /** @description The bed temperature of a controlled measurement when no plate is queued for the printer, in °C. Null clears the override, so the next level up applies. */
+                        bedNoPlateTempC?: number | null;
+                        /** @description The height the head waits at over the centre of the bed while the bed soaks, in mm, so a probe in the head warms as it does when printing. Null clears the override, so the next level up applies. */
+                        bedSoakHeightMm?: number | null;
+                        /** @description How long the bed soaks at its temperature before it is probed, in minutes; 0 probes as soon as it is hot. A bed that has not settled bends while it is probed. Null clears the override, so the next level up applies. */
+                        bedSoakMin?: number | null;
+                        /** @description The nozzle temperature while measuring, in °C; 0 leaves the nozzle cold. Some printers probe with a hot nozzle, such as one with a nozzle-contact sensor. Null clears the override, so the next level up applies. */
+                        bedNozzleTempC?: number | null;
+                        /** @description The commands of a controlled measurement, one command per line, at most 5 lines. Every line is a named command with `KEY=VALUE` parameters, such as `BED_MESH_CALIBRATE PROFILE=plastic_barrel`; commands that write the configuration or take over the heaters are refused. Null clears the override, so the next level up applies. */
+                        bedCommand?: string | null;
                     };
                 };
             };
@@ -7287,31 +8087,185 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            /** @description How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. */
+                            /** @description How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer). */
                             coolingMin: {
                                 /** @description What applies to the printer. */
                                 value: number;
                                 /** @description Where the value comes from; `farm` covers the default. */
-                                from: "farm" | "model" | "printer";
+                                from: "farm" | "model" | "profile" | "printer";
                                 /** @description The farm value, or the default. */
                                 farm: number;
-                                /** @description The value of the model of the printer’s profile; also null without a profile; null when it has none. */
                                 model: number | null;
-                                /** @description The printer’s own value; null when it has none. */
+                                profile: number | null;
                                 printer: number | null;
                             };
-                            /** @description How long the printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. */
+                            /** @description How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. */
                             offlineNotifyMin: {
                                 /** @description What applies to the printer. */
                                 value: number;
                                 /** @description Where the value comes from; `farm` covers the default. */
-                                from: "farm" | "model" | "printer";
+                                from: "farm" | "model" | "profile" | "printer";
                                 /** @description The farm value, or the default. */
                                 farm: number;
-                                /** @description The value of the model of the printer’s profile; also null without a profile; null when it has none. */
                                 model: number | null;
-                                /** @description The printer’s own value; null when it has none. */
+                                profile: number | null;
                                 printer: number | null;
+                            };
+                            /** @description Whether the bed level check is on: `on` or `off`. The other bed level settings apply only while it is on. */
+                            bedCheck: {
+                                /**
+                                 * @description What applies to the printer.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
+                                printer: ("on" | "off") | null;
+                            };
+                            /** @description Whether the farm measures a bed by itself when a measurement is due: `on` or `off`. It has no effect while the bed level check is off. */
+                            bedAutoMeasure: {
+                                /**
+                                 * @description What applies to the printer.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
+                                printer: ("on" | "off") | null;
+                            };
+                            /** @description The controlled limit L: the largest deviation of the bed that a controlled measurement allows, in mm, in steps of 0.01. Example: with 0.5, a bed that deviates by 0.67 mm opens a warning on Mittens. */
+                            bedLimitMm: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                                printer: number | null;
+                            };
+                            /** @description The limit for a quick mesh from a print, in mm, in steps of 0.01; 0 means unset, which is twice the controlled limit. A quick mesh is noisier than a controlled measurement, so its limit is looser. */
+                            bedQuickLimitMm: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                                printer: number | null;
+                            };
+                            /** @description How many days a measurement stays current before the next controlled measurement is due. */
+                            bedIntervalDays: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                                printer: number | null;
+                            };
+                            /** @description Forces a controlled measurement when the last one is older than this many days, even if it delays the next plate; 0 is off. It still needs every safety condition. */
+                            bedForceDays: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                                printer: number | null;
+                            };
+                            /** @description The bed temperature of a controlled measurement, in °C; 0 means the temperature of the next plate. Example: if Luna prints a PETG plate next at 80 °C, the bed is measured at 80 °C. */
+                            bedTempC: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                                printer: number | null;
+                            };
+                            /** @description The bed temperature of a controlled measurement when no plate is queued for the printer, in °C. */
+                            bedNoPlateTempC: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                                printer: number | null;
+                            };
+                            /** @description The height the head waits at over the centre of the bed while the bed soaks, in mm, so a probe in the head warms as it does when printing. */
+                            bedSoakHeightMm: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                                printer: number | null;
+                            };
+                            /** @description How long the bed soaks at its temperature before it is probed, in minutes; 0 probes as soon as it is hot. A bed that has not settled bends while it is probed. */
+                            bedSoakMin: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                                printer: number | null;
+                            };
+                            /** @description The nozzle temperature while measuring, in °C; 0 leaves the nozzle cold. Some printers probe with a hot nozzle, such as one with a nozzle-contact sensor. */
+                            bedNozzleTempC: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                                printer: number | null;
+                            };
+                            /** @description The commands of a controlled measurement, one command per line, at most 5 lines. Every line is a named command with `KEY=VALUE` parameters, such as `BED_MESH_CALIBRATE PROFILE=plastic_barrel`; commands that write the configuration or take over the heaters are refused. */
+                            bedCommand: {
+                                /** @description What applies to the printer. */
+                                value: string;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: string;
+                                model: string | null;
+                                profile: string | null;
+                                printer: string | null;
                             };
                         };
                     };
@@ -7366,7 +8320,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The settings a printer model may override for its printers (`coolingMin`, `offlineNotifyMin`): the model’s own value, the farm value and which applies. A printer’s own value wins over both (`GET /api/printers/{id}/settings`). */
+        /** @description The settings a printer model may override for its printers (every catalog setting): the model’s own value, the farm value and which applies. A profile’s or a printer’s own value wins over both (`GET /api/printer-profiles/{id}/settings`, `GET /api/printers/{id}/settings`). */
         get: {
             parameters: {
                 query?: never;
@@ -7385,7 +8339,7 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            /** @description How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. */
+                            /** @description How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer). */
                             coolingMin: {
                                 /** @description What applies. */
                                 value: number;
@@ -7393,10 +8347,9 @@ export interface paths {
                                 from: "farm" | "model";
                                 /** @description The farm value, or the default. */
                                 farm: number;
-                                /** @description The model’s own value; null when it has none. */
                                 model: number | null;
                             };
-                            /** @description How long the printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. */
+                            /** @description How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. */
                             offlineNotifyMin: {
                                 /** @description What applies. */
                                 value: number;
@@ -7404,8 +8357,139 @@ export interface paths {
                                 from: "farm" | "model";
                                 /** @description The farm value, or the default. */
                                 farm: number;
-                                /** @description The model’s own value; null when it has none. */
                                 model: number | null;
+                            };
+                            /** @description Whether the bed level check is on: `on` or `off`. The other bed level settings apply only while it is on. */
+                            bedCheck: {
+                                /**
+                                 * @description What applies.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                            };
+                            /** @description Whether the farm measures a bed by itself when a measurement is due: `on` or `off`. It has no effect while the bed level check is off. */
+                            bedAutoMeasure: {
+                                /**
+                                 * @description What applies.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                            };
+                            /** @description The controlled limit L: the largest deviation of the bed that a controlled measurement allows, in mm, in steps of 0.01. Example: with 0.5, a bed that deviates by 0.67 mm opens a warning on Mittens. */
+                            bedLimitMm: {
+                                /** @description What applies. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                            };
+                            /** @description The limit for a quick mesh from a print, in mm, in steps of 0.01; 0 means unset, which is twice the controlled limit. A quick mesh is noisier than a controlled measurement, so its limit is looser. */
+                            bedQuickLimitMm: {
+                                /** @description What applies. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                            };
+                            /** @description How many days a measurement stays current before the next controlled measurement is due. */
+                            bedIntervalDays: {
+                                /** @description What applies. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                            };
+                            /** @description Forces a controlled measurement when the last one is older than this many days, even if it delays the next plate; 0 is off. It still needs every safety condition. */
+                            bedForceDays: {
+                                /** @description What applies. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                            };
+                            /** @description The bed temperature of a controlled measurement, in °C; 0 means the temperature of the next plate. Example: if Luna prints a PETG plate next at 80 °C, the bed is measured at 80 °C. */
+                            bedTempC: {
+                                /** @description What applies. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                            };
+                            /** @description The bed temperature of a controlled measurement when no plate is queued for the printer, in °C. */
+                            bedNoPlateTempC: {
+                                /** @description What applies. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                            };
+                            /** @description The height the head waits at over the centre of the bed while the bed soaks, in mm, so a probe in the head warms as it does when printing. */
+                            bedSoakHeightMm: {
+                                /** @description What applies. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                            };
+                            /** @description How long the bed soaks at its temperature before it is probed, in minutes; 0 probes as soon as it is hot. A bed that has not settled bends while it is probed. */
+                            bedSoakMin: {
+                                /** @description What applies. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                            };
+                            /** @description The nozzle temperature while measuring, in °C; 0 leaves the nozzle cold. Some printers probe with a hot nozzle, such as one with a nozzle-contact sensor. */
+                            bedNozzleTempC: {
+                                /** @description What applies. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                            };
+                            /** @description The commands of a controlled measurement, one command per line, at most 5 lines. Every line is a named command with `KEY=VALUE` parameters, such as `BED_MESH_CALIBRATE PROFILE=plastic_barrel`; commands that write the configuration or take over the heaters are refused. */
+                            bedCommand: {
+                                /** @description What applies. */
+                                value: string;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: string;
+                                model: string | null;
                             };
                         };
                     };
@@ -7442,10 +8526,40 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        /** @description How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. Null clears the override, so the next level up applies. */
+                        /** @description How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer). Null clears the override, so the next level up applies. */
                         coolingMin?: number | null;
-                        /** @description How long the printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. Null clears the override, so the next level up applies. */
+                        /** @description How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. Null clears the override, so the next level up applies. */
                         offlineNotifyMin?: number | null;
+                        /**
+                         * @description Whether the bed level check is on: `on` or `off`. The other bed level settings apply only while it is on. Null clears the override, so the next level up applies.
+                         * @enum {string|null}
+                         */
+                        bedCheck?: "on" | "off" | null;
+                        /**
+                         * @description Whether the farm measures a bed by itself when a measurement is due: `on` or `off`. It has no effect while the bed level check is off. Null clears the override, so the next level up applies.
+                         * @enum {string|null}
+                         */
+                        bedAutoMeasure?: "on" | "off" | null;
+                        /** @description The controlled limit L: the largest deviation of the bed that a controlled measurement allows, in mm, in steps of 0.01. Example: with 0.5, a bed that deviates by 0.67 mm opens a warning on Mittens. From 0.05 to 5, in steps of 0.01. Null clears the override, so the next level up applies. */
+                        bedLimitMm?: number | null;
+                        /** @description The limit for a quick mesh from a print, in mm, in steps of 0.01; 0 means unset, which is twice the controlled limit. A quick mesh is noisier than a controlled measurement, so its limit is looser. From 0 to 10, in steps of 0.01. Null clears the override, so the next level up applies. */
+                        bedQuickLimitMm?: number | null;
+                        /** @description How many days a measurement stays current before the next controlled measurement is due. Null clears the override, so the next level up applies. */
+                        bedIntervalDays?: number | null;
+                        /** @description Forces a controlled measurement when the last one is older than this many days, even if it delays the next plate; 0 is off. It still needs every safety condition. Null clears the override, so the next level up applies. */
+                        bedForceDays?: number | null;
+                        /** @description The bed temperature of a controlled measurement, in °C; 0 means the temperature of the next plate. Example: if Luna prints a PETG plate next at 80 °C, the bed is measured at 80 °C. Null clears the override, so the next level up applies. */
+                        bedTempC?: number | null;
+                        /** @description The bed temperature of a controlled measurement when no plate is queued for the printer, in °C. Null clears the override, so the next level up applies. */
+                        bedNoPlateTempC?: number | null;
+                        /** @description The height the head waits at over the centre of the bed while the bed soaks, in mm, so a probe in the head warms as it does when printing. Null clears the override, so the next level up applies. */
+                        bedSoakHeightMm?: number | null;
+                        /** @description How long the bed soaks at its temperature before it is probed, in minutes; 0 probes as soon as it is hot. A bed that has not settled bends while it is probed. Null clears the override, so the next level up applies. */
+                        bedSoakMin?: number | null;
+                        /** @description The nozzle temperature while measuring, in °C; 0 leaves the nozzle cold. Some printers probe with a hot nozzle, such as one with a nozzle-contact sensor. Null clears the override, so the next level up applies. */
+                        bedNozzleTempC?: number | null;
+                        /** @description The commands of a controlled measurement, one command per line, at most 5 lines. Every line is a named command with `KEY=VALUE` parameters, such as `BED_MESH_CALIBRATE PROFILE=plastic_barrel`; commands that write the configuration or take over the heaters are refused. Null clears the override, so the next level up applies. */
+                        bedCommand?: string | null;
                     };
                 };
             };
@@ -7457,7 +8571,7 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            /** @description How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. */
+                            /** @description How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer). */
                             coolingMin: {
                                 /** @description What applies. */
                                 value: number;
@@ -7465,10 +8579,9 @@ export interface paths {
                                 from: "farm" | "model";
                                 /** @description The farm value, or the default. */
                                 farm: number;
-                                /** @description The model’s own value; null when it has none. */
                                 model: number | null;
                             };
-                            /** @description How long the printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. */
+                            /** @description How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. */
                             offlineNotifyMin: {
                                 /** @description What applies. */
                                 value: number;
@@ -7476,8 +8589,623 @@ export interface paths {
                                 from: "farm" | "model";
                                 /** @description The farm value, or the default. */
                                 farm: number;
-                                /** @description The model’s own value; null when it has none. */
                                 model: number | null;
+                            };
+                            /** @description Whether the bed level check is on: `on` or `off`. The other bed level settings apply only while it is on. */
+                            bedCheck: {
+                                /**
+                                 * @description What applies.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                            };
+                            /** @description Whether the farm measures a bed by itself when a measurement is due: `on` or `off`. It has no effect while the bed level check is off. */
+                            bedAutoMeasure: {
+                                /**
+                                 * @description What applies.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                            };
+                            /** @description The controlled limit L: the largest deviation of the bed that a controlled measurement allows, in mm, in steps of 0.01. Example: with 0.5, a bed that deviates by 0.67 mm opens a warning on Mittens. */
+                            bedLimitMm: {
+                                /** @description What applies. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                            };
+                            /** @description The limit for a quick mesh from a print, in mm, in steps of 0.01; 0 means unset, which is twice the controlled limit. A quick mesh is noisier than a controlled measurement, so its limit is looser. */
+                            bedQuickLimitMm: {
+                                /** @description What applies. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                            };
+                            /** @description How many days a measurement stays current before the next controlled measurement is due. */
+                            bedIntervalDays: {
+                                /** @description What applies. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                            };
+                            /** @description Forces a controlled measurement when the last one is older than this many days, even if it delays the next plate; 0 is off. It still needs every safety condition. */
+                            bedForceDays: {
+                                /** @description What applies. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                            };
+                            /** @description The bed temperature of a controlled measurement, in °C; 0 means the temperature of the next plate. Example: if Luna prints a PETG plate next at 80 °C, the bed is measured at 80 °C. */
+                            bedTempC: {
+                                /** @description What applies. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                            };
+                            /** @description The bed temperature of a controlled measurement when no plate is queued for the printer, in °C. */
+                            bedNoPlateTempC: {
+                                /** @description What applies. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                            };
+                            /** @description The height the head waits at over the centre of the bed while the bed soaks, in mm, so a probe in the head warms as it does when printing. */
+                            bedSoakHeightMm: {
+                                /** @description What applies. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                            };
+                            /** @description How long the bed soaks at its temperature before it is probed, in minutes; 0 probes as soon as it is hot. A bed that has not settled bends while it is probed. */
+                            bedSoakMin: {
+                                /** @description What applies. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                            };
+                            /** @description The nozzle temperature while measuring, in °C; 0 leaves the nozzle cold. Some printers probe with a hot nozzle, such as one with a nozzle-contact sensor. */
+                            bedNozzleTempC: {
+                                /** @description What applies. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                            };
+                            /** @description The commands of a controlled measurement, one command per line, at most 5 lines. Every line is a named command with `KEY=VALUE` parameters, such as `BED_MESH_CALIBRATE PROFILE=plastic_barrel`; commands that write the configuration or take over the heaters are refused. */
+                            bedCommand: {
+                                /** @description What applies. */
+                                value: string;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: string;
+                                model: string | null;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned";
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/printer-profiles/{id}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The settings a printer profile may override for its printers (every catalog setting): the profile’s own value, its model’s, the farm value and which applies. A printer’s own value wins over all of them (`GET /api/printers/{id}/settings`). */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer). */
+                            coolingMin: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                            };
+                            /** @description How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. */
+                            offlineNotifyMin: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                            };
+                            /** @description Whether the bed level check is on: `on` or `off`. The other bed level settings apply only while it is on. */
+                            bedCheck: {
+                                /**
+                                 * @description What applies to the profile.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
+                            };
+                            /** @description Whether the farm measures a bed by itself when a measurement is due: `on` or `off`. It has no effect while the bed level check is off. */
+                            bedAutoMeasure: {
+                                /**
+                                 * @description What applies to the profile.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
+                            };
+                            /** @description The controlled limit L: the largest deviation of the bed that a controlled measurement allows, in mm, in steps of 0.01. Example: with 0.5, a bed that deviates by 0.67 mm opens a warning on Mittens. */
+                            bedLimitMm: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                            };
+                            /** @description The limit for a quick mesh from a print, in mm, in steps of 0.01; 0 means unset, which is twice the controlled limit. A quick mesh is noisier than a controlled measurement, so its limit is looser. */
+                            bedQuickLimitMm: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                            };
+                            /** @description How many days a measurement stays current before the next controlled measurement is due. */
+                            bedIntervalDays: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                            };
+                            /** @description Forces a controlled measurement when the last one is older than this many days, even if it delays the next plate; 0 is off. It still needs every safety condition. */
+                            bedForceDays: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                            };
+                            /** @description The bed temperature of a controlled measurement, in °C; 0 means the temperature of the next plate. Example: if Luna prints a PETG plate next at 80 °C, the bed is measured at 80 °C. */
+                            bedTempC: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                            };
+                            /** @description The bed temperature of a controlled measurement when no plate is queued for the printer, in °C. */
+                            bedNoPlateTempC: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                            };
+                            /** @description The height the head waits at over the centre of the bed while the bed soaks, in mm, so a probe in the head warms as it does when printing. */
+                            bedSoakHeightMm: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                            };
+                            /** @description How long the bed soaks at its temperature before it is probed, in minutes; 0 probes as soon as it is hot. A bed that has not settled bends while it is probed. */
+                            bedSoakMin: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                            };
+                            /** @description The nozzle temperature while measuring, in °C; 0 leaves the nozzle cold. Some printers probe with a hot nozzle, such as one with a nozzle-contact sensor. */
+                            bedNozzleTempC: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                            };
+                            /** @description The commands of a controlled measurement, one command per line, at most 5 lines. Every line is a named command with `KEY=VALUE` parameters, such as `BED_MESH_CALIBRATE PROFILE=plastic_barrel`; commands that write the configuration or take over the heaters are refused. */
+                            bedCommand: {
+                                /** @description What applies to the profile. */
+                                value: string;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: string;
+                                model: string | null;
+                                profile: string | null;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "username_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_permissions" | "builtin_role" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned";
+                        };
+                    };
+                };
+            };
+        };
+        /** @description Changes the profile’s own values, for every printer with this profile. Keys left out keep their value; null clears one, so the model’s or the farm value applies again. Other settings are refused (`not_overridable_setting`). The ranges are the farm setting’s. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer). Null clears the override, so the next level up applies. */
+                        coolingMin?: number | null;
+                        /** @description How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. Null clears the override, so the next level up applies. */
+                        offlineNotifyMin?: number | null;
+                        /**
+                         * @description Whether the bed level check is on: `on` or `off`. The other bed level settings apply only while it is on. Null clears the override, so the next level up applies.
+                         * @enum {string|null}
+                         */
+                        bedCheck?: "on" | "off" | null;
+                        /**
+                         * @description Whether the farm measures a bed by itself when a measurement is due: `on` or `off`. It has no effect while the bed level check is off. Null clears the override, so the next level up applies.
+                         * @enum {string|null}
+                         */
+                        bedAutoMeasure?: "on" | "off" | null;
+                        /** @description The controlled limit L: the largest deviation of the bed that a controlled measurement allows, in mm, in steps of 0.01. Example: with 0.5, a bed that deviates by 0.67 mm opens a warning on Mittens. From 0.05 to 5, in steps of 0.01. Null clears the override, so the next level up applies. */
+                        bedLimitMm?: number | null;
+                        /** @description The limit for a quick mesh from a print, in mm, in steps of 0.01; 0 means unset, which is twice the controlled limit. A quick mesh is noisier than a controlled measurement, so its limit is looser. From 0 to 10, in steps of 0.01. Null clears the override, so the next level up applies. */
+                        bedQuickLimitMm?: number | null;
+                        /** @description How many days a measurement stays current before the next controlled measurement is due. Null clears the override, so the next level up applies. */
+                        bedIntervalDays?: number | null;
+                        /** @description Forces a controlled measurement when the last one is older than this many days, even if it delays the next plate; 0 is off. It still needs every safety condition. Null clears the override, so the next level up applies. */
+                        bedForceDays?: number | null;
+                        /** @description The bed temperature of a controlled measurement, in °C; 0 means the temperature of the next plate. Example: if Luna prints a PETG plate next at 80 °C, the bed is measured at 80 °C. Null clears the override, so the next level up applies. */
+                        bedTempC?: number | null;
+                        /** @description The bed temperature of a controlled measurement when no plate is queued for the printer, in °C. Null clears the override, so the next level up applies. */
+                        bedNoPlateTempC?: number | null;
+                        /** @description The height the head waits at over the centre of the bed while the bed soaks, in mm, so a probe in the head warms as it does when printing. Null clears the override, so the next level up applies. */
+                        bedSoakHeightMm?: number | null;
+                        /** @description How long the bed soaks at its temperature before it is probed, in minutes; 0 probes as soon as it is hot. A bed that has not settled bends while it is probed. Null clears the override, so the next level up applies. */
+                        bedSoakMin?: number | null;
+                        /** @description The nozzle temperature while measuring, in °C; 0 leaves the nozzle cold. Some printers probe with a hot nozzle, such as one with a nozzle-contact sensor. Null clears the override, so the next level up applies. */
+                        bedNozzleTempC?: number | null;
+                        /** @description The commands of a controlled measurement, one command per line, at most 5 lines. Every line is a named command with `KEY=VALUE` parameters, such as `BED_MESH_CALIBRATE PROFILE=plastic_barrel`; commands that write the configuration or take over the heaters are refused. Null clears the override, so the next level up applies. */
+                        bedCommand?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer). */
+                            coolingMin: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                            };
+                            /** @description How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. */
+                            offlineNotifyMin: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                            };
+                            /** @description Whether the bed level check is on: `on` or `off`. The other bed level settings apply only while it is on. */
+                            bedCheck: {
+                                /**
+                                 * @description What applies to the profile.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
+                            };
+                            /** @description Whether the farm measures a bed by itself when a measurement is due: `on` or `off`. It has no effect while the bed level check is off. */
+                            bedAutoMeasure: {
+                                /**
+                                 * @description What applies to the profile.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
+                            };
+                            /** @description The controlled limit L: the largest deviation of the bed that a controlled measurement allows, in mm, in steps of 0.01. Example: with 0.5, a bed that deviates by 0.67 mm opens a warning on Mittens. */
+                            bedLimitMm: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                            };
+                            /** @description The limit for a quick mesh from a print, in mm, in steps of 0.01; 0 means unset, which is twice the controlled limit. A quick mesh is noisier than a controlled measurement, so its limit is looser. */
+                            bedQuickLimitMm: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                            };
+                            /** @description How many days a measurement stays current before the next controlled measurement is due. */
+                            bedIntervalDays: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                            };
+                            /** @description Forces a controlled measurement when the last one is older than this many days, even if it delays the next plate; 0 is off. It still needs every safety condition. */
+                            bedForceDays: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                            };
+                            /** @description The bed temperature of a controlled measurement, in °C; 0 means the temperature of the next plate. Example: if Luna prints a PETG plate next at 80 °C, the bed is measured at 80 °C. */
+                            bedTempC: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                            };
+                            /** @description The bed temperature of a controlled measurement when no plate is queued for the printer, in °C. */
+                            bedNoPlateTempC: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                            };
+                            /** @description The height the head waits at over the centre of the bed while the bed soaks, in mm, so a probe in the head warms as it does when printing. */
+                            bedSoakHeightMm: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                            };
+                            /** @description How long the bed soaks at its temperature before it is probed, in minutes; 0 probes as soon as it is hot. A bed that has not settled bends while it is probed. */
+                            bedSoakMin: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                            };
+                            /** @description The nozzle temperature while measuring, in °C; 0 leaves the nozzle cold. Some printers probe with a hot nozzle, such as one with a nozzle-contact sensor. */
+                            bedNozzleTempC: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                            };
+                            /** @description The commands of a controlled measurement, one command per line, at most 5 lines. Every line is a named command with `KEY=VALUE` parameters, such as `BED_MESH_CALIBRATE PROFILE=plastic_barrel`; commands that write the configuration or take over the heaters are refused. */
+                            bedCommand: {
+                                /** @description What applies to the profile. */
+                                value: string;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: string;
+                                model: string | null;
+                                profile: string | null;
                             };
                         };
                     };

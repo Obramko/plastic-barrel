@@ -19,6 +19,7 @@ import { ConnectionBanner } from './ConnectionBanner.tsx';
 import { ClockContext } from './clock.ts';
 import { LiveContext, useEvents } from './events.ts';
 import { HoldBanner } from './HoldBanner.tsx';
+import { PrintersBadge } from './PrintersBadge.tsx';
 import { SignOutButton } from './SignOutButton.tsx';
 import { can } from './session.ts';
 import { useEffectiveLanguage } from './settings.ts';
@@ -47,7 +48,7 @@ interface NavItem {
     | '/access'
     | '/settings'
   )[];
-  /** Shows a count on the link, such as unread notifications. */
+  /** Shows a count on the link, such as unread notifications or printers that need attention. */
   badge?: (placement: 'side' | 'corner') => ReactNode;
 }
 
@@ -57,6 +58,11 @@ export function useNavItems(me: Me): { main: NavItem[]; setup: NavItem[]; accoun
   const main: NavItem[] = [
     { to: '/', label: t`Farm`, icon: Dashboard, alsoOn: ['/printers/$printerId'] },
   ];
+  const [farm] = main;
+  // The count reads the printer list, so only people who may see printers get it.
+  if (farm !== undefined && can(me, 'printers.view')) {
+    farm.badge = (placement) => <PrintersBadge placement={placement} />;
+  }
   if (can(me, 'notifications.view')) {
     main.push({
       to: '/notifications',

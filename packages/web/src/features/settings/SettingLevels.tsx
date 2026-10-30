@@ -1,14 +1,22 @@
-import { type CarbonIconType, Industry, Printer, Product, User } from '@carbon/icons-react';
+import {
+  type CarbonIconType,
+  Industry,
+  Printer,
+  Product,
+  SettingsAdjust,
+  User,
+} from '@carbon/icons-react';
 import { useLingui } from '@lingui/react/macro';
 import { SETTINGS, type SettingKey, type SettingScope } from '@plastic-barrel/core';
 import { useState } from 'react';
 import { Button, ButtonContext, Provider, Tooltip, TooltipTrigger } from 'react-aria-components';
 
-const ORDER: readonly SettingScope[] = ['farm', 'model', 'printer', 'user'];
+const ORDER: readonly SettingScope[] = ['farm', 'model', 'profile', 'printer', 'user'];
 
 const ICONS: Record<SettingScope, CarbonIconType> = {
   farm: Industry,
   model: Product,
+  profile: SettingsAdjust,
   printer: Printer,
   user: User,
 };
@@ -21,7 +29,7 @@ export interface SettingLevelsProps {
 
 /**
  * The levels a setting can be set at, read from the settings registry, as a row of icons beside its
- * label: farm, printer model, printer, person (spec 9.4b). The level the form sets has a frame, not
+ * label: farm, printer model, printer profile, printer, person (spec 9.4b). The level the form sets has a frame, not
  * only another colour. Hover, keyboard focus or a press (touch screens have no hover) shows a
  * tooltip that says it in words.
  */
@@ -32,6 +40,7 @@ export function SettingLevels({ setting, editing }: SettingLevelsProps) {
   // Words of the sentence below; some languages put them in another case there.
   const names: Record<Exclude<SettingScope, 'farm'>, string> = {
     model: t({ context: 'set for', message: 'a printer model' }),
+    profile: t({ context: 'set for', message: 'a printer profile' }),
     printer: t({ context: 'set for', message: 'a printer' }),
     user:
       editing === 'user'
@@ -47,6 +56,7 @@ export function SettingLevels({ setting, editing }: SettingLevelsProps) {
   const here: Record<SettingScope, string> = {
     farm: t`This form sets the farm value.`,
     model: t`This form sets the model’s value.`,
+    profile: t`This form sets the profile’s value.`,
     printer: t`This form sets the printer’s value.`,
     user: t`This form sets your own value.`,
   };

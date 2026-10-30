@@ -28,7 +28,7 @@ describe('setting levels', () => {
     expect(trigger).toHaveFocus();
     const tooltip = await screen.findByRole('tooltip');
     expect(tooltip).toHaveTextContent(
-      'Set for the whole farm, and differently for a printer model and a printer. This form sets the printer’s value.',
+      'Set for the whole farm, and differently for a printer model, a printer profile, and a printer. This form sets the printer’s value.',
     );
     expect(trigger).toHaveAccessibleDescription(tooltip.textContent ?? '');
   });
@@ -40,6 +40,7 @@ describe('setting levels', () => {
     expect([...marks].map((mark) => mark.getAttribute('data-level'))).toEqual([
       'farm',
       'model',
+      'profile',
       'printer',
     ]);
     const edited = trigger.querySelector('[data-editing]');
@@ -47,10 +48,20 @@ describe('setting levels', () => {
     expect(edited).toHaveClass('ring-1');
   });
 
+  it('marks the profile when a profile form sets the value', async () => {
+    renderUi(<SettingLevels setting="bedLimitMm" editing="profile" />);
+    const trigger = screen.getByRole('button', { name: NAME });
+    expect(trigger.querySelector('[data-editing]')?.getAttribute('data-level')).toBe('profile');
+    await userEvent.setup().tab();
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'This form sets the profile’s value.',
+    );
+  });
+
   it('draws the icons at the size of the label text beside them', () => {
     renderUi(<SettingLevels setting="coolingMin" editing="farm" />);
     const icons = screen.getByRole('button', { name: NAME }).querySelectorAll('svg');
-    expect(icons).toHaveLength(3);
+    expect(icons).toHaveLength(4);
     for (const icon of icons) expect(icon).toHaveAttribute('width', '20');
   });
 
@@ -163,7 +174,7 @@ describe('setting levels', () => {
     renderUi(<SettingLevels setting="coolingMin" editing="farm" />);
     await userEvent.setup().tab();
     expect(await screen.findByRole('tooltip')).toHaveTextContent(
-      'Задається для всієї ферми, а окремо — для моделі принтера і принтера. Ця форма задає значення ферми.',
+      'Задається для всієї ферми, а окремо — для моделі принтера, профілю принтера і принтера. Ця форма задає значення ферми.',
     );
   });
 });

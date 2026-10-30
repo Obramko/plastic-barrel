@@ -29,6 +29,8 @@ export interface NotificationDay {
 function repeatKey(item: Notification): string {
   // Each hold notification says something of its own, so none of them collapse into another.
   if (item.hold !== null) return `hold:${item.id}`;
+  // So does a bed warning: its numbers differ from one measurement to the next.
+  if (item.bed !== null) return `bed:${item.id}`;
   return `${item.printerId ?? `name:${item.printerName}`}|${item.kind}|${item.reason ?? ''}`;
 }
 

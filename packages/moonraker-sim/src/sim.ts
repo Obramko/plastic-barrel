@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { isDeepStrictEqual } from 'node:util';
 import type { KlippyState } from '@plastic-barrel/core';
 import { type WebSocket, WebSocketServer } from 'ws';
 
@@ -160,6 +161,77 @@ const SYSTEM_MEMORY = { total: 3_884_836, available: 3_000_000, used: 884_836 };
 /** The simulated printer's one filament sensor, a switch that pauses a print on a runout. */
 const FILAMENT_SENSOR = 'filament_switch_sensor runout';
 
+/** A probed mesh: rows of Z offsets in millimetres, one row per Y position. */
+type MeshMatrix = number[][];
+
+/** The probed area of the simulated bed, as `[x, y]` corners in millimetres. */
+const MESH_MIN = [20, 20];
+const MESH_MAX = [220, 220];
+
+/** A slightly bowled 5x5 mesh, like the `default` profile Klipper loads at startup. */
+const DEFAULT_MESH: MeshMatrix = [
+  [0.062, 0.031, 0.012, 0.027, 0.058],
+  [0.038, 0.011, -0.006, 0.009, 0.033],
+  [0.025, 0.003, -0.015, 0.001, 0.021],
+  [0.041, 0.014, -0.002, 0.012, 0.036],
+  [0.07, 0.039, 0.019, 0.034, 0.064],
+];
+
+/** Sub-steps Klipper's interpolation puts between two probed points (`mesh_pps`, bilinear here). */
+const MESH_STEPS = 2;
+
+/** What Klipper keeps with a saved profile: how the mesh was probed and interpolated. */
+function meshParams(points: MeshMatrix, min: number[], max: number[]): Record<string, unknown> {
+  return {
+    min_x: min[0],
+    max_x: max[0],
+    min_y: min[1],
+    max_y: max[1],
+    x_count: points[0]?.length ?? 0,
+    y_count: points.length,
+    mesh_x_pps: MESH_STEPS,
+    mesh_y_pps: MESH_STEPS,
+    algo: 'lagrange',
+    tension: 0.2,
+  };
+}
+
+/** The interpolated `mesh_matrix` Klipper compensates with: `MESH_STEPS` points per probed gap. */
+function interpolate(points: MeshMatrix): MeshMatrix {
+  if (points.length < 2 || (points[0]?.length ?? 0) < 2) return structuredClone(points);
+  const at = (y: number, x: number): number => points[y]?.[x] ?? 0;
+  const rows: MeshMatrix = [];
+  for (let y = 0; y <= (points.length - 1) * MESH_STEPS; y++) {
+    const y0 = Math.min(Math.floor(y / MESH_STEPS), points.length - 2);
+    const fy = y / MESH_STEPS - y0;
+    const row: number[] = [];
+    for (let x = 0; x <= ((points[0]?.length ?? 1) - 1) * MESH_STEPS; x++) {
+      const x0 = Math.min(Math.floor(x / MESH_STEPS), (points[0]?.length ?? 2) - 2);
+      const fx = x / MESH_STEPS - x0;
+      const top = at(y0, x0) * (1 - fx) + at(y0, x0 + 1) * fx;
+      const bottom = at(y0 + 1, x0) * (1 - fx) + at(y0 + 1, x0 + 1) * fx;
+      row.push(Math.round((top * (1 - fy) + bottom * fy) * 1e6) / 1e6);
+    }
+    rows.push(row);
+  }
+  return rows;
+}
+
+function bedMeshState(
+  points: MeshMatrix,
+  profileName: string,
+  profiles: Record<string, unknown>,
+): Record<string, unknown> {
+  return {
+    profile_name: profileName,
+    mesh_min: [...MESH_MIN],
+    mesh_max: [...MESH_MAX],
+    probed_matrix: structuredClone(points),
+    mesh_matrix: interpolate(points),
+    profiles,
+  };
+}
+
 function defaultObjects(): ObjectState {
   return {
     webhooks: { state: 'ready', state_message: 'Printer is ready' },
@@ -175,6 +247,13 @@ function defaultObjects(): ObjectState {
     },
     'tmc2209 stepper_x': { drv_status: { cs_actual: 16, stst: 1 }, temperature: null },
     [FILAMENT_SENSOR]: { filament_detected: true, enabled: true },
+    probe: { name: 'probe', last_query: false, last_z_result: 0 },
+    bed_mesh: bedMeshState(DEFAULT_MESH, 'default', {
+      default: {
+        points: structuredClone(DEFAULT_MESH),
+        mesh_params: meshParams(DEFAULT_MESH, MESH_MIN, MESH_MAX),
+      },
+    }),
     configfile: {
       settings: {
         heater_bed: { max_power: 1 },
@@ -229,6 +308,8 @@ export class MoonrakerSim {
   readonly httpRequests: string[] = [];
   #warnings: string[] = [];
   #webcams: Record<string, unknown>[] = [];
+  /** The mesh the next print start probes, or null for a start that probes nothing. */
+  #meshOnPrintStart: MeshMatrix | null = null;
   /** Open MJPEG streams, so `stop` can end them. */
   #streams = new Set<ServerResponse>();
 
@@ -283,6 +364,32 @@ export class MoonrakerSim {
   }
 
   setStatus(patch: ObjectState): void {
+    const startsPrint =
+      patch.print_stats?.state === 'printing' && this.#objects.print_stats?.state !== 'printing';
+    this.#applyStatus(patch);
+    // The start macro meshes the bed while the print starts; the update follows the state change.
+    if (startsPrint && this.#meshOnPrintStart !== null && this.#objects.bed_mesh !== undefined) {
+      const mesh = this.#meshOnPrintStart;
+      this.#meshOnPrintStart = null;
+      // Klipper saves a fresh mesh into a profile at once (`default` unless the macro names one) and
+      // makes it the active one, all in the same update as the new matrix.
+      const profiles = {
+        ...(this.#bedMesh().profiles as Record<string, unknown>),
+        default: {
+          points: structuredClone(mesh),
+          mesh_params: meshParams(mesh, MESH_MIN, MESH_MAX),
+        },
+      };
+      this.#updateBedMesh({
+        profile_name: 'default',
+        probed_matrix: mesh,
+        mesh_matrix: interpolate(mesh),
+        profiles,
+      });
+    }
+  }
+
+  #applyStatus(patch: ObjectState): void {
     for (const [name, fields] of Object.entries(patch)) {
       this.#objects[name] = { ...(this.#objects[name] ?? {}), ...fields };
     }
@@ -317,6 +424,65 @@ export class MoonrakerSim {
 
   setFileMetadata(filename: string, metadata: Record<string, unknown>): void {
     this.#metadata.set(filename, { filename, ...metadata });
+  }
+
+  /** Removes the `probe` object, as on a printer that levels without one. */
+  withoutProbe(): void {
+    this.#removeObject('probe');
+  }
+
+  /** Removes the `bed_mesh` object, as on a printer without bed mesh compensation. */
+  withoutBedMesh(): void {
+    this.#removeObject('bed_mesh');
+    this.#meshOnPrintStart = null;
+  }
+
+  /** Saves a mesh as a profile (`profiles` in `bed_mesh`) without loading it, like `SAVE_CONFIG`. */
+  setSavedProfile(name: string, matrix: MeshMatrix): void {
+    const mesh = this.#bedMesh();
+    const profiles = {
+      ...(mesh.profiles as Record<string, unknown>),
+      [name]: {
+        points: structuredClone(matrix),
+        mesh_params: meshParams(matrix, MESH_MIN, MESH_MAX),
+      },
+    };
+    this.#updateBedMesh({ profiles });
+  }
+
+  /**
+   * Loads a saved profile, as `BED_MESH_PROFILE LOAD=` does: Klipper then reports its points in
+   * `probed_matrix` just like a fresh mesh.
+   */
+  loadProfile(name: string): void {
+    const profile = (this.#bedMesh().profiles as Record<string, { points: MeshMatrix }>)[name];
+    if (profile === undefined) throw new Error(`Bed mesh profile "${name}" is not saved`);
+    this.#updateBedMesh({
+      profile_name: name,
+      probed_matrix: structuredClone(profile.points),
+      mesh_matrix: interpolate(profile.points),
+    });
+  }
+
+  /** Clears the active mesh, as `BED_MESH_CLEAR` does: an empty `probed_matrix`, no profile. */
+  clearBedMesh(): void {
+    this.#updateBedMesh({
+      profile_name: '',
+      mesh_min: [0, 0],
+      mesh_max: [0, 0],
+      probed_matrix: [],
+      mesh_matrix: [],
+    });
+  }
+
+  /**
+   * Makes the next print start probe `matrix`, as a start macro that runs `BED_MESH_CALIBRATE` does:
+   * `probed_matrix` changes once the print is under way. It applies to one start; `null` cancels it.
+   * Like Klipper, the mesh is saved into the `default` profile and that profile becomes the active
+   * one, in the same update.
+   */
+  probeOnPrintStart(matrix: MeshMatrix | null): void {
+    this.#meshOnPrintStart = matrix === null ? null : structuredClone(matrix);
   }
 
   /**
@@ -457,6 +623,26 @@ export class MoonrakerSim {
     this.#streams.clear();
     await new Promise<void>((resolve) => this.#wss.close(() => resolve()));
     await new Promise<void>((resolve) => this.#server.close(() => resolve()));
+  }
+
+  #removeObject(name: string): void {
+    delete this.#objects[name];
+    if (this.#objectNames !== null) this.#objectNames = this.#objectNames.filter((n) => n !== name);
+  }
+
+  #bedMesh(): Record<string, unknown> {
+    const mesh = this.#objects.bed_mesh;
+    if (mesh === undefined) throw new Error('This simulated printer has no bed mesh');
+    return mesh;
+  }
+
+  /** Changes the bed mesh; like Klipper, tells subscribers only about fields whose value changed. */
+  #updateBedMesh(patch: Record<string, unknown>): void {
+    const mesh = this.#bedMesh();
+    const changed = Object.fromEntries(
+      Object.entries(patch).filter(([field, value]) => !isDeepStrictEqual(mesh[field], value)),
+    );
+    if (Object.keys(changed).length > 0) this.#applyStatus({ bed_mesh: changed });
   }
 
   #accept(socket: WebSocket): void {

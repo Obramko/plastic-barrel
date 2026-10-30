@@ -383,4 +383,196 @@ describe('MoonrakerSim', () => {
       },
     });
   });
+
+  describe('bed mesh', () => {
+    const FRESH = [
+      [0.01, 0.02, 0.03],
+      [0.02, 0.04, 0.05],
+      [0.01, 0.03, 0.04],
+    ];
+    const SAVED = [
+      [0.1, 0.1],
+      [0.2, 0.2],
+    ];
+
+    async function subscribed(fields: string[] | null = ['probed_matrix']) {
+      const { sim, client } = await setup();
+      await client.call('server.connection.identify', { api_key: 'cat-key' });
+      const reply = await client.call('printer.objects.subscribe', {
+        objects: { bed_mesh: fields },
+      });
+      const updates = () =>
+        client.notifications
+          .filter((n) => n.method === 'notify_status_update')
+          .map((n) => n.params[0]);
+      return { sim, client, reply, updates };
+    }
+
+    it('lists a probe and a bed mesh and starts with a 5x5 default profile loaded', async () => {
+      const { client, reply } = await subscribed();
+      const listed = await client.call('printer.objects.list');
+      expect((listed.result as { objects: string[] }).objects).toEqual(
+        expect.arrayContaining(['probe', 'bed_mesh']),
+      );
+      const matrix = (reply.result as { status: { bed_mesh: { probed_matrix: number[][] } } })
+        .status.bed_mesh.probed_matrix;
+      expect(matrix).toHaveLength(5);
+      for (const row of matrix) expect(row).toHaveLength(5);
+      const query = await client.call('printer.objects.query', {
+        objects: { bed_mesh: null },
+      });
+      const mesh = (query.result as { status: { bed_mesh: Record<string, unknown> } }).status
+        .bed_mesh;
+      expect(mesh.profile_name).toBe('default');
+      expect(mesh.probed_matrix).toEqual(matrix);
+    });
+
+    it('answers a query for the rest of the object on demand', async () => {
+      const { client } = await subscribed();
+      const query = await client.call('printer.objects.query', {
+        objects: { bed_mesh: ['mesh_min', 'mesh_max', 'profile_name', 'profiles'] },
+      });
+      const mesh = (query.result as { status: { bed_mesh: Record<string, unknown> } }).status
+        .bed_mesh;
+      expect(Object.keys(mesh).sort()).toEqual([
+        'mesh_max',
+        'mesh_min',
+        'profile_name',
+        'profiles',
+      ]);
+      expect(mesh.mesh_min).toEqual([20, 20]);
+      expect(mesh.mesh_max).toEqual([220, 220]);
+      const profiles = mesh.profiles as Record<
+        string,
+        { points: number[][]; mesh_params: Record<string, unknown> }
+      >;
+      expect(Object.keys(profiles)).toEqual(['default']);
+      expect(profiles.default?.points).toHaveLength(5);
+      expect(profiles.default?.mesh_params).toMatchObject({ x_count: 5, y_count: 5 });
+    });
+
+    it('keeps the interpolated mesh_matrix apart from the probed points', async () => {
+      const { client } = await subscribed();
+      const query = await client.call('printer.objects.query', {
+        objects: { bed_mesh: ['probed_matrix', 'mesh_matrix'] },
+      });
+      const mesh = (
+        query.result as {
+          status: { bed_mesh: { probed_matrix: number[][]; mesh_matrix: number[][] } };
+        }
+      ).status.bed_mesh;
+      expect(mesh.mesh_matrix.length).toBeGreaterThan(mesh.probed_matrix.length);
+    });
+
+    it('publishes a fresh probed_matrix only when the next print starts', async () => {
+      const { sim, client, updates } = await subscribed();
+      sim.setStatus({ print_stats: { state: 'standby' } });
+      sim.probeOnPrintStart(FRESH);
+      await client.flush();
+      expect(updates()).toEqual([]);
+
+      sim.setStatus({ print_stats: { state: 'printing' } });
+      await client.flush();
+      expect(updates()).toEqual([{ bed_mesh: { probed_matrix: FRESH } }]);
+
+      // One mesh per start: a pause and resume, or a second start, publishes nothing new.
+      sim.setStatus({ print_stats: { state: 'paused' } });
+      sim.setStatus({ print_stats: { state: 'printing' } });
+      await client.flush();
+      expect(updates()).toHaveLength(1);
+    });
+
+    it('saves a print-start probe into the default profile, as BED_MESH_CALIBRATE does', async () => {
+      const { sim, client, updates } = await subscribed(['probed_matrix', 'profile_name']);
+      sim.setSavedProfile('socks', SAVED);
+      sim.loadProfile('socks');
+      await client.flush();
+      const before = updates().length;
+
+      sim.probeOnPrintStart(FRESH);
+      sim.setStatus({ print_stats: { state: 'printing' } });
+      await client.flush();
+      // The matrix and the profile name arrive in one update, as from Klipper.
+      expect(updates().slice(before)).toEqual([
+        { bed_mesh: { probed_matrix: FRESH, profile_name: 'default' } },
+      ]);
+      const query = await client.call('printer.objects.query', {
+        objects: { bed_mesh: ['probed_matrix', 'profile_name', 'profiles'] },
+      });
+      const mesh = (query.result as { status: { bed_mesh: Record<string, unknown> } }).status
+        .bed_mesh;
+      const profiles = mesh.profiles as Record<string, { points: number[][] }>;
+      expect(mesh.profile_name).toBe('default');
+      expect(profiles.default?.points).toEqual(FRESH);
+      expect(profiles.socks?.points).toEqual(SAVED);
+    });
+
+    it('publishes nothing at a print start unless a mesh was queued, and can unqueue it', async () => {
+      const { sim, client, updates } = await subscribed();
+      sim.setStatus({ print_stats: { state: 'printing' } });
+      sim.setStatus({ print_stats: { state: 'standby' } });
+      sim.probeOnPrintStart(FRESH);
+      sim.probeOnPrintStart(null);
+      sim.setStatus({ print_stats: { state: 'printing' } });
+      await client.flush();
+      expect(updates()).toEqual([]);
+    });
+
+    it('sends only the fields a client subscribed to, and only when they change', async () => {
+      const { sim, client, updates } = await subscribed();
+      sim.setSavedProfile('socks', SAVED);
+      await client.flush();
+      expect(updates()).toEqual([]);
+
+      sim.loadProfile('socks');
+      sim.loadProfile('socks');
+      await client.flush();
+      expect(updates()).toEqual([{ bed_mesh: { probed_matrix: SAVED } }]);
+    });
+
+    it('loads a saved profile into probed_matrix, as BED_MESH_PROFILE LOAD does', async () => {
+      const { sim, client } = await subscribed(['probed_matrix', 'profile_name']);
+      sim.setSavedProfile('socks', SAVED);
+      sim.loadProfile('socks');
+      await client.flush();
+      const query = await client.call('printer.objects.query', {
+        objects: { bed_mesh: ['probed_matrix', 'profile_name', 'profiles'] },
+      });
+      const mesh = (query.result as { status: { bed_mesh: Record<string, unknown> } }).status
+        .bed_mesh;
+      expect(mesh.probed_matrix).toEqual(SAVED);
+      expect(mesh.profile_name).toBe('socks');
+      expect(Object.keys(mesh.profiles as object).sort()).toEqual(['default', 'socks']);
+      expect(() => sim.loadProfile('missing')).toThrow(/missing/);
+    });
+
+    it('sends an empty matrix after clearBedMesh', async () => {
+      const { sim, client, updates } = await subscribed();
+      sim.clearBedMesh();
+      await client.flush();
+      expect(updates()).toEqual([{ bed_mesh: { probed_matrix: [] } }]);
+      const query = await client.call('printer.objects.query', {
+        objects: { bed_mesh: ['profile_name'] },
+      });
+      expect(query.result).toMatchObject({ status: { bed_mesh: { profile_name: '' } } });
+    });
+
+    it('can lack a probe, or a bed mesh', async () => {
+      const { sim, client } = await subscribed();
+      sim.withoutProbe();
+      const listed = await client.call('printer.objects.list');
+      const objects = (listed.result as { objects: string[] }).objects;
+      expect(objects).not.toContain('probe');
+      expect(objects).toContain('bed_mesh');
+
+      sim.withoutBedMesh();
+      const after = await client.call('printer.objects.list');
+      expect((after.result as { objects: string[] }).objects).not.toContain('bed_mesh');
+      const query = await client.call('printer.objects.query', {
+        objects: { bed_mesh: ['probed_matrix'] },
+      });
+      expect(query.result).toMatchObject({ status: {} });
+      expect((query.result as { status: object }).status).not.toHaveProperty('bed_mesh');
+    });
+  });
 });

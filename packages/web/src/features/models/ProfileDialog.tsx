@@ -1,16 +1,28 @@
 import { Trans, useLingui } from '@lingui/react/macro';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { Form } from 'react-aria-components';
 import { errorMessage, type PrinterModel, type PrinterProfile, useApi } from '../../app/api.ts';
 import { PROFILES_KEY } from '../../app/models.ts';
+import {
+  inheritedValues,
+  ownChanges,
+  ownValues,
+  type ProfileSettingLevels,
+  profileSettingsKey,
+  profileSettingsQuery,
+} from '../../app/ownSettings.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
+import { FieldGroup } from '../../ui/FieldGroup.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { PresetField } from '../../ui/PresetField.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { differs, useUnsavedChanges } from '../../ui/unsavedChanges.tsx';
+import { BedLevelSettings } from '../settings/BedLevelSettings.tsx';
+import { MaintenanceGroup } from '../settings/MaintenanceGroup.tsx';
+import { OwnSettingsFields } from '../settings/OwnSettingsFields.tsx';
 import { type BedDraft, bedOf, draftOf } from './bedDraft.ts';
 import { BedFields } from './ModelDialog.tsx';
 
@@ -50,10 +62,13 @@ function titleOf(modelName: string, variant: string, nozzles: string): string {
 function ProfileForm({
   model,
   profile,
+  levels,
   onDone,
 }: {
   model: PrinterModel;
   profile: PrinterProfile | null;
+  /** The profile's settings at each level; null for a new profile, which has no printers yet. */
+  levels: ProfileSettingLevels | null;
   onDone: () => void;
 }) {
   const { t } = useLingui();
@@ -81,9 +96,11 @@ function ProfileForm({
   const [ownBed, setOwnBed] = useState(profile?.bed != null);
   const [bed, setBed] = useState<BedDraft>(draftOf(profile?.bed ?? model.bed));
   const [bedTouched, setBedTouched] = useState(false);
+  const storedOwn = levels === null ? null : ownValues(levels, 'profile');
+  const [own, setOwn] = useState(storedOwn);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const values = { variant, nozzles, name, nozzleType, flavor, ownBed, bed };
+  const values = { variant, nozzles, name, nozzleType, flavor, ownBed, bed, own };
   const [loaded] = useState(() => values);
   const formRef = useRef<HTMLFormElement>(null);
   const unsaved = useUnsavedChanges({ isDirty: differs(values, loaded), onSave: save, formRef });
@@ -127,6 +144,21 @@ function ProfileForm({
           errorMessage(failure) ?? t`The server did not accept the profile. Check the fields.`,
         );
         return false;
+      }
+      const changes = own === null || storedOwn === null ? {} : ownChanges(own, storedOwn);
+      if (profile !== null && Object.keys(changes).length > 0) {
+        const { data: saved, error: refused } = await api.PUT(
+          '/api/printer-profiles/{id}/settings',
+          { params: { path: { id: profile.id } }, body: changes },
+        );
+        if (saved === undefined) {
+          setError(
+            errorMessage(refused) ??
+              t`The server did not accept the own settings. Check the fields.`,
+          );
+          return false;
+        }
+        queryClient.setQueryData(profileSettingsKey(profile.id), saved);
       }
       await queryClient.invalidateQueries({ queryKey: PROFILES_KEY });
       return true;
@@ -214,6 +246,29 @@ function ProfileForm({
             }}
           />
         )}
+        {own !== null && levels !== null && (
+          <>
+            <FieldGroup
+              legend={t`Own settings`}
+              description={t`For every printer with this profile; a printer can still set its own.`}
+            >
+              <OwnSettingsFields
+                level="profile"
+                values={own}
+                inherited={inheritedValues(levels, 'profile')}
+                onChange={setOwn}
+              />
+            </FieldGroup>
+            <MaintenanceGroup>
+              <BedLevelSettings
+                level="profile"
+                values={own}
+                inherited={inheritedValues(levels, 'profile')}
+                onChange={(key, value) => setOwn({ ...own, [key]: value })}
+              />
+            </MaintenanceGroup>
+          </>
+        )}
         {error !== null && <Alert tone="error">{error}</Alert>}
         <div className="flex flex-wrap justify-end gap-2">
           <Button onPress={() => unsaved.confirmLeave(onDone)}>
@@ -229,7 +284,33 @@ function ProfileForm({
   );
 }
 
-/** Adds a profile to a model, or changes one. */
+/** Waits for the profile's own settings, so the form starts from what is stored. */
+function ExistingProfileForm({
+  model,
+  profile,
+  onDone,
+}: {
+  model: PrinterModel;
+  profile: PrinterProfile;
+  onDone: () => void;
+}) {
+  const api = useApi();
+  const levels = useQuery(profileSettingsQuery(api, profile.id));
+  if (levels.data === undefined) {
+    return (
+      <p role={levels.isError ? 'alert' : 'status'} className="m-0 text-muted">
+        {levels.isError ? (
+          <Trans>Could not load the profile’s own settings.</Trans>
+        ) : (
+          <Trans>Loading the profile…</Trans>
+        )}
+      </p>
+    );
+  }
+  return <ProfileForm model={model} profile={profile} levels={levels.data} onDone={onDone} />;
+}
+
+/** Adds a profile to a model, or changes one with its own settings. */
 export function ProfileDialog({
   model,
   profile,
@@ -252,7 +333,11 @@ export function ProfileDialog({
         if (!open) onClose();
       }}
     >
-      <ProfileForm model={model} profile={profile} onDone={onClose} />
+      {profile === null ? (
+        <ProfileForm model={model} profile={null} levels={null} onDone={onClose} />
+      ) : (
+        <ExistingProfileForm model={model} profile={profile} onDone={onClose} />
+      )}
     </Modal>
   );
 }

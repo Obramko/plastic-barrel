@@ -174,6 +174,7 @@ describe('notifications', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+    activateLocale('en');
   });
 
   it('says above the page when the connection to the farm stays lost', async () => {
@@ -326,6 +327,33 @@ describe('notifications', () => {
     ).toBeVisible();
     expect(within(list).getByText('Clearing hold over at its end time')).toBeVisible();
   });
+
+  it.each([
+    ['en', 'controlled', 0.67, 0.5, 'Bed deviation 0.67 mm, limit 0.5 (controlled measurement)'],
+    ['en', 'quick', 1.2, 1, 'Bed deviation 1.20 mm, limit 1 (quick mesh)'],
+    ['uk', 'controlled', 0.67, 0.5, 'Відхилення столу 0,67 мм, межа 0,5 (контрольне вимірювання)'],
+    ['uk', 'quick', 1.2, 1, 'Відхилення столу 1,20 мм, межа 1 (швидка сітка)'],
+  ] as const)(
+    'gives the bed numbers of a warning in %s (%s)',
+    async (language, kind, deviationMm, limitMm, expected) => {
+      activateLocale(language);
+      renderNotifications(
+        serve(
+          [
+            notification({
+              id: idFor(8, 1),
+              kind: 'printer_warning',
+              printerName: 'Mittens',
+              reason: 'bed_out_of_level',
+              bed: { kind, deviationMm, limitMm },
+            }),
+          ],
+          { language },
+        ),
+      );
+      expect(await screen.findByText(expected)).toBeVisible();
+    },
+  );
 
   it('names the day of a hold end that is not today', async () => {
     renderNotifications(

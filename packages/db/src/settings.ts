@@ -11,15 +11,15 @@ import type { Database } from './database.ts';
 
 /** Changes to a person's overrides; `null` clears one, so the farm value applies again. */
 export type UserSettingChanges = { [K in keyof UserSettings]?: UserSettings[K] | null };
-/** Changes to a printer model's or a printer's values; `null` clears one, so it inherits again. */
+/** Changes to a model's, a profile's or a printer's values; `null` clears one, so it inherits again. */
 export type PrinterSettingChanges = { [K in keyof PrinterSettings]?: PrinterSettings[K] | null };
 /** What a setting value can be set for besides the farm and a person. */
-export type OverrideLevel = 'model' | 'printer';
+export type OverrideLevel = 'model' | 'profile' | 'printer';
 
 /**
- * The storage layers of settings: the farm and a person (ADR 0011), a printer model and a printer
- * (ADR 0013). Values are validated before they are stored; what
- * is read back is filtered again, so a value that a newer rule rejects falls back to the default.
+ * The storage layers of settings: the farm and a person (ADR 0011), a printer model, a printer
+ * profile and a printer (ADR 0013). Values are validated before they are stored; what is read back is
+ * filtered again, so a value that a newer rule rejects falls back to the default.
  */
 export class SettingsRepository {
   readonly #db: Kysely<Database>;
@@ -89,7 +89,7 @@ export class SettingsRepository {
     });
   }
 
-  /** A printer model's or a printer's own values, filtered like every other layer. */
+  /** A model's, a profile's or a printer's own values, filtered like every other layer. */
   async overrides(level: OverrideLevel, targetId: string): Promise<Partial<PrinterSettings>> {
     const rows = await this.#db
       .selectFrom('setting_values')
@@ -100,9 +100,9 @@ export class SettingsRepository {
     return readSettings(Object.fromEntries(rows.map((row) => [row.key, row.value])), level);
   }
 
-  /** The overrides of each printer and of its model, by printer id, in one query. */
+  /** The overrides of each printer, its profile and its model, by printer id, in one query. */
   async printerOverrides(
-    printers: ReadonlyArray<{ id: string; modelId: string | null }>,
+    printers: ReadonlyArray<{ id: string; modelId: string | null; profileId: string | null }>,
   ): Promise<Map<string, PrinterOverrides>> {
     const result = new Map(printers.map((printer) => [printer.id, NO_OVERRIDES]));
     if (printers.length === 0) return result;
@@ -110,6 +110,11 @@ export class SettingsRepository {
     const modelIds = [
       ...new Set(
         printers.flatMap((printer) => (printer.modelId === null ? [] : [printer.modelId])),
+      ),
+    ];
+    const profileIds = [
+      ...new Set(
+        printers.flatMap((printer) => (printer.profileId === null ? [] : [printer.profileId])),
       ),
     ];
     const rows = await this.#db
@@ -121,6 +126,9 @@ export class SettingsRepository {
           ...(modelIds.length === 0
             ? []
             : [eb.and([eb('level', '=', 'model'), eb('target_id', 'in', modelIds)])]),
+          ...(profileIds.length === 0
+            ? []
+            : [eb.and([eb('level', '=', 'profile'), eb('target_id', 'in', profileIds)])]),
         ]),
       )
       .execute();
@@ -134,6 +142,7 @@ export class SettingsRepository {
     for (const printer of printers) {
       result.set(printer.id, {
         model: layer('model', printer.modelId),
+        profile: layer('profile', printer.profileId),
         printer: layer('printer', printer.id),
       });
     }

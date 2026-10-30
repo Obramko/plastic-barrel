@@ -1,4 +1,4 @@
-import { rectangleBed } from '@plastic-barrel/core';
+import { PRINTER_SETTING_KEYS, rectangleBed } from '@plastic-barrel/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestApp, type TestApp } from '../test-app.ts';
 
@@ -6,6 +6,7 @@ let t: TestApp;
 let admin: string;
 let viewer: string;
 let modelId: string;
+let profileId: string;
 let printerId: string;
 
 beforeAll(async () => {
@@ -22,6 +23,7 @@ beforeAll(async () => {
     })
   ).id;
   const profile = await t.models.createProfile({ modelId, name: 'Mittens 0.4' });
+  profileId = profile.id;
   // Nothing listens on the discard port, so the printer stays offline and no real printer is asked.
   const created = await t.app.inject({
     method: 'POST',
@@ -42,7 +44,7 @@ afterAll(async () => {
   await t?.close();
 });
 
-function request(session: string, method: 'GET' | 'PUT', url: string, payload?: object) {
+function request(session: string, method: 'GET' | 'PUT' | 'POST', url: string, payload?: object) {
   return t.app.inject({
     method,
     url,
@@ -51,21 +53,152 @@ function request(session: string, method: 'GET' | 'PUT', url: string, payload?: 
   });
 }
 
+/** The bed level settings while nothing sets them: the farm default applies everywhere. */
+const BED_DEFAULTS = {
+  bedCheck: 'off',
+  bedAutoMeasure: 'off',
+  bedLimitMm: 0.5,
+  bedQuickLimitMm: 0,
+  bedIntervalDays: 7,
+  bedForceDays: 0,
+  bedTempC: 0,
+  bedNoPlateTempC: 60,
+  bedSoakHeightMm: 10,
+  bedSoakMin: 20,
+  bedNozzleTempC: 0,
+  bedCommand: 'BED_MESH_CALIBRATE PROFILE=plastic_barrel',
+};
+const BED_AT_FARM_DEFAULTS = {
+  model: Object.fromEntries(
+    Object.entries(BED_DEFAULTS).map(([key, value]) => [
+      key,
+      { value, from: 'farm', farm: value, model: null },
+    ]),
+  ),
+  profile: Object.fromEntries(
+    Object.entries(BED_DEFAULTS).map(([key, value]) => [
+      key,
+      { value, from: 'farm', farm: value, model: null, profile: null },
+    ]),
+  ),
+  printer: Object.fromEntries(
+    Object.entries(BED_DEFAULTS).map(([key, value]) => [
+      key,
+      { value, from: 'farm', farm: value, model: null, profile: null, printer: null },
+    ]),
+  ),
+};
+
 const printerUrl = () => `/api/printers/${printerId}/settings`;
 const modelUrl = () => `/api/printer-models/${modelId}/settings`;
+const profileUrl = () => `/api/printer-profiles/${profileId}/settings`;
 
-describe('model and printer setting overrides', () => {
+describe('model, profile and printer setting overrides', () => {
   it('shows the farm values while nothing overrides them', async () => {
     const response = await request(viewer, 'GET', printerUrl());
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({
-      coolingMin: { value: 0, from: 'farm', farm: 0, model: null, printer: null },
-      offlineNotifyMin: { value: 5, from: 'farm', farm: 5, model: null, printer: null },
+      coolingMin: { value: 0, from: 'farm', farm: 0, model: null, profile: null, printer: null },
+      offlineNotifyMin: {
+        value: 5,
+        from: 'farm',
+        farm: 5,
+        model: null,
+        profile: null,
+        printer: null,
+      },
+      ...BED_AT_FARM_DEFAULTS.printer,
+    });
+    expect((await request(viewer, 'GET', profileUrl())).json()).toEqual({
+      coolingMin: { value: 0, from: 'farm', farm: 0, model: null, profile: null },
+      offlineNotifyMin: { value: 5, from: 'farm', farm: 5, model: null, profile: null },
+      ...BED_AT_FARM_DEFAULTS.profile,
     });
     expect((await request(viewer, 'GET', modelUrl())).json()).toEqual({
       coolingMin: { value: 0, from: 'farm', farm: 0, model: null },
       offlineNotifyMin: { value: 5, from: 'farm', farm: 5, model: null },
+      ...BED_AT_FARM_DEFAULTS.model,
     });
+  });
+
+  it('carries every catalog setting at each level', async () => {
+    const answer = (await request(viewer, 'GET', printerUrl())).json();
+    expect(Object.keys(answer).sort()).toEqual([...PRINTER_SETTING_KEYS].sort());
+  });
+
+  it('holds a decimal setting at the model and the printer, and clears it', async () => {
+    expect((await request(viewer, 'GET', printerUrl())).json().bedLimitMm).toEqual({
+      value: 0.5,
+      from: 'farm',
+      farm: 0.5,
+      model: null,
+      profile: null,
+      printer: null,
+    });
+    const onModel = await request(admin, 'PUT', modelUrl(), { bedLimitMm: 0.3 });
+    expect(onModel.statusCode).toBe(200);
+    expect(onModel.json().bedLimitMm).toEqual({ value: 0.3, from: 'model', farm: 0.5, model: 0.3 });
+    expect((await request(viewer, 'GET', printerUrl())).json().bedLimitMm).toMatchObject({
+      value: 0.3,
+      from: 'model',
+    });
+    const own = await request(admin, 'PUT', printerUrl(), { bedLimitMm: 0.2 });
+    expect(own.json().bedLimitMm).toEqual({
+      value: 0.2,
+      from: 'printer',
+      farm: 0.5,
+      model: 0.3,
+      profile: null,
+      printer: 0.2,
+    });
+    const cleared = await request(admin, 'PUT', printerUrl(), { bedLimitMm: null });
+    expect(cleared.json().bedLimitMm).toMatchObject({ value: 0.3, from: 'model', printer: null });
+    const modelCleared = await request(admin, 'PUT', modelUrl(), { bedLimitMm: null });
+    expect(modelCleared.json().bedLimitMm).toEqual({
+      value: 0.5,
+      from: 'farm',
+      farm: 0.5,
+      model: null,
+    });
+  });
+
+  it('holds a choice, a count and a command at a printer', async () => {
+    const set = await request(admin, 'PUT', printerUrl(), {
+      bedCheck: 'on',
+      bedIntervalDays: 3,
+      bedCommand: 'BED_MESH_CALIBRATE PROFILE=plastic_barrel METHOD=automatic',
+    });
+    expect(set.json()).toMatchObject({
+      bedCheck: { value: 'on', from: 'printer', farm: 'off', printer: 'on' },
+      bedIntervalDays: { value: 3, from: 'printer', farm: 7, printer: 3 },
+      bedCommand: {
+        value: 'BED_MESH_CALIBRATE PROFILE=plastic_barrel METHOD=automatic',
+        from: 'printer',
+      },
+    });
+    const cleared = await request(admin, 'PUT', printerUrl(), {
+      bedCheck: null,
+      bedIntervalDays: null,
+      bedCommand: null,
+    });
+    expect(cleared.json()).toMatchObject({
+      bedCheck: { from: 'farm', printer: null },
+      bedIntervalDays: { from: 'farm', printer: null },
+      bedCommand: { from: 'farm', printer: null },
+    });
+  });
+
+  it('follows a new farm value of a bed setting', async () => {
+    const farm = await request(admin, 'PUT', '/api/settings/farm', { bedLimitMm: 0.4 });
+    expect(farm.statusCode).toBe(200);
+    expect(farm.json().farm.bedLimitMm).toBe(0.4);
+    expect((await request(viewer, 'GET', modelUrl())).json().bedLimitMm).toEqual({
+      value: 0.4,
+      from: 'farm',
+      farm: 0.4,
+      model: null,
+    });
+    await request(admin, 'PUT', '/api/settings/farm', { bedLimitMm: 0.5 });
   });
 
   it('cools every printer of a model for the model’s time', async () => {
@@ -77,17 +210,90 @@ describe('model and printer setting overrides', () => {
       from: 'model',
       farm: 0,
       model: 30,
+      profile: null,
       printer: null,
     });
     expect(t.farm.view(printerId)?.coolingS).toBe(1800);
   });
 
+  it('takes a profile’s value over its model’s, for the printers of that profile', async () => {
+    const set = await request(admin, 'PUT', profileUrl(), { coolingMin: 45, bedLimitMm: 0.25 });
+    expect(set.statusCode).toBe(200);
+    expect(set.json().coolingMin).toEqual({
+      value: 45,
+      from: 'profile',
+      farm: 0,
+      model: 30,
+      profile: 45,
+    });
+    expect(set.json().offlineNotifyMin).toMatchObject({ from: 'farm', profile: null });
+    expect((await request(viewer, 'GET', printerUrl())).json().coolingMin).toEqual({
+      value: 45,
+      from: 'profile',
+      farm: 0,
+      model: 30,
+      profile: 45,
+      printer: null,
+    });
+    expect(t.farm.view(printerId)?.coolingS).toBe(2700);
+    expect((await request(viewer, 'GET', modelUrl())).json().coolingMin).toMatchObject({
+      value: 30,
+      from: 'model',
+    });
+  });
+
+  it('takes the printer’s value over the profile’s and the model’s', async () => {
+    const own = await request(admin, 'PUT', printerUrl(), { bedLimitMm: 0.2 });
+    expect(own.json().bedLimitMm).toMatchObject({
+      value: 0.2,
+      from: 'printer',
+      model: null,
+      profile: 0.25,
+      printer: 0.2,
+    });
+    await request(admin, 'PUT', printerUrl(), { bedLimitMm: null });
+  });
+
+  it('clears a profile’s value with null, so the model’s applies again', async () => {
+    const cleared = await request(admin, 'PUT', profileUrl(), {
+      coolingMin: null,
+      bedLimitMm: null,
+    });
+    expect(cleared.json().coolingMin).toEqual({
+      value: 30,
+      from: 'model',
+      farm: 0,
+      model: 30,
+      profile: null,
+    });
+    expect(cleared.json().bedLimitMm).toMatchObject({ from: 'farm', profile: null });
+    expect(t.farm.view(printerId)?.coolingS).toBe(1800);
+  });
+
+  it('shows no profile value for a printer without a profile', async () => {
+    const created = await request(admin, 'POST', '/api/printers', {
+      name: 'Luna',
+      baseUrl: 'http://127.0.0.1:9',
+      apiKey: null,
+    });
+    expect(created.statusCode).toBe(201);
+    const answer = await request(viewer, 'GET', `/api/printers/${created.json().id}/settings`);
+    expect(answer.json().coolingMin).toMatchObject({ from: 'farm', model: null, profile: null });
+  });
+
   it('takes the printer’s own value over the model’s, until it is cleared', async () => {
     const set = await request(admin, 'PUT', printerUrl(), { coolingMin: 5, offlineNotifyMin: 1 });
     expect(set.statusCode).toBe(200);
-    expect(set.json()).toEqual({
-      coolingMin: { value: 5, from: 'printer', farm: 0, model: 30, printer: 5 },
-      offlineNotifyMin: { value: 1, from: 'printer', farm: 5, model: null, printer: 1 },
+    expect(set.json()).toMatchObject({
+      coolingMin: { value: 5, from: 'printer', farm: 0, model: 30, profile: null, printer: 5 },
+      offlineNotifyMin: {
+        value: 1,
+        from: 'printer',
+        farm: 5,
+        model: null,
+        profile: null,
+        printer: 1,
+      },
     });
     expect(t.farm.view(printerId)?.coolingS).toBe(300);
 
@@ -111,6 +317,7 @@ describe('model and printer setting overrides', () => {
   it('lets only printers.manage change overrides', async () => {
     expect((await request(viewer, 'PUT', printerUrl(), { coolingMin: 1 })).statusCode).toBe(403);
     expect((await request(viewer, 'PUT', modelUrl(), { coolingMin: 1 })).statusCode).toBe(403);
+    expect((await request(viewer, 'PUT', profileUrl(), { coolingMin: 1 })).statusCode).toBe(403);
   });
 
   it.each([
@@ -119,19 +326,25 @@ describe('model and printer setting overrides', () => {
     ['an offline delay over 240 minutes', { offlineNotifyMin: 241 }, 'invalid_request'],
     ['a setting a printer cannot override', { language: 'uk' }, 'not_overridable_setting'],
     ['an unknown setting', { catnipLevel: 11 }, 'unknown_setting'],
+    ['a limit under the smallest', { bedLimitMm: 0.001 }, 'invalid_setting'],
+    ['a limit that is no multiple of the step', { bedLimitMm: 0.123 }, 'invalid_setting'],
+    ['a command that writes the configuration', { bedCommand: 'SAVE_CONFIG' }, 'invalid_setting'],
+    ['an unknown choice', { bedCheck: 'maybe' }, 'invalid_request'],
+    ['a count over the maximum', { bedIntervalDays: 91 }, 'invalid_request'],
   ] as const)('refuses %s', async (_, payload, code) => {
-    for (const url of [printerUrl(), modelUrl()]) {
+    for (const url of [printerUrl(), modelUrl(), profileUrl()]) {
       const response = await request(admin, 'PUT', url, payload);
       expect(response.statusCode).toBe(400);
       expect(response.json().code).toBe(code);
     }
   });
 
-  it('answers 404 for an unknown printer or model', async () => {
+  it('answers 404 for an unknown printer, model or profile', async () => {
     const unknown = '00000000-0000-4000-8000-000000000000';
     for (const url of [
       `/api/printers/${unknown}/settings`,
       `/api/printer-models/${unknown}/settings`,
+      `/api/printer-profiles/${unknown}/settings`,
     ]) {
       expect((await request(viewer, 'GET', url)).statusCode).toBe(404);
       expect((await request(admin, 'PUT', url, { coolingMin: 1 })).statusCode).toBe(404);

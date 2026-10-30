@@ -71,6 +71,77 @@ function Toggled() {
 afterEach(() => activateLocale('en'));
 
 describe('printer health', () => {
+  it("shows an open bed warning like the others, with the numbers in the reader's language", async () => {
+    renderInApp(
+      <ActiveWarnings
+        printer={printer({
+          warnings: [
+            {
+              ...hotDriver,
+              condition: 'bed_out_of_level',
+              subject: 'controlled',
+              severity: 'warning',
+              message: '0.67 mm over 0.5 mm',
+              value: 0.67,
+            },
+          ],
+        })}
+      />,
+      { clock },
+    );
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveAttribute('data-tone', 'warning');
+    expect(alert).toHaveTextContent('The bed is out of level');
+    expect(alert).toHaveTextContent('0.67 mm over the 0.5 mm limit');
+    expect(alert).not.toHaveTextContent('0.67 mm over 0.5 mm');
+  });
+
+  it("judges a quick mesh by the printer's quick limit, in Ukrainian", async () => {
+    activateLocale('uk');
+    renderInApp(
+      <ActiveWarnings
+        printer={printer({
+          bedLevel: { ...printer().bedLevel, limitMm: 0.5, quickLimitMm: 1.25 },
+          warnings: [
+            {
+              ...hotDriver,
+              condition: 'bed_out_of_level',
+              subject: 'quick',
+              severity: 'warning',
+              message: '1.40 mm over 1.25 mm',
+              value: 1.4,
+            },
+          ],
+        })}
+      />,
+      { clock },
+    );
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('1,40 мм, межа 1,25 мм');
+    expect(alert).not.toHaveTextContent('over');
+  });
+
+  it("falls back to the server's words when the warning has no numbers to work from", async () => {
+    renderInApp(
+      <ActiveWarnings
+        printer={printer({
+          warnings: [
+            {
+              ...hotDriver,
+              condition: 'bed_out_of_level',
+              subject: null,
+              severity: 'warning',
+              message: '0.67 mm over 0.5 mm',
+              value: null,
+            },
+          ],
+        })}
+      />,
+      { clock },
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent('0.67 mm over 0.5 mm');
+  });
+
   it('lists what the printer reports right now, louder when it is critical', async () => {
     renderInApp(
       <ActiveWarnings
@@ -150,6 +221,54 @@ describe('printer health', () => {
     expect(item).toHaveTextContent('The host board had low voltage since it started');
     expect(item).toHaveTextContent('Noticed Oct 26, 21:00');
     expect(item).not.toHaveTextContent('still there');
+  });
+
+  it('shows a bed out of level with its numbers', async () => {
+    renderInApp(<HealthPanel printer={printer()} />, {
+      clock,
+      fetch: serve([
+        {
+          ...shutdown,
+          id: '00000000-0000-4000-8000-0000000000a5',
+          condition: 'bed_out_of_level',
+          subject: 'controlled',
+          severity: 'warning',
+          message: '0.67 mm over 0.5 mm',
+          value: 0.67,
+          raisedAt: '2026-10-26T21:00:00.000Z',
+          clearedAt: null,
+        },
+      ]),
+    });
+    const region = await screen.findByRole('region', { name: 'Printer log' });
+    const [item] = await within(region).findAllByRole('listitem');
+    expect(item).toHaveTextContent('The bed is out of level');
+    expect(item).toHaveTextContent('0.67 mm over the 0.5 mm limit');
+  });
+
+  it('shows a cleared bed entry with its deviation only, as the limit may have changed since', async () => {
+    activateLocale('uk');
+    renderInApp(<HealthPanel printer={printer()} />, {
+      clock,
+      fetch: serve([
+        {
+          ...shutdown,
+          id: '00000000-0000-4000-8000-0000000000a5',
+          condition: 'bed_out_of_level',
+          subject: 'controlled',
+          severity: 'warning',
+          message: '0.67 mm over 0.3 mm',
+          value: 0.67,
+          raisedAt: '2026-10-26T21:00:00.000Z',
+          clearedAt: '2026-10-26T22:00:00.000Z',
+        },
+      ]),
+    });
+    const region = await screen.findByRole('region', { name: 'Журнал принтера' });
+    const [item] = await within(region).findAllByRole('listitem');
+    expect(item).toHaveTextContent('0,67 мм');
+    expect(item).not.toHaveTextContent('over');
+    expect(item).not.toHaveTextContent('межа');
   });
 
   it('shows a change of the configuration files as a moment that is no trouble', async () => {

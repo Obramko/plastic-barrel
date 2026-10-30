@@ -51,7 +51,7 @@ msgid "{0}, per core {1}"
 msgstr "{0}, per core {1}"
 
 #. placeholder {0}: printer.name
-#. placeholder {1}: status.text
+#. placeholder {1}: describedWith(status.text, warnings)
 #: src/features/farm/PrinterCards.tsx
 msgid "{0}: {1}"
 msgstr "{0}: {1}"
@@ -60,10 +60,23 @@ msgstr "{0}: {1}"
 msgid "{added, plural, one {# line added} other {# lines added}}"
 msgstr "{added, plural, one {# line added} other {# lines added}}"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "{amount} °C"
+msgstr "{amount} °C"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "{amount} mm"
+msgstr "{amount} mm"
+
 #: src/features/farm/farmChanges.ts
 msgid "{count, plural, one {{names} would stand outside {placeName}. Move it first.} other {{names} would stand outside {placeName}. Move them first.}}"
 msgstr "{count, plural, one {{names} would stand outside {placeName}. Move it first.} other {{names} would stand outside {placeName}. Move them first.}}"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "{count, plural, one {# day} other {# days}}"
+msgstr "{count, plural, one {# day} other {# days}}"
+
+#: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/texts.ts
 msgid "{count, plural, one {# minute} other {# minutes}}"
 msgstr "{count, plural, one {# minute} other {# minutes}}"
@@ -75,6 +88,10 @@ msgstr "{count, plural, one {# model} other {# models}}"
 #: src/features/notifications/NotificationsView.tsx
 msgid "{count, plural, one {# new} other {# new}}"
 msgstr "{count, plural, one {# new} other {# new}}"
+
+#: src/app/PrintersBadge.tsx
+msgid "{count, plural, one {# printer needs attention} other {# printers need attention}}"
+msgstr "{count, plural, one {# printer needs attention} other {# printers need attention}}"
 
 #: src/features/farm/FarmEdit.tsx
 msgid "{count, plural, one {# printer stays on the farm without a place.} other {# printers stay on the farm without a place.}}"
@@ -101,6 +118,10 @@ msgstr "{count, plural, one {# second} other {# seconds}}"
 msgid "{count, plural, one {# unread} other {# unread}}"
 msgstr "{count, plural, one {# unread} other {# unread}}"
 
+#: src/features/farm/WarningMark.tsx
+msgid "{count, plural, one {# warning} other {# warnings}}"
+msgstr "{count, plural, one {# warning} other {# warnings}}"
+
 #: src/features/farm/NeedsYou.tsx
 msgid "{count, plural, one {Mark # printer as checked?} other {Mark # printers as checked?}}"
 msgstr "{count, plural, one {Mark # printer as checked?} other {Mark # printers as checked?}}"
@@ -116,6 +137,10 @@ msgstr "{count, plural, one {Used by # printer} other {Used by # printers}}"
 #: src/features/notifications/NotificationsView.tsx
 msgid "{day}, {time}"
 msgstr "{day}, {time}"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "{deviation} over the {limit} limit"
+msgstr "{deviation} over the {limit} limit"
 
 #: src/features/settings/Personalisation.tsx
 msgid "{farmStyle}, {farmPlaces}"
@@ -189,6 +214,10 @@ msgstr "{name} settings"
 msgid "{next} was reported by {by} on {day} at {time} and is not used until you accept it."
 msgstr "{next} was reported by {by} on {day} at {time} and is not used until you accept it."
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "{number, plural, =1 {every day} other {every # days}}"
+msgstr "{number, plural, =1 {every day} other {every # days}}"
+
 #: src/features/farm/FarmEdit.tsx
 msgid "{only} stays on the farm without a place."
 msgstr "{only} stays on the farm without a place."
@@ -248,9 +277,17 @@ msgstr "{title} · {printersText}, {needsText}"
 msgid "{total, plural, one {# printer, {online} online} other {# printers, {online} online}}"
 msgstr "{total, plural, one {# printer, {online} online} other {# printers, {online} online}}"
 
+#: src/features/printer/BedLevelPanel.tsx
+msgid "{total, plural, one {Show all # measurement} other {Show all # measurements}}"
+msgstr "{total, plural, one {Show all # measurement} other {Show all # measurements}}"
+
 #: src/features/settings/MySettings.tsx
 msgid "{value} applies to you, to fit your own clearing time."
 msgstr "{value} applies to you, to fit your own clearing time."
+
+#: src/features/printer/BedChart.tsx
+msgid "{value} mm"
+msgstr "{value} mm"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "{variant} mm nozzle"
@@ -268,6 +305,18 @@ msgstr "{width} × {depth} mm"
 msgid "{width} × {depth} mm, shaped"
 msgstr "{width} × {depth} mm, shaped"
 
+#: src/features/printer/BedLevelPanel.tsx
+msgid "1 year"
+msgstr "1 year"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "2 × L ({twice})"
+msgstr "2 × L ({twice})"
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "30 days"
+msgstr "30 days"
+
 #: src/features/printer/TemperatureChart.tsx
 msgid "30 min"
 msgstr "30 min"
@@ -276,10 +325,20 @@ msgstr "30 min"
 msgid "60 min"
 msgstr "60 min"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "A day less"
+msgstr "A day less"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "A day more"
+msgstr "A day more"
+
+#: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
 msgid "A degree less"
 msgstr "A degree less"
 
+#: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
 msgid "A degree more"
 msgstr "A degree more"
@@ -300,15 +359,29 @@ msgstr "A green dot. You can go to the printers now, but nobody is calling you y
 msgid "A hardware warning"
 msgstr "A hardware warning"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "A hundredth of a millimetre less"
+msgstr "A hundredth of a millimetre less"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "A hundredth of a millimetre more"
+msgstr "A hundredth of a millimetre more"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "A measurement goes ahead of the next plate once the last one is older than this, even if that delays the plate. It still needs every safety condition."
+msgstr "A measurement goes ahead of the next plate once the last one is older than this, even if that delays the plate. It still needs every safety condition."
+
 #: src/features/models/ModelDialog.tsx
 msgid "A millimetre deeper"
 msgstr "A millimetre deeper"
 
 #: src/features/models/ModelDialog.tsx
+#: src/features/settings/BedLevelSettings.tsx
 msgid "A millimetre higher"
 msgstr "A millimetre higher"
 
 #: src/features/models/ModelDialog.tsx
+#: src/features/settings/BedLevelSettings.tsx
 msgid "A millimetre lower"
 msgstr "A millimetre lower"
 
@@ -324,12 +397,14 @@ msgstr "A millimetre shallower"
 msgid "A millimetre wider"
 msgstr "A millimetre wider"
 
+#: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/MySettings.tsx
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "A minute less"
 msgstr "A minute less"
 
+#: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/MySettings.tsx
 #: src/features/settings/OwnSettingsFields.tsx
@@ -371,6 +446,11 @@ msgstr "A printer model or a printer cannot have its own value for this setting.
 #: src/features/settings/MySettings.tsx
 msgid "A printer more"
 msgstr "A printer more"
+
+#: src/features/settings/SettingLevels.tsx
+msgctxt "set for"
+msgid "a printer profile"
+msgstr "a printer profile"
 
 #: src/features/settings/texts.ts
 msgid "A printer that comes back sooner is reported neither lost nor back. 0 reports it at once."
@@ -541,6 +621,14 @@ msgstr "Animations"
 msgid "API key"
 msgstr "API key"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "as the next plate"
+msgstr "as the next plate"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "As the next plate"
+msgstr "As the next plate"
+
 #: src/features/models/ProfileDialog.tsx
 msgid "As the slicer names it, such as 0.4 or 0.8HF."
 msgstr "As the slicer names it, such as 0.4 or 0.8HF."
@@ -572,6 +660,10 @@ msgstr "At least 8 characters."
 #: src/features/printer/ModeSwitch.tsx
 msgid "Auto"
 msgstr "Auto"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Automatic controlled measurement"
+msgstr "Automatic controlled measurement"
 
 #: src/features/farm/states.tsx
 msgid "Back from out of service"
@@ -620,6 +712,27 @@ msgstr "bed"
 #: src/features/printer/TemperatureChart.tsx
 msgid "Bed"
 msgstr "Bed"
+
+#: src/features/notifications/kinds.tsx
+msgid "Bed deviation {deviation} mm, limit {limit} (controlled measurement)"
+msgstr "Bed deviation {deviation} mm, limit {limit} (controlled measurement)"
+
+#: src/features/notifications/kinds.tsx
+msgid "Bed deviation {deviation} mm, limit {limit} (quick mesh)"
+msgstr "Bed deviation {deviation} mm, limit {limit} (quick mesh)"
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Bed deviation measurements, newest first"
+msgstr "Bed deviation measurements, newest first"
+
+#: src/features/printer/BedLevelPanel.tsx
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Bed level"
+msgstr "Bed level"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Bed level check"
+msgstr "Bed level check"
 
 #: src/features/models/ProfileDialog.tsx
 msgid "Brass"
@@ -704,6 +817,10 @@ msgstr "Changing a printer needs the printers.manage permission."
 msgid "Changing the farm needs the printers.manage permission."
 msgstr "Changing the farm needs the printers.manage permission."
 
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Chart key"
+msgstr "Chart key"
+
 #: src/features/access/permissions.ts
 msgid "chat bots"
 msgstr "chat bots"
@@ -715,6 +832,10 @@ msgstr "Check"
 #: src/features/printer/panels.tsx
 msgid "Checked, ready to run"
 msgstr "Checked, ready to run"
+
+#: src/features/settings/MaintenanceGroup.tsx
+msgid "Checks that keep the printers in good shape."
+msgstr "Checks that keep the printers in good shape."
 
 #: src/features/account/TokensPanel.tsx
 msgid "Choose at least one permission."
@@ -837,6 +958,18 @@ msgstr "Connection"
 msgid "Console messages"
 msgstr "Console messages"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Controlled limit L (mm)"
+msgstr "Controlled limit L (mm)"
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Controlled measurement"
+msgstr "Controlled measurement"
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Controlled measurement: filled points, joined"
+msgstr "Controlled measurement: filled points, joined"
+
 #: src/features/farm/status.ts
 msgid "Cooling"
 msgstr "Cooling"
@@ -880,6 +1013,10 @@ msgstr "Could not compare the versions."
 #: src/features/models/OrcaPicker.tsx
 msgid "Could not load Orca Slicer’s printer database."
 msgstr "Could not load Orca Slicer’s printer database."
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Could not load the bed measurements."
+msgstr "Could not load the bed measurements."
 
 #: src/features/printer/ConfigFiles.tsx
 msgid "Could not load the configuration files."
@@ -946,6 +1083,10 @@ msgstr "Could not load the printer’s own settings."
 #: src/features/printer/PrinterSettings.tsx
 msgid "Could not load the printers."
 msgstr "Could not load the printers."
+
+#: src/features/models/ProfileDialog.tsx
+msgid "Could not load the profile’s own settings."
+msgstr "Could not load the profile’s own settings."
 
 #: src/features/access/RolesPanel.tsx
 msgid "Could not load the roles."
@@ -1071,6 +1212,10 @@ msgstr "Custom nozzle type"
 msgid "Custom nozzle variant"
 msgstr "Custom nozzle variant"
 
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Dashed line: limit"
+msgstr "Dashed line: limit"
+
 #: src/features/printer/TemperatureChart.tsx
 msgid "Dashed: target"
 msgstr "Dashed: target"
@@ -1140,6 +1285,14 @@ msgstr "Delete user"
 msgid "Depth, mm"
 msgstr "Depth, mm"
 
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Deviation"
+msgstr "Deviation"
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Deviation, mm"
+msgstr "Deviation, mm"
+
 #: src/features/models/ModelDialog.tsx
 msgid "Diameter, mm"
 msgstr "Diameter, mm"
@@ -1201,13 +1354,41 @@ msgstr "Edit farm"
 msgid "Emergency stop"
 msgstr "Emergency stop"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Empty uses the farm command."
+msgstr "Empty uses the farm command."
+
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "Empty uses the farm value: {minutes}."
 msgstr "Empty uses the farm value: {minutes}."
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Empty uses the farm value: {value}."
+msgstr "Empty uses the farm value: {value}."
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Empty uses the model’s command."
+msgstr "Empty uses the model’s command."
+
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "Empty uses the model’s value: {minutes}."
 msgstr "Empty uses the model’s value: {minutes}."
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Empty uses the model’s value: {value}."
+msgstr "Empty uses the model’s value: {value}."
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Empty uses the profile’s command."
+msgstr "Empty uses the profile’s command."
+
+#: src/features/settings/OwnSettingsFields.tsx
+msgid "Empty uses the profile’s value: {minutes}."
+msgstr "Empty uses the profile’s value: {minutes}."
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Empty uses the profile’s value: {value}."
+msgstr "Empty uses the profile’s value: {value}."
 
 #: src/features/farm/HoldDialog.tsx
 msgid "End date"
@@ -1235,6 +1416,10 @@ msgstr "Ends"
 msgid "Enter a username."
 msgstr "Enter a username."
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Enter at least one command."
+msgstr "Enter at least one command."
+
 #: src/app/SignIn.tsx
 msgid "Enter your password."
 msgstr "Enter your password."
@@ -1246,6 +1431,10 @@ msgstr "Enter your username."
 #: src/features/printer/PrinterSettings.tsx
 msgid "error"
 msgstr "error"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Every"
+msgstr "Every"
 
 #: src/features/farm/FarmEdit.tsx
 msgid "Every printer has a place."
@@ -1264,6 +1453,11 @@ msgid "Exit full screen"
 msgstr "Exit full screen"
 
 #: src/features/printer/panels.tsx
+msgid "Failed"
+msgstr "Failed"
+
+#: src/features/printer/BedLevelPanel.tsx
+msgctxt "bed measurement run"
 msgid "Failed"
 msgstr "Failed"
 
@@ -1340,6 +1534,14 @@ msgstr "First connection"
 msgid "First one open"
 msgstr "First one open"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Fixed"
+msgstr "Fixed"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Fixed temperature (°C)"
+msgstr "Fixed temperature (°C)"
+
 #: src/features/farm/PlaceDialog.tsx
 msgid "Floor"
 msgstr "Floor"
@@ -1349,13 +1551,37 @@ msgstr "Floor"
 msgid "Follows the farm: {farmValue}"
 msgstr "Follows the farm: {farmValue}"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Follows the farm: {value}"
+msgstr "Follows the farm: {value}"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Follows the model: {value}"
+msgstr "Follows the model: {value}"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Follows the profile: {value}"
+msgstr "Follows the profile: {value}"
+
 #: src/features/models/ModelDialog.tsx
 msgid "For every printer of this model; a printer can still set its own."
 msgstr "For every printer of this model; a printer can still set its own."
 
+#: src/features/models/ProfileDialog.tsx
+msgid "For every printer with this profile; a printer can still set its own."
+msgstr "For every printer with this profile; a printer can still set its own."
+
 #: src/features/settings/FarmSettingsView.tsx
 msgid "For everyone who has not chosen their own, and for group chats."
 msgstr "For everyone who has not chosen their own, and for group chats."
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Forced every (days)"
+msgstr "Forced every (days)"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Forced measurement"
+msgstr "Forced measurement"
 
 #: src/ui/TimeZoneField.tsx
 msgid "formerly {former}"
@@ -1484,6 +1710,10 @@ msgstr "Go now"
 msgid "Hardened steel"
 msgstr "Hardened steel"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Heated"
+msgstr "Heated"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "Heater power"
 msgstr "Heater power"
@@ -1532,6 +1762,10 @@ msgstr "Host board warning temperature (°C)"
 msgid "Host name"
 msgstr "Host name"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "How long a measurement stays current before the next controlled one is due."
+msgstr "How long a measurement stays current before the next controlled one is due."
+
 #: src/features/settings/texts.ts
 msgid "How long a person takes to clear one printer. Some people are faster, so it is a range."
 msgstr "How long a person takes to clear one printer. Some people are faster, so it is a range."
@@ -1543,6 +1777,10 @@ msgstr "How long a print cools on the bed after it ends before it is ready to cl
 #: src/features/settings/texts.ts
 msgid "How long a visit may wait for more printers to finish, so one trip covers them."
 msgstr "How long a visit may wait for more printers to finish, so one trip covers them."
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "How long the bed stays at its temperature before it is probed. 0 probes as soon as it is hot. A bed that has not settled bends while it is probed."
+msgstr "How long the bed stays at its temperature before it is probed. 0 probes as soon as it is hot. A bed that has not settled bends while it is probed."
 
 #: src/features/settings/texts.ts
 msgid "How many printers may stand idle before anyone is called. Anyone can still go for them."
@@ -1604,11 +1842,21 @@ msgstr "in {hours} h {padded} min"
 msgid "In your time zone."
 msgstr "In your time zone."
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Inherit"
+msgstr "Inherit"
+
+#: src/features/printer/BedLevelPanel.tsx
+msgctxt "bed measurement run"
+msgid "Interrupted"
+msgstr "Interrupted"
+
 #: src/features/account/TelegramPanel.tsx
 msgid "Keep {stored}"
 msgstr "Keep {stored}"
 
 #: src/features/farm/PlaceDialog.tsx
+#: src/features/printer/BedLevelPanel.tsx
 msgid "Kind"
 msgstr "Kind"
 
@@ -1683,9 +1931,42 @@ msgstr "Leave the print on the bed until the hold ends."
 msgid "less than a minute ago"
 msgstr "less than a minute ago"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Lets the farm measure a bed by itself when one is due. Off by default even with the check on, so you can allow it for one model or one printer at a time."
+msgstr "Lets the farm measure a bed by itself when one is due. Off by default even with the check on, so you can allow it for one model or one printer at a time."
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Limit"
+msgstr "Limit"
+
+#: src/features/printer/BedChart.tsx
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Limit {limit}"
+msgstr "Limit {limit}"
+
 #: src/features/printer/ConfigHistory.tsx
 msgid "Line {before} before, line {after} after"
 msgstr "Line {before} before, line {after} after"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Line {line}: at most 5 commands, one per line."
+msgstr "Line {line}: at most 5 commands, one per line."
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Line {line}: BED_MESH_CALIBRATE needs PROFILE={BED_PROFILE}, so Klipper keeps your own mesh profile."
+msgstr "Line {line}: BED_MESH_CALIBRATE needs PROFILE={BED_PROFILE}, so Klipper keeps your own mesh profile."
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Line {line}: longer than 200 characters."
+msgstr "Line {line}: longer than 200 characters."
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Line {line}: only named commands such as BED_MESH_CALIBRATE, no raw G-code."
+msgstr "Line {line}: only named commands such as BED_MESH_CALIBRATE, no raw G-code."
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Line {line}: the farm never sends this command during a measurement."
+msgstr "Line {line}: the farm never sends this command during a measurement."
 
 #: src/features/printer/TemperatureChart.tsx
 msgid "Line styles"
@@ -1722,6 +2003,10 @@ msgstr "Load filament"
 #: src/features/models/OrcaPicker.tsx
 msgid "Loading Orca Slicer’s printer database…"
 msgstr "Loading Orca Slicer’s printer database…"
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Loading the bed measurements…"
+msgstr "Loading the bed measurements…"
 
 #: src/features/printer/ConfigFiles.tsx
 msgid "Loading the configuration files…"
@@ -1788,6 +2073,10 @@ msgstr "Loading the printer’s own settings…"
 msgid "Loading the printers…"
 msgstr "Loading the printers…"
 
+#: src/features/models/ProfileDialog.tsx
+msgid "Loading the profile…"
+msgstr "Loading the profile…"
+
 #: src/features/access/RolesPanel.tsx
 msgid "Loading the roles…"
 msgstr "Loading the roles…"
@@ -1836,6 +2125,15 @@ msgstr "Lowest"
 msgid "Main menu"
 msgstr "Main menu"
 
+#: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/MaintenanceGroup.tsx
+msgid "Maintenance"
+msgstr "Maintenance"
+
+#: src/features/settings/FarmSettingsView.tsx
+msgid "Maintenance settings"
+msgstr "Maintenance settings"
+
 #: src/features/farm/states.tsx
 #: src/features/printer/ModeSwitch.tsx
 msgid "Manual"
@@ -1868,6 +2166,26 @@ msgstr "material"
 #: src/features/settings/texts.ts
 msgid "MCU board warning temperature (°C)"
 msgstr "MCU board warning temperature (°C)"
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Measured"
+msgstr "Measured"
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Measured {measured}"
+msgstr "Measured {measured}"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Measurement command"
+msgstr "Measurement command"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Measurement interval (days)"
+msgstr "Measurement interval (days)"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Measurement temperature"
+msgstr "Measurement temperature"
 
 #: src/features/printer/HostPanel.tsx
 msgid "Memory"
@@ -2051,6 +2369,14 @@ msgstr "Next visit"
 msgid "No backup of this file yet."
 msgstr "No backup of this file yet."
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "No bed mesh section in the printer configuration"
+msgstr "No bed mesh section in the printer configuration"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "No bed probe"
+msgstr "No bed probe"
+
 #: src/features/account/TelegramPanel.tsx
 msgid "No chat is linked yet."
 msgstr "No chat is linked yet."
@@ -2082,6 +2408,18 @@ msgstr "No filament"
 #: src/features/printer/panels.tsx
 msgid "No heaters reported yet."
 msgstr "No heaters reported yet."
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "No measurement yet"
+msgstr "No measurement yet"
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "No measurements in the last 30 days."
+msgstr "No measurements in the last 30 days."
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "No measurements yet. They appear after the next quick mesh or controlled measurement."
+msgstr "No measurements yet. They appear after the next quick mesh or controlled measurement."
 
 #: src/features/models/OrcaPicker.tsx
 msgid "No models of {vendor} match."
@@ -2250,6 +2588,14 @@ msgstr "nozzle diameter"
 msgid "Nozzle diameter, mm"
 msgstr "Nozzle diameter, mm"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Nozzle temperature (°C)"
+msgstr "Nozzle temperature (°C)"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Nozzle temperature while measuring"
+msgstr "Nozzle temperature while measuring"
+
 #: src/features/models/OrcaPicker.tsx
 msgid "nozzle type"
 msgstr "nozzle type"
@@ -2284,12 +2630,22 @@ msgstr "Ø {width} mm"
 
 #: src/features/printer/panels.tsx
 #: src/features/printer/TemperatureChart.tsx
+#: src/features/settings/BedLevelSettings.tsx
 msgid "off"
 msgstr "off"
 
+#: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/Personalisation.tsx
 msgid "Off"
 msgstr "Off"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Off by default. While it is off, no meshes are read, no history is kept and no warnings are raised. The settings below apply only while it is on."
+msgstr "Off by default. While it is off, no meshes are read, no history is kept and no warnings are raised. The settings below apply only while it is on."
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Off leaves the nozzle cold. Some printers probe with a hot nozzle, such as one with a nozzle-contact sensor."
+msgstr "Off leaves the nozzle cold. Some printers probe with a hot nozzle, such as one with a nozzle-contact sensor."
 
 #: src/app/LiveIndicator.tsx
 msgid "offline"
@@ -2299,6 +2655,11 @@ msgstr "offline"
 msgid "Offline"
 msgstr "Offline"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "on"
+msgstr "on"
+
+#: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/Personalisation.tsx
 msgid "On"
 msgstr "On"
@@ -2310,6 +2671,10 @@ msgstr "On a computer"
 #: src/features/settings/Personalisation.tsx
 msgid "On a phone"
 msgstr "On a phone"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "One command per line, at most 5, such as BED_MESH_CALIBRATE PROFILE={BED_PROFILE}. Only named commands with parameters, no raw G-code."
+msgstr "One command per line, at most 5, such as BED_MESH_CALIBRATE PROFILE={BED_PROFILE}. Only named commands with parameters, no raw G-code."
 
 #: src/app/api.ts
 msgid "One of the roles no longer exists. Reload the page."
@@ -2367,6 +2732,10 @@ msgstr "Open in Telegram"
 msgid "Open stream"
 msgstr "Open stream"
 
+#: src/features/farm/status.ts
+msgid "Open warnings"
+msgstr "Open warnings"
+
 #: src/features/printer/HostPanel.tsx
 msgid "Operating system"
 msgstr "Operating system"
@@ -2380,6 +2749,10 @@ msgstr "Order of the “Needs you” groups"
 #: src/features/printer/ModeSwitch.tsx
 msgid "Out of service"
 msgstr "Out of service"
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Over the limit"
+msgstr "Over the limit"
 
 #: src/features/printer/PrinterDetail.tsx
 msgid "Overview"
@@ -2396,6 +2769,7 @@ msgid "Own bed: {0}, {1}"
 msgstr "Own bed: {0}, {1}"
 
 #: src/features/models/ModelDialog.tsx
+#: src/features/models/ProfileDialog.tsx
 #: src/features/printer/PrinterOwnSettings.tsx
 msgid "Own settings"
 msgstr "Own settings"
@@ -2445,6 +2819,7 @@ msgstr "pellets"
 msgid "Pellets"
 msgstr "Pellets"
 
+#: src/features/printer/BedLevelPanel.tsx
 #: src/features/printer/TemperatureChart.tsx
 msgid "Period"
 msgstr "Period"
@@ -2633,6 +3008,22 @@ msgstr "put clearing on hold"
 msgid "QR code of {url}"
 msgstr "QR code of {url}"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Quick limit (mm)"
+msgstr "Quick limit (mm)"
+
+#: src/features/printer/BedChart.tsx
+msgid "Quick limit {quickLimit}"
+msgstr "Quick limit {quickLimit}"
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Quick mesh"
+msgstr "Quick mesh"
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Quick mesh: hollow points"
+msgstr "Quick mesh: hollow points"
+
 #: src/features/farm/PlaceDialog.tsx
 msgid "Rack"
 msgstr "Rack"
@@ -2648,6 +3039,10 @@ msgstr "read notifications"
 #: src/features/models/OrcaPicker.tsx
 msgid "Reading the models from the printer database…"
 msgstr "Reading the models from the printer database…"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Reads how flat each bed is, keeps the history and warns when a bed drifts out of level."
+msgstr "Reads how flat each bed is, keeps the history and warns when a bed drifts out of level."
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "ready"
@@ -2723,6 +3118,10 @@ msgstr "restricted"
 msgid "Restricted permissions are as strong as the admin role: whoever holds one can give themselves every other permission. The admin role always keeps them."
 msgstr "Restricted permissions are as strong as the admin role: whoever holds one can give themselves every other permission. The admin role always keeps them."
 
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Result"
+msgstr "Result"
+
 #: src/features/models/OrcaPicker.tsx
 msgid "Review the import"
 msgstr "Review the import"
@@ -2763,6 +3162,10 @@ msgstr "Round"
 msgid "Rows"
 msgstr "Rows"
 
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Runs that did not finish"
+msgstr "Runs that did not finish"
+
 #: src/features/access/UsersPanel.tsx
 #: src/features/farm/HoldDialog.tsx
 #: src/features/farm/PlaceDialog.tsx
@@ -2777,6 +3180,10 @@ msgstr "Save"
 #: src/features/settings/Personalisation.tsx
 msgid "Save farm settings"
 msgstr "Save farm settings"
+
+#: src/features/settings/FarmSettingsView.tsx
+msgid "Save maintenance settings"
+msgstr "Save maintenance settings"
 
 #: src/features/settings/MySettings.tsx
 #: src/features/settings/Personalisation.tsx
@@ -2857,6 +3264,10 @@ msgstr "Set for the whole farm only."
 msgid "Set for the whole farm, and differently for {list}."
 msgstr "Set for the whole farm, and differently for {list}."
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Set here to {twice}."
+msgstr "Set here to {twice}."
+
 #: src/features/farm/FarmEdit.tsx
 msgid "Settings of {name}"
 msgstr "Settings of {name}"
@@ -2879,6 +3290,10 @@ msgstr "Show"
 #: src/features/printer/ConfigFiles.tsx
 msgid "Show {0}"
 msgstr "Show {0}"
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Show fewer"
+msgstr "Show fewer"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "Show on the printer page"
@@ -2931,6 +3346,14 @@ msgstr "Skip to content"
 #: src/features/farm/display.ts
 msgid "Small cards"
 msgstr "Small cards"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Soak height (mm)"
+msgstr "Soak height (mm)"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Soak time (minutes)"
+msgstr "Soak time (minutes)"
 
 #: src/features/printer/TemperatureChart.tsx
 msgid "Solid: temperature"
@@ -3022,6 +3445,10 @@ msgstr "Telegram chat {address}"
 msgid "Telegram grouping window (seconds)"
 msgstr "Telegram grouping window (seconds)"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Temperature without a plate (°C)"
+msgstr "Temperature without a plate (°C)"
+
 #: src/features/printer/TemperatureChart.tsx
 msgid "Temperatures"
 msgstr "Temperatures"
@@ -3095,6 +3522,18 @@ msgstr "The admin role must keep user and role management."
 msgid "The bed has a shaped outline from its source. Changing its size here makes it a plain rectangle or circle."
 msgstr "The bed has a shaped outline from its source. Changing its size here makes it a plain rectangle or circle."
 
+#: src/features/printer/HealthPanel.tsx
+msgid "The bed is out of level"
+msgstr "The bed is out of level"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "The bed temperature of a controlled measurement. As the next plate measures at the temperature of the plate that prints next, such as 80 °C for a PETG plate."
+msgstr "The bed temperature of a controlled measurement. As the next plate measures at the temperature of the plate that prints next, such as 80 °C for a PETG plate."
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "The bed temperature when no plate is queued for the printer."
+msgstr "The bed temperature when no plate is queued for the printer."
+
 #: src/features/account/TelegramPanel.tsx
 msgid "The bot reported a new username."
 msgstr "The bot reported a new username."
@@ -3132,6 +3571,10 @@ msgstr "The farm’s bot: <0>{handle}</0>"
 msgid "The farm’s value: {farmValue}"
 msgstr "The farm’s value: {farmValue}"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "The farm’s value: {value}"
+msgstr "The farm’s value: {value}"
+
 #: src/app/api.ts
 msgid "The file is not a PNG, JPEG or WebP picture."
 msgstr "The file is not a PNG, JPEG or WebP picture."
@@ -3143,6 +3586,10 @@ msgstr "The file is too large to show here."
 #: src/features/farm/NextVisit.tsx
 msgid "The first print ends at <0>{clock}</0>"
 msgstr "The first print ends at <0>{clock}</0>"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "The height the head waits at over the centre of the bed while it soaks. A probe in the head warms as it does when printing."
+msgstr "The height the head waits at over the centre of the bed while it soaks. A probe in the head warms as it does when printing."
 
 #: src/features/notifications/kinds.tsx
 #: src/features/printer/HealthPanel.tsx
@@ -3163,6 +3610,14 @@ msgstr "The host board is overheating: {temperature} °C"
 msgid "The host board is throttling"
 msgstr "The host board is throttling"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "The largest deviation of the bed that a controlled measurement allows. With 0.5, a bed that deviates by 0.67 mm raises a warning."
+msgstr "The largest deviation of the bed that a controlled measurement allows. With 0.5, a bed that deviates by 0.67 mm raises a warning."
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "The limit for a quick mesh taken from a print. It is looser than L because a quick mesh is noisier. Empty means 2 × L."
+msgstr "The limit for a quick mesh taken from a print. It is looser than L because a quick mesh is noisier. Empty means 2 × L."
+
 #: src/features/settings/Personalisation.tsx
 msgid "The logo moves on the sign-in page, and in the sidebar while a printer prints. Off, or a system setting for less motion, shows the still logo and stops the other animations."
 msgstr "The logo moves on the sign-in page, and in the sidebar while a printer prints. Off, or a system setting for less motion, shows the still logo and stops the other animations."
@@ -3179,6 +3634,10 @@ msgstr "The MCU board is overheating: {temperature} °C"
 #: src/features/models/PrinterModelsView.tsx
 msgid "The model and its profiles are removed. This cannot be undone."
 msgstr "The model and its profiles are removed. This cannot be undone."
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "The model’s value: {value}"
+msgstr "The model’s value: {value}"
 
 #: src/ui/PictureUpload.tsx
 msgid "The picture is larger than 5 MB. Pick a smaller one."
@@ -3251,6 +3710,10 @@ msgstr "The printer was added but did not start. Check the server log."
 msgid "The profile is removed from its model. This cannot be undone."
 msgstr "The profile is removed from its model. This cannot be undone."
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "The profile’s value: {value}"
+msgstr "The profile’s value: {value}"
+
 #: src/features/settings/texts.ts
 msgid "The quickest a printer is cleared. A visit starts earlier by this for each printer already waiting: with 9 printers waiting and 60 seconds each, 9 minutes before the last print ends."
 msgstr "The quickest a printer is cleared. A visit starts earlier by this for each printer already waiting: with 9 printers waiting and 60 seconds each, 9 minutes before the last print ends."
@@ -3272,6 +3735,7 @@ msgid "The server did not accept the model. Check the fields."
 msgstr "The server did not accept the model. Check the fields."
 
 #: src/features/models/ModelDialog.tsx
+#: src/features/models/ProfileDialog.tsx
 msgid "The server did not accept the own settings. Check the fields."
 msgstr "The server did not accept the own settings. Check the fields."
 
@@ -3499,12 +3963,24 @@ msgid "This form sets the printer’s value."
 msgstr "This form sets the printer’s value."
 
 #: src/features/settings/SettingLevels.tsx
+msgid "This form sets the profile’s value."
+msgstr "This form sets the profile’s value."
+
+#: src/features/settings/SettingLevels.tsx
 msgid "This form sets your own value."
 msgstr "This form sets your own value."
 
 #: src/features/models/ProfileDialog.tsx
 msgid "This nozzle has its own bed size"
 msgstr "This nozzle has its own bed size"
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "This printer has no bed mesh set up, so its bed cannot be measured."
+msgstr "This printer has no bed mesh set up, so its bed cannot be measured."
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "This printer has no probe, so its bed cannot be measured."
+msgstr "This printer has no probe, so its bed cannot be measured."
 
 #: src/features/access/RolesPanel.tsx
 msgid "This role already exists."
@@ -3628,6 +4104,10 @@ msgstr "Uptime"
 msgid "Use {next}"
 msgstr "Use {next}"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Use 2 × L"
+msgstr "Use 2 × L"
+
 #: src/features/access/UsersPanel.tsx
 msgid "Use at least 8 characters."
 msgstr "Use at least 8 characters."
@@ -3672,9 +4152,21 @@ msgstr "Use the farm’s shortest clearing time"
 msgid "Use the farm’s time zone"
 msgstr "Use the farm’s time zone"
 
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Use the farm’s value"
+msgstr "Use the farm’s value"
+
 #: src/features/settings/MySettings.tsx
 msgid "Use the farm’s visit tolerance"
 msgstr "Use the farm’s visit tolerance"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Use the model’s value"
+msgstr "Use the model’s value"
+
+#: src/features/settings/BedLevelSettings.tsx
+msgid "Use the profile’s value"
+msgstr "Use the profile’s value"
 
 #: src/features/account/TokensPanel.tsx
 msgid "Used {duration} ago"
@@ -3788,6 +4280,10 @@ msgstr "Wide screens: computers and tablets."
 #: src/features/models/ModelDialog.tsx
 msgid "Width, mm"
 msgstr "Width, mm"
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Within the limit"
+msgstr "Within the limit"
 
 #: src/features/models/CatalogStopMessage.tsx
 msgid "Without a token GitHub answers a server 60 times an hour, and an import of many models uses that up."

@@ -84,17 +84,37 @@ function useHoldText(): (notification: Pick<Notification, 'kind' | 'hold'>) => s
 }
 
 /**
+ * "Bed deviation 0.67 mm, limit 0.5 (controlled measurement)", for a warning that carries the bed
+ * numbers; null for every other notification.
+ */
+function useBedText(): (bed: Notification['bed'] | undefined) => string | null {
+  const { t, i18n } = useLingui();
+  return (bed) => {
+    if (bed == null) return null;
+    const deviation = i18n.number(bed.deviationMm, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    const limit = i18n.number(bed.limitMm, { maximumFractionDigits: 3 });
+    return bed.kind === 'quick'
+      ? t`Bed deviation ${deviation} mm, limit ${limit} (quick mesh)`
+      : t`Bed deviation ${deviation} mm, limit ${limit} (controlled measurement)`;
+  };
+}
+
+/**
  * What happened, in plain words: the kind's text, for a check also why ("Needs a check after an
  * emergency stop"), for a warning what it is about ("A stepper driver overheated"), and for a
  * clearing hold who, why and until when. A reason from a newer server falls back to the plain kind
  * text.
  */
 export function useNotificationText(): (
-  notification: Pick<Notification, 'kind' | 'reason'> & Partial<Pick<Notification, 'hold'>>,
+  notification: Pick<Notification, 'kind' | 'reason'> & Partial<Pick<Notification, 'hold' | 'bed'>>,
 ) => string {
   const { t } = useLingui();
   const look = useKindLook();
   const holdText = useHoldText();
+  const bedText = useBedText();
   const checks: Record<string, string> = {
     first_connection: t`Needs a check: connected for the first time`,
     klipper_error: t`Needs a check after a Klipper error`,
@@ -119,7 +139,8 @@ export function useNotificationText(): (
     anonymous: t`GitHub limited the printer database import. A GitHub token in Farm settings raises the limit.`,
     token: t`GitHub limited the printer database import, even with the farm’s GitHub token. Try again later.`,
   };
-  return ({ kind, reason, hold }) =>
+  return ({ kind, reason, hold, bed }) =>
+    (kind === 'printer_warning' ? bedText(bed) : undefined) ??
     (reason === null
       ? undefined
       : kind === 'needs_check'

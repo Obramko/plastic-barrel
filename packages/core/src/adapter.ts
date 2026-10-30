@@ -1,3 +1,4 @@
+import type { BedMeshReading } from './bed-level.ts';
 import type { Camera } from './camera.ts';
 import type { HostInfo, PrinterFile } from './host.ts';
 import type { ConnectionState, PrinterSnapshot } from './printer.ts';
@@ -12,7 +13,11 @@ export type Capability =
   | 'webcams'
   | 'spoolman'
   | 'filament_sensor'
-  | 'filament_motion_sensor';
+  | 'filament_motion_sensor'
+  /** The printer has a `bed_mesh` section, so it keeps a mesh of its bed. */
+  | 'bed_mesh'
+  /** The printer has a probe (a probe, BLTouch, Smart Effector, Beacon, Cartographer, Scanner, eddy-current or load-cell section) to measure its bed. */
+  | 'bed_probe';
 
 export type AdapterEvent =
   | { type: 'snapshot'; snapshot: PrinterSnapshot }
@@ -24,7 +29,14 @@ export type AdapterEvent =
    * Recent temperatures the printer kept itself, one value every `intervalS` seconds, the last one
    * taken now. Sent after a connection so the history has no hole where the manager was away.
    */
-  | { type: 'temperature_history'; intervalS: number; series: TemperatureSeries[] };
+  | { type: 'temperature_history'; intervalS: number; series: TemperatureSeries[] }
+  /**
+   * The printer's bed mesh changed after the adapter had read it: a new mesh was probed, a profile
+   * was loaded or the mesh was cleared (an empty matrix). The mesh a connection finds is not an event.
+   * `reading.savedProfiles` holds the profiles the printer had saved before the mesh changed, so a
+   * new mesh is told from a profile that was loaded.
+   */
+  | { type: 'bed_mesh'; reading: BedMeshReading };
 
 /** One printer connection. Vendor details stay behind this interface (spec 5.2.2). */
 export interface PrinterAdapter {
@@ -45,6 +57,11 @@ export interface PrinterAdapter {
    * `PrinterFileError`.
    */
   readConfigFile(path: string, maxBytes: number): Promise<string>;
+  /**
+   * The bed mesh the printer holds now and the profiles it has saved, asked of the printer and never
+   * changed. Null when the printer has no bed mesh; rejects when it cannot be asked.
+   */
+  bedMesh(): Promise<BedMeshReading | null>;
 }
 
 export function emptySnapshot(connection: ConnectionState = 'connecting'): PrinterSnapshot {

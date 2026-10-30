@@ -68,6 +68,23 @@ describe('printer routes', () => {
     expect(list.json()[0].snapshot.klippy).toBe('ready');
   });
 
+  it('shows the bed level check of a printer, off until someone turns it on', async () => {
+    const list = await t.app.inject({
+      method: 'GET',
+      url: '/api/printers',
+      cookies: { pb_session: viewer },
+    });
+    expect(list.json()[0].bedLevel).toMatchObject({
+      enabled: false,
+      limitMm: 0.5,
+      quickLimitMm: 1,
+      latest: { quick: null, controlled: null },
+    });
+    expect(['available', 'no_bed_mesh', 'no_probe', 'unknown']).toContain(
+      list.json()[0].bedLevel.availability,
+    );
+  });
+
   it('lets a viewer look but not change modes', async () => {
     const response = await t.app.inject({
       method: 'PUT',

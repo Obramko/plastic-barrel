@@ -110,6 +110,24 @@ describe('NotificationRepository', () => {
     ]);
   });
 
+  it('keeps the bed numbers of a warning and null for every other notification', async () => {
+    const added = await notifications.add({
+      kind: 'printer_warning',
+      printerId: null,
+      printerName: 'Mittens',
+      reason: 'bed_out_of_level',
+      bed: { kind: 'controlled', deviationMm: 0.67, limitMm: 0.5 },
+      createdAt: at('05:00'),
+    });
+    expect(added.bed).toEqual({ kind: 'controlled', deviationMm: 0.67, limitMm: 0.5 });
+    await add('Mittens', '05:30');
+    expect(
+      (await notifications.list({ userId: mittens, limit: 10, unreadOnly: false })).map(
+        (n) => n.bed,
+      ),
+    ).toEqual([null, { kind: 'controlled', deviationMm: 0.67, limitMm: 0.5 }]);
+  });
+
   it('keeps read state per person', async () => {
     const tiger = await add('Tiger', '01:00');
     const luna = await add('Luna', '02:00');

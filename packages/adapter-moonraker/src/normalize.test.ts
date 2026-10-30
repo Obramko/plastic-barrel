@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  bedMeshFrom,
   camerasFrom,
   capabilitiesFrom,
   configFilesFrom,
@@ -289,6 +290,98 @@ describe('capabilitiesFrom', () => {
 
   it('reports only status for a bare printer', () => {
     expect([...capabilitiesFrom([], [], [])]).toEqual(['status']);
+  });
+
+  it('tells a bed mesh from a probe', () => {
+    const has = (objects: string[]) => [...capabilitiesFrom(objects, [], [])].sort();
+    expect(has(['bed_mesh', 'probe'])).toEqual(['bed_mesh', 'bed_probe', 'status']);
+    expect(has(['bed_mesh'])).toEqual(['bed_mesh', 'status']);
+    expect(has(['probe'])).toEqual(['bed_probe', 'status']);
+    expect(has(['heater_bed', 'extruder'])).toEqual(['heater_power', 'status']);
+  });
+
+  it.each([
+    'probe',
+    'bltouch',
+    'smart_effector',
+    'probe_eddy_current cat_coil',
+    'beacon',
+    'cartographer',
+    'scanner',
+    'load_cell_probe',
+    'load_cell_probe cat_scale',
+  ])('counts %s as a bed probe', (name) => {
+    expect(capabilitiesFrom([name], [], []).has('bed_probe')).toBe(true);
+  });
+
+  it('does not take look-alike objects for a probe', () => {
+    expect(
+      capabilitiesFrom(
+        ['probe_eddy', 'bed_mesh_extra', 'temperature_sensor probe', 'beacon_extra', 'load_cell'],
+        [],
+        [],
+      ),
+    ).toEqual(new Set(['status']));
+  });
+});
+
+describe('bedMeshFrom', () => {
+  const matrix = [
+    [0.01, 0.02],
+    [0.03, 0.04],
+  ];
+
+  it('reads the matrix, the area, the active profile and the saved profiles', () => {
+    expect(
+      bedMeshFrom(matrix, {
+        mesh_min: [20, 25],
+        mesh_max: [220, 225],
+        profile_name: 'plastic_barrel',
+        profiles: {
+          plastic_barrel: { points: matrix, mesh_params: {} },
+          default: { points: [[0.1]] },
+        },
+      }),
+    ).toEqual({
+      matrix,
+      min: [20, 25],
+      max: [220, 225],
+      profileName: 'plastic_barrel',
+      savedProfiles: { plastic_barrel: matrix, default: [[0.1]] },
+    });
+  });
+
+  it('keeps an empty matrix, which BED_MESH_CLEAR leaves, and an empty profile name as null', () => {
+    expect(bedMeshFrom([], { profile_name: '' })).toEqual({
+      matrix: [],
+      min: null,
+      max: null,
+      profileName: null,
+      savedProfiles: {},
+    });
+  });
+
+  it('leaves out what is malformed instead of guessing', () => {
+    const reading = bedMeshFrom(matrix, {
+      mesh_min: [20],
+      mesh_max: 'far',
+      profile_name: 7,
+      profiles: { odd: { points: 'none' }, cat: 3, fine: { points: [[0.5]] } },
+    });
+    expect(reading).toEqual({
+      matrix,
+      min: null,
+      max: null,
+      profileName: null,
+      savedProfiles: { fine: [[0.5]] },
+    });
+  });
+
+  it('refuses a matrix that is not rows of numbers', () => {
+    expect(bedMeshFrom('flat', {})).toBeNull();
+    expect(bedMeshFrom([[0.1, 'x']], {})).toBeNull();
+    expect(bedMeshFrom([0.1], {})).toBeNull();
+    expect(bedMeshFrom(undefined, {})).toBeNull();
   });
 });
 

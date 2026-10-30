@@ -242,6 +242,7 @@ describe('farm page: how printers are shown (spec 4.1.10)', () => {
       'Paused',
       'No filament',
       'Needs a check',
+      'Open warnings, none on this page',
       'Past estimate, none on this page',
       'Klipper error, none on this page',
       'Out of service, none on this page',

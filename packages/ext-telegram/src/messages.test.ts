@@ -30,6 +30,29 @@ describe('notificationLine', () => {
     expect(notificationLine('en', 'print_finished', 'Socks')).toBe('Socks: print finished');
   });
 
+  it('gives the bed numbers of a warning, in both languages', () => {
+    const controlled = { kind: 'controlled', deviationMm: 0.67, limitMm: 0.5 } as const;
+    const quick = { kind: 'quick', deviationMm: 1.2, limitMm: 1 } as const;
+    expect(
+      notificationLine('en', 'printer_warning', 'Mittens', 'bed_out_of_level', controlled),
+    ).toBe('Mittens: bed deviation 0.67 mm, limit 0.5 (controlled measurement)');
+    expect(notificationLine('en', 'printer_warning', 'Mittens', 'bed_out_of_level', quick)).toBe(
+      'Mittens: bed deviation 1.20 mm, limit 1 (quick mesh)',
+    );
+    expect(
+      notificationLine('uk', 'printer_warning', 'Mittens', 'bed_out_of_level', controlled),
+    ).toBe('Mittens: відхилення столу 0,67 мм, межа 0,5 (контрольне вимірювання)');
+    expect(notificationLine('uk', 'printer_warning', 'Mittens', 'bed_out_of_level', quick)).toBe(
+      'Mittens: відхилення столу 1,20 мм, межа 1 (швидка сітка)',
+    );
+  });
+
+  it('reads a warning without bed numbers as before', () => {
+    expect(notificationLine('en', 'printer_warning', 'Mittens', 'driver_overheated', null)).toBe(
+      'Mittens: a stepper driver overheated',
+    );
+  });
+
   it('names the printer for printer notifications', () => {
     expect(notificationLine('en', 'print_finished', 'Mittens')).toBe('Mittens: print finished');
   });

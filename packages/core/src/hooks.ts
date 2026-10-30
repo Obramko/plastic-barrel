@@ -1,5 +1,6 @@
 import { AsyncParallelHook, AsyncSeriesBailHook } from 'tapable';
 import type { Capability } from './adapter.ts';
+import type { BedMeasurementKind } from './bed-level.ts';
 import type { Camera } from './camera.ts';
 import type { OpenWarning } from './health.ts';
 import type { ClearingHold } from './hold.ts';
@@ -22,6 +23,33 @@ export interface PrinterPlace {
 export interface PrinterPhoto {
   id: string;
   inherited: boolean;
+}
+
+/** The newest bed measurement of one kind, as a printer's view shows it. */
+export interface BedSummary {
+  /** When the measurement started. */
+  at: Date;
+  /** The highest probed point minus the lowest, in millimetres. */
+  deviationMm: number;
+  /** The limit it was judged against when it was taken, in millimetres. */
+  limitMm: number;
+}
+
+/** Whether a printer can take part in the bed level check (bed level spec 10.1). */
+export type BedLevelAvailability = 'available' | 'no_bed_mesh' | 'no_probe' | 'unknown';
+
+/** What the bed level check says about one printer. */
+export interface BedLevelView {
+  /** Whether the check is on for this printer. */
+  enabled: boolean;
+  /** `unknown` until the printer's capabilities are known. */
+  availability: BedLevelAvailability;
+  /** The limit for a controlled measurement that applies to the printer, in millimetres. */
+  limitMm: number;
+  /** The limit for a quick mesh from a print that applies to the printer, in millimetres. */
+  quickLimitMm: number;
+  /** The newest finished measurement of each kind; null for none yet. */
+  latest: { quick: BedSummary | null; controlled: BedSummary | null };
 }
 
 /** Everything a client needs to show one printer. Contains no secrets. */
@@ -76,6 +104,8 @@ export interface PrinterView {
   coolingS: number;
   /** Trouble the printer reports about itself that has not cleared yet, oldest first (spec 4.12). */
   warnings: OpenWarning[];
+  /** The bed level check for this printer (bed level spec 3 and 10.1). */
+  bedLevel: BedLevelView;
 }
 
 export type NotificationKind =
@@ -100,6 +130,16 @@ export interface HoldNotice {
   endsAt: Date | null;
 }
 
+/** What a notification about a bed that is out of level says. */
+export interface BedNotice {
+  /** Which kind of measurement found it; the two are judged against different limits. */
+  kind: BedMeasurementKind;
+  /** How far the bed deviates, in millimetres. */
+  deviationMm: number;
+  /** The limit it was judged against, in millimetres. */
+  limitMm: number;
+}
+
 export interface FarmNotification {
   id: string;
   kind: NotificationKind;
@@ -118,6 +158,8 @@ export interface FarmNotification {
   reason: string | null;
   /** The hold, for the `clearing_hold_*` kinds; null for every other kind. */
   hold: HoldNotice | null;
+  /** The bed numbers, for a `printer_warning` about a bed out of level; null for every other kind. */
+  bed: BedNotice | null;
   createdAt: Date;
 }
 

@@ -1,3 +1,6 @@
+import { DEFAULT_MEASUREMENT_COMMAND, parseMeasurementCommand } from './bed-command.ts';
+import type { BedSettingKey } from './bed-level-settings.ts';
+
 /** The languages the product ships. There is no Russian translation and there will be none. */
 export const LANGUAGES = ['en', 'uk'] as const;
 export type Language = (typeof LANGUAGES)[number];
@@ -102,15 +105,42 @@ export interface Settings {
    * needs a person (favicon badge spec).
    */
   tabBadge: OnOff;
+  /** Whether the bed level check is on; the other bed level settings apply only while it is. */
+  bedCheck: OnOff;
+  /** Whether the scheduler measures a bed by itself; only while the check is on. */
+  bedAutoMeasure: OnOff;
+  /** The controlled limit L: the largest bed deviation a controlled measurement allows, in mm. */
+  bedLimitMm: number;
+  /** The limit for a quick mesh from a print, in mm; 0 is unset and means twice `bedLimitMm`. */
+  bedQuickLimitMm: number;
+  /** How long a controlled measurement stays current before the next one is due, in days. */
+  bedIntervalDays: number;
+  /**
+   * A controlled measurement goes ahead of the next plate once the last one is older than this many
+   * days, even if that delays the plate; 0 is off. It still needs every safety condition.
+   */
+  bedForceDays: number;
+  /** The bed temperature of a controlled measurement, in °C; 0 means as the next plate needs. */
+  bedTempC: number;
+  /** The bed temperature when no plate is queued, in °C. */
+  bedNoPlateTempC: number;
+  /** The height the head waits at over the centre of the bed while it soaks, in mm, so a probe in the head warms as it does when printing. */
+  bedSoakHeightMm: number;
+  /** How long the bed soaks at temperature before it is probed, in minutes. */
+  bedSoakMin: number;
+  /** The nozzle temperature while measuring, in °C; 0 leaves the nozzle cold. */
+  bedNozzleTempC: number;
+  /** The commands of a controlled measurement, one per line (bed level spec 5.4); validated by `parseMeasurementCommand`. */
+  bedCommand: string;
 }
 
 export type SettingKey = keyof Settings;
 /**
- * A level a setting value is stored at (ADR 0013): the farm, a printer model, a printer, or a person.
- * They form two separate chains. What applies to a printer resolves along farm, model, printer; what
- * applies to a person along farm, user. No setting belongs to both.
+ * A level a setting value is stored at (ADR 0013): the farm, a printer model, a printer profile, a
+ * printer, or a person. They form two separate chains. What applies to a printer resolves along farm,
+ * model, profile, printer; what applies to a person along farm, user. No setting belongs to both.
  */
-export type SettingScope = 'farm' | 'model' | 'printer' | 'user';
+export type SettingScope = 'farm' | 'model' | 'profile' | 'printer' | 'user';
 /** The settings a person may override for themselves, or hold alone. */
 export type UserSettingKey =
   | 'language'
@@ -130,8 +160,8 @@ export type UserSettingKey =
   | 'animations'
   | 'tabBadge';
 export type UserSettings = Pick<Settings, UserSettingKey>;
-/** The settings a printer model and a printer may override. */
-export type PrinterSettingKey = 'coolingMin' | 'offlineNotifyMin';
+/** The settings a printer model, a printer profile and a printer may override. */
+export type PrinterSettingKey = 'coolingMin' | 'offlineNotifyMin' | BedSettingKey;
 export type PrinterSettings = Pick<Settings, PrinterSettingKey>;
 
 export type SettingType =
@@ -139,6 +169,10 @@ export type SettingType =
   /** Every one of the values exactly once, in the order that matters. */
   | { kind: 'order'; values: readonly string[] }
   | { kind: 'integer'; minimum: number; maximum: number }
+  /** A number in range that is a whole multiple of `step`, such as 0.01 for hundredths of a mm. */
+  | { kind: 'decimal'; minimum: number; maximum: number; step: number }
+  /** Free text up to `maxLength` characters that also passes `check` when there is one. */
+  | { kind: 'text'; maxLength: number; check?: (value: string) => boolean }
   | { kind: 'timeZone' };
 
 export interface SettingDefinition<K extends SettingKey> {
@@ -155,8 +189,8 @@ export interface SettingDefinition<K extends SettingKey> {
 const BOTH: readonly SettingScope[] = ['farm', 'user'];
 /** A person's own choice that the farm has no say in. */
 const PERSONAL: readonly SettingScope[] = ['user'];
-/** Set for the farm, and differently for a printer model and a printer (ADR 0013 `catalog`). */
-const CATALOG: readonly SettingScope[] = ['farm', 'model', 'printer'];
+/** Set for the farm, and differently for a model, a profile and a printer (ADR 0013 `catalog`). */
+const CATALOG: readonly SettingScope[] = ['farm', 'model', 'profile', 'printer'];
 
 export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   language: { type: { kind: 'choice', values: LANGUAGES }, default: 'en', scopes: BOTH },
@@ -274,6 +308,63 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
     default: 'on',
     scopes: BOTH,
   },
+  // The bed level check (bed level spec 7.3). Every value is exactly the spec's default.
+  bedCheck: { type: { kind: 'choice', values: ON_OFF }, default: 'off', scopes: CATALOG },
+  bedAutoMeasure: { type: { kind: 'choice', values: ON_OFF }, default: 'off', scopes: CATALOG },
+  bedLimitMm: {
+    type: { kind: 'decimal', minimum: 0.05, maximum: 5, step: 0.01 },
+    default: 0.5,
+    scopes: CATALOG,
+  },
+  bedQuickLimitMm: {
+    type: { kind: 'decimal', minimum: 0, maximum: 10, step: 0.01 },
+    default: 0,
+    scopes: CATALOG,
+  },
+  bedIntervalDays: {
+    type: { kind: 'integer', minimum: 1, maximum: 90 },
+    default: 7,
+    scopes: CATALOG,
+  },
+  bedForceDays: {
+    type: { kind: 'integer', minimum: 0, maximum: 365 },
+    default: 0,
+    scopes: CATALOG,
+  },
+  bedTempC: {
+    type: { kind: 'integer', minimum: 0, maximum: 120 },
+    default: 0,
+    scopes: CATALOG,
+  },
+  bedNoPlateTempC: {
+    type: { kind: 'integer', minimum: 30, maximum: 120 },
+    default: 60,
+    scopes: CATALOG,
+  },
+  bedSoakHeightMm: {
+    type: { kind: 'integer', minimum: 1, maximum: 100 },
+    default: 10,
+    scopes: CATALOG,
+  },
+  bedSoakMin: {
+    type: { kind: 'integer', minimum: 0, maximum: 120 },
+    default: 20,
+    scopes: CATALOG,
+  },
+  bedNozzleTempC: {
+    type: { kind: 'integer', minimum: 0, maximum: 300 },
+    default: 0,
+    scopes: CATALOG,
+  },
+  bedCommand: {
+    type: {
+      kind: 'text',
+      maxLength: 1000,
+      check: (value) => parseMeasurementCommand(value).ok,
+    },
+    default: DEFAULT_MEASUREMENT_COMMAND,
+    scopes: CATALOG,
+  },
 };
 
 export const SETTING_KEYS = Object.keys(SETTINGS) as SettingKey[];
@@ -281,7 +372,10 @@ export const USER_SETTING_KEYS = SETTING_KEYS.filter((key) =>
   SETTINGS[key].scopes.includes('user'),
 ) as UserSettingKey[];
 export const PRINTER_SETTING_KEYS = SETTING_KEYS.filter(
-  (key) => SETTINGS[key].scopes.includes('model') || SETTINGS[key].scopes.includes('printer'),
+  (key) =>
+    SETTINGS[key].scopes.includes('model') ||
+    SETTINGS[key].scopes.includes('profile') ||
+    SETTINGS[key].scopes.includes('printer'),
 ) as PrinterSettingKey[];
 
 export const DEFAULT_SETTINGS = Object.fromEntries(
@@ -324,6 +418,18 @@ export function isValidSetting<K extends SettingKey>(key: K, value: unknown): va
         Number.isInteger(value) &&
         value >= type.minimum &&
         value <= type.maximum
+      );
+    case 'decimal': {
+      if (typeof value !== 'number' || !Number.isFinite(value)) return false;
+      if (value < type.minimum || value > type.maximum) return false;
+      const steps = value / type.step;
+      return Math.abs(steps - Math.round(steps)) < 1e-9;
+    }
+    case 'text':
+      return (
+        typeof value === 'string' &&
+        value.length <= type.maxLength &&
+        (type.check === undefined || type.check(value))
       );
     case 'order':
       return (
@@ -389,22 +495,26 @@ export function effectiveSettings(farm: Partial<Settings>, user: Partial<Setting
   return result;
 }
 
-/** A printer model's and a printer's own values of the settings they may override (ADR 0013). */
+/**
+ * The own values of a printer's model, its profile and the printer itself, for the settings they may
+ * override (ADR 0013).
+ */
 export interface PrinterOverrides {
   model: Partial<PrinterSettings>;
+  profile: Partial<PrinterSettings>;
   printer: Partial<PrinterSettings>;
 }
 
 /** No override at either level: the farm value applies. */
-export const NO_OVERRIDES: PrinterOverrides = { model: {}, printer: {} };
+export const NO_OVERRIDES: PrinterOverrides = { model: {}, profile: {}, printer: {} };
 
 /** The levels a printer's settings resolve along, from the most specific one. */
-const PRINTER_CHAIN = ['printer', 'model'] as const;
+const PRINTER_CHAIN = ['printer', 'profile', 'model'] as const;
 
 /** A value that applies, and the level it came from; `farm` covers the default. */
 export interface ResolvedSetting<T> {
   value: T;
-  from: 'farm' | 'model' | 'printer';
+  from: 'farm' | 'model' | 'profile' | 'printer';
 }
 
 export type ResolvedPrinterSettings = {
@@ -412,8 +522,8 @@ export type ResolvedPrinterSettings = {
 };
 
 /**
- * What applies to one printer: its own value, else its model's, else the farm value, else the
- * default. A missing key at a level means "inherit"; a level the setting may not be stored at is
+ * What applies to one printer: its own value, else its profile's, else its model's, else the farm
+ * value, else the default. A missing key at a level means "inherit"; a level the setting may not be stored at is
  * skipped. Person overrides play no part here.
  */
 export function resolvePrinterSettings(

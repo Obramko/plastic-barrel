@@ -10,6 +10,7 @@ import { folderTransport, githubTransport, OrcaCatalogSource } from '@plastic-ba
 import { createFarmHooks, FarmRuntime, systemClock } from '@plastic-barrel/core';
 import {
   AccountRepository,
+  BedMeasurementRepository,
   ChannelRepository,
   ConfigBackupRepository,
   createDatabase,
@@ -45,6 +46,7 @@ const settings = new SettingsRepository(db);
 const notifications = new NotificationRepository(db);
 const system = new SystemStateRepository(db);
 const printerLog = new PrinterLogRepository(db);
+const bedMeasurements = new BedMeasurementRepository(db);
 const secrets = new FarmSecretRepository(db, config.secretKey);
 // Orca Slicer's printer database: a local folder for farms without internet, else GitHub.
 const orca = new OrcaCatalogSource(
@@ -72,7 +74,16 @@ if (config.webDist !== null && !webBuilt) {
 
 const hooks = createFarmHooks();
 const farm = new FarmRuntime({
-  store: createFarmStore({ printers, notifications, system, printerLog, holds, ways, settings }),
+  store: createFarmStore({
+    bedMeasurements,
+    printers,
+    notifications,
+    system,
+    printerLog,
+    holds,
+    ways,
+    settings,
+  }),
   hooks,
   clock: systemClock,
   adapters: (printer, secret) =>
@@ -91,6 +102,7 @@ const app = await buildApp({
   catalogs: [orca],
   notifications,
   printerLog,
+  bedMeasurements,
   configBackups: new ConfigBackupRepository(db),
   settings,
   clock: systemClock,

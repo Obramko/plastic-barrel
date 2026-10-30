@@ -23,7 +23,7 @@ The server only sends; it ignores incoming messages. Every message is one JSON o
 | `hold` | principals with `printers.view` | `hold`: the clearing hold in force or `null`, the same shape as `GET /api/hold` |
 | `on_my_way` | principals with `printers.view` | `onMyWay`: who answered "I'm going" or `null`, the same shape as `onMyWay` in `GET /api/visit` |
 | `visit` | principals with `printers.view` | `visit`: the next visit plan, the same shape as `GET /api/visit` |
-| `notification` | principals with `notifications.view` | `notification`: `{ id, kind, printerId, printerName, reason, hold, createdAt }` |
+| `notification` | principals with `notifications.view` | `notification`: `{ id, kind, printerId, printerName, reason, hold, bed, createdAt }` |
 | `notifications_changed` | principals with `notifications.view` | none |
 | `me_changed` | every principal | none |
 
@@ -91,15 +91,20 @@ printer database that the source's rate limit stopped, and for the clearing hold
 `by` is who set, changed or ended the hold, or `null` when it ran out at its end time. Every other
 kind has `hold: null`.
 
+A `printer_warning` about a bed that deviates too much from level has `bed` set to
+`{ kind, deviationMm, limitMm }`: `kind` is `quick` or `controlled`, the kind of measurement that found
+it, `deviationMm` is how far the bed deviates and `limitMm` is the limit that kind is judged against,
+both in millimetres. Every other notification has `bed: null`.
+
 `reason` says why for three kinds. For `needs_check` it is the reason for the check, such as
 `first_connection` or `emergency_stop`. For `catalog_rate_limited` it is `token` or `anonymous`, for
 whether the refused requests carried a GitHub token. For `printer_warning` it is the condition the
 printer reported (spec 4.13): `host_under_voltage`, `host_under_voltage_since_boot`, `host_throttled`,
 `host_overheating`, `mcu_overheating`, `driver_overheating`, `driver_overheated`,
-`driver_short_circuit` or `software_warning`. A warning notifies once, when it begins; it stays open
+`driver_short_circuit`, `software_warning` or `bed_out_of_level`. A warning notifies once, when it begins; it stays open
 while the condition lasts and clears after five quiet minutes, and a restart of the server does not
 notify it again. `host_under_voltage_since_boot` is a dip the host recorded since it started: it
-notifies once per boot of the host and goes to the log, but is not among the open `warnings`. Klipper shutdowns and errors go to the
+notifies once per boot of the host and goes to the log, but is not among the open `warnings`. `bed_out_of_level` is the farm's own: it opens when a bed measurement exceeds its limit and closes with a good measurement (bed level design 9.1), not after quiet minutes. Klipper shutdowns and errors go to the
 printer log (`GET /api/printers/{id}/log`) without a `printer_warning`, since they already
 bring a `needs_check`; each one clears as soon as Klipper is no longer down, and one with another
 reason is a new entry. For every other kind `reason` is `null`.
@@ -160,7 +165,7 @@ channels:
             type: { const: notification }
             notification:
               type: object
-              required: [id, kind, printerId, printerName, reason, hold, createdAt]
+              required: [id, kind, printerId, printerName, reason, hold, bed, createdAt]
               properties:
                 id: { type: string, format: uuid }
                 kind:
@@ -180,6 +185,16 @@ channels:
                         by: { type: [string, 'null'] }
                         note: { type: string }
                         endsAt: { type: [string, 'null'], format: date-time }
+                bed:
+                  description: The bed numbers, for a printer_warning about a bed out of level; null for other kinds.
+                  oneOf:
+                    - type: 'null'
+                    - type: object
+                      required: [kind, deviationMm, limitMm]
+                      properties:
+                        kind: { enum: [quick, controlled] }
+                        deviationMm: { type: number }
+                        limitMm: { type: number }
                 createdAt: { type: string, format: date-time }
       notificationsChanged:
         payload:

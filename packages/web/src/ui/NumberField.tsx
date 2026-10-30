@@ -15,6 +15,8 @@ interface CommonProps {
   isRequired?: boolean;
   /** Beside the label, such as the levels a setting can be set at. */
   labelAside?: ReactNode;
+  /** The size of one step and the finest value typed in; 1 (whole numbers) by default, 0.01 for hundredths. */
+  step?: number;
 }
 
 /** Always holds a number. */
@@ -37,8 +39,13 @@ export type NumberFieldProps = FilledProps | EmptiableProps;
 const STEP =
   'inline-flex size-11 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent text-muted outline-brass-hi hover:text-text data-[disabled]:cursor-default data-[disabled]:opacity-40 data-[focus-visible]:outline-2';
 
+/** How many decimals a step needs: 0 for 1, 2 for 0.01. */
+function fractionDigits(step: number): number {
+  return (String(step).split('.')[1] ?? '').length;
+}
+
 /**
- * A whole number within limits, typed or stepped with 44 px buttons. A typed value out of range is
+ * A number within limits (whole unless `step` says otherwise), typed or stepped with 44 px buttons. A typed value out of range is
  * brought back into it when the field loses focus. With a `placeholder` the field may be emptied,
  * which hands over null.
  */
@@ -53,6 +60,7 @@ export function NumberField(props: NumberFieldProps) {
     description,
     isRequired = false,
     labelAside,
+    step = 1,
   } = props;
   // React Aria names a step button after the field as well ("More rows Rows"); its own name is enough.
   const incrementId = useId();
@@ -66,9 +74,9 @@ export function NumberField(props: NumberFieldProps) {
       }}
       minValue={minValue}
       maxValue={maxValue}
-      step={1}
+      step={step}
       isRequired={isRequired}
-      formatOptions={{ maximumFractionDigits: 0 }}
+      formatOptions={{ maximumFractionDigits: fractionDigits(step) }}
       className="flex flex-col gap-1.5"
     >
       <FieldLabel isRequired={isRequired} aside={labelAside}>

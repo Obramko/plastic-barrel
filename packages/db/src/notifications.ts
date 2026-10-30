@@ -9,6 +9,13 @@ export interface NotificationHold {
   endsAt: Date | null;
 }
 
+/** What a notification about a bed out of level says. */
+export interface NotificationBed {
+  kind: 'quick' | 'controlled';
+  deviationMm: number;
+  limitMm: number;
+}
+
 export interface NotificationRecord {
   id: string;
   kind: string;
@@ -18,6 +25,8 @@ export interface NotificationRecord {
   reason: string | null;
   /** The hold, for the `clearing_hold_*` kinds; null for every other kind. */
   hold: NotificationHold | null;
+  /** The bed numbers, for a `printer_warning` about a bed out of level; null for every other kind. */
+  bed: NotificationBed | null;
   createdAt: Date;
   /** When the person the list was read for marked it read; null while it is unread for them. */
   readAt: Date | null;
@@ -45,9 +54,13 @@ export class NotificationRepository {
   }
 
   async add(
-    input: Omit<NotificationRecord, 'id' | 'readAt' | 'hold'> & { hold?: NotificationHold | null },
+    input: Omit<NotificationRecord, 'id' | 'readAt' | 'hold' | 'bed'> & {
+      hold?: NotificationHold | null;
+      bed?: NotificationBed | null;
+    },
   ): Promise<NotificationRecord> {
     const hold = input.hold ?? null;
+    const bed = input.bed ?? null;
     const row = await this.#db
       .insertInto('notifications')
       .values({
@@ -58,6 +71,7 @@ export class NotificationRepository {
         hold_note: hold?.note ?? null,
         hold_by: hold?.by ?? null,
         hold_ends_at: hold?.endsAt ?? null,
+        bed: bed === null ? null : JSON.stringify(bed),
         created_at: input.createdAt,
       })
       .returningAll()
@@ -140,6 +154,7 @@ function toRecord(row: {
   hold_note: string | null;
   hold_by: string | null;
   hold_ends_at: Date | null;
+  bed: unknown;
   created_at: Date;
   read_at: Date | null;
 }): NotificationRecord {
@@ -153,6 +168,7 @@ function toRecord(row: {
       row.hold_note === null
         ? null
         : { by: row.hold_by, note: row.hold_note, endsAt: row.hold_ends_at },
+    bed: row.bed as NotificationBed | null,
     createdAt: row.created_at,
     readAt: row.read_at,
   };

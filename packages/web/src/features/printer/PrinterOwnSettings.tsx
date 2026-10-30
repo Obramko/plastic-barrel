@@ -1,9 +1,10 @@
 import { Trans, useLingui } from '@lingui/react/macro';
+import type { BedLevelAvailability } from '@plastic-barrel/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { errorMessage, useApi } from '../../app/api.ts';
 import {
-  type OwnSettingKey,
+  inheritedValues,
   type OwnValues,
   ownChanges,
   ownValues,
@@ -12,26 +13,19 @@ import {
   printerSettingsQuery,
 } from '../../app/ownSettings.ts';
 import { Section } from '../../ui/Section.tsx';
-import { type InheritedValues, OwnSettingsFields } from '../settings/OwnSettingsFields.tsx';
+import { BedLevelSettings } from '../settings/BedLevelSettings.tsx';
+import { MaintenanceGroup } from '../settings/MaintenanceGroup.tsx';
+import { OwnSettingsFields } from '../settings/OwnSettingsFields.tsx';
 import { runSave, type SaveState, SettingsForm } from '../settings/SettingsForm.tsx';
-
-/** What the printer uses while a field is empty: its model's value, else the farm's. */
-function inheritedOf(levels: PrinterSettingLevels): InheritedValues {
-  const inherited = (key: OwnSettingKey) => {
-    const { model, farm } = levels[key];
-    return model === null
-      ? { value: farm, from: 'farm' as const }
-      : { value: model, from: 'model' as const };
-  };
-  return { coolingMin: inherited('coolingMin'), offlineNotifyMin: inherited('offlineNotifyMin') };
-}
 
 function OwnSettingsForm({
   printerId,
   levels,
+  availability,
 }: {
   printerId: string;
   levels: PrinterSettingLevels;
+  availability: BedLevelAvailability;
 }) {
   const { t } = useLingui();
   const api = useApi();
@@ -40,6 +34,8 @@ function OwnSettingsForm({
   const [draft, setDraft] = useState(stored);
   const [state, setState] = useState<SaveState>('idle');
   const changes = ownChanges(draft, stored);
+  // What a printer follows while a field is empty: its profile's value, else its model's, else the farm's.
+  const inherited = inheritedValues(levels, 'printer');
 
   async function save(): Promise<boolean> {
     setState('pending');
@@ -68,21 +64,40 @@ function OwnSettingsForm({
       <OwnSettingsFields
         level="printer"
         values={draft}
-        inherited={inheritedOf(levels)}
+        inherited={inherited}
         onChange={(values: OwnValues) => {
           setDraft(values);
           setState('idle');
         }}
       />
+      <MaintenanceGroup>
+        <BedLevelSettings
+          level="printer"
+          values={draft}
+          inherited={inherited}
+          availability={availability}
+          onChange={(key, value) => {
+            setDraft((previous) => ({ ...previous, [key]: value }));
+            setState('idle');
+          }}
+        />
+      </MaintenanceGroup>
     </SettingsForm>
   );
 }
 
 /**
- * The printer's own cooling time and offline delay (`PUT /api/printers/{id}/settings`); an empty
- * field uses its model's value, else the farm's (spec 9.4b).
+ * The printer's own cooling time, offline delay and bed level check (`PUT /api/printers/{id}/settings`);
+ * an empty field uses its profile's value, else its model's, else the farm's (spec 9.4b).
  */
-export function PrinterOwnSettings({ printerId }: { printerId: string }) {
+export function PrinterOwnSettings({
+  printerId,
+  availability,
+}: {
+  printerId: string;
+  /** Whether the printer has a bed probe and a `bed_mesh` section (bed level spec 10.1). */
+  availability: BedLevelAvailability;
+}) {
   const api = useApi();
   const levels = useQuery(printerSettingsQuery(api, printerId));
   return (
@@ -96,7 +111,7 @@ export function PrinterOwnSettings({ printerId }: { printerId: string }) {
           )}
         </p>
       ) : (
-        <OwnSettingsForm printerId={printerId} levels={levels.data} />
+        <OwnSettingsForm printerId={printerId} levels={levels.data} availability={availability} />
       )}
     </Section>
   );

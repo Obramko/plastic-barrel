@@ -1,4 +1,15 @@
 import { type Capability, emptySnapshot, type PrinterAdapter } from './adapter.ts';
+import {
+  type BedLimits,
+  type BedMeasurement,
+  type BedMeasurementKind,
+  type BedMeshReading,
+  deviationMm,
+  limitFor,
+} from './bed-level.ts';
+import { BED_SETTING_KEYS, bedLevelSettingsOf } from './bed-level-settings.ts';
+import { classifyMeshUpdate } from './bed-mesh-filter.ts';
+import { bedWarningMessage, stepBedWarning } from './bed-warning.ts';
 import { type Camera, sameCameras } from './camera.ts';
 import type { Clock } from './clock.ts';
 import { estimateRemainingS } from './eta.ts';
@@ -20,6 +31,10 @@ import {
   holdActive,
 } from './hold.ts';
 import {
+  type BedLevelAvailability,
+  type BedLevelView,
+  type BedNotice,
+  type BedSummary,
   callSafely,
   type FarmHooks,
   type FarmNotification,
@@ -45,10 +60,12 @@ import {
   technicalState,
 } from './printer.ts';
 import {
+  PRINTER_SETTING_KEYS,
   type PrinterOverrides,
   type PrinterSettings,
   type ResolvedPrinterSettings,
   resolvePrinterSettings,
+  SETTINGS,
 } from './settings.ts';
 import { TemperatureHistory, type TemperatureHistoryView } from './temperatures.ts';
 import { waitsForPerson } from './visit.ts';
@@ -74,7 +91,7 @@ export interface StoredPrinter {
   hiddenTemperatureSeries: string[];
   /** Cameras, by name, the printer page leaves out, for everyone. */
   hiddenCameras: string[];
-  /** The printer's own setting values and those of its profile's model; see `PrinterOverrides`. */
+  /** The setting values of the printer, its profile and the profile's model; see `PrinterOverrides`. */
   overrides: PrinterOverrides;
 }
 
@@ -97,6 +114,12 @@ export interface FarmStore {
   /** Writes a new warning to the printer's error log and returns its id. */
   addWarning(printerId: string, warning: PrinterWarning, raisedAt: Date): Promise<string>;
   clearWarning(id: string, clearedAt: Date): Promise<void>;
+  /** Gives a warning that is still open another subject; a closed one is left alone. */
+  retitleWarning(id: string, subject: string): Promise<void>;
+  /** Stores a bed measurement and returns its id. */
+  addBedMeasurement(measurement: Omit<BedMeasurement, 'id'>): Promise<string>;
+  /** The newest measurement of each kind of one printer, and the newest that finished. */
+  latestBedMeasurements(printerId: string): Promise<LatestBedMeasurements>;
   /** The hold that has not been ended yet, even when its end time has passed; null without one. */
   openHold(): Promise<ClearingHold | null>;
   startHold(hold: Omit<ClearingHold, 'id'>): Promise<ClearingHold>;
@@ -112,6 +135,14 @@ export interface FarmStore {
     id: string,
     ended: { endedAt: Date; reason: OnMyWayEnd; remindsAgain: boolean },
   ): Promise<void>;
+}
+
+/** The newest bed measurement of each sort of one printer; null where there is none. */
+export interface LatestBedMeasurements {
+  quick: BedMeasurement | null;
+  controlled: BedMeasurement | null;
+  /** The newest measurement that finished with outcome `done`, of either kind. */
+  done: BedMeasurement | null;
 }
 
 /** What a person says when they answer "I'm going" (spec 4.8.6a). */
@@ -175,7 +206,48 @@ interface Entry {
   waitingSince: Date | null;
   temperatures: TemperatureHistory;
   warnings: WarningTracker;
+  bed: BedState;
   queue: Promise<void>;
+}
+
+/** What the farm remembers of one printer's bed level check. */
+interface BedState {
+  /** Whether the printer has said what it can do; until then its availability is unknown. */
+  capabilitiesKnown: boolean;
+  /** The points of the last quick mesh recorded, so a loaded profile is not taken for a new mesh. */
+  previousQuick: number[][] | null;
+  latest: { quick: BedSummary | null; controlled: BedSummary | null };
+  /** The newest finished measurement of either kind, which a changed limit judges again. */
+  done: { kind: BedMeasurementKind; deviationMm: number } | null;
+  /** Whether the farm's own measurement runs, whose mesh is no quick mesh. */
+  ownRunActive: boolean;
+  /** The switch and limits the warning was last judged by. */
+  applied: { checkOn: boolean; limits: BedLimits };
+}
+
+const NO_BED_STATE: Omit<BedState, 'applied'> = {
+  capabilitiesKnown: false,
+  previousQuick: null,
+  latest: { quick: null, controlled: null },
+  done: null,
+  ownRunActive: false,
+};
+
+function sameBedSettings(a: BedState['applied'], b: BedState['applied']): boolean {
+  return (
+    a.checkOn === b.checkOn &&
+    a.limits.controlledMm === b.limits.controlledMm &&
+    a.limits.quickMm === b.limits.quickMm
+  );
+}
+
+function bedSummary(measurement: BedMeasurement, fallbackLimitMm: number): BedSummary | null {
+  if (measurement.outcome !== 'done' || measurement.deviationMm === null) return null;
+  return {
+    at: measurement.startedAt,
+    deviationMm: measurement.deviationMm,
+    limitMm: measurement.limitMm ?? fallbackLimitMm,
+  };
 }
 
 function samePlace(a: PrinterPlace | null, b: PrinterPlace | null): boolean {
@@ -202,11 +274,24 @@ function sameDescription(a: StoredPrinter, b: StoredPrinter): boolean {
   );
 }
 
+/** Whether two records hold the same override at every level for every catalog setting. */
 function sameOverrides(a: PrinterOverrides, b: PrinterOverrides): boolean {
   const same = (x: Partial<PrinterSettings>, y: Partial<PrinterSettings>) =>
-    x.coolingMin === y.coolingMin && x.offlineNotifyMin === y.offlineNotifyMin;
-  return same(a.model, b.model) && same(a.printer, b.printer);
+    PRINTER_SETTING_KEYS.every((key) => JSON.stringify(x[key]) === JSON.stringify(y[key]));
+  return same(a.model, b.model) && same(a.profile, b.profile) && same(a.printer, b.printer);
 }
+
+/**
+ * The farm values a runtime starts with, until the server says otherwise: the defaults, except that
+ * a plate does not cool and an unreachable printer is reported at once.
+ */
+const INITIAL_FARM_SETTINGS: PrinterSettings = {
+  ...(Object.fromEntries(
+    PRINTER_SETTING_KEYS.map((key) => [key, SETTINGS[key].default]),
+  ) as unknown as PrinterSettings),
+  coolingMin: 0,
+  offlineNotifyMin: 0,
+};
 
 const FINISH_NOTIFICATIONS: Partial<Record<JobState, NotificationKind>> = {
   complete: 'print_finished',
@@ -242,11 +327,8 @@ export class FarmRuntime {
   #onHookError: ((error: unknown, tapName: string) => void) | undefined;
   #lastVisitAt: Date | null = null;
   #limits: HealthLimits = DEFAULT_HEALTH_LIMITS;
-  /**
-   * The farm values of the settings a model and a printer may override. Until the server says
-   * otherwise a plate does not cool and an unreachable printer is reported at once.
-   */
-  #farmSettings: PrinterSettings = { coolingMin: 0, offlineNotifyMin: 0 };
+  /** The farm values of the settings a model and a printer may override. */
+  #farmSettings: PrinterSettings = INITIAL_FARM_SETTINGS;
   /** The hold not ended yet; it may have run out by the clock before `expireHold` records that. */
   #hold: ClearingHold | null = null;
   /** Who is on the way; their time may have run out before `expireOnMyWay` records that. */
@@ -359,6 +441,7 @@ export class FarmRuntime {
       const existing = this.#entries.get(id);
       const waitingSince = existing?.waitingSince ?? null;
       const warnings = existing?.warnings ?? new WarningTracker();
+      const bedBefore = existing?.bed.applied;
       if (existing !== undefined) {
         await this.#close(existing);
         await existing.queue;
@@ -368,7 +451,7 @@ export class FarmRuntime {
         (candidate) => candidate.id === id,
       );
       if (printer !== undefined) {
-        await this.#open(printer, waitingSince, warnings);
+        await this.#open(printer, waitingSince, warnings, bedBefore);
       } else if (existing !== undefined) {
         await callSafely(this.#deps.hooks.printerRemoved, { id }, (error, tap) =>
           this.#hookError(error, tap),
@@ -418,6 +501,7 @@ export class FarmRuntime {
           hiddenCameras: stored.hiddenCameras,
           overrides: stored.overrides,
         };
+        await this.#applyBedSettings(entry);
         await this.#publish(entry);
       });
     });
@@ -698,6 +782,7 @@ export class FarmRuntime {
       printerName: '',
       reason: null,
       hold: { by, note: hold.note, endsAt: hold.endsAt },
+      bed: null,
       createdAt: this.#deps.clock.now(),
     });
     await callSafely(this.#deps.hooks.notification, notification, (error, tap) =>
@@ -722,23 +807,41 @@ export class FarmRuntime {
   }
 
   /**
-   * Sets the farm values of the cooling time (spec 4.1.8) and the offline delay; a printer's own
-   * value or its model's takes precedence (`StoredPrinter.overrides`). A new cooling time
-   * republishes every printer, so clients and the next visit see the new end of cooling. A new
-   * offline delay applies from the next check.
+   * Sets the farm values of the settings a model and a printer may override, such as the cooling
+   * time (spec 4.1.8) and the offline delay; a printer's own value or its model's takes precedence
+   * (`StoredPrinter.overrides`). A key left out falls back to its starting value. A new cooling
+   * time republishes every printer, so clients and the next visit see the new end of cooling. A new
+   * offline delay applies from the next check. A change of the bed level switch or limits judges
+   * each printer's latest bed measurement again (bed level spec 9.1).
    */
-  async setFarmSettings(values: PrinterSettings): Promise<void> {
-    const coolingChanged = values.coolingMin !== this.#farmSettings.coolingMin;
-    this.#farmSettings = { ...values };
-    if (!coolingChanged) return;
+  async setFarmSettings(values: Partial<PrinterSettings>): Promise<void> {
+    const next: PrinterSettings = { ...INITIAL_FARM_SETTINGS, ...values };
+    const coolingChanged = next.coolingMin !== this.#farmSettings.coolingMin;
+    this.#farmSettings = next;
     await Promise.all(
-      [...this.#entries.values()].map((entry) => this.#enqueue(entry, () => this.#publish(entry))),
+      [...this.#entries.values()].map((entry) =>
+        this.#enqueue(entry, async () => {
+          const bedChanged = await this.#applyBedSettings(entry);
+          if (coolingChanged || bedChanged) await this.#publish(entry);
+        }),
+      ),
     );
   }
 
   /** What applies to the printer: its own value, else its model's, else the farm's. */
   #settings(entry: Entry): ResolvedPrinterSettings {
     return resolvePrinterSettings(this.#farmSettings, entry.printer.overrides);
+  }
+
+  /** The switch and limits of the printer's bed level check. */
+  #bedSettings(entry: Entry): BedState['applied'] {
+    const resolved = this.#settings(entry);
+    const { checkOn, limits } = bedLevelSettingsOf(
+      Object.fromEntries(BED_SETTING_KEYS.map((key) => [key, resolved[key].value])) as Parameters<
+        typeof bedLevelSettingsOf
+      >[0],
+    );
+    return { checkOn, limits };
   }
 
   /**
@@ -767,10 +870,15 @@ export class FarmRuntime {
     printer: StoredPrinter,
     waitingSince: Date | null = null,
     warnings: WarningTracker = new WarningTracker(),
+    bedBefore?: BedState['applied'],
   ): Promise<Entry> {
     const secret = await this.#deps.store.getSecret(printer.id);
     const adapter = this.#deps.adapters(printer, secret);
     const entry: Entry = {
+      bed: {
+        ...NO_BED_STATE,
+        applied: { checkOn: false, limits: { controlledMm: 0, quickMm: 0 } },
+      },
       printer,
       adapter,
       unsubscribe: () => {},
@@ -794,12 +902,20 @@ export class FarmRuntime {
       queue: Promise.resolve(),
     };
     this.#trackWaiting(entry);
+    entry.bed.applied = this.#bedSettings(entry);
+    await this.#loadBedMeasurements(entry);
+    // A printer that is opened again may now resolve to other bed settings (a new profile, say) while
+    // a bed warning is open: handle that as a change of the settings, not silently.
+    if (bedBefore !== undefined && (await this.#applyBedSettings(entry, bedBefore))) {
+      await this.#publish(entry);
+    }
     entry.unsubscribe = adapter.subscribe((event) => {
       this.#enqueue(entry, async () => {
         if (event.type === 'snapshot') {
           await this.#onSnapshot(entry, event.snapshot);
         } else if (event.type === 'capabilities') {
           entry.capabilities = [...event.capabilities].sort();
+          entry.bed.capabilitiesKnown = true;
           await this.#publish(entry);
         } else if (event.type === 'cameras') {
           if (sameCameras(entry.cameras, event.cameras)) return;
@@ -807,6 +923,8 @@ export class FarmRuntime {
           await this.#publish(entry);
         } else if (event.type === 'temperature_history') {
           entry.temperatures.backfill(this.#deps.clock.now(), event.intervalS, event.series);
+        } else if (event.type === 'bed_mesh') {
+          await this.#onBedMesh(entry, event.reading);
         }
       }).catch((error: unknown) => this.#hookError(error, 'farm-runtime'));
     });
@@ -907,6 +1025,166 @@ export class FarmRuntime {
     return raised;
   }
 
+  /**
+   * Reads what the store knows of the printer's bed measurements, so the previous quick mesh and the
+   * latest numbers survive a restart. A store that cannot answer leaves them empty.
+   */
+  async #loadBedMeasurements(entry: Entry): Promise<void> {
+    try {
+      const latest = await this.#deps.store.latestBedMeasurements(entry.printer.id);
+      const limits = entry.bed.applied.limits;
+      entry.bed.previousQuick = latest.quick?.matrix ?? null;
+      entry.bed.latest = {
+        quick: latest.quick === null ? null : bedSummary(latest.quick, limits.quickMm),
+        controlled:
+          latest.controlled === null ? null : bedSummary(latest.controlled, limits.controlledMm),
+      };
+      entry.bed.done =
+        latest.done === null || latest.done.deviationMm === null
+          ? null
+          : { kind: latest.done.kind, deviationMm: latest.done.deviationMm };
+    } catch (error) {
+      this.#hookError(error, 'bed-measurements');
+    }
+  }
+
+  #bedAvailability(entry: Entry): BedLevelAvailability {
+    if (!entry.bed.capabilitiesKnown) return 'unknown';
+    if (!entry.capabilities.includes('bed_mesh')) return 'no_bed_mesh';
+    return entry.capabilities.includes('bed_probe') ? 'available' : 'no_probe';
+  }
+
+  /**
+   * Handles a bed mesh the printer reported (bed level spec 4 and 13.4). A fresh mesh becomes a
+   * quick measurement and may open or close the bed warning; a loaded profile, a cleared mesh and
+   * the farm's own run are left out. Nothing is recorded while the check is off or the printer
+   * cannot take part. This only reads: no command reaches the printer.
+   */
+  async #onBedMesh(entry: Entry, reading: BedMeshReading): Promise<void> {
+    if (!this.#bedSettings(entry).checkOn || this.#bedAvailability(entry) !== 'available') return;
+    const verdict = classifyMeshUpdate(reading, {
+      previousQuick: entry.bed.previousQuick,
+      ownRunActive: entry.bed.ownRunActive,
+    });
+    const deviation = deviationMm(reading.matrix);
+    if (!verdict.record || deviation === null) return;
+    const limitMm = limitFor('quick', this.#bedSettings(entry).limits);
+    const startedAt = this.#deps.clock.now();
+    const { heaters } = entry.snapshot;
+    const measurement: Omit<BedMeasurement, 'id'> = {
+      printerId: entry.printer.id,
+      kind: 'quick',
+      outcome: 'done',
+      trigger: null,
+      startedAt,
+      durationS: null,
+      bedTemperatureC: heaters.find((heater) => heater.kind === 'bed')?.temperature ?? null,
+      nozzleTemperatureC: heaters.find((heater) => heater.kind === 'extruder')?.temperature ?? null,
+      matrix: reading.matrix,
+      min: reading.min,
+      max: reading.max,
+      deviationMm: deviation,
+      limitMm,
+      error: null,
+    };
+    await this.#deps.store.addBedMeasurement(measurement);
+    entry.bed.previousQuick = reading.matrix;
+    entry.bed.latest = {
+      ...entry.bed.latest,
+      quick: { at: startedAt, deviationMm: deviation, limitMm },
+    };
+    entry.bed.done = { kind: 'quick', deviationMm: deviation };
+    const opened = await this.#stepBedWarning(entry, {
+      kind: 'quick',
+      deviationMm: deviation,
+      limitMm,
+    });
+    await this.#publish(entry);
+    if (opened !== null) await this.#notify(entry, 'printer_warning', 'bed_out_of_level', opened);
+  }
+
+  /**
+   * Notes a change of the printer's bed level switch or limits. Switching the check off closes an
+   * open bed warning without a notification; a changed limit judges the latest finished measurement
+   * again against the new limit, which may open or close the warning. Returns whether anything the
+   * view shows changed. `before` is what the printer judged by until now, when that is not what its
+   * entry holds (a printer opened again).
+   */
+  async #applyBedSettings(
+    entry: Entry,
+    before: BedState['applied'] = entry.bed.applied,
+  ): Promise<boolean> {
+    const now = this.#bedSettings(entry);
+    entry.bed.applied = now;
+    const changed = !sameBedSettings(before, now);
+    if (!now.checkOn) {
+      await this.#closeBedWarning(entry);
+      return changed;
+    }
+    const done = entry.bed.done;
+    if (!changed || done === null) return changed;
+    const limitMm = limitFor(done.kind, now.limits);
+    const opened = await this.#stepBedWarning(entry, { ...done, limitMm });
+    if (opened !== null) {
+      await this.#publish(entry);
+      await this.#notify(entry, 'printer_warning', 'bed_out_of_level', opened);
+    }
+    return true;
+  }
+
+  /**
+   * Lets a measurement open, upgrade or close the printer's bed warning (`stepBedWarning`). Returns
+   * the numbers for the notification when a warning opened, else null; only an opened warning
+   * notifies.
+   */
+  async #stepBedWarning(
+    entry: Entry,
+    measurement: { kind: BedMeasurementKind; deviationMm: number; limitMm: number },
+  ): Promise<BedNotice | null> {
+    const open = entry.warnings.list().find((warning) => warning.condition === 'bed_out_of_level');
+    const origin = open?.subject === 'controlled' ? 'controlled' : 'quick';
+    const action = stepBedWarning(open === undefined ? null : { origin }, measurement);
+    if (action === 'close') {
+      await this.#closeBedWarning(entry);
+    } else if (action === 'upgrade' && open !== undefined) {
+      entry.warnings.retitle('bed_out_of_level', open.subject, measurement.kind);
+      try {
+        await this.#deps.store.retitleWarning(open.id, measurement.kind);
+      } catch (error) {
+        this.#hookError(error, 'printer-log');
+      }
+    } else if (action === 'open') {
+      const now = this.#deps.clock.now();
+      const warning: PrinterWarning = {
+        condition: 'bed_out_of_level',
+        subject: measurement.kind,
+        severity: WARNING_CONDITIONS.bed_out_of_level.severity,
+        message: bedWarningMessage(measurement.deviationMm, measurement.limitMm),
+        value: measurement.deviationMm,
+      };
+      try {
+        const id = await this.#deps.store.addWarning(entry.printer.id, warning, now);
+        entry.warnings.open(warning, id, now);
+        return measurement;
+      } catch (error) {
+        this.#hookError(error, 'printer-log');
+      }
+    }
+    return null;
+  }
+
+  /** Ends the printer's open bed warning, if any, without telling anyone. */
+  async #closeBedWarning(entry: Entry): Promise<void> {
+    const open = entry.warnings.list().find((warning) => warning.condition === 'bed_out_of_level');
+    if (open === undefined) return;
+    entry.warnings.close('bed_out_of_level', open.subject);
+    try {
+      await this.#deps.store.clearWarning(open.id, this.#deps.clock.now());
+    } catch (error) {
+      this.#hookError(error, 'printer-log');
+    }
+  }
+
   /** Runs `task` after every earlier reload or change of the same printer has finished. */
   #runExclusive<T>(id: string, task: () => Promise<T>): Promise<T> {
     const run = (this.#exclusive.get(id) ?? Promise.resolve()).then(task);
@@ -993,6 +1271,18 @@ export class FarmRuntime {
       coolingUntil: cools ? new Date(finishedAt.getTime() + coolingS * 1000) : null,
       coolingS,
       warnings: entry.warnings.list(),
+      bedLevel: this.#bedLevelView(entry),
+    };
+  }
+
+  #bedLevelView(entry: Entry): BedLevelView {
+    const { checkOn, limits } = this.#bedSettings(entry);
+    return {
+      enabled: checkOn,
+      availability: this.#bedAvailability(entry),
+      limitMm: limits.controlledMm,
+      quickLimitMm: limits.quickMm,
+      latest: entry.bed.latest,
     };
   }
 
@@ -1007,6 +1297,7 @@ export class FarmRuntime {
     entry: Entry,
     kind: NotificationKind,
     condition: WarningCondition | null = null,
+    bed: BedNotice | null = null,
   ): Promise<void> {
     const notification = await this.#deps.store.addNotification({
       kind,
@@ -1014,6 +1305,7 @@ export class FarmRuntime {
       printerName: entry.printer.name,
       reason: kind === 'needs_check' ? (entry.runtime.needsCheck?.reason ?? null) : condition,
       hold: null,
+      bed,
       createdAt: this.#deps.clock.now(),
     });
     await callSafely(this.#deps.hooks.notification, notification, (error, tap) =>
@@ -1032,6 +1324,7 @@ export class FarmRuntime {
       printerName: '',
       reason,
       hold: null,
+      bed: null,
       createdAt: this.#deps.clock.now(),
     });
     await callSafely(this.#deps.hooks.notification, notification, (error, tap) =>

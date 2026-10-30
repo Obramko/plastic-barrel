@@ -131,7 +131,13 @@ export class Notifier {
     const lines = events
       .slice(0, MAX_LINES)
       .map((event) =>
-        notificationLine(language, event.kind, event.printerName, event.reason ?? null),
+        notificationLine(
+          language,
+          event.kind,
+          event.printerName,
+          event.reason ?? null,
+          event.bed ?? null,
+        ),
       );
     if (events.length === 1) return lines[0] ?? '';
     const more = events.length - MAX_LINES;

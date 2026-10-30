@@ -291,6 +291,15 @@ export class PrinterModelRepository {
         .where('level', '=', 'model')
         .where('target_id', '=', id)
         .execute();
+      await trx
+        .deleteFrom('setting_values')
+        .where('level', '=', 'profile')
+        .where(
+          'target_id',
+          'in',
+          trx.selectFrom('printer_profiles').select('id').where('model_id', '=', id),
+        )
+        .execute();
       const result = await trx.deleteFrom('printer_models').where('id', '=', id).executeTakeFirst();
       return result.numDeletedRows > 0n;
     });
@@ -384,6 +393,11 @@ export class PrinterModelRepository {
           names,
         );
       }
+      await trx
+        .deleteFrom('setting_values')
+        .where('level', '=', 'profile')
+        .where('target_id', '=', id)
+        .execute();
       const result = await trx
         .deleteFrom('printer_profiles')
         .where('id', '=', id)

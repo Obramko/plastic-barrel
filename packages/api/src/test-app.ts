@@ -9,6 +9,7 @@ import {
 } from '@plastic-barrel/core';
 import {
   AccountRepository,
+  BedMeasurementRepository,
   ChannelRepository,
   ConfigBackupRepository,
   FarmSecretRepository,
@@ -42,6 +43,7 @@ export interface TestApp {
   secrets: FarmSecretRepository;
   notifications: NotificationRepository;
   printerLog: PrinterLogRepository;
+  bedMeasurements: BedMeasurementRepository;
   configBackups: ConfigBackupRepository;
   settings: SettingsRepository;
   farm: FarmRuntime;
@@ -79,11 +81,21 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const ways = new OnMyWayRepository(database.db);
   const settings = new SettingsRepository(database.db);
   const printerLog = new PrinterLogRepository(database.db);
+  const bedMeasurements = new BedMeasurementRepository(database.db);
   const configBackups = new ConfigBackupRepository(database.db);
   const clock = new FakeClock(new Date('2026-10-26T03:00:00Z'));
   const hooks = createFarmHooks();
   const farm = new FarmRuntime({
-    store: createFarmStore({ printers, notifications, system, printerLog, holds, ways, settings }),
+    store: createFarmStore({
+      bedMeasurements,
+      printers,
+      notifications,
+      system,
+      printerLog,
+      holds,
+      ways,
+      settings,
+    }),
     hooks,
     clock,
     adapters: (printer, secret) =>
@@ -112,6 +124,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     catalogs: options.catalogs?.({ secrets, clock }) ?? [],
     notifications,
     printerLog,
+    bedMeasurements,
     configBackups,
     settings,
     clock,
@@ -132,6 +145,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     secrets,
     notifications,
     printerLog,
+    bedMeasurements,
     configBackups,
     settings,
     farm,

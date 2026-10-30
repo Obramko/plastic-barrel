@@ -62,6 +62,23 @@ const names = (response: { json(): Array<{ printerName: string }> }) =>
   response.json().map((n) => n.printerName);
 
 describe('notifications API', () => {
+  it('returns the bed numbers of a warning and null for other kinds', async () => {
+    await add('Luna', 1);
+    await t.notifications.add({
+      kind: 'printer_warning',
+      printerId: null,
+      printerName: 'Mittens',
+      reason: 'bed_out_of_level',
+      bed: { kind: 'controlled', deviationMm: 0.67, limitMm: 0.5 },
+      createdAt: at(2),
+    });
+    const body = (await list(mittens)).json();
+    expect(body.map((n: { bed: unknown }) => n.bed)).toEqual([
+      { kind: 'controlled', deviationMm: 0.67, limitMm: 0.5 },
+      null,
+    ]);
+  });
+
   it('keeps read state per person', async () => {
     const tiger = await add('Tiger', 1);
     await add('Luna', 2);

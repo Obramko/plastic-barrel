@@ -5,6 +5,7 @@ import { Form } from 'react-aria-components';
 import { errorMessage, type PrinterModel, useApi } from '../../app/api.ts';
 import { MODELS_KEY } from '../../app/models.ts';
 import {
+  inheritedValues,
   type ModelSettingLevels,
   modelSettingsKey,
   modelSettingsQuery,
@@ -19,6 +20,8 @@ import { NumberField } from '../../ui/NumberField.tsx';
 import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { differs, useUnsavedChanges } from '../../ui/unsavedChanges.tsx';
+import { BedLevelSettings } from '../settings/BedLevelSettings.tsx';
+import { MaintenanceGroup } from '../settings/MaintenanceGroup.tsx';
 import { OwnSettingsFields } from '../settings/OwnSettingsFields.tsx';
 import { type BedDraft, bedOf, draftOf, NEW_BED, splitList } from './bedDraft.ts';
 
@@ -227,20 +230,27 @@ function ModelForm({
           }}
         />
         {own !== null && levels !== null && (
-          <FieldGroup
-            legend={t`Own settings`}
-            description={t`For every printer of this model; a printer can still set its own.`}
-          >
-            <OwnSettingsFields
-              level="model"
-              values={own}
-              inherited={{
-                coolingMin: { value: levels.coolingMin.farm, from: 'farm' },
-                offlineNotifyMin: { value: levels.offlineNotifyMin.farm, from: 'farm' },
-              }}
-              onChange={setOwn}
-            />
-          </FieldGroup>
+          <>
+            <FieldGroup
+              legend={t`Own settings`}
+              description={t`For every printer of this model; a printer can still set its own.`}
+            >
+              <OwnSettingsFields
+                level="model"
+                values={own}
+                inherited={inheritedValues(levels, 'model')}
+                onChange={setOwn}
+              />
+            </FieldGroup>
+            <MaintenanceGroup>
+              <BedLevelSettings
+                level="model"
+                values={own}
+                inherited={inheritedValues(levels, 'model')}
+                onChange={(key, value) => setOwn({ ...own, [key]: value })}
+              />
+            </MaintenanceGroup>
+          </>
         )}
         {error !== null && <Alert tone="error">{error}</Alert>}
         <div className="flex flex-wrap justify-end gap-2">

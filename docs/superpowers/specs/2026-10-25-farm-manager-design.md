@@ -1173,7 +1173,9 @@ overrides (9.4b) are built; rounds and the scheduler use them from M3.
 set for the farm, a model or a printer. The farm reads the mesh a printer probed for its current print
 and warns when it is far over the limit. An optional controlled measurement between prints, at a set
 bed temperature, runs only when the scheduler has time to spare; it would be the first command the
-manager sends to a printer, so it needs its own opt-in. A separate design is being written.
+manager sends to a printer, so it needs its own opt-in. Designed in
+`2026-10-27-bed-level-check-design.md` and planned in `docs/superpowers/plans/2026-10-30-bed-level-check.md`;
+the read-only part (quick meshes, history, warning) is built.
 
 {12.4j} Printer configuration backups: implemented, see 4.15.
 

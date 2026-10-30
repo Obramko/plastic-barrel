@@ -30,6 +30,13 @@ function view(name: string, state: TechnicalState, extra: Partial<PrinterView> =
     coolingUntil: null,
     coolingS: 0,
     warnings: [],
+    bedLevel: {
+      enabled: false,
+      availability: 'unknown',
+      limitMm: 0.5,
+      quickLimitMm: 1,
+      latest: { quick: null, controlled: null },
+    },
     ...extra,
   };
 }

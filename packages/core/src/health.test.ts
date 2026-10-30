@@ -4,6 +4,7 @@ import {
   DEFAULT_HEALTH_LIMITS,
   detectWarnings,
   type PrinterWarning,
+  WARNING_CONDITIONS,
   WARNING_QUIET_S,
   WarningTracker,
 } from './health.ts';
@@ -334,5 +335,81 @@ describe('WarningTracker', () => {
         .update(at(WARNING_QUIET_S * 3), { warnings: [], sources: new Set(['klipper']) })
         .cleared.map((open) => open.id),
     ).toEqual(['log-7']);
+  });
+});
+
+describe('bed_out_of_level', () => {
+  const bed = (origin: 'quick' | 'controlled' = 'controlled') =>
+    warning({
+      condition: 'bed_out_of_level',
+      subject: origin,
+      message: '0.67 mm over 0.5 mm',
+      value: 0.67,
+    });
+
+  it('is a warning of the bed source that notifies nothing by itself', () => {
+    expect(WARNING_CONDITIONS.bed_out_of_level).toEqual({
+      severity: 'warning',
+      source: 'bed',
+      notifies: false,
+      quiet: false,
+      shown: true,
+    });
+  });
+
+  it('is never detected from a snapshot', () => {
+    const detection = detectWarnings(
+      ready({ host: coolHost }, { sensors: [{ id: 'bed', kind: 'other', temperature: 60 }] }),
+      DEFAULT_HEALTH_LIMITS,
+    );
+    expect(detection.warnings.map((found) => found.condition)).not.toContain('bed_out_of_level');
+    expect([...detection.sources]).not.toContain('bed');
+  });
+
+  it('is never cleared by a snapshot, however long it stays away', () => {
+    const tracker = new WarningTracker();
+    tracker.open(bed(), 'log-1', at(0));
+    // A healthy, ready printer: every source a snapshot can know is known, and nothing is wrong.
+    const detection = detectWarnings(ready({ host: coolHost }), DEFAULT_HEALTH_LIMITS);
+    expect([...detection.sources].sort()).toEqual(['host', 'klipper', 'klippy', 'software']);
+    const result = tracker.update(at(WARNING_QUIET_S * 10), detection);
+    expect(result).toEqual({ raised: [], cleared: [] });
+    expect(tracker.list().map((open) => open.id)).toEqual(['log-1']);
+  });
+
+  it('closes on request and returns the warning', () => {
+    const tracker = new WarningTracker();
+    tracker.open(bed('quick'), 'log-1', at(0));
+    expect(tracker.close('bed_out_of_level', 'quick')).toEqual({
+      ...bed('quick'),
+      id: 'log-1',
+      raisedAt: at(0),
+    });
+    expect(tracker.list()).toEqual([]);
+  });
+
+  it('closes nothing when no such warning is open', () => {
+    const tracker = new WarningTracker();
+    tracker.open(bed('quick'), 'log-1', at(0));
+    expect(tracker.close('bed_out_of_level', 'controlled')).toBeNull();
+    expect(tracker.close('host_overheating', null)).toBeNull();
+    expect(tracker.list().map((open) => open.id)).toEqual(['log-1']);
+  });
+
+  it('retitles a warning keeping its id and the time it was raised', () => {
+    const tracker = new WarningTracker();
+    tracker.open(bed('quick'), 'log-1', at(5));
+    tracker.retitle('bed_out_of_level', 'quick', 'controlled');
+    expect(tracker.list()).toEqual([
+      { ...bed('quick'), subject: 'controlled', id: 'log-1', raisedAt: at(5) },
+    ]);
+    expect(tracker.close('bed_out_of_level', 'quick')).toBeNull();
+    expect(tracker.close('bed_out_of_level', 'controlled')?.id).toBe('log-1');
+  });
+
+  it('ignores a retitle of a warning that is not open', () => {
+    const tracker = new WarningTracker();
+    tracker.retitle('bed_out_of_level', 'quick', 'controlled');
+    expect(tracker.list()).toEqual([]);
   });
 });

@@ -7,6 +7,7 @@ import { type Api, ApiError, type PrinterView, useApi } from '../../app/api.ts';
 import { useDates } from '../../app/dates.ts';
 import { PRINTERS_KEY } from '../../app/printers.ts';
 import { Alert } from '../../ui/Alert.tsx';
+import { useMillimetres } from './BedChart.tsx';
 import { Panel } from './panels.tsx';
 
 /** One entry of a printer's log (`GET /api/printers/{id}/log`). */
@@ -78,11 +79,45 @@ export function useWarningText(): (warning: LogItem) => string {
         return t`Klipper shut down`;
       case 'klipper_error':
         return t`Klipper stopped with an error`;
+      case 'bed_out_of_level':
+        return t`The bed is out of level`;
       case 'config_changed':
         return t`Configuration files changed: ${subject}`;
       default:
         return t`A hardware warning`;
     }
+  };
+}
+
+/**
+ * The line under a warning. For a bed out of level it is built from the numbers, in the reader's
+ * language and number format, not taken from the server's English text: a warning that is still
+ * open is judged by the printer's current limit for its kind, so the deviation comes with that
+ * limit; one that has cleared shows the deviation alone, as the limit may have changed since. Any
+ * other warning, or one without numbers, shows the server's words.
+ */
+export function useWarningDetail(): (
+  warning: LogItem,
+  printer: PrinterView,
+  open: boolean,
+) => string | null {
+  const { t } = useLingui();
+  const mm = useMillimetres();
+  return (warning, printer, open) => {
+    const { subject, value } = warning;
+    if (
+      warning.condition !== 'bed_out_of_level' ||
+      value === null ||
+      (subject !== 'controlled' && subject !== 'quick')
+    ) {
+      return warning.message;
+    }
+    const deviation = mm.deviation(value);
+    if (!open) return deviation;
+    const limit = mm.limit(
+      subject === 'controlled' ? printer.bedLevel.limitMm : printer.bedLevel.quickLimitMm,
+    );
+    return t`${deviation} over the ${limit} limit`;
   };
 }
 
@@ -106,19 +141,21 @@ function useWhen(): (iso: string) => string {
  */
 export function ActiveWarnings({ printer }: { printer: PrinterView }) {
   const say = useWarningText();
+  const detail = useWarningDetail();
   if (printer.warnings.length === 0) return null;
   const critical = printer.warnings.some((warning) => warning.severity === 'critical');
   return (
     <Alert tone={critical ? 'error' : 'warning'}>
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
-        {printer.warnings.map((warning) => (
-          <li key={warning.id}>
-            {say(warning)}
-            {warning.message !== null && (
-              <span className="block break-words text-muted">{warning.message}</span>
-            )}
-          </li>
-        ))}
+        {printer.warnings.map((warning) => {
+          const line = detail(warning, printer, true);
+          return (
+            <li key={warning.id}>
+              {say(warning)}
+              {line !== null && <span className="block break-words text-muted">{line}</span>}
+            </li>
+          );
+        })}
       </ul>
     </Alert>
   );
@@ -133,6 +170,7 @@ export function HealthPanel({ printer }: { printer: PrinterView }) {
   const api = useApi();
   const queryClient = useQueryClient();
   const say = useWarningText();
+  const detail = useWarningDetail();
   const when = useWhen();
   const log = useQuery(logQuery(api, printer.id));
   const openIds = printer.warnings.map((warning) => warning.id).join(',');
@@ -175,6 +213,7 @@ export function HealthPanel({ printer }: { printer: PrinterView }) {
                 : entry.severity === 'critical'
                   ? 'text-err'
                   : 'text-check';
+            const line = detail(entry, printer, entry.clearedAt === null);
             const raised = when(entry.raisedAt);
             const cleared = entry.clearedAt === null ? null : when(entry.clearedAt);
             return (
@@ -185,8 +224,8 @@ export function HealthPanel({ printer }: { printer: PrinterView }) {
                 <Icon size={16} aria-hidden="true" className={`mt-0.5 shrink-0 ${tone}`} />
                 <div className="flex min-w-0 flex-col gap-0.5">
                   <span>{say(entry)}</span>
-                  {entry.message !== null && (
-                    <span className="mono break-words text-meta text-muted">{entry.message}</span>
+                  {line !== null && (
+                    <span className="mono break-words text-meta text-muted">{line}</span>
                   )}
                   <span className="text-meta text-muted">
                     {MOMENTS.has(entry.condition) ? (

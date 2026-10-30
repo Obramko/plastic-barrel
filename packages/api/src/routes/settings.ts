@@ -26,8 +26,20 @@ function bounds(key: SettingKey): { minimum: number; maximum: number } {
   return { minimum: type.minimum, maximum: type.maximum };
 }
 
+function decimalBounds(key: SettingKey): { minimum: number; maximum: number; multipleOf: number } {
+  const type = SETTINGS[key].type;
+  if (type.kind !== 'decimal') throw new Error(`${key} is not a decimal setting`);
+  return { minimum: type.minimum, maximum: type.maximum, multipleOf: type.step };
+}
+
+function maxLength(key: SettingKey): number {
+  const type = SETTINGS[key].type;
+  if (type.kind !== 'text') throw new Error(`${key} is not a text setting`);
+  return type.maxLength;
+}
+
 interface Field {
-  type: 'string' | 'integer' | 'array';
+  type: 'string' | 'integer' | 'number' | 'array';
   enum?: readonly string[];
   [keyword: string]: unknown;
 }
@@ -188,10 +200,100 @@ const FARM_FIELDS = {
     description:
       'How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online.',
   },
+  bedCheck: {
+    type: 'string',
+    enum: choices('bedCheck'),
+    description:
+      'Whether the bed level check is on: `on` or `off`. The other bed level settings apply only while it is on.',
+  },
+  bedAutoMeasure: {
+    type: 'string',
+    enum: choices('bedAutoMeasure'),
+    description:
+      'Whether the farm measures a bed by itself when a measurement is due: `on` or `off`. It has no effect while the bed level check is off.',
+  },
+  bedLimitMm: {
+    type: 'number',
+    ...decimalBounds('bedLimitMm'),
+    description:
+      'The controlled limit L: the largest deviation of the bed that a controlled measurement allows, in mm, in steps of 0.01. Example: with 0.5, a bed that deviates by 0.67 mm opens a warning on Mittens.',
+  },
+  bedQuickLimitMm: {
+    type: 'number',
+    ...decimalBounds('bedQuickLimitMm'),
+    description:
+      'The limit for a quick mesh from a print, in mm, in steps of 0.01; 0 means unset, which is twice the controlled limit. A quick mesh is noisier than a controlled measurement, so its limit is looser.',
+  },
+  bedIntervalDays: {
+    type: 'integer',
+    ...bounds('bedIntervalDays'),
+    description:
+      'How many days a measurement stays current before the next controlled measurement is due.',
+  },
+  bedForceDays: {
+    type: 'integer',
+    ...bounds('bedForceDays'),
+    description:
+      'Forces a controlled measurement when the last one is older than this many days, even if it delays the next plate; 0 is off. It still needs every safety condition.',
+  },
+  bedTempC: {
+    type: 'integer',
+    ...bounds('bedTempC'),
+    description:
+      'The bed temperature of a controlled measurement, in °C; 0 means the temperature of the next plate. Example: if Luna prints a PETG plate next at 80 °C, the bed is measured at 80 °C.',
+  },
+  bedNoPlateTempC: {
+    type: 'integer',
+    ...bounds('bedNoPlateTempC'),
+    description:
+      'The bed temperature of a controlled measurement when no plate is queued for the printer, in °C.',
+  },
+  bedSoakHeightMm: {
+    type: 'integer',
+    ...bounds('bedSoakHeightMm'),
+    description:
+      'The height the head waits at over the centre of the bed while the bed soaks, in mm, so a probe in the head warms as it does when printing.',
+  },
+  bedSoakMin: {
+    type: 'integer',
+    ...bounds('bedSoakMin'),
+    description:
+      'How long the bed soaks at its temperature before it is probed, in minutes; 0 probes as soon as it is hot. A bed that has not settled bends while it is probed.',
+  },
+  bedNozzleTempC: {
+    type: 'integer',
+    ...bounds('bedNozzleTempC'),
+    description:
+      'The nozzle temperature while measuring, in °C; 0 leaves the nozzle cold. Some printers probe with a hot nozzle, such as one with a nozzle-contact sensor.',
+  },
+  bedCommand: {
+    type: 'string',
+    minLength: 1,
+    maxLength: maxLength('bedCommand'),
+    description:
+      'The commands of a controlled measurement, one command per line, at most 5 lines. Every line is a named command with `KEY=VALUE` parameters, such as `BED_MESH_CALIBRATE PROFILE=plastic_barrel`; commands that write the configuration or take over the heaters are refused.',
+  },
 } satisfies Record<SettingKey, Field>;
+/** The same fields looked up by a key that is only known at run time. */
+const FIELDS: Record<SettingKey, Field> = FARM_FIELDS;
 
-function field<K extends SettingKey>(definition: Field) {
-  const { enum: values, ...rest } = definition;
+/**
+ * The JSON schema of a field. A decimal keeps no range or step here: floating point makes
+ * `multipleOf` refuse good values such as 0.07, and a range in the schema would answer
+ * `invalid_request` where a bad value is `invalid_setting`. `isValidSetting` checks both, so the
+ * range moves into the description.
+ */
+function schemaOf(definition: Field): Field {
+  if (definition.type !== 'number') return definition;
+  const { minimum, maximum, multipleOf, ...rest } = definition;
+  return {
+    ...rest,
+    description: `${definition.description} From ${minimum} to ${maximum}, in steps of ${multipleOf}.`,
+  };
+}
+
+function field<K extends SettingKey>(key: K) {
+  const { enum: values, ...rest } = schemaOf(FIELDS[key]);
   return Type.Unsafe<Settings[K]>(values === undefined ? rest : { ...rest, enum: [...values] });
 }
 
@@ -200,44 +302,77 @@ function field<K extends SettingKey>(definition: Field) {
  * an anyOf would turn null into 0 for a number, or 0 into null. Null therefore reaches the handler,
  * which clears an override or refuses it for a farm value.
  */
-function nullable<K extends SettingKey>(definition: Field) {
-  const { enum: values, ...rest } = definition;
+function nullable<K extends SettingKey>(key: K, extra = '') {
+  const { enum: values, ...rest } = schemaOf(FIELDS[key]);
   return Type.Optional(
     Type.Unsafe<Settings[K] | null>({
       ...rest,
-      type: [definition.type, 'null'],
+      ...(extra === '' ? {} : { description: `${rest.description} ${extra}` }),
+      type: [rest.type, 'null'],
       ...(values === undefined ? {} : { enum: [...values, null] }),
     }),
   );
 }
 
+/** What a setting is, in one sentence: the one place the override routes read it from. */
+export function settingDescription(key: SettingKey): string {
+  return String(FIELDS[key].description);
+}
+
+/** The type of a setting's value in an answer: no range, since the stored value passed it already. */
+export function settingValueSchema(key: SettingKey, description: string) {
+  const { type, enum: values } = FIELDS[key];
+  return Type.Unsafe<Settings[SettingKey]>({
+    type,
+    description,
+    ...(values === undefined ? {} : { enum: [...values] }),
+  });
+}
+
+/** The type of a model's or printer's own value in a change: a value sets it, null clears it. */
+export function settingChangeSchema(key: SettingKey) {
+  return nullable(key, 'Null clears the override, so the next level up applies.');
+}
+
 const AllSettings = Type.Object({
-  language: field<'language'>(FARM_FIELDS.language),
-  timeZone: field<'timeZone'>(FARM_FIELDS.timeZone),
-  visitToleranceMin: field<'visitToleranceMin'>(FARM_FIELDS.visitToleranceMin),
-  visitIntervalMin: field<'visitIntervalMin'>(FARM_FIELDS.visitIntervalMin),
-  visitIdleAllowance: field<'visitIdleAllowance'>(FARM_FIELDS.visitIdleAllowance),
-  clearMinS: field<'clearMinS'>(FARM_FIELDS.clearMinS),
-  clearMaxS: field<'clearMaxS'>(FARM_FIELDS.clearMaxS),
-  telegramGroupS: field<'telegramGroupS'>(FARM_FIELDS.telegramGroupS),
-  hostTemperatureLimitC: field<'hostTemperatureLimitC'>(FARM_FIELDS.hostTemperatureLimitC),
-  mcuTemperatureLimitC: field<'mcuTemperatureLimitC'>(FARM_FIELDS.mcuTemperatureLimitC),
-  onMyWayTimeoutMin: field<'onMyWayTimeoutMin'>(FARM_FIELDS.onMyWayTimeoutMin),
-  configBackupIntervalH: field<'configBackupIntervalH'>(FARM_FIELDS.configBackupIntervalH),
-  configBackupKeepVersions: field<'configBackupKeepVersions'>(FARM_FIELDS.configBackupKeepVersions),
-  coolingMin: field<'coolingMin'>(FARM_FIELDS.coolingMin),
-  offlineNotifyMin: field<'offlineNotifyMin'>(FARM_FIELDS.offlineNotifyMin),
-  displayStyleComputer: field<'displayStyleComputer'>(FARM_FIELDS.displayStyleComputer),
-  displayPlacesComputer: field<'displayPlacesComputer'>(FARM_FIELDS.displayPlacesComputer),
-  displaySortComputer: field<'displaySortComputer'>(FARM_FIELDS.displaySortComputer),
-  displayStylePhone: field<'displayStylePhone'>(FARM_FIELDS.displayStylePhone),
-  displayPlacesPhone: field<'displayPlacesPhone'>(FARM_FIELDS.displayPlacesPhone),
-  displaySortPhone: field<'displaySortPhone'>(FARM_FIELDS.displaySortPhone),
-  attentionGroupOrder: field<'attentionGroupOrder'>(FARM_FIELDS.attentionGroupOrder),
-  animations: field<'animations'>(FARM_FIELDS.animations),
-  tabBadge: field<'tabBadge'>(FARM_FIELDS.tabBadge),
+  language: field('language'),
+  timeZone: field('timeZone'),
+  visitToleranceMin: field('visitToleranceMin'),
+  visitIntervalMin: field('visitIntervalMin'),
+  visitIdleAllowance: field('visitIdleAllowance'),
+  clearMinS: field('clearMinS'),
+  clearMaxS: field('clearMaxS'),
+  telegramGroupS: field('telegramGroupS'),
+  hostTemperatureLimitC: field('hostTemperatureLimitC'),
+  mcuTemperatureLimitC: field('mcuTemperatureLimitC'),
+  onMyWayTimeoutMin: field('onMyWayTimeoutMin'),
+  configBackupIntervalH: field('configBackupIntervalH'),
+  configBackupKeepVersions: field('configBackupKeepVersions'),
+  coolingMin: field('coolingMin'),
+  offlineNotifyMin: field('offlineNotifyMin'),
+  bedCheck: field('bedCheck'),
+  bedAutoMeasure: field('bedAutoMeasure'),
+  bedLimitMm: field('bedLimitMm'),
+  bedQuickLimitMm: field('bedQuickLimitMm'),
+  bedIntervalDays: field('bedIntervalDays'),
+  bedForceDays: field('bedForceDays'),
+  bedTempC: field('bedTempC'),
+  bedNoPlateTempC: field('bedNoPlateTempC'),
+  bedSoakHeightMm: field('bedSoakHeightMm'),
+  bedSoakMin: field('bedSoakMin'),
+  bedNozzleTempC: field('bedNozzleTempC'),
+  bedCommand: field('bedCommand'),
+  displayStyleComputer: field('displayStyleComputer'),
+  displayPlacesComputer: field('displayPlacesComputer'),
+  displaySortComputer: field('displaySortComputer'),
+  displayStylePhone: field('displayStylePhone'),
+  displayPlacesPhone: field('displayPlacesPhone'),
+  displaySortPhone: field('displaySortPhone'),
+  attentionGroupOrder: field('attentionGroupOrder'),
+  animations: field('animations'),
+  tabBadge: field('tabBadge'),
 });
-/** Settings only the farm has; a person cannot override them. */
+/** Settings a person cannot override: the farm's, and a printer model's and a printer's. */
 const FARM_ONLY = [
   'telegramGroupS',
   'hostTemperatureLimitC',
@@ -247,6 +382,18 @@ const FARM_ONLY = [
   'configBackupKeepVersions',
   'coolingMin',
   'offlineNotifyMin',
+  'bedCheck',
+  'bedAutoMeasure',
+  'bedLimitMm',
+  'bedQuickLimitMm',
+  'bedIntervalDays',
+  'bedForceDays',
+  'bedTempC',
+  'bedNoPlateTempC',
+  'bedSoakHeightMm',
+  'bedSoakMin',
+  'bedNozzleTempC',
+  'bedCommand',
 ] as const satisfies readonly SettingKey[];
 /** Settings only a person has; the farm has no value for them. */
 const PERSONAL = [
@@ -262,32 +409,42 @@ const SettingsBody = Type.Object({
 });
 
 const AllChanges = Type.Object({
-  language: nullable<'language'>(FARM_FIELDS.language),
-  timeZone: nullable<'timeZone'>(FARM_FIELDS.timeZone),
-  visitToleranceMin: nullable<'visitToleranceMin'>(FARM_FIELDS.visitToleranceMin),
-  visitIntervalMin: nullable<'visitIntervalMin'>(FARM_FIELDS.visitIntervalMin),
-  visitIdleAllowance: nullable<'visitIdleAllowance'>(FARM_FIELDS.visitIdleAllowance),
-  clearMinS: nullable<'clearMinS'>(FARM_FIELDS.clearMinS),
-  clearMaxS: nullable<'clearMaxS'>(FARM_FIELDS.clearMaxS),
-  telegramGroupS: nullable<'telegramGroupS'>(FARM_FIELDS.telegramGroupS),
-  hostTemperatureLimitC: nullable<'hostTemperatureLimitC'>(FARM_FIELDS.hostTemperatureLimitC),
-  mcuTemperatureLimitC: nullable<'mcuTemperatureLimitC'>(FARM_FIELDS.mcuTemperatureLimitC),
-  onMyWayTimeoutMin: nullable<'onMyWayTimeoutMin'>(FARM_FIELDS.onMyWayTimeoutMin),
-  configBackupIntervalH: nullable<'configBackupIntervalH'>(FARM_FIELDS.configBackupIntervalH),
-  configBackupKeepVersions: nullable<'configBackupKeepVersions'>(
-    FARM_FIELDS.configBackupKeepVersions,
-  ),
-  coolingMin: nullable<'coolingMin'>(FARM_FIELDS.coolingMin),
-  offlineNotifyMin: nullable<'offlineNotifyMin'>(FARM_FIELDS.offlineNotifyMin),
-  displayStyleComputer: nullable<'displayStyleComputer'>(FARM_FIELDS.displayStyleComputer),
-  displayPlacesComputer: nullable<'displayPlacesComputer'>(FARM_FIELDS.displayPlacesComputer),
-  displaySortComputer: nullable<'displaySortComputer'>(FARM_FIELDS.displaySortComputer),
-  displayStylePhone: nullable<'displayStylePhone'>(FARM_FIELDS.displayStylePhone),
-  displayPlacesPhone: nullable<'displayPlacesPhone'>(FARM_FIELDS.displayPlacesPhone),
-  displaySortPhone: nullable<'displaySortPhone'>(FARM_FIELDS.displaySortPhone),
-  attentionGroupOrder: nullable<'attentionGroupOrder'>(FARM_FIELDS.attentionGroupOrder),
-  animations: nullable<'animations'>(FARM_FIELDS.animations),
-  tabBadge: nullable<'tabBadge'>(FARM_FIELDS.tabBadge),
+  language: nullable('language'),
+  timeZone: nullable('timeZone'),
+  visitToleranceMin: nullable('visitToleranceMin'),
+  visitIntervalMin: nullable('visitIntervalMin'),
+  visitIdleAllowance: nullable('visitIdleAllowance'),
+  clearMinS: nullable('clearMinS'),
+  clearMaxS: nullable('clearMaxS'),
+  telegramGroupS: nullable('telegramGroupS'),
+  hostTemperatureLimitC: nullable('hostTemperatureLimitC'),
+  mcuTemperatureLimitC: nullable('mcuTemperatureLimitC'),
+  onMyWayTimeoutMin: nullable('onMyWayTimeoutMin'),
+  configBackupIntervalH: nullable('configBackupIntervalH'),
+  configBackupKeepVersions: nullable('configBackupKeepVersions'),
+  coolingMin: nullable('coolingMin'),
+  offlineNotifyMin: nullable('offlineNotifyMin'),
+  bedCheck: nullable('bedCheck'),
+  bedAutoMeasure: nullable('bedAutoMeasure'),
+  bedLimitMm: nullable('bedLimitMm'),
+  bedQuickLimitMm: nullable('bedQuickLimitMm'),
+  bedIntervalDays: nullable('bedIntervalDays'),
+  bedForceDays: nullable('bedForceDays'),
+  bedTempC: nullable('bedTempC'),
+  bedNoPlateTempC: nullable('bedNoPlateTempC'),
+  bedSoakHeightMm: nullable('bedSoakHeightMm'),
+  bedSoakMin: nullable('bedSoakMin'),
+  bedNozzleTempC: nullable('bedNozzleTempC'),
+  bedCommand: nullable('bedCommand'),
+  displayStyleComputer: nullable('displayStyleComputer'),
+  displayPlacesComputer: nullable('displayPlacesComputer'),
+  displaySortComputer: nullable('displaySortComputer'),
+  displayStylePhone: nullable('displayStylePhone'),
+  displayPlacesPhone: nullable('displayPlacesPhone'),
+  displaySortPhone: nullable('displaySortPhone'),
+  attentionGroupOrder: nullable('attentionGroupOrder'),
+  animations: nullable('animations'),
+  tabBadge: nullable('tabBadge'),
 });
 const FarmChanges = Type.Omit(AllChanges, PERSONAL);
 const OverrideChanges = Type.Omit(AllChanges, FARM_ONLY);

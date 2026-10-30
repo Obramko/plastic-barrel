@@ -19,82 +19,74 @@ import type {
   PrinterSettingChanges,
 } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
-import Type from 'typebox';
+import Type, { type TSchema } from 'typebox';
 import { type ErrorCode, fail } from '../errors.ts';
 import { ErrorBody, IdParams } from '../schemas.ts';
 import type { SettingsService } from '../settings.ts';
+import { settingChangeSchema, settingDescription, settingValueSchema } from './settings.ts';
 
-function bounds(key: PrinterSettingKey): { minimum: number; maximum: number } {
-  const type = SETTINGS[key].type;
-  if (type.kind !== 'integer') throw new Error(`${key} is not an integer setting`);
-  return { minimum: type.minimum, maximum: type.maximum };
+/** The own value of a level: the setting's type, or null when the level has none. */
+function Own(key: PrinterSettingKey, what: string) {
+  return Type.Union([settingValueSchema(key, `${what}; null when it has none.`), Type.Null()]);
 }
 
-const DESCRIPTIONS: Record<PrinterSettingKey, string> = {
-  coolingMin:
-    'How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling.',
-  offlineNotifyMin:
-    'How long the printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online.',
-};
+/** Where a value can come from at each level, from the least to the most specific. */
+const FROM = {
+  model: ['farm', 'model'],
+  profile: ['farm', 'model', 'profile'],
+  printer: ['farm', 'model', 'profile', 'printer'],
+} as const;
 
-const Minutes = (key: PrinterSettingKey) => Type.Integer(bounds(key));
-const Own = (key: PrinterSettingKey, what: string) =>
-  Type.Union([Minutes(key), Type.Null()], { description: `${what}; null when it has none.` });
-
-function modelLevels(key: PrinterSettingKey) {
-  return Type.Object(
-    {
-      value: Type.Integer({ description: 'What applies.' }),
-      from: Type.Union([Type.Literal('farm'), Type.Literal('model')], {
-        description: 'Where the value comes from; `farm` covers the default.',
-      }),
-      farm: Type.Integer({ description: 'The farm value, or the default.' }),
-      model: Own(key, 'The model’s own value'),
-    },
-    { description: DESCRIPTIONS[key] },
-  );
+/** Every setting a model, a profile or a printer may hold, from the registry; the description is the farm field's. */
+function levelsBody(level: 'model' | 'profile' | 'printer') {
+  const fields: Record<string, TSchema> = {};
+  for (const key of PRINTER_SETTING_KEYS) {
+    const lower = level !== 'model';
+    fields[key] = Type.Object(
+      {
+        value: settingValueSchema(
+          key,
+          level === 'model' ? 'What applies.' : `What applies to the ${level}.`,
+        ),
+        from: Type.Union(
+          FROM[level].map((from) => Type.Literal(from)),
+          { description: 'Where the value comes from; `farm` covers the default.' },
+        ),
+        farm: settingValueSchema(key, 'The farm value, or the default.'),
+        model: Own(
+          key,
+          level === 'model'
+            ? 'The model’s own value'
+            : level === 'profile'
+              ? 'The value of the profile’s model'
+              : 'The value of the model of the printer’s profile; also null without a profile',
+        ),
+        ...(lower
+          ? {
+              profile: Own(
+                key,
+                level === 'profile'
+                  ? 'The profile’s own value'
+                  : 'The value of the printer’s profile; also null without a profile',
+              ),
+            }
+          : {}),
+        ...(level === 'printer' ? { printer: Own(key, 'The printer’s own value') } : {}),
+      },
+      { description: settingDescription(key) },
+    );
+  }
+  return Type.Object(fields);
 }
 
-function printerLevels(key: PrinterSettingKey) {
-  return Type.Object(
-    {
-      value: Type.Integer({ description: 'What applies to the printer.' }),
-      from: Type.Union([Type.Literal('farm'), Type.Literal('model'), Type.Literal('printer')], {
-        description: 'Where the value comes from; `farm` covers the default.',
-      }),
-      farm: Type.Integer({ description: 'The farm value, or the default.' }),
-      model: Own(
-        key,
-        'The value of the model of the printer’s profile; also null without a profile',
-      ),
-      printer: Own(key, 'The printer’s own value'),
-    },
-    { description: DESCRIPTIONS[key] },
-  );
-}
+const ModelSettingsBody = levelsBody('model');
+const ProfileSettingsBody = levelsBody('profile');
+const PrinterSettingsBody = levelsBody('printer');
 
-const ModelSettingsBody = Type.Object({
-  coolingMin: modelLevels('coolingMin'),
-  offlineNotifyMin: modelLevels('offlineNotifyMin'),
-});
-const PrinterSettingsBody = Type.Object({
-  coolingMin: printerLevels('coolingMin'),
-  offlineNotifyMin: printerLevels('offlineNotifyMin'),
-});
-
-/** A value sets an override, null clears it. `type: [x, 'null']` for the reason in settings.ts. */
-const nullableMinutes = (key: PrinterSettingKey) =>
-  Type.Optional(
-    Type.Unsafe<number | null>({
-      type: ['integer', 'null'],
-      ...bounds(key),
-      description: `${DESCRIPTIONS[key]} Null clears the override, so the next level up applies.`,
-    }),
-  );
-const OverrideChanges = Type.Object({
-  coolingMin: nullableMinutes('coolingMin'),
-  offlineNotifyMin: nullableMinutes('offlineNotifyMin'),
-});
+/** A value sets an override, null clears it. */
+const OverrideChanges = Type.Object(
+  Object.fromEntries(PRINTER_SETTING_KEYS.map((key) => [key, settingChangeSchema(key)])),
+);
 
 /**
  * Why a body cannot be stored at the level, or null when it can. The schema checks bounds; this
@@ -117,9 +109,9 @@ function problem(
 }
 
 /**
- * A printer model's and a printer's own values of the settings they may override (ADR 0013), with
- * the farm values and what applies, so no client merges levels itself. A printer resolves along
- * its own value, its model's (through its profile), the farm's.
+ * A printer model's, a printer profile's and a printer's own values of the settings they may
+ * override (ADR 0013), with the farm values and what applies, so no client merges levels itself. A
+ * printer resolves along its own value, its profile's, its profile's model's, the farm's.
  */
 export function settingOverrideRoutes(
   app: FastifyInstance,
@@ -133,15 +125,17 @@ export function settingOverrideRoutes(
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
   const PrinterNotFound = fail('printer_not_found', 'No such printer');
   const ModelNotFound = fail('model_not_found', 'No such printer model');
+  const ProfileNotFound = fail('profile_not_found', 'No such printer profile');
 
   async function farmValues(): Promise<Settings> {
     return effectiveSettings(await deps.settings.farm(), {});
   }
 
-  async function printerAnswer(id: string, modelId: string | null) {
+  async function printerAnswer(id: string, modelId: string | null, profileId: string | null) {
     const farm = await farmValues();
     const overrides: PrinterOverrides = {
       model: modelId === null ? {} : await deps.settings.overrides('model', modelId),
+      profile: profileId === null ? {} : await deps.settings.overrides('profile', profileId),
       printer: await deps.settings.overrides('printer', id),
     };
     const resolved = resolvePrinterSettings(farm, overrides);
@@ -151,6 +145,7 @@ export function settingOverrideRoutes(
         ...resolved[key],
         farm: farm[key],
         model: overrides.model[key] ?? null,
+        profile: overrides.profile[key] ?? null,
         printer: overrides.printer[key] ?? null,
       };
     }
@@ -168,6 +163,23 @@ export function settingOverrideRoutes(
     return result as never;
   }
 
+  async function profileAnswer(id: string, modelId: string) {
+    const farm = await farmValues();
+    const model = await deps.settings.overrides('model', modelId);
+    const profile = await deps.settings.overrides('profile', id);
+    const resolved = resolvePrinterSettings(farm, { ...NO_OVERRIDES, model, profile });
+    const result: Record<string, unknown> = {};
+    for (const key of PRINTER_SETTING_KEYS) {
+      result[key] = {
+        ...resolved[key],
+        farm: farm[key],
+        model: model[key] ?? null,
+        profile: profile[key] ?? null,
+      };
+    }
+    return result as never;
+  }
+
   api.get(
     '/api/printers/:id/settings',
     {
@@ -175,9 +187,9 @@ export function settingOverrideRoutes(
       schema: {
         tags: ['printers'],
         description:
-          'The settings a printer may override (`coolingMin`, `offlineNotifyMin`): what applies, ' +
+          'The settings a printer may override (every catalog setting): what applies, ' +
           'where it comes from, and the value at each level. The printer’s own value wins, then ' +
-          'the value of its profile’s model, then the farm value (`GET /api/settings`).',
+          'its profile’s, then its profile’s model’s, then the farm value (`GET /api/settings`).',
         params: IdParams,
         response: { 200: PrinterSettingsBody, 404: ErrorBody },
       },
@@ -185,7 +197,7 @@ export function settingOverrideRoutes(
     async (request, reply) => {
       const printer = await deps.printers.get(request.params.id);
       if (printer === null) return reply.code(404).send(PrinterNotFound);
-      return printerAnswer(printer.id, printer.modelId);
+      return printerAnswer(printer.id, printer.modelId, printer.profileId);
     },
   );
 
@@ -197,7 +209,7 @@ export function settingOverrideRoutes(
         tags: ['printers'],
         description:
           'Changes the printer’s own values. Keys left out keep their value; null clears one, so ' +
-          'the model’s or the farm value applies again. Other settings are refused ' +
+          'the profile’s, the model’s or the farm value applies again. Other settings are refused ' +
           '(`not_overridable_setting`). The ranges are the farm setting’s.',
         params: IdParams,
         body: OverrideChanges,
@@ -215,7 +227,7 @@ export function settingOverrideRoutes(
         request.body as PrinterSettingChanges,
       );
       await deps.farm.refresh(printer.id);
-      return printerAnswer(printer.id, printer.modelId);
+      return printerAnswer(printer.id, printer.modelId, printer.profileId);
     },
   );
 
@@ -226,9 +238,10 @@ export function settingOverrideRoutes(
       schema: {
         tags: ['printer models'],
         description:
-          'The settings a printer model may override for its printers (`coolingMin`, ' +
-          '`offlineNotifyMin`): the model’s own value, the farm value and which applies. A ' +
-          'printer’s own value wins over both (`GET /api/printers/{id}/settings`).',
+          'The settings a printer model may override for its printers (every catalog setting): ' +
+          'the model’s own value, the farm value and which applies. A profile’s or a printer’s ' +
+          'own value wins over both (`GET /api/printer-profiles/{id}/settings`, ' +
+          '`GET /api/printers/{id}/settings`).',
         params: IdParams,
         response: { 200: ModelSettingsBody, 404: ErrorBody },
       },
@@ -263,6 +276,58 @@ export function settingOverrideRoutes(
       await deps.settings.setOverrides('model', model.id, request.body as PrinterSettingChanges);
       await deps.farm.refreshAll();
       return modelAnswer(model.id);
+    },
+  );
+
+  api.get(
+    '/api/printer-profiles/:id/settings',
+    {
+      config: { permission: 'printers.view' },
+      schema: {
+        tags: ['printer models'],
+        description:
+          'The settings a printer profile may override for its printers (every catalog setting): ' +
+          'the profile’s own value, its model’s, the farm value and which applies. A printer’s ' +
+          'own value wins over all of them (`GET /api/printers/{id}/settings`).',
+        params: IdParams,
+        response: { 200: ProfileSettingsBody, 404: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const profile = await deps.models.getProfile(request.params.id);
+      if (profile === null) return reply.code(404).send(ProfileNotFound);
+      return profileAnswer(profile.id, profile.modelId);
+    },
+  );
+
+  api.put(
+    '/api/printer-profiles/:id/settings',
+    {
+      config: { permission: 'printers.manage' },
+      schema: {
+        tags: ['printer models'],
+        description:
+          'Changes the profile’s own values, for every printer with this profile. Keys left out ' +
+          'keep their value; null clears one, so the model’s or the farm value applies again. ' +
+          'Other settings are refused (`not_overridable_setting`). The ranges are the farm ' +
+          'setting’s.',
+        params: IdParams,
+        body: OverrideChanges,
+        response: { 200: ProfileSettingsBody, 400: ErrorBody, 404: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const refused = problem(request.body, 'profile');
+      if (refused !== null) return reply.code(400).send(refused);
+      const profile = await deps.models.getProfile(request.params.id);
+      if (profile === null) return reply.code(404).send(ProfileNotFound);
+      await deps.settings.setOverrides(
+        'profile',
+        profile.id,
+        request.body as PrinterSettingChanges,
+      );
+      await deps.farm.refreshAll();
+      return profileAnswer(profile.id, profile.modelId);
     },
   );
 }

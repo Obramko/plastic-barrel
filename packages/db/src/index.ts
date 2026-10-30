@@ -7,6 +7,12 @@ export {
   type UserRecord,
 } from './accounts.ts';
 export {
+  type BedMeasurementListOptions,
+  BedMeasurementRepository,
+  type BedMeasurementSummary,
+  type LatestBedMeasurements,
+} from './bed-measurements.ts';
+export {
   type BotReport,
   type BotReportOutcome,
   CHAT_KINDS,
@@ -34,6 +40,7 @@ export {
 } from './images.ts';
 export { type MigrateOptions, migrateToLatest } from './migrations.ts';
 export {
+  type NotificationBed,
   type NotificationHold,
   type NotificationRecord,
   NotificationRepository,

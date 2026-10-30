@@ -53,6 +53,25 @@ function pausedWith(
 const EMPTY = { enabled: true, filamentDetected: false };
 
 describe('attentionList', () => {
+  it('leaves out a printer whose only trouble is an open bed warning (spec 9.1)', () => {
+    const crooked = printer({
+      id: 'b',
+      name: 'Mittens',
+      warnings: [
+        {
+          id: '00000000-0000-4000-8000-0000000000a5',
+          condition: 'bed_out_of_level',
+          subject: 'controlled',
+          severity: 'warning',
+          message: '0.67 mm over 0.5 mm',
+          value: 0.67,
+          raisedAt: ago(30),
+        },
+      ],
+    });
+    expect(attentionList([crooked], TEST_NOW)).toEqual([]);
+  });
+
   it('orders by the default groups: check, clear, load filament, paused, past estimate', () => {
     const list = attentionList(
       [

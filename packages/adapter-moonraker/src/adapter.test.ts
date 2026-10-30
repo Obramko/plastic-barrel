@@ -1,6 +1,7 @@
 import { createServer, type Server, type Socket } from 'node:net';
 import {
   type AdapterEvent,
+  classifyMeshUpdate,
   type PrinterAdapter,
   PrinterFileError,
   type PrinterSnapshot,
@@ -151,6 +152,233 @@ describe('Moonraker adapter', () => {
     await waitFor((s) => s.connection === 'unreachable', 'unreachable');
     await waitFor(online, 'reconnected');
     expect(await cameras(3)).toHaveLength(3);
+  });
+
+  describe('bed mesh', () => {
+    const MESH = [
+      [0.1, 0.2, 0.3],
+      [0.2, 0.3, 0.4],
+      [0.3, 0.4, 0.5],
+    ];
+    const PROFILE = [
+      [-0.1, -0.2],
+      [-0.2, -0.3],
+    ];
+
+    const capabilitiesOf = (events: AdapterEvent[]): string[] => {
+      const event = events.find((e) => e.type === 'capabilities');
+      return event?.type === 'capabilities' ? [...event.capabilities].sort() : [];
+    };
+    const meshEvents = (events: AdapterEvent[]) =>
+      events.flatMap((e) => (e.type === 'bed_mesh' ? [e.reading] : []));
+    const subscribedObjects = (sim: MoonrakerSim): Record<string, unknown> => {
+      const subscribe = sim.received.find((r) => r.method === 'printer.objects.subscribe');
+      return (subscribe?.params as { objects: Record<string, unknown> } | undefined)?.objects ?? {};
+    };
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 150));
+    const until = async (condition: () => boolean, what: string, tries = 200) => {
+      for (let i = 0; i < tries && !condition(); i++) await new Promise((r) => setTimeout(r, 10));
+      if (!condition()) throw new Error(`Timed out waiting for ${what}`);
+    };
+
+    it('reports a bed mesh and a probe as capabilities', async () => {
+      const { events, waitFor } = await connect();
+      await waitFor(online, 'online');
+      expect(capabilitiesOf(events)).toContain('bed_mesh');
+      expect(capabilitiesOf(events)).toContain('bed_probe');
+    });
+
+    it('reports a bed mesh without a probe', async () => {
+      const { events, waitFor } = await connect('cat-key', (s) => s.withoutProbe());
+      await waitFor(online, 'online');
+      expect(capabilitiesOf(events)).toContain('bed_mesh');
+      expect(capabilitiesOf(events)).not.toContain('bed_probe');
+    });
+
+    it('reports neither without a bed mesh and a probe', async () => {
+      const { events, waitFor } = await connect('cat-key', (s) => {
+        s.withoutProbe();
+        s.withoutBedMesh();
+      });
+      await waitFor(online, 'online');
+      const capabilities = capabilitiesOf(events);
+      expect(capabilities).not.toContain('bed_mesh');
+      expect(capabilities).not.toContain('bed_probe');
+    });
+
+    it('subscribes to the probed matrix only', async () => {
+      const { sim, waitFor } = await connect();
+      await waitFor(online, 'online');
+      const objects = subscribedObjects(sim);
+      expect(objects.bed_mesh).toEqual(['probed_matrix']);
+    });
+
+    it('does not subscribe to a bed mesh the printer does not have', async () => {
+      const { sim, waitFor } = await connect('cat-key', (s) => s.withoutBedMesh());
+      await waitFor(online, 'online');
+      const objects = subscribedObjects(sim);
+      expect('bed_mesh' in objects).toBe(false);
+    });
+
+    it('sends no event for the matrix it finds, also after a reconnect', async () => {
+      const { sim, events, waitFor } = await connect();
+      await waitFor(online, 'online');
+      await settle();
+      sim.dropConnections();
+      await waitFor((s) => s.connection === 'unreachable', 'unreachable');
+      await waitFor(online, 'reconnected');
+      sim.setKlippy('disconnected');
+      await waitFor((s) => s.klippy === 'disconnected', 'klippy disconnected');
+      sim.setKlippy('ready');
+      await waitFor(online, 'ready again');
+      await settle();
+      expect(sim.received.filter((r) => r.method === 'printer.objects.subscribe').length).toBe(3);
+      expect(meshEvents(events)).toEqual([]);
+    });
+
+    it('sends one event for a mesh a print start probes, with the area and the profiles', async () => {
+      const { sim, events, waitFor } = await connect('cat-key', (s) => {
+        s.setSavedProfile('plastic_barrel', PROFILE);
+      });
+      await waitFor(online, 'online');
+      sim.probeOnPrintStart(MESH);
+      sim.setStatus({ print_stats: { state: 'printing', filename: 'cat-wand-handle.gcode' } });
+      await until(() => meshEvents(events).length > 0, 'a bed mesh event');
+      await settle();
+      const [reading, ...more] = meshEvents(events);
+      expect(more).toEqual([]);
+      expect(reading?.matrix).toEqual(MESH);
+      expect(reading?.min).toEqual([20, 20]);
+      expect(reading?.max).toEqual([220, 220]);
+      expect(reading?.profileName).toBe('default');
+      expect(Object.keys(reading?.savedProfiles ?? {}).sort()).toEqual([
+        'default',
+        'plastic_barrel',
+      ]);
+      expect(reading?.savedProfiles.plastic_barrel).toEqual(PROFILE);
+      const queries = sim.received.filter((r) => r.method === 'printer.objects.query');
+      const last = queries.at(-1)?.params as { objects: Record<string, unknown> };
+      expect(last.objects).toEqual({
+        bed_mesh: ['mesh_min', 'mesh_max', 'profile_name', 'profiles'],
+      });
+    });
+
+    it('judges a print-start mesh against the profiles saved before it, as on Klipper', async () => {
+      const A = [
+        [0.05, 0.06],
+        [0.06, 0.07],
+      ];
+      const { sim, events, waitFor } = await connect('cat-key', (s) => {
+        s.setSavedProfile('default', A);
+      });
+      await waitFor(online, 'online');
+      // Klipper saves the new mesh into `default` at once, so the profiles read afterwards hold it.
+      sim.probeOnPrintStart(MESH);
+      sim.setStatus({ print_stats: { state: 'printing', filename: 'cat-wand-handle.gcode' } });
+      await until(() => meshEvents(events).length === 1, 'the probe event');
+      const [probed] = meshEvents(events);
+      expect(probed?.matrix).toEqual(MESH);
+      expect(probed?.savedProfiles.default).toEqual(A);
+      expect(
+        probed && classifyMeshUpdate(probed, { previousQuick: null, ownRunActive: false }),
+      ).toEqual({ record: true });
+      // `bedMesh()` still answers with the profiles as they are now.
+      expect((await adapter?.bedMesh())?.savedProfiles.default).toEqual(MESH);
+
+      // Loading `default` again reports the mesh that was saved: no new quick mesh.
+      sim.clearBedMesh();
+      sim.loadProfile('default');
+      await until(() => meshEvents(events).length === 3, 'the load events');
+      const loaded = meshEvents(events)[2];
+      expect(loaded?.matrix).toEqual(MESH);
+      expect(loaded?.savedProfiles.default).toEqual(MESH);
+      expect(
+        loaded && classifyMeshUpdate(loaded, { previousQuick: null, ownRunActive: false }),
+      ).toEqual({ record: false, reason: 'saved_profile' });
+      expect(
+        loaded && classifyMeshUpdate(loaded, { previousQuick: MESH, ownRunActive: false }),
+      ).toEqual({ record: false, reason: 'same_as_previous' });
+    });
+
+    it('reads the saved profiles again after a reconnect', async () => {
+      const A = [
+        [0.05, 0.06],
+        [0.06, 0.07],
+      ];
+      const { sim, events, waitFor } = await connect('cat-key', (s) => {
+        s.setSavedProfile('default', A);
+      });
+      await waitFor(online, 'online');
+      sim.dropConnections();
+      await waitFor((s) => s.connection === 'unreachable', 'unreachable');
+      await waitFor(online, 'reconnected');
+      await settle();
+      sim.probeOnPrintStart(MESH);
+      sim.setStatus({ print_stats: { state: 'printing', filename: 'cat-wand-handle.gcode' } });
+      await until(() => meshEvents(events).length === 1, 'the probe event');
+      expect(meshEvents(events)[0]?.savedProfiles.default).toEqual(A);
+    });
+
+    it('sends an event when a profile is loaded, and one when the mesh is cleared', async () => {
+      const { sim, events, waitFor } = await connect('cat-key', (s) => {
+        s.setSavedProfile('plastic_barrel', PROFILE);
+      });
+      await waitFor(online, 'online');
+      sim.loadProfile('plastic_barrel');
+      await until(() => meshEvents(events).length === 1, 'the profile event');
+      expect(meshEvents(events)[0]).toMatchObject({
+        matrix: PROFILE,
+        profileName: 'plastic_barrel',
+      });
+      sim.clearBedMesh();
+      await until(() => meshEvents(events).length === 2, 'the clear event');
+      expect(meshEvents(events)[1]).toMatchObject({ matrix: [], profileName: null });
+    });
+
+    it('still sends the mesh when the extra fields cannot be read', async () => {
+      const { sim, events, waitFor } = await connect();
+      await waitFor(online, 'online');
+      sim.ignore('printer.objects.query');
+      sim.loadProfile('default');
+      sim.probeOnPrintStart(MESH);
+      sim.setStatus({ print_stats: { state: 'printing', filename: 'cat-wand-handle.gcode' } });
+      // The details query waits out the request timeout before the mesh goes out without them.
+      await until(() => meshEvents(events).length > 0, 'a bed mesh event', 400);
+      expect(meshEvents(events)[0]).toEqual({
+        matrix: MESH,
+        min: null,
+        max: null,
+        profileName: null,
+        // Read when the connection started, before the queries stopped being answered.
+        savedProfiles: expect.objectContaining({ default: expect.any(Array) }),
+      });
+    }, 8000);
+
+    it('reads the current mesh and the saved profiles on demand', async () => {
+      const { sim, waitFor } = await connect('cat-key', (s) => {
+        s.setSavedProfile('plastic_barrel', PROFILE);
+      });
+      await waitFor(online, 'online');
+      const reading = await adapter?.bedMesh();
+      expect(reading).toMatchObject({
+        min: [20, 20],
+        max: [220, 220],
+        profileName: 'default',
+      });
+      expect(reading?.matrix.length).toBe(5);
+      expect(reading?.savedProfiles.plastic_barrel).toEqual(PROFILE);
+      sim.loadProfile('plastic_barrel');
+      expect(await adapter?.bedMesh()).toMatchObject({
+        matrix: PROFILE,
+        profileName: 'plastic_barrel',
+      });
+    });
+
+    it('answers null when the printer has no bed mesh', async () => {
+      const { waitFor } = await connect('cat-key', (s) => s.withoutBedMesh());
+      await waitFor(online, 'online');
+      expect(await adapter?.bedMesh()).toBeNull();
+    });
   });
 
   it('forwards console lines', async () => {
