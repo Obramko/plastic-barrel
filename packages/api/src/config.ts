@@ -1,3 +1,4 @@
+import { isAbsolute } from 'node:path';
 import { secretKeyFromEnv } from '@plastic-barrel/db';
 
 export interface ServerConfig {
@@ -14,6 +15,13 @@ export interface ServerConfig {
    * (`PB_ORCA_PROFILES_DIR`), for farms without internet access; null reads Orca's GitHub releases.
    */
   orcaProfilesDir: string | null;
+  /** The folder of the `disk` file backend (`PB_FILES_DIR`), holding `blobs/` and `tmp/`. */
+  filesDir: string;
+  /**
+   * The internal location a front proxy sends stored files from (`PB_FILES_ACCEL_PREFIX`, such as
+   * `/_files/`), or null when the server sends the bytes itself.
+   */
+  filesAccelPrefix: string | null;
 }
 
 /**
@@ -44,6 +52,20 @@ export function loadConfig(env: NodeJS.ProcessEnv): ServerConfig {
     problems.push('PB_BOOTSTRAP_PASSWORD must have at least 8 characters');
   }
 
+  const filesDir = env.PB_FILES_DIR ?? '';
+  if (filesDir === '') {
+    problems.push(
+      'PB_FILES_DIR is not set: point it at the folder for stored files, such as a mounted volume',
+    );
+  } else if (!isAbsolute(filesDir)) {
+    // A relative folder follows the working directory, so another start can miss the files.
+    problems.push(`PB_FILES_DIR must be an absolute path, got ${filesDir}`);
+  }
+  const accelPrefix = env.PB_FILES_ACCEL_PREFIX ?? '';
+  if (accelPrefix !== '' && !(accelPrefix.startsWith('/') && accelPrefix.endsWith('/'))) {
+    problems.push('PB_FILES_ACCEL_PREFIX must start and end with "/", such as /_files/');
+  }
+
   if (problems.length > 0) {
     throw new Error(`Invalid configuration:\n- ${problems.join('\n- ')}`);
   }
@@ -59,6 +81,8 @@ export function loadConfig(env: NodeJS.ProcessEnv): ServerConfig {
       env.PB_ORCA_PROFILES_DIR === undefined || env.PB_ORCA_PROFILES_DIR === ''
         ? null
         : env.PB_ORCA_PROFILES_DIR,
+    filesDir,
+    filesAccelPrefix: accelPrefix === '' ? null : accelPrefix,
   };
 }
 

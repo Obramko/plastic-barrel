@@ -24,7 +24,7 @@ describe('CatalogService', () => {
       sources: [source],
       // Not reached when the source does not answer.
       models: {} as never,
-      images: {} as never,
+      files: {} as never,
       farm: {} as never,
       clock: new FakeClock(new Date('2026-10-27T10:00:00Z')),
       log: { warn: (details, message) => logged.push({ details, message }) },

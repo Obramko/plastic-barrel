@@ -6,6 +6,7 @@ import {
   DEFAULT_SETTINGS,
   DISPLAY_STYLES,
   effectiveSettings,
+  FILE_BACKENDS,
   isValidSetting,
   NO_OVERRIDES,
   PRINTER_SETTING_KEYS,
@@ -35,6 +36,9 @@ describe('settings registry', () => {
       onMyWayTimeoutMin: 30,
       configBackupIntervalH: 24,
       configBackupKeepVersions: 50,
+      fileBackendImage: 'disk',
+      fileBackendConfig: 'database',
+      fileReserveMiB: 1024,
       coolingMin: 0,
       offlineNotifyMin: 5,
       displayStyleComputer: 'cards',
@@ -71,6 +75,24 @@ describe('settings registry', () => {
     expect(isValidSetting('configBackupKeepVersions', 0)).toBe(false);
     expect(isValidSetting('configBackupKeepVersions', 1000)).toBe(true);
     expect(isValidSetting('configBackupKeepVersions', 1001)).toBe(false);
+  });
+
+  it('keeps the file storage choices and the free space reserve for the farm', () => {
+    expect(FILE_BACKENDS).toEqual(['disk', 'database']);
+    for (const key of ['fileBackendImage', 'fileBackendConfig', 'fileReserveMiB'] as const) {
+      expect(SETTINGS[key].scopes, key).toEqual(['farm']);
+    }
+    expect(SETTINGS.fileBackendImage.default).toBe('disk');
+    expect(SETTINGS.fileBackendConfig.default).toBe('database');
+    expect(SETTINGS.fileReserveMiB.default).toBe(1024);
+    expect(isValidSetting('fileBackendImage', 'database')).toBe(true);
+    expect(isValidSetting('fileBackendConfig', 'disk')).toBe(true);
+    expect(isValidSetting('fileBackendImage', 's3')).toBe(false);
+    expect(isValidSetting('fileReserveMiB', -1)).toBe(false);
+    expect(isValidSetting('fileReserveMiB', 0)).toBe(true);
+    expect(isValidSetting('fileReserveMiB', 1048576)).toBe(true);
+    expect(isValidSetting('fileReserveMiB', 1048577)).toBe(false);
+    expect(isValidSetting('fileReserveMiB', 1.5)).toBe(false);
   });
 
   it('keeps the cooling time off by default and at most 2 hours', () => {

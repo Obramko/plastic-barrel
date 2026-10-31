@@ -9,19 +9,20 @@ import {
   type FarmRuntime,
   PRINTER_SETTING_KEYS,
 } from '@plastic-barrel/core';
-import type {
-  AccountRepository,
-  BedMeasurementRepository,
-  ChannelRepository,
-  ConfigBackupRepository,
-  FarmSecretRepository,
-  ImageRepository,
-  NotificationRepository,
-  PlaceRepository,
-  PrinterLogRepository,
-  PrinterModelRepository,
-  PrinterRepository,
-  SettingsRepository,
+import {
+  type AccountRepository,
+  type BedMeasurementRepository,
+  type ChannelRepository,
+  type ConfigBackupRepository,
+  type FarmSecretRepository,
+  type FileStore,
+  IMAGE_MEDIA_TYPES,
+  type NotificationRepository,
+  type PlaceRepository,
+  type PrinterLogRepository,
+  type PrinterModelRepository,
+  type PrinterRepository,
+  type SettingsRepository,
 } from '@plastic-barrel/db';
 import Fastify, { type FastifyInstance } from 'fastify';
 import Type from 'typebox';
@@ -30,7 +31,7 @@ import { registerAuth } from './auth/plugin.ts';
 import { CatalogService } from './catalog.ts';
 import { registerErrorHandler } from './errors.ts';
 import { registerEvents } from './events.ts';
-import { registerImageParser } from './images.ts';
+import { registerUploadParsers } from './files.ts';
 import { NotificationChanges } from './notification-changes.ts';
 import type { PermissionRegistry } from './permissions.ts';
 import { authRoutes } from './routes/auth.ts';
@@ -66,7 +67,8 @@ export interface AppDeps {
   printers: PrinterRepository;
   places: PlaceRepository;
   models: PrinterModelRepository;
-  images: ImageRepository;
+  /** Stored files (file storage design); routes that take or send files use it. */
+  files: FileStore;
   secrets: FarmSecretRepository;
   /** Printer databases models can be imported from (ADR 0012); none by default. */
   catalogs?: CatalogSource[];
@@ -194,7 +196,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   registerAuth(app, deps.accounts, deps.clock);
   await followFarmSettings(app, deps.farm, settings);
   const backups = await startConfigBackups(app, deps, settings);
-  registerImageParser(app);
+  registerUploadParsers(app, IMAGE_MEDIA_TYPES);
 
   app.get(
     '/api/health',

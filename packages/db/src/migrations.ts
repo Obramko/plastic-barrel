@@ -1,4 +1,5 @@
-import type { Kysely } from 'kysely';
+import { randomUUID } from 'node:crypto';
+import { type Kysely, sql } from 'kysely';
 import { type Migration, Migrator } from 'kysely/migration';
 import type { Database } from './database.ts';
 import * as m0001 from './migrations/0001-printers.ts';
@@ -28,10 +29,18 @@ import * as m0023 from './migrations/0023-bed-measurements.ts';
 import * as m0024 from './migrations/0024-notification-bed.ts';
 import * as m0025 from './migrations/0025-profile-setting-values.ts';
 import * as m0026 from './migrations/0026-builtin-roles.ts';
+import * as m0027 from './migrations/0027-stored-files.ts';
+import * as m0028 from './migrations/0028-config-files.ts';
+import * as m0029 from './migrations/0029-image-files.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
   warn?: MigrationWarn;
+  /**
+   * The folder of the `disk` file backend (`PB_FILES_DIR`). Migrations that move stored files need
+   * it; a database with nothing to move migrates without it.
+   */
+  filesDir?: string;
 }
 
 /** Migrations in order. New ones are added here; names never change once released. */
@@ -62,19 +71,43 @@ const MIGRATIONS: Record<string, Migration> = {
   '0024-notification-bed': m0024,
   '0025-profile-setting-values': m0025,
   '0026-builtin-roles': m0026,
+  '0027-stored-files': m0027,
+  '0028-config-files': m0028,
+  '0029-image-files': m0029,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {
-  const warn = options.warn;
-  const migrations =
-    warn === undefined
-      ? MIGRATIONS
-      : {
-          ...MIGRATIONS,
-          '0005-places': { ...m0005, up: (db: Kysely<unknown>) => m0005.up(db, warn) },
-          '0026-builtin-roles': { ...m0026, up: (db: Kysely<unknown>) => m0026.up(db, warn) },
-        };
+  const { warn, filesDir } = options;
+  const moving = filesDir === undefined ? {} : { filesDir };
+  const migrations: Record<string, Migration> = {
+    ...MIGRATIONS,
+    '0029-image-files': {
+      up: (db: Kysely<unknown>) => m0029.up(db, moving),
+      down: (db: Kysely<unknown>) => m0029.down(db, moving),
+    },
+  };
+  if (warn !== undefined) {
+    migrations['0005-places'] = { ...m0005, up: (db: Kysely<unknown>) => m0005.up(db, warn) };
+    migrations['0026-builtin-roles'] = {
+      ...m0026,
+      up: (db: Kysely<unknown>) => m0026.up(db, warn),
+    };
+  }
   return new Migrator({ db, provider: { getMigrations: async () => migrations } });
+}
+
+/**
+ * Keeps the id of the files volume in `system_state` before the migrations run. They run in one
+ * transaction, and one that fails rolls the database back, but the volume marker that migration
+ * 0029 wrote stays on the disk; the next run must find the same id. A fresh database, without
+ * `system_state` yet, has nothing to move.
+ */
+async function keepFilesVolumeId(db: Kysely<Database>): Promise<void> {
+  const { rows } = await sql<{ name: string | null }>`
+    select to_regclass('system_state')::text as name`.execute(db);
+  if (rows[0]?.name == null) return;
+  await sql`insert into system_state (key, value) values ('files_volume', ${JSON.stringify(randomUUID())})
+    on conflict (key) do nothing`.execute(db);
 }
 
 function raise(error: unknown): void {
@@ -87,11 +120,17 @@ export async function migrateToLatest(
   db: Kysely<Database>,
   options: MigrateOptions = {},
 ): Promise<void> {
+  await keepFilesVolumeId(db);
   raise((await migrator(db, options).migrateToLatest()).error);
 }
 
 /** Migrates up or down to the named migration; tests use it to check how a migration moves data. */
-export async function migrateTo(db: Kysely<Database>, name: string): Promise<void> {
+export async function migrateTo(
+  db: Kysely<Database>,
+  name: string,
+  options: MigrateOptions = {},
+): Promise<void> {
   if (!Object.hasOwn(MIGRATIONS, name)) throw new Error(`Unknown migration ${name}`);
-  raise((await migrator(db).migrateTo(name)).error);
+  await keepFilesVolumeId(db);
+  raise((await migrator(db, options).migrateTo(name)).error);
 }

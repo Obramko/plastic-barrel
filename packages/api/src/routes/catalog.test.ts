@@ -1,6 +1,7 @@
 import { githubTransport, OrcaCatalogSource } from '@plastic-barrel/catalog-orca';
 import { FIXTURE, memoryTransport } from '@plastic-barrel/catalog-orca/testing';
 import { CatalogRateLimitError, type CatalogSource } from '@plastic-barrel/core';
+import { FILE_GRACE_MS } from '@plastic-barrel/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestApp, type TestApp } from '../test-app.ts';
 
@@ -139,6 +140,12 @@ describe('catalog routes', () => {
       },
     });
     expect(tabby?.imageId).toBeNull();
+    // The imported model holds its picture, which the picture route then serves.
+    const held = { consumers: ['printer_model'], role: 'photo' };
+    expect(await t.files.isUsed(mittens?.imageId ?? '', held)).toBe(true);
+    const served = await call('GET', `/api/images/${mittens?.imageId}`);
+    expect(served.statusCode).toBe(200);
+    expect(served.headers['content-type']).toBe('image/png');
     const profiles = await t.models.listProfiles();
     expect(profiles.find((p) => p.variant === '0.8')?.bed?.maxHeight).toBe(240);
     expect(profiles.find((p) => p.variant === '0.4' && p.modelId === mittens?.id)?.bed).toBeNull();
@@ -213,7 +220,7 @@ describe('catalog routes', () => {
     expect(preview.json().models[0]).toMatchObject({ action: 'unchanged', changes: [] });
     await call('POST', '/api/catalog/orca/import', picks);
     expect((await t.models.getModel(tabby?.id ?? ''))?.imageId).toBe(picture);
-    expect(await t.images.get(picture)).not.toBeNull();
+    expect(await t.files.stat(picture)).not.toBeNull();
   });
 
   it('does not promise a new picture for a cover that is not really a PNG', async () => {
@@ -228,6 +235,34 @@ describe('catalog routes', () => {
       await call('POST', '/api/catalog/orca/import', picks);
       expect((await t.models.getModel(before?.id ?? ''))?.imageId).toBe(before?.imageId);
     } finally {
+      transport.files.set(path, cover);
+    }
+  });
+
+  it('releases the old picture when the source brings a new one', async () => {
+    const path = `${MITTENS}_cover.png`;
+    const cover = transport.files.get(path) as Uint8Array;
+    const before = (await t.models.listModels()).find((m) => m.source?.key === MITTENS);
+    const newCover = new Uint8Array([...cover, ...new TextEncoder().encode('new fur')]);
+    const started = t.clock.now();
+    transport.files.set(path, newCover);
+    try {
+      const picks = { models: [{ key: MITTENS, variants: ['0.4'] }] };
+      const preview = await call('POST', '/api/catalog/orca/import/preview', picks);
+      expect(preview.json().models[0]).toMatchObject({ action: 'update', changes: ['picture'] });
+
+      t.clock.advance(FILE_GRACE_MS + 1000);
+      await call('POST', '/api/catalog/orca/import', picks);
+      const after = (await t.models.listModels()).find((m) => m.source?.key === MITTENS);
+      expect(after?.imageId).toMatch(/^[0-9a-f]{64}$/);
+      expect(after?.imageId).not.toBe(before?.imageId);
+      expect(await t.files.isUsed(after?.imageId ?? '', { consumers: ['printer_model'] })).toBe(
+        true,
+      );
+      expect(await t.files.stat(before?.imageId ?? '')).toBeNull();
+    } finally {
+      // The rate limit test after this one counts on the clock where the file started.
+      t.clock.set(started);
       transport.files.set(path, cover);
     }
   });

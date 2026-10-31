@@ -30,13 +30,6 @@ export interface PrintersTable {
   created_at: Generated<Date>;
 }
 
-export interface ImagesTable {
-  id: string;
-  media_type: string;
-  bytes: Buffer;
-  created_at: Generated<Date>;
-}
-
 export interface PrinterModelsTable {
   id: Generated<string>;
   vendor: string;
@@ -245,12 +238,6 @@ export interface OnMyWayTable {
   reminds_again: Generated<boolean>;
 }
 
-export interface ConfigBlobsTable {
-  printer_id: string;
-  sha256: string;
-  content: string;
-}
-
 export interface ConfigVersionsTable {
   id: Generated<number>;
   printer_id: string;
@@ -259,6 +246,29 @@ export interface ConfigVersionsTable {
   size_bytes: number | null;
   modified_at: Date | null;
   taken_at: Date;
+}
+
+export interface StoredFilesTable {
+  sha256: string;
+  backend: 'disk' | 'database';
+  /** A `bigint`: `pg` returns it as a string, so the repository converts with `Number`. */
+  size_bytes: ColumnType<string, string | number, string | number>;
+  media_type: string;
+  created_at: Date;
+  touched_at: Date;
+}
+
+export interface FileUsageTable {
+  sha256: string;
+  consumer: string;
+  ref_id: string;
+  role: string;
+  created_at: Generated<Date>;
+}
+
+export interface StoredFileBytesTable {
+  sha256: string;
+  bytes: Buffer;
 }
 
 export interface Database {
@@ -280,14 +290,15 @@ export interface Database {
   setting_values: SettingValuesTable;
   printer_log: PrinterLogTable;
   bed_measurements: BedMeasurementsTable;
-  images: ImagesTable;
   printer_models: PrinterModelsTable;
   printer_profiles: PrinterProfilesTable;
   farm_secrets: FarmSecretsTable;
   clearing_holds: ClearingHoldsTable;
   on_my_way: OnMyWayTable;
-  config_blobs: ConfigBlobsTable;
   config_versions: ConfigVersionsTable;
+  stored_files: StoredFilesTable;
+  file_usage: FileUsageTable;
+  stored_file_bytes: StoredFileBytesTable;
 }
 
 export function createDatabase(connectionString: string): Kysely<Database> {

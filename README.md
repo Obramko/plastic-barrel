@@ -14,6 +14,7 @@ Early development. Nothing here is usable yet.
 ## Documents
 
 - Design: [docs/superpowers/specs/2026-10-25-farm-manager-design.md](docs/superpowers/specs/2026-10-25-farm-manager-design.md)
+- Deploying file storage: [docs/deployment/file-storage.md](docs/deployment/file-storage.md)
 - Contributing: [CONTRIBUTING.md](CONTRIBUTING.md)
 - Instructions for coding agents: [AGENTS.md](AGENTS.md)
 

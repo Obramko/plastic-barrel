@@ -19,6 +19,9 @@ const DEFAULTS = {
   onMyWayTimeoutMin: 30,
   configBackupIntervalH: 24,
   configBackupKeepVersions: 50,
+  fileBackendImage: 'disk',
+  fileBackendConfig: 'database',
+  fileReserveMiB: 1024,
   coolingMin: 0,
   offlineNotifyMin: 5,
   bedCheck: 'off',
@@ -85,6 +88,26 @@ describe('settings API', () => {
       language: 'uk',
       visitToleranceMin: 30,
     });
+  });
+
+  it('lets settings.manage choose where new files are stored and how much space to keep', async () => {
+    const response = await put(admin, 'farm', {
+      fileBackendImage: 'database',
+      fileBackendConfig: 'disk',
+      fileReserveMiB: 0,
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json().farm).toMatchObject({
+      fileBackendImage: 'database',
+      fileBackendConfig: 'disk',
+      fileReserveMiB: 0,
+    });
+    const restored = await put(admin, 'farm', {
+      fileBackendImage: 'disk',
+      fileBackendConfig: 'database',
+      fileReserveMiB: 1024,
+    });
+    expect(restored.statusCode).toBe(200);
   });
 
   it('refuses farm changes without settings.manage', async () => {
@@ -228,6 +251,12 @@ describe('settings API', () => {
     ['an on-my-way timeout as a personal override', 'mine', { onMyWayTimeoutMin: 60 }],
     ['a backup interval over a week', 'farm', { configBackupIntervalH: 169 }],
     ['no backup versions kept', 'farm', { configBackupKeepVersions: 0 }],
+    ['a picture backend that does not exist', 'farm', { fileBackendImage: 's3' }],
+    ['a configuration backup backend that does not exist', 'farm', { fileBackendConfig: 's3' }],
+    ['a negative free space reserve', 'farm', { fileReserveMiB: -1 }],
+    ['a free space reserve over a TiB', 'farm', { fileReserveMiB: 1048577 }],
+    ['a fractional free space reserve', 'farm', { fileReserveMiB: 1.5 }],
+    ['a picture backend as a personal override', 'mine', { fileBackendImage: 'database' }],
     ['a backup interval as a personal override', 'mine', { configBackupIntervalH: 12 }],
     ['a cooling time over 120 minutes', 'farm', { coolingMin: 121 }],
     ['a cooling time as a personal override', 'mine', { coolingMin: 10 }],

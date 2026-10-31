@@ -99,7 +99,7 @@ describe('access control', () => {
       printers: t.printers,
       places: t.places,
       models: t.models,
-      images: t.images,
+      files: t.files,
       secrets: t.secrets,
       notifications: t.notifications,
       printerLog: t.printerLog,

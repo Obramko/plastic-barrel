@@ -1,27 +1,45 @@
 import { randomBytes } from 'node:crypto';
-import { rectangleBed } from '@plastic-barrel/core';
+import { Readable } from 'node:stream';
+import { FakeClock, rectangleBed } from '@plastic-barrel/core';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { ImageRepository } from './images.ts';
+import { FILE_GRACE_MS } from './files/index.ts';
+import { IMAGE_KIND } from './images.ts';
 import { ModelRuleError, PrinterModelRepository } from './printer-models.ts';
 import { PrinterRepository } from './printers.ts';
-import { createTestDatabase, type TestDatabase } from './test-db.ts';
+import {
+  createTestDatabase,
+  createTestFiles,
+  type TestDatabase,
+  type TestFiles,
+} from './test-db.ts';
 
 let test: TestDatabase;
+
+let storage: TestFiles;
 let models: PrinterModelRepository;
 let printers: PrinterRepository;
 
 const NOW = new Date('2026-10-27T10:00:00Z');
+const clock = new FakeClock(new Date('2026-10-27T09:00:00Z'));
 const PNG = Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000000', 'hex');
+const JPEG = Buffer.from('ffd8ffe000104a464946', 'hex');
+
+/** Stores a picture and returns its hash. */
+async function picture(bytes: Buffer): Promise<string> {
+  return (await storage.files.put(Readable.from([bytes]), IMAGE_KIND)).sha256;
+}
 
 beforeAll(async () => {
   test = await createTestDatabase();
-  models = new PrinterModelRepository(test.db);
-  printers = new PrinterRepository(test.db, randomBytes(32));
+  storage = await createTestFiles(test.db, { clock });
+  models = new PrinterModelRepository(test.db, storage.files);
+  printers = new PrinterRepository(test.db, randomBytes(32), storage.files);
 });
 
 afterAll(async () => {
   await test?.drop();
+  await storage?.remove();
 });
 
 const bed = { polygon: rectangleBed(220, 220), exclude: [], maxHeight: 250 };
@@ -156,9 +174,45 @@ describe('PrinterModelRepository', () => {
     expect((await models.getProfile(replacement.id))?.printerCount).toBe(2);
   });
 
+  it('holds its picture as a use and releases the old one when it changes', async () => {
+    const model = await newModel('Pickles 200');
+    const first = await picture(Buffer.concat([PNG, Buffer.from('one')]));
+    const second = await picture(Buffer.concat([JPEG, Buffer.from('two')]));
+    expect(await models.setModelImage(model.id, first, NOW)).toBe(true);
+    expect(await storage.files.isUsed(first, { consumers: ['printer_model'], role: 'photo' })).toBe(
+      true,
+    );
+
+    clock.advance(FILE_GRACE_MS + 1000);
+    await models.setModelImage(model.id, second, NOW);
+    expect((await models.getModel(model.id))?.imageId).toBe(second);
+    expect(await storage.files.stat(first)).toBeNull();
+
+    clock.advance(FILE_GRACE_MS + 1000);
+    await models.setModelImage(model.id, null, NOW);
+    expect((await models.getModel(model.id))?.imageId).toBeNull();
+    expect(await storage.files.stat(second)).toBeNull();
+    expect(await models.setModelImage('00000000-0000-4000-8000-000000000000', first, NOW)).toBe(
+      false,
+    );
+  });
+
+  it('keeps a picture another model shows, and releases it with the last one', async () => {
+    const shared = await picture(Buffer.concat([PNG, Buffer.from('shared')]));
+    const one = await newModel('Pickles 300');
+    const two = await newModel('Pickles 400');
+    await models.setModelImage(one.id, shared, NOW);
+    await models.setModelImage(two.id, shared, NOW);
+    clock.advance(FILE_GRACE_MS + 1000);
+
+    expect(await models.deleteModel(one.id)).toBe(true);
+    expect(await storage.files.stat(shared)).not.toBeNull();
+    expect(await models.deleteModel(two.id)).toBe(true);
+    expect(await storage.files.stat(shared)).toBeNull();
+  });
+
   it('imports a model twice into one row and never deletes a profile', async () => {
-    const images = new ImageRepository(test.db);
-    const imageId = await images.put(PNG);
+    const imageId = await picture(PNG);
     const source = (key: string) => ({
       id: 'orca',
       key,
@@ -200,6 +254,40 @@ describe('PrinterModelRepository', () => {
       imageId,
       source: { id: 'orca', key: 'Pounce', ref: { commit: 'abc123' } },
     });
+    const newer = await picture(Buffer.concat([JPEG, Buffer.from('newer')]));
+    clock.advance(FILE_GRACE_MS + 1000);
+    await models.importModel(
+      {
+        model: {
+          vendor: 'Whiskers Works',
+          name: 'Pounce 220',
+          bed: taller,
+          source: source('Pounce'),
+        },
+        profiles: [],
+        imageId: newer,
+      },
+      NOW,
+    );
+    expect((await models.getModel(first.modelId))?.imageId).toBe(newer);
+    expect(await storage.files.isUsed(newer, { consumers: ['printer_model'], role: 'photo' })).toBe(
+      true,
+    );
+    expect(await storage.files.stat(imageId)).toBeNull();
+    // Importing without a picture keeps the one it has.
+    await models.importModel(
+      {
+        model: {
+          vendor: 'Whiskers Works',
+          name: 'Pounce 220',
+          bed: taller,
+          source: source('Pounce'),
+        },
+        profiles: [],
+      },
+      NOW,
+    );
+    expect((await models.getModel(first.modelId))?.imageId).toBe(newer);
     const imported = await models.imported('orca');
     expect(imported.models).toHaveLength(1);
     expect(imported.profiles.map((profile) => profile.source?.key).sort()).toEqual(['P4', 'P6']);

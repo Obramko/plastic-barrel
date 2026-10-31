@@ -1,10 +1,15 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import { type ConfigBackups, type FarmRuntime, PrinterFileError } from '@plastic-barrel/core';
-import type { ConfigBackupRepository, ConfigVersionContent } from '@plastic-barrel/db';
+import {
+  type ConfigBackupRepository,
+  type ConfigVersionContent,
+  FileStorageError,
+} from '@plastic-barrel/db';
 import { formatPatch, structuredPatch } from 'diff';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
+import { sendFileError } from '../files.ts';
 import { DateTime, ErrorBody, IdParams } from '../schemas.ts';
 
 const PrinterNotFound = fail('printer_not_found', 'No such printer');
@@ -217,16 +222,22 @@ export function configBackupRoutes(
         tags,
         description:
           'One backed-up version of a configuration file with its content. Config files may hold ' +
-          'secrets such as API keys, so this needs `printers.manage`.',
+          'secrets such as API keys, so this needs `printers.manage`. 410 `file_missing` when the ' +
+          'stored bytes of the version are gone.',
         params: VersionParams,
-        response: { 200: ConfigVersionWithContent, 404: ErrorBody },
+        response: { 200: ConfigVersionWithContent, 404: ErrorBody, 410: ErrorBody },
       },
     },
     async (request, reply) => {
       const { id, version } = request.params;
-      return (
-        (await deps.configBackups.version(id, version)) ?? reply.code(404).send(VersionNotFound)
-      );
+      try {
+        return (
+          (await deps.configBackups.version(id, version)) ?? reply.code(404).send(VersionNotFound)
+        );
+      } catch (error) {
+        if (error instanceof FileStorageError) return sendFileError(reply, error);
+        throw error;
+      }
     },
   );
 
@@ -240,23 +251,29 @@ export function configBackupRoutes(
           'What changed from one backed-up version to another of the same printer, computed on the ' +
           'server with three lines of context. A removed file compares as an empty one. Needs ' +
           '`printers.manage`, since the lines are content. 422 `diff_too_large` when the two are ' +
-          'too different to compare in reasonable time.',
+          'too different to compare in reasonable time; 410 `file_missing` when the stored bytes ' +
+          'of one of them are gone.',
         params: IdParams,
         querystring: Type.Object({
           from: Type.Integer({ minimum: 1, description: 'The older version, usually.' }),
           to: Type.Integer({ minimum: 1 }),
         }),
-        response: { 200: ConfigDiff, 404: ErrorBody, 422: ErrorBody },
+        response: { 200: ConfigDiff, 404: ErrorBody, 410: ErrorBody, 422: ErrorBody },
       },
     },
     async (request, reply) => {
       const { id } = request.params;
-      const [from, to] = await Promise.all([
-        deps.configBackups.version(id, request.query.from),
-        deps.configBackups.version(id, request.query.to),
-      ]);
-      if (from === null || to === null) return reply.code(404).send(VersionNotFound);
-      return diff(from, to) ?? reply.code(422).send(DiffTooLarge);
+      try {
+        const [from, to] = await Promise.all([
+          deps.configBackups.version(id, request.query.from),
+          deps.configBackups.version(id, request.query.to),
+        ]);
+        if (from === null || to === null) return reply.code(404).send(VersionNotFound);
+        return diff(from, to) ?? reply.code(422).send(DiffTooLarge);
+      } catch (error) {
+        if (error instanceof FileStorageError) return sendFileError(reply, error);
+        throw error;
+      }
     },
   );
 }

@@ -22,3 +22,4 @@ Context, Decision and Consequences. One page at most.
 | [0011](0011-settings-and-places.md) | Settings in the database with per-person overrides; places for printers |
 | [0012](0012-printer-catalog-sources.md) | Printer models come from pluggable catalog sources; the server keeps the pictures |
 | [0013](0013-settings-cascade.md) | Settings resolve along named scales of levels, from the most specific one found |
+| [0014](0014-file-storage-layer.md) | Files are stored once by content in pluggable backends |

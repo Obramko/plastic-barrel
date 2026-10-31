@@ -4,17 +4,25 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { migrateToLatest } from './migrations.ts';
 import { checkPlacement, PlaceRepository, PlaceRuleError } from './places.ts';
 import { PrinterRepository } from './printers.ts';
-import { createTestDatabase, type TestDatabase } from './test-db.ts';
+import {
+  createTestDatabase,
+  createTestFiles,
+  type TestDatabase,
+  type TestFiles,
+} from './test-db.ts';
 
 describe('the places migration', () => {
   let old: TestDatabase;
+  let oldFiles: TestFiles;
 
   beforeAll(async () => {
     old = await createTestDatabase({ migrateTo: '0004-settings' });
+    oldFiles = await createTestFiles(old.db);
   });
 
   afterAll(async () => {
     await old?.drop();
+    await oldFiles?.remove();
   });
 
   it('moves old shelf positions into one rack in the same cells', async () => {
@@ -44,7 +52,7 @@ describe('the places migration', () => {
       expect.objectContaining({ name: 'Rack', kind: 'rack', rows: 3, columns: 4 }),
     ]);
     const rack = places[0]?.id;
-    const printers = await new PrinterRepository(old.db, randomBytes(32)).list();
+    const printers = await new PrinterRepository(old.db, randomBytes(32), oldFiles.files).list();
     expect(Object.fromEntries(printers.map((p) => [p.name, p.place]))).toEqual({
       Luna: { id: rack, name: 'Rack', row: 0, column: 0 },
       Mittens: { id: rack, name: 'Rack', row: 1, column: 3 },
@@ -72,17 +80,20 @@ describe('the places migration', () => {
 
 describe('PlaceRepository', () => {
   let test: TestDatabase;
+  let storage: TestFiles;
   let places: PlaceRepository;
   let printers: PrinterRepository;
 
   beforeAll(async () => {
     test = await createTestDatabase();
     places = new PlaceRepository(test.db);
-    printers = new PrinterRepository(test.db, randomBytes(32));
+    storage = await createTestFiles(test.db);
+    printers = new PrinterRepository(test.db, randomBytes(32), storage.files);
   });
 
   afterAll(async () => {
     await test?.drop();
+    await storage?.remove();
   });
 
   const printer = (name: string) => ({

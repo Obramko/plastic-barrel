@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { Readable } from 'node:stream';
 import {
   type BedGeometry,
   type CatalogModel,
@@ -14,7 +15,9 @@ import {
 } from '@plastic-barrel/core';
 import {
   detectImageType,
-  type ImageRepository,
+  FileStorageError,
+  type FileStore,
+  IMAGE_KIND,
   type PrinterModelRecord,
   type PrinterModelRepository,
   type PrinterProfileRecord,
@@ -136,7 +139,7 @@ export interface CatalogLog {
 export class CatalogService {
   readonly #sources: Map<string, CatalogSource>;
   readonly #models: PrinterModelRepository;
-  readonly #images: ImageRepository;
+  readonly #files: FileStore;
   readonly #farm: FarmRuntime;
   readonly #clock: Clock;
   readonly #log: CatalogLog | null;
@@ -145,14 +148,14 @@ export class CatalogService {
   constructor(deps: {
     sources: CatalogSource[];
     models: PrinterModelRepository;
-    images: ImageRepository;
+    files: FileStore;
     farm: FarmRuntime;
     clock: Clock;
     log?: CatalogLog;
   }) {
     this.#sources = new Map(deps.sources.map((source) => [source.id, source]));
     this.#models = deps.models;
-    this.#images = deps.images;
+    this.#files = deps.files;
     this.#farm = deps.farm;
     this.#clock = deps.clock;
     this.#log = deps.log ?? null;
@@ -285,7 +288,10 @@ export class CatalogService {
       if (!sameList(stored.variants, model.variants)) changes.push('variants');
       if (!sameBed(stored.bed, model.bed)) changes.push('bed');
       // The import stores only a real picture and keeps the old one otherwise; so does the preview.
-      const storable = picture !== null && detectImageType(picture.bytes) !== null;
+      const storable =
+        picture !== null &&
+        picture.bytes.length <= IMAGE_KIND.maxBytes &&
+        detectImageType(picture.bytes) !== null;
       if (storable && stored.imageId !== sha256(picture.bytes)) changes.push('picture');
     }
     return {
@@ -326,6 +332,25 @@ export class CatalogService {
   }
 
   /**
+   * Puts a source's picture into the file store; the file store refusing it (not a picture the
+   * manager serves, or too big) leaves the model with the picture it has. Any other failure, such as
+   * a full disk, is not about the picture and is thrown.
+   */
+  async #store(bytes: Uint8Array): Promise<string | undefined> {
+    try {
+      return (await this.#files.put(Readable.from([bytes]), IMAGE_KIND)).sha256;
+    } catch (error) {
+      if (
+        error instanceof FileStorageError &&
+        (error.code === 'file_type_not_allowed' || error.code === 'file_too_large')
+      ) {
+        return undefined;
+      }
+      throw error;
+    }
+  }
+
+  /**
    * Imports the picks one model at a time, each in its own transaction (spec 4.12.2). A model whose
    * picture cannot be fetched, or that has none in the source, keeps the picture it has, such as one
    * uploaded by hand. A refusal of the source stops the import; what was stored until then stays.
@@ -348,7 +373,7 @@ export class CatalogService {
         try {
           const picture = await this.#ask(sourceId, () => source.image(pick.key));
           // The source has no picture: whatever the model shows now stays.
-          imageId = picture === null ? undefined : await this.#images.put(picture.bytes);
+          imageId = picture === null ? undefined : await this.#store(picture.bytes);
         } catch (error) {
           if (error instanceof CatalogStopError && error.stop.code !== 'catalog_unavailable') {
             throw error;
@@ -389,7 +414,6 @@ export class CatalogService {
         failed.push({ key: pick.key, variant: null, reason: (error as Error).message });
       }
     }
-    await this.#images.prune();
     if (imported.length > 0) await this.#farm.refreshAll();
     return { release, imported, failed, stopped };
   }

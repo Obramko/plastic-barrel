@@ -3,9 +3,16 @@ import type { PrinterWarning } from '@plastic-barrel/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrinterLogRepository } from './printer-log.ts';
 import { PrinterRepository } from './printers.ts';
-import { createTestDatabase, type TestDatabase } from './test-db.ts';
+import {
+  createTestDatabase,
+  createTestFiles,
+  type TestDatabase,
+  type TestFiles,
+} from './test-db.ts';
 
 let test: TestDatabase;
+
+let storage: TestFiles;
 let log: PrinterLogRepository;
 let printers: PrinterRepository;
 let mittens: string;
@@ -24,7 +31,8 @@ const hotDriver: PrinterWarning = {
 beforeAll(async () => {
   test = await createTestDatabase();
   log = new PrinterLogRepository(test.db);
-  printers = new PrinterRepository(test.db, randomBytes(32));
+  storage = await createTestFiles(test.db);
+  printers = new PrinterRepository(test.db, randomBytes(32), storage.files);
   const create = (name: string) =>
     printers.create({ name, adapter: 'moonraker', baseUrl: 'http://cat.local', apiKey: null });
   mittens = (await create('Mittens')).id;
@@ -33,6 +41,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await test?.drop();
+  await storage?.remove();
 });
 
 describe('PrinterLogRepository', () => {

@@ -7,7 +7,9 @@ import {
   type PrinterTechnology,
 } from '@plastic-barrel/core';
 import {
-  type ImageRepository,
+  FileStorageError,
+  type FileStore,
+  IMAGE_KIND,
   ModelRuleError,
   type PrinterModelRecord,
   type PrinterModelRepository,
@@ -16,12 +18,14 @@ import {
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import Type, { type Static } from 'typebox';
 import { fail } from '../errors.ts';
-import { ImageBody, readImage } from '../images.ts';
+import { receiveUpload, sendFileError } from '../files.ts';
 import {
   Bed,
   DisplayName,
   ErrorBody,
   IdParams,
+  PICTURE_LIMIT_TEXT,
+  PictureBody,
   PrinterModel,
   PrinterProfile,
   Technology,
@@ -90,7 +94,7 @@ export function printerModelRoutes(
   deps: {
     farm: FarmRuntime;
     models: PrinterModelRepository;
-    images: ImageRepository;
+    files: FileStore;
     clock: Clock;
   },
 ): void {
@@ -181,7 +185,6 @@ export function printerModelRoutes(
       } catch (error) {
         return refused(reply, error);
       }
-      await deps.images.prune();
       return reply.code(204).send(null);
     },
   );
@@ -190,24 +193,32 @@ export function printerModelRoutes(
     '/api/printer-models/:id/image',
     {
       config: { permission: 'printers.manage' },
-      bodyLimit: ImageBody.limit,
       schema: {
         tags,
-        description: `Sets the model’s picture: a PNG, JPEG or WebP file up to ${ImageBody.limitText}, checked by its content.`,
+        description: `Sets the model’s picture: a PNG, JPEG or WebP file up to ${PICTURE_LIMIT_TEXT}, checked by its content. 413 \`file_too_large\`, 415 \`file_type_not_allowed\` and 507 \`storage_full\` when the file store refuses the file.`,
         params: IdParams,
-        body: ImageBody.schema,
-        response: { 200: PrinterModel, 400: ErrorBody, 404: ErrorBody },
+        body: PictureBody,
+        response: {
+          200: PrinterModel,
+          400: ErrorBody,
+          404: ErrorBody,
+          413: ErrorBody,
+          415: ErrorBody,
+          507: ErrorBody,
+        },
       },
     },
     async (request, reply) => {
-      const image = readImage(request.body);
-      if (image === null) return reply.code(400).send(ImageBody.invalid);
-      const imageId = await deps.images.put(image);
-      if (!(await deps.models.setModelImage(request.params.id, imageId, deps.clock.now()))) {
-        await deps.images.prune();
+      let sha256: string;
+      try {
+        sha256 = (await receiveUpload(request, deps.files, IMAGE_KIND)).sha256;
+      } catch (error) {
+        if (error instanceof FileStorageError) return sendFileError(reply, error);
+        throw error;
+      }
+      if (!(await deps.models.setModelImage(request.params.id, sha256, deps.clock.now()))) {
         return reply.code(404).send(ModelNotFound);
       }
-      await deps.images.prune();
       await deps.farm.refreshAll();
       const model = await deps.models.getModel(request.params.id);
       return model === null ? reply.code(404).send(ModelNotFound) : modelView(model);
@@ -229,7 +240,6 @@ export function printerModelRoutes(
       if (!(await deps.models.setModelImage(request.params.id, null, deps.clock.now()))) {
         return reply.code(404).send(ModelNotFound);
       }
-      await deps.images.prune();
       await deps.farm.refreshAll();
       const model = await deps.models.getModel(request.params.id);
       return model === null ? reply.code(404).send(ModelNotFound) : modelView(model);

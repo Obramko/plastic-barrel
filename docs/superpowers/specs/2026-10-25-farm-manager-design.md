@@ -136,7 +136,8 @@ deleted. A model in use cannot be deleted.
 
 {3.2c} **Photo.** What a printer looks like on the farm and printer pages: a photo uploaded for that
 printer, else the picture of its profile's model, else none. Photos and model pictures are stored and
-served by the manager; the browser never loads them from anywhere else.
+served by the manager; the browser never loads them from anywhere else. They are kept in the file
+storage of 4.6.1 (`image` kind) once that is built; until then they are in PostgreSQL.
 
 {3.3} **Power source.** An inverter, generator, circuit or phase. Its capacity is a number of abstract
 units, and the API can change it at runtime, for example when the farm switches from grid to generator.
@@ -529,8 +530,11 @@ printer is bound to one of them.
 
 ### 4.6 Files
 
-{4.6.1} The manager stores every uploaded file on a content-addressed volume (an S3 adapter can come
-later) and is the source of truth for plates. Queued work refers to an immutable file version.
+{4.6.1} The manager stores every uploaded file by the SHA-256 of its bytes, once, in a storage backend: a
+volume (`disk`) or the database (`database`), with S3 able to come later. It is the source of truth for
+plates. Queued work refers to an immutable file version. The database knows each file and who uses it;
+a file nobody uses is deleted. Designed in `2026-10-30-file-storage-design.md` (backlog 12.4aj); the
+pictures of 3.2c and the configuration copies of 4.15 move onto it.
 
 {4.6.2} Files arrive by drag-and-drop in the UI, through OctoPrint-compatible upload endpoints that let
 slicers upload straight to the farm, and through the public API. There is one slicer endpoint per printer
@@ -858,7 +862,9 @@ printer that cannot be asked fails the backup, and nothing is stored.
 {4.15.3} Content is stored once per printer and hash. The farm keeps the newest
 `configBackupKeepVersions` versions of each file (farm setting, 1 to 1000, 50 by default) and deletes
 older ones, with content nothing uses any more, at each backup. A printer's copies go when it is
-deleted.
+deleted. When the file storage of 4.6.1 is built, the content moves there (kind `config`, backend
+`database` by default) and is shared farm-wide by hash; pruning versions and deleting a printer then
+release the files explicitly.
 
 {4.15.4} A backup that found a changed, new or removed file writes one entry to the printer log, such
 as "Configuration files changed: printer.cfg", as an `info` entry that is no trouble. A printer's first
@@ -1087,7 +1093,9 @@ services.
 {9.4} Environment variables cover only infrastructure and the first start: database URL, encryption
 secret, host and port, secure cookies behind HTTPS, the first admin, where the web build lives, and a
 local Orca Slicer profiles folder for farms without internet access (4.12.4). Everything else is
-configured in the UI and stored in the database.
+configured in the UI and stored in the database. With the file storage (4.6.1) come two more: the
+folder of the `disk` backend (`PB_FILES_DIR`, required) and an optional prefix that lets nginx send the
+files (`PB_FILES_ACCEL_PREFIX`).
 
 {9.4a} Settings that a person may want differently have a farm-wide default and a per-person override:
 language, time zone, the next-visit tolerance, minimum interval and idle allowance, the shortest and
@@ -1120,7 +1128,9 @@ tables until a setting needs both chains.
 {9.5} Releases use semver and release-please over Conventional Commits, with a generated changelog and
 image tags `x.y.z`, `x.y` and `latest`.
 
-{9.6} Backups are documented: `pg_dump` plus the files volume.
+{9.6} Backups are documented: `pg_dump` first, then a copy of the files volume. The default
+`docker-compose.yml` runs nginx in front of the server, with the exact configuration documented (file
+storage design, section 9).
 
 {9.7} The documentation describes the networking options (LAN, VPN, Cloudflare tunnel). The product does
 not implement any of them.
@@ -1167,8 +1177,8 @@ runout setting); the settings cascade it needs (ADR 0013); the scheduler simulat
 
 ## 12. Backlog
 
-{12.1} Integrations: Google Chat; a camera bed-check guard; Bambu, OctoPrint and Prusa adapters; an agent
-inside Moonraker that connects out to the manager; an inverter-state sidecar that switches power
+{12.1} Integrations: Google Chat; a camera bed-check guard; Bambu, OctoPrint, Prusa and Creality Print
+adapters; an agent inside Moonraker that connects out to the manager; an inverter-state sidecar that switches power
 capacity.
 
 {12.2} Energy and metrics: smart-plug watts with kWh and cost per print; MQTT and Prometheus export.
@@ -1311,6 +1321,33 @@ limit, the lease timeout and the enforced mode cover the common cases.
 {12.4ai} A shared key/value store for runtime state that must not live in one process: camera light
 leases and states, holds and similar. Several instances in a cluster could then see the same state
 (ADR 0007 keeps one instance for now).
+
+{12.4aj} File storage: files stored once by hash in a backend (`disk` or `database`), with a table of
+who uses each file, deletion when nothing does, and delivery through nginx. Designed in
+`2026-10-30-file-storage-design.md`; it is the foundation for 4.6 and M2b.
+
+{12.4ak} Moving stored files from one backend to another, with a screen or an operation for it. It also
+covers moving a farm to S3 and back.
+
+{12.4al} Printers fetching a file themselves, from a download address the manager hands out (for
+example an S3 address), so the bytes do not pass through a small machine such as a Raspberry Pi. To
+research: a command over SSH, or a Moonraker plugin (the agent in 12.1).
+
+{12.4am} Reading many objects by id in one request. The API gets a batch read for its objects
+(printers, models, users and the rest): a list of ids in, one response out. The web app collects the
+lookups a screen makes at the same moment and sends them as one batch, as DataLoader does. It came up
+with pictures: `/api/images/:id` checks on every request that a printer or a model uses the picture
+as its photo, so a screen with many printers sends as many requests and runs as many checks.
+
+{12.4an} The deployment image and `docker-compose.yml` from 9.1 and 9.2, needed before the first
+release. Neither exists yet: the repository has only the development compose. The file brings up the
+app, Postgres, a volume for `PB_FILES_DIR` and nginx in front, which sends stored files through
+`PB_FILES_ACCEL_PREFIX`. The example in `docs/deployment/file-storage.md` then becomes this file.
+
+{12.4ao} Dropping `images` and `config_blobs`, the read-only copies that the file storage release keeps
+of what it moved (12.4aj). A migration in a later release drops them after checking that every picture
+something shows is on the volume with its size and every configuration content is in the database, and
+stops with both tables in place if one is not.
 
 {12.5} Doubtful: a customer portal.
 

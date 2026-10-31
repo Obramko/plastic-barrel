@@ -6,7 +6,9 @@ import {
   PrinterFileError,
 } from '@plastic-barrel/core';
 import {
-  type ImageRepository,
+  FileStorageError,
+  type FileStore,
+  IMAGE_KIND,
   ModelRuleError,
   PlaceRuleError,
   type PrinterLogRepository,
@@ -15,7 +17,7 @@ import {
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
-import { ImageBody, readImage } from '../images.ts';
+import { receiveUpload, sendFileError } from '../files.ts';
 import {
   ApiKey,
   BaseUrl,
@@ -24,6 +26,8 @@ import {
   ErrorBody,
   HostInfo,
   IdParams,
+  PICTURE_LIMIT_TEXT,
+  PictureBody,
   Placement,
   PrinterFile,
   PrinterFileContent,
@@ -55,7 +59,7 @@ export function printerRoutes(
     farm: FarmRuntime;
     printers: PrinterRepository;
     printerLog: PrinterLogRepository;
-    images: ImageRepository;
+    files: FileStore;
   },
 ): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
@@ -333,7 +337,6 @@ export function printerRoutes(
     },
     async (request, reply) => {
       if (!(await deps.printers.delete(request.params.id))) return reply.code(404).send(NotFound);
-      await deps.images.prune();
       await deps.farm.reload(request.params.id);
       return reply.code(204).send(null);
     },
@@ -343,22 +346,32 @@ export function printerRoutes(
     '/api/printers/:id/photo',
     {
       config: { permission: 'printers.manage' },
-      bodyLimit: ImageBody.limit,
       schema: {
         tags,
-        description: `Sets the printer’s own photo (spec 3.2c): a PNG, JPEG or WebP file up to ${ImageBody.limitText}, checked by its content. It replaces the model’s picture on this printer.`,
+        description: `Sets the printer’s own photo (spec 3.2c): a PNG, JPEG or WebP file up to ${PICTURE_LIMIT_TEXT}, checked by its content. It replaces the model’s picture on this printer. 413 \`file_too_large\`, 415 \`file_type_not_allowed\` and 507 \`storage_full\` when the file store refuses the file.`,
         params: IdParams,
-        body: ImageBody.schema,
-        response: { 200: PrinterView, 400: ErrorBody, 404: ErrorBody },
+        body: PictureBody,
+        response: {
+          200: PrinterView,
+          400: ErrorBody,
+          404: ErrorBody,
+          413: ErrorBody,
+          415: ErrorBody,
+          507: ErrorBody,
+        },
       },
     },
     async (request, reply) => {
-      const image = readImage(request.body);
-      if (image === null) return reply.code(400).send(ImageBody.invalid);
-      const imageId = await deps.images.put(image);
-      const found = await deps.printers.setPhoto(request.params.id, imageId);
-      await deps.images.prune();
-      if (!found) return reply.code(404).send(NotFound);
+      let sha256: string;
+      try {
+        sha256 = (await receiveUpload(request, deps.files, IMAGE_KIND)).sha256;
+      } catch (error) {
+        if (error instanceof FileStorageError) return sendFileError(reply, error);
+        throw error;
+      }
+      if (!(await deps.printers.setPhoto(request.params.id, sha256))) {
+        return reply.code(404).send(NotFound);
+      }
       await deps.farm.refresh(request.params.id);
       return deps.farm.view(request.params.id) ?? reply.code(404).send(NotFound);
     },
@@ -379,7 +392,6 @@ export function printerRoutes(
       if (!(await deps.printers.setPhoto(request.params.id, null))) {
         return reply.code(404).send(NotFound);
       }
-      await deps.images.prune();
       await deps.farm.refresh(request.params.id);
       return deps.farm.view(request.params.id) ?? reply.code(404).send(NotFound);
     },

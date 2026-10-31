@@ -55,8 +55,8 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `model_in_use` | 409 | A model cannot be deleted while a printer has one of its profiles; `error` names the printers. |
 | `profile_in_use` | 409 | A profile cannot be deleted while a printer has it unless `replacementProfileId` names where its printers move; `error` names the printers. |
 | `invalid_replacement` | 400 | The printers of a deleted profile can only move to another profile of the same model. |
-| `invalid_image` | 400 | An upload is not a PNG, JPEG or WebP picture, whatever its content type says. |
-| `image_not_found` | 404 | No picture with that id. |
+| `invalid_image` | 400 | No longer sent: a picture upload that is not a PNG, JPEG or WebP picture now answers `file_type_not_allowed` (415), and one that is too big `file_too_large` (413). The code stays listed because codes are never removed. |
+| `image_not_found` | 404 | No picture with that id, or no model and no printer shows the file with that id. |
 | `catalog_source_not_found` | 404 | No printer database with that id; the Orca Slicer one is `orca`. |
 | `catalog_entry_not_found` | 404 | The printer database has no such vendor or model. |
 | `catalog_rate_limited` | 429 | The printer database (GitHub) limited the server's requests. The body adds `retryAt` (when to try again, or null) and `tokenUsed`; a GitHub token in Farm settings raises the limit. `Retry-After` says the same in seconds. |
@@ -76,3 +76,7 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `link_not_found` | 404 | No chat of that channel is linked at that address. |
 | `not_on_my_way` | 404 | The person is not the one on the way to the farm, so there is nothing of theirs to take back. |
 | `no_visit_planned` | 409 | Nobody can go on the way to the farm: no visit is due or planned (`next` of `GET /api/visit` is null). An "I'm going" button left on an old reminder gets this. |
+| `file_too_large` | 413 | An uploaded file is larger than its kind allows. It is refused while it arrives and nothing is stored. `error` names the limit. |
+| `file_type_not_allowed` | 415 | The first bytes of an uploaded file are not a type its kind accepts, whatever the content type says. Nothing is stored. |
+| `storage_full` | 507 | The disk for stored files would drop below the free space the farm keeps (or filled up during the write). Nothing is stored and no existing file is removed; `error` gives the free and the needed size. |
+| `file_missing` | 410 | The server knows the file but its bytes are gone from the storage. Uploading the same file again restores it. |

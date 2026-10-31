@@ -1,6 +1,6 @@
 # 0012. Printer models come from pluggable catalog sources; the server keeps the pictures
 
-Status: Accepted · Date: 2026-10-27 · Spec: 3.2a, 3.2b, 3.2c, 4.12, 9.4
+Status: Accepted · Date: 2026-10-27 · Pictures superseded by [0014](0014-file-storage-layer.md) · Spec: 3.2a, 3.2b, 3.2c, 4.12, 9.4
 
 ## Context
 

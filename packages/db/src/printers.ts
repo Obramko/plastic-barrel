@@ -9,6 +9,7 @@ import type {
 } from '@plastic-barrel/core';
 import type { Kysely, Selectable } from 'kysely';
 import type { Database, PrintersTable } from './database.ts';
+import type { FileStore } from './files/index.ts';
 import { checkPlacement, type Placement } from './places.ts';
 import { lockProfile } from './printer-models.ts';
 import { decryptSecret, encryptSecret } from './secrets.ts';
@@ -112,10 +113,12 @@ function toRecord(row: PrinterRow): PrinterRecord {
 export class PrinterRepository {
   readonly #db: Kysely<Database>;
   readonly #key: Buffer;
+  readonly #files: FileStore;
 
-  constructor(db: Kysely<Database>, secretKey: Buffer) {
+  constructor(db: Kysely<Database>, secretKey: Buffer, files: FileStore) {
     this.#db = db;
     this.#key = secretKey;
+    this.#files = files;
   }
 
   /**
@@ -257,26 +260,61 @@ export class PrinterRepository {
     return result.numUpdatedRows > 0n;
   }
 
-  /** Sets the printer's own photo, or null to show its model's picture again. False for no printer. */
-  async setPhoto(id: string, imageId: string | null): Promise<boolean> {
-    const result = await this.#db
-      .updateTable('printers')
-      .set({ image_id: imageId })
-      .where('id', '=', id)
-      .executeTakeFirst();
-    return result.numUpdatedRows > 0n;
+  /**
+   * Sets the printer's own photo to the stored file `sha256`, or null to show its model's picture
+   * again. The photo it had is released and purged unless something else shows it. False for no
+   * printer; the file must be stored already, or the database refuses it.
+   */
+  async setPhoto(id: string, sha256: string | null): Promise<boolean> {
+    const released: string[] = [];
+    const found = await this.#db.transaction().execute(async (trx) => {
+      const result = await trx
+        .updateTable('printers')
+        .set({ image_id: sha256 })
+        .where('id', '=', id)
+        .executeTakeFirst();
+      if (result.numUpdatedRows === 0n) return false;
+      released.push(
+        ...(await this.#files.detach(trx, { consumer: 'printer', refId: id, role: 'photo' })),
+      );
+      if (sha256 !== null) {
+        await this.#files.attach(trx, { sha256, consumer: 'printer', refId: id, role: 'photo' });
+      }
+      return true;
+    });
+    await this.#files.purge(released);
+    return found;
   }
 
-  /** Deletes the printer and its setting values. */
+  /**
+   * Deletes the printer, its setting values and the uses its configuration versions and photo hold
+   * on stored files; files nothing else uses are purged once the delete has committed.
+   */
   async delete(id: string): Promise<boolean> {
-    return this.#db.transaction().execute(async (trx) => {
+    const released: string[] = [];
+    const deleted = await this.#db.transaction().execute(async (trx) => {
       await trx
         .deleteFrom('setting_values')
         .where('level', '=', 'printer')
         .where('target_id', '=', id)
         .execute();
+      const versions = await trx
+        .selectFrom('config_versions')
+        .select('id')
+        .where('printer_id', '=', id)
+        .execute();
+      released.push(
+        ...(await this.#files.detach(trx, {
+          consumer: 'config_version',
+          refId: versions.map((version) => String(version.id)),
+          role: 'content',
+        })),
+        ...(await this.#files.detach(trx, { consumer: 'printer', refId: id, role: 'photo' })),
+      );
       const result = await trx.deleteFrom('printers').where('id', '=', id).executeTakeFirst();
       return result.numDeletedRows > 0n;
     });
+    await this.#files.purge(released);
+    return deleted;
   }
 }

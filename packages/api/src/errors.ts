@@ -67,6 +67,11 @@ export const ERROR_CODES = [
   // Visits
   'not_on_my_way',
   'no_visit_planned',
+  // Files
+  'file_too_large',
+  'file_type_not_allowed',
+  'storage_full',
+  'file_missing',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

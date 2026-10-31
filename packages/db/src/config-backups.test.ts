@@ -1,13 +1,28 @@
 import { randomBytes } from 'node:crypto';
-import { type ConfigFileVersion, sha256Hex } from '@plastic-barrel/core';
+import { Readable } from 'node:stream';
+import {
+  CONFIG_FILE_MAX_BYTES,
+  type ConfigFileVersion,
+  FakeClock,
+  sha256Hex,
+} from '@plastic-barrel/core';
+import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { ConfigBackupRepository } from './config-backups.ts';
+import { CONFIG_KIND, ConfigBackupRepository } from './config-backups.ts';
+import { FILE_GRACE_MS, FileStorageError } from './files/index.ts';
 import { migrateTo, migrateToLatest } from './migrations.ts';
 import { PrinterLogRepository } from './printer-log.ts';
 import { PrinterRepository } from './printers.ts';
-import { createTestDatabase, type TestDatabase } from './test-db.ts';
+import {
+  createTestDatabase,
+  createTestFiles,
+  type TestDatabase,
+  type TestFiles,
+} from './test-db.ts';
 
 let test: TestDatabase;
+let storage: TestFiles;
+const clock = new FakeClock(new Date('2026-10-27T00:00:00Z'));
 let backups: ConfigBackupRepository;
 let printers: PrinterRepository;
 let log: PrinterLogRepository;
@@ -37,23 +52,39 @@ async function printer(name: string): Promise<string> {
   return created.id;
 }
 
-async function blobCount(): Promise<number> {
+async function fileCount(): Promise<number> {
   const row = await test.db
-    .selectFrom('config_blobs')
+    .selectFrom('stored_files')
     .select((eb) => eb.fn.countAll<number>().as('n'))
     .executeTakeFirstOrThrow();
   return Number(row.n);
 }
 
+/** The files the printer's versions hold, by hash. */
+async function heldBy(printerId: string): Promise<string[]> {
+  const rows = await sql<{ sha256: string }>`
+    select distinct u.sha256 from file_usage u
+    join config_versions v on u.ref_id = v.id::text
+    where u.consumer = 'config_version' and u.role = 'content' and v.printer_id = ${printerId}
+    order by u.sha256`.execute(test.db);
+  return rows.rows.map((row) => row.sha256);
+}
+
+async function stored(sha256: string): Promise<boolean> {
+  return (await storage.files.stat(sha256)) !== null;
+}
+
 beforeAll(async () => {
   test = await createTestDatabase();
-  backups = new ConfigBackupRepository(test.db);
-  printers = new PrinterRepository(test.db, randomBytes(32));
+  storage = await createTestFiles(test.db, { clock });
+  backups = new ConfigBackupRepository(test.db, storage.files);
+  printers = new PrinterRepository(test.db, randomBytes(32), storage.files);
   log = new PrinterLogRepository(test.db);
 });
 
 afterAll(async () => {
   await test?.drop();
+  await storage?.remove();
 });
 
 describe('ConfigBackupRepository', () => {
@@ -108,21 +139,22 @@ describe('ConfigBackupRepository', () => {
   it('keeps one copy of the same content and never shows a version to another printer', async () => {
     const socks = await printer('Socks');
     const tiger = await printer('Tiger');
-    const before = await blobCount();
+    const before = await fileCount();
     await backups.save(socks, at('08:00'), [await version('a.cfg', 'purr\n')], 50);
     await backups.save(socks, at('09:00'), [await version('b.cfg', 'purr\n')], 50);
-    expect(await blobCount()).toBe(before + 1);
+    expect(await fileCount()).toBe(before + 1);
 
     const id = (await backups.files(socks))[0]?.versions[0]?.id ?? 0;
     expect(await backups.version(tiger, id)).toBeNull();
     expect(await backups.version(socks, 999_999)).toBeNull();
   });
 
-  it('keeps the newest versions of each file and drops content nothing uses', async () => {
+  it('keeps the newest versions of each file and releases content nothing uses', async () => {
     const lynx = await printer('Lynx');
     for (const [hour, content] of ['a', 'b', 'c', 'd'].entries()) {
       await backups.save(lynx, at(`1${hour}:00`), [await version('printer.cfg', content)], 50);
     }
+    clock.advance(FILE_GRACE_MS + 1000);
     await backups.save(lynx, at('15:00'), [await version('other.cfg', 'x')], 2);
     const files = await backups.files(lynx);
     expect(files.map((file) => [file.path, file.versions.length])).toEqual([
@@ -133,25 +165,112 @@ describe('ConfigBackupRepository', () => {
       (files[1]?.versions ?? []).map((entry) => backups.version(lynx, entry.id)),
     );
     expect(kept.map((entry) => entry?.content)).toEqual(['d', 'c']);
-    const hashes = await test.db
-      .selectFrom('config_blobs')
-      .select('sha256')
-      .where('printer_id', '=', lynx)
-      .execute();
-    expect(hashes).toHaveLength(3);
+    expect(await heldBy(lynx)).toHaveLength(3);
+    expect(await stored(await sha256Hex('a'))).toBe(false);
+    expect(await stored(await sha256Hex('b'))).toBe(false);
+    expect(await stored(await sha256Hex('c'))).toBe(true);
   });
 
-  it('deletes the copies with their printer', async () => {
+  it('keeps content that another printer still uses', async () => {
+    const kit = await printer('Kit');
+    const kat = await printer('Kat');
+    await backups.save(kit, at('08:00'), [await version('printer.cfg', 'shared\n')], 50);
+    await backups.save(kat, at('08:00'), [await version('printer.cfg', 'shared\n')], 50);
+    clock.advance(FILE_GRACE_MS + 1000);
+    await backups.save(kit, at('09:00'), [await version('printer.cfg', 'own\n')], 1);
+    expect(await stored(await sha256Hex('shared\n'))).toBe(true);
+    const katVersion = (await backups.files(kat))[0]?.versions[0]?.id ?? 0;
+    expect((await backups.version(kat, katVersion))?.content).toBe('shared\n');
+  });
+
+  it('deletes the files of a printer with it and nothing else', async () => {
     const tom = await printer('Tom');
-    await backups.save(tom, at('08:00'), [await version('printer.cfg', 'tom\n')], 50);
+    const jerry = await printer('Jerry');
+    await backups.save(
+      tom,
+      at('08:00'),
+      [await version('printer.cfg', 'tom\n'), await version('shared.cfg', 'shared tom\n')],
+      50,
+    );
+    await backups.save(jerry, at('08:00'), [await version('shared.cfg', 'shared tom\n')], 50);
+    const keeper = await storage.files.put(Readable.from([Buffer.from('keeper')]), CONFIG_KIND);
+    clock.advance(FILE_GRACE_MS + 1000);
+    const photo = await storage.files.put(Readable.from([Buffer.from('photo')]), CONFIG_KIND);
+    await test.db.transaction().execute((trx) =>
+      storage.files.attach(trx, {
+        sha256: photo.sha256,
+        consumer: 'printer',
+        refId: tom,
+        role: 'photo',
+      }),
+    );
+    clock.advance(FILE_GRACE_MS + 1000);
+
     await printers.delete(tom);
+
     expect(await backups.files(tom)).toEqual([]);
-    const left = await test.db
-      .selectFrom('config_blobs')
-      .select('sha256')
-      .where('printer_id', '=', tom)
-      .execute();
-    expect(left).toEqual([]);
+    expect(await stored(await sha256Hex('tom\n'))).toBe(false);
+    expect(await stored(photo.sha256)).toBe(false);
+    // Another printer's use keeps its content; a file with no use at all is not this delete's to take.
+    expect(await stored(await sha256Hex('shared tom\n'))).toBe(true);
+    expect(await stored(keeper.sha256)).toBe(true);
+    expect(await heldBy(tom)).toEqual([]);
+  });
+
+  it('writes nothing when the file store refuses a content', async () => {
+    const own = await createTestFiles(test.db, {
+      freeBytes: 0,
+      policy: { backendFor: async () => 'disk' },
+    });
+    try {
+      const full = new ConfigBackupRepository(test.db, own.files);
+      const felix = await printer('Felix the Full');
+      const before = await fileCount();
+      const refused = await full
+        .save(
+          felix,
+          at('08:00'),
+          [await version('a.cfg', 'meow\n'), await version('b.cfg', 'purr\n')],
+          50,
+        )
+        .catch((error: unknown) => error);
+      expect(refused).toBeInstanceOf(FileStorageError);
+      expect((refused as FileStorageError).code).toBe('storage_full');
+      expect(await backups.files(felix)).toEqual([]);
+      expect(await fileCount()).toBe(before);
+    } finally {
+      await own.remove();
+    }
+  });
+
+  it('raises file_missing when the bytes of a version are gone', async () => {
+    {
+      const gone = backups;
+      const nala = await printer('Nala');
+      await gone.save(nala, at('08:00'), [await version('printer.cfg', 'lost\n')], 50);
+      const id = (await gone.files(nala))[0]?.versions[0]?.id ?? 0;
+      expect((await gone.version(nala, id))?.content).toBe('lost\n');
+      await test.db
+        .deleteFrom('stored_file_bytes')
+        .where('sha256', '=', await sha256Hex('lost\n'))
+        .execute();
+      await expect(gone.version(nala, id)).rejects.toMatchObject({ code: 'file_missing' });
+    }
+  });
+
+  it('stores a file of the largest size read whose bad bytes became replacement characters', async () => {
+    const mittens = await printer('Mittens');
+    // Every byte of a Latin-1 file is invalid UTF-8; each turns into three bytes once decoded.
+    const content = '\uFFFD'.repeat(CONFIG_FILE_MAX_BYTES);
+    await backups.save(mittens, at('08:00'), [await version('macros.cfg', content)], 50);
+    const [file] = await backups.files(mittens);
+    expect((await backups.version(mittens, file?.versions[0]?.id ?? 0))?.content).toBe(content);
+  });
+
+  it('accepts only text for a configuration file', () => {
+    expect(CONFIG_KIND.detect(Buffer.from('[stepper_x]\n'))).toBe('text/plain; charset=utf-8');
+    expect(CONFIG_KIND.detect(Buffer.from([0x61, 0x00, 0x62]))).toBeNull();
+    expect(CONFIG_KIND.detect(Buffer.from([0xff, 0xfe, 0x41]))).toBeNull();
   });
 });
 
@@ -184,7 +303,8 @@ describe('migration 0018', () => {
   it('migrates down and up again, dropping the log events the old log cannot hold', async () => {
     const own = await createTestDatabase();
     try {
-      const ownPrinters = new PrinterRepository(own.db, randomBytes(32));
+      const ownFiles = await createTestFiles(own.db);
+      const ownPrinters = new PrinterRepository(own.db, randomBytes(32), ownFiles.files);
       const id = (
         await ownPrinters.create({
           name: 'Simba',
@@ -201,7 +321,8 @@ describe('migration 0018', () => {
       await migrateTo(own.db, '0016-on-my-way');
       expect(await own.db.selectFrom('printer_log').selectAll().execute()).toEqual([]);
       await migrateToLatest(own.db);
-      expect(await new ConfigBackupRepository(own.db).files(id)).toEqual([]);
+      expect(await new ConfigBackupRepository(own.db, ownFiles.files).files(id)).toEqual([]);
+      await ownFiles.remove();
     } finally {
       await own.drop();
     }

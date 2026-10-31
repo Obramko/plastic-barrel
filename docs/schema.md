@@ -93,6 +93,13 @@ erDiagram
     jsonb value
     timestamptz updated_at
   }
+  file_usage {
+    text sha256 PK,FK
+    text consumer PK
+    text ref_id PK
+    text role PK
+    timestamptz created_at
+  }
   images {
     text id PK
     text media_type
@@ -219,6 +226,18 @@ erDiagram
     jsonb value
     timestamptz updated_at
   }
+  stored_file_bytes {
+    text sha256 PK,FK
+    bytea bytes
+  }
+  stored_files {
+    text sha256 PK
+    text backend
+    bigint size_bytes
+    text media_type
+    timestamptz created_at
+    timestamptz touched_at
+  }
   system_state {
     text key PK
     jsonb value
@@ -245,18 +264,20 @@ erDiagram
   users |o--o{ clearing_holds : "set_by_id"
   printers ||--o{ config_blobs : "printer_id"
   printers ||--o{ config_versions : "printer_id"
-  config_blobs |o--o{ config_versions : "printer_id, sha256"
+  stored_files |o--o{ config_versions : "sha256"
+  stored_files ||--o{ file_usage : "sha256"
   notifications ||--o{ notification_reads : "notification_id"
   users ||--o{ notification_reads : "user_id"
   printers |o--o{ notifications : "printer_id"
   users |o--o{ on_my_way : "user_id"
   printers ||--o{ printer_log : "printer_id"
-  images |o--o{ printer_models : "image_id"
+  stored_files |o--o{ printer_models : "image_id"
   printer_models ||--o{ printer_profiles : "model_id"
-  images |o--o{ printers : "image_id"
+  stored_files |o--o{ printers : "image_id"
   places |o--o{ printers : "place_id"
   printer_profiles |o--o{ printers : "profile_id"
   users ||--o{ sessions : "user_id"
+  stored_files ||--o{ stored_file_bytes : "sha256"
   roles ||--o{ user_roles : "role"
   users ||--o{ user_roles : "user_id"
   users ||--o{ user_settings : "user_id"
@@ -375,7 +396,7 @@ Clearing holds (spec 4.2.15): while one is open and its end time has not come, p
 
 ## config_blobs
 
-The content of printers' configuration files, stored once per printer and SHA-256 (spec 4.15). A row goes when no version uses it any more.
+Configuration contents from before file storage: a read-only copy of what migration 0028 moved to the file storage, kept until a later release drops it. Nothing writes here; a printer's rows go with the printer.
 
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
@@ -385,7 +406,6 @@ The content of printers' configuration files, stored once per printer and SHA-25
 
 - Primary key: `printer_id`, `sha256`
 - `printer_id` → [`printers`](#printers)`.id` (on delete cascade)
-- Referenced by: [`config_versions`](#config_versions)`.printer_id, sha256`
 
 ## config_versions
 
@@ -396,14 +416,14 @@ Backed-up versions of each printer's configuration files (spec 4.15): one row ea
 | `id` | `integer` | no |  | Version number, rising over time. |
 | `printer_id` | `uuid` | no |  | The printer the file belongs to. |
 | `path` | `text` | no |  | Relative to the configuration folder, such as `printer.cfg`. |
-| `sha256` | `text` | yes |  | The content, in `config_blobs`; null when the file was gone. |
+| `sha256` | `text` | yes |  | The content, a file in `stored_files` used as `config_version` / `content`; null when the file was gone. |
 | `size_bytes` | `integer` | yes |  | Size of the content in bytes; null when the file was gone. |
 | `modified_at` | `timestamp with time zone` | yes |  | When the printer said the file last changed; null when the file was gone. |
 | `taken_at` | `timestamp with time zone` | no |  | When the backup that found this version ran. |
 
 - Primary key: `id`
 - `printer_id` → [`printers`](#printers)`.id` (on delete cascade)
-- `printer_id`, `sha256` → [`config_blobs`](#config_blobs)`.printer_id, sha256` (on delete no action)
+- `sha256` → [`stored_files`](#stored_files)`.sha256` (on delete restrict)
 
 ## farm_secrets
 
@@ -429,9 +449,24 @@ Farm-wide setting values; a missing key means the default from code.
 
 - Primary key: `key`
 
+## file_usage
+
+Who uses a stored file: one row is one use. The index of uses that the cleanup reads; a file with no row here is deleted after a short grace period.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `sha256` | `text` | no |  | The file. References `stored_files`, on delete restrict. |
+| `consumer` | `text` | no |  | Which feature uses the file, for example `printer`, `printer_model`, `config_version` or `plate_version`. |
+| `ref_id` | `text` | no |  | The row of that feature, as text. |
+| `role` | `text` | no |  | What the file is to that row, for example `photo`, `content`, `original` or `thumbnail`. |
+| `created_at` | `timestamp with time zone` | no | `now()` | When the use was registered. |
+
+- Primary key: `sha256`, `consumer`, `ref_id`, `role`
+- `sha256` → [`stored_files`](#stored_files)`.sha256` (on delete restrict)
+
 ## images
 
-Pictures the manager serves itself: model pictures and printer photos, stored once per content.
+Pictures from before file storage: a read-only copy of what migration 0029 moved to the file storage, kept until a later release has seen every copy. Nothing writes here.
 
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
@@ -443,7 +478,6 @@ Pictures the manager serves itself: model pictures and printer photos, stored on
 - Primary key: `id`
 - Check: `CHECK ((id ~ '^[0-9a-f]{64}$'::text))`
 - Check: `CHECK ((media_type = ANY (ARRAY['image/png'::text, 'image/jpeg'::text, 'image/webp'::text])))`
-- Referenced by: [`printer_models`](#printer_models)`.image_id`, [`printers`](#printers)`.image_id`
 
 ## notification_reads
 
@@ -555,7 +589,7 @@ A kind of printer as its maker sells it, entered by hand or imported from a prin
 | `bed_polygon` | `jsonb` | no |  | Printable bed outline as `[[x, y], …]` in G-code millimetres; shape and size follow from it. |
 | `bed_exclude` | `jsonb` | no | `'[]'::jsonb` | An outline inside the bed that must stay empty, `[]` for none. |
 | `max_height` | `double precision` | no |  | Tallest print, in millimetres. |
-| `image_id` | `text` | yes |  | The model’s picture; null for none. |
+| `image_id` | `text` | yes |  | The model’s picture, a file in `stored_files` used as `printer_model` / `photo`; null for none. |
 | `source` | `text` | yes |  | Printer database it came from, for example `orca`; null for one entered by hand. |
 | `source_key` | `text` | yes |  | Stable id within the source, for example `Whiskers Works/Whiskers Works Mittens 220`. |
 | `source_ref` | `jsonb` | yes |  | Where the row came from in its source: for Orca Slicer the vendor, file path, release, commit and the file’s Git blob SHA; null for one entered by hand. |
@@ -564,7 +598,7 @@ A kind of printer as its maker sells it, entered by hand or imported from a prin
 
 - Primary key: `id`
 - Unique: `source`, `source_key`
-- `image_id` → [`images`](#images)`.id` (on delete restrict)
+- `image_id` → [`stored_files`](#stored_files)`.sha256` (on delete restrict)
 - Check: `CHECK ((max_height > (0)::double precision))`
 - Check: `CHECK (((source IS NULL) = (source_key IS NULL)))`
 - Check: `CHECK ((technology = ANY (ARRAY['fff'::text, 'fgf'::text])))`
@@ -622,14 +656,14 @@ A printer the farm manages, reached through one adapter.
 | `place_row` | `integer` | yes |  | Row of the printer’s cell in its place, counted from 0. |
 | `place_column` | `integer` | yes |  | Column of the printer’s cell in its place, counted from 0. |
 | `profile_id` | `uuid` | yes |  | The printer’s profile; null for none. A profile in use cannot be deleted. |
-| `image_id` | `text` | yes |  | A photo uploaded for this printer; null shows its model’s picture. |
+| `image_id` | `text` | yes |  | A photo uploaded for this printer, a file in `stored_files` used as `printer` / `photo`; null shows its model’s picture. |
 | `finished_at` | `timestamp with time zone` | yes |  | When the manager saw the last print end and leave its plate to clear, so cooling before clearing survives a restart; null when no end is known, as for prints that ended before it was recorded. |
 | `hidden_temperature_series` | `text[]` | no | `'{}'::text[]` | Heaters and sensors, by their key in the temperature history (such as heater_bed or mcu), that the printer page leaves off its temperature chart for everyone; empty to show all. |
 | `hidden_cameras` | `text[]` | no | `'{}'::text[]` | Cameras, by the name the printer gives them, that the printer page leaves out for everyone; empty to show all. A camera the printer adds later is shown. |
 
 - Primary key: `id`
 - Unique: `place_id`, `place_row`, `place_column`
-- `image_id` → [`images`](#images)`.id` (on delete restrict)
+- `image_id` → [`stored_files`](#stored_files)`.sha256` (on delete restrict)
 - `place_id` → [`places`](#places)`.id` (on delete set null)
 - `profile_id` → [`printer_profiles`](#printer_profiles)`.id` (on delete restrict)
 - Check: `CHECK ((mode = ANY (ARRAY['auto'::text, 'manual'::text, 'out_of_service'::text])))`
@@ -680,6 +714,36 @@ Setting values of a printer model, a printer profile or a printer, over the farm
 
 - Primary key: `level`, `target_id`, `key`
 - Check: `CHECK ((level = ANY (ARRAY['model'::text, 'profile'::text, 'printer'::text])))`
+
+## stored_file_bytes
+
+The bytes of the files whose backend is `database`. Meant for small files: a whole value is read into memory.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `sha256` | `text` | no |  | The file. References `stored_files`, on delete cascade. |
+| `bytes` | `bytea` | no |  | The content of the file. |
+
+- Primary key: `sha256`
+- `sha256` → [`stored_files`](#stored_files)`.sha256` (on delete cascade)
+
+## stored_files
+
+One row per unique stored content, addressed by the SHA-256 of its bytes (file storage design, section 1). The same bytes are stored once, whoever uses them. A row goes when no use is left.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `sha256` | `text` | no |  | Primary key. SHA-256 of the bytes, 64 lowercase hex characters. |
+| `backend` | `text` | no |  | Name of the storage backend that holds the bytes: `disk` (a volume) or `database` (`stored_file_bytes`). |
+| `size_bytes` | `bigint` | no |  | Size in bytes. |
+| `media_type` | `text` | no |  | Detected from the bytes, never taken from the client. |
+| `created_at` | `timestamp with time zone` | no |  | When the content was first stored. |
+| `touched_at` | `timestamp with time zone` | no |  | When the content was last stored or stored again. |
+
+- Primary key: `sha256`
+- Check: `CHECK ((backend = ANY (ARRAY['disk'::text, 'database'::text])))`
+- Check: `CHECK ((sha256 ~ '^[0-9a-f]{64}$'::text))`
+- Referenced by: [`config_versions`](#config_versions)`.sha256`, [`file_usage`](#file_usage)`.sha256`, [`printer_models`](#printer_models)`.image_id`, [`printers`](#printers)`.image_id`, [`stored_file_bytes`](#stored_file_bytes)`.sha256`
 
 ## system_state
 

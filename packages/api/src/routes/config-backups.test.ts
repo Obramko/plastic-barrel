@@ -208,6 +208,36 @@ describe('configuration backups', () => {
     expect((await backUp(admin, unknown)).statusCode).toBe(404);
   });
 
+  it('answers 410 when the bytes of a version are gone', async () => {
+    const [newer, older] = versionsOf(await history(), 'printer.cfg');
+    const stored = await t.database.db
+      .selectFrom('config_versions')
+      .select('sha256')
+      .where('id', '=', older?.id ?? 0)
+      .executeTakeFirstOrThrow();
+    await t.database.db
+      .deleteFrom('stored_file_bytes')
+      .where('sha256', '=', stored.sha256 ?? '')
+      .execute();
+    try {
+      const version = await get(admin, `/api/printers/${id}/config-backups/versions/${older?.id}`);
+      expect(version.statusCode).toBe(410);
+      expect(version.json().code).toBe('file_missing');
+      const diff = await get(
+        admin,
+        `/api/printers/${id}/config-backups/diff?from=${older?.id}&to=${newer?.id}`,
+      );
+      expect(diff.statusCode).toBe(410);
+      expect(diff.json().code).toBe('file_missing');
+    } finally {
+      // Put the bytes back so the later tests find the backup whole.
+      await t.database.db
+        .insertInto('stored_file_bytes')
+        .values({ sha256: stored.sha256 ?? '', bytes: Buffer.from(PRINTER_CFG) })
+        .execute();
+    }
+  });
+
   it('keeps as many versions of a file as the farm setting says', async () => {
     const put = await t.app.inject({
       method: 'PUT',

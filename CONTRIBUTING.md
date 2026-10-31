@@ -25,6 +25,7 @@ Run `pnpm check` (lint, typecheck, tests) before you push. `AGENTS.md` lists the
    HOST=127.0.0.1
    PB_BOOTSTRAP_ADMIN=admin
    PB_BOOTSTRAP_PASSWORD=<at least 8 characters>
+   PB_FILES_DIR=<the absolute path of a folder for stored files, outside the checkout>
    ```
 
 3. `pnpm dev:sim` in one terminal for simulated printers, `pnpm dev:server` in another.
@@ -33,6 +34,8 @@ Run `pnpm check` (lint, typecheck, tests) before you push. `AGENTS.md` lists the
    Printer models are imported from Orca Slicer's latest release on GitHub; `PB_ORCA_PROFILES_DIR`
    points the server at a local Orca `resources/profiles` folder instead, for a farm without internet
    access.
+   `PB_FILES_ACCEL_PREFIX` (such as `/_files/`) lets a front nginx send stored files; leave it unset locally.
+   Deployment details are in [docs/deployment/file-storage.md](docs/deployment/file-storage.md).
    Everything that is not infrastructure, such as the next-visit tolerance, is a setting in the
    database (`GET /api/settings`), with a default that works on a fresh database.
 5. For the web app, run `pnpm dev:web` and open `http://localhost:5173`, or run `pnpm build:web` once

@@ -1,6 +1,52 @@
-import type { ConfigBackupStore, ConfigFileVersion } from '@plastic-barrel/core';
+import { Readable } from 'node:stream';
+import {
+  CONFIG_FILE_MAX_BYTES,
+  type ConfigBackupStore,
+  type ConfigFileVersion,
+} from '@plastic-barrel/core';
 import { type Kysely, sql } from 'kysely';
 import type { Database } from './database.ts';
+import type { FileKind, FileStore } from './files/index.ts';
+
+const TEXT_TYPE = 'text/plain; charset=utf-8';
+const UTF8 = new TextDecoder('utf-8', { fatal: true });
+
+/**
+ * A backup reads at most `CONFIG_FILE_MAX_BYTES` from the printer and decodes them as UTF-8; each
+ * invalid byte becomes U+FFFD, three bytes long. The stored text can therefore be three times as long.
+ */
+const CONFIG_STORED_MAX_BYTES = 3 * CONFIG_FILE_MAX_BYTES;
+
+/**
+ * The kind of file the configuration backups store (file storage design, section 10): UTF-8 text
+ * up to the size a backup copies, with no NUL byte. The database backend keeps it by default.
+ */
+export const CONFIG_KIND: FileKind = {
+  name: 'config',
+  maxBytes: CONFIG_STORED_MAX_BYTES,
+  // The whole file, so a character is never cut in two before the UTF-8 check.
+  headBytes: CONFIG_STORED_MAX_BYTES,
+  detect(head) {
+    if (head.includes(0)) return null;
+    try {
+      UTF8.decode(head);
+    } catch {
+      return null;
+    }
+    return TEXT_TYPE;
+  },
+  defaultBackend: 'database',
+};
+
+/** The consumer name and role under which a version holds its content. */
+const CONSUMER = 'config_version';
+const ROLE = 'content';
+
+async function readAll(stream: Readable): Promise<Buffer> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(chunk as Buffer);
+  return Buffer.concat(chunks);
+}
 
 /** One stored version of a configuration file, without its content. */
 export interface ConfigVersionRecord {
@@ -45,14 +91,17 @@ function toRecord(row: VersionRow): ConfigVersionRecord {
 }
 
 /**
- * Backed-up configuration files of every printer (spec 4.15): content once per printer and hash,
- * versions per file. Everything goes when its printer is deleted.
+ * Backed-up configuration files of every printer (spec 4.15): versions per file, their content in
+ * the file store once per hash for the whole farm. A version's content goes when the last version
+ * that holds it is pruned or its printer is deleted.
  */
 export class ConfigBackupRepository implements Omit<ConfigBackupStore, 'logChange'> {
   readonly #db: Kysely<Database>;
+  readonly #files: FileStore;
 
-  constructor(db: Kysely<Database>) {
+  constructor(db: Kysely<Database>, files: FileStore) {
     this.#db = db;
+    this.#files = files;
   }
 
   async latest(printerId: string): Promise<Map<string, string | null>> {
@@ -68,30 +117,31 @@ export class ConfigBackupRepository implements Omit<ConfigBackupStore, 'logChang
     return new Map(rows.map((row) => [row.path, row.sha256]));
   }
 
+  /**
+   * Stores the versions and prunes each file to its newest `keep`. The contents go into the file
+   * store first; if the store refuses one (a full disk, say) this rejects and nothing is written.
+   */
   async save(
     printerId: string,
     takenAt: Date,
     versions: ConfigFileVersion[],
     keep: number,
   ): Promise<void> {
-    await this.#db.transaction().execute(async (trx) => {
-      const blobs = new Map<string, string>();
-      for (const version of versions) {
-        if (version.sha256 !== null && version.content !== null) {
-          blobs.set(version.sha256, version.content);
-        }
+    const contents = new Map<string, string>();
+    for (const version of versions) {
+      if (version.sha256 !== null && version.content !== null) {
+        contents.set(version.sha256, version.content);
       }
-      if (blobs.size > 0) {
-        await trx
-          .insertInto('config_blobs')
-          .values(
-            [...blobs].map(([sha256, content]) => ({ printer_id: printerId, sha256, content })),
-          )
-          .onConflict((oc) => oc.columns(['printer_id', 'sha256']).doNothing())
-          .execute();
+    }
+    for (const [sha256, content] of contents) {
+      const stored = await this.#files.put(Readable.from([Buffer.from(content)]), CONFIG_KIND);
+      if (stored.sha256 !== sha256) {
+        throw new Error(`Configuration content hashes to ${stored.sha256}, not ${sha256}`);
       }
+    }
+    const released = await this.#db.transaction().execute(async (trx) => {
       if (versions.length > 0) {
-        await trx
+        const rows = await trx
           .insertInto('config_versions')
           .values(
             versions.map((version) => ({
@@ -103,9 +153,19 @@ export class ConfigBackupRepository implements Omit<ConfigBackupStore, 'logChang
               taken_at: takenAt,
             })),
           )
+          .returning(['id', 'sha256'])
           .execute();
+        for (const row of rows) {
+          if (row.sha256 === null) continue;
+          await this.#files.attach(trx, {
+            sha256: row.sha256,
+            consumer: CONSUMER,
+            refId: String(row.id),
+            role: ROLE,
+          });
+        }
       }
-      await sql`
+      const pruned = await sql<{ id: number }>`
         delete from config_versions where id in (
           select id from (
             select id, row_number() over (
@@ -113,12 +173,14 @@ export class ConfigBackupRepository implements Omit<ConfigBackupStore, 'logChang
             ) as place
             from config_versions where printer_id = ${printerId}
           ) ranked where place > ${keep}
-        )`.execute(trx);
-      await sql`
-        delete from config_blobs b where b.printer_id = ${printerId} and not exists (
-          select 1 from config_versions v where v.printer_id = b.printer_id and v.sha256 = b.sha256
-        )`.execute(trx);
+        ) returning id`.execute(trx);
+      return this.#files.detach(trx, {
+        consumer: CONSUMER,
+        refId: pruned.rows.map((row) => String(row.id)),
+        role: ROLE,
+      });
     });
+    await this.#files.purge(released);
   }
 
   /** Every file the printer has versions of, by path, each with its versions newest first. */
@@ -143,22 +205,18 @@ export class ConfigBackupRepository implements Omit<ConfigBackupStore, 'logChang
   /** One version with its content, or null when the printer has no such version. */
   async version(printerId: string, id: number): Promise<ConfigVersionContent | null> {
     const row = await this.#db
-      .selectFrom('config_versions as v')
-      .leftJoin('config_blobs as b', (join) =>
-        join.onRef('b.printer_id', '=', 'v.printer_id').onRef('b.sha256', '=', 'v.sha256'),
-      )
-      .select([
-        'v.id',
-        'v.path',
-        'v.sha256',
-        'v.size_bytes',
-        'v.modified_at',
-        'v.taken_at',
-        'b.content',
-      ])
-      .where('v.printer_id', '=', printerId)
-      .where('v.id', '=', id)
+      .selectFrom('config_versions')
+      .select(['id', 'path', 'sha256', 'size_bytes', 'modified_at', 'taken_at'])
+      .where('printer_id', '=', printerId)
+      .where('id', '=', id)
       .executeTakeFirst();
-    return row === undefined ? null : { ...toRecord(row), content: row.content };
+    if (row === undefined) return null;
+    if (row.sha256 === null) return { ...toRecord(row), content: null };
+    const file = await this.#files.stat(row.sha256);
+    if (file === null) {
+      throw new Error(`Configuration version ${id} points at a file the store does not know`);
+    }
+    const bytes = await readAll(await this.#files.open(file));
+    return { ...toRecord(row), content: bytes.toString('utf8') };
   }
 }

@@ -1,6 +1,7 @@
 import type { BedGeometry, BedPoint, CatalogRef, PrinterTechnology } from '@plastic-barrel/core';
 import { type Kysely, type Selectable, sql, type Transaction } from 'kysely';
 import type { Database, PrinterModelsTable, PrinterProfilesTable } from './database.ts';
+import type { FileStore } from './files/index.ts';
 
 /** Where an imported model or profile came from (ADR 0012). */
 export interface CatalogOrigin {
@@ -197,9 +198,11 @@ function sourceValues(source: CatalogOrigin): Record<string, unknown> {
 /** Printer models and their profiles (spec 3.2a, 3.2b). */
 export class PrinterModelRepository {
   readonly #db: Kysely<Database>;
+  readonly #files: FileStore;
 
-  constructor(db: Kysely<Database>) {
+  constructor(db: Kysely<Database>, files: FileStore) {
     this.#db = db;
+    this.#files = files;
   }
 
   #models(db: Kysely<Database> = this.#db) {
@@ -255,22 +258,56 @@ export class PrinterModelRepository {
     return result.numUpdatedRows > 0n;
   }
 
-  /** Sets or removes the model's picture; returns false when there is no such model. */
-  async setModelImage(id: string, imageId: string | null, now: Date): Promise<boolean> {
-    const result = await this.#db
-      .updateTable('printer_models')
-      .set({ image_id: imageId, updated_at: now })
-      .where('id', '=', id)
-      .executeTakeFirst();
-    return result.numUpdatedRows > 0n;
+  /**
+   * Sets the model's picture to the stored file `sha256`, or removes it with null; the picture it had
+   * is released and purged unless something else shows it. Returns false when there is no such model.
+   */
+  async setModelImage(id: string, sha256: string | null, now: Date): Promise<boolean> {
+    const released: string[] = [];
+    const found = await this.#db.transaction().execute(async (trx) => {
+      const result = await trx
+        .updateTable('printer_models')
+        .set({ image_id: sha256, updated_at: now })
+        .where('id', '=', id)
+        .executeTakeFirst();
+      if (result.numUpdatedRows === 0n) return false;
+      released.push(...(await this.#holdPicture(trx, id, sha256)));
+      return true;
+    });
+    await this.#files.purge(released);
+    return found;
+  }
+
+  /** Makes the model's `photo` use the file `sha256` (none for null) and returns what it released. */
+  async #holdPicture(
+    trx: Transaction<Database>,
+    modelId: string,
+    sha256: string | null,
+  ): Promise<string[]> {
+    const released = await this.#files.detach(trx, {
+      consumer: 'printer_model',
+      refId: modelId,
+      role: 'photo',
+    });
+    if (sha256 !== null) {
+      await this.#files.attach(trx, {
+        sha256,
+        consumer: 'printer_model',
+        refId: modelId,
+        role: 'photo',
+      });
+    }
+    return released;
   }
 
   /**
-   * Deletes the model with its profiles and setting values. Refused with `model_in_use` while a
-   * printer has one of its profiles; returns false when there is no such model.
+   * Deletes the model with its profiles, setting values and picture use; a picture nothing else
+   * shows is purged once the delete has committed. Refused with `model_in_use` while a printer has
+   * one of its profiles; returns false when there is no such model.
    */
   async deleteModel(id: string): Promise<boolean> {
-    return this.#db.transaction().execute(async (trx) => {
+    const released: string[] = [];
+    const deleted = await this.#db.transaction().execute(async (trx) => {
       const users = await trx
         .selectFrom('printers')
         .innerJoin('printer_profiles', 'printer_profiles.id', 'printers.profile_id')
@@ -300,9 +337,14 @@ export class PrinterModelRepository {
           trx.selectFrom('printer_profiles').select('id').where('model_id', '=', id),
         )
         .execute();
+      released.push(
+        ...(await this.#files.detach(trx, { consumer: 'printer_model', refId: id, role: 'photo' })),
+      );
       const result = await trx.deleteFrom('printer_models').where('id', '=', id).executeTakeFirst();
       return result.numDeletedRows > 0n;
     });
+    await this.#files.purge(released);
+    return deleted;
   }
 
   /** By model, then name. */
@@ -418,10 +460,12 @@ export class PrinterModelRepository {
   /**
    * Stores a model and its profiles from a catalog source in one transaction, matched by source key:
    * existing rows are updated, new ones created, nothing is deleted (spec 4.12.6). A profile found
-   * under another model moves to this one.
+   * under another model moves to this one. A picture given in `imageId` replaces the model's: the
+   * old one is released and purged unless something else shows it.
    */
   async importModel(input: ImportedModel, now: Date): Promise<ImportResult> {
-    return this.#db.transaction().execute(async (trx) => {
+    const released: string[] = [];
+    const result = await this.#db.transaction().execute(async (trx) => {
       const { model } = input;
       const values = {
         ...modelValues(model),
@@ -439,6 +483,9 @@ export class PrinterModelRepository {
         .returning(['id', sql<boolean>`xmax = 0`.as('created')])
         .executeTakeFirstOrThrow();
       const modelId = stored.id;
+      if (input.imageId !== undefined) {
+        released.push(...(await this.#holdPicture(trx, modelId, input.imageId)));
+      }
 
       const profiles: ImportResult['profiles'] = [];
       for (const profile of input.profiles) {
@@ -457,6 +504,8 @@ export class PrinterModelRepository {
       }
       return { modelId, created: stored.created, profiles };
     });
+    await this.#files.purge(released);
+    return result;
   }
 
   async #mustGetModel(id: string): Promise<PrinterModelRecord> {

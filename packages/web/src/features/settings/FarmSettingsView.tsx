@@ -1,5 +1,5 @@
 import { Trans, useLingui } from '@lingui/react/macro';
-import { BED_SETTING_KEYS } from '@plastic-barrel/core';
+import { BED_SETTING_KEYS, type FileBackend } from '@plastic-barrel/core';
 import { useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import type { SettingsBody } from '../../app/api.ts';
@@ -11,6 +11,7 @@ import { type FarmSettingsChanges, useSaveSettings, useSettings } from '../../ap
 import { FieldGroup } from '../../ui/FieldGroup.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
 import { PAGE_TAB_CLASS, PAGE_TAB_LIST_CLASS, PAGE_TAB_PANEL_CLASS } from '../../ui/pageTabs.ts';
+import { SegmentedControl, type SegmentedOption } from '../../ui/SegmentedControl.tsx';
 import { TimeZoneField } from '../../ui/TimeZoneField.tsx';
 import { BedLevelSettings } from './BedLevelSettings.tsx';
 import { GitHubTokenForm } from './GitHubTokenForm.tsx';
@@ -46,6 +47,10 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
   const now = useNow(60 * 60 * 1000);
   const [draft, setDraft] = useState(farm);
   const [state, setState] = useState<SaveState>('idle');
+  const storageOptions: SegmentedOption<FileBackend>[] = [
+    { id: 'disk', label: texts.storageDisk },
+    { id: 'database', label: texts.storageDatabase },
+  ];
 
   function set<K extends keyof FarmSettings>(key: K, value: FarmSettings[K]) {
     setDraft((previous) => ({ ...previous, [key]: value }));
@@ -217,6 +222,34 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
         decrementLabel={t`One version less`}
         description={texts.backupKeepHelp}
       />
+      <FieldGroup legend={texts.storageLegend} description={texts.storageBackendHelp}>
+        <SegmentedControl
+          label={texts.storageImageLabel}
+          layout="stacked"
+          value={draft.fileBackendImage}
+          onChange={(backend) => set('fileBackendImage', backend)}
+          options={storageOptions}
+          labelAside={<SettingLevels setting="fileBackendImage" editing="farm" />}
+        />
+        <SegmentedControl
+          label={texts.storageConfigLabel}
+          layout="stacked"
+          value={draft.fileBackendConfig}
+          onChange={(backend) => set('fileBackendConfig', backend)}
+          options={storageOptions}
+          labelAside={<SettingLevels setting="fileBackendConfig" editing="farm" />}
+        />
+        <NumberField
+          label={texts.storageReserveLabel}
+          value={draft.fileReserveMiB}
+          onChange={(value) => set('fileReserveMiB', value)}
+          {...bounds('fileReserveMiB')}
+          labelAside={<SettingLevels setting="fileReserveMiB" editing="farm" />}
+          incrementLabel={t`One MiB more`}
+          decrementLabel={t`One MiB less`}
+          description={texts.storageReserveHelp}
+        />
+      </FieldGroup>
     </SettingsForm>
   );
 }

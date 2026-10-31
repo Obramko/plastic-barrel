@@ -13,9 +13,10 @@ import {
   BedMeasurementRepository,
   ChannelRepository,
   ConfigBackupRepository,
+  type DiskBackend,
   FarmSecretRepository,
+  type FileStore,
   HoldRepository,
-  ImageRepository,
   NotificationRepository,
   OnMyWayRepository,
   PlaceRepository,
@@ -26,10 +27,16 @@ import {
   SystemStateRepository,
   type UserRecord,
 } from '@plastic-barrel/db';
-import { createTestDatabase, type TestDatabase } from '@plastic-barrel/db/testing';
+import {
+  createTestDatabase,
+  createTestFiles,
+  type TestDatabase,
+  type TestFiles,
+} from '@plastic-barrel/db/testing';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from './app.ts';
 import { hashPassword } from './auth/passwords.ts';
+import { filePolicy } from './file-policy.ts';
 import { createPermissionRegistry, PERMISSIONS, type PermissionRegistry } from './permissions.ts';
 import { createFarmStore } from './store.ts';
 
@@ -43,7 +50,10 @@ export interface TestApp {
   printers: PrinterRepository;
   places: PlaceRepository;
   models: PrinterModelRepository;
-  images: ImageRepository;
+  /** The file store over a throwaway folder, which `close` removes. */
+  files: FileStore;
+  /** Its disk backend, for a test that takes a file's bytes away. */
+  disk: DiskBackend;
   secrets: FarmSecretRepository;
   notifications: NotificationRepository;
   printerLog: PrinterLogRepository;
@@ -78,20 +88,23 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   await accounts.deliverBuiltinRoles(BUILTIN_ROLES);
   const channels = new ChannelRepository(database.db);
   const secretKey = randomBytes(32);
-  const printers = new PrinterRepository(database.db, secretKey);
+  const clock = new FakeClock(new Date('2026-10-26T03:00:00Z'));
+  const settings = new SettingsRepository(database.db);
+  const storage: TestFiles = await createTestFiles(database.db, {
+    clock,
+    policy: filePolicy(settings),
+  });
+  const printers = new PrinterRepository(database.db, secretKey, storage.files);
   const secrets = new FarmSecretRepository(database.db, secretKey);
   const places = new PlaceRepository(database.db);
-  const models = new PrinterModelRepository(database.db);
-  const images = new ImageRepository(database.db);
+  const models = new PrinterModelRepository(database.db, storage.files);
   const notifications = new NotificationRepository(database.db);
   const system = new SystemStateRepository(database.db);
   const holds = new HoldRepository(database.db);
   const ways = new OnMyWayRepository(database.db);
-  const settings = new SettingsRepository(database.db);
   const printerLog = new PrinterLogRepository(database.db);
   const bedMeasurements = new BedMeasurementRepository(database.db);
-  const configBackups = new ConfigBackupRepository(database.db);
-  const clock = new FakeClock(new Date('2026-10-26T03:00:00Z'));
+  const configBackups = new ConfigBackupRepository(database.db, storage.files);
   const hooks = createFarmHooks();
   const farm = new FarmRuntime({
     store: createFarmStore({
@@ -128,7 +141,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     printers,
     places,
     models,
-    images,
+    files: storage.files,
     secrets,
     catalogs: options.catalogs?.({ secrets, clock }) ?? [],
     notifications,
@@ -152,7 +165,8 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     printers,
     places,
     models,
-    images,
+    files: storage.files,
+    disk: storage.disk,
     secrets,
     notifications,
     printerLog,
@@ -178,6 +192,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     async close() {
       await app.close();
       await farm.stop();
+      await storage.remove();
       await database.drop();
     },
   };

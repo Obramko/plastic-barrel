@@ -1,7 +1,14 @@
 import { randomBytes } from 'node:crypto';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { type Clock, systemClock } from '@plastic-barrel/core';
 import { type Kysely, sql } from 'kysely';
 import pg from 'pg';
 import { createDatabase, type Database } from './database.ts';
+import { DatabaseBackend } from './files/database-backend.ts';
+import { DiskBackend } from './files/disk.ts';
+import { type FilePolicy, FileStore } from './files/store.ts';
 import { migrateTo, migrateToLatest } from './migrations.ts';
 
 const DEFAULT_URL = 'postgres://postgres:postgres@127.0.0.1:54329/postgres';
@@ -71,4 +78,41 @@ export async function insertOldUser(
     await sql`insert into user_roles (user_id, role) values (${id}, ${role})`.execute(db);
   }
   return id;
+}
+
+export interface TestFiles {
+  files: FileStore;
+  disk: DiskBackend;
+  /** The folder of the disk backend, removed by `remove`. */
+  dir: string;
+  remove(): Promise<void>;
+}
+
+/**
+ * A file store over `db` with a disk backend in a fresh temporary folder. By default new files go
+ * to their kind's backend, there is no reserve, and the disk reports a terabyte free.
+ */
+export async function createTestFiles(
+  db: Kysely<Database>,
+  options: { clock?: Clock; policy?: Partial<FilePolicy>; freeBytes?: number } = {},
+): Promise<TestFiles> {
+  const dir = await mkdtemp(join(tmpdir(), 'pb-files-'));
+  const bsize = 4096;
+  const free = options.freeBytes ?? 2 ** 40;
+  const disk = new DiskBackend({
+    dir,
+    statfs: async () => ({ bavail: Math.floor(free / bsize), blocks: 2 ** 30, bsize }),
+  });
+  await disk.prepare();
+  const files = new FileStore({
+    db,
+    backends: [disk, new DatabaseBackend(db)],
+    clock: options.clock ?? systemClock,
+    policy: {
+      backendFor: async () => null,
+      reserveBytes: async () => 0,
+      ...options.policy,
+    },
+  });
+  return { files, disk, dir, remove: () => rm(dir, { recursive: true, force: true }) };
 }

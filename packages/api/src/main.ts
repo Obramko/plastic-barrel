@@ -14,9 +14,11 @@ import {
   ChannelRepository,
   ConfigBackupRepository,
   createDatabase,
+  DatabaseBackend,
+  DiskBackend,
   FarmSecretRepository,
+  FileStore,
   HoldRepository,
-  ImageRepository,
   migrateToLatest,
   NotificationRepository,
   OnMyWayRepository,
@@ -24,12 +26,14 @@ import {
   PrinterLogRepository,
   PrinterModelRepository,
   PrinterRepository,
+  refillFromOldPictures,
   SettingsRepository,
   SystemStateRepository,
 } from '@plastic-barrel/db';
 import { buildApp } from './app.ts';
 import { hashPassword } from './auth/passwords.ts';
 import { loadConfig, replacedVariableWarnings } from './config.ts';
+import { filePolicy } from './file-policy.ts';
 import { createPermissionRegistry, PERMISSIONS } from './permissions.ts';
 import { createFarmStore } from './store.ts';
 
@@ -38,15 +42,34 @@ const VERSION = '0.0.0';
 const config = loadConfig(process.env);
 const db = createDatabase(config.databaseUrl);
 // The server's log does not exist yet; a migration's warning goes to stderr as one line.
-await migrateToLatest(db, { warn: (message) => console.warn(message) });
+await migrateToLatest(db, { warn: (message) => console.warn(message), filesDir: config.filesDir });
+const disk = new DiskBackend({ dir: config.filesDir, accelPrefix: config.filesAccelPrefix });
+// Stops the start when PB_FILES_DIR is not the volume that holds this farm's files.
+await disk.claim(db);
+await disk.prepare();
+const refill = await refillFromOldPictures(db, disk);
+if (refill.refilled > 0 || refill.missing > 0) {
+  console.warn(
+    `File storage: ${refill.refilled} pictures missing on the volume were put back from the old table; ${refill.missing} other files are missing.`,
+  );
+}
+const settings = new SettingsRepository(db);
+const files = new FileStore({
+  db,
+  backends: [disk, new DatabaseBackend(db)],
+  clock: systemClock,
+  policy: filePolicy(settings),
+  // Purges run once the server is up, after the app below exists.
+  onPurgeError: (error, sha256) =>
+    app.log.warn({ err: error, sha256 }, 'Could not delete the bytes of a released file'),
+});
 
 const permissions = createPermissionRegistry(PERMISSIONS);
 const accounts = new AccountRepository(db, () => permissions.list().map((p) => p.name));
 // Before the bootstrap admin below, which needs the admin role.
 await accounts.deliverBuiltinRoles(BUILTIN_ROLES, { warn: (message) => console.warn(message) });
 const channels = new ChannelRepository(db);
-const printers = new PrinterRepository(db, config.secretKey);
-const settings = new SettingsRepository(db);
+const printers = new PrinterRepository(db, config.secretKey, files);
 const notifications = new NotificationRepository(db);
 const system = new SystemStateRepository(db);
 const printerLog = new PrinterLogRepository(db);
@@ -101,14 +124,14 @@ const app = await buildApp({
   channels,
   printers,
   places: new PlaceRepository(db),
-  models: new PrinterModelRepository(db),
-  images: new ImageRepository(db),
+  models: new PrinterModelRepository(db, files),
+  files,
   secrets,
   catalogs: [orca],
   notifications,
   printerLog,
   bedMeasurements,
-  configBackups: new ConfigBackupRepository(db),
+  configBackups: new ConfigBackupRepository(db, files),
   settings,
   clock: systemClock,
   cookieSecure: config.cookieSecure,
@@ -119,6 +142,9 @@ if (!webBuilt) app.log.warn({ webDist }, 'web app is not built, serving the API 
 for (const warning of replacedVariableWarnings(process.env)) app.log.warn(warning);
 farm.setHookErrorHandler((error, tap) => app.log.error({ err: error, tap }, 'hook failed'));
 await farm.start();
+const stopFileCleanup = files.startCleanup((error) =>
+  app.log.warn({ err: error }, 'File cleanup failed'),
+);
 await app.listen({ port: config.port, host: config.host });
 
 let stopping = false;
@@ -126,6 +152,7 @@ async function shutdown(signal: string): Promise<void> {
   if (stopping) return;
   stopping = true;
   app.log.info({ signal }, 'shutting down');
+  stopFileCleanup();
   await app.close();
   await farm.stop();
   await db.destroy();

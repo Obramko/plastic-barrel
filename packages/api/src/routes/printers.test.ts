@@ -1,4 +1,6 @@
+import { Readable } from 'node:stream';
 import { rectangleBed } from '@plastic-barrel/core';
+import { FILE_GRACE_MS, IMAGE_KIND } from '@plastic-barrel/db';
 import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestApp, type TestApp } from '../test-app.ts';
@@ -8,6 +10,8 @@ let sim: MoonrakerSim;
 let admin: string;
 let viewer: string;
 let operator: string;
+
+const PNG_HEAD = Buffer.from('89504e470d0a1a0a', 'hex');
 
 beforeAll(async () => {
   t = await createTestApp();
@@ -488,7 +492,12 @@ describe('printer routes', () => {
       name: 'Pounce 220',
       bed: { polygon: rectangleBed(220, 220), exclude: [], maxHeight: 250 },
     });
-    const picture = await t.images.put(Buffer.from('89504e470d0a1a0a706f756e6365', 'hex'));
+    const picture = (
+      await t.files.put(
+        Readable.from([Buffer.from('89504e470d0a1a0a706f756e6365', 'hex')]),
+        IMAGE_KIND,
+      )
+    ).sha256;
     await t.models.setModelImage(model.id, picture, t.clock.now());
     const profile = await t.models.createProfile({ modelId: model.id, name: 'Pounce 0.4' });
 
@@ -530,6 +539,88 @@ describe('printer routes', () => {
       payload: { profileId: null },
     });
     expect(noProfile.json()).toMatchObject({ profileId: null, photo: null });
+  });
+
+  async function newPrinter(name: string): Promise<string> {
+    const created = await t.app.inject({
+      method: 'POST',
+      url: '/api/printers',
+      cookies: { pb_session: admin },
+      payload: { name, baseUrl: sim.url, apiKey: 'cat-key' },
+    });
+    expect(created.statusCode).toBe(201);
+    return created.json().id;
+  }
+
+  async function putPhoto(printerId: string, bytes: Buffer, cookie = admin) {
+    return t.app.inject({
+      method: 'PUT',
+      url: `/api/printers/${printerId}/photo`,
+      cookies: { pb_session: cookie },
+      headers: { 'content-type': 'image/png' },
+      payload: bytes,
+    });
+  }
+
+  const shown = (sha256: string) =>
+    t.app.inject({ method: 'GET', url: `/api/images/${sha256}`, cookies: { pb_session: viewer } });
+
+  it('replacing one printer’s photo keeps the other’s', async () => {
+    const first = await newPrinter('Biscuit');
+    const second = await newPrinter('Toffee');
+    const shared = Buffer.concat([PNG_HEAD, Buffer.from('shared')]);
+    const one = await putPhoto(first, shared);
+    const two = await putPhoto(second, shared);
+    expect(one.statusCode).toBe(200);
+    const sha256: string = one.json().photo.id;
+    expect(two.json().photo.id).toBe(sha256);
+
+    // Past the grace, so the only thing keeping the file is a use.
+    t.clock.advance(FILE_GRACE_MS + 1000);
+    expect(
+      (await putPhoto(first, Buffer.concat([PNG_HEAD, Buffer.from('other')]))).statusCode,
+    ).toBe(200);
+    const kept = await shown(sha256);
+    expect(kept.statusCode).toBe(200);
+    expect(kept.rawPayload.equals(shared)).toBe(true);
+    expect(t.farm.view(second)?.photo).toEqual({ id: sha256, inherited: false });
+
+    const removed = await t.app.inject({
+      method: 'DELETE',
+      url: `/api/printers/${second}/photo`,
+      cookies: { pb_session: admin },
+    });
+    expect(removed.statusCode).toBe(200);
+    expect((await shown(sha256)).statusCode).toBe(404);
+    expect(await t.files.stat(sha256)).toBeNull();
+  });
+
+  it('releases the photo of a printer that is deleted', async () => {
+    const printerId = await newPrinter('Marmalade');
+    const uploaded = await putPhoto(printerId, Buffer.concat([PNG_HEAD, Buffer.from('gone')]));
+    const sha256: string = uploaded.json().photo.id;
+    t.clock.advance(FILE_GRACE_MS + 1000);
+    const removed = await t.app.inject({
+      method: 'DELETE',
+      url: `/api/printers/${printerId}`,
+      cookies: { pb_session: admin },
+    });
+    expect(removed.statusCode).toBe(204);
+    expect(await t.files.stat(sha256)).toBeNull();
+  });
+
+  it('refuses a photo that is no picture, or too big, and keeps the old one', async () => {
+    const printerId = await newPrinter('Pepper');
+    const current = await putPhoto(printerId, Buffer.concat([PNG_HEAD, Buffer.from('keep')]));
+    const sha256: string = current.json().photo.id;
+
+    const svg = await putPhoto(printerId, Buffer.from('<svg onload="alert(1)"/>'));
+    expect(svg.statusCode).toBe(415);
+    expect(svg.json().code).toBe('file_type_not_allowed');
+    const big = await putPhoto(printerId, Buffer.concat([PNG_HEAD, Buffer.alloc(6 * 1024 * 1024)]));
+    expect(big.statusCode).toBe(413);
+    expect(big.json().code).toBe('file_too_large');
+    expect(t.farm.view(printerId)?.photo).toEqual({ id: sha256, inherited: false });
   });
 
   it('refuses an unknown profile and a photo from someone who may not manage printers', async () => {

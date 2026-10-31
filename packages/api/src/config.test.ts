@@ -3,7 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { loadConfig, replacedVariableWarnings } from './config.ts';
 
 const key = randomBytes(32).toString('base64');
-const base = { DATABASE_URL: 'postgres://cats@localhost/farm', PB_SECRET_KEY: key };
+const base = {
+  DATABASE_URL: 'postgres://cats@localhost/farm',
+  PB_SECRET_KEY: key,
+  PB_FILES_DIR: '/data/files',
+};
 
 describe('loadConfig', () => {
   it('applies defaults', () => {
@@ -15,12 +19,14 @@ describe('loadConfig', () => {
       bootstrapAdmin: null,
       webDist: null,
       orcaProfilesDir: null,
+      filesDir: '/data/files',
+      filesAccelPrefix: null,
     });
   });
 
   it('lists every problem at once', () => {
     expect(() => loadConfig({ PORT: 'seventy' })).toThrow(
-      /DATABASE_URL[\s\S]*PB_SECRET_KEY[\s\S]*PORT/,
+      /DATABASE_URL[\s\S]*PB_SECRET_KEY[\s\S]*PORT[\s\S]*PB_FILES_DIR/,
     );
   });
 
@@ -46,6 +52,30 @@ describe('loadConfig', () => {
       loadConfig({ ...base, PB_ORCA_PROFILES_DIR: '/srv/orca/resources/profiles' }).orcaProfilesDir,
     ).toBe('/srv/orca/resources/profiles');
     expect(loadConfig({ ...base, PB_ORCA_PROFILES_DIR: '' }).orcaProfilesDir).toBeNull();
+  });
+
+  it('needs the folder for stored files', () => {
+    const { PB_FILES_DIR: _dir, ...withoutDir } = base;
+    expect(() => loadConfig(withoutDir)).toThrow(/PB_FILES_DIR is not set: point it at the folder/);
+    expect(() => loadConfig({ ...base, PB_FILES_DIR: '' })).toThrow(/PB_FILES_DIR is not set/);
+  });
+
+  it('refuses a relative folder for stored files', () => {
+    expect(() => loadConfig({ ...base, PB_FILES_DIR: '.local-data/files' })).toThrow(
+      /PB_FILES_DIR must be an absolute path, got .local-data\/files/,
+    );
+  });
+
+  it('reads the prefix a front proxy serves stored files from', () => {
+    expect(loadConfig({ ...base, PB_FILES_ACCEL_PREFIX: '/_files/' }).filesAccelPrefix).toBe(
+      '/_files/',
+    );
+    expect(loadConfig({ ...base, PB_FILES_ACCEL_PREFIX: '' }).filesAccelPrefix).toBeNull();
+    for (const prefix of ['_files', '/_files', '_files/']) {
+      expect(() => loadConfig({ ...base, PB_FILES_ACCEL_PREFIX: prefix })).toThrow(
+        /PB_FILES_ACCEL_PREFIX must start and end with "\/"/,
+      );
+    }
   });
 
   it('reads the secure cookie flag', () => {

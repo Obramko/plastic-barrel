@@ -188,6 +188,24 @@ const FARM_FIELDS = {
     description:
       'How many versions of each configuration file the backups keep; the next backup deletes older ones.',
   },
+  fileBackendImage: {
+    type: 'string',
+    enum: choices('fileBackendImage'),
+    description:
+      'Where new pictures are stored: `disk` or `database`. It applies to new files only; files already stored stay where they are.',
+  },
+  fileBackendConfig: {
+    type: 'string',
+    enum: choices('fileBackendConfig'),
+    description:
+      'Where new configuration backups are stored: `disk` or `database`. It applies to new files only; files already stored stay where they are.',
+  },
+  fileReserveMiB: {
+    type: 'integer',
+    ...bounds('fileReserveMiB'),
+    description:
+      'The free space to keep on the disk, in MiB. An upload is refused when the disk would have less free space than this afterwards, so the database and logs never run out of room.',
+  },
   coolingMin: {
     type: 'integer',
     ...bounds('coolingMin'),
@@ -348,6 +366,9 @@ const AllSettings = Type.Object({
   onMyWayTimeoutMin: field('onMyWayTimeoutMin'),
   configBackupIntervalH: field('configBackupIntervalH'),
   configBackupKeepVersions: field('configBackupKeepVersions'),
+  fileBackendImage: field('fileBackendImage'),
+  fileBackendConfig: field('fileBackendConfig'),
+  fileReserveMiB: field('fileReserveMiB'),
   coolingMin: field('coolingMin'),
   offlineNotifyMin: field('offlineNotifyMin'),
   bedCheck: field('bedCheck'),
@@ -380,6 +401,9 @@ const FARM_ONLY = [
   'onMyWayTimeoutMin',
   'configBackupIntervalH',
   'configBackupKeepVersions',
+  'fileBackendImage',
+  'fileBackendConfig',
+  'fileReserveMiB',
   'coolingMin',
   'offlineNotifyMin',
   'bedCheck',
@@ -422,6 +446,9 @@ const AllChanges = Type.Object({
   onMyWayTimeoutMin: nullable('onMyWayTimeoutMin'),
   configBackupIntervalH: nullable('configBackupIntervalH'),
   configBackupKeepVersions: nullable('configBackupKeepVersions'),
+  fileBackendImage: nullable('fileBackendImage'),
+  fileBackendConfig: nullable('fileBackendConfig'),
+  fileReserveMiB: nullable('fileReserveMiB'),
   coolingMin: nullable('coolingMin'),
   offlineNotifyMin: nullable('offlineNotifyMin'),
   bedCheck: nullable('bedCheck'),

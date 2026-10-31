@@ -93,6 +93,10 @@ const ERROR_TEXTS: Record<ErrorCode, MessageDescriptor> = {
   link_not_found: msg`That chat is not linked.`,
   not_on_my_way: msg`You are not on your way right now.`,
   no_visit_planned: msg`The farm needs no visit right now.`,
+  file_too_large: msg`The file is larger than the server accepts here.`,
+  file_type_not_allowed: msg`The server does not accept this type of file here.`,
+  storage_full: msg`The server is almost out of disk space, so it did not store the file.`,
+  file_missing: msg`The server no longer has this file. Upload it again.`,
 };
 
 function isErrorCode(code: unknown): code is ErrorCode {

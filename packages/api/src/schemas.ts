@@ -5,10 +5,29 @@ import {
   WARNING_CONDITIONS,
   type WarningCondition,
 } from '@plastic-barrel/core';
+import { IMAGE_MEDIA_TYPES } from '@plastic-barrel/db';
 import Type from 'typebox';
 import { PERMISSIONS } from './permissions.ts';
 
 export { ErrorBody } from './errors.ts';
+
+/**
+ * A picture upload: the raw bytes of a PNG, JPEG or WebP file as the body, with its media type, or a
+ * multipart form with the file. The schema only documents the body; the file store checks the bytes
+ * themselves, whatever the declared type.
+ */
+export const PictureBody = {
+  content: Object.fromEntries([
+    ...IMAGE_MEDIA_TYPES.map((type) => [
+      type,
+      { schema: { description: `The picture as ${type} bytes.` } },
+    ]),
+    ['multipart/form-data', { schema: { description: 'A form whose first file is the picture.' } }],
+  ]),
+};
+
+/** What a picture upload refused by the file store answers, for the routes' descriptions. */
+export const PICTURE_LIMIT_TEXT = '5 MB';
 
 export const PermissionName = Type.Union(PERMISSIONS.map((permission) => Type.Literal(permission)));
 

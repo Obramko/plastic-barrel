@@ -1664,6 +1664,10 @@ msgstr "Forced measurement"
 msgid "formerly {former}"
 msgstr "formerly {former}"
 
+#: src/features/settings/texts.ts
+msgid "Free space to keep (MiB)"
+msgstr "Free space to keep (MiB)"
+
 #: src/features/printer/ConfigHistory.tsx
 msgid "From"
 msgstr "From"
@@ -1919,6 +1923,10 @@ msgstr "Importing printer models needs the printers.manage permission."
 #: src/features/farm/time.ts
 msgid "in {hours} h {padded} min"
 msgstr "in {hours} h {padded} min"
+
+#: src/features/settings/texts.ts
+msgid "In the database"
+msgstr "In the database"
 
 #: src/features/farm/HoldDialog.tsx
 msgid "In your time zone."
@@ -2791,9 +2799,21 @@ msgstr "On a computer"
 msgid "On a phone"
 msgstr "On a phone"
 
+#: src/features/settings/texts.ts
+msgid "On the disk"
+msgstr "On the disk"
+
 #: src/features/settings/BedLevelSettings.tsx
 msgid "One command per line, at most 5, such as BED_MESH_CALIBRATE PROFILE={BED_PROFILE}. Only named commands with parameters, no raw G-code."
 msgstr "One command per line, at most 5, such as BED_MESH_CALIBRATE PROFILE={BED_PROFILE}. Only named commands with parameters, no raw G-code."
+
+#: src/features/settings/FarmSettingsView.tsx
+msgid "One MiB less"
+msgstr "One MiB less"
+
+#: src/features/settings/FarmSettingsView.tsx
+msgid "One MiB more"
+msgstr "One MiB more"
 
 #: src/app/api.ts
 msgid "One of the permissions no longer exists. Reload the page."
@@ -3557,6 +3577,10 @@ msgstr "State"
 msgid "Stay"
 msgstr "Stay"
 
+#: src/features/settings/texts.ts
+msgid "Storage"
+msgstr "Storage"
+
 #: src/features/farm/AddPrinterDialog.tsx
 msgid "Such as http://mittens.local:7125."
 msgstr "Such as http://mittens.local:7125."
@@ -3735,6 +3759,10 @@ msgstr "The farm’s value: {farmValue}"
 #: src/features/settings/BedLevelSettings.tsx
 msgid "The farm’s value: {value}"
 msgstr "The farm’s value: {value}"
+
+#: src/app/api.ts
+msgid "The file is larger than the server accepts here."
+msgstr "The file is larger than the server accepts here."
 
 #: src/app/api.ts
 msgid "The file is not a PNG, JPEG or WebP picture."
@@ -4022,6 +4050,10 @@ msgid "The server did not unlink the chat."
 msgstr "The server did not unlink the chat."
 
 #: src/app/api.ts
+msgid "The server does not accept this type of file here."
+msgstr "The server does not accept this type of file here."
+
+#: src/app/api.ts
 msgid "The server does not know this address. Reload the page."
 msgstr "The server does not know this address. Reload the page."
 
@@ -4032,6 +4064,14 @@ msgstr "The server does not know this printer database."
 #: src/app/api.ts
 msgid "The server does not know this setting."
 msgstr "The server does not know this setting."
+
+#: src/app/api.ts
+msgid "The server is almost out of disk space, so it did not store the file."
+msgstr "The server is almost out of disk space, so it did not store the file."
+
+#: src/app/api.ts
+msgid "The server no longer has this file. Upload it again."
+msgstr "The server no longer has this file. Upload it again."
 
 #: src/app/api.ts
 msgid "The server refused a connection from another site."
@@ -4064,6 +4104,10 @@ msgstr "The stepper driver of {subject} reports a short circuit"
 #: src/features/account/TokensPanel.tsx
 msgid "The token for {createdName} is shown only once. After you close this, nobody can see it again."
 msgstr "The token for {createdName} is shown only once. After you close this, nobody can see it again."
+
+#: src/features/settings/texts.ts
+msgid "The two choices apply to new files only. Files already stored stay where they are."
+msgstr "The two choices apply to new files only. Files already stored stay where they are."
 
 #: src/features/printer/ConfigHistory.tsx
 msgid "The two versions are the same."
@@ -4274,6 +4318,10 @@ msgstr "Upload a photo"
 msgid "Upload a picture"
 msgstr "Upload a picture"
 
+#: src/features/settings/texts.ts
+msgid "Uploads are refused when the disk would have less free space than this, so the database and logs never run out of room."
+msgstr "Uploads are refused when the disk would have less free space than this, so the database and logs never run out of room."
+
 #: src/features/printer/HostPanel.tsx
 msgid "Uptime"
 msgstr "Uptime"
@@ -4442,6 +4490,14 @@ msgstr "Whatever uses this token loses access at once."
 #: src/features/farm/HoldDialog.tsx
 msgid "When someone ends it"
 msgstr "When someone ends it"
+
+#: src/features/settings/texts.ts
+msgid "Where new configuration backups are stored"
+msgstr "Where new configuration backups are stored"
+
+#: src/features/settings/texts.ts
+msgid "Where new pictures are stored"
+msgstr "Where new pictures are stored"
 
 #: src/features/settings/SettingLevels.tsx
 msgid "Where this setting can be set"

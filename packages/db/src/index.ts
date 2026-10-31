@@ -31,13 +31,13 @@ export {
 } from './config-backups.ts';
 export { createDatabase, type Database } from './database.ts';
 export { type FarmSecretKey, FarmSecretRepository } from './farm-secrets.ts';
+export * from './files/index.ts';
 export { HoldRepository } from './holds.ts';
 export {
   detectImageType,
+  IMAGE_KIND,
   IMAGE_MEDIA_TYPES,
   type ImageMediaType,
-  ImageRepository,
-  type StoredImage,
 } from './images.ts';
 export { type MigrateOptions, migrateToLatest } from './migrations.ts';
 export {

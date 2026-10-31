@@ -1,4 +1,5 @@
-import { circleBed, rectangleBed } from '@plastic-barrel/core';
+import { circleBed, rectangleBed, sha256Hex } from '@plastic-barrel/core';
+import { FILE_GRACE_MS } from '@plastic-barrel/db';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestApp, type TestApp } from '../test-app.ts';
@@ -245,6 +246,14 @@ describe('printer model routes', () => {
     expect(image.headers['content-type']).toBe('image/png');
     expect(image.headers['cache-control']).toBe('private, max-age=31536000, immutable');
     expect(image.rawPayload.equals(PNG)).toBe(true);
+    expect(image.headers.etag).toBe(`"${imageId}"`);
+    const cached = await t.app.inject({
+      method: 'GET',
+      url: `/api/images/${imageId}`,
+      cookies: { pb_session: viewer },
+      headers: { 'if-none-match': `"${imageId}"` },
+    });
+    expect(cached.statusCode).toBe(304);
 
     const missing = await t.app.inject({
       method: 'GET',
@@ -255,19 +264,114 @@ describe('printer model routes', () => {
     const anonymous = await t.app.inject({ method: 'GET', url: `/api/images/${imageId}` });
     expect(anonymous.statusCode).toBe(401);
 
-    // Pruning spares a picture stored in the last few minutes; this one is older.
-    await t.database.db
-      .updateTable('images')
-      .set({ created_at: new Date('2026-01-01T00:00:00Z') })
-      .where('id', '=', imageId)
-      .execute();
+    // The picture is released with the model's use of it and goes once the grace has passed.
+    t.clock.advance(FILE_GRACE_MS + 1000);
     const removed = await t.app.inject({
       method: 'DELETE',
       url: `/api/printer-models/${model.id}/image`,
       cookies: { pb_session: admin },
     });
     expect(removed.json().imageId).toBeNull();
-    expect(await t.images.get(imageId)).toBeNull();
+    expect(await t.files.stat(imageId)).toBeNull();
+    const gone = await t.app.inject({
+      method: 'GET',
+      url: `/api/images/${imageId}`,
+      cookies: { pb_session: viewer },
+    });
+    expect(gone.statusCode).toBe(404);
+  });
+
+  it('takes a picture from a multipart form', async () => {
+    const model = await createModel({ ...mittens, name: 'Ginger 190' });
+    const boundary = 'cat-boundary';
+    const payload = Buffer.concat([
+      Buffer.from(
+        `--${boundary}\r\ncontent-disposition: form-data; name="file"; filename="ginger.png"\r\n` +
+          'content-type: image/png\r\n\r\n',
+      ),
+      PNG,
+      Buffer.from(`\r\n--${boundary}--\r\n`),
+    ]);
+    const uploaded = await t.app.inject({
+      method: 'PUT',
+      url: `/api/printer-models/${model.id}/image`,
+      cookies: { pb_session: admin },
+      headers: { 'content-type': `multipart/form-data; boundary=${boundary}` },
+      payload,
+    });
+    expect(uploaded.statusCode).toBe(200);
+    const image = await t.app.inject({
+      method: 'GET',
+      url: `/api/images/${uploaded.json().imageId}`,
+      cookies: { pb_session: viewer },
+    });
+    expect(image.rawPayload.equals(PNG)).toBe(true);
+  });
+
+  it('answers 404 to a model that does not exist and keeps nothing attached', async () => {
+    const response = await t.app.inject({
+      method: 'PUT',
+      url: '/api/printer-models/00000000-0000-4000-8000-000000000000/image',
+      cookies: { pb_session: admin },
+      headers: { 'content-type': 'image/png' },
+      payload: Buffer.concat([PNG, Buffer.from('nobody')]),
+    });
+    expect(response.statusCode).toBe(404);
+  });
+
+  it('does not serve a stored file that no model or printer shows', async () => {
+    const printer = await t.printers.create({
+      name: 'Cfg cat',
+      adapter: 'moonraker',
+      baseUrl: 'http://cfg.local',
+      apiKey: null,
+    });
+    const content = '[printer]\nkinematics: cartesian\n';
+    const sha256 = await sha256Hex(content);
+    await t.configBackups.save(
+      printer.id,
+      t.clock.now(),
+      [
+        {
+          path: 'printer.cfg',
+          sha256,
+          content,
+          sizeBytes: content.length,
+          modifiedAt: t.clock.now(),
+        },
+      ],
+      5,
+    );
+    expect(await t.files.stat(sha256)).not.toBeNull();
+    const response = await t.app.inject({
+      method: 'GET',
+      url: `/api/images/${sha256}`,
+      cookies: { pb_session: admin },
+    });
+    expect(response.statusCode).toBe(404);
+    expect(response.json().code).toBe('image_not_found');
+  });
+
+  it('answers 410 when the bytes of a shown picture are gone', async () => {
+    const model = await createModel({ ...mittens, name: 'Ginger 195' });
+    const bytes = Buffer.concat([PNG, Buffer.from('lost')]);
+    const uploaded = await t.app.inject({
+      method: 'PUT',
+      url: `/api/printer-models/${model.id}/image`,
+      cookies: { pb_session: admin },
+      headers: { 'content-type': 'image/png' },
+      payload: bytes,
+    });
+    const { imageId } = uploaded.json();
+    await t.disk.delete(imageId);
+    const response = await t.app.inject({
+      method: 'GET',
+      url: `/api/images/${imageId}`,
+      cookies: { pb_session: viewer },
+    });
+    expect(response.statusCode).toBe(410);
+    expect(response.json().code).toBe('file_missing');
+    expect(response.headers['cache-control'] ?? '').not.toMatch(/immutable/);
   });
 
   it('refuses a file that only claims to be a picture', async () => {
@@ -279,8 +383,9 @@ describe('printer model routes', () => {
       headers: { 'content-type': 'image/png' },
       payload: Buffer.from('<svg onload="alert(1)"/>'),
     });
-    expect(response.statusCode).toBe(400);
-    expect(response.json().code).toBe('invalid_image');
+    expect(response.statusCode).toBe(415);
+    expect(response.json().code).toBe('file_type_not_allowed');
+    expect((await t.models.getModel(model.id))?.imageId).toBeNull();
     const gif = await t.app.inject({
       method: 'PUT',
       url: `/api/printer-models/${model.id}/image`,
@@ -289,5 +394,19 @@ describe('printer model routes', () => {
       payload: Buffer.from('GIF89a'),
     });
     expect(gif.statusCode).toBe(415);
+  });
+
+  it('refuses a picture over 5 MB', async () => {
+    const model = await createModel({ ...mittens, name: 'Luna 210' });
+    const response = await t.app.inject({
+      method: 'PUT',
+      url: `/api/printer-models/${model.id}/image`,
+      cookies: { pb_session: admin },
+      headers: { 'content-type': 'image/png' },
+      payload: Buffer.concat([PNG, Buffer.alloc(6 * 1024 * 1024)]),
+    });
+    expect(response.statusCode).toBe(413);
+    expect(response.json().code).toBe('file_too_large');
+    expect((await t.models.getModel(model.id))?.imageId).toBeNull();
   });
 });

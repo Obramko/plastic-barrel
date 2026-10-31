@@ -1664,6 +1664,10 @@ msgstr "Примусове вимірювання"
 msgid "formerly {former}"
 msgstr "раніше {former}"
 
+#: src/features/settings/texts.ts
+msgid "Free space to keep (MiB)"
+msgstr "Скільки вільного місця залишати (МіБ)"
+
 #: src/features/printer/ConfigHistory.tsx
 msgid "From"
 msgstr "Від"
@@ -1919,6 +1923,10 @@ msgstr "Для імпорту моделей принтерів потрібен
 #: src/features/farm/time.ts
 msgid "in {hours} h {padded} min"
 msgstr "за {hours} год {padded} хв"
+
+#: src/features/settings/texts.ts
+msgid "In the database"
+msgstr "У базі даних"
 
 #: src/features/farm/HoldDialog.tsx
 msgid "In your time zone."
@@ -2791,9 +2799,21 @@ msgstr "На комп’ютері"
 msgid "On a phone"
 msgstr "На телефоні"
 
+#: src/features/settings/texts.ts
+msgid "On the disk"
+msgstr "На диску"
+
 #: src/features/settings/BedLevelSettings.tsx
 msgid "One command per line, at most 5, such as BED_MESH_CALIBRATE PROFILE={BED_PROFILE}. Only named commands with parameters, no raw G-code."
 msgstr "Одна команда на рядок, не більше 5, наприклад BED_MESH_CALIBRATE PROFILE={BED_PROFILE}. Лише іменовані команди з параметрами, без сирого G-коду."
+
+#: src/features/settings/FarmSettingsView.tsx
+msgid "One MiB less"
+msgstr "На один МіБ менше"
+
+#: src/features/settings/FarmSettingsView.tsx
+msgid "One MiB more"
+msgstr "На один МіБ більше"
 
 #: src/app/api.ts
 msgid "One of the permissions no longer exists. Reload the page."
@@ -3557,6 +3577,10 @@ msgstr "Стан"
 msgid "Stay"
 msgstr "Залишитися"
 
+#: src/features/settings/texts.ts
+msgid "Storage"
+msgstr "Сховище"
+
 #: src/features/farm/AddPrinterDialog.tsx
 msgid "Such as http://mittens.local:7125."
 msgstr "Наприклад, http://mittens.local:7125."
@@ -3735,6 +3759,10 @@ msgstr "Значення ферми: {farmValue}"
 #: src/features/settings/BedLevelSettings.tsx
 msgid "The farm’s value: {value}"
 msgstr "Значення ферми: {value}"
+
+#: src/app/api.ts
+msgid "The file is larger than the server accepts here."
+msgstr "Файл більший, ніж сервер тут приймає."
 
 #: src/app/api.ts
 msgid "The file is not a PNG, JPEG or WebP picture."
@@ -4022,6 +4050,10 @@ msgid "The server did not unlink the chat."
 msgstr "Сервер не відв’язав чат."
 
 #: src/app/api.ts
+msgid "The server does not accept this type of file here."
+msgstr "Сервер не приймає тут файли такого типу."
+
+#: src/app/api.ts
 msgid "The server does not know this address. Reload the page."
 msgstr "Сервер не знає цієї адреси. Перезавантажте сторінку."
 
@@ -4032,6 +4064,14 @@ msgstr "Сервер не знає цієї бази принтерів."
 #: src/app/api.ts
 msgid "The server does not know this setting."
 msgstr "Сервер не знає такого налаштування."
+
+#: src/app/api.ts
+msgid "The server is almost out of disk space, so it did not store the file."
+msgstr "На сервері майже закінчилося місце на диску, тому файл не збережено."
+
+#: src/app/api.ts
+msgid "The server no longer has this file. Upload it again."
+msgstr "Сервер більше не має цього файлу. Завантажте його ще раз."
 
 #: src/app/api.ts
 msgid "The server refused a connection from another site."
@@ -4064,6 +4104,10 @@ msgstr "Драйвер крокового двигуна {subject} повідо�
 #: src/features/account/TokensPanel.tsx
 msgid "The token for {createdName} is shown only once. After you close this, nobody can see it again."
 msgstr "Токен для {createdName} показано лише один раз. Після закриття його ніхто більше не побачить."
+
+#: src/features/settings/texts.ts
+msgid "The two choices apply to new files only. Files already stored stay where they are."
+msgstr "Обидва вибори стосуються лише нових файлів. Файли, що вже збережені, залишаються там, де були."
 
 #: src/features/printer/ConfigHistory.tsx
 msgid "The two versions are the same."
@@ -4274,6 +4318,10 @@ msgstr "Завантажити фото"
 msgid "Upload a picture"
 msgstr "Завантажити зображення"
 
+#: src/features/settings/texts.ts
+msgid "Uploads are refused when the disk would have less free space than this, so the database and logs never run out of room."
+msgstr "Завантаження відхиляється, якщо після нього на диску залишилося б менше вільного місця, ніж указано тут. Так базі даних і журналам завжди вистачає місця."
+
 #: src/features/printer/HostPanel.tsx
 msgid "Uptime"
 msgstr "Час роботи"
@@ -4442,6 +4490,14 @@ msgstr "Усе, що користується цим токеном, одраз�
 #: src/features/farm/HoldDialog.tsx
 msgid "When someone ends it"
 msgstr "Коли хтось її завершить"
+
+#: src/features/settings/texts.ts
+msgid "Where new configuration backups are stored"
+msgstr "Де зберігати нові резервні копії конфігурації"
+
+#: src/features/settings/texts.ts
+msgid "Where new pictures are stored"
+msgstr "Де зберігати нові зображення"
 
 #: src/features/settings/SettingLevels.tsx
 msgid "Where this setting can be set"

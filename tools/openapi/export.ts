@@ -38,7 +38,7 @@ const app = await buildApp({
   printers: unused,
   places: unused,
   models: unused,
-  images: unused,
+  files: unused,
   secrets: unused,
   notifications: unused,
   printerLog: unused,

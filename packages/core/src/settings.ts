@@ -17,6 +17,10 @@ export type PlacesOpen = (typeof PLACES_OPEN)[number];
 export const ON_OFF = ['on', 'off'] as const;
 export type OnOff = (typeof ON_OFF)[number];
 
+/** Where a stored file's bytes live: on the data volume's disk, or in a database row. */
+export const FILE_BACKENDS = ['disk', 'database'] as const;
+export type FileBackend = (typeof FILE_BACKENDS)[number];
+
 /** The columns the one table can be sorted by. */
 export const TABLE_SORT_COLUMNS = ['name', 'place', 'state', 'progress', 'ends', 'file'] as const;
 export type TableSortColumn = (typeof TABLE_SORT_COLUMNS)[number];
@@ -71,6 +75,12 @@ export interface Settings {
   configBackupIntervalH: number;
   /** How many versions of each configuration file the backups keep (spec 4.15). */
   configBackupKeepVersions: number;
+  /** Where new pictures are stored; files already stored stay where they are. */
+  fileBackendImage: FileBackend;
+  /** Where new configuration backups are stored; files already stored stay where they are. */
+  fileBackendConfig: FileBackend;
+  /** The free space an upload must leave on the disk, in MiB, so the database and logs keep room. */
+  fileReserveMiB: number;
   /**
    * How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no
    * cooling (spec 4.1.8).
@@ -248,6 +258,21 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   configBackupKeepVersions: {
     type: { kind: 'integer', minimum: 1, maximum: 1000 },
     default: 50,
+    scopes: ['farm'],
+  },
+  fileBackendImage: {
+    type: { kind: 'choice', values: FILE_BACKENDS },
+    default: 'disk',
+    scopes: ['farm'],
+  },
+  fileBackendConfig: {
+    type: { kind: 'choice', values: FILE_BACKENDS },
+    default: 'database',
+    scopes: ['farm'],
+  },
+  fileReserveMiB: {
+    type: { kind: 'integer', minimum: 0, maximum: 1048576 },
+    default: 1024,
     scopes: ['farm'],
   },
   coolingMin: {
