@@ -1166,7 +1166,8 @@ the mockups. (C4)
 {11.3} M2, "queue and clear": parts, products, plates and orders with batches, margins and stock; queues
 with priority; file upload, the slicer endpoint, analysis, markers and distribution; plate cleared from
 the UI, bots, macros and service files; rejects, including `exclude_object`; repeat; farm-side pre-heat;
-reconciliation and recovery.
+reconciliation and recovery. It is split into M2a catalog, M2b files and printing, and M2c queues and
+their consequences; the catalog is designed in `2026-10-31-m2a-catalog-design.md` (12.4ar).
 
 {11.4} M3, "smart scheduler", as the scheduler design (`2026-10-28-scheduler-design.md`) describes:
 schedules and presence with announced changes; rounds and the round forecast for the overview and the
@@ -1360,6 +1361,19 @@ than that. The simulation would then hold that the idle rule needs no more round
 several walks the levels once per key. It could take a list of keys and walk the levels once. Look
 at the places that read settings one by one (`effectiveSettings`, `resolvePrinterSettings`, the
 scheduler's input) and move them to the batch form where it saves work.
+
+{12.4ar} The M2a catalog: parts with colour roles, products, plates sliced for a printer profile and
+filament profiles, orders with batches, margins and colour rules, and stock kept per filament. Designed
+in `2026-10-31-m2a-catalog-design.md`, which replaces the counter of complete kits in 3.10 and 4.11.2.
+
+{12.4as} Order groups: several orders under one name, for example one customer's cat wands and laser
+mice, shown and changed together.
+
+{12.4at} Creating several orders at once: in the order form, a person adds dates with a quantity for
+each ("100 cat wands by Monday, 1900 by the end of the month"), and the form creates one order per
+date, in a group (12.4as) if the person wants.
+
+{12.4au} An integration with the Orca slicer's cloud, for example to read filament profiles from it.
 
 {12.5} Doubtful: a customer portal.
 
