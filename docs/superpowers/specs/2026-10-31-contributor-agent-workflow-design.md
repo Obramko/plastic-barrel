@@ -125,6 +125,19 @@ the repository, where the pull request can update them.
 The issue writer runs every issue text through the private terms check before showing it to the owner
 (see "What stays private").
 
+### Language
+
+Texts written for people on GitHub come in two languages: issues, and the owner's comments that answer
+questions or record decisions. English comes first and is the version that counts. A Ukrainian
+translation follows under a heading that marks it as a translation. When the two disagree, the English
+text is right, and whoever notices the difference fixes the translation.
+
+The private terms check runs on both versions, because a translation can let a private word slip in
+that the English text avoided.
+
+Everything else stays in English only: pull request descriptions, commit messages, specs, plans, ADRs
+and code. A contributor's agent may write its own comments in English only.
+
 ### Labels and states
 
 **[default, open for the grill]** A task can only be taken when it carries `ready`. A forgotten
@@ -438,6 +451,7 @@ files, documentation or texts the owner's sessions write **[default]**.
 | A flaky test under load gets "fixed" with retries | reported in the pull request instead |
 | A global agent setting fights a project rule | the agent lists conflicts and asks its person; no confirmation, no contribution |
 | A supply chain change hides in the lockfile | new dependencies only from the plan; the reviewer reads every lockfile change |
+| The Ukrainian translation drifts from the English text | English is the version that counts; the translation is fixed when someone notices |
 
 ## Open for the grill
 
@@ -452,7 +466,8 @@ the claim, draft and release rules; containers for every check; owner comments a
 written into the spec or plan by the pull request; the reviewer checking that no unagreed decision
 slipped in; `git` as the only required tool with the five ways to reach GitHub; the CLA; the 7-day rule
 for review changes; how the circle grows; the owner choosing and reading every issue; model names with
-their closest equivalents; the contributor's own `.private-terms`.
+their closest equivalents; the contributor's own `.private-terms`; issues and the owner's answers in
+English with a Ukrainian translation, everything else in English only.
 
 Marked **[default]** above and left to the owner to change: no UI tasks at first; the issue template's
 fields; the label scheme (also open for the grill); the watcher proposing releases in one batch; numbered
@@ -480,7 +495,8 @@ None of these are made yet.
    rule that project rules override global settings, memory and habits.
 3. `CONTRIBUTING.md`: a section on taking an issue (Triage role, fork, CLA, timers), and a pointer to the
    agent instructions.
-4. `.github/ISSUE_TEMPLATE/agent-task.md` with the fields from "Issue body".
+4. `.github/ISSUE_TEMPLATE/agent-task.md` with the fields from "Issue body" and the translation
+   heading from "Language".
 5. The pull request template: `Closes #`, decisions written with links, departures from the plan,
    checks that ran, the CLA box.
 6. `CLA.md`, read by a lawyer, and an ADR for the contributor licence agreement.
