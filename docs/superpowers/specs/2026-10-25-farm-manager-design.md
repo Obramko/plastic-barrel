@@ -1275,6 +1275,21 @@ say whether to go to the printers: green when you can go, orange (and "Пора"
 value and a personal override, and is absent for people without `printers.view` and on kiosks.
 Designed in `2026-10-29-favicon-badge-design.md`; built.
 
+{12.4ad} Notification cleanup. Notifications about a state ("print finished, clear the plate", "needs a
+check", "went offline") close by themselves when the state ends: they stay in the history, dimmed, and
+leave the unread count. The grouping window `telegramGroupS` becomes `notificationGroupS`, a setting for
+every channel with a farm value and a personal override (a private chat uses its user's value, a group
+chat the farm's). Designed in `2026-10-30-notification-cleanup-design.md`; not built.
+
+{12.4ae} Print history. A record of every print, separate from notifications and kept when they are
+deleted; an import of Moonraker's job history where a printer has it; the hours each printer has
+worked; statistics on top of that (see also {12.4k}).
+
+{12.4af} Rules for messages a channel already sent. Review whether the manager may edit or delete them.
+Ideas: a mode where old messages remove themselves from the chat; a pinned message with the time of
+the next visit today that is edited instead of sending a new one each time. The first step, a
+`closedMessages` setting, is in the notification cleanup design.
+
 {12.5} Doubtful: a customer portal.
 
 ## 13. Left to the builder
