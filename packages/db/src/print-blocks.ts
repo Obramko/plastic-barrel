@@ -168,6 +168,26 @@ export async function liftBlocksOn(
   return rows.map((row) => row.id);
 }
 
+/**
+ * Lifts every block not lifted yet that is set on this printer, as part of archiving it. A one-off
+ * block whose end has passed is lifted too, as `liftBlocksOn` does.
+ */
+export async function liftPrinterBlocks(
+  trx: Transaction<Database>,
+  printerId: string,
+  at: Date,
+): Promise<string[]> {
+  const rows = await trx
+    .updateTable('print_blocks')
+    .set({ lifted_at: at, lifted_by: LIFTED_BY_SYSTEM, updated_at: at })
+    .where('scope_kind', '=', 'printer')
+    .where('scope_id', '=', printerId)
+    .where('lifted_at', 'is', null)
+    .returning('id')
+    .execute();
+  return rows.map((row) => row.id);
+}
+
 function scopeColumns(scope: BlockScope) {
   return {
     scope_kind: scope.kind,

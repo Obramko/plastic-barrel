@@ -256,7 +256,7 @@ describe('PlaceRepository', () => {
       columns: 2,
     });
     const pumpkin = await printers.create({
-      ...printer('Pumpkin'),
+      ...printer('Pickles'),
       placement: { placeId: post.id, row: 0, column: 0 },
     });
     let deleted: Promise<boolean> | undefined;

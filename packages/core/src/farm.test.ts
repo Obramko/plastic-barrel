@@ -16,6 +16,7 @@ import {
   type LatestBedMeasurements,
   type ManualFilament,
   PlateInUseError,
+  PrinterBusyError,
   type StoredPrinter,
   type StoredRuntime,
 } from './farm.ts';
@@ -3075,5 +3076,163 @@ describe('observing snapshots', () => {
     await farm.whenIdle();
     expect(seen).toEqual([['a', 'online']]);
     await farm.stop();
+  });
+});
+
+describe('archiving', () => {
+  function heating(): PrinterSnapshot {
+    const snapshot = online('printing');
+    return {
+      ...snapshot,
+      job: { ...snapshot.job, progress: 0 },
+      heaters: [
+        { id: 'heater_bed', kind: 'bed', temperature: 25, target: 60, power: 1, maxPower: 1 },
+      ],
+    };
+  }
+
+  it('closes the adapter, drops the printer and fires printerRemoved', async () => {
+    const { store, adapters, hooks, farm } = await setup([printer('a', awaitingCheck)]);
+    const removed: string[] = [];
+    hooks.printerRemoved.tap('test', (gone) => {
+      removed.push(gone.id);
+    });
+    adapters.get('a')?.push(online());
+    await farm.whenIdle();
+    const result = await farm.archive('a', async () => {
+      store.printers = [];
+      return { liftedBlocks: [] };
+    });
+    expect(result).toEqual({ liftedBlocks: [] });
+    expect(adapters.get('a')?.stopped).toBe(true);
+    expect(farm.view('a')).toBeNull();
+    expect(removed).toEqual(['a']);
+  });
+
+  it.each([
+    ['printing', online('printing'), 'printing'],
+    ['paused', online('paused'), 'paused'],
+    ['heating', heating(), 'heating'],
+  ] as const)('refuses a %s printer without calling persist', async (_, snapshot, state) => {
+    const { adapters, farm } = await setup([printer('a', { ...awaitingCheck, name: 'Mittens' })]);
+    adapters.get('a')?.push(snapshot);
+    await farm.whenIdle();
+    const persist = vi.fn(async () => true);
+    const refused = await farm.archive('a', persist).catch((error: unknown) => error);
+    expect(refused).toBeInstanceOf(PrinterBusyError);
+    expect(refused).toMatchObject({ id: 'a', printerName: 'Mittens', state });
+    expect(persist).not.toHaveBeenCalled();
+    expect(adapters.get('a')?.stopped).toBe(false);
+    expect(farm.view('a')).not.toBeNull();
+  });
+
+  it('refuses when a print starts while the archive waits for the queue', async () => {
+    const { adapters, farm } = await setup([printer('a', awaitingCheck)]);
+    adapters.get('a')?.push(online());
+    await farm.whenIdle();
+    // The snapshot is queued but not applied yet when the archive is asked for.
+    adapters.get('a')?.push(online('printing'));
+    const persist = vi.fn(async () => true);
+    await expect(farm.archive('a', persist)).rejects.toMatchObject({ state: 'printing' });
+    expect(persist).not.toHaveBeenCalled();
+  });
+
+  it('archives a printer whose plate waits to be cleared', async () => {
+    const { store, adapters, farm } = await setup([printer('a', awaitingCheck)]);
+    adapters.get('a')?.push(online('printing'));
+    adapters.get('a')?.push(online('complete'));
+    await farm.whenIdle();
+    expect(farm.view('a')?.state).toBe('awaiting_clear');
+    const archived = await farm.archive('a', async () => {
+      store.printers = [];
+      return true;
+    });
+    expect(archived).toBe(true);
+    expect(farm.view('a')).toBeNull();
+  });
+
+  it('drops adapter events that arrive while the archive is written', async () => {
+    const { store, adapters, hooks, farm } = await setup([printer('a', awaitingCheck)]);
+    adapters.get('a')?.push(online());
+    await farm.whenIdle();
+    const before = store.saved.get('a');
+    const published: string[] = [];
+    hooks.printerUpdated.tapPromise('test', async (view) => {
+      published.push(view.id);
+    });
+    await farm.archive('a', async () => {
+      // Queued behind the archive: it must not touch a printer that has left the farm.
+      adapters.get('a')?.push(online('printing'));
+      store.printers = [];
+      return true;
+    });
+    expect(store.saved.get('a')).toEqual(before);
+    expect(published).toEqual([]);
+  });
+
+  it('answers null and keeps the printer when persist finds nothing', async () => {
+    const { adapters, hooks, farm } = await setup([printer('a', awaitingCheck)]);
+    const removed: string[] = [];
+    hooks.printerRemoved.tap('test', (gone) => {
+      removed.push(gone.id);
+    });
+    expect(await farm.archive('a', async () => null)).toBeNull();
+    expect(adapters.get('a')?.stopped).toBe(false);
+    expect(removed).toEqual([]);
+  });
+
+  it('answers null for a printer the farm does not run', async () => {
+    const { farm } = await setup([]);
+    const persist = vi.fn(async () => true);
+    expect(await farm.archive('ghost', persist)).toBeNull();
+    expect(persist).not.toHaveBeenCalled();
+  });
+
+  it('raises no offline notification for an archived printer', async () => {
+    const { store, adapters, farm, clock } = await setup([printer('a', awaitingCheck)]);
+    await farm.setFarmSettings({ coolingMin: 0, offlineNotifyMin: 5 });
+    adapters.get('a')?.push(online());
+    adapters.get('a')?.push(emptySnapshot('unreachable'));
+    await farm.whenIdle();
+    await farm.archive('a', async () => {
+      store.printers = [];
+      return true;
+    });
+    clock.advance(600_000);
+    await farm.notifyOffline();
+    expect(store.notifications).toEqual([]);
+  });
+
+  it('latches the first-connection check when a restored printer is reloaded', async () => {
+    const { store, adapters, farm } = await setup([printer('a', awaitingCheck)]);
+    const stored = store.printers[0] as StoredPrinter;
+    await farm.archive('a', async () => {
+      store.printers = [];
+      return true;
+    });
+    // Restoring clears ever_connected and the latch in storage, then the route reloads the printer.
+    store.printers = [{ ...stored, everConnected: false, needsCheck: null }];
+    store.saved.delete('a');
+    await farm.reload('a');
+    adapters.get('a')?.push(online());
+    await farm.whenIdle();
+    expect(farm.view('a')?.needsCheck).toEqual({ reason: 'first_connection' });
+  });
+
+  it('starts cleanly with an open warning of a printer it does not run', async () => {
+    const { farm } = await setup([printer('a', awaitingCheck)], (store) => {
+      store.log.push({
+        id: 'w1',
+        printerId: 'archived-cat',
+        condition: 'host_overheating',
+        subject: null,
+        severity: 'warning',
+        message: null,
+        value: 85,
+        raisedAt: new Date('2026-10-25T12:00:00Z'),
+        clearedAt: null,
+      });
+    });
+    expect(farm.views().map((view) => view.id)).toEqual(['a']);
   });
 });

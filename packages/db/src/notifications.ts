@@ -46,6 +46,8 @@ export interface NotificationListOptions {
   before?: string | undefined;
   /** Also those meant for other people, for a caller that routes them; read state stays `userId`'s. */
   everyone?: boolean;
+  /** Only those about this printer. */
+  printerId?: string | undefined;
 }
 
 /**
@@ -110,6 +112,9 @@ export class NotificationRepository {
       .orderBy('notifications.id', 'desc')
       .limit(options.limit);
     if (options.unreadOnly) query = query.where('notification_reads.read_at', 'is', null);
+    if (options.printerId !== undefined) {
+      query = query.where('notifications.printer_id', '=', options.printerId);
+    }
     if (options.before !== undefined) {
       // A cursor that no longer exists (everything was deleted) compares with null: an empty page.
       query = query.where(

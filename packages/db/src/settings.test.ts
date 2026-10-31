@@ -177,7 +177,8 @@ describe('model and printer overrides', () => {
   });
 
   it('drops a printer’s values with the printer, and a model’s and its profiles’ with the model', async () => {
-    await printers.delete(pumpkin, now);
+    await printers.archive(pumpkin, { at: now });
+    await printers.deleteArchived(pumpkin, now);
     await models.deleteModel(mittens);
     const { rows } = await sql<{
       n: number;

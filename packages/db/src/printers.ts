@@ -15,7 +15,7 @@ import type { Database, PrintersTable } from './database.ts';
 import type { FileStore } from './files/index.ts';
 import { checkPlacement, type Placement } from './places.ts';
 import { checkPowerSource } from './power-sources.ts';
-import { hasOpenBlock } from './print-blocks.ts';
+import { hasOpenBlock, liftPrinterBlocks } from './print-blocks.ts';
 import { lockProfile } from './printer-models.ts';
 import { decryptSecret, encryptSecret } from './secrets.ts';
 
@@ -144,6 +144,25 @@ function toRecord(row: PrinterRow): PrinterRecord {
   };
 }
 
+function toArchived(row: {
+  id: string;
+  name: string;
+  archived_at: Date | null;
+  archived_from: unknown;
+  image_id: string | null;
+  model_name: string | null;
+  model_image_id: string | null;
+}): ArchivedPrinter {
+  return {
+    id: row.id,
+    name: row.name,
+    modelName: row.model_name,
+    imageId: row.image_id ?? row.model_image_id,
+    archivedAt: row.archived_at as Date,
+    archivedFrom: (row.archived_from ?? null) as ArchivedFrom | null,
+  };
+}
+
 export type PrinterRuleCode = 'has_blocks';
 
 /** A change the printer's records forbid. The message says why, for people. */
@@ -154,6 +173,68 @@ export class PrinterRuleError extends Error {
     super(message);
     this.code = code;
   }
+}
+
+/** Another active printer has the name, ignoring case and outer spaces. */
+export class NameTakenError extends Error {
+  constructor(name: string) {
+    super(`A printer named ${name} exists already`);
+  }
+}
+
+/** Runs `work`, turning a clash with another active printer's name into a `NameTakenError`. */
+async function namingOrThrow<T>(name: string, work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    if (
+      typeof error === 'object' &&
+      error !== null &&
+      'code' in error &&
+      error.code === '23505' &&
+      'constraint' in error &&
+      error.constraint === 'printers_active_name_unique'
+    ) {
+      throw new NameTakenError(name);
+    }
+    throw error;
+  }
+}
+
+/** What archiving a printer undid around it. */
+export interface ArchiveResult {
+  /** Ids of the print blocks that were lifted because they were set on the printer. */
+  liftedBlocks: string[];
+  /** Names of the shared lights that lost the printer as their driver. */
+  sharedLightsStopped: string[];
+}
+
+/** Where a printer stood when it was archived, copied then; the place may be gone since. */
+export interface ArchivedFrom {
+  placeName: string;
+  /** Counted from 0, as the printer's place row. */
+  row: number;
+  /** Counted from 0, as the printer's place column. */
+  column: number;
+  locationName: string;
+}
+
+/** A printer that was archived, as the archive lists it. */
+export interface ArchivedPrinter {
+  id: string;
+  name: string;
+  /** The display name of the printer's model; null without a profile. */
+  modelName: string | null;
+  /** The printer's own photo, else its model's picture; null for none. */
+  imageId: string | null;
+  archivedAt: Date;
+  /** Where the printer stood; null when it stood nowhere. */
+  archivedFrom: ArchivedFrom | null;
+}
+
+export interface ArchivedPrinterDetails extends ArchivedPrinter {
+  /** What the archive still holds of the printer. */
+  counts: { log: number; bedMeasurements: number; configVersions: number };
 }
 
 export class PrinterRepository {
@@ -176,7 +257,14 @@ export class PrinterRepository {
   }
 
   async create(input: NewPrinter): Promise<PrinterRecord> {
-    const id = await this.#db.transaction().execute(async (trx) => {
+    const id = await namingOrThrow(input.name, () => this.#insert(input));
+    const created = await this.get(id);
+    if (created === null) throw new Error(`Printer ${id} vanished right after it was created`);
+    return created;
+  }
+
+  async #insert(input: NewPrinter): Promise<string> {
+    return this.#db.transaction().execute(async (trx) => {
       const placement = input.placement ?? null;
       if (placement !== null) await checkPlacement(trx, null, placement);
       const profileId = input.profileId ?? null;
@@ -204,9 +292,6 @@ export class PrinterRepository {
         .executeTakeFirstOrThrow();
       return row.id;
     });
-    const created = await this.get(id);
-    if (created === null) throw new Error(`Printer ${id} vanished right after it was created`);
-    return created;
   }
 
   #select() {
@@ -232,14 +317,191 @@ export class PrinterRepository {
       ]);
   }
 
+  /** The active printers; archived ones are listed by `listArchived`. */
   async list(): Promise<PrinterRecord[]> {
-    const rows = await this.#select().orderBy('printers.name').execute();
+    const rows = await this.#select()
+      .where('printers.archived_at', 'is', null)
+      .orderBy('printers.name')
+      .execute();
     return rows.map(toRecord);
   }
 
   async get(id: string): Promise<PrinterRecord | null> {
-    const row = await this.#select().where('printers.id', '=', id).executeTakeFirst();
+    const row = await this.#select()
+      .where('printers.id', '=', id)
+      .where('printers.archived_at', 'is', null)
+      .executeTakeFirst();
     return row === undefined ? null : toRecord(row);
+  }
+
+  /** Whether the printer is active or archived; null when there is none. */
+  async status(id: string): Promise<'active' | 'archived' | null> {
+    const row = await this.#db
+      .selectFrom('printers')
+      .select('archived_at')
+      .where('id', '=', id)
+      .executeTakeFirst();
+    return row === undefined ? null : row.archived_at === null ? 'active' : 'archived';
+  }
+
+  /** Names of the shared lights the printer drives, for the archive dialog. */
+  async sharedLightsDrivenBy(id: string): Promise<string[]> {
+    const rows = await this.#db
+      .selectFrom('shared_lights')
+      .select('name')
+      .where('driving_printer_id', '=', id)
+      .orderBy('name')
+      .execute();
+    return rows.map((row) => row.name);
+  }
+
+  /**
+   * Archives an active printer in one transaction: it leaves its cell, place and power source, its
+   * open warnings close, the print blocks set on it are lifted, and it leaves the shared lights it
+   * was on, which lose it as their driver. Its records, key and own light descriptors stay. Where it
+   * stood is kept for people, read from the row locked here, so a move that races the archive cannot
+   * leave a stale spot. Null when there is no such active printer.
+   */
+  async archive(id: string, input: { at: Date }): Promise<ArchiveResult | null> {
+    const { at } = input;
+    return this.#db.transaction().execute(async (trx) => {
+      const found = await trx
+        .selectFrom('printers')
+        .leftJoin('places', 'places.id', 'printers.place_id')
+        .leftJoin('locations', 'locations.id', 'places.location_id')
+        .select([
+          'places.name as place_name',
+          'locations.name as location_name',
+          'printers.place_row',
+          'printers.place_column',
+        ])
+        .where('printers.id', '=', id)
+        .where('printers.archived_at', 'is', null)
+        .forUpdate('printers')
+        .executeTakeFirst();
+      if (found === undefined) return null;
+      const from: ArchivedFrom | null =
+        found.place_name === null ||
+        found.location_name === null ||
+        found.place_row === null ||
+        found.place_column === null
+          ? null
+          : {
+              placeName: found.place_name,
+              row: found.place_row,
+              column: found.place_column,
+              locationName: found.location_name,
+            };
+      await trx
+        .updateTable('printers')
+        .set({
+          archived_at: at,
+          archived_from: from === null ? null : JSON.stringify(from),
+          place_id: null,
+          place_row: null,
+          place_column: null,
+          power_source_id: null,
+        })
+        .where('id', '=', id)
+        .execute();
+      await trx
+        .updateTable('printer_log')
+        .set({ cleared_at: at })
+        .where('printer_id', '=', id)
+        .where('cleared_at', 'is', null)
+        .execute();
+      const liftedBlocks = await liftPrinterBlocks(trx, id, at);
+      await trx.deleteFrom('shared_light_printers').where('printer_id', '=', id).execute();
+      const stopped = await trx
+        .updateTable('shared_lights')
+        .set({ driving_printer_id: null })
+        .where('driving_printer_id', '=', id)
+        .returning('name')
+        .execute();
+      return { liftedBlocks, sharedLightsStopped: stopped.map((row) => row.name).sort() };
+    });
+  }
+
+  /**
+   * Brings an archived printer back, with no place and as one that never connected, under its old
+   * name or `input.name`. Null when the printer is not archived. A name an active printer has throws
+   * `NameTakenError` and changes nothing.
+   */
+  async restore(id: string, input: { name?: string }): Promise<PrinterRecord | null> {
+    const restored = await this.#db.transaction().execute(async (trx) => {
+      const found = await trx
+        .selectFrom('printers')
+        .select('name')
+        .where('id', '=', id)
+        .where('archived_at', 'is not', null)
+        .forUpdate()
+        .executeTakeFirst();
+      if (found === undefined) return false;
+      const name = input.name ?? found.name;
+      await namingOrThrow(name, () =>
+        trx
+          .updateTable('printers')
+          .set({
+            archived_at: null,
+            archived_from: null,
+            ever_connected: false,
+            needs_check_reason: null,
+            name,
+          })
+          .where('id', '=', id)
+          .execute(),
+      );
+      return true;
+    });
+    return restored ? this.get(id) : null;
+  }
+
+  #selectArchived() {
+    return this.#db
+      .selectFrom('printers')
+      .leftJoin('printer_profiles', 'printer_profiles.id', 'printers.profile_id')
+      .leftJoin('printer_models', 'printer_models.id', 'printer_profiles.model_id')
+      .select([
+        'printers.id',
+        'printers.name',
+        'printers.archived_at',
+        'printers.archived_from',
+        'printers.image_id',
+        'printer_models.name as model_name',
+        'printer_models.image_id as model_image_id',
+      ])
+      .where('printers.archived_at', 'is not', null);
+  }
+
+  /** The archived printers, the latest archived first. */
+  async listArchived(): Promise<ArchivedPrinter[]> {
+    const rows = await this.#selectArchived()
+      .orderBy('printers.archived_at', 'desc')
+      .orderBy('printers.id')
+      .execute();
+    return rows.map(toArchived);
+  }
+
+  /** One archived printer with what the archive holds of it; null when it is unknown or active. */
+  async getArchived(id: string): Promise<ArchivedPrinterDetails | null> {
+    const row = await this.#selectArchived().where('printers.id', '=', id).executeTakeFirst();
+    if (row === undefined) return null;
+    const count = async (table: 'printer_log' | 'bed_measurements' | 'config_versions') => {
+      const result = await this.#db
+        .selectFrom(table)
+        .select((eb) => eb.fn.countAll<string>().as('n'))
+        .where('printer_id', '=', id)
+        .executeTakeFirstOrThrow();
+      return Number(result.n);
+    };
+    return {
+      ...toArchived(row),
+      counts: {
+        log: await count('printer_log'),
+        bedMeasurements: await count('bed_measurements'),
+        configVersions: await count('config_versions'),
+      },
+    };
   }
 
   async getSecret(id: string): Promise<string | null> {
@@ -278,8 +540,16 @@ export class PrinterRepository {
       .execute();
   }
 
-  /** Refuses a cell that is taken or outside its place with a `PlaceRuleError`. */
+  /**
+   * Refuses a cell that is taken or outside its place with a `PlaceRuleError`, and a name another
+   * active printer has with a `NameTakenError`. An archived printer is left as it is.
+   */
   async update(id: string, changes: PrinterChanges): Promise<void> {
+    const apply = () => this.#update(id, changes);
+    await (changes.name === undefined ? apply() : namingOrThrow(changes.name, apply));
+  }
+
+  async #update(id: string, changes: PrinterChanges): Promise<void> {
     const values: Record<string, unknown> = {};
     if (changes.name !== undefined) values.name = changes.name;
     if (changes.baseUrl !== undefined) values.base_url = changes.baseUrl;
@@ -314,46 +584,55 @@ export class PrinterRepository {
             : (current?.place_id ?? null);
         if (powerSourceId != null) await checkPowerSource(trx, powerSourceId, placeId);
       }
-      await trx.updateTable('printers').set(values).where('id', '=', id).execute();
+      await trx
+        .updateTable('printers')
+        .set(values)
+        .where('id', '=', id)
+        .where('archived_at', 'is', null)
+        .execute();
     });
   }
 
-  /** Sets the temperature series the chart leaves out, each once. False for no printer. */
+  /** Sets the temperature series the chart leaves out, each once. False for no active printer. */
   async setHiddenTemperatureSeries(id: string, series: readonly string[]): Promise<boolean> {
     const result = await this.#db
       .updateTable('printers')
       .set({ hidden_temperature_series: [...new Set(series)] })
       .where('id', '=', id)
+      .where('archived_at', 'is', null)
       .executeTakeFirst();
     return result.numUpdatedRows > 0n;
   }
 
-  /** Keeps a filament entered by hand, or forgets it with null. False for no printer. */
+  /** Keeps a filament entered by hand, or forgets it with null. False for no active printer. */
   async setManualFilament(id: string, filament: ManualFilament | null): Promise<boolean> {
     const result = await this.#db
       .updateTable('printers')
       .set({ manual_filament: filament === null ? null : JSON.stringify(filament) })
       .where('id', '=', id)
+      .where('archived_at', 'is', null)
       .executeTakeFirst();
     return result.numUpdatedRows > 0n;
   }
 
-  /** Keeps the Spoolman spool active on the printer, or null for none. False for no printer. */
+  /** Keeps the Spoolman spool active on the printer, or null for none. False for no active printer. */
   async setSpoolmanSpool(id: string, spoolId: string | null): Promise<boolean> {
     const result = await this.#db
       .updateTable('printers')
       .set({ spoolman_spool_id: spoolId })
       .where('id', '=', id)
+      .where('archived_at', 'is', null)
       .executeTakeFirst();
     return result.numUpdatedRows > 0n;
   }
 
-  /** Sets the cameras, by name, the printer page leaves out, each once. False for no printer. */
+  /** Sets the cameras, by name, the printer page leaves out, each once. False for no active printer. */
   async setHiddenCameras(id: string, cameras: readonly string[]): Promise<boolean> {
     const result = await this.#db
       .updateTable('printers')
       .set({ hidden_cameras: [...new Set(cameras)] })
       .where('id', '=', id)
+      .where('archived_at', 'is', null)
       .executeTakeFirst();
     return result.numUpdatedRows > 0n;
   }
@@ -370,6 +649,7 @@ export class PrinterRepository {
         .updateTable('printers')
         .set({ image_id: sha256 })
         .where('id', '=', id)
+        .where('archived_at', 'is', null)
         .executeTakeFirst();
       if (result.numUpdatedRows === 0n) return false;
       released.push(
@@ -385,14 +665,24 @@ export class PrinterRepository {
   }
 
   /**
-   * Deletes the printer, its setting values and the uses its configuration versions and photo hold
-   * on stored files; files nothing else uses are purged once the delete has committed. False when
-   * there was none. A printer that an open print block (open at `now`) is set on is refused with a
-   * `PrinterRuleError`; lift the block first.
+   * Deletes an archived printer for good, with its setting values and the uses its configuration
+   * versions and photo hold on stored files; files nothing else uses are purged once the delete has
+   * committed. Cascades take the log, bed measurements, versions, backups and its own lights;
+   * notifications stay with no printer id and the name they carry. `not_found` when there is no such
+   * printer, `not_archived` when it is still on the farm. A printer that an open print block (open at
+   * `now`) is set on is refused with a `PrinterRuleError`; lift the block first.
    */
-  async delete(id: string, now: Date): Promise<boolean> {
+  async deleteArchived(id: string, now: Date): Promise<'deleted' | 'not_found' | 'not_archived'> {
     const released: string[] = [];
-    const deleted = await this.#db.transaction().execute(async (trx) => {
+    const outcome = await this.#db.transaction().execute(async (trx) => {
+      const found = await trx
+        .selectFrom('printers')
+        .select('archived_at')
+        .where('id', '=', id)
+        .forUpdate()
+        .executeTakeFirst();
+      if (found === undefined) return 'not_found' as const;
+      if (found.archived_at === null) return 'not_archived' as const;
       if (await hasOpenBlock(trx, { kind: 'printer', id }, now)) {
         throw new PrinterRuleError(
           'has_blocks',
@@ -417,10 +707,10 @@ export class PrinterRepository {
         })),
         ...(await this.#files.detach(trx, { consumer: 'printer', refId: id, role: 'photo' })),
       );
-      const result = await trx.deleteFrom('printers').where('id', '=', id).executeTakeFirst();
-      return result.numDeletedRows > 0n;
+      await trx.deleteFrom('printers').where('id', '=', id).execute();
+      return 'deleted' as const;
     });
     await this.#files.purge(released);
-    return deleted;
+    return outcome;
   }
 }

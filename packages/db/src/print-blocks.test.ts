@@ -237,6 +237,7 @@ describe('deleting what a block names', () => {
       baseUrl: 'http://tiger.local',
       apiKey: null,
     });
+    await printers.archive(tiger.id, { at: at('12:30') });
     await blocks.create(
       farmBlock({
         scope: { kind: 'printer', id: tiger.id },
@@ -245,10 +246,10 @@ describe('deleting what a block names', () => {
       }),
       at('13:00'),
     );
-    await expect(printers.delete(tiger.id, at('14:00'))).rejects.toMatchObject({
+    await expect(printers.deleteArchived(tiger.id, at('14:00'))).rejects.toMatchObject({
       code: 'has_blocks',
     });
-    expect(await printers.get(tiger.id)).not.toBeNull();
+    expect(await printers.getArchived(tiger.id)).not.toBeNull();
   });
 
   it('a lifted block no longer stops a deletion', async () => {
@@ -258,15 +259,16 @@ describe('deleting what a block names', () => {
       baseUrl: 'http://luna.local',
       apiKey: null,
     });
+    await printers.archive(luna.id, { at: at('12:30') });
     const block = await blocks.create(
       farmBlock({ scope: { kind: 'printer', id: luna.id } }),
       at('13:00'),
     );
-    await expect(printers.delete(luna.id, at('14:00'))).rejects.toMatchObject({
+    await expect(printers.deleteArchived(luna.id, at('14:00'))).rejects.toMatchObject({
       code: 'has_blocks',
     });
     await blocks.lift(block.id, 'whiskers', at('14:30'));
-    expect(await printers.delete(luna.id, at('15:00'))).toBe(true);
+    expect(await printers.deleteArchived(luna.id, at('15:00'))).toBe('deleted');
     // The row stays in the history, pointing at nothing.
     expect(await blocks.get(block.id)).toMatchObject({ liftedBy: 'whiskers' });
   });
@@ -286,7 +288,8 @@ describe('deleting what a block names', () => {
     });
     await blocks.create(farmBlock({ scope: { kind: 'printer', id: smokey.id } }), at('13:00'));
     await blocks.create(farmBlock(), at('13:00'));
-    expect(await printers.delete(nala.id, at('14:00'))).toBe(true);
+    await printers.archive(nala.id, { at: at('13:30') });
+    expect(await printers.deleteArchived(nala.id, at('14:00'))).toBe('deleted');
   });
 
   it('deleting a location lifts the blocks on it, and only those', async () => {

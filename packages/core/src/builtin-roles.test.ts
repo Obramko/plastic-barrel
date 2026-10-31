@@ -54,6 +54,13 @@ describe('built-in roles', () => {
     ]);
   });
 
+  it('no built-in role but admin has printers.archive or printers.delete', () => {
+    for (const role of BUILTIN_ROLES) {
+      expect(role.permissions, role.name).not.toContain('printers.archive');
+      expect(role.permissions, role.name).not.toContain('printers.delete');
+    }
+  });
+
   it('knows which names are built in', () => {
     expect(isBuiltinRole('operator')).toBe(true);
     expect(isBuiltinRole('camera_watchers')).toBe(false);

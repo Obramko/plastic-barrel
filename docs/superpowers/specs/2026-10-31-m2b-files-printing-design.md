@@ -283,7 +283,8 @@ The manager never deletes files from printers in M2b (backlog {12.4az}).
 
 A print run ({3.11}) is one print on one printer. It records:
 
-- the printer, and the plate version when the file is known;
+- the printer with a copy of its name, so the run survives deleting an archived printer (printer archive
+  design), and the plate version when the file is known;
 - the order and the batch it prints for, both optional (decision 11); a start by the scheduler gets
   its batch when the run is created (11.1, item 1);
 - the yields of the version at the time, so that later version changes do not alter it;
@@ -297,6 +298,7 @@ A print run ({3.11}) is one print on one printer. It records:
 States, following {4.2}: `waiting_for_power`, `uploading`, `preheating`, `starting`, `printing`,
 `paused`, `ended` with an outcome (`complete`, `cancelled`, `error`), and `unclear` when a start was
 sent and its outcome is not known ({4.2.3}). The names and transitions are the builder's ({13.1}).
+A printer with a run that has not reached `ended` or `unclear` cannot be archived (printer archive design).
 
 ### 4.2 The filaments of a run
 

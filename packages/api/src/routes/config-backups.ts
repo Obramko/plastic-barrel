@@ -1,9 +1,10 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { type ConfigBackups, type FarmRuntime, PrinterFileError } from '@plastic-barrel/core';
+import { type ConfigBackups, PrinterFileError } from '@plastic-barrel/core';
 import {
   type ConfigBackupRepository,
   type ConfigVersionContent,
   FileStorageError,
+  type PrinterRepository,
 } from '@plastic-barrel/db';
 import { formatPatch, structuredPatch } from 'diff';
 import type { FastifyInstance } from 'fastify';
@@ -149,7 +150,11 @@ function diff(from: ConfigVersionContent, to: ConfigVersionContent) {
 /** Backups of the printers' configuration files (spec 4.15). */
 export function configBackupRoutes(
   app: FastifyInstance,
-  deps: { farm: FarmRuntime; backups: ConfigBackups; configBackups: ConfigBackupRepository },
+  deps: {
+    printers: PrinterRepository;
+    backups: ConfigBackups;
+    configBackups: ConfigBackupRepository;
+  },
 ): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
   const tags = ['printers'];
@@ -164,7 +169,8 @@ export function configBackupRoutes(
           "The backed-up versions of the printer's configuration files, by path, newest first, " +
           'and what the last backup since the server started found. Only names, times and sizes; ' +
           'the content needs `printers.manage`. A backup runs when the printer connects and every ' +
-          '`configBackupIntervalH` hours, and stores a version only when a file changed.',
+          '`configBackupIntervalH` hours, and stores a version only when a file changed. An ' +
+          'archived printer keeps its versions and answers too, but is no longer backed up.',
         params: IdParams,
         response: {
           200: Type.Object({
@@ -177,7 +183,9 @@ export function configBackupRoutes(
     },
     async (request, reply) => {
       const printerId = request.params.id;
-      if (deps.farm.view(printerId) === null) return reply.code(404).send(PrinterNotFound);
+      if ((await deps.printers.status(printerId)) === null) {
+        return reply.code(404).send(PrinterNotFound);
+      }
       const files = await deps.configBackups.files(printerId);
       return {
         lastRun: deps.backups.lastRun(printerId),

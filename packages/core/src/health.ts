@@ -37,10 +37,11 @@ export interface PrinterWarning {
 }
 
 /**
- * What the printer log holds besides warnings: a change of its configuration (spec 4.15) and every
- * command to a light, with who held it (camera light spec, section 9).
+ * What the printer log holds besides warnings: a change of its configuration (spec 4.15), every
+ * command to a light, with who held it (camera light spec, section 9), and the moments a person
+ * archived or restored the printer.
  */
-export type PrinterLogEvent = 'config_changed' | 'light_command';
+export type PrinterLogEvent = 'config_changed' | 'light_command' | 'archived' | 'restored';
 /** What an entry of the printer log is about. */
 export type PrinterLogCondition = WarningCondition | PrinterLogEvent;
 /** `info` marks an entry that is no trouble, such as a configuration change. */

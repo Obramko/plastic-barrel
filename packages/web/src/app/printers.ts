@@ -7,6 +7,8 @@ export function isForbidden(error: unknown): boolean {
 }
 
 export const PRINTERS_KEY = ['printers'] as const;
+/** The archived printers; invalidate it after a printer enters or leaves the archive. */
+export const ARCHIVE_PRINTERS_KEY = ['archive', 'printers'] as const;
 export const NOTIFICATIONS_KEY = ['notifications'] as const;
 export const VISIT_KEY = ['visit'] as const;
 export const PLACES_KEY = ['places'] as const;

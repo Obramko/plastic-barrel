@@ -14,6 +14,8 @@ const KNOWN = [
   'lights.use',
   'notifications.manage',
   'notifications.view',
+  'printers.archive',
+  'printers.delete',
   'printers.manage',
   'printers.operate',
   'printers.view',
@@ -127,6 +129,104 @@ describe('the built-in roles migration', () => {
     expect(rows[0]?.comment).toBe('Permission names granted by this role.');
     await migrateToLatest(test.db);
     expect(await record(test)).toEqual(first);
+  });
+});
+
+describe('migration 0043-archive-permissions', () => {
+  async function tokenPermissions(test: TestDatabase, name: string): Promise<string[]> {
+    const { rows } = await sql<{ permissions: string[] }>`select permissions from api_tokens
+      where name = ${name}`.execute(test.db);
+    return rows[0]?.permissions ?? [];
+  }
+
+  async function rolePermissions(test: TestDatabase, name: string): Promise<string[]> {
+    const { rows } = await sql<{ permissions: string[] }>`select permissions from roles
+      where name = ${name}`.execute(test.db);
+    return rows[0]?.permissions ?? [];
+  }
+
+  it('migration gives printers.archive to every role and API token with printers.manage and printers.delete to none', async () => {
+    const test = await fresh('0042-printer-archive');
+    const mina = await insertOldUser(test.db, 'mina', []);
+    await sql`insert into roles (name, permissions)
+      values ('print-shop', '{printers.view,printers.manage}'), ('print-shop-too', '{printers.manage}')`.execute(
+      test.db,
+    );
+    await sql`insert into api_tokens (user_id, name, token_hash, permissions, created_at)
+      values (${mina}, 'bot', 'hash-bot', '{printers.view,printers.manage}', now())`.execute(
+      test.db,
+    );
+
+    await migrateToLatest(test.db);
+
+    expect(await rolePermissions(test, 'print-shop')).toEqual([
+      'printers.view',
+      'printers.manage',
+      'printers.archive',
+    ]);
+    expect(await rolePermissions(test, 'print-shop-too')).toEqual([
+      'printers.manage',
+      'printers.archive',
+    ]);
+    expect(await tokenPermissions(test, 'bot')).toEqual([
+      'printers.view',
+      'printers.manage',
+      'printers.archive',
+    ]);
+    const { rows } = await sql<{ n: number }>`select (
+      (select count(*) from roles where 'printers.delete' = any(permissions)) +
+      (select count(*) from api_tokens where 'printers.delete' = any(permissions)))::int as n`.execute(
+      test.db,
+    );
+    expect(rows[0]?.n).toBe(0);
+  });
+
+  it('a role without printers.manage does not get printers.archive', async () => {
+    const test = await fresh('0042-printer-archive');
+    const mina = await insertOldUser(test.db, 'mina', []);
+    await sql`insert into roles (name, permissions) values ('watchers', '{printers.view}')`.execute(
+      test.db,
+    );
+    await sql`insert into api_tokens (user_id, name, token_hash, permissions, created_at)
+      values (${mina}, 'viewer-bot', 'hash-viewer', '{printers.operate}', now())`.execute(test.db);
+
+    await migrateToLatest(test.db);
+
+    expect(await rolePermissions(test, 'watchers')).toEqual(['printers.view']);
+    expect(await tokenPermissions(test, 'viewer-bot')).toEqual(['printers.operate']);
+  });
+
+  it('a role that holds printers.archive already is not given it twice', async () => {
+    const test = await fresh('0042-printer-archive');
+    const mina = await insertOldUser(test.db, 'mina', []);
+    await sql`insert into roles (name, permissions)
+      values ('print-shop', '{printers.manage,printers.archive}')`.execute(test.db);
+    await sql`insert into api_tokens (user_id, name, token_hash, permissions, created_at)
+      values (${mina}, 'bot', 'hash-bot', '{printers.archive,printers.manage}', now())`.execute(
+      test.db,
+    );
+
+    await migrateToLatest(test.db);
+
+    expect(await rolePermissions(test, 'print-shop')).toEqual([
+      'printers.manage',
+      'printers.archive',
+    ]);
+    expect(await tokenPermissions(test, 'bot')).toEqual(['printers.archive', 'printers.manage']);
+  });
+
+  it('migrating down removes both names again', async () => {
+    const test = await fresh('0042-printer-archive');
+    await sql`insert into roles (name, permissions)
+      values ('print-shop', '{printers.manage}'), ('cleaners', '{printers.view,printers.delete}')`.execute(
+      test.db,
+    );
+    await migrateToLatest(test.db);
+
+    await migrateTo(test.db, '0042-printer-archive');
+
+    expect(await rolePermissions(test, 'print-shop')).toEqual(['printers.manage']);
+    expect(await rolePermissions(test, 'cleaners')).toEqual(['printers.view']);
   });
 });
 

@@ -68,6 +68,14 @@ msgstr "{amount} °C"
 msgid "{amount} mm"
 msgstr "{amount} mm"
 
+#: src/features/archive/DeleteArchivedDialog.tsx
+msgid "{bedMeasurements, plural, one {# bed measurement} other {# bed measurements}}"
+msgstr "{bedMeasurements, plural, one {# bed measurement} other {# bed measurements}}"
+
+#: src/features/archive/DeleteArchivedDialog.tsx
+msgid "{configVersions, plural, one {# configuration version} other {# configuration versions}}"
+msgstr "{configVersions, plural, one {# configuration version} other {# configuration versions}}"
+
 #: src/features/farm/farmChanges.ts
 msgid "{count, plural, one {{names} would stand outside {placeName}. Move it first.} other {{names} would stand outside {placeName}. Move them first.}}"
 msgstr "{count, plural, one {{names} would stand outside {placeName}. Move it first.} other {{names} would stand outside {placeName}. Move them first.}}"
@@ -117,6 +125,10 @@ msgstr "{count, plural, one {# second} other {# seconds}}"
 #: src/features/notifications/texts.ts
 msgid "{count, plural, one {# unread} other {# unread}}"
 msgstr "{count, plural, one {# unread} other {# unread}}"
+
+#: src/features/archive/ArchivedPrinterPage.tsx
+msgid "{count, plural, one {# version} other {# versions}}"
+msgstr "{count, plural, one {# version} other {# versions}}"
 
 #: src/features/farm/WarningMark.tsx
 msgid "{count, plural, one {# warning} other {# warnings}}"
@@ -186,6 +198,14 @@ msgstr "{kioskCount, plural, one {# kiosk} other {# kiosks}}"
 msgid "{language}, linked on {date}"
 msgstr "{language}, linked on {date}"
 
+#: src/features/archive/ArchiveDialog.tsx
+msgid "{light} goes dark until you pick another printer to switch it."
+msgstr "{light} goes dark until you pick another printer to switch it."
+
+#: src/features/archive/DeleteArchivedDialog.tsx
+msgid "{log, plural, one {# log entry} other {# log entries}}"
+msgstr "{log, plural, one {# log entry} other {# log entries}}"
+
 #: src/app/ConnectionBanner.tsx
 msgid "{minutes, plural, one {# min ago} other {# min ago}}"
 msgstr "{minutes, plural, one {# min ago} other {# min ago}}"
@@ -210,9 +230,21 @@ msgstr "{minutes} min left"
 msgid "{models, plural, one {# model} other {# models}}"
 msgstr "{models, plural, one {# model} other {# models}}"
 
+#: src/features/archive/RestoreDialog.tsx
+msgid "{name} comes back without a place and needs a check before it prints on its own."
+msgstr "{name} comes back without a place and needs a check before it prints on its own."
+
 #: src/features/farm/NextVisit.tsx
 msgid "{name} is on the way since {since}"
 msgstr "{name} is on the way since {since}"
+
+#: src/features/archive/ArchiveDialog.tsx
+msgid "{name} is printing. Wait for the print to finish, then archive it."
+msgstr "{name} is printing. Wait for the print to finish, then archive it."
+
+#: src/features/archive/ArchiveDialog.tsx
+msgid "{name} leaves the farm. Its history stays, and you can restore it from the archive."
+msgstr "{name} leaves the farm. Its history stays, and you can restore it from the archive."
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "{name} settings"
@@ -299,9 +331,17 @@ msgstr "{title} · {printersText}"
 msgid "{title} · {printersText}, {needsText}"
 msgstr "{title} · {printersText}, {needsText}"
 
+#: src/features/archive/ArchiveList.tsx
+msgid "{total, plural, one {# printer off the farm. Its history is kept.} other {# printers off the farm. Their history is kept.}}"
+msgstr "{total, plural, one {# printer off the farm. Its history is kept.} other {# printers off the farm. Their history is kept.}}"
+
 #: src/features/farm/FarmOverview.tsx
 msgid "{total, plural, one {# printer, {online} online} other {# printers, {online} online}}"
 msgstr "{total, plural, one {# printer, {online} online} other {# printers, {online} online}}"
+
+#: src/features/archive/ArchivedPrinterPage.tsx
+msgid "{total, plural, one {All # entry} other {All # entries}}"
+msgstr "{total, plural, one {All # entry} other {All # entries}}"
 
 #: src/features/printer/BedLevelPanel.tsx
 msgid "{total, plural, one {Show all # measurement} other {Show all # measurements}}"
@@ -339,6 +379,7 @@ msgstr "{width} × {depth} mm"
 msgid "{width} × {depth} mm, shaped"
 msgstr "{width} × {depth} mm, shaped"
 
+#: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/printer/BedLevelPanel.tsx
 msgid "1 year"
 msgstr "1 year"
@@ -347,6 +388,7 @@ msgstr "1 year"
 msgid "2 × L ({twice})"
 msgstr "2 × L ({twice})"
 
+#: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/printer/BedLevelPanel.tsx
 msgid "30 days"
 msgstr "30 days"
@@ -747,10 +789,62 @@ msgstr "Another light already has this name."
 msgid "Another light here already has this name."
 msgstr "Another light here already has this name."
 
+#: src/features/archive/RestoreDialog.tsx
+msgid "Another printer on the farm is called {refused}. Choose a new name."
+msgstr "Another printer on the farm is called {refused}. Choose a new name."
+
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "API key"
 msgstr "API key"
+
+#: src/features/archive/ArchivedPrinterPage.tsx
+#: src/features/archive/ArchiveLink.tsx
+#: src/features/archive/ArchiveList.tsx
+#: src/features/printer/PrinterSettings.tsx
+msgid "Archive"
+msgstr "Archive"
+
+#: src/features/archive/ArchiveDialog.tsx
+msgid "Archive {name}?"
+msgstr "Archive {name}?"
+
+#: src/features/access/permissions.ts
+msgid "Archive and restore printers"
+msgstr "Archive and restore printers"
+
+#: src/features/archive/ArchiveDialog.tsx
+msgid "Archive printer"
+msgstr "Archive printer"
+
+#: src/features/printer/PrinterDetail.tsx
+#: src/features/printer/PrinterSettings.tsx
+msgid "Archive printer…"
+msgstr "Archive printer…"
+
+#: src/features/notifications/NotificationsView.tsx
+msgid "archived"
+msgstr "archived"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "Archived"
+msgstr "Archived"
+
+#: src/features/archive/ArchivedPrinterPage.tsx
+msgid "Archived {archivedOn}"
+msgstr "Archived {archivedOn}"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "Archived by {subject}"
+msgstr "Archived by {subject}"
+
+#: src/features/archive/ArchivedPrinterPage.tsx
+msgid "Archived printer"
+msgstr "Archived printer"
+
+#: src/features/archive/ArchiveList.tsx
+msgid "Archived printers"
+msgstr "Archived printers"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "as the next plate"
@@ -870,6 +964,7 @@ msgstr "Bed deviation {deviation} mm, limit {limit} (quick mesh)"
 msgid "Bed deviation measurements, newest first"
 msgstr "Bed deviation measurements, newest first"
 
+#: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/printer/BedLevelPanel.tsx
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Bed level"
@@ -1120,6 +1215,10 @@ msgstr "Comparing…"
 msgid "Configuration backup interval (hours)"
 msgstr "Configuration backup interval (hours)"
 
+#: src/features/archive/ArchivedPrinterPage.tsx
+msgid "Configuration backups"
+msgstr "Configuration backups"
+
 #: src/features/printer/ConfigFiles.tsx
 msgid "Configuration files"
 msgstr "Configuration files"
@@ -1208,9 +1307,21 @@ msgstr "Copy your new token now"
 msgid "Could not compare the versions."
 msgstr "Could not compare the versions."
 
+#: src/features/archive/ArchivedPrinterPage.tsx
+msgid "Could not load all entries."
+msgstr "Could not load all entries."
+
 #: src/features/models/OrcaPicker.tsx
 msgid "Could not load Orca Slicer’s printer database."
 msgstr "Could not load Orca Slicer’s printer database."
+
+#: src/features/archive/ArchiveList.tsx
+msgid "Could not load the archive."
+msgstr "Could not load the archive."
+
+#: src/features/archive/ArchivedPrinterPage.tsx
+msgid "Could not load the backups."
+msgstr "Could not load the backups."
 
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Could not load the bed measurements."
@@ -1249,6 +1360,10 @@ msgstr "Could not load the lights."
 msgid "Could not load the linked chats."
 msgstr "Could not load the linked chats."
 
+#: src/features/archive/ArchivedPrinterPage.tsx
+msgid "Could not load the log."
+msgstr "Could not load the log."
+
 #: src/features/models/ModelDialog.tsx
 msgid "Could not load the model’s own settings."
 msgstr "Could not load the model’s own settings."
@@ -1265,6 +1380,7 @@ msgstr "Could not load the Moonraker address. The name and tags can still change
 msgid "Could not load the next visit."
 msgstr "Could not load the next visit."
 
+#: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/notifications/NotificationsView.tsx
 msgid "Could not load the notifications."
 msgstr "Could not load the notifications."
@@ -1276,6 +1392,10 @@ msgstr "Could not load the printer log."
 #: src/features/models/PrinterModelsView.tsx
 msgid "Could not load the printer models."
 msgstr "Could not load the printer models."
+
+#: src/features/archive/ArchivedPrinterPage.tsx
+msgid "Could not load the printer."
+msgstr "Could not load the printer."
 
 #: src/features/printer/PrinterOwnSettings.tsx
 msgid "Could not load the printer’s own settings."
@@ -1439,7 +1559,6 @@ msgid "Default"
 msgstr "Default"
 
 #: src/features/access/RoleMenu.tsx
-#: src/features/printer/PrinterSettings.tsx
 msgid "Delete"
 msgstr "Delete"
 
@@ -1456,12 +1575,19 @@ msgstr "Delete {deletedName}?"
 msgid "Delete {name}"
 msgstr "Delete {name}"
 
+#: src/features/archive/DeleteArchivedDialog.tsx
+msgid "Delete {name} for good?"
+msgstr "Delete {name} for good?"
+
 #: src/features/access/UsersPanel.tsx
 #: src/features/farm/FarmEdit.tsx
 #: src/features/models/PrinterModelsView.tsx
-#: src/features/printer/PrinterSettings.tsx
 msgid "Delete {name}?"
 msgstr "Delete {name}?"
+
+#: src/features/archive/ArchivedPrinterPage.tsx
+msgid "Delete {name}…"
+msgstr "Delete {name}…"
 
 #: src/features/notifications/NotificationsView.tsx
 msgid "Delete all"
@@ -1475,6 +1601,15 @@ msgstr "delete all notifications"
 msgid "Delete all notifications?"
 msgstr "Delete all notifications?"
 
+#: src/features/access/permissions.ts
+msgid "Delete archived printers for good"
+msgstr "Delete archived printers for good"
+
+#: src/features/archive/ArchivedPrinterPage.tsx
+#: src/features/archive/DeleteArchivedDialog.tsx
+msgid "Delete for good"
+msgstr "Delete for good"
+
 #: src/features/models/LightsBlock.tsx
 #: src/features/settings/LightsTab.tsx
 msgid "Delete light"
@@ -1487,10 +1622,6 @@ msgstr "Delete model"
 #: src/features/farm/FarmEdit.tsx
 msgid "Delete place"
 msgstr "Delete place"
-
-#: src/features/printer/PrinterSettings.tsx
-msgid "Delete printer"
-msgstr "Delete printer"
 
 #: src/features/models/PrinterModelsView.tsx
 msgid "Delete profile"
@@ -1745,6 +1876,7 @@ msgid "Failed"
 msgstr "Failed"
 
 #: src/app/Shell.tsx
+#: src/features/archive/ArchiveList.tsx
 #: src/features/farm/FarmOverview.tsx
 #: src/features/notifications/kinds.tsx
 msgid "Farm"
@@ -2044,6 +2176,10 @@ msgstr "Go now"
 msgid "Green"
 msgstr "Green"
 
+#: src/features/archive/useArchiveText.ts
+msgid "Had no place"
+msgstr "Had no place"
+
 #: src/features/models/ProfileDialog.tsx
 msgid "Hardened steel"
 msgstr "Hardened steel"
@@ -2072,10 +2208,12 @@ msgstr "Height, mm"
 msgid "Highest"
 msgstr "Highest"
 
+#: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/printer/ConfigFiles.tsx
 msgid "History"
 msgstr "History"
 
+#: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/printer/ConfigFiles.tsx
 msgid "History of {path}"
 msgstr "History of {path}"
@@ -2500,9 +2638,21 @@ msgstr "Live status"
 msgid "Load filament"
 msgstr "Load filament"
 
+#: src/features/archive/ArchivedPrinterPage.tsx
+msgid "Loading all entries…"
+msgstr "Loading all entries…"
+
 #: src/features/models/OrcaPicker.tsx
 msgid "Loading Orca Slicer’s printer database…"
 msgstr "Loading Orca Slicer’s printer database…"
+
+#: src/features/archive/ArchiveList.tsx
+msgid "Loading the archive…"
+msgstr "Loading the archive…"
+
+#: src/features/archive/ArchivedPrinterPage.tsx
+msgid "Loading the backups…"
+msgstr "Loading the backups…"
 
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Loading the bed measurements…"
@@ -2541,6 +2691,10 @@ msgstr "Loading the lights…"
 msgid "Loading the linked chats…"
 msgstr "Loading the linked chats…"
 
+#: src/features/archive/ArchivedPrinterPage.tsx
+msgid "Loading the log…"
+msgstr "Loading the log…"
+
 #: src/features/models/ModelDialog.tsx
 msgid "Loading the model…"
 msgstr "Loading the model…"
@@ -2553,6 +2707,7 @@ msgstr "Loading the models of {vendor}…"
 msgid "Loading the next visit…"
 msgstr "Loading the next visit…"
 
+#: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/notifications/NotificationsView.tsx
 msgid "Loading the notifications…"
 msgstr "Loading the notifications…"
@@ -2565,6 +2720,7 @@ msgstr "Loading the printer log…"
 msgid "Loading the printer models…"
 msgstr "Loading the printer models…"
 
+#: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/printer/PrinterDetail.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "Loading the printer…"
@@ -2608,6 +2764,10 @@ msgstr "Loading the users…"
 #: src/app/RouteStatus.tsx
 msgid "Loading…"
 msgstr "Loading…"
+
+#: src/features/archive/ArchivedPrinterPage.tsx
+msgid "Log"
+msgstr "Log"
 
 #: src/features/settings/texts.ts
 msgctxt "clearing time"
@@ -2841,6 +3001,10 @@ msgstr "Move {name} up"
 msgid "Move it to"
 msgstr "Move it to"
 
+#: src/features/access/permissions.ts
+msgid "move printers to the archive and back"
+msgstr "move printers to the archive and back"
+
 #: src/features/printer/LightControl.tsx
 msgid "Move the mouse or touch the screen to turn it on again."
 msgstr "Move the mouse or touch the screen to turn it on again."
@@ -2943,6 +3107,10 @@ msgstr "New"
 msgid "New API key"
 msgstr "New API key"
 
+#: src/features/archive/RestoreDialog.tsx
+msgid "New name"
+msgstr "New name"
+
 #: src/features/access/UsersPanel.tsx
 msgid "New password"
 msgstr "New password"
@@ -2963,6 +3131,10 @@ msgstr "Next visit · {name}"
 msgid "No backup of this file yet."
 msgstr "No backup of this file yet."
 
+#: src/features/archive/ArchivedPrinterPage.tsx
+msgid "No bed measurements were taken."
+msgstr "No bed measurements were taken."
+
 #: src/features/settings/BedLevelSettings.tsx
 msgid "No bed mesh section in the printer configuration"
 msgstr "No bed mesh section in the printer configuration"
@@ -2974,6 +3146,10 @@ msgstr "No bed probe"
 #: src/features/account/TelegramPanel.tsx
 msgid "No chat is linked yet."
 msgstr "No chat is linked yet."
+
+#: src/features/archive/ArchivedPrinterPage.tsx
+msgid "No configuration files were backed up."
+msgstr "No configuration files were backed up."
 
 #: src/app/ConnectionBanner.tsx
 msgid "No connection to the farm."
@@ -3011,9 +3187,17 @@ msgstr "No lights described here yet."
 msgid "No measurement yet"
 msgstr "No measurement yet"
 
+#: src/features/archive/ArchivedPrinterPage.tsx
+msgid "No measurements in the last 30 days before it was archived."
+msgstr "No measurements in the last 30 days before it was archived."
+
 #: src/features/printer/BedLevelPanel.tsx
 msgid "No measurements in the last 30 days."
 msgstr "No measurements in the last 30 days."
+
+#: src/features/archive/ArchivedPrinterPage.tsx
+msgid "No measurements in the last year before it was archived."
+msgstr "No measurements in the last year before it was archived."
 
 #: src/features/printer/BedLevelPanel.tsx
 msgid "No measurements yet. They appear after the next quick mesh or controlled measurement."
@@ -3022,6 +3206,10 @@ msgstr "No measurements yet. They appear after the next quick mesh or controlled
 #: src/features/models/OrcaPicker.tsx
 msgid "No models of {vendor} match."
 msgstr "No models of {vendor} match."
+
+#: src/features/archive/ArchivedPrinterPage.tsx
+msgid "No notifications about {name}."
+msgstr "No notifications about {name}."
 
 #: src/features/notifications/NotificationsView.tsx
 msgid "No notifications yet."
@@ -3062,6 +3250,10 @@ msgstr "No printer needs you right now."
 #: src/features/farm/FarmEdit.tsx
 msgid "No printer stands there."
 msgstr "No printer stands there."
+
+#: src/features/archive/ArchiveList.tsx
+msgid "No printers are archived."
+msgstr "No printers are archived."
 
 #: src/features/farm/FarmOverview.tsx
 msgid "No printers yet"
@@ -3163,6 +3355,10 @@ msgstr "Nothing to collect"
 msgid "Nothing to do"
 msgstr "Nothing to do"
 
+#: src/features/archive/ArchivedPrinterPage.tsx
+msgid "Nothing was logged."
+msgstr "Nothing was logged."
+
 #: src/features/printer/HealthPanel.tsx
 msgid "Noticed {raised}"
 msgstr "Noticed {raised}"
@@ -3173,9 +3369,14 @@ msgstr "Notification list"
 
 #: src/app/Shell.tsx
 #: src/features/account/AccountView.tsx
+#: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/notifications/NotificationsView.tsx
 msgid "Notifications"
 msgstr "Notifications"
+
+#: src/features/archive/DeleteArchivedDialog.tsx
+msgid "Notifications about {name} stay. This cannot be undone."
+msgstr "Notifications about {name} stay. This cannot be undone."
 
 #: src/features/settings/texts.ts
 msgid "Notifications that arrive this close together go to a chat as one message. 0 sends each one at once."
@@ -3379,6 +3580,10 @@ msgstr "Only a pin that can dim has brightness."
 msgid "Only addresses in private networks: 10.x, 172.16-31.x, 192.168.x."
 msgstr "Only addresses in private networks: 10.x, 172.16-31.x, 192.168.x."
 
+#: src/app/api.ts
+msgid "Only an archived printer can be deleted. Archive it first."
+msgstr "Only an archived printer can be deleted. Archive it first."
+
 #: src/features/printer/ConfigHistory.tsx
 msgid "Only one version so far. A new one appears when the file changes."
 msgstr "Only one version so far. A new one appears when the file changes."
@@ -3506,6 +3711,7 @@ msgstr "Pellets"
 msgid "People on shift"
 msgstr "People on shift"
 
+#: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/printer/BedLevelPanel.tsx
 #: src/features/printer/TemperatureChart.tsx
 msgid "Period"
@@ -3817,6 +4023,10 @@ msgstr "Reload"
 msgid "Remove {revoked} from {label}?"
 msgstr "Remove {revoked} from {label}?"
 
+#: src/features/access/permissions.ts
+msgid "remove archived printers for good"
+msgstr "remove archived printers for good"
+
 #: src/features/access/RolesPanel.tsx
 msgid "Remove permission"
 msgstr "Remove permission"
@@ -3836,6 +4046,10 @@ msgstr "Remove the token"
 #: src/features/printer/ConfigHistory.tsx
 msgid "Removed:"
 msgstr "Removed:"
+
+#: src/features/archive/ArchivedPrinterPage.tsx
+msgid "Removes {name} and its history. This cannot be undone."
+msgstr "Removes {name} and its history. This cannot be undone."
 
 #: src/features/models/CatalogStopMessage.tsx
 msgid "Replace or remove it in <0>Farm settings</0>."
@@ -3870,12 +4084,17 @@ msgid "Reports a hardware problem"
 msgstr "Reports a hardware problem"
 
 #: src/features/access/DeletedBuiltinRoles.tsx
+#: src/features/archive/RestoreDialog.tsx
 msgid "Restore"
 msgstr "Restore"
 
 #: src/features/access/DeletedBuiltinRoles.tsx
 msgid "Restore {name}"
 msgstr "Restore {name}"
+
+#: src/features/archive/RestoreDialog.tsx
+msgid "Restore {name}?"
+msgstr "Restore {name}?"
 
 #: src/features/access/RoleMenu.tsx
 #: src/features/access/RolesPanel.tsx
@@ -3885,6 +4104,18 @@ msgstr "Restore defaults"
 #: src/features/access/RolesPanel.tsx
 msgid "Restore defaults for {label}?"
 msgstr "Restore defaults for {label}?"
+
+#: src/features/archive/ArchivedPrinterPage.tsx
+msgid "Restore to the farm"
+msgstr "Restore to the farm"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "Restored"
+msgstr "Restored"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "Restored by {subject}"
+msgstr "Restored by {subject}"
 
 #: src/features/access/RolesPanel.tsx
 msgid "restricted"
@@ -4664,13 +4895,13 @@ msgstr "The printer has no cameras. The light follows every camera it gets."
 msgid "The printer has no known filament yet."
 msgstr "The printer has no known filament yet."
 
-#: src/features/printer/PrinterSettings.tsx
-msgid "The printer leaves the farm and its connection settings are removed. Notifications about it stay."
-msgstr "The printer leaves the farm and its connection settings are removed. Notifications about it stay."
+#: src/app/api.ts
+msgid "The printer is printing. Archive it when the print is over."
+msgstr "The printer is printing. Archive it when the print is over."
 
 #: src/features/printer/PrinterSettings.tsx
-msgid "The printer leaves the farm and its connection settings are removed. Notifications about it stay. This cannot be undone."
-msgstr "The printer leaves the farm and its connection settings are removed. Notifications about it stay. This cannot be undone."
+msgid "The printer leaves the farm. Its history stays, and you can restore it from the archive."
+msgstr "The printer leaves the farm. Its history stays, and you can restore it from the archive."
 
 #: src/features/printer/Cameras.tsx
 #: src/features/printer/PrinterSettings.tsx
@@ -4777,6 +5008,10 @@ msgstr "The server did not accept the request. Check the fields."
 msgid "The server did not accept this value. Check the field."
 msgstr "The server did not accept this value. Check the field."
 
+#: src/features/archive/ArchiveDialog.tsx
+msgid "The server did not archive the printer."
+msgstr "The server did not archive the printer."
+
 #: src/features/account/TelegramPanel.tsx
 msgid "The server did not change the bot."
 msgstr "The server did not change the bot."
@@ -4817,7 +5052,7 @@ msgstr "The server did not delete the notifications."
 msgid "The server did not delete the place."
 msgstr "The server did not delete the place."
 
-#: src/features/printer/PrinterSettings.tsx
+#: src/features/archive/DeleteArchivedDialog.tsx
 msgid "The server did not delete the printer."
 msgstr "The server did not delete the printer."
 
@@ -4852,6 +5087,10 @@ msgstr "The server did not move the printer."
 #: src/features/printer/PrinterPhotoSection.tsx
 msgid "The server did not remove the photo."
 msgstr "The server did not remove the photo."
+
+#: src/features/archive/RestoreDialog.tsx
+msgid "The server did not restore the printer."
+msgstr "The server did not restore the printer."
 
 #: src/features/access/roleActions.ts
 msgid "The server did not restore the role."
@@ -5087,9 +5326,17 @@ msgstr "This printer has no bed mesh set up, so its bed cannot be measured."
 msgid "This printer has no probe, so its bed cannot be measured."
 msgstr "This printer has no probe, so its bed cannot be measured."
 
+#: src/features/archive/ArchivedPrinterPage.tsx
+msgid "This printer is not in the archive."
+msgstr "This printer is not in the archive."
+
 #: src/features/models/LightsBlock.tsx
 msgid "This printer’s own lights, besides those of its model and its profile."
 msgstr "This printer’s own lights, besides those of its model and its profile."
+
+#: src/features/archive/DeleteArchivedDialog.tsx
+msgid "This removes:"
+msgstr "This removes:"
 
 #: src/app/api.ts
 msgid "This setting is set for the whole farm only."
@@ -5173,6 +5420,10 @@ msgstr "Try again later."
 #: src/features/settings/LightSettingsFields.tsx
 msgid "Turn-on delay, s"
 msgstr "Turn-on delay, s"
+
+#: src/features/archive/DeleteArchivedDialog.tsx
+msgid "Type {name} to confirm"
+msgstr "Type {name} to confirm"
 
 #: src/features/account/TelegramPanel.tsx
 msgid "Unlink"
@@ -5382,6 +5633,10 @@ msgstr "waiting {minutes} min"
 #: src/features/printer/lightColours.ts
 msgid "Warm white"
 msgstr "Warm white"
+
+#: src/features/archive/useArchiveText.ts
+msgid "Was in {place}, {location}"
+msgstr "Was in {place}, {location}"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "Webcam"

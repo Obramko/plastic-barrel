@@ -210,7 +210,8 @@ describe('location routes', () => {
     expect(refused.json().error).toContain('Pumpkin');
     await t.printers.update(printer.id, { powerSourceId: null });
     expect((await remove(admin, shed)).statusCode).toBe(204);
-    await t.printers.delete(printer.id, t.clock.now());
+    await t.printers.archive(printer.id, { at: t.clock.now() });
+    await t.printers.deleteArchived(printer.id, t.clock.now());
     await t.places.delete(bench.id, t.clock.now());
   });
 

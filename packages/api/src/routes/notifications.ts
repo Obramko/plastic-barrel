@@ -45,6 +45,9 @@ export function notificationRoutes(
               description: 'Only those listed after this notification: the next page.',
             }),
           ),
+          printerId: Type.Optional(
+            Type.String({ format: 'uuid', description: 'Only those about this printer.' }),
+          ),
         }),
         response: { 200: Type.Array(Notification) },
       },
@@ -56,6 +59,7 @@ export function notificationRoutes(
         limit: request.query.limit ?? 50,
         unreadOnly: request.query.unread ?? false,
         before: request.query.before,
+        printerId: request.query.printerId,
       }),
   );
 

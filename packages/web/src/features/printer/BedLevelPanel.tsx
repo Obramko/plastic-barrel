@@ -14,6 +14,7 @@ import {
   type BedRange,
   bedMeasurementsQuery,
   isEmpty,
+  recordedLimits,
   shapeHistory,
 } from './bedChart.ts';
 import { Panel } from './panels.tsx';
@@ -222,19 +223,83 @@ function Unfinished({ history }: { history: BedHistory }) {
   );
 }
 
-function BedLevelContent({ printer }: { printer: PrinterView }) {
-  const { t } = useLingui();
+export interface BedLevelHistoryProps {
+  printerId: string;
+  range: BedRange;
+  /**
+   * The limits that apply now. Without them the chart draws the limits the measurements were
+   * judged by.
+   */
+  limits?: Partial<Record<BedKind, number>>;
+  /** Where the period ends, for a printer whose measurements stopped; now by default. */
+  until?: Date;
+  /** What to say when the period has no measurement; for a printer that takes no more. */
+  empty?: ReactNode;
+}
+
+/**
+ * The chart of deviation over time, the table of measurements and the runs that did not finish, for
+ * one period. The printer page and the page of an archived printer both show it.
+ */
+export function BedLevelHistory({ printerId, range, limits, until, empty }: BedLevelHistoryProps) {
   const api = useApi();
   const clock = useClock();
+  const query = useQuery(bedMeasurementsQuery(api, printerId, range, clock, until));
+  const history = query.data === undefined ? null : shapeHistory(query.data.items);
+
+  if (history === null) {
+    return (
+      <p className="m-0 text-muted">
+        {query.isError ? (
+          <Trans>Could not load the bed measurements.</Trans>
+        ) : (
+          <Trans>Loading the bed measurements…</Trans>
+        )}
+      </p>
+    );
+  }
+  return (
+    <>
+      {isEmpty(history) ? (
+        <p className="m-0 text-muted">
+          {empty !== undefined ? (
+            empty
+          ) : range === '30' ? (
+            <Trans>No measurements in the last 30 days.</Trans>
+          ) : (
+            <Trans>
+              No measurements yet. They appear after the next quick mesh or controlled measurement.
+            </Trans>
+          )}
+        </p>
+      ) : (
+        <>
+          <div className="flex flex-col gap-2">
+            <p className="m-0 text-meta text-muted">
+              <Trans>Deviation, mm</Trans>
+            </p>
+            <BedChart
+              history={history}
+              range={range}
+              nowMs={(until ?? clock.now()).getTime()}
+              limits={limits ?? recordedLimits(history)}
+            />
+            <Key />
+          </div>
+          <MeasurementsTable history={history} />
+        </>
+      )}
+      <Unfinished history={history} />
+    </>
+  );
+}
+
+function BedLevelContent({ printer }: { printer: PrinterView }) {
+  const { t } = useLingui();
   const [range, setRange] = useState<BedRange>('365');
   const { bedLevel } = printer;
   const measurable =
     bedLevel.availability !== 'no_probe' && bedLevel.availability !== 'no_bed_mesh';
-  const query = useQuery({
-    ...bedMeasurementsQuery(api, printer.id, range, clock),
-    enabled: measurable,
-  });
-  const history = query.data === undefined ? null : shapeHistory(query.data.items);
 
   let body: ReactNode;
   if (bedLevel.availability === 'no_probe') {
@@ -256,47 +321,11 @@ function BedLevelContent({ printer }: { printer: PrinterView }) {
           <Latest kind="controlled" latest={bedLevel.latest.controlled} />
           <Latest kind="quick" latest={bedLevel.latest.quick} />
         </div>
-        {history === null ? (
-          <p className="m-0 text-muted">
-            {query.isError ? (
-              <Trans>Could not load the bed measurements.</Trans>
-            ) : (
-              <Trans>Loading the bed measurements…</Trans>
-            )}
-          </p>
-        ) : (
-          <>
-            {isEmpty(history) ? (
-              <p className="m-0 text-muted">
-                {range === '30' ? (
-                  <Trans>No measurements in the last 30 days.</Trans>
-                ) : (
-                  <Trans>
-                    No measurements yet. They appear after the next quick mesh or controlled
-                    measurement.
-                  </Trans>
-                )}
-              </p>
-            ) : (
-              <>
-                <div className="flex flex-col gap-2">
-                  <p className="m-0 text-meta text-muted">
-                    <Trans>Deviation, mm</Trans>
-                  </p>
-                  <BedChart
-                    history={history}
-                    range={range}
-                    nowMs={clock.now().getTime()}
-                    limits={{ controlled: bedLevel.limitMm, quick: bedLevel.quickLimitMm }}
-                  />
-                  <Key />
-                </div>
-                <MeasurementsTable history={history} />
-              </>
-            )}
-            <Unfinished history={history} />
-          </>
-        )}
+        <BedLevelHistory
+          printerId={printer.id}
+          range={range}
+          limits={{ controlled: bedLevel.limitMm, quick: bedLevel.quickLimitMm }}
+        />
       </div>
     );
   }

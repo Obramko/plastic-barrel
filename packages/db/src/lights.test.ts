@@ -93,7 +93,8 @@ describe('LightRepository', () => {
     const socks = await newPrinter('Socks');
     await lights.setDescriptors('printer', socks.id, [head]);
     await lights.setMode(`${socks.id}:Head`, 'on', null, null, new Date('2026-11-06T21:00:00Z'));
-    await printers.delete(socks.id, new Date('2026-11-06T21:00:00Z'));
+    await printers.archive(socks.id, { at: new Date('2026-11-06T21:00:00Z') });
+    await printers.deleteArchived(socks.id, new Date('2026-11-06T21:00:00Z'));
     expect(await lights.descriptorsOf('printer', socks.id)).toEqual([]);
     expect((await lights.modes()).map((mode) => mode.lightId)).not.toContain(`${socks.id}:Head`);
   });
@@ -128,7 +129,8 @@ describe('LightRepository', () => {
       params: { strip: 'rack' },
     });
     expect(changed).toMatchObject({ printerIds: [luna.id], drivingPrinterId: luna.id });
-    await printers.delete(luna.id, new Date('2026-11-06T21:00:00Z'));
+    await printers.archive(luna.id, { at: new Date('2026-11-06T21:00:00Z') });
+    await printers.deleteArchived(luna.id, new Date('2026-11-06T21:00:00Z'));
     expect(await lights.sharedLight(rack.id)).toMatchObject({
       printerIds: [],
       drivingPrinterId: null,

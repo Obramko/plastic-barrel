@@ -254,7 +254,7 @@ describe('event stream', () => {
     socket.close();
   });
 
-  it('tells viewers when a printer is deleted through the API', async () => {
+  it('tells viewers when a printer is archived through the API', async () => {
     const admin = await t.createUser('pounce-admin', 'boss-boss', ['admin']);
     const session = await t.login(admin.username, 'boss-boss');
     const created = await t.app.inject({
@@ -268,8 +268,8 @@ describe('event stream', () => {
       cookie: `pb_session=${await t.login('socks', 'meow-meow')}`,
     });
     await t.app.inject({
-      method: 'DELETE',
-      url: `/api/printers/${id}`,
+      method: 'POST',
+      url: `/api/printers/${id}/archive`,
       cookies: { pb_session: session },
     });
     await waitFor(
@@ -363,8 +363,9 @@ describe('event stream', () => {
       await t.farm.clearNeedsCheck([created.id]);
       await waitFor(() => visits(messages).length === 1, 'the emptied visit');
       expect(visits(messages)[0]?.visit.next).toBeNull();
-      await t.printers.delete(created.id, t.clock.now());
-      await t.farm.reload(created.id);
+      const at = t.clock.now();
+      await t.farm.archive(created.id, () => t.printers.archive(created.id, { at }));
+      await t.printers.deleteArchived(created.id, at);
     } finally {
       socket.close();
       await sim.stop();

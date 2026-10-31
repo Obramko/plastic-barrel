@@ -2,7 +2,7 @@
 
 Status: designed with the owner on 2026-10-31. Backlog item {12.4ag} of the main design
 (`2026-10-25-farm-manager-design.md`). The plan is `docs/superpowers/plans/2026-10-31-printer-archive.md`.
-Nothing here is built yet.
+Built.
 
 Today `DELETE /api/printers/:id` removes a printer for good. The database cascades the deletion to its log,
 bed measurements and configuration backups, and the notifications about it lose their link to the printer.
@@ -34,8 +34,9 @@ It keeps everything that describes its past:
 
 The archive list (a filter on the printers screen, shown only when something is archived, for example
 "Archive (3)") has one row per printer: photo, name, model, the date it was archived and a short text
-"was in: left rack, row 2, cell 3, location Warehouse". The text is a copy made at archiving time. It is not
-a link, so deleting the place later breaks nothing.
+"Was in Cat tower · B3, Warehouse", or "Had no place". The web app builds the text from a copy of the place
+taken at archiving time, in the reader's language. The copy is not a link, so deleting the place later
+breaks nothing.
 
 The page of an archived printer is read-only. It has the log, the bed measurement chart, the configuration
 backups (list, versions and diff) and the notification history. It has no live state, no camera, no
@@ -47,9 +48,10 @@ longer shows it, the cell is free, and its 300 log entries and 8 configuration v
 
 ## Archiving
 
-A printer can be archived while it is in any state except printing or paused. The request answers
-`409 printing` otherwise, and the message names the state. A printer that waits for its plate to be cleared
-can be archived; the plate no longer counts.
+A printer can be archived while it is in any state except printing or paused (a print that is still heating
+counts as printing). The request answers `409 printing` otherwise, and the message names the state. A printer
+that waits for its plate to be cleared can be archived; the plate no longer counts. Once print runs exist
+(M2b), a printer with an unfinished run cannot be archived either.
 
 When a printer is archived, in one transaction:
 
@@ -57,19 +59,27 @@ When a printer is archived, in one transaction:
 2. The place, row and column are cleared. The cell is free at once and the printer has no location. Under
    M3 the location always followed from the place, so it goes with it.
 3. Its open warnings in the log are closed at the moment of archiving, so a restart does not reopen them.
+4. The print blocks set on the printer itself are lifted by the system and announced as lifted, as deleting
+   a location lifts its blocks. Blocks on its place stay with the place.
+5. Its power source is cleared, so the source and its location can be deleted later.
+6. It leaves every shared light it belongs to, and a shared light it switched through its Moonraker loses
+   its driver and stops working until someone chooses another printer. The archive dialog names those
+   lights beforehand. Its own lights stay with it, as settings.
 
 After the commit the farm reloads the printer. It is no longer in storage's active list, so the adapter is
 closed (no polling, no events, no backups, no measurements, no "lost connection" or "needs check"
 messages) and the `printerRemoved` hook fires. Anything that kept state per printer drops it there.
 
-Archiving and restoring are written to the printer log as events, as every mode change is (4.1.5). They
+Archiving and restoring are written to the printer log as events, as every mode change is (4.1.5). They use
+the log conditions `archived` and `restored`, with the username of the person who did it in `subject`. They
 create no notification.
 
 ## Restoring
 
 Restoring needs `printers.archive` and can happen at any time.
 
-- The printer comes back with no place. The person puts it on the farm again.
+- The printer comes back with no place, no power source and in no shared light. The person puts it on the
+  farm again.
 - Its `ever_connected` flag is reset, so the first connection sets the "needs check" latch exactly as for a
   new printer (4.1.4). Nothing from the archive period can be trusted: the bed may have been taken apart.
 - Names are unique among active printers only. If another active printer has the name, the restore dialog
@@ -124,20 +134,24 @@ removed them.
 | `POST /api/archive/printers/:id/restore` | `printers.archive` | 200 with the printer; body `{ name? }`; 409 `name_taken`; 404 |
 | `GET /api/archive/printers` | `printers.view` | the archive list |
 | `GET /api/archive/printers/:id` | `printers.view` | the entry with counts of log, measurements and versions |
+| `GET /api/printers/:id/archive-check` | `printers.archive` | the shared lights the printer drives, for the dialog |
 | `DELETE /api/printers/:id` | `printers.delete` | 204; 409 `not_archived`; 404 |
 
 The existing read routes for the log, bed measurements and configuration backups also answer for archived
 printers. Their write routes (run a backup, change anything) answer 404 for them, as for an unknown
 printer. `GET /api/printers` and the events stream list active printers only; archiving looks like removal
 to the web app, which then refetches the archive list. Creating or renaming a printer to a name that an
-active printer has answers `409 name_taken`.
+active printer has answers `409 name_taken`. `GET /api/notifications` takes an optional `printerId`, which
+the archived page uses for its notification history.
 
 ## Data
 
 Two migrations (`00NN`). The first:
 
-- `printers.archived_at timestamptz` (null for active) and `printers.archived_from text`, both described
-  with `describeTable`.
+- `printers.archived_at timestamptz` (null for active) and `printers.archived_from jsonb`, both described
+  with `describeTable`. `archived_from` holds `{placeName, row, column, locationName}`, copied when the
+  printer is archived. Row and column are 0-based, as in the place itself; the value is `null` when the
+  printer stood nowhere. The web app writes the "was in" text out from it in the reader's language.
 - A unique index on `lower(btrim(name))` where `archived_at is null`. Before it is created, the migration
   renames existing duplicates by adding " (2)", " (3)" and so on to the later ones.
 
@@ -146,20 +160,27 @@ permissions to built-in roles as in 6.2.
 
 `docs/schema.md` is regenerated.
 
-## How it fits with M3 and F21
+## How it fits with M3, F21, F28 and M2b
 
-M3 (locations, rounds, print blocks, decisions, power and spools). The scheduler, rounds and visits read the
-farm's active printers, which already exclude archived ones. Archiving clears the place and with it the
-location. Every M3 table that points at a printer (power source membership, queue membership, spool slots,
-decisions) must be cleared by archiving or hold nothing that outlives it; the plan has a checkpoint task
-that reads the M3 migrations once they exist and adds those cleanups. Rows that are history rather than
-state (print runs, once they exist) keep a copy of the printer's name, as notifications do, and survive
-deletion.
+M3 (locations, rounds, print blocks, power). The scheduler, rounds, visits and reminders read the farm's
+active printers, which exclude archived ones, and a block can only be set on a printer the farm runs.
+Archiving clears the place and with it the location, clears the power source and lifts the printer's own
+blocks. Deleting keeps its refusal under an open block (`409 printer_has_blocks`) as a guard, although
+archiving has lifted them and no new block can be set on an archived printer.
 
-F21 (file storage). Until it lands, deleting a printer uses `images.prune` as today. After it lands, deleting
-calls `detach` for the printer and for each configuration version before the row goes, and a test checks
-that no file of the printer remains. Archiving touches no files. Config backups move onto the file layer
-with the `database` backend in F21's plan; archived printers keep theirs there.
+F21 (file storage) has landed: deleting already detaches the printer's photo and each configuration version
+before the row goes and purges what nothing else uses. Archiving touches no files; archived printers keep
+their configuration backups on the file layer.
+
+F28 (camera light). Archiving takes the printer out of shared lights and clears it as a driver; its own
+light descriptors and modes stay. The light service reloads on `printerRemoved`, so its leases and lights
+end with the adapter.
+
+M2b (files and printing, not built). A print run keeps a copy of the printer's name, as notifications do,
+and survives deleting the printer. Archiving refuses a printer with an unfinished run.
+
+Notification cleanup ({12.4ad}, not built). Closing notifications arrives with that work. Until then an
+archived printer only stops raising new ones; the default below is wired when closing exists.
 
 B4 (shutdown state of the farm runtime) is independent. Archiving goes through `farm.reload`, which B4 may
 touch, so the plan's farm task rebases on it if it has landed.
@@ -187,8 +208,8 @@ Values the owner did not rule on; the owner approved all of them on 2026-10-31:
 - **[default]** The archive list is sorted by archive date, newest first.
 - **[default]** `printers.archive` is granted by copying `printers.manage`; `printers.delete` only to
   `admin`.
-- **[default]** The "was in" text is plain text built from the place name, row, column and location name at
-  archiving time.
+- **[default]** The "was in" text is not stored. The web app builds it from `archived_from` (the copy taken at
+  archiving time) in the reader's language, each time the text is shown.
 - **[default]** The archived page shows the log, bed measurements, configuration backups and notification
   history; other panels stay out until someone needs them.
 - **[default]** Delete confirmation is typing the printer's name.

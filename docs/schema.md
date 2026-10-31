@@ -298,6 +298,8 @@ erDiagram
     integer start_cost
     jsonb manual_filament
     text spoolman_spool_id
+    timestamptz archived_at
+    jsonb archived_from
   }
   roles {
     text name PK
@@ -975,6 +977,8 @@ A printer the farm manages, reached through one adapter.
 | `start_cost` | `integer` | no | `1` | Units of the power source the printer holds while it heats (spec 4.4); at least 1. |
 | `manual_filament` | `jsonb` | yes |  | A filament a person entered by hand for a printer without Spoolman (I18): `{ material, colour, remainingG, initialG }`, grams null when unknown; it wins over the Spoolman spool. Null for none. |
 | `spoolman_spool_id` | `text` | yes |  | The Spoolman spool last active on the printer, as the manager bound it ("spool replaced", spec 4.5.5) or Spoolman reported it; kept so no other printer is given that spool while this one is away. Null for none. |
+| `archived_at` | `timestamp with time zone` | yes |  | When the printer was archived; null while it is active. |
+| `archived_from` | `jsonb` | yes |  | Where the printer stood when it was archived, as {"placeName", "row", "column", "locationName"} copied at that moment (row and column 0-based, as place_row and place_column); null when it stood nowhere. For display only: deleting the place later changes nothing. |
 
 - Primary key: `id`
 - Unique: `place_id`, `place_row`, `place_column`

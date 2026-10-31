@@ -19,6 +19,8 @@ export const PERMISSIONS = [
   'notifications.view',
   'power.manage',
   'presence.manage',
+  'printers.archive',
+  'printers.delete',
   'printers.manage',
   'printers.operate',
   'printers.view',

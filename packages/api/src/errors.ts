@@ -32,6 +32,8 @@ export const ERROR_CODES = [
   'printer_unreachable',
   'plate_in_use',
   'printer_has_blocks',
+  'printing',
+  'not_archived',
   'config_version_not_found',
   'diff_too_large',
   // Places and placement rules

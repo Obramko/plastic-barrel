@@ -22,6 +22,8 @@ const MOMENTS: ReadonlySet<string> = new Set([
   'host_under_voltage_since_boot',
   'config_changed',
   'light_command',
+  'archived',
+  'restored',
 ]);
 
 /** How many log entries the printer page shows. */
@@ -91,6 +93,10 @@ export function useWarningText(): (warning: LogItem) => string {
         return t`Could not switch the light off: ${subject}`;
       case 'light_command':
         return t`Light: ${subject}`;
+      case 'archived':
+        return warning.subject === null ? t`Archived` : t`Archived by ${subject}`;
+      case 'restored':
+        return warning.subject === null ? t`Restored` : t`Restored by ${subject}`;
       default:
         return t`A hardware warning`;
     }
@@ -102,11 +108,12 @@ export function useWarningText(): (warning: LogItem) => string {
  * language and number format, not taken from the server's English text: a warning that is still
  * open is judged by the printer's current limit for its kind, so the deviation comes with that
  * limit; one that has cleared shows the deviation alone, as the limit may have changed since. Any
- * other warning, or one without numbers, shows the server's words.
+ * other warning, or one without numbers, shows the server's words. An archived printer has no live
+ * view, so its entries are judged as cleared ones are.
  */
 export function useWarningDetail(): (
   warning: LogItem,
-  printer: PrinterView,
+  printer: PrinterView | null,
   open: boolean,
 ) => string | null {
   const { t } = useLingui();
@@ -121,7 +128,7 @@ export function useWarningDetail(): (
       return warning.message;
     }
     const deviation = mm.deviation(value);
-    if (!open) return deviation;
+    if (!open || printer === null) return deviation;
     const limit = mm.limit(
       subject === 'controlled' ? printer.bedLevel.limitMm : printer.bedLevel.quickLimitMm,
     );
@@ -170,6 +177,68 @@ export function ActiveWarnings({ printer }: { printer: PrinterView }) {
 }
 
 /**
+ * The entries of a printer's log, newest first, as the printer page and the page of an archived
+ * printer show them. `printer` is the live view, which an archived printer does not have.
+ */
+export function LogEntries({
+  entries,
+  printer,
+}: {
+  entries: readonly PrinterLogEntry[];
+  printer: PrinterView | null;
+}) {
+  const say = useWarningText();
+  const detail = useWarningDetail();
+  const when = useWhen();
+  return (
+    <ul className="m-0 flex list-none flex-col p-0">
+      {entries.map((entry) => {
+        const Icon =
+          entry.severity === 'critical'
+            ? MisuseOutline
+            : entry.severity === 'info'
+              ? DocumentView
+              : WarningAlt;
+        const tone =
+          entry.clearedAt !== null || entry.severity === 'info'
+            ? 'text-muted'
+            : entry.severity === 'critical'
+              ? 'text-err'
+              : 'text-check';
+        const line = detail(entry, printer, entry.clearedAt === null);
+        const raised = when(entry.raisedAt);
+        const cleared = entry.clearedAt === null ? null : when(entry.clearedAt);
+        return (
+          <li
+            key={entry.id}
+            className="flex items-start gap-3 border-rule border-t py-2 first:border-t-0"
+          >
+            <Icon size={16} aria-hidden="true" className={`mt-0.5 shrink-0 ${tone}`} />
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <span>{say(entry)}</span>
+              {line !== null && (
+                <span className="mono break-words text-meta text-muted">{line}</span>
+              )}
+              <span className="text-meta text-muted">
+                {MOMENTS.has(entry.condition) ? (
+                  <Trans>Noticed {raised}</Trans>
+                ) : cleared === null ? (
+                  <Trans>Since {raised}, still there</Trans>
+                ) : (
+                  <Trans>
+                    From {raised} to {cleared}
+                  </Trans>
+                )}
+              </span>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/**
  * The printer's log: each warning it reported, when it began and whether it has cleared, and its
  * configuration changes. A new or cleared warning on the printer brings the log up to date at once.
  */
@@ -177,9 +246,6 @@ export function HealthPanel({ printer }: { printer: PrinterView }) {
   const { t } = useLingui();
   const api = useApi();
   const queryClient = useQueryClient();
-  const say = useWarningText();
-  const detail = useWarningDetail();
-  const when = useWhen();
   const log = useQuery(logQuery(api, printer.id));
   const openIds = printer.warnings.map((warning) => warning.id).join(',');
   // The query fetches on mount by itself; only a later change of the open set fetches again.
@@ -207,50 +273,7 @@ export function HealthPanel({ printer }: { printer: PrinterView }) {
           <Trans>Nothing logged yet: no problems reported and no configuration changes.</Trans>
         </p>
       ) : (
-        <ul className="m-0 flex list-none flex-col p-0">
-          {log.data.map((entry) => {
-            const Icon =
-              entry.severity === 'critical'
-                ? MisuseOutline
-                : entry.severity === 'info'
-                  ? DocumentView
-                  : WarningAlt;
-            const tone =
-              entry.clearedAt !== null || entry.severity === 'info'
-                ? 'text-muted'
-                : entry.severity === 'critical'
-                  ? 'text-err'
-                  : 'text-check';
-            const line = detail(entry, printer, entry.clearedAt === null);
-            const raised = when(entry.raisedAt);
-            const cleared = entry.clearedAt === null ? null : when(entry.clearedAt);
-            return (
-              <li
-                key={entry.id}
-                className="flex items-start gap-3 border-rule border-t py-2 first:border-t-0"
-              >
-                <Icon size={16} aria-hidden="true" className={`mt-0.5 shrink-0 ${tone}`} />
-                <div className="flex min-w-0 flex-col gap-0.5">
-                  <span>{say(entry)}</span>
-                  {line !== null && (
-                    <span className="mono break-words text-meta text-muted">{line}</span>
-                  )}
-                  <span className="text-meta text-muted">
-                    {MOMENTS.has(entry.condition) ? (
-                      <Trans>Noticed {raised}</Trans>
-                    ) : cleared === null ? (
-                      <Trans>Since {raised}, still there</Trans>
-                    ) : (
-                      <Trans>
-                        From {raised} to {cleared}
-                      </Trans>
-                    )}
-                  </span>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+        <LogEntries entries={log.data} printer={printer} />
       )}
     </Panel>
   );

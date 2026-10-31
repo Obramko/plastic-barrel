@@ -124,15 +124,17 @@ export class PrinterLogRepository {
       .execute();
   }
 
-  /** Every warning still open, of every printer, oldest first. Events are never open. */
+  /** Every warning still open, of every active printer, oldest first. Events are never open. */
   async open(): Promise<OpenLogWarning[]> {
     const rows = await this.#db
       .selectFrom('printer_log')
-      .selectAll()
-      .where('cleared_at', 'is', null)
-      .where('severity', '<>', 'info')
-      .orderBy('raised_at')
-      .orderBy('id')
+      .innerJoin('printers', 'printers.id', 'printer_log.printer_id')
+      .selectAll('printer_log')
+      .where('printers.archived_at', 'is', null)
+      .where('printer_log.cleared_at', 'is', null)
+      .where('printer_log.severity', '<>', 'info')
+      .orderBy('printer_log.raised_at')
+      .orderBy('printer_log.id')
       .execute();
     return rows.map((row) => ({
       ...toEntry(row),

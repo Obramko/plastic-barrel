@@ -1,15 +1,15 @@
 import {
+  Archive,
   ArrowLeft,
   type CarbonIconType,
   CheckmarkFilled,
   CheckmarkOutline,
   InProgress,
   Misuse,
-  TrashCan,
 } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
 import { type ReactNode, useRef, useState } from 'react';
 import { Form } from 'react-aria-components';
 import {
@@ -30,18 +30,17 @@ import {
   isForbidden,
   PRINTERS_KEY,
   printersQuery,
-  VISIT_KEY,
 } from '../../app/printers.ts';
 import { can, useMe } from '../../app/session.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
-import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { useUnsavedChanges } from '../../ui/unsavedChanges.tsx';
+import { ArchiveDialog } from '../archive/ArchiveDialog.tsx';
 import { splitTags, useBaseUrlRule } from '../farm/AddPrinterDialog.tsx';
 import { NoPrinterAccess } from '../farm/NoPrinterAccess.tsx';
 import { PrinterOwnSettings } from './PrinterOwnSettings.tsx';
@@ -414,7 +413,7 @@ function CameraChoices({ printer, canOperate }: { printer: PrinterView; canOpera
   );
 }
 
-function DeletePrinter({
+function ArchivePrinter({
   printer,
   from,
 }: {
@@ -422,56 +421,22 @@ function DeletePrinter({
   from: SettingsOrigin | undefined;
 }) {
   const { t } = useLingui();
-  const api = useApi();
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const name = printer.name;
-
-  async function remove(): Promise<string | null> {
-    const { response, error: failure } = await api.DELETE('/api/printers/{id}', {
-      params: { path: { id: printer.id } },
-    });
-    if (!response.ok) return errorMessage(failure) ?? t`The server did not delete the printer.`;
-    queryClient.removeQueries({ queryKey: connectionKey(printer.id) });
-    queryClient.setQueryData<PrinterView[]>(PRINTERS_KEY, (list) =>
-      list?.filter((view) => view.id !== printer.id),
-    );
-    // Deleting a printer does not send a new visit on the event stream.
-    void queryClient.invalidateQueries({ queryKey: VISIT_KEY });
-    // The printer page is gone with the printer, so only the edit mode is a place to return to.
-    // Changes left in the form went with the printer, so nothing is left to ask about.
-    await navigate({ to: from === 'farm-edit' ? '/farm/edit' : '/', ignoreBlocker: true });
-    return null;
-  }
 
   return (
-    <Section title={t`Delete`}>
+    <Section title={t`Archive`}>
       <p className="m-0 max-w-prose text-muted">
         <Trans>
-          The printer leaves the farm and its connection settings are removed. Notifications about
-          it stay.
+          The printer leaves the farm. Its history stays, and you can restore it from the archive.
         </Trans>
       </p>
       <div>
-        <Button variant="danger" onPress={() => setOpen(true)} className="w-full desk:w-auto">
-          <TrashCan size={16} aria-hidden="true" />
-          <Trans>Delete printer</Trans>
+        <Button onPress={() => setOpen(true)} className="w-full desk:w-auto">
+          <Archive size={16} aria-hidden="true" />
+          <Trans>Archive printer…</Trans>
         </Button>
       </div>
-      <ConfirmDialog
-        title={t`Delete ${name}?`}
-        isOpen={open}
-        onClose={() => setOpen(false)}
-        confirmLabel={t`Delete printer`}
-        confirmIcon={TrashCan}
-        onConfirm={remove}
-      >
-        <Trans>
-          The printer leaves the farm and its connection settings are removed. Notifications about
-          it stay. This cannot be undone.
-        </Trans>
-      </ConfirmDialog>
+      <ArchiveDialog printer={printer} from={from} isOpen={open} onClose={() => setOpen(false)} />
     </Section>
   );
 }
@@ -481,14 +446,14 @@ const BACK_LINK =
 
 export interface PrinterSettingsProps {
   printerId: string;
-  /** The page that opened the settings, where "Back" and a deletion return to. */
+  /** The page that opened the settings, where "Back" and archiving the printer return to. */
   from?: SettingsOrigin | undefined;
 }
 
 /**
  * The setup of one printer (`printers.manage`), away from the page watched while it prints: name,
  * tags, Moonraker address and API key, its own cooling time and offline delay, which cameras its page shows, how it is connected and what
- * it can do, and deleting it.
+ * it can do, and archiving it (`printers.archive`).
  */
 export function PrinterSettings({ printerId, from }: PrinterSettingsProps) {
   const { t } = useLingui();
@@ -497,6 +462,7 @@ export function PrinterSettings({ printerId, from }: PrinterSettingsProps) {
   const canManage = me != null && can(me, 'printers.manage');
   const canView = me != null && can(me, 'printers.view');
   const canOperate = me != null && can(me, 'printers.operate');
+  const canArchive = me != null && can(me, 'printers.archive');
   const printers = useQuery({ ...printersQuery(api), enabled: canView && canManage });
   const connection = useQuery({ ...connectionQuery(api, printerId), enabled: canManage });
   const models = useQuery({ ...modelsQuery(api), enabled: canView && canManage });
@@ -595,7 +561,7 @@ export function PrinterSettings({ printerId, from }: PrinterSettingsProps) {
       <PrinterPhotoSection printer={printer} />
       <CameraChoices printer={printer} canOperate={canOperate} />
       <ConnectionFacts printer={printer} />
-      <DeletePrinter printer={printer} from={from} />
+      {canArchive && <ArchivePrinter printer={printer} from={from} />}
     </>
   );
 }

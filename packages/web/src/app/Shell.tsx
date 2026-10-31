@@ -42,6 +42,7 @@ interface NavItem {
   /** Also current on these routes, such as a printer page under the farm. */
   alsoOn?: (
     | '/printers/$printerId'
+    | '/archive'
     | '/farm/edit'
     | '/printer-models'
     | '/printer-models/import'
@@ -56,7 +57,7 @@ interface NavItem {
 export function useNavItems(me: Me): { main: NavItem[]; setup: NavItem[]; account: NavItem } {
   const { t } = useLingui();
   const main: NavItem[] = [
-    { to: '/', label: t`Farm`, icon: Dashboard, alsoOn: ['/printers/$printerId'] },
+    { to: '/', label: t`Farm`, icon: Dashboard, alsoOn: ['/printers/$printerId', '/archive'] },
   ];
   const [farm] = main;
   // The count reads the printer list, so only people who may see printers get it.

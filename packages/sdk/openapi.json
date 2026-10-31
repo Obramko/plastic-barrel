@@ -152,6 +152,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -314,6 +316,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -555,6 +559,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -746,6 +752,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -851,6 +859,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -977,6 +987,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -1275,6 +1287,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -1503,6 +1517,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -1608,6 +1624,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -1734,6 +1752,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -1921,6 +1941,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -2026,6 +2048,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -2245,6 +2269,18 @@
                         {
                           "type": "string",
                           "enum": [
+                            "printers.archive"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "printers.delete"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
                             "printers.manage"
                           ]
                         },
@@ -2393,6 +2429,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -2498,6 +2536,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -4987,6 +5027,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -5092,6 +5134,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -5197,6 +5241,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -6403,6 +6449,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -7710,6 +7758,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -7815,6 +7865,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -7920,6 +7972,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -7992,7 +8046,7 @@
         "tags": [
           "printers"
         ],
-        "description": "Deletes a printer. A printer with an open print block cannot be deleted (409 `printer_has_blocks`); lift the block first.",
+        "description": "Deletes an archived printer for good (`POST /api/printers/{id}/archive` archives one). Its log, bed measurements, configuration backups, settings, photo and own lights go with it; stored files nothing else uses are removed. Notifications about it stay, with the printer’s name but no printer. 409 `not_archived` for a printer that is still on the farm; 409 `printer_has_blocks` while an open print block is set on it (lift the block first); 404 `printer_not_found` for no such printer.",
         "parameters": [
           {
             "schema": {
@@ -8047,6 +8101,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -8152,6 +8208,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -8429,6 +8487,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -8503,7 +8563,7 @@
         "tags": [
           "printers"
         ],
-        "description": "The printer log, newest first: each warning it reported (a hot or throttled host, a hot MCU, a stepper driver fault, a Klipper shutdown and more) from when it was raised until it cleared, and `info` entries such as a change of its configuration files. To page, pass the id of the last entry as `before`.",
+        "description": "The printer log, newest first: each warning it reported (a hot or throttled host, a hot MCU, a stepper driver fault, a Klipper shutdown and more) from when it was raised until it cleared, and `info` entries such as a change of its configuration files. An archived printer has a log too. To page, pass the id of the last entry as `before`.",
         "parameters": [
           {
             "schema": {
@@ -8578,15 +8638,17 @@
                           "bed_out_of_level",
                           "light_stuck_on",
                           "config_changed",
-                          "light_command"
+                          "light_command",
+                          "archived",
+                          "restored"
                         ],
-                        "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them. `config_changed` is no trouble: a backup found changed, new or removed configuration files, named in `subject`. `light_command` is no trouble either: a command sent to a light, described in `subject` (the light, on or off, who held it and how it ended); `light_stuck_on` is a light the manager could not switch off for three minutes."
+                        "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them. `config_changed` is no trouble: a backup found changed, new or removed configuration files, named in `subject`. `light_command` is no trouble either: a command sent to a light, described in `subject` (the light, on or off, who held it and how it ended); `light_stuck_on` is a light the manager could not switch off for three minutes. `archived` and `restored` are the moments someone moved the printer to the archive or back, named in `subject`."
                       },
                       "subject": {
                         "anyOf": [
                           {
                             "type": "string",
-                            "description": "What it is about when a printer can have several, such as `stepper_x` or a sensor; for `config_changed` the paths of the files, comma-separated; for `light_stuck_on` the name of the light."
+                            "description": "What it is about when a printer can have several, such as `stepper_x` or a sensor; for `config_changed` the paths of the files, comma-separated; for `light_stuck_on` the name of the light; for `archived` and `restored` the username of the person."
                           },
                           {
                             "type": "null"
@@ -8699,6 +8761,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -9078,6 +9142,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -9235,6 +9301,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -9340,6 +9408,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -9500,6 +9570,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -9605,6 +9677,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -9710,6 +9784,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -9862,6 +9938,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -11094,6 +11172,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -11199,6 +11279,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -11304,6 +11386,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -11409,6 +11493,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -11514,6 +11600,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -12719,6 +12807,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -13962,6 +14052,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -15194,6 +15286,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -16426,6 +16520,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -17648,6 +17744,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -18871,6 +18969,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -18976,6 +19076,2412 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
+                        "config_version_not_found",
+                        "diff_too_large",
+                        "place_not_found",
+                        "unknown_place",
+                        "unknown_location",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "place_has_blocks",
+                        "location_not_found",
+                        "location_has_places",
+                        "location_is_default",
+                        "location_power_in_use",
+                        "location_required",
+                        "power_source_not_found",
+                        "camera_not_found",
+                        "lease_not_found",
+                        "light_not_found",
+                        "light_address_refused",
+                        "light_name_taken",
+                        "power_source_in_use",
+                        "power_source_other_location",
+                        "unknown_power_source",
+                        "exception_not_found",
+                        "block_not_found",
+                        "unknown_block_target",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_replacement",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "name_taken",
+                        "unknown_roles",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_protected",
+                        "invalid_role",
+                        "role_not_found",
+                        "unknown_permissions",
+                        "permissions_not_held",
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way",
+                        "no_visit_planned",
+                        "file_too_large",
+                        "file_type_not_allowed",
+                        "storage_full",
+                        "file_missing"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/printers/{id}/archive": {
+      "post": {
+        "tags": [
+          "archive"
+        ],
+        "description": "Moves a printer from the farm to the archive. It leaves its place, power source and shared lights, its open warnings close and the print blocks set on it are lifted; its history, measurements, configuration backups and settings stay, and the farm stops talking to it. The answer is the archive entry, plus the names of the shared lights that lost the printer as their driver (`GET /api/printers/{id}/archive-check` tells them beforehand). 409 `printing` while the printer is printing, paused or heating for a print; 404 `printer_not_found` for a printer that is not on the farm.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "name",
+                    "modelName",
+                    "imageId",
+                    "archivedAt",
+                    "archivedFrom",
+                    "counts",
+                    "sharedLightsStopped"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "modelName": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "The display name of the printer’s model."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "imageId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "The printer’s own photo, else its model’s picture, served at `GET /api/images/{id}`."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "archivedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "archivedFrom": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "placeName",
+                            "row",
+                            "column",
+                            "locationName"
+                          ],
+                          "properties": {
+                            "placeName": {
+                              "type": "string",
+                              "description": "The name of the place it stood in."
+                            },
+                            "row": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "description": "Its row in the place, counted from 0."
+                            },
+                            "column": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "description": "Its column in the place, counted from 0."
+                            },
+                            "locationName": {
+                              "type": "string",
+                              "description": "The name of the place’s location."
+                            }
+                          },
+                          "description": "Where the printer stood when it was archived, copied at that moment: it stays as it was if the place is renamed or deleted later. Null when it stood nowhere."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "counts": {
+                      "type": "object",
+                      "required": [
+                        "log",
+                        "bedMeasurements",
+                        "configVersions"
+                      ],
+                      "properties": {
+                        "log": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "Entries of the printer log."
+                        },
+                        "bedMeasurements": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "configVersions": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "Backed-up versions of configuration files."
+                        }
+                      }
+                    },
+                    "sharedLightsStopped": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Names of the shared lights that lost the printer as their driver."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "missing_permission",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "personal_setting",
+                        "not_overridable_setting",
+                        "invalid_setting",
+                        "clearing_range_inverted",
+                        "spool_change_range_inverted",
+                        "printer_not_found",
+                        "no_filament_known",
+                        "no_unused_spool",
+                        "spoolman_unreachable",
+                        "printer_not_started",
+                        "printer_unreachable",
+                        "plate_in_use",
+                        "printer_has_blocks",
+                        "printing",
+                        "not_archived",
+                        "config_version_not_found",
+                        "diff_too_large",
+                        "place_not_found",
+                        "unknown_place",
+                        "unknown_location",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "place_has_blocks",
+                        "location_not_found",
+                        "location_has_places",
+                        "location_is_default",
+                        "location_power_in_use",
+                        "location_required",
+                        "power_source_not_found",
+                        "camera_not_found",
+                        "lease_not_found",
+                        "light_not_found",
+                        "light_address_refused",
+                        "light_name_taken",
+                        "power_source_in_use",
+                        "power_source_other_location",
+                        "unknown_power_source",
+                        "exception_not_found",
+                        "block_not_found",
+                        "unknown_block_target",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_replacement",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "name_taken",
+                        "unknown_roles",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_protected",
+                        "invalid_role",
+                        "role_not_found",
+                        "unknown_permissions",
+                        "permissions_not_held",
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way",
+                        "no_visit_planned",
+                        "file_too_large",
+                        "file_type_not_allowed",
+                        "storage_full",
+                        "file_missing"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "missing_permission",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "personal_setting",
+                        "not_overridable_setting",
+                        "invalid_setting",
+                        "clearing_range_inverted",
+                        "spool_change_range_inverted",
+                        "printer_not_found",
+                        "no_filament_known",
+                        "no_unused_spool",
+                        "spoolman_unreachable",
+                        "printer_not_started",
+                        "printer_unreachable",
+                        "plate_in_use",
+                        "printer_has_blocks",
+                        "printing",
+                        "not_archived",
+                        "config_version_not_found",
+                        "diff_too_large",
+                        "place_not_found",
+                        "unknown_place",
+                        "unknown_location",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "place_has_blocks",
+                        "location_not_found",
+                        "location_has_places",
+                        "location_is_default",
+                        "location_power_in_use",
+                        "location_required",
+                        "power_source_not_found",
+                        "camera_not_found",
+                        "lease_not_found",
+                        "light_not_found",
+                        "light_address_refused",
+                        "light_name_taken",
+                        "power_source_in_use",
+                        "power_source_other_location",
+                        "unknown_power_source",
+                        "exception_not_found",
+                        "block_not_found",
+                        "unknown_block_target",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_replacement",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "name_taken",
+                        "unknown_roles",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_protected",
+                        "invalid_role",
+                        "role_not_found",
+                        "unknown_permissions",
+                        "permissions_not_held",
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way",
+                        "no_visit_planned",
+                        "file_too_large",
+                        "file_type_not_allowed",
+                        "storage_full",
+                        "file_missing"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
+                    },
+                    "state": {
+                      "type": "string",
+                      "description": "What the printer is doing: `heating`, `printing` or `paused`."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/printers/{id}/archive-check": {
+      "get": {
+        "tags": [
+          "archive"
+        ],
+        "description": "What archiving the printer would change beyond the printer itself: the names of the shared lights it drives, which stop working until someone chooses another printer for them. Changes nothing. 404 for a printer that is not on the farm.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "sharedLights"
+                  ],
+                  "properties": {
+                    "sharedLights": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "missing_permission",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "personal_setting",
+                        "not_overridable_setting",
+                        "invalid_setting",
+                        "clearing_range_inverted",
+                        "spool_change_range_inverted",
+                        "printer_not_found",
+                        "no_filament_known",
+                        "no_unused_spool",
+                        "spoolman_unreachable",
+                        "printer_not_started",
+                        "printer_unreachable",
+                        "plate_in_use",
+                        "printer_has_blocks",
+                        "printing",
+                        "not_archived",
+                        "config_version_not_found",
+                        "diff_too_large",
+                        "place_not_found",
+                        "unknown_place",
+                        "unknown_location",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "place_has_blocks",
+                        "location_not_found",
+                        "location_has_places",
+                        "location_is_default",
+                        "location_power_in_use",
+                        "location_required",
+                        "power_source_not_found",
+                        "camera_not_found",
+                        "lease_not_found",
+                        "light_not_found",
+                        "light_address_refused",
+                        "light_name_taken",
+                        "power_source_in_use",
+                        "power_source_other_location",
+                        "unknown_power_source",
+                        "exception_not_found",
+                        "block_not_found",
+                        "unknown_block_target",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_replacement",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "name_taken",
+                        "unknown_roles",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_protected",
+                        "invalid_role",
+                        "role_not_found",
+                        "unknown_permissions",
+                        "permissions_not_held",
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way",
+                        "no_visit_planned",
+                        "file_too_large",
+                        "file_type_not_allowed",
+                        "storage_full",
+                        "file_missing"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/archive/printers/{id}/restore": {
+      "post": {
+        "tags": [
+          "archive"
+        ],
+        "description": "Brings an archived printer back to the farm under its old name or the `name` given. It comes back with no place, no power source and in no shared light, and the farm treats it as a printer that has never connected, so it needs a check before it can run on its own. 409 `name_taken` when another printer on the farm has the name: ask again with a new `name`. 404 `printer_not_found` for a printer that is not in the archive.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "name",
+                    "tags",
+                    "place",
+                    "location",
+                    "power",
+                    "profileId",
+                    "photo",
+                    "hiddenCameras",
+                    "hiddenTemperatureSeries",
+                    "mode",
+                    "needsCheck",
+                    "state",
+                    "snapshot",
+                    "capabilities",
+                    "cameras",
+                    "remainingS",
+                    "endsAt",
+                    "waitingSince",
+                    "coolingUntil",
+                    "coolingS",
+                    "warnings",
+                    "bedLevel",
+                    "spool"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "tags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "place": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "name",
+                            "row",
+                            "column"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "row": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "column": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          },
+                          "description": "The cell the printer stands in, counted from 0, with the place name."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "location": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "description": "The location the printer is in: the location of its place, or the default location for a printer without a place."
+                    },
+                    "power": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "sourceId",
+                            "sourceName",
+                            "cost"
+                          ],
+                          "properties": {
+                            "sourceId": {
+                              "type": "string"
+                            },
+                            "sourceName": {
+                              "type": "string"
+                            },
+                            "cost": {
+                              "type": "integer",
+                              "minimum": 1
+                            }
+                          },
+                          "description": "The power source the printer draws from while it heats, and the units of its capacity the printer holds then."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "profileId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "The printer’s profile (spec 3.2b)."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "photo": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "inherited"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "description": "The picture, served at `GET /api/images/{id}`."
+                            },
+                            "inherited": {
+                              "type": "boolean",
+                              "description": "True for the picture of the printer’s model, false for its own photo."
+                            }
+                          },
+                          "description": "What the printer looks like (spec 3.2c)."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "hiddenCameras": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100,
+                        "description": "A camera of the printer, by the name the printer gives it."
+                      },
+                      "description": "Cameras, by name, that the printer page leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-cameras`."
+                    },
+                    "hiddenTemperatureSeries": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100,
+                        "description": "A heater or sensor of the temperature history, as the printer names it."
+                      },
+                      "description": "Series of `GET /api/printers/{id}/temperatures`, by id, that the temperature chart leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-temperature-series`."
+                    },
+                    "mode": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "auto"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "manual"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "out_of_service"
+                          ]
+                        }
+                      ]
+                    },
+                    "needsCheck": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "reason"
+                          ],
+                          "properties": {
+                            "reason": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "state": {
+                      "type": "string"
+                    },
+                    "snapshot": {
+                      "type": "object",
+                      "required": [
+                        "connection",
+                        "klippy",
+                        "stateMessage",
+                        "job",
+                        "heaters",
+                        "sensors",
+                        "filamentSensors",
+                        "health"
+                      ],
+                      "properties": {
+                        "connection": {
+                          "type": "string"
+                        },
+                        "klippy": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "stateMessage": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "job": {
+                          "type": "object",
+                          "required": [
+                            "state",
+                            "filename",
+                            "progress",
+                            "printDurationS",
+                            "estimatedTotalS"
+                          ],
+                          "properties": {
+                            "state": {
+                              "type": "string"
+                            },
+                            "filename": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "progress": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "printDurationS": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "estimatedTotalS": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "heaters": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "kind",
+                              "temperature",
+                              "target",
+                              "power",
+                              "maxPower"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "temperature": {
+                                "type": "number"
+                              },
+                              "target": {
+                                "type": "number"
+                              },
+                              "power": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "maxPower": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "sensors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "kind",
+                              "temperature"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "mcu"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "host"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "other"
+                                    ]
+                                  }
+                                ]
+                              },
+                              "temperature": {
+                                "type": "number"
+                              }
+                            },
+                            "description": "A temperature sensor that is not a heater."
+                          }
+                        },
+                        "filamentSensors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "name",
+                              "enabled",
+                              "filamentDetected"
+                            ],
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "description": "The printer’s own name for the sensor."
+                              },
+                              "enabled": {
+                                "type": "boolean",
+                                "description": "Whether the sensor is switched on. Some firmwares switch it off outside prints, and an off sensor’s `filamentDetected` says nothing."
+                              },
+                              "filamentDetected": {
+                                "type": "boolean"
+                              }
+                            }
+                          },
+                          "description": "Sensors that tell whether filament is loaded, both switch and motion sensors; empty when the printer has none."
+                        },
+                        "health": {
+                          "type": "object",
+                          "required": [
+                            "host",
+                            "drivers",
+                            "softwareWarnings"
+                          ],
+                          "properties": {
+                            "host": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "cpuTemperature",
+                                    "throttled",
+                                    "throttledSinceBoot",
+                                    "bootedAtS"
+                                  ],
+                                  "properties": {
+                                    "cpuTemperature": {
+                                      "anyOf": [
+                                        {
+                                          "type": "number"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "throttled": {
+                                      "type": "array",
+                                      "items": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "under_voltage"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "frequency_capped"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "throttled"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "temperature_limited"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      "description": "Limits in force now."
+                                    },
+                                    "throttledSinceBoot": {
+                                      "type": "array",
+                                      "items": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "under_voltage"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "frequency_capped"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "throttled"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "temperature_limited"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      "description": "Limits the host has run into since it started, those of now included."
+                                    },
+                                    "bootedAtS": {
+                                      "anyOf": [
+                                        {
+                                          "type": "number",
+                                          "description": "When the host started, in Unix seconds of its own clock."
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "drivers": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "id",
+                                  "temperature",
+                                  "faults"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "description": "The stepper it drives, such as `stepper_x`."
+                                  },
+                                  "temperature": {
+                                    "anyOf": [
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "faults": {
+                                    "type": "array",
+                                    "items": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "overheating"
+                                          ]
+                                        },
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "overheated"
+                                          ]
+                                        },
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "short_circuit"
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "softwareWarnings": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "description": "What the printer reports about its own hardware and software; `warnings` holds what the farm makes of it. `host` is null when the printer does not report on its host."
+                        }
+                      }
+                    },
+                    "capabilities": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "cameras": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "enabled",
+                          "service",
+                          "streamFormat",
+                          "streamUrl",
+                          "snapshotUrl",
+                          "rotation",
+                          "flipHorizontal",
+                          "flipVertical",
+                          "aspectRatio"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "description": "Unique per printer, such as `Whisker cam`."
+                          },
+                          "enabled": {
+                            "type": "boolean",
+                            "description": "False when the printer’s software says the camera is off; not shown then."
+                          },
+                          "service": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "The streaming software as the printer names it."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "streamFormat": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "mjpeg"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "other"
+                                ]
+                              }
+                            ],
+                            "description": "`mjpeg`: the stream shows as an image. `other`: it needs a player of its own (WebRTC, HLS and such), so the snapshot is shown instead."
+                          },
+                          "streamUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "Absolute http or https URL of the stream."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "snapshotUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "Absolute http or https URL of one current picture."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "rotation": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "enum": [
+                                  0
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  90
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  180
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  270
+                                ]
+                              }
+                            ],
+                            "description": "Clockwise rotation in degrees that makes the picture upright."
+                          },
+                          "flipHorizontal": {
+                            "type": "boolean"
+                          },
+                          "flipVertical": {
+                            "type": "boolean"
+                          },
+                          "aspectRatio": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "description": "Width divided by height of the picture before rotation; null when unknown."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "description": "A camera of the printer (spec 4.9). Browsers load the pictures straight from the URLs; whether they can reach them is up to the network."
+                      },
+                      "description": "The printer’s cameras as it lists them, disabled ones included."
+                    },
+                    "remainingS": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "endsAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "waitingSince": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "coolingUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "When the plate of a finished print is cool enough to clear: the end of the print plus `coolingS`. The printer cools while this is in the future; its `state` stays `awaiting_clear`, and a plate cleared meanwhile is recorded as usual. Null without a cooling time, when no plate waits, while a check is latched and when the end of the print is unknown."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "coolingS": {
+                      "type": "integer",
+                      "description": "How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s."
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "condition",
+                          "subject",
+                          "severity",
+                          "message",
+                          "value",
+                          "raisedAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "description": "The entry in the printer log."
+                          },
+                          "condition": {
+                            "type": "string",
+                            "enum": [
+                              "host_under_voltage",
+                              "host_under_voltage_since_boot",
+                              "host_throttled",
+                              "host_overheating",
+                              "mcu_overheating",
+                              "driver_overheating",
+                              "driver_overheated",
+                              "driver_short_circuit",
+                              "software_warning",
+                              "klipper_shutdown",
+                              "klipper_error",
+                              "bed_out_of_level",
+                              "light_stuck_on"
+                            ],
+                            "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them."
+                          },
+                          "subject": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "What it is about when a printer can have several, such as `stepper_x` or a sensor; for `bed_out_of_level` the kind of measurement that found it, `quick` or `controlled`."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "severity": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "warning"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "critical"
+                                ]
+                              }
+                            ]
+                          },
+                          "message": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "The printer's own words, when it gave any."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "value": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "description": "The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the bed deviation in millimetres."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "raisedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      },
+                      "description": "Trouble the printer reports about itself that has not cleared yet, oldest first."
+                    },
+                    "bedLevel": {
+                      "type": "object",
+                      "required": [
+                        "enabled",
+                        "availability",
+                        "limitMm",
+                        "quickLimitMm",
+                        "latest"
+                      ],
+                      "properties": {
+                        "enabled": {
+                          "type": "boolean",
+                          "description": "Whether the bed level check is on for this printer."
+                        },
+                        "availability": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "available"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "no_bed_mesh"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "no_probe"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "unknown"
+                              ]
+                            }
+                          ],
+                          "description": "Whether the printer can take part: `no_bed_mesh` without a `bed_mesh` section, `no_probe` with one but without a probe, `unknown` until its capabilities are known."
+                        },
+                        "limitMm": {
+                          "type": "number",
+                          "description": "The limit for a controlled measurement that applies to the printer, in mm."
+                        },
+                        "quickLimitMm": {
+                          "type": "number",
+                          "description": "The limit for a quick mesh from a print that applies to the printer, in mm."
+                        },
+                        "latest": {
+                          "type": "object",
+                          "required": [
+                            "quick",
+                            "controlled"
+                          ],
+                          "properties": {
+                            "quick": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "at",
+                                    "deviationMm",
+                                    "limitMm"
+                                  ],
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "deviationMm": {
+                                      "type": "number",
+                                      "description": "The highest probed point minus the lowest."
+                                    },
+                                    "limitMm": {
+                                      "type": "number",
+                                      "description": "The limit it was judged against when it was taken."
+                                    }
+                                  },
+                                  "description": "One bed measurement in short."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "controlled": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "at",
+                                    "deviationMm",
+                                    "limitMm"
+                                  ],
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "deviationMm": {
+                                      "type": "number",
+                                      "description": "The highest probed point minus the lowest."
+                                    },
+                                    "limitMm": {
+                                      "type": "number",
+                                      "description": "The limit it was judged against when it was taken."
+                                    }
+                                  },
+                                  "description": "One bed measurement in short."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      },
+                      "description": "The bed level check for this printer."
+                    },
+                    "spool": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "material",
+                            "colour",
+                            "remainingG",
+                            "initialG",
+                            "source"
+                          ],
+                          "properties": {
+                            "id": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The Spoolman spool id; null for a filament entered by hand."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "material": {
+                              "type": "string"
+                            },
+                            "colour": {
+                              "type": "string",
+                              "description": "As Spoolman or the person gave it, such as `FF8800` or `orange`."
+                            },
+                            "remainingG": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "Grams left, the low end of the estimate; null when unknown."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "initialG": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The weight of a full spool; null when unknown."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "source": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "spoolman"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "manual"
+                                  ]
+                                }
+                              ]
+                            }
+                          },
+                          "description": "The filament loaded (scheduler spec 8.1): the active Spoolman spool, or a filament entered by hand, which wins; null when neither is known."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "missing_permission",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "personal_setting",
+                        "not_overridable_setting",
+                        "invalid_setting",
+                        "clearing_range_inverted",
+                        "spool_change_range_inverted",
+                        "printer_not_found",
+                        "no_filament_known",
+                        "no_unused_spool",
+                        "spoolman_unreachable",
+                        "printer_not_started",
+                        "printer_unreachable",
+                        "plate_in_use",
+                        "printer_has_blocks",
+                        "printing",
+                        "not_archived",
+                        "config_version_not_found",
+                        "diff_too_large",
+                        "place_not_found",
+                        "unknown_place",
+                        "unknown_location",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "place_has_blocks",
+                        "location_not_found",
+                        "location_has_places",
+                        "location_is_default",
+                        "location_power_in_use",
+                        "location_required",
+                        "power_source_not_found",
+                        "camera_not_found",
+                        "lease_not_found",
+                        "light_not_found",
+                        "light_address_refused",
+                        "light_name_taken",
+                        "power_source_in_use",
+                        "power_source_other_location",
+                        "unknown_power_source",
+                        "exception_not_found",
+                        "block_not_found",
+                        "unknown_block_target",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_replacement",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "name_taken",
+                        "unknown_roles",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_protected",
+                        "invalid_role",
+                        "role_not_found",
+                        "unknown_permissions",
+                        "permissions_not_held",
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way",
+                        "no_visit_planned",
+                        "file_too_large",
+                        "file_type_not_allowed",
+                        "storage_full",
+                        "file_missing"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "missing_permission",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "personal_setting",
+                        "not_overridable_setting",
+                        "invalid_setting",
+                        "clearing_range_inverted",
+                        "spool_change_range_inverted",
+                        "printer_not_found",
+                        "no_filament_known",
+                        "no_unused_spool",
+                        "spoolman_unreachable",
+                        "printer_not_started",
+                        "printer_unreachable",
+                        "plate_in_use",
+                        "printer_has_blocks",
+                        "printing",
+                        "not_archived",
+                        "config_version_not_found",
+                        "diff_too_large",
+                        "place_not_found",
+                        "unknown_place",
+                        "unknown_location",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "place_has_blocks",
+                        "location_not_found",
+                        "location_has_places",
+                        "location_is_default",
+                        "location_power_in_use",
+                        "location_required",
+                        "power_source_not_found",
+                        "camera_not_found",
+                        "lease_not_found",
+                        "light_not_found",
+                        "light_address_refused",
+                        "light_name_taken",
+                        "power_source_in_use",
+                        "power_source_other_location",
+                        "unknown_power_source",
+                        "exception_not_found",
+                        "block_not_found",
+                        "unknown_block_target",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_replacement",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "name_taken",
+                        "unknown_roles",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_protected",
+                        "invalid_role",
+                        "role_not_found",
+                        "unknown_permissions",
+                        "permissions_not_held",
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way",
+                        "no_visit_planned",
+                        "file_too_large",
+                        "file_type_not_allowed",
+                        "storage_full",
+                        "file_missing"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "missing_permission",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "personal_setting",
+                        "not_overridable_setting",
+                        "invalid_setting",
+                        "clearing_range_inverted",
+                        "spool_change_range_inverted",
+                        "printer_not_found",
+                        "no_filament_known",
+                        "no_unused_spool",
+                        "spoolman_unreachable",
+                        "printer_not_started",
+                        "printer_unreachable",
+                        "plate_in_use",
+                        "printer_has_blocks",
+                        "printing",
+                        "not_archived",
+                        "config_version_not_found",
+                        "diff_too_large",
+                        "place_not_found",
+                        "unknown_place",
+                        "unknown_location",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "place_has_blocks",
+                        "location_not_found",
+                        "location_has_places",
+                        "location_is_default",
+                        "location_power_in_use",
+                        "location_required",
+                        "power_source_not_found",
+                        "camera_not_found",
+                        "lease_not_found",
+                        "light_not_found",
+                        "light_address_refused",
+                        "light_name_taken",
+                        "power_source_in_use",
+                        "power_source_other_location",
+                        "unknown_power_source",
+                        "exception_not_found",
+                        "block_not_found",
+                        "unknown_block_target",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_replacement",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "name_taken",
+                        "unknown_roles",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_protected",
+                        "invalid_role",
+                        "role_not_found",
+                        "unknown_permissions",
+                        "permissions_not_held",
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way",
+                        "no_visit_planned",
+                        "file_too_large",
+                        "file_type_not_allowed",
+                        "storage_full",
+                        "file_missing"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "missing_permission",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "personal_setting",
+                        "not_overridable_setting",
+                        "invalid_setting",
+                        "clearing_range_inverted",
+                        "spool_change_range_inverted",
+                        "printer_not_found",
+                        "no_filament_known",
+                        "no_unused_spool",
+                        "spoolman_unreachable",
+                        "printer_not_started",
+                        "printer_unreachable",
+                        "plate_in_use",
+                        "printer_has_blocks",
+                        "printing",
+                        "not_archived",
+                        "config_version_not_found",
+                        "diff_too_large",
+                        "place_not_found",
+                        "unknown_place",
+                        "unknown_location",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "place_has_blocks",
+                        "location_not_found",
+                        "location_has_places",
+                        "location_is_default",
+                        "location_power_in_use",
+                        "location_required",
+                        "power_source_not_found",
+                        "camera_not_found",
+                        "lease_not_found",
+                        "light_not_found",
+                        "light_address_refused",
+                        "light_name_taken",
+                        "power_source_in_use",
+                        "power_source_other_location",
+                        "unknown_power_source",
+                        "exception_not_found",
+                        "block_not_found",
+                        "unknown_block_target",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_replacement",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "name_taken",
+                        "unknown_roles",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_protected",
+                        "invalid_role",
+                        "role_not_found",
+                        "unknown_permissions",
+                        "permissions_not_held",
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way",
+                        "no_visit_planned",
+                        "file_too_large",
+                        "file_type_not_allowed",
+                        "storage_full",
+                        "file_missing"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/archive/printers": {
+      "get": {
+        "tags": [
+          "archive"
+        ],
+        "description": "The archived printers, the latest archived first.",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "name",
+                      "modelName",
+                      "imageId",
+                      "archivedAt",
+                      "archivedFrom"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "modelName": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "description": "The display name of the printer’s model."
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "imageId": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "description": "The printer’s own photo, else its model’s picture, served at `GET /api/images/{id}`."
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "archivedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "archivedFrom": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "placeName",
+                              "row",
+                              "column",
+                              "locationName"
+                            ],
+                            "properties": {
+                              "placeName": {
+                                "type": "string",
+                                "description": "The name of the place it stood in."
+                              },
+                              "row": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "description": "Its row in the place, counted from 0."
+                              },
+                              "column": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "description": "Its column in the place, counted from 0."
+                              },
+                              "locationName": {
+                                "type": "string",
+                                "description": "The name of the place’s location."
+                              }
+                            },
+                            "description": "Where the printer stood when it was archived, copied at that moment: it stays as it was if the place is renamed or deleted later. Null when it stood nowhere."
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/archive/printers/{id}": {
+      "get": {
+        "tags": [
+          "archive"
+        ],
+        "description": "One archived printer with what the archive still holds of it: the number of log entries, bed measurements and configuration versions. Read those with the routes that serve them for a printer on the farm. 404 `printer_not_found` for a printer that is not in the archive.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "name",
+                    "modelName",
+                    "imageId",
+                    "archivedAt",
+                    "archivedFrom",
+                    "counts"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "modelName": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "The display name of the printer’s model."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "imageId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "The printer’s own photo, else its model’s picture, served at `GET /api/images/{id}`."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "archivedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "archivedFrom": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "placeName",
+                            "row",
+                            "column",
+                            "locationName"
+                          ],
+                          "properties": {
+                            "placeName": {
+                              "type": "string",
+                              "description": "The name of the place it stood in."
+                            },
+                            "row": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "description": "Its row in the place, counted from 0."
+                            },
+                            "column": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "description": "Its column in the place, counted from 0."
+                            },
+                            "locationName": {
+                              "type": "string",
+                              "description": "The name of the place’s location."
+                            }
+                          },
+                          "description": "Where the printer stood when it was archived, copied at that moment: it stays as it was if the place is renamed or deleted later. Null when it stood nowhere."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "counts": {
+                      "type": "object",
+                      "required": [
+                        "log",
+                        "bedMeasurements",
+                        "configVersions"
+                      ],
+                      "properties": {
+                        "log": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "Entries of the printer log."
+                        },
+                        "bedMeasurements": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "configVersions": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "Backed-up versions of configuration files."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "missing_permission",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "personal_setting",
+                        "not_overridable_setting",
+                        "invalid_setting",
+                        "clearing_range_inverted",
+                        "spool_change_range_inverted",
+                        "printer_not_found",
+                        "no_filament_known",
+                        "no_unused_spool",
+                        "spoolman_unreachable",
+                        "printer_not_started",
+                        "printer_unreachable",
+                        "plate_in_use",
+                        "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -19050,7 +21556,7 @@
         "tags": [
           "printers"
         ],
-        "description": "A printer's bed measurements, newest first, without their probed points: what a chart of the bed level over time needs. `since` (inclusive) defaults to a year ago and `before` (exclusive) to no end; to page back, pass the `startedAt` of the last item as `before`.",
+        "description": "A printer's bed measurements, newest first, without their probed points: what a chart of the bed level over time needs. `since` (inclusive) defaults to a year ago and `before` (exclusive) to no end; to page back, pass the `startedAt` of the last item as `before`. An archived printer keeps its measurements and answers too.",
         "parameters": [
           {
             "schema": {
@@ -19330,6 +21836,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -19404,7 +21912,7 @@
         "tags": [
           "printers"
         ],
-        "description": "The backed-up versions of the printer's configuration files, by path, newest first, and what the last backup since the server started found. Only names, times and sizes; the content needs `printers.manage`. A backup runs when the printer connects and every `configBackupIntervalH` hours, and stores a version only when a file changed.",
+        "description": "The backed-up versions of the printer's configuration files, by path, newest first, and what the last backup since the server started found. Only names, times and sizes; the content needs `printers.manage`. A backup runs when the printer connects and every `configBackupIntervalH` hours, and stores a version only when a file changed. An archived printer keeps its versions and answers too, but is no longer backed up.",
         "parameters": [
           {
             "schema": {
@@ -19634,6 +22142,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -19856,6 +22366,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -19961,6 +22473,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -20165,6 +22679,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -20270,6 +22786,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -20603,6 +23121,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -20708,6 +23228,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -20813,6 +23335,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -21263,6 +23787,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -21449,6 +23975,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -22542,6 +25070,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -23242,6 +25772,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -23347,6 +25879,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -23544,6 +26078,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -23868,6 +26404,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -24121,6 +26659,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -24226,6 +26766,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -24353,6 +26895,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -24458,6 +27002,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -24732,6 +27278,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -24951,6 +27499,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -25056,6 +27606,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -25183,6 +27735,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -25288,6 +27842,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -25514,6 +28070,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -25697,6 +28255,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -25824,6 +28384,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -25929,6 +28491,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -26110,6 +28674,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -26215,6 +28781,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -26384,6 +28952,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -26511,6 +29081,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -27057,6 +29629,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -27456,6 +30030,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -28100,6 +30676,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -28205,6 +30783,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -28310,6 +30890,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -28780,6 +31362,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -28885,6 +31469,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -28990,6 +31576,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -29117,6 +31705,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -29399,6 +31989,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -29834,6 +32426,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -29939,6 +32533,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -30221,6 +32817,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -30656,6 +33254,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -30761,6 +33361,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -31043,6 +33645,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -31478,6 +34082,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -31583,6 +34189,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -31800,6 +34408,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -31905,6 +34515,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -32122,6 +34734,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -33329,6 +35943,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -33434,6 +36050,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -33539,6 +36157,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -34812,6 +37432,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -34984,6 +37606,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -35200,6 +37824,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -35381,6 +38007,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -35606,6 +38234,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -35778,6 +38408,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -35994,6 +38626,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -36235,6 +38869,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -36340,6 +38976,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -36445,6 +39083,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -36716,6 +39356,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -36821,6 +39463,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -36926,6 +39570,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -37055,6 +39701,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -37160,6 +39808,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -37356,6 +40006,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -37461,6 +40113,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -37679,6 +40333,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -37784,6 +40440,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -37889,6 +40547,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -38113,6 +40773,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -38218,6 +40880,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -38323,6 +40987,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -38947,6 +41613,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -39367,6 +42035,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -39472,6 +42142,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -39599,6 +42271,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -39704,6 +42378,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -40055,6 +42731,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -40160,6 +42838,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -40265,6 +42945,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -40370,6 +43052,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -40475,6 +43159,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -40799,6 +43485,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -41461,6 +44149,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -41909,6 +44599,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -42014,6 +44706,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -42151,6 +44845,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -42256,6 +44952,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -42361,6 +45059,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -42510,6 +45210,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -42615,6 +45317,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -42835,6 +45539,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -42939,6 +45645,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -43062,6 +45770,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -43365,6 +46075,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -43469,6 +46181,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -43592,6 +46306,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -43759,6 +46475,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -43863,6 +46581,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -43986,6 +46706,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -44569,6 +47291,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -44673,6 +47397,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -44796,6 +47522,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -45122,6 +47850,8 @@
                                 "printer_unreachable",
                                 "plate_in_use",
                                 "printer_has_blocks",
+                                "printing",
+                                "not_archived",
                                 "config_version_not_found",
                                 "diff_too_large",
                                 "place_not_found",
@@ -45253,6 +47983,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -45357,6 +48089,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -45480,6 +48214,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -45714,6 +48450,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -45819,6 +48557,16 @@
             "name": "before",
             "required": false,
             "description": "Only those listed after this notification: the next page."
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "query",
+            "name": "printerId",
+            "required": false,
+            "description": "Only those about this printer."
           }
         ],
         "responses": {
@@ -46116,6 +48864,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -46272,6 +49022,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -46460,6 +49212,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -46782,6 +49536,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -47091,6 +49847,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -50312,6 +53070,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -51873,6 +54633,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -51978,6 +54740,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -54572,6 +57336,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -57440,6 +60206,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -57545,6 +60313,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -58863,6 +61633,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -60406,6 +63178,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -60511,6 +63285,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -62358,6 +65134,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -64448,6 +67226,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -64553,6 +67333,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -64855,6 +67637,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -65198,6 +67982,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -65303,6 +68089,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -65664,6 +68452,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -66066,6 +68856,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -66171,6 +68963,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -66887,6 +69681,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -66992,6 +69788,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -67097,6 +69895,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -67224,6 +70024,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -67431,6 +70233,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -67536,6 +70340,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -67641,6 +70447,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -67746,6 +70554,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",
@@ -67892,6 +70702,8 @@
                         "printer_unreachable",
                         "plate_in_use",
                         "printer_has_blocks",
+                        "printing",
+                        "not_archived",
                         "config_version_not_found",
                         "diff_too_large",
                         "place_not_found",

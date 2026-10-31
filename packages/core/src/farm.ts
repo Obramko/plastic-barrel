@@ -70,6 +70,7 @@ import {
   plateInUse,
   type SightRegained,
   setMode,
+  type TechnicalState,
   technicalState,
 } from './printer.ts';
 import { announcesNothing, type RecipientContext, recipientsOf } from './recipients.ts';
@@ -250,6 +251,21 @@ export class PlateInUseError extends Error {
   }
 }
 
+/** Refuses to archive a printer that is printing or paused; nothing was archived. */
+export class PrinterBusyError extends Error {
+  readonly id: string;
+  readonly printerName: string;
+  readonly state: TechnicalState;
+
+  constructor(id: string, printerName: string, state: TechnicalState) {
+    super(`${printerName} is ${state}`);
+    this.name = 'PrinterBusyError';
+    this.id = id;
+    this.printerName = printerName;
+    this.state = state;
+  }
+}
+
 export type AdapterFactory = (printer: StoredPrinter, secret: string | null) => PrinterAdapter;
 
 export interface FarmDeps {
@@ -295,6 +311,8 @@ interface Entry {
   /** The active Spoolman spool as the adapter last reported it; null when none is known. */
   spoolman: SpoolReading | null;
   queue: Promise<void>;
+  /** Set once the printer is archived; work still queued for it then does nothing. */
+  retired: boolean;
 }
 
 /** What the farm remembers of one printer's bed level check. */
@@ -640,11 +658,51 @@ export class FarmRuntime {
         // A new adapter: the manager does not know what happened while it reconnects.
         await this.#open(printer, 'reconnected', waitingSince, warnings, bedBefore);
       } else if (existing !== undefined) {
-        await callSafely(this.#deps.hooks.printerRemoved, { id }, (error, tap) =>
-          this.#hookError(error, tap),
-        );
+        await this.#announceRemoved(id);
       }
     });
+  }
+
+  /**
+   * Archives a printer the farm runs. `persist` writes the archive to storage and answers null when
+   * there was nothing to archive. A printer that is printing or paused is refused with
+   * `PrinterBusyError` and `persist` is not called. The check and `persist` run in the printer's
+   * event queue, so no snapshot is applied between them; afterwards the adapter stops and the
+   * printer is announced through `printerRemoved`. Null when the farm does not run the printer.
+   */
+  async archive<T>(id: string, persist: () => Promise<T | null>): Promise<T | null> {
+    return this.#runExclusive(id, async () => {
+      const entry = this.#entries.get(id);
+      if (entry === undefined) return null;
+      const result = await this.#enqueue(entry, async () => {
+        if (plateInUse(entry.snapshot)) {
+          throw new PrinterBusyError(
+            id,
+            entry.printer.name,
+            technicalState(entry.snapshot, entry.runtime),
+          );
+        }
+        const persisted = await persist();
+        if (persisted !== null) {
+          // Events that arrived during the write wait behind this task; they find the printer gone.
+          entry.retired = true;
+          entry.unsubscribe();
+        }
+        return persisted;
+      });
+      if (result === null) return null;
+      await this.#close(entry);
+      await entry.queue;
+      this.#entries.delete(id);
+      await this.#announceRemoved(id);
+      return result;
+    });
+  }
+
+  async #announceRemoved(id: string): Promise<void> {
+    await callSafely(this.#deps.hooks.printerRemoved, { id }, (error, tap) =>
+      this.#hookError(error, tap),
+    );
   }
 
   /**
@@ -1186,6 +1244,7 @@ export class FarmRuntime {
     await Promise.all(
       [...this.#entries.values()].map((entry) =>
         this.#enqueue(entry, async () => {
+          if (entry.retired) return;
           const bedChanged = await this.#applyBedSettings(entry);
           if (coolingChanged || bedChanged) await this.#publish(entry);
         }),
@@ -1227,7 +1286,9 @@ export class FarmRuntime {
   async notifyOffline(): Promise<void> {
     await Promise.all(
       [...this.#entries.values()].map((entry) =>
-        this.#enqueue(entry, () => this.#notifyOfflineDue(entry)),
+        this.#enqueue(entry, async () => {
+          if (!entry.retired) await this.#notifyOfflineDue(entry);
+        }),
       ),
     );
   }
@@ -1277,6 +1338,7 @@ export class FarmRuntime {
       warnings,
       spoolman: null,
       queue: Promise.resolve(),
+      retired: false,
     };
     this.#trackWaiting(entry);
     entry.bed.applied = this.#bedSettings(entry);
@@ -1288,6 +1350,7 @@ export class FarmRuntime {
     }
     entry.unsubscribe = adapter.subscribe((event) => {
       this.#enqueue(entry, async () => {
+        if (entry.retired) return;
         if (event.type === 'snapshot') {
           this.#deps.observeSnapshot?.(entry.printer.id, event.snapshot);
           await this.#onSnapshot(entry, event.snapshot);

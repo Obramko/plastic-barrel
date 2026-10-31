@@ -105,6 +105,37 @@ describe('notifications API', () => {
     expect(names(second)).toEqual(['Cat 2', 'Cat 1']);
   });
 
+  it('GET /api/notifications?printerId= lists only that printer’s notifications', async () => {
+    const mittensCat = await t.printers.create({
+      adapter: 'moonraker',
+      name: 'Mittens',
+      baseUrl: 'http://127.0.0.1:1',
+      apiKey: null,
+    });
+    const biscuit = await t.printers.create({
+      adapter: 'moonraker',
+      name: 'Biscuit',
+      baseUrl: 'http://127.0.0.1:1',
+      apiKey: null,
+    });
+    for (const [printer, minute] of [
+      [mittensCat, 0],
+      [biscuit, 1],
+      [mittensCat, 2],
+    ] as const) {
+      await t.notifications.add({
+        kind: 'print_finished',
+        printerId: printer.id,
+        printerName: printer.name,
+        reason: null,
+        createdAt: at(minute),
+      });
+    }
+    expect(names(await list(socks, `?printerId=${mittensCat.id}`))).toEqual(['Mittens', 'Mittens']);
+    expect(names(await list(socks))).toHaveLength(3);
+    expect((await list(socks, '?printerId=not-a-uuid')).statusCode).toBe(400);
+  });
+
   it('counts every unread one, beyond any page', async () => {
     for (let minute = 0; minute < 3; minute++) await add(`Cat ${minute}`, minute);
     expect(await unreadCount(socks)).toBe(3);

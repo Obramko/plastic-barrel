@@ -46,7 +46,9 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `printer_not_started` | 500 | The printer was stored but the core could not start it. |
 | `printer_unreachable` | 503 | The printer could not be asked for its lights (`GET /api/printers/{id}/light-candidates`): it is offline, or it cannot report lights. Nothing changed. |
 | `plate_in_use` | 409 | A plate cannot be cleared while a print is on it; nothing was cleared. |
-| `printer_has_blocks` | 409 | A printer cannot be deleted while an open print block is set on it. Lift the block first. |
+| `printer_has_blocks` | 409 | An archived printer cannot be deleted while an open print block is set on it. Lift the block first. |
+| `printing` | 409 | A printer cannot be archived while it is printing or paused (a print that is still heating counts as printing). `error` names the state, and the body adds `state`. Nothing was archived. |
+| `not_archived` | 409 | The request needs a printer that is in the archive, such as deleting it, and this one is on the farm. |
 | `config_version_not_found` | 404 | The printer has no backed-up configuration version with that number. |
 | `diff_too_large` | 422 | Two configuration versions differ too much to compare in reasonable time. |
 | `place_not_found` | 404 | No place with that id. |
@@ -87,7 +89,7 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `catalog_token_rejected` | 502 | GitHub refused the farm's GitHub token. Replace or remove it in Farm settings. |
 | `catalog_unavailable` | 502 | The printer database could not be reached or answered something unreadable. |
 | `user_not_found` | 404 | No user with that id. |
-| `name_taken` | 400 | Another user has that username, or another role has that machine name. |
+| `name_taken` | 400, 409 | Another user has that username (400), another role has that machine name (400), or another printer on the farm has that name (409, when creating, renaming or restoring a printer). |
 | `unknown_roles` | 400 | A user was given a role that does not exist. |
 | `cannot_delete_self` | 400 | Users cannot delete themselves. |
 | `last_admin` | 400 | The last user with the `admin` role cannot lose it or be deleted. |

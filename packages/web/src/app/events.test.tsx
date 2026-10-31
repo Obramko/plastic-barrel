@@ -7,7 +7,13 @@ import { FARM_LOCATION, printer, visitPlan, visitResponse } from '../test/fixtur
 import type { PrinterView, VisitResponse } from './api.ts';
 import { backoffMs, type EventSocket, mergePrinter, useEvents } from './events.ts';
 import { HOLD_KEY } from './hold.ts';
-import { connectionKey, lightsKey, PRINTERS_KEY, VISIT_KEY } from './printers.ts';
+import {
+  ARCHIVE_PRINTERS_KEY,
+  connectionKey,
+  lightsKey,
+  PRINTERS_KEY,
+  VISIT_KEY,
+} from './printers.ts';
 
 describe('mergePrinter', () => {
   const mittens = printer();
@@ -140,6 +146,32 @@ describe('useEvents', () => {
     expect(queryClient.getQueryData<PrinterView[]>(PRINTERS_KEY)).toEqual([socks]);
     // The cancelled fetch is made again, so the list does not miss other changes.
     expect(queryClient.getQueryState(PRINTERS_KEY)?.isInvalidated).toBe(true);
+  });
+
+  it('makes the archive list stale when a printer is removed', () => {
+    const mittens = printer();
+    queryClient.setQueryData<PrinterView[]>(PRINTERS_KEY, [mittens]);
+    mountHook();
+    act(() => sockets[0]?.open());
+    // Opening refetches the printers; only the message may make the fresh archive list stale.
+    queryClient.setQueryData(ARCHIVE_PRINTERS_KEY, []);
+    expect(queryClient.getQueryState(ARCHIVE_PRINTERS_KEY)?.isInvalidated).toBe(false);
+    act(() => sockets[0]?.send({ type: 'printer_removed', printerId: mittens.id }));
+    expect(queryClient.getQueryState(ARCHIVE_PRINTERS_KEY)?.isInvalidated).toBe(true);
+  });
+
+  it('makes the archive list stale for a printer the list does not have yet, and no other', () => {
+    const mittens = printer();
+    queryClient.setQueryData<PrinterView[]>(PRINTERS_KEY, [mittens]);
+    mountHook();
+    act(() => sockets[0]?.open());
+    queryClient.setQueryData(ARCHIVE_PRINTERS_KEY, []);
+    act(() => sockets[0]?.send({ type: 'printer', printer: { ...mittens, state: 'printing' } }));
+    expect(queryClient.getQueryState(ARCHIVE_PRINTERS_KEY)?.isInvalidated).toBe(false);
+    // A restored printer reaches the stream before it is in the list.
+    const socks = printer({ id: '00000000-0000-4000-8000-000000000002', name: 'Socks' });
+    act(() => sockets[0]?.send({ type: 'printer', printer: socks }));
+    expect(queryClient.getQueryState(ARCHIVE_PRINTERS_KEY)?.isInvalidated).toBe(true);
   });
 
   const yard = { id: '00000000-0000-4000-8000-0000000000a2', name: 'Yard' };

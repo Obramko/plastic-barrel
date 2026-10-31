@@ -19,7 +19,7 @@ The server only sends; it ignores incoming messages. Every message is one JSON o
 | `type` | Sent to | Payload |
 |---|---|---|
 | `printer` | principals with `printers.view` | `printer`: a `PrinterView`, the same shape as `GET /api/printers/{id}` |
-| `printer_removed` | principals with `printers.view` | `printerId`: the id of a printer that was deleted |
+| `printer_removed` | principals with `printers.view` | `printerId`: the id of a printer that left the farm, as when it was archived |
 | `hold` | principals with `printers.view` | `hold`: the clearing hold in force or `null`, the same shape as `GET /api/hold` |
 | `blocks` | principals with `printers.view` | `blockId`: a print block was set, changed or lifted; the client fetches `GET /api/print-blocks` again |
 | `block_warnings` | principals with `printers.view` | `warnings`: the running prints that will not end before a print block's window plus its overrun, the same list as `warnings` in the answer of `POST /api/print-blocks` |
@@ -78,8 +78,9 @@ it serves, and nothing about the new state; the client reads the light again wit
 
 `printer_removed` says that a printer is gone; the client drops it from its list. No `printer` message
 for that printer follows, not even one held back by the throttle. A `visit` message follows when the
-removal changes the client's plan. A printer deleted while a client was disconnected sends nothing, so
-a client fetches `GET /api/printers` again after every reconnect.
+removal changes the client's plan. Deleting an archived printer (`DELETE /api/printers/{id}`) sends
+nothing, since it already left the farm when it was archived. A printer removed while a client was
+disconnected sends nothing either, so a client fetches `GET /api/printers` again after every reconnect.
 
 Each location has a plan of its own (H4), made from its printers, its last visit and the person on
 the way there; `locationId` says which. Each client gets the plans made with its user's effective

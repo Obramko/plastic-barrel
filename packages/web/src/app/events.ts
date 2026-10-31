@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { ClearingHold, HoldBody, PrinterView, VisitPlan, VisitResponse } from './api.ts';
 import { HOLD_KEY } from './hold.ts';
 import {
+  ARCHIVE_PRINTERS_KEY,
   connectionKey,
   lightsKey,
   NOTIFICATIONS_KEY,
@@ -182,11 +183,18 @@ export function useEvents(options: UseEventsOptions = {}): LiveState {
           show({ status: 'live', lastMessageAt: now });
         }
         if (message.type === 'printer') {
+          // A printer the list does not have yet may be one that was just restored.
+          const listed = queryClient.getQueryData<PrinterView[]>(PRINTERS_KEY);
+          if (listed !== undefined && !listed.some((known) => known.id === message.printer.id)) {
+            void queryClient.invalidateQueries({ queryKey: ARCHIVE_PRINTERS_KEY });
+          }
           queryClient.setQueryData<PrinterView[]>(PRINTERS_KEY, (list) =>
             mergePrinter(list, message.printer),
           );
         } else if (message.type === 'printer_removed') {
           queryClient.removeQueries({ queryKey: connectionKey(message.printerId) });
+          // A removed printer may be an archived one now.
+          void queryClient.invalidateQueries({ queryKey: ARCHIVE_PRINTERS_KEY });
           void dropPrinter(message.printerId);
         } else if (message.type === 'me_changed') {
           // What the user may see has changed: who they are, and every answer made for them.

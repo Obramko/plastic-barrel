@@ -15,6 +15,8 @@ import { can, useMe } from '../../app/session.ts';
 import { useSettings } from '../../app/settings.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Select } from '../../ui/Select.tsx';
+import { ArchiveLink } from '../archive/ArchiveLink.tsx';
+import { archivePrintersQuery } from '../archive/queries.ts';
 import { attentionList } from './attention.ts';
 import { useFarmDisplay, useSaveMyDisplay } from './display.ts';
 import { EndHoldDialog, HoldDialog } from './HoldDialog.tsx';
@@ -109,6 +111,8 @@ export function FarmOverview() {
   const api = useApi();
   const printers = useQuery({ ...printersQuery(api), enabled: canView });
   const places = useQuery({ ...placesQuery(api), enabled: canView });
+  // A list that cannot be read is the same as an empty one here: there is no link to show.
+  const archived = useQuery({ ...archivePrintersQuery(api), enabled: canView }).data?.length ?? 0;
   const now = useNow();
   const settings = useSettings().data?.effective;
   const display = useFarmDisplay();
@@ -141,7 +145,7 @@ export function FarmOverview() {
         title={t`Farm`}
         summary={printers.data === undefined ? null : <Summary printers={all} />}
         actions={
-          (tags.length > 0 || canManage || canHold) && (
+          (tags.length > 0 || canManage || canHold || archived > 0) && (
             <div className="flex flex-wrap items-center gap-2">
               {tags.length > 0 && (
                 <Select
@@ -154,6 +158,7 @@ export function FarmOverview() {
                   ]}
                 />
               )}
+              {archived > 0 && <ArchiveLink count={archived} />}
               {(canManage || canHold) && <FarmMenu canManage={canManage} canHold={canHold} />}
             </div>
           )

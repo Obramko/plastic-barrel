@@ -107,6 +107,11 @@ export {
   type PrinterProfileRecord,
 } from './printer-models.ts';
 export {
+  type ArchivedFrom,
+  type ArchivedPrinter,
+  type ArchivedPrinterDetails,
+  type ArchiveResult,
+  NameTakenError,
   type NewPrinter,
   type PrinterChanges,
   type PrinterRecord,

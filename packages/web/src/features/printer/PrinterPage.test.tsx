@@ -95,6 +95,24 @@ function serve(
       return { status: 200, body: current };
     }
     if (method === 'DELETE' && path === `/api/printers/${current.id}`) return { status: 204 };
+    if (method === 'GET' && path === `/api/printers/${current.id}/archive-check`) {
+      return { status: 200, body: { sharedLights: [] } };
+    }
+    if (method === 'POST' && path === `/api/printers/${current.id}/archive`) {
+      return {
+        status: 200,
+        body: {
+          id: current.id,
+          name: current.name,
+          modelName: null,
+          imageId: null,
+          archivedAt: '2026-10-31T10:00:00.000Z',
+          archivedFrom: null,
+          counts: { log: 0, bedMeasurements: 0, configVersions: 0 },
+          sharedLightsStopped: [],
+        },
+      };
+    }
     return { status: 404, body: { error: 'No such printer' } };
   });
   return fetch;
@@ -464,6 +482,37 @@ describe('printer page', () => {
     renderPrinter(serve(operator, luna));
     await screen.findByRole('radiogroup', { name: 'Mode' });
     expect(screen.queryByRole('link', { name: 'Printer settings' })).toBeNull();
+  });
+
+  it('offers archiving to a person with printers.archive but not printers.manage, and archives', async () => {
+    const archivist = me({
+      roles: ['archivist'],
+      permissions: ['printers.archive', 'printers.operate', 'printers.view'],
+    });
+    const fetch = serve(archivist, luna);
+    const history = renderPrinter(fetch);
+    const user = userEvent.setup();
+
+    await screen.findByRole('radiogroup', { name: 'Mode' });
+    expect(screen.queryByRole('link', { name: 'Printer settings' })).toBeNull();
+    await user.click(await screen.findByRole('button', { name: 'Archive printer…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Archive Luna?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Archive printer' }));
+
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'POST',
+        path: `/api/printers/${luna.id}/archive`,
+        body: undefined,
+      }),
+    );
+    await waitFor(() => expect(history.location.pathname).toBe('/'));
+  });
+
+  it('offers no archiving without printers.archive', async () => {
+    renderPrinter(serve(manager, luna));
+    await screen.findByRole('link', { name: 'Printer settings' });
+    expect(screen.queryByRole('button', { name: 'Archive printer…' })).toBeNull();
   });
 
   it('tells a user without printers.view that they have no access', async () => {

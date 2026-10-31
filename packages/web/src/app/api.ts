@@ -81,6 +81,8 @@ const ERROR_TEXTS: Record<ErrorCode, MessageDescriptor> = {
   shrink: msg`Printers would stand outside the new size. Move them first.`,
   place_has_blocks: msg`A print block is set on this place. Lift it first.`,
   printer_has_blocks: msg`A print block is set on this printer. Lift it first.`,
+  printing: msg`The printer is printing. Archive it when the print is over.`,
+  not_archived: msg`Only an archived printer can be deleted. Archive it first.`,
   model_not_found: msg`That printer model no longer exists.`,
   profile_not_found: msg`That printer profile no longer exists.`,
   unknown_model: msg`That printer model no longer exists. Reload the page.`,

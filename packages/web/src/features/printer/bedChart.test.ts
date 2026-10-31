@@ -4,6 +4,7 @@ import {
   deviationScale,
   isEmpty,
   pointsPath,
+  recordedLimits,
   shapeHistory,
   timeAxis,
 } from './bedChart.ts';
@@ -146,5 +147,25 @@ describe('the controlled line', () => {
         () => 0,
       ),
     ).toBe('');
+  });
+});
+
+describe('the limits a history recorded', () => {
+  it('takes the newest recorded limit of each kind', () => {
+    const history = shapeHistory([
+      run({ id: 'c2', startedAt: '2026-10-20T10:00:00.000Z', limitMm: 0.4 }),
+      run({ id: 'q1', kind: 'quick', startedAt: '2026-10-10T10:00:00.000Z', limitMm: 1 }),
+      run({ id: 'c1', startedAt: '2026-09-15T10:00:00.000Z', limitMm: 0.5 }),
+    ]);
+    expect(recordedLimits(history)).toEqual({ controlled: 0.4, quick: 1 });
+  });
+
+  it('leaves out a kind that was never measured or never had a limit', () => {
+    const history = shapeHistory([
+      run({ id: 'c1', limitMm: null }),
+      run({ id: 'c0', startedAt: '2026-08-01T10:00:00.000Z', limitMm: 0.5 }),
+    ]);
+    expect(recordedLimits(history)).toEqual({ controlled: 0.5 });
+    expect(recordedLimits(shapeHistory([]))).toEqual({});
   });
 });

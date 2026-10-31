@@ -253,21 +253,23 @@ export const PrinterLogEntry = Type.Object({
   ...WarningFields,
   condition: Type.Unsafe<PrinterLogCondition>({
     type: 'string',
-    enum: [...CONDITIONS, 'config_changed', 'light_command'],
+    enum: [...CONDITIONS, 'config_changed', 'light_command', 'archived', 'restored'],
     description:
       'What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a ' +
       '`printer_warning` notification, since the needs-check notification covers them. ' +
       '`config_changed` is no trouble: a backup found changed, new or removed configuration ' +
       'files, named in `subject`. `light_command` is no trouble either: a command sent to a ' +
       'light, described in `subject` (the light, on or off, who held it and how it ended); ' +
-      '`light_stuck_on` is a light the manager could not switch off for three minutes.',
+      '`light_stuck_on` is a light the manager could not switch off for three minutes. ' +
+      '`archived` and `restored` are the moments someone moved the printer to the archive or ' +
+      'back, named in `subject`.',
   }),
   subject: Nullable(
     Type.String({
       description:
         'What it is about when a printer can have several, such as `stepper_x` or a sensor; for ' +
         '`config_changed` the paths of the files, comma-separated; for `light_stuck_on` the name ' +
-        'of the light.',
+        'of the light; for `archived` and `restored` the username of the person.',
     }),
   ),
   severity: Type.Union([Type.Literal('warning'), Type.Literal('critical'), Type.Literal('info')], {
@@ -283,6 +285,53 @@ export const PrinterLogEntry = Type.Object({
     }),
   ),
 });
+
+/** A printer in the archive, as the archive list shows it (printer archive spec). */
+const ArchivedPrinterFields = {
+  id: Type.String({ format: 'uuid' }),
+  name: Type.String(),
+  modelName: Nullable(Type.String({ description: 'The display name of the printer’s model.' })),
+  imageId: Nullable(
+    Type.String({
+      description:
+        'The printer’s own photo, else its model’s picture, served at `GET /api/images/{id}`.',
+    }),
+  ),
+  archivedAt: DateTime,
+  archivedFrom: Nullable(
+    Type.Object(
+      {
+        placeName: Type.String({ description: 'The name of the place it stood in.' }),
+        row: Type.Integer({ minimum: 0, description: 'Its row in the place, counted from 0.' }),
+        column: Type.Integer({
+          minimum: 0,
+          description: 'Its column in the place, counted from 0.',
+        }),
+        locationName: Type.String({ description: 'The name of the place’s location.' }),
+      },
+      {
+        description:
+          'Where the printer stood when it was archived, copied at that moment: it stays as it ' +
+          'was if the place is renamed or deleted later. Null when it stood nowhere.',
+      },
+    ),
+  ),
+};
+export const ArchivedPrinter = Type.Object(ArchivedPrinterFields);
+
+/** An archived printer with what the archive still holds of it. */
+export const ArchivedPrinterDetail = Type.Object({
+  ...ArchivedPrinterFields,
+  counts: Type.Object({
+    log: Type.Integer({ minimum: 0, description: 'Entries of the printer log.' }),
+    bedMeasurements: Type.Integer({ minimum: 0 }),
+    configVersions: Type.Integer({
+      minimum: 0,
+      description: 'Backed-up versions of configuration files.',
+    }),
+  }),
+});
+
 export const PrinterPhoto = Type.Object(
   {
     id: Type.String({ description: 'The picture, served at `GET /api/images/{id}`.' }),

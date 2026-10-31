@@ -39,8 +39,8 @@ export interface BedChartProps {
   range: BedRange;
   /** The end of the time axis. */
   nowMs: number;
-  /** The limits that apply now, one line each. */
-  limits: Record<BedKind, number>;
+  /** The limits that apply, one line each; a kind without one has no line. */
+  limits: Partial<Record<BedKind, number>>;
 }
 
 /**
@@ -58,8 +58,7 @@ export function BedChart({ history, range, nowMs, limits }: BedChartProps) {
   const startMs = nowMs - BED_RANGES[range] * 86_400_000;
   const scale = deviationScale([
     ...history.table.map((point) => point.deviationMm),
-    limits.controlled,
-    limits.quick,
+    ...Object.values(limits),
   ]);
   const x = (atMs: number) =>
     MARGIN.left + Math.min(1, Math.max(0, (atMs - startMs) / (nowMs - startMs))) * plotWidth;
@@ -71,13 +70,29 @@ export function BedChart({ history, range, nowMs, limits }: BedChartProps) {
 
   // The labels sit at the old end of their lines: the newest points, at the right, stay uncovered.
   // The quick limit is the higher line; the controlled label drops below its line when they are close.
-  const controlledLabelBelow = Math.abs(y(limits.controlled) - y(limits.quick)) < LABEL_GAP;
-  const limit = mm.limit(limits.controlled);
-  const quickLimit = mm.limit(limits.quick);
-  const labelled: Array<{ kind: BedKind; text: string; below: boolean }> = [
-    { kind: 'controlled', text: t`Limit ${limit}`, below: controlledLabelBelow },
-    { kind: 'quick', text: t`Quick limit ${quickLimit}`, below: false },
-  ];
+  const controlledLabelBelow =
+    limits.controlled !== undefined &&
+    limits.quick !== undefined &&
+    Math.abs(y(limits.controlled) - y(limits.quick)) < LABEL_GAP;
+  const labelled: Array<{ kind: BedKind; value: number; text: string; below: boolean }> = [];
+  if (limits.controlled !== undefined) {
+    const limit = mm.limit(limits.controlled);
+    labelled.push({
+      kind: 'controlled',
+      value: limits.controlled,
+      text: t`Limit ${limit}`,
+      below: controlledLabelBelow,
+    });
+  }
+  if (limits.quick !== undefined) {
+    const quickLimit = mm.limit(limits.quick);
+    labelled.push({
+      kind: 'quick',
+      value: limits.quick,
+      text: t`Quick limit ${quickLimit}`,
+      below: false,
+    });
+  }
   const stroke: Record<BedKind, string> = {
     controlled: 'stroke-series-2',
     quick: 'stroke-series-1',
@@ -146,14 +161,14 @@ export function BedChart({ history, range, nowMs, limits }: BedChartProps) {
             {dates.format(new Date(tick), tickFormat)}
           </text>
         ))}
-        {labelled.map(({ kind, text, below }) => (
+        {labelled.map(({ kind, value, text, below }) => (
           <g key={kind}>
             <line
               data-limit={kind}
               x1={MARGIN.left}
               x2={width - MARGIN.right}
-              y1={y(limits[kind])}
-              y2={y(limits[kind])}
+              y1={y(value)}
+              y2={y(value)}
               strokeWidth={1.25}
               strokeDasharray="5 4"
               className={`${stroke[kind]} opacity-80`}
@@ -161,7 +176,7 @@ export function BedChart({ history, range, nowMs, limits }: BedChartProps) {
             <text
               data-limit-label={kind}
               x={MARGIN.left + 4}
-              y={y(limits[kind]) + (below ? 13 : -5)}
+              y={y(value) + (below ? 13 : -5)}
               textAnchor="start"
               strokeWidth={3}
               className="mono fill-muted stroke-ground text-meta [paint-order:stroke]"

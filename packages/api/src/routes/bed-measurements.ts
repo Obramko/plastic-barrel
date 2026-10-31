@@ -1,6 +1,6 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import type { Clock, FarmRuntime } from '@plastic-barrel/core';
-import type { BedMeasurementRepository } from '@plastic-barrel/db';
+import type { Clock } from '@plastic-barrel/core';
+import type { BedMeasurementRepository, PrinterRepository } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
@@ -15,7 +15,11 @@ const MAX_LIMIT = 5000;
 
 export function bedMeasurementRoutes(
   app: FastifyInstance,
-  deps: { farm: FarmRuntime; bedMeasurements: BedMeasurementRepository; clock: Clock },
+  deps: {
+    printers: PrinterRepository;
+    bedMeasurements: BedMeasurementRepository;
+    clock: Clock;
+  },
 ): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
 
@@ -29,7 +33,7 @@ export function bedMeasurementRoutes(
           "A printer's bed measurements, newest first, without their probed points: what a " +
           'chart of the bed level over time needs. `since` (inclusive) defaults to a year ago ' +
           'and `before` (exclusive) to no end; to page back, pass the `startedAt` of the last ' +
-          'item as `before`.',
+          'item as `before`. An archived printer keeps its measurements and answers too.',
         params: IdParams,
         querystring: Type.Object({
           since: Type.Optional(
@@ -57,7 +61,7 @@ export function bedMeasurementRoutes(
     },
     async (request, reply) => {
       const printerId = request.params.id;
-      if (deps.farm.view(printerId) === null) return reply.code(404).send(NotFound);
+      if ((await deps.printers.status(printerId)) === null) return reply.code(404).send(NotFound);
       const { since, before, kind, limit } = request.query;
       const items = await deps.bedMeasurements.list(printerId, {
         since:

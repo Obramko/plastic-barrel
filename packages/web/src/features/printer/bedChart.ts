@@ -20,18 +20,42 @@ const BED_LIMIT = 5000;
 const BED_REFRESH_MS = 60_000;
 
 /** Under `['printers', id]`, so a new stream connection refreshes it with the printer. */
-export function bedMeasurementsKey(id: string, range: BedRange) {
-  return [...PRINTERS_KEY, id, 'bed-measurements', range] as const;
+export function bedMeasurementsKey(id: string, range: BedRange, end?: Date) {
+  return [
+    ...PRINTERS_KEY,
+    id,
+    'bed-measurements',
+    range,
+    ...(end === undefined ? [] : [end.toISOString()]),
+  ] as const;
 }
 
-/** The start of `range` is read when the request goes out, so a long-open page keeps a true window. */
-export function bedMeasurementsQuery(api: Api, id: string, range: BedRange, clock: Clock) {
+/**
+ * The start of `range` is read when the request goes out, so a long-open page keeps a true window.
+ * A printer that no longer runs gives the `end` of the window, where its measurements stop; the
+ * window then ends there rather than now.
+ */
+export function bedMeasurementsQuery(
+  api: Api,
+  id: string,
+  range: BedRange,
+  clock: Clock,
+  end?: Date,
+) {
   return queryOptions({
-    queryKey: bedMeasurementsKey(id, range),
+    queryKey: bedMeasurementsKey(id, range, end),
     queryFn: async () => {
-      const since = new Date(clock.now().getTime() - BED_RANGES[range] * 86_400_000);
+      const endMs = (end ?? clock.now()).getTime();
+      const since = new Date(endMs - BED_RANGES[range] * 86_400_000);
       const { data, response } = await api.GET('/api/printers/{id}/bed-measurements', {
-        params: { path: { id }, query: { since: since.toISOString(), limit: BED_LIMIT } },
+        params: {
+          path: { id },
+          query: {
+            since: since.toISOString(),
+            limit: BED_LIMIT,
+            ...(end === undefined ? {} : { before: new Date(endMs + 1).toISOString() }),
+          },
+        },
       });
       if (data === undefined) throw new ApiError('GET bed measurements', response.status);
       return data;
@@ -104,6 +128,17 @@ export function shapeHistory(items: readonly BedMeasurement[]): BedHistory {
     table,
     unfinished,
   };
+}
+
+/** The limit each kind was last measured against; a kind never measured, or without one, is left out. */
+export function recordedLimits(history: BedHistory): Partial<Record<BedKind, number>> {
+  const limits: Partial<Record<BedKind, number>> = {};
+  // The table is newest first, so the first limit found for a kind is its latest.
+  for (const point of history.table) {
+    if (point.limitMm !== null && limits[point.kind] === undefined)
+      limits[point.kind] = point.limitMm;
+  }
+  return limits;
 }
 
 /** Whether there is nothing to draw: no finished measurement in the period. */

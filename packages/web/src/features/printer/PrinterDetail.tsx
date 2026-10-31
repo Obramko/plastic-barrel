@@ -1,4 +1,4 @@
-import { ArrowLeft, Settings } from '@carbon/icons-react';
+import { Archive, ArrowLeft, Settings } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -11,8 +11,10 @@ import { imageUrl } from '../../app/models.ts';
 import { PageHeader } from '../../app/PageHeader.tsx';
 import { isForbidden, placesQuery, printersQuery } from '../../app/printers.ts';
 import { can, useMe } from '../../app/session.ts';
+import { Button } from '../../ui/Button.tsx';
 import { PAGE_TAB_CLASS, PAGE_TAB_LIST_CLASS, PAGE_TAB_PANEL_CLASS } from '../../ui/pageTabs.ts';
 import { StatusMark } from '../../ui/StatusMark.tsx';
+import { ArchiveDialog } from '../archive/ArchiveDialog.tsx';
 import { NoPrinterAccess } from '../farm/NoPrinterAccess.tsx';
 import { formatCell, shortCell } from '../farm/position.ts';
 import { useOfflineReason, useOutOfServiceLook, usePrinterLook } from '../farm/states.tsx';
@@ -100,6 +102,8 @@ export function PrinterDetail({ printerId, tab, onTabChange }: PrinterDetailProp
   const now = useNow();
   const canOperate = me != null && can(me, 'printers.operate');
   const canManage = me != null && can(me, 'printers.manage');
+  const canArchive = me != null && can(me, 'printers.archive');
+  const [archiving, setArchiving] = useState(false);
   const canSeeEvents = me != null && can(me, 'notifications.view');
   const canView = me != null && can(me, 'printers.view');
   const printers = useQuery({ ...printersQuery(api), enabled: canView });
@@ -174,11 +178,25 @@ export function PrinterDetail({ printerId, tab, onTabChange }: PrinterDetailProp
                     <Trans>Printer settings</Trans>
                   </Link>
                 )}
+                {canArchive && (
+                  <Button variant="quiet" className="px-0" onPress={() => setArchiving(true)}>
+                    <Archive size={16} aria-hidden="true" />
+                    <Trans>Archive printer…</Trans>
+                  </Button>
+                )}
               </div>
             }
           />
         </div>
       </div>
+      {canArchive && (
+        <ArchiveDialog
+          printer={printer}
+          from={undefined}
+          isOpen={archiving}
+          onClose={() => setArchiving(false)}
+        />
+      )}
       <Tabs
         selectedKey={currentTab}
         onSelectionChange={(key) => changeTab(key === 'system' ? 'system' : 'overview')}

@@ -208,7 +208,8 @@ describe('ConfigBackupRepository', () => {
     );
     clock.advance(FILE_GRACE_MS + 1000);
 
-    await printers.delete(tom, now);
+    await printers.archive(tom, { at: now });
+    await printers.deleteArchived(tom, now);
 
     expect(await backups.files(tom)).toEqual([]);
     expect(await stored(await sha256Hex('tom\n'))).toBe(false);
@@ -261,7 +262,7 @@ describe('ConfigBackupRepository', () => {
   });
 
   it('stores a file of the largest size read whose bad bytes became replacement characters', async () => {
-    const mittens = await printer('Mittens');
+    const mittens = await printer('Marmalade');
     // Every byte of a Latin-1 file is invalid UTF-8; each turns into three bytes once decoded.
     const content = '\uFFFD'.repeat(CONFIG_FILE_MAX_BYTES);
     await backups.save(mittens, at('08:00'), [await version('macros.cfg', content)], 50);

@@ -33,6 +33,13 @@ describe('permission registry', () => {
     expect(() => registry.declare({ name: 'kiosks.manage', labels: {}, hints: {} })).toThrow();
   });
 
+  it('PERMISSIONS includes printers.archive and printers.delete', () => {
+    expect(PERMISSIONS).toContain('printers.archive');
+    expect(PERMISSIONS).toContain('printers.delete');
+    expect(isPermission('printers.archive')).toBe(true);
+    expect(isPermission('printers.delete')).toBe(true);
+  });
+
   it('every default permission of a built-in role is a core permission', () => {
     for (const role of BUILTIN_ROLES) {
       for (const permission of role.permissions) {

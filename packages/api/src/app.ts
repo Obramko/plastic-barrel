@@ -47,6 +47,7 @@ import { NotificationChanges } from './notification-changes.ts';
 import type { PermissionRegistry } from './permissions.ts';
 import { PrintBlocks } from './print-blocks.ts';
 import { holdAudience } from './recipients.ts';
+import { archiveRoutes } from './routes/archive.ts';
 import { authRoutes } from './routes/auth.ts';
 import { bedMeasurementRoutes } from './routes/bed-measurements.ts';
 import { cameraLeaseRoutes } from './routes/camera-leases.ts';
@@ -294,6 +295,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   tokenRoutes(app, { ...deps, accountChanges });
   permissionRoutes(app, { permissions: deps.permissions });
   printerRoutes(app, deps);
+  archiveRoutes(app, { ...deps, blocks });
   bedMeasurementRoutes(app, deps);
   configBackupRoutes(app, { ...deps, backups });
   holdRoutes(app, deps);

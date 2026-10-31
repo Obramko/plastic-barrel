@@ -212,7 +212,8 @@ describe('BedMeasurementRepository', () => {
       })
     ).id;
     await measurements.add(measurement(pounce));
-    await printers.delete(pounce, now);
+    await printers.archive(pounce, { at: now });
+    await printers.deleteArchived(pounce, now);
     expect(await measurements.list(pounce, { since: at('00:00'), limit: 10 })).toEqual([]);
     expect(await measurements.latest(pounce)).toEqual({
       quick: null,

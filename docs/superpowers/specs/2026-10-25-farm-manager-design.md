@@ -117,7 +117,7 @@ has more than one. (ADR 0011)
 {3.2} **Printer.** One machine, served by one adapter instance. It has tags (model, nozzle, build volume
 class, anything the user adds), a cell in a place (3.1a) or none, a profile (3.2b) or none, a photo
 (3.2c) or none, a mode (4.1) and a list of filament slots. MVP uses one slot per printer; a file for several tools starts by hand
-on a printer of its profile (M2b, 12.4av).
+on a printer of its profile (M2b, 12.4av). A printer is active or archived; an archived printer keeps its history and settings but is off the farm (12.4ag).
 
 {3.2a} **Printer model.** A kind of printer as its maker sells it: a vendor, a name, the technology
 (filament or pellets), the nozzle variants it comes with, the bed and the maximum print height, and a
@@ -276,6 +276,13 @@ both, every place open on a computer and every place closed on a phone. The sort
 (`displaySortComputer`, `displaySortPhone`) is each person's alone; the farm has no value for it.
 A button beside the "Places" heading shows the current style and opens a menu of the five; a choice
 there becomes the person's own style for the kind of screen they are on and changes nothing else.
+
+{4.1.11} A printer can be archived unless it is printing or paused. Archiving takes it off the farm: it
+leaves its place, its power source and its shared lights, its open warnings close, and its print blocks are
+lifted. It is disconnected and shown read-only in the archive list, with its log, measurements, configuration
+backups and settings kept. Restoring brings it back with no place, and the first-connection check (4.1.4)
+applies, so it cannot enter auto until someone checks it. Only an archived printer can be deleted. The
+details are in `2026-10-31-printer-archive-design.md`.
 
 ### 4.2 Print run lifecycle and "plate cleared"
 
@@ -983,7 +990,7 @@ feature that wants another built-in role adds an entry; it needs no migration. E
 upgrade only adds to them (6.2b). `admin` has an `is_admin` flag instead of a permission list. It holds
 every permission the farm knows, including ones that later versions and extensions add; its stored list is
 ignored and cannot be edited, it cannot be deleted, and only its labels can change. The last user with the
-`admin` role cannot lose it or be deleted.
+`admin` role cannot lose it or be deleted. The printer archive adds `printers.archive` (archive and restore; the migration gave it to every role that had `printers.manage`) and `printers.delete` (delete an archived printer for good; admin only).
 
 {6.2a} A role's machine name is its identity. Users, API tokens and extensions refer to it, and it never
 changes. A role also has labels, the names people see, one per supported language. For a new role the
@@ -1315,7 +1322,7 @@ farm, but keeps its log, bed measurements, configuration backups, photo and sett
 read-only page in a separate archive list. It can be restored (it comes back without a place and needs a
 check). Only an archived printer can be deleted, with its own permissions: `printers.archive` and
 `printers.delete`. Names are unique among active printers. Designed in
-`2026-10-31-printer-archive-design.md`; not built.
+`2026-10-31-printer-archive-design.md`; built.
 
 {12.4ah} Quiet hours for the camera light. A time of day when auto mode does not switch lights, set with a
 checkbox in the settings, for a printer that stands near a neighbour's window. It needs the location's time

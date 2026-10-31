@@ -1,4 +1,4 @@
-import { TrashCan } from '@carbon/icons-react';
+import { Archive, TrashCan } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -13,6 +13,7 @@ import { can, useMe } from '../../app/session.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
+import { useArchivedPrinterIds } from '../archive/queries.ts';
 import { groupByDay, groupRepeats, type NotificationGroup } from './groups.ts';
 import { useKindLook, useNotificationText, useSubject } from './kinds.tsx';
 import {
@@ -73,8 +74,10 @@ function NotificationLine({
   const look = useKindLook()(group.latest.kind);
   const say = useNotificationText();
   const subject = useSubject();
+  const archived = useArchivedPrinterIds();
   const Icon = look.icon;
   const { latest } = group;
+  const isArchived = latest.printerId !== null && archived.has(latest.printerId);
   const time = dates.time(new Date(latest.createdAt));
   const content = (
     <>
@@ -84,6 +87,12 @@ function NotificationLine({
           <span className={isNew ? 'font-semibold text-text' : 'font-medium text-text'}>
             {subject(latest)}
           </span>
+          {isArchived && (
+            <span className="inline-flex items-center gap-1 text-meta text-muted">
+              <Archive size={16} aria-hidden="true" />
+              <Trans>archived</Trans>
+            </span>
+          )}
           {group.count > 1 && <span className="mono text-meta text-muted">×{group.count}</span>}
           {isNew && <span className="sr-only">, {t`new`}</span>}
         </span>
@@ -102,6 +111,14 @@ function NotificationLine({
     <li className="border-rule border-t">
       {latest.printerId === null ? (
         <div className={line}>{content}</div>
+      ) : isArchived ? (
+        <Link
+          to="/archive/$printerId"
+          params={{ printerId: latest.printerId }}
+          className={`${line} no-underline hover:bg-surface-hover`}
+        >
+          {content}
+        </Link>
       ) : (
         <Link
           to="/printers/$printerId"

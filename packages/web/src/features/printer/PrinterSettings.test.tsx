@@ -29,7 +29,13 @@ class SilentSocket {
 
 const manager = me({
   roles: ['admin'],
-  permissions: ['notifications.view', 'printers.manage', 'printers.operate', 'printers.view'],
+  permissions: [
+    'notifications.view',
+    'printers.archive',
+    'printers.manage',
+    'printers.operate',
+    'printers.view',
+  ],
 });
 
 const luna = printer({
@@ -55,6 +61,10 @@ function serve(
     profileCoolingMin?: number;
     /** The bed level values the farm sets. */
     farm?: Partial<Record<BedKey, unknown>>;
+    /** The shared lights the archive check says the printer drives. */
+    sharedLights?: string[];
+    /** What archiving answers instead of the archive entry. */
+    archiveAnswer?: { status: number; body: unknown };
   } = {},
 ) {
   let current = start;
@@ -123,7 +133,26 @@ function serve(
       current = { ...current, hiddenCameras: (body as { cameras: string[] }).cameras };
       return { status: 200, body: current };
     }
-    if (method === 'DELETE' && path === `/api/printers/${current.id}`) return { status: 204 };
+    if (method === 'GET' && path === `/api/printers/${current.id}/archive-check`) {
+      return { status: 200, body: { sharedLights: options.sharedLights ?? [] } };
+    }
+    if (method === 'POST' && path === `/api/printers/${current.id}/archive`) {
+      return (
+        options.archiveAnswer ?? {
+          status: 200,
+          body: {
+            id: current.id,
+            name: current.name,
+            modelName: null,
+            imageId: null,
+            archivedAt: '2026-10-31T10:00:00.000Z',
+            archivedFrom: null,
+            counts: { log: 0, bedMeasurements: 0, configVersions: 0 },
+            sharedLightsStopped: options.sharedLights ?? [],
+          },
+        }
+      );
+    }
     if (path.endsWith('/light-descriptors')) return { status: 200, body: [] };
     if (path.endsWith('/light-candidates')) {
       return { status: 200, body: { pins: [], leds: [], macros: [], devices: null, strips: null } };
@@ -142,11 +171,11 @@ function renderAt(fetch: typeof globalThis.fetch, path: string) {
   return history;
 }
 
-async function deleteLuna() {
+async function archiveLuna() {
   const user = userEvent.setup();
-  await user.click(await screen.findByRole('button', { name: 'Delete printer' }));
-  const dialog = await screen.findByRole('dialog', { name: 'Delete Luna?' });
-  await user.click(within(dialog).getByRole('button', { name: 'Delete printer' }));
+  await user.click(await screen.findByRole('button', { name: 'Archive printer…' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Archive Luna?' });
+  await user.click(within(dialog).getByRole('button', { name: 'Archive printer' }));
 }
 
 const lastPatch = (fetch: ReturnType<typeof serve>) =>
@@ -486,23 +515,89 @@ describe('printer settings', () => {
     expect(can).toHaveTextContent('not supported');
   });
 
-  it('deletes the printer after asking and goes back to the farm', async () => {
+  it('the settings page has an Archive button and no Delete button', async () => {
+    renderSettings(serve(manager));
+    expect(await screen.findByRole('region', { name: 'Archive' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Archive printer…' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Delete/ })).toBeNull();
+  });
+
+  it('Archive is hidden without printers.archive', async () => {
+    const fetch = serve(
+      me({
+        ...manager,
+        permissions: manager.permissions.filter((permission) => permission !== 'printers.archive'),
+      }),
+    );
+    renderSettings(fetch);
+    expect(await screen.findByRole('button', { name: 'Save' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Archive' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Archive printer…' })).toBeNull();
+  });
+
+  it('the dialog text says history is kept and the printer can be restored', async () => {
+    renderSettings(serve(manager));
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Archive printer…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Archive Luna?' });
+    expect(dialog).toHaveTextContent(
+      'Luna leaves the farm. Its history stays, and you can restore it from the archive.',
+    );
+  });
+
+  it('warns about each shared light that goes dark', async () => {
+    renderSettings(serve(manager, luna, { sharedLights: ['Rack strip', 'Shelf lamp'] }));
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Archive printer…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Archive Luna?' });
+    expect(
+      await within(dialog).findByText(
+        'Rack strip goes dark until you pick another printer to switch it.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText('Shelf lamp goes dark until you pick another printer to switch it.'),
+    ).toBeInTheDocument();
+  });
+
+  it('confirming calls the archive request and returns to the farm', async () => {
     const fetch = serve(manager);
     const history = renderSettings(fetch);
-    const user = userEvent.setup();
-
-    await user.click(await screen.findByRole('button', { name: 'Delete printer' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Delete Luna?' });
-    await user.click(within(dialog).getByRole('button', { name: 'Delete printer' }));
+    await archiveLuna();
 
     await waitFor(() =>
       expect(fetch.calls).toContainEqual({
-        method: 'DELETE',
-        path: `/api/printers/${luna.id}`,
+        method: 'POST',
+        path: `/api/printers/${luna.id}/archive`,
         body: undefined,
       }),
     );
+    expect(fetch.calls.some((call) => call.method === 'DELETE')).toBe(false);
     await waitFor(() => expect(history.location.pathname).toBe('/'));
+  });
+
+  it('a 409 printing answer is shown as "Wait for the print to finish"', async () => {
+    const fetch = serve(manager, luna, {
+      archiveAnswer: {
+        status: 409,
+        body: { error: 'The printer is printing.', code: 'printing', state: 'printing' },
+      },
+    });
+    const history = renderSettings(fetch);
+    await archiveLuna();
+
+    const dialog = await screen.findByRole('dialog', { name: 'Archive Luna?' });
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'Luna is printing. Wait for the print to finish, then archive it.',
+    );
+    expect(history.location.pathname).toBe(`/printers/${luna.id}/settings`);
+  });
+
+  it('asks in Ukrainian before archiving', async () => {
+    activateLocale('uk');
+    renderSettings(serve(manager));
+    await userEvent
+      .setup()
+      .click(await screen.findByRole('button', { name: 'Архівувати принтер…' }));
+    expect(await screen.findByRole('dialog', { name: 'Архівувати Luna?' })).toBeInTheDocument();
   });
 
   it('leads back to the printer', async () => {
@@ -545,9 +640,9 @@ describe('printer settings', () => {
     await waitFor(() => expect(history.location.pathname).toBe('/farm/edit'));
   });
 
-  it('opened from the farm edit mode, returns there after deleting the printer', async () => {
+  it('opened from the farm edit mode, returns there after archiving the printer', async () => {
     const history = renderAt(serve(manager), `/printers/${luna.id}/settings?from=farm-edit`);
-    await deleteLuna();
+    await archiveLuna();
     await waitFor(() => expect(history.location.pathname).toBe('/farm/edit'));
   });
 
@@ -561,9 +656,9 @@ describe('printer settings', () => {
     await waitFor(() => expect(history.location.pathname).toBe(`/printers/${luna.id}`));
   });
 
-  it('opened from the printer page, goes to the farm after deleting it, as that page is gone', async () => {
+  it('opened from the printer page, goes to the farm after archiving it, as that page is gone', async () => {
     const history = renderAt(serve(manager), `/printers/${luna.id}/settings?from=printer`);
-    await deleteLuna();
+    await archiveLuna();
     await waitFor(() => expect(history.location.pathname).toBe('/'));
   });
 

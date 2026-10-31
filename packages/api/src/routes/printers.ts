@@ -11,6 +11,7 @@ import {
   type FileStore,
   IMAGE_KIND,
   ModelRuleError,
+  NameTakenError,
   PlaceRuleError,
   PowerSourceRuleError,
   type PrinterLogRepository,
@@ -132,8 +133,8 @@ export function printerRoutes(
         description:
           'The printer log, newest first: each warning it reported (a hot or throttled host, a ' +
           'hot MCU, a stepper driver fault, a Klipper shutdown and more) from when it was raised ' +
-          'until it cleared, and `info` entries such as a change of its configuration files. To ' +
-          'page, pass the id of the last entry as `before`.',
+          'until it cleared, and `info` entries such as a change of its configuration files. An ' +
+          'archived printer has a log too. To page, pass the id of the last entry as `before`.',
         params: IdParams,
         querystring: Type.Object({
           limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 200, default: 50 })),
@@ -145,7 +146,9 @@ export function printerRoutes(
       },
     },
     async (request, reply) => {
-      if (deps.farm.view(request.params.id) === null) return reply.code(404).send(NotFound);
+      if ((await deps.printers.status(request.params.id)) === null) {
+        return reply.code(404).send(NotFound);
+      }
       const entries = await deps.printerLog.list(request.params.id, {
         limit: request.query.limit ?? 50,
         before: request.query.before,
@@ -299,6 +302,8 @@ export function printerRoutes(
           return reply.code(modelRuleStatus(error)).send(fail(error.code, error.message));
         if (error instanceof PowerSourceRuleError)
           return reply.code(powerSourceRuleStatus(error)).send(powerSourceRuleBody(error));
+        if (error instanceof NameTakenError)
+          return reply.code(409).send(fail('name_taken', error.message));
         throw error;
       }
       await deps.farm.reload(created.id);
@@ -343,6 +348,8 @@ export function printerRoutes(
           return reply.code(modelRuleStatus(error)).send(fail(error.code, error.message));
         if (error instanceof PowerSourceRuleError)
           return reply.code(powerSourceRuleStatus(error)).send(powerSourceRuleBody(error));
+        if (error instanceof NameTakenError)
+          return reply.code(409).send(fail('name_taken', error.message));
         throw error;
       }
       // Only a new address or key needs a new connection; a move or a rename keeps it online.
@@ -358,28 +365,41 @@ export function printerRoutes(
   api.delete(
     '/api/printers/:id',
     {
-      config: { permission: 'printers.manage' },
+      config: { permission: 'printers.delete' },
       schema: {
         tags,
         description:
-          'Deletes a printer. A printer with an open print block cannot be deleted ' +
-          '(409 `printer_has_blocks`); lift the block first.',
+          'Deletes an archived printer for good (`POST /api/printers/{id}/archive` archives one). ' +
+          'Its log, bed measurements, configuration backups, settings, photo and own lights go ' +
+          'with it; stored files nothing else uses are removed. Notifications about it stay, ' +
+          'with the printer’s name but no printer. 409 `not_archived` for a printer that is ' +
+          'still on the farm; 409 `printer_has_blocks` while an open print block is set on it ' +
+          '(lift the block first); 404 `printer_not_found` for no such printer.',
         params: IdParams,
         response: { 204: Type.Null(), 404: ErrorBody, 409: ErrorBody },
       },
     },
     async (request, reply) => {
+      let outcome: Awaited<ReturnType<PrinterRepository['deleteArchived']>>;
       try {
-        if (!(await deps.printers.delete(request.params.id, deps.clock.now()))) {
-          return reply.code(404).send(NotFound);
-        }
+        outcome = await deps.printers.deleteArchived(request.params.id, deps.clock.now());
       } catch (error) {
         if (error instanceof PrinterRuleError) {
           return reply.code(409).send(fail(`printer_${error.code}`, error.message));
         }
         throw error;
       }
-      await deps.farm.reload(request.params.id);
+      if (outcome === 'not_found') return reply.code(404).send(NotFound);
+      if (outcome === 'not_archived') {
+        return reply
+          .code(409)
+          .send(
+            fail(
+              'not_archived',
+              'Archive the printer first; only an archived printer can be deleted',
+            ),
+          );
+      }
       return reply.code(204).send(null);
     },
   );

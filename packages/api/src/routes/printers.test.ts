@@ -37,6 +37,20 @@ async function waitForOnline(id: string): Promise<void> {
   throw new Error('printer never came online');
 }
 
+const archivePrinter = (session: string, printerId: string) =>
+  t.app.inject({
+    method: 'POST',
+    url: `/api/printers/${printerId}/archive`,
+    cookies: { pb_session: session },
+  });
+
+const deletePrinter = (session: string, printerId: string) =>
+  t.app.inject({
+    method: 'DELETE',
+    url: `/api/printers/${printerId}`,
+    cookies: { pb_session: session },
+  });
+
 describe('printer routes', () => {
   let id: string;
 
@@ -232,11 +246,8 @@ describe('printer routes', () => {
       });
       expect(await t.printers.getSecret(pumpkin)).toBe(apiKey === '' ? null : apiKey);
     }
-    await t.app.inject({
-      method: 'DELETE',
-      url: `/api/printers/${pumpkin}`,
-      cookies: { pb_session: admin },
-    });
+    expect((await archivePrinter(admin, pumpkin)).statusCode).toBe(200);
+    expect((await deletePrinter(admin, pumpkin)).statusCode).toBe(204);
   });
 
   it('shows a manager where the printer connects, never its key', async () => {
@@ -471,11 +482,8 @@ describe('printer routes', () => {
       payload: { name: 'Mittens II' },
     });
     expect(updated.json().name).toBe('Mittens II');
-    const removed = await t.app.inject({
-      method: 'DELETE',
-      url: `/api/printers/${id}`,
-      cookies: { pb_session: admin },
-    });
+    expect((await archivePrinter(admin, id)).statusCode).toBe(200);
+    const removed = await deletePrinter(admin, id);
     expect(removed.statusCode).toBe(204);
     expect(t.farm.view(id)).toBeNull();
     const missing = await t.app.inject({
@@ -494,6 +502,8 @@ describe('printer routes', () => {
       payload: { name: 'Tiger', baseUrl: 'http://127.0.0.1:9', apiKey: null, placement: null },
     });
     const tiger = added.json().id;
+    // Archiving lifts the blocks on a printer; a block set afterwards still stops the delete.
+    expect((await archivePrinter(admin, tiger)).statusCode).toBe(200);
     await t.printBlocks.create(
       {
         scope: { kind: 'printer', id: tiger },
@@ -511,14 +521,53 @@ describe('printer routes', () => {
       },
       t.clock.now(),
     );
-    const refused = await t.app.inject({
-      method: 'DELETE',
-      url: `/api/printers/${tiger}`,
-      cookies: { pb_session: admin },
-    });
+    const refused = await deletePrinter(admin, tiger);
     expect(refused.statusCode).toBe(409);
     expect(refused.json().code).toBe('printer_has_blocks');
-    expect(t.farm.view(tiger)).not.toBeNull();
+    expect(await t.printers.getArchived(tiger)).not.toBeNull();
+  });
+
+  it('delete of an active printer answers 409 not_archived and removes nothing', async () => {
+    const printerId = await newPrinter('Ginger');
+    const refused = await deletePrinter(admin, printerId);
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json().code).toBe('not_archived');
+    expect(await t.printers.get(printerId)).not.toBeNull();
+    expect(t.farm.view(printerId)).not.toBeNull();
+  });
+
+  it('delete answers 404 for a printer that does not exist', async () => {
+    const gone = await deletePrinter(admin, '00000000-0000-4000-8000-000000000000');
+    expect(gone.statusCode).toBe(404);
+    expect(gone.json().code).toBe('printer_not_found');
+  });
+
+  it('delete needs printers.delete', async () => {
+    await t.accounts.createRole('manage_only', {
+      labels: { en: 'Manage only' },
+      permissions: ['printers.view', 'printers.manage'],
+    });
+    await t.accounts.createRole('archive_only', {
+      labels: { en: 'Archive only' },
+      permissions: ['printers.view', 'printers.archive'],
+    });
+    await t.accounts.createRole('delete_only', {
+      labels: { en: 'Delete only' },
+      permissions: ['printers.view', 'printers.delete'],
+    });
+    await t.createUser('ginger', 'nap-nap-nap', ['manage_only']);
+    await t.createUser('toffee', 'nap-nap-nap', ['archive_only']);
+    await t.createUser('biscuit', 'nap-nap-nap', ['delete_only']);
+    const printerId = await newPrinter('Marble');
+    expect((await archivePrinter(admin, printerId)).statusCode).toBe(200);
+    for (const name of ['ginger', 'toffee']) {
+      const session = await t.login(name, 'nap-nap-nap');
+      expect((await deletePrinter(session, printerId)).statusCode).toBe(403);
+    }
+    expect(await t.printers.getArchived(printerId)).not.toBeNull();
+    const session = await t.login('biscuit', 'nap-nap-nap');
+    expect((await deletePrinter(session, printerId)).statusCode).toBe(204);
+    expect(await t.printers.getArchived(printerId)).toBeNull();
   });
 
   it('gives a printer a profile and shows its model’s picture until it has its own photo', async () => {
@@ -635,12 +684,8 @@ describe('printer routes', () => {
     const uploaded = await putPhoto(printerId, Buffer.concat([PNG_HEAD, Buffer.from('gone')]));
     const sha256: string = uploaded.json().photo.id;
     t.clock.advance(FILE_GRACE_MS + 1000);
-    const removed = await t.app.inject({
-      method: 'DELETE',
-      url: `/api/printers/${printerId}`,
-      cookies: { pb_session: admin },
-    });
-    expect(removed.statusCode).toBe(204);
+    expect((await archivePrinter(admin, printerId)).statusCode).toBe(200);
+    expect((await deletePrinter(admin, printerId)).statusCode).toBe(204);
     expect(await t.files.stat(sha256)).toBeNull();
   });
 

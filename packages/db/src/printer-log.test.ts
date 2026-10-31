@@ -116,8 +116,28 @@ describe('PrinterLogRepository', () => {
   });
 
   it('forgets the log of a deleted printer', async () => {
-    await printers.delete(socks, now);
+    await printers.archive(socks, { at: now });
+    expect(await printers.deleteArchived(socks, now)).toBe('deleted');
     expect(await log.list(socks, { limit: 10 })).toEqual([]);
     expect((await log.open()).every((open) => open.printerId === mittens)).toBe(true);
+  });
+
+  it('open() skips warnings of archived printers', async () => {
+    const tabby = (
+      await printers.create({
+        name: 'Tabby',
+        adapter: 'moonraker',
+        baseUrl: 'http://tabby.local',
+        apiKey: null,
+      })
+    ).id;
+    const id = await log.add(tabby, hotDriver, at('15:00'));
+    expect((await log.open()).map((entry) => entry.id)).toContain(id);
+    await test.db
+      .updateTable('printers')
+      .set({ archived_at: at('15:30') })
+      .where('id', '=', tabby)
+      .execute();
+    expect((await log.open()).map((entry) => entry.id)).not.toContain(id);
   });
 });

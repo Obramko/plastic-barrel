@@ -31,6 +31,8 @@ export interface PrintersTable {
   hidden_cameras: Generated<string[]>;
   manual_filament: unknown;
   spoolman_spool_id: string | null;
+  archived_at: Date | null;
+  archived_from: unknown;
   created_at: Generated<Date>;
 }
 

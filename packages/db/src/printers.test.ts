@@ -1,13 +1,19 @@
 import { randomBytes } from 'node:crypto';
 import { Readable } from 'node:stream';
-import { FakeClock, rectangleBed } from '@plastic-barrel/core';
+import { FakeClock, type LightDescriptor, rectangleBed } from '@plastic-barrel/core';
+import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FILE_GRACE_MS } from './files/index.ts';
 import { IMAGE_KIND } from './images.ts';
+import { LightRepository } from './lights.ts';
 import { LocationRepository } from './locations.ts';
+import { NotificationRepository } from './notifications.ts';
 import { PlaceRepository } from './places.ts';
+import { PowerSourceRepository } from './power-sources.ts';
+import { PrintBlockRepository } from './print-blocks.ts';
+import { PrinterLogRepository } from './printer-log.ts';
 import { PrinterModelRepository } from './printer-models.ts';
-import { PrinterRepository } from './printers.ts';
+import { NameTakenError, PrinterRepository } from './printers.ts';
 import {
   createTestDatabase,
   createTestFiles,
@@ -33,6 +39,15 @@ afterAll(async () => {
 });
 
 const now = new Date('2026-10-26T12:00:00Z');
+
+/** Stores a picture and returns its hash. */
+async function picture(...bytes: number[]): Promise<string> {
+  const stored = await storage.files.put(Readable.from([Buffer.from(bytes)]), IMAGE_KIND);
+  return stored.sha256;
+}
+
+const PNG_HEAD = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+const JPEG_HEAD = [0xff, 0xd8, 0xff];
 
 describe('PrinterRepository', () => {
   it('stores a printer without exposing its key', async () => {
@@ -143,7 +158,7 @@ describe('PrinterRepository', () => {
   it('a printer without a place is in the default location', async () => {
     const farm = await new LocationRepository(test.db).default();
     const created = await printers.create({
-      name: 'Luna',
+      name: 'Nala',
       adapter: 'moonraker',
       baseUrl: 'http://luna.local',
       apiKey: null,
@@ -163,7 +178,7 @@ describe('PrinterRepository', () => {
       locationId: annex.id,
     });
     const created = await printers.create({
-      name: 'Tiger',
+      name: 'Simba',
       adapter: 'moonraker',
       baseUrl: 'http://tiger.local',
       apiKey: null,
@@ -180,35 +195,30 @@ describe('PrinterRepository', () => {
 
   it('updates and deletes a printer', async () => {
     const created = await printers.create({
-      name: 'Ginger',
+      name: 'Ginger Snap',
       adapter: 'moonraker',
       baseUrl: 'http://ginger.local',
       apiKey: 'old',
     });
     await printers.update(created.id, {
-      name: 'Ginger 2',
+      name: 'Ginger Snap 2',
       apiKey: 'new',
       tags: ['big'],
       placement: null,
     });
     expect(await printers.get(created.id)).toMatchObject({
-      name: 'Ginger 2',
+      name: 'Ginger Snap 2',
       tags: ['big'],
       place: null,
     });
     expect(await printers.getSecret(created.id)).toBe('new');
     await printers.update(created.id, { apiKey: null });
     expect(await printers.getSecret(created.id)).toBeNull();
-    expect(await printers.delete(created.id, now)).toBe(true);
-    expect(await printers.get(created.id)).toBeNull();
-    expect(await printers.delete(created.id, now)).toBe(false);
+    await printers.archive(created.id, { at: now });
+    expect(await printers.deleteArchived(created.id, now)).toBe('deleted');
+    expect(await printers.getArchived(created.id)).toBeNull();
+    expect(await printers.deleteArchived(created.id, now)).toBe('not_found');
   });
-
-  /** Stores a picture and returns its hash. */
-  async function picture(...bytes: number[]): Promise<string> {
-    const stored = await storage.files.put(Readable.from([Buffer.from(bytes)]), IMAGE_KIND);
-    return stored.sha256;
-  }
 
   async function newPrinter(name: string) {
     return printers.create({
@@ -218,9 +228,6 @@ describe('PrinterRepository', () => {
       apiKey: null,
     });
   }
-
-  const PNG_HEAD = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-  const JPEG_HEAD = [0xff, 0xd8, 0xff];
 
   it('shows its own photo, else its model’s picture', async () => {
     const models = new PrinterModelRepository(test.db, storage.files);
@@ -289,7 +296,8 @@ describe('PrinterRepository', () => {
     const printer = await newPrinter('Marmalade');
     await printers.setPhoto(printer.id, photo);
     clock.advance(FILE_GRACE_MS + 1000);
-    expect(await printers.delete(printer.id, clock.now())).toBe(true);
+    await printers.archive(printer.id, { at: clock.now() });
+    expect(await printers.deleteArchived(printer.id, clock.now())).toBe('deleted');
     expect(await storage.files.stat(photo)).toBeNull();
   });
 
@@ -309,5 +317,552 @@ describe('PrinterRepository', () => {
         profileId: '00000000-0000-4000-8000-000000000000',
       }),
     ).rejects.toMatchObject({ code: 'unknown_profile' });
+  });
+
+  it('does not let two active printers share a name, ignoring case and outer spaces', async () => {
+    await newPrinter('Pounce');
+    await expect(newPrinter(' pounce')).rejects.toBeInstanceOf(NameTakenError);
+  });
+
+  it('does not let an archived printer block its name', async () => {
+    const old = await newPrinter('Pickle');
+    await sql`update printers set archived_at = ${now}, archived_from = ${JSON.stringify({ placeName: 'Cat tower', row: 0, column: 0, locationName: 'Farm' })}::jsonb
+      where id = ${old.id}`.execute(test.db);
+    const again = await newPrinter('Pickle');
+    expect(again.id).not.toBe(old.id);
+  });
+});
+
+describe('archiving printers', () => {
+  const archiveAt = new Date('2026-10-28T08:00:00Z');
+  const missing = '00000000-0000-4000-8000-000000000000';
+
+  const newPrinter = (name: string, extra: Record<string, unknown> = {}) =>
+    printers.create({
+      name,
+      adapter: 'moonraker',
+      baseUrl: `http://${name.toLowerCase()}.local`,
+      apiKey: 'cat-key',
+      ...extra,
+    });
+
+  const warning = {
+    condition: 'driver_overheating',
+    subject: 'stepper_x',
+    severity: 'warning',
+    message: null,
+    value: null,
+  } as const;
+
+  it('list and get hide archived printers', async () => {
+    const kept = await newPrinter('Hide Kept');
+    const gone = await newPrinter('Hide Gone');
+    await printers.archive(gone.id, { at: archiveAt });
+    expect((await printers.list()).map((p) => p.id)).toContain(kept.id);
+    expect((await printers.list()).map((p) => p.id)).not.toContain(gone.id);
+    expect(await printers.get(gone.id)).toBeNull();
+    expect(await printers.status(kept.id)).toBe('active');
+    expect(await printers.status(gone.id)).toBe('archived');
+    expect(await printers.status(missing)).toBeNull();
+    // The key stays, so a restore needs no retyping.
+    expect(await printers.getSecret(gone.id)).toBe('cat-key');
+    expect(await printers.hasSecret(gone.id)).toBe(true);
+  });
+
+  it('archive clears the cell and the place and frees the cell for another printer', async () => {
+    const barn = await new LocationRepository(test.db).create({
+      name: 'Archive barn',
+      timeZone: null,
+    });
+    const tower = await new PlaceRepository(test.db).create({
+      name: 'Archive tower',
+      kind: 'rack',
+      rows: 1,
+      columns: 1,
+      locationId: barn.id,
+    });
+    const cell = { placeId: tower.id, row: 0, column: 0 };
+    const old = await newPrinter('Cell Old', { placement: cell });
+    await printers.archive(old.id, { at: archiveAt });
+    const row = await test.db
+      .selectFrom('printers')
+      .select(['archived_at', 'archived_from', 'place_id', 'place_row', 'place_column'])
+      .where('id', '=', old.id)
+      .executeTakeFirstOrThrow();
+    expect(row).toEqual({
+      archived_at: archiveAt,
+      archived_from: {
+        placeName: 'Archive tower',
+        row: 0,
+        column: 0,
+        locationName: 'Archive barn',
+      },
+      place_id: null,
+      place_row: null,
+      place_column: null,
+    });
+    const next = await newPrinter('Cell New', { placement: cell });
+    expect(next.place).toMatchObject({ id: tower.id, row: 0, column: 0 });
+  });
+
+  it('archive closes open warnings', async () => {
+    const log = new PrinterLogRepository(test.db);
+    const cat = await newPrinter('Warn Cat');
+    const warningId = await log.add(cat.id, warning, new Date('2026-10-28T07:00:00Z'));
+    const eventId = await log.addEvent(
+      cat.id,
+      { condition: 'config_changed', subject: 'printer.cfg' },
+      new Date('2026-10-28T07:30:00Z'),
+    );
+    await printers.archive(cat.id, { at: archiveAt });
+    const entries = await log.list(cat.id, { limit: 10 });
+    expect(entries.find((e) => e.id === warningId)?.clearedAt).toEqual(archiveAt);
+    expect(entries.find((e) => e.id === eventId)?.clearedAt).toEqual(
+      new Date('2026-10-28T07:30:00Z'),
+    );
+  });
+
+  it('archive clears the power source so the source can be deleted', async () => {
+    const sources = new PowerSourceRepository(test.db);
+    const farm = await new LocationRepository(test.db).default();
+    const source = await sources.create({
+      locationId: farm.id,
+      name: 'Archive outlet',
+      capacity: 2,
+    });
+    const cat = await newPrinter('Power Cat', { powerSourceId: source.id });
+    expect(cat.power).not.toBeNull();
+    await printers.archive(cat.id, { at: archiveAt });
+    await sources.remove(source.id);
+    expect(await sources.get(source.id)).toBeNull();
+  });
+
+  it('archive lifts open blocks on the printer and returns their ids', async () => {
+    const blocks = new PrintBlockRepository(test.db);
+    const tower = await new PlaceRepository(test.db).create({
+      name: 'Block tower',
+      kind: 'rack',
+      rows: 1,
+      columns: 1,
+    });
+    const cat = await newPrinter('Block Cat');
+    const other = await newPrinter('Block Other');
+    const base = {
+      note: 'paws off',
+      timing: { kind: 'once', from: null, until: null },
+      policy: {
+        overrunMin: 0,
+        preheatBeforeEndMin: 0,
+        autoStartAfter: false,
+        measurementsAllowed: false,
+      },
+      announce: { recipients: 'nobody', groupChats: false },
+      setById: null,
+      setBy: 'whiskers',
+    } as const;
+    const open = await blocks.create({ ...base, scope: { kind: 'printer', id: cat.id } }, now);
+    const lifted = await blocks.create({ ...base, scope: { kind: 'printer', id: cat.id } }, now);
+    await blocks.lift(lifted.id, 'whiskers', new Date('2026-10-26T13:00:00Z'));
+    const onPlace = await blocks.create({ ...base, scope: { kind: 'place', id: tower.id } }, now);
+    const onOther = await blocks.create({ ...base, scope: { kind: 'printer', id: other.id } }, now);
+
+    const result = await printers.archive(cat.id, { at: archiveAt });
+    expect(result?.liftedBlocks).toEqual([open.id]);
+    expect(await blocks.get(open.id)).toMatchObject({ liftedAt: archiveAt, liftedBy: 'system' });
+    expect((await blocks.get(lifted.id))?.liftedAt).toEqual(new Date('2026-10-26T13:00:00Z'));
+    expect((await blocks.get(lifted.id))?.liftedBy).toBe('whiskers');
+    expect((await blocks.get(onPlace.id))?.liftedAt).toBeNull();
+    expect((await blocks.get(onOther.id))?.liftedAt).toBeNull();
+  });
+
+  it('archive removes the printer from shared lights and clears the driver it was', async () => {
+    const lights = new LightRepository(test.db);
+    const cat = await newPrinter('Light Cat');
+    const friend = await newPrinter('Light Friend');
+    const shared = (name: string, printerIds: string[], drivingPrinterId: string | null) =>
+      lights.createShared({
+        name,
+        kind: 'moonraker_power',
+        params: { device: name },
+        cameras: [],
+        tuning: {},
+        printerIds,
+        drivingPrinterId,
+      });
+    const lamp = await shared('Lamp', [cat.id, friend.id], cat.id);
+    const strip = await shared('Strip', [cat.id], cat.id);
+    const glow = await shared('Glow', [cat.id, friend.id], friend.id);
+
+    expect(await printers.sharedLightsDrivenBy(cat.id)).toEqual(['Lamp', 'Strip']);
+    expect(await printers.sharedLightsDrivenBy(friend.id)).toEqual(['Glow']);
+    const result = await printers.archive(cat.id, { at: archiveAt });
+    expect(result?.sharedLightsStopped).toEqual(['Lamp', 'Strip']);
+    expect(await lights.sharedLight(lamp.id)).toMatchObject({
+      printerIds: [friend.id],
+      drivingPrinterId: null,
+    });
+    expect(await lights.sharedLight(strip.id)).toMatchObject({
+      printerIds: [],
+      drivingPrinterId: null,
+    });
+    expect(await lights.sharedLight(glow.id)).toMatchObject({
+      printerIds: [friend.id],
+      drivingPrinterId: friend.id,
+    });
+    expect(await printers.sharedLightsDrivenBy(cat.id)).toEqual([]);
+  });
+
+  it("archive keeps the printer's own light descriptors", async () => {
+    const lights = new LightRepository(test.db);
+    const cat = await newPrinter('Descriptor Cat');
+    const descriptor: LightDescriptor = {
+      name: 'Head',
+      kind: 'moonraker_power',
+      params: { device: 'head' },
+      cameras: [],
+      disabled: false,
+      tuning: {},
+    };
+    await lights.setDescriptors('printer', cat.id, [descriptor]);
+    await printers.archive(cat.id, { at: archiveAt });
+    expect(await lights.descriptorsOf('printer', cat.id)).toEqual([descriptor]);
+  });
+
+  it('archive returns null for an archived or unknown printer', async () => {
+    const cat = await newPrinter('Twice Cat');
+    expect(await printers.archive(cat.id, { at: archiveAt })).toEqual({
+      liftedBlocks: [],
+      sharedLightsStopped: [],
+    });
+    expect(await printers.archive(cat.id, { at: new Date('2026-10-29T08:00:00Z') })).toBeNull();
+    expect(await printers.archive(missing, { at: archiveAt })).toBeNull();
+    const row = await test.db
+      .selectFrom('printers')
+      .select('archived_at')
+      .where('id', '=', cat.id)
+      .executeTakeFirstOrThrow();
+    expect(row.archived_at).toEqual(archiveAt);
+  });
+
+  it('update leaves an archived printer alone', async () => {
+    const cat = await newPrinter('Frozen Cat');
+    await printers.archive(cat.id, { at: archiveAt });
+    await printers.update(cat.id, { baseUrl: 'http://elsewhere.local', tags: ['x'] });
+    const row = await test.db
+      .selectFrom('printers')
+      .select(['base_url', 'tags'])
+      .where('id', '=', cat.id)
+      .executeTakeFirstOrThrow();
+    expect(row).toEqual({ base_url: 'http://frozen cat.local', tags: [] });
+  });
+
+  it('restore resets ever_connected and returns the printer without a place', async () => {
+    const tower = await new PlaceRepository(test.db).create({
+      name: 'Restore tower',
+      kind: 'rack',
+      rows: 1,
+      columns: 1,
+    });
+    const cat = await newPrinter('Back Cat', {
+      placement: { placeId: tower.id, row: 0, column: 0 },
+    });
+    await printers.updateRuntime(cat.id, {
+      mode: 'manual',
+      needsCheck: { reason: 'print_cancelled' },
+      everConnected: true,
+      plateCleared: true,
+      lastJobState: null,
+      lastKlippy: 'ready',
+      finishedAt: null,
+    });
+    await printers.archive(cat.id, { at: archiveAt });
+    const restored = await printers.restore(cat.id, {});
+    expect(restored).toMatchObject({
+      id: cat.id,
+      name: 'Back Cat',
+      place: null,
+      power: null,
+      everConnected: false,
+      needsCheck: null,
+    });
+    expect(await printers.status(cat.id)).toBe('active');
+    const row = await test.db
+      .selectFrom('printers')
+      .select(['archived_at', 'archived_from'])
+      .where('id', '=', cat.id)
+      .executeTakeFirstOrThrow();
+    expect(row).toEqual({ archived_at: null, archived_from: null });
+    expect(await printers.restore(cat.id, {})).toBeNull();
+    expect(await printers.restore(missing, {})).toBeNull();
+  });
+
+  it('the photo setters leave an archived printer and its photo alone', async () => {
+    const cat = await newPrinter('Photo Stay');
+    const kept = await picture(...PNG_HEAD, 41);
+    const other = await picture(...JPEG_HEAD, 42);
+    await printers.setPhoto(cat.id, kept);
+    await printers.archive(cat.id, { at: archiveAt });
+    clock.advance(FILE_GRACE_MS + 1000);
+    expect(await printers.setPhoto(cat.id, null)).toBe(false);
+    expect(await printers.setPhoto(cat.id, other)).toBe(false);
+    expect((await printers.getArchived(cat.id))?.imageId).toBe(kept);
+    // The file is still held by the printer.
+    expect(await storage.files.stat(kept)).not.toBeNull();
+  });
+
+  it('the camera, series, filament and spool setters leave an archived printer alone', async () => {
+    const cat = await newPrinter('Setters Stay');
+    await printers.setHiddenCameras(cat.id, ['top']);
+    await printers.setHiddenTemperatureSeries(cat.id, ['chamber']);
+    await printers.setManualFilament(cat.id, {
+      material: 'PLA',
+      colour: '#ff8800',
+      remainingG: 500,
+      initialG: 1000,
+    });
+    await printers.setSpoolmanSpool(cat.id, '7');
+    await printers.archive(cat.id, { at: archiveAt });
+    expect(await printers.setHiddenCameras(cat.id, ['side'])).toBe(false);
+    expect(await printers.setHiddenTemperatureSeries(cat.id, [])).toBe(false);
+    expect(await printers.setManualFilament(cat.id, null)).toBe(false);
+    expect(await printers.setSpoolmanSpool(cat.id, null)).toBe(false);
+    const row = await test.db
+      .selectFrom('printers')
+      .select([
+        'hidden_cameras',
+        'hidden_temperature_series',
+        'manual_filament',
+        'spoolman_spool_id',
+      ])
+      .where('id', '=', cat.id)
+      .executeTakeFirstOrThrow();
+    expect(row).toEqual({
+      hidden_cameras: ['top'],
+      hidden_temperature_series: ['chamber'],
+      manual_filament: { material: 'PLA', colour: '#ff8800', remainingG: 500, initialG: 1000 },
+      spoolman_spool_id: '7',
+    });
+  });
+
+  it('restore without a name keeps the old one, and a given name renames', async () => {
+    const cat = await newPrinter('Old Name');
+    await printers.archive(cat.id, { at: archiveAt });
+    expect((await printers.restore(cat.id, {}))?.name).toBe('Old Name');
+    await printers.archive(cat.id, { at: archiveAt });
+    expect((await printers.restore(cat.id, { name: 'New Name' }))?.name).toBe('New Name');
+  });
+
+  it('restore with a taken name throws NameTakenError and changes nothing', async () => {
+    const old = await newPrinter('Taken Name');
+    await printers.archive(old.id, { at: archiveAt });
+    await newPrinter('taken name');
+    await expect(printers.restore(old.id, {})).rejects.toBeInstanceOf(NameTakenError);
+    await expect(printers.restore(old.id, { name: ' TAKEN NAME ' })).rejects.toBeInstanceOf(
+      NameTakenError,
+    );
+    expect(await printers.status(old.id)).toBe('archived');
+    const row = await test.db
+      .selectFrom('printers')
+      .select(['archived_at', 'archived_from', 'name'])
+      .where('id', '=', old.id)
+      .executeTakeFirstOrThrow();
+    expect(row).toEqual({ archived_at: archiveAt, archived_from: null, name: 'Taken Name' });
+  });
+
+  it('create and update throw NameTakenError ignoring case and outer spaces', async () => {
+    await newPrinter('Unique Cat');
+    const other = await newPrinter('Other Cat');
+    await expect(newPrinter(' unique cat ')).rejects.toBeInstanceOf(NameTakenError);
+    await expect(printers.update(other.id, { name: 'UNIQUE CAT' })).rejects.toBeInstanceOf(
+      NameTakenError,
+    );
+    await expect(printers.update(other.id, { name: 'UNIQUE CAT' })).rejects.toThrow(
+      'A printer named UNIQUE CAT exists already',
+    );
+    expect((await printers.get(other.id))?.name).toBe('Other Cat');
+  });
+
+  it('lists archived printers, newest first, with the model name and picture', async () => {
+    const models = new PrinterModelRepository(test.db, storage.files);
+    const model = await models.createModel({
+      vendor: 'Whiskers Works',
+      name: 'Archive 220',
+      bed: { polygon: rectangleBed(220, 220), exclude: [], maxHeight: 250 },
+    });
+    const profile = await models.createProfile({ modelId: model.id, name: 'Archive 0.4' });
+    const picture = await storage.files.put(
+      Readable.from([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 77])]),
+      IMAGE_KIND,
+    );
+    await models.setModelImage(model.id, picture.sha256, new Date('2026-10-27T10:00:00Z'));
+    const first = await newPrinter('List First', { profileId: profile.id });
+    const second = await newPrinter('List Second');
+    await printers.archive(first.id, { at: new Date('2026-10-28T08:00:00Z') });
+    await printers.archive(second.id, { at: new Date('2026-10-28T09:00:00Z') });
+    const listed = (await printers.listArchived()).filter((p) =>
+      [first.id, second.id].includes(p.id),
+    );
+    expect(listed).toEqual([
+      {
+        id: second.id,
+        name: 'List Second',
+        modelName: null,
+        imageId: null,
+        archivedAt: new Date('2026-10-28T09:00:00Z'),
+        archivedFrom: null,
+      },
+      {
+        id: first.id,
+        name: 'List First',
+        modelName: 'Archive 220',
+        imageId: picture.sha256,
+        archivedAt: new Date('2026-10-28T08:00:00Z'),
+        archivedFrom: null,
+      },
+    ]);
+    expect(await printers.getArchived(first.id)).toMatchObject({
+      id: first.id,
+      modelName: 'Archive 220',
+    });
+    const active = await newPrinter('List Active');
+    expect(await printers.getArchived(active.id)).toBeNull();
+    expect(await printers.getArchived(missing)).toBeNull();
+  });
+
+  it('getArchived counts log entries, bed measurements and configuration versions', async () => {
+    const log = new PrinterLogRepository(test.db);
+    const cat = await newPrinter('Count Cat');
+    await log.add(cat.id, warning, new Date('2026-10-28T07:00:00Z'));
+    await log.addEvent(cat.id, { condition: 'config_changed', subject: null }, archiveAt);
+    await test.db
+      .insertInto('bed_measurements')
+      .values({ printer_id: cat.id, kind: 'quick', outcome: 'done', started_at: archiveAt })
+      .execute();
+    await test.db
+      .insertInto('config_versions')
+      .values([
+        { printer_id: cat.id, path: 'printer.cfg', taken_at: archiveAt },
+        { printer_id: cat.id, path: 'macros.cfg', taken_at: archiveAt },
+        { printer_id: cat.id, path: 'moonraker.conf', taken_at: archiveAt },
+      ])
+      .execute();
+    await printers.archive(cat.id, { at: archiveAt });
+    expect((await printers.getArchived(cat.id))?.counts).toEqual({
+      log: 2,
+      bedMeasurements: 1,
+      configVersions: 3,
+    });
+  });
+
+  it('deleteArchived answers not_found and not_archived and removes nothing for those', async () => {
+    const cat = await newPrinter('Active Cat');
+    expect(await printers.deleteArchived(missing, archiveAt)).toBe('not_found');
+    expect(await printers.deleteArchived(cat.id, archiveAt)).toBe('not_archived');
+    expect(await printers.get(cat.id)).not.toBeNull();
+  });
+
+  it('delete removes log, measurements, versions and setting values', async () => {
+    const log = new PrinterLogRepository(test.db);
+    const cat = await newPrinter('Gone Cat');
+    await log.add(cat.id, warning, new Date('2026-10-28T07:00:00Z'));
+    await test.db
+      .insertInto('bed_measurements')
+      .values({ printer_id: cat.id, kind: 'quick', outcome: 'done', started_at: archiveAt })
+      .execute();
+    await test.db
+      .insertInto('config_versions')
+      .values({ printer_id: cat.id, path: 'printer.cfg', taken_at: archiveAt })
+      .execute();
+    await test.db
+      .insertInto('setting_values')
+      .values({
+        level: 'printer',
+        target_id: cat.id,
+        key: 'camera_light',
+        value: 'true',
+        updated_at: archiveAt,
+      })
+      .execute();
+    await printers.archive(cat.id, { at: archiveAt });
+    expect(await printers.deleteArchived(cat.id, archiveAt)).toBe('deleted');
+    expect(await log.list(cat.id, { limit: 10 })).toEqual([]);
+    for (const table of ['bed_measurements', 'config_versions'] as const) {
+      const rows = await test.db
+        .selectFrom(table)
+        .select('printer_id')
+        .where('printer_id', '=', cat.id)
+        .execute();
+      expect(rows).toEqual([]);
+    }
+    const values = await test.db
+      .selectFrom('setting_values')
+      .select('key')
+      .where('target_id', '=', cat.id)
+      .execute();
+    expect(values).toEqual([]);
+  });
+
+  it('delete keeps its notifications with printer_id null and the printer name', async () => {
+    const notifications = new NotificationRepository(test.db);
+    const cat = await newPrinter('Remembered Cat');
+    const note = await notifications.add({
+      kind: 'print_finished',
+      printerId: cat.id,
+      printerName: 'Remembered Cat',
+      reason: null,
+      createdAt: archiveAt,
+    });
+    await printers.archive(cat.id, { at: archiveAt });
+    expect(await printers.deleteArchived(cat.id, archiveAt)).toBe('deleted');
+    const row = await test.db
+      .selectFrom('notifications')
+      .select(['printer_id', 'printer_name'])
+      .where('id', '=', note.id)
+      .executeTakeFirstOrThrow();
+    expect(row).toEqual({ printer_id: null, printer_name: 'Remembered Cat' });
+  });
+
+  it('no file_usage row of the printer or its configuration versions remains after delete', async () => {
+    const shared = await picture(...PNG_HEAD, 51);
+    const cat = await newPrinter('Filed Cat');
+    const friend = await newPrinter('Filed Friend');
+    await printers.setPhoto(cat.id, shared);
+    await printers.setPhoto(friend.id, shared);
+    const content = await picture(...JPEG_HEAD, 52);
+    const versions = await test.db
+      .insertInto('config_versions')
+      .values({ printer_id: cat.id, path: 'printer.cfg', taken_at: archiveAt })
+      .returning('id')
+      .execute();
+    const versionIds = versions.map((version) => String(version.id));
+    await test.db.transaction().execute((trx) =>
+      storage.files.attach(trx, {
+        sha256: content,
+        consumer: 'config_version',
+        refId: versionIds[0] as string,
+        role: 'content',
+      }),
+    );
+    clock.advance(FILE_GRACE_MS + 1000);
+    const usage = () =>
+      test.db
+        .selectFrom('file_usage')
+        .select('sha256')
+        .where((eb) =>
+          eb.or([
+            eb.and([eb('consumer', '=', 'printer'), eb('ref_id', '=', cat.id)]),
+            eb.and([eb('consumer', '=', 'config_version'), eb('ref_id', 'in', versionIds)]),
+          ]),
+        )
+        .execute();
+    expect(await usage()).toHaveLength(2);
+
+    await printers.archive(cat.id, { at: archiveAt });
+    expect(await printers.deleteArchived(cat.id, archiveAt)).toBe('deleted');
+    expect(await usage()).toEqual([]);
+    expect(await storage.files.stat(content)).toBeNull();
+    // Another printer still shows the shared picture.
+    expect(await storage.files.stat(shared)).not.toBeNull();
+    expect(await storage.files.isUsed(shared, { consumers: ['printer'] })).toBe(true);
   });
 });
