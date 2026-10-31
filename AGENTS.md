@@ -26,7 +26,8 @@ repository.
 
 | Command | What it does |
 |---|---|
-| `pnpm check` | lint, typecheck, tests and the catalog, schema and API checks; run it before every commit |
+| `pnpm check` | lint, typecheck, tests and the catalog, schema and API checks; run it once before you hand a branch over |
+| `pnpm check:changed` | the same checks for what changed against `origin/main`: typecheck of changed packages and their dependents, tests related to changed files; use it while you work |
 | `pnpm lint` | Biome lint and format check |
 | `pnpm format` | Biome with fixes applied |
 | `pnpm typecheck` | `tsc --noEmit` in every workspace package |
@@ -53,6 +54,18 @@ repository.
 | `docs/adr/` | architecture decision records; do not reopen an accepted decision without a new ADR |
 | `docs/research/` | protocol and competitor research |
 | `docs/design/` | the original design interview log |
+
+## Checks while you work
+
+- After a task or a fix, run `pnpm check:changed`, or only the tests and typecheck of the package you
+  touched (`pnpm exec vitest run packages/<name>`, `pnpm --filter @plastic-barrel/<name> typecheck`).
+- Run the full `pnpm check` once per branch, when every commit is in and before you hand the branch over.
+  Run it again only if something changed after that. A review of the branch does not repeat it.
+- Changes to root config, dependencies or `vitest.config.ts` make `check:changed` run every test, which
+  is right: such a change can affect anything.
+- Several sessions running the whole suite at the same time overload the machine, and database tests
+  then time out. A test that fails with a timeout while other suites run is load, not a bug: rerun that
+  file alone before you investigate.
 
 ## Code rules
 

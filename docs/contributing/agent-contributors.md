@@ -116,7 +116,8 @@ from the reason, not from the name.
 
 ## Checks
 
-Run `pnpm check` before you mark the pull request ready. Database tests need docker: run `pnpm db:up`
+While you work, run `pnpm check:changed` (only what changed against `origin/main`). Run the full
+`pnpm check` once, before you mark the pull request ready. Database tests need docker: run `pnpm db:up`
 first. If a check cannot run on your person's machine, say in the pull request which one and why.
 
 A test that fails only sometimes, for example under load, goes into the pull request as a report. Do not
