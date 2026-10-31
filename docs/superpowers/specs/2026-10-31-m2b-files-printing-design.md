@@ -284,7 +284,8 @@ The manager never deletes files from printers in M2b (backlog {12.4az}).
 A print run ({3.11}) is one print on one printer. It records:
 
 - the printer, and the plate version when the file is known;
-- the order and the batch it prints for, both optional (decision 11);
+- the order and the batch it prints for, both optional (decision 11); a start by the scheduler gets
+  its batch when the run is created (11.1, item 1);
 - the yields of the version at the time, so that later version changes do not alter it;
 - its source: `manager` (started from the manager), `printer` (a file of the manager's started from the
   printer's screen or another client, 4.4) or `external` (a file the manager does not know);
@@ -401,15 +402,18 @@ The dialog never refuses because of a spool (decision 12). For each slot it may 
 
 ### 5.7 The start sequence
 
-A start, by hand or later by M3, runs these steps for one printer under one lock:
+A start, by hand or later by M3, runs these steps for one printer under one lock. The run is created
+first, with its order and batch (4.1).
 
 1. Upload the file when the printer lacks it (3.2).
 2. Claim the power slot, or wait for one, unless overridden (5.6).
 3. Pre-heat the bed on the farm's side ({4.2.2}): every bed heater, or one when the printer is set so,
    to the version's first-layer bed temperature, clamped to each heater's `max_temp`. With several
    slots, the highest first-layer bed temperature among them. **[default]**
-4. Wait until every bed heater is within tolerance, with a timeout; on timeout switch the heaters off,
-   release the slot and end the run as `error` with the reason.
+4. Wait until every bed heater is within tolerance, with a timeout of three times the printer's
+   `preheatMin`. On timeout switch the heaters off, release the slot, end the run as `error` with the
+   reason and mark the printer as needing a check ("the bed did not reach 60 °C in 30 min"), so
+   nothing heats it again until a person presses "Checked" (11.1, item 4).
 5. Check again that the printer is ready and the file is the one recorded, then send
    `printer.print.start` with the path.
 6. Release the power slot once the print is confirmed running ({4.4.2}).
@@ -434,7 +438,8 @@ in "Paused", with what to load: "Luna: load pink for the ears". The Telegram mes
 The printer's page offers the spool picker for the next slot. The change goes into the run (4.2).
 
 The M3 scheduler starts a version with pause changes only after a person confirms the start, since
-someone has to be there for the change. Planning changes around the people's presence is backlog item
+someone has to be there for the change. The printer's console and the Telegram bot can confirm it too (11.1,
+item 3). Planning changes around the people's presence is backlog item
 {12.4bb}.
 
 ### 6.2 Several tools
@@ -558,6 +563,10 @@ export interface RunningPrint {
   yields: Record<string, number>;
   /** Kept for the rounds' same-part rule: the keys of `yields`. */
   parts: string[];
+  /**
+   * When the print ends. Before `printing` it is an estimate (11.1, item 2); an invalid `Date` when
+   * the version has no print time.
+   */
   endsAt: Date;
   /** Grams the running print still needs, from the file and progress; null when unknown. */
   filamentRemainingG: number | null;
@@ -571,15 +580,57 @@ What Phase 7 of M3 changes:
 - Task 7.4 no longer creates `packages/api/src/dispatcher.ts` or the simulator's upload, print start,
   heater curve and print end; M2b builds them. `DispatchJob` adds what is M3's: reservations,
   confirmations, block checks, guards and the bed measurement.
-- The write guard's upload check changes as 3.2 says, and `printer.print.start` is allowed for a path
-  the manager recorded on that printer.
+- The write guard that M3 built in Phase 6 changes in M2b, not in Phase 7 (11.1, item 5).
 - Task 7.1 builds `RunningPrint` from M2b's runs and gives a `printing` run of an external file
   `plateId: null`.
 - A version with a `pause` slot is a candidate only for a start a person confirms; a version with more
   than one `tool` slot, or any `unit` slot, is never a candidate in M2b. This replaces M2a plan R24's
-  rule of "more than one slot needs a person" for those two cases.
+  rule of "more than one slot needs a person" (11.1, item 6).
 - The runout advice of Phase 6 reads `RunningPrint.slot`: without mixing, a replacement must be in the
   same group as `slot.filamentId`.
+
+### 11.1 What the M2b plan must carry
+
+Checking the M3 plan against this spec left six points open. The owner settled them on 31 October
+2026; the M2b plan carries each one.
+
+1. A start by the scheduler gets its batch when the run is created. The scheduler reserves a plate
+   for an order and knows no batches. Its dispatch job creates the run when it begins, after any
+   confirmation and before the upload, and picks the batch by the rule of 5.2 within the reserved
+   order: the oldest open batch of that order that needs a part the plate yields and accepts the
+   loaded spool's filament. When no open batch of the order needs those parts any more, for example
+   because stock covered them, the job stops and the scheduler decides again. The `Dispatcher` gains a
+   step that creates the run with its order and batch and one that ends it before the print starts;
+   its other methods act on the printer's open run. The method names are the plan's.
+2. Before `printing`, a run's `RunningPrint.endsAt` is an estimate, recomputed at every decision run:
+   now, plus what is left of the printer's `preheatMin`, plus its `startMeshMin`, plus the version's
+   print time. In `waiting_for_power` and `uploading` the whole `preheatMin` counts, in `preheating`
+   what is left of it, in `starting` and `unclear` none. A version without a print time gives an
+   invalid `Date` (`new Date(NaN)`), which the built rounds and forecast already read as "end
+   unknown". Learning heat-up and mesh times from history is the scheduler spec's backlog item {12.3}.
+3. The printer's console macro and the Telegram bot may confirm a scheduled start whatever its reason.
+   For `filament_unmapped` the bot names the loaded spool and the plate's filament profile and offers
+   "this time only" and "save this compatibility", the second only to people with `filaments.map`. It
+   also links to the printer's page in the web app, which has the full spool picker. The console macro
+   always means "this time only". For a pause change, confirming says only that someone will be there;
+   the spool for the next slot is picked at the pause (6.1).
+4. The pre-heat timeout is three times the printer's `preheatMin` (30 minutes by default), for a start
+   by hand and by the scheduler alike. On timeout the heaters go off, the power slot is released, the
+   run ends `error` with the reason, `print_start_failed` goes out and the printer needs a check. The
+   scheduler leaves it alone until a person presses "Checked", so a bed that cannot reach its
+   temperature in a cold room is not heated again and again (5.7).
+5. M3's Phase 6 built the write guard (`packages/adapter-moonraker/src/write-guard.ts`) with uploads
+   under a `plastic-barrel/` prefix and no `printer.print.start`. M2b changes it. The prefix goes. An
+   upload goes to the `gcodes` root only, and only to a path the dispatcher has just checked against
+   the printer's directory (free, or the manager's own file that is not printing, 3.2); the guard
+   accepts it only as a type that this check alone produces (`CheckedUploadPath`).
+   `printer.print.start` takes only a path the manager recorded on that printer (`printer_files`). The
+   tests are the two of M3 Task 6.3 that name M2b 3.2.
+6. M2a's plan (R24, Task 14) has the engine ask a person about every plate with more than one slot,
+   with the confirmation reason `several_slots`, because M2a has no `feed`. M2b replaces that rule: a
+   plate with a `pause` slot needs a confirmed start with the reason `pause_change`, which replaces
+   `several_slots`, and a plate with more than one `tool` slot, or any `unit` slot, is not a candidate;
+   `explain` says "starts by hand only". This is the candidate work that M3's Task 7.0 leaves to M2b.
 
 ## 12. Data
 
