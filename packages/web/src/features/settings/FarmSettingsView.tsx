@@ -1,5 +1,5 @@
 import { Trans, useLingui } from '@lingui/react/macro';
-import { BED_SETTING_KEYS, type FileBackend } from '@plastic-barrel/core';
+import { BED_SETTING_KEYS, type ClosedMessages, type FileBackend } from '@plastic-barrel/core';
 import { useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import type { SettingsBody } from '../../app/api.ts';
@@ -56,6 +56,11 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
   const storageOptions: SegmentedOption<FileBackend>[] = [
     { id: 'disk', label: texts.storageDisk },
     { id: 'database', label: texts.storageDatabase },
+  ];
+
+  const closedOptions: SegmentedOption<ClosedMessages>[] = [
+    { id: 'leave', label: texts.closedLeave },
+    { id: 'mark', label: texts.closedMark },
   ];
 
   function set<K extends keyof FarmSettings>(key: K, value: FarmSettings[K]) {
@@ -170,13 +175,22 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
       />
       <NumberField
         label={texts.groupLabel}
-        value={draft.telegramGroupS}
-        onChange={(value) => set('telegramGroupS', value)}
-        {...bounds('telegramGroupS')}
-        labelAside={<SettingLevels setting="telegramGroupS" editing="farm" />}
+        value={draft.notificationGroupS}
+        onChange={(value) => set('notificationGroupS', value)}
+        {...bounds('notificationGroupS')}
+        labelAside={<SettingLevels setting="notificationGroupS" editing="farm" />}
         incrementLabel={t`A second more`}
         decrementLabel={t`A second less`}
         description={texts.groupHelp}
+      />
+      <SegmentedControl
+        label={texts.closedLabel}
+        layout="stacked"
+        value={draft.closedMessages}
+        onChange={(choice) => set('closedMessages', choice)}
+        options={closedOptions}
+        description={texts.closedHelp}
+        labelAside={<SettingLevels setting="closedMessages" editing="farm" />}
       />
       <NumberField
         label={texts.onMyWayLabel}

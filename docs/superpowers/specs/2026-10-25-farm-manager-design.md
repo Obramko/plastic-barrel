@@ -1306,7 +1306,7 @@ Designed in `2026-10-29-favicon-badge-design.md`; built.
 check", "went offline") close by themselves when the state ends: they stay in the history, dimmed, and
 leave the unread count. The grouping window `telegramGroupS` becomes `notificationGroupS`, a setting for
 every channel with a farm value and a personal override (a private chat uses its user's value, a group
-chat the farm's). Designed in `2026-10-30-notification-cleanup-design.md`; not built.
+chat the farm's). Designed in `2026-10-30-notification-cleanup-design.md`; built.
 
 {12.4ae} Print history. A record of every print, separate from notifications and kept when they are
 deleted; an import of Moonraker's job history where a printer has it; the hours each printer has
@@ -1409,6 +1409,8 @@ or dropping files nobody printed for 90 days.
 
 {12.4bb} Planning filament changes at a pause around when people are at the farm, so the scheduler can
 start such plates without a person confirming each one.
+
+{12.4bc} Print block notifications that close. A notification that a print block was set or changed stays open after the block is lifted, because it does not record which block it is about while several can be in force. Storing the block on the notification lets it close when that block is lifted or runs out, as clearing hold notifications already do.
 
 {12.5} Doubtful: a customer portal.
 

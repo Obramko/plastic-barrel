@@ -13,7 +13,8 @@ const DEFAULTS = {
   visitIdleAllowance: 0,
   clearMinS: 15,
   clearMaxS: 90,
-  telegramGroupS: 30,
+  notificationGroupS: 30,
+  closedMessages: 'leave',
   hostTemperatureLimitC: 80,
   mcuTemperatureLimitC: 80,
   onMyWayTimeoutMin: 30,
@@ -151,7 +152,23 @@ describe('settings API', () => {
   });
 
   it('refuses a farm-only setting as a personal override', async () => {
-    const response = await put(viewer, 'mine', { telegramGroupS: 5 });
+    const response = await put(viewer, 'mine', { onMyWayTimeoutMin: 5 });
+    expect(response.statusCode).toBe(400);
+    expect(response.json().error).toMatch(/onMyWayTimeoutMin/);
+  });
+
+  it('lets a person keep their own grouping window and what closed messages get', async () => {
+    const set = await put(viewer, 'mine', { notificationGroupS: 120, closedMessages: 'mark' });
+    expect(set.statusCode).toBe(200);
+    expect(set.json().mine).toMatchObject({ notificationGroupS: 120, closedMessages: 'mark' });
+    const shown = (await get(viewer)).json();
+    expect(shown.mine).toMatchObject({ notificationGroupS: 120, closedMessages: 'mark' });
+    expect(shown.effective).toMatchObject({ notificationGroupS: 120, closedMessages: 'mark' });
+    await put(viewer, 'mine', { notificationGroupS: null, closedMessages: null });
+  });
+
+  it('no longer knows the Telegram grouping window under its old name', async () => {
+    const response = await put(admin, 'farm', { telegramGroupS: 30 });
     expect(response.statusCode).toBe(400);
     expect(response.json().error).toMatch(/telegramGroupS/);
   });
@@ -297,7 +314,9 @@ describe('settings API', () => {
     ['an idle allowance over 100', 'mine', { visitIdleAllowance: 101 }],
     ['a shortest clearing time over 600 seconds', 'mine', { clearMinS: 601 }],
     ['a longest clearing time over 1800 seconds', 'farm', { clearMaxS: 1801 }],
-    ['a fractional grouping window', 'farm', { telegramGroupS: 2.5 }],
+    ['a fractional grouping window', 'farm', { notificationGroupS: 2.5 }],
+    ['a grouping window over 600 seconds', 'mine', { notificationGroupS: 601 }],
+    ['a kind of closed message handling that does not exist', 'mine', { closedMessages: 'edit' }],
     ['an on-my-way timeout under 5 minutes', 'farm', { onMyWayTimeoutMin: 4 }],
     ['an on-my-way timeout as a personal override', 'mine', { onMyWayTimeoutMin: 60 }],
     ['a backup interval over a week', 'farm', { configBackupIntervalH: 169 }],
@@ -328,7 +347,8 @@ describe('settings API', () => {
     'visitIdleAllowance',
     'clearMinS',
     'clearMaxS',
-    'telegramGroupS',
+    'notificationGroupS',
+    'closedMessages',
   ])('refuses null for the farm %s and keeps the stored value', async (key) => {
     const before = (await get(admin)).json().farm;
     const response = await put(admin, 'farm', { [key]: null });

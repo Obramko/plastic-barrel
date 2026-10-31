@@ -27,9 +27,9 @@ The server only sends; it ignores incoming messages. Every message is one JSON o
 | `visit` | principals with `printers.view` | `locationId`, and `visit`: that location's next visit plan, the same shape as a `plan` in `GET /api/visit` |
 | `rounds` | principals with `printers.view` | `forecast`: the rounds ahead per location, the same shape as `GET /api/rounds` |
 | `light.changed` | principals with `printers.view` | `lightId` and `printerIds`: the light and the printers it serves; its mode, whether it is on, or its health changed |
-| `notification` | principals with `notifications.view` that it is for: everyone when `recipientIds` is null, else the people it names; an extension's token (with `channels.link`) gets every one so it can route them | `notification`: `{ id, kind, printerId, printerName, reason, hold, bed, recipientIds, toGroupChats, createdAt }` |
+| `notification` | principals with `notifications.view` that it is for: everyone when `recipientIds` is null, else the people it names; an extension's token (with `channels.link`) gets every one so it can route them | `notification`: `{ id, kind, printerId, printerName, reason, hold, bed, recipientIds, toGroupChats, createdAt, closedAt, closedReason }` |
 | `presence` | principals with `printers.view` | `locationId`: a schedule, the staffed hours, an exception or an announced change was written at that location |
-| `notification` | principals with `notifications.view` | `notification`: `{ id, kind, printerId, printerName, reason, hold, bed, createdAt }` |
+| `notification_closed` | the same streams as its `notification`: principals with `notifications.view` that it was for, and an extension's token | `id`, `closedAt` and `closedReason`: a notification closed because its state ended |
 | `notifications_changed` | principals with `notifications.view` | none |
 | `me_changed` | every principal | none |
 
@@ -118,6 +118,13 @@ plan with its own clock; clients show it as sent.
 no `notification` message shows, so it should fetch them again. Read state is per person: when
 someone marks notifications read, only streams of that person (sessions and their owner's tokens)
 get the message. When notifications are deleted, every stream with `notifications.view` gets it.
+
+`notification_closed` says that a notification closed because the state it describes ended, for
+example a plate that was cleared or a printer that came back online. It goes to the same streams that
+got the `notification`: everyone with `notifications.view` when it was for everyone, the people it
+named otherwise, and every extension token. A client refetches the notification or marks it closed
+from `closedAt` and `closedReason`. A closed notification stays in `GET /api/notifications` with
+both fields set, and it no longer counts as unread for anyone.
 
 `me_changed` says that the roles or permissions of the user behind the stream changed. A client
 fetches `GET /api/auth/me` again and refetches whatever it shows, since what the user may see has
@@ -260,6 +267,18 @@ channels:
                         deviationMm: { type: number }
                         limitMm: { type: number }
                 createdAt: { type: string, format: date-time }
+                closedAt: { type: [string, 'null'], format: date-time }
+                closedReason: { type: [string, 'null'] }
+      notificationClosed:
+        payload:
+          type: object
+          required: [type, id, closedAt, closedReason]
+          properties:
+            type: { const: notification_closed }
+            id: { type: string, format: uuid }
+            closedAt: { type: string, format: date-time }
+            closedReason:
+              enum: [plate_cleared, print_started, checked, online, warning_cleared, hold_ended, printer_removed, printer_archived]
       notificationsChanged:
         payload:
           type: object

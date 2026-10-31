@@ -34,7 +34,19 @@ export interface FarmEvent {
   /** Whether the group chats get it too; missing from older servers means yes. */
   toGroupChats?: boolean;
   createdAt: string;
+  /** When it closed because its state ended; null or missing while it is open. */
+  closedAt?: string | null;
+  closedReason?: string | null;
 }
+
+/** A delivered notification that closed because its state ended. */
+export interface ClosedEvent {
+  id: string;
+  closedReason: string;
+}
+
+/** How long a delivered notification's closing is still handed over: the time a sent message stays editable. */
+const CLOSABLE_MS = 48 * 3_600_000;
 
 export interface EventsClientOptions {
   /** The core's HTTP address, for example `http://127.0.0.1:18080`. */
@@ -43,6 +55,8 @@ export interface EventsClientOptions {
   token: string;
   client: Client;
   onNotification: (event: FarmEvent) => void;
+  /** A notification it delivered closed; called once per notification. */
+  onClosed?: (closed: ClosedEvent) => void;
   /**
    * Someone said they are on the way to a location of the farm or stopped being on it
    * (`on_my_way`, spec 4.8.6a). Also called once per location on every (re)connect, which sends
@@ -69,14 +83,23 @@ export interface EventsClientOptions {
 const BACKFILL_LIMIT = 100;
 
 /**
- * Follows `GET /api/events` and hands every notification to `onNotification` exactly once. On every
- * (re)connect it also reads the latest notifications over REST and delivers those it missed while the
- * stream was down. Notifications from before the first connection are never delivered.
+ * Follows `GET /api/events` and hands every notification to `onNotification` exactly once, and the
+ * closing of one it delivered to `onClosed` once. On every (re)connect it also reads the latest
+ * notifications over REST and delivers those it missed while the stream was down, and the closings
+ * of those it delivered. Notifications from before the first connection are never delivered, nor is
+ * one that had closed by the time the client learnt of it.
  */
 export class EventsClient {
-  readonly #options: Required<Omit<EventsClientOptions, 'onError' | 'onOnMyWay' | 'onRounds'>> &
-    Pick<EventsClientOptions, 'onError' | 'onOnMyWay' | 'onRounds'>;
+  readonly #options: Required<
+    Omit<EventsClientOptions, 'onError' | 'onOnMyWay' | 'onRounds' | 'onClosed'>
+  > &
+    Pick<EventsClientOptions, 'onError' | 'onOnMyWay' | 'onRounds' | 'onClosed'>;
   readonly #seen = new Map<string, number>();
+  /**
+   * Notifications delivered whose closing has not been handed over, by when they were delivered.
+   * Kept for the 48 hours a sent message stays editable, longer than repeats are remembered.
+   */
+  readonly #closable = new Map<string, number>();
   /** Server time of the newest notification known; null until the first REST read succeeds. */
   #since: string | null = null;
   #socket: WebSocket | null = null;
@@ -138,7 +161,13 @@ export class EventsClient {
       onOpen?.();
     });
     socket.on('message', (data) => {
-      let message: { type?: string; notification?: FarmEvent; forecast?: RoundForecast };
+      let message: {
+        type?: string;
+        notification?: FarmEvent;
+        forecast?: RoundForecast;
+        id?: string;
+        closedReason?: string;
+      };
       try {
         message = JSON.parse(String(data));
       } catch (error) {
@@ -147,6 +176,12 @@ export class EventsClient {
       }
       if (message.type === 'notification' && message.notification !== undefined) {
         this.#emit(message.notification);
+      } else if (
+        message.type === 'notification_closed' &&
+        message.id !== undefined &&
+        message.closedReason !== undefined
+      ) {
+        this.#emitClosed({ id: message.id, closedReason: message.closedReason });
       } else if (message.type === 'on_my_way') {
         try {
           this.#options.onOnMyWay?.();
@@ -187,7 +222,12 @@ export class EventsClient {
       return;
     }
     const since = this.#since;
-    for (const event of oldestFirst) if (event.createdAt >= since) this.#emit(event);
+    for (const event of oldestFirst) {
+      if (event.createdAt >= since) this.#emit(event);
+      if (event.closedAt != null && event.closedReason != null) {
+        this.#emitClosed({ id: event.id, closedReason: event.closedReason });
+      }
+    }
   }
 
   #remember(event: FarmEvent): void {
@@ -196,14 +236,29 @@ export class EventsClient {
     for (const [id, at] of this.#seen) {
       if (now - at > this.#options.rememberMs) this.#seen.delete(id);
     }
+    for (const [id, at] of this.#closable) {
+      if (now - at > CLOSABLE_MS) this.#closable.delete(id);
+    }
     if (this.#since === null || event.createdAt > this.#since) this.#since = event.createdAt;
   }
 
   #emit(event: FarmEvent): void {
     if (this.#seen.has(event.id)) return;
     this.#remember(event);
+    // One that had closed before the client learnt of it is not news, and has no closing to tell.
+    if (event.closedAt != null) return;
+    this.#closable.set(event.id, performance.now());
     try {
       this.#options.onNotification(event);
+    } catch (error) {
+      this.#options.onError?.(error);
+    }
+  }
+
+  #emitClosed(closed: ClosedEvent): void {
+    if (!this.#closable.delete(closed.id)) return;
+    try {
+      this.#options.onClosed?.(closed);
     } catch (error) {
       this.#options.onError?.(error);
     }

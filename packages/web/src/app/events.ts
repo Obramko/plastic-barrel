@@ -1,7 +1,14 @@
 import { type Clock, systemClock } from '@plastic-barrel/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import type { ClearingHold, HoldBody, PrinterView, VisitPlan, VisitResponse } from './api.ts';
+import type {
+  ClearingHold,
+  HoldBody,
+  Notification,
+  PrinterView,
+  VisitPlan,
+  VisitResponse,
+} from './api.ts';
 import { HOLD_KEY } from './hold.ts';
 import {
   ARCHIVE_PRINTERS_KEY,
@@ -44,6 +51,12 @@ export type EventMessage =
   | { type: 'hold'; hold: ClearingHold | null }
   | { type: 'notification'; notification: { id: string } }
   | { type: 'notifications_changed' }
+  | {
+      type: 'notification_closed';
+      id: string;
+      closedAt: string;
+      closedReason: Notification['closedReason'];
+    }
   | { type: 'me_changed' }
   | { type: 'light.changed'; lightId: string; printerIds: string[] };
 
@@ -55,6 +68,7 @@ const TYPES = new Set<unknown>([
   'hold',
   'notification',
   'notifications_changed',
+  'notification_closed',
   'me_changed',
   'light.changed',
 ]);
@@ -129,8 +143,9 @@ export interface UseEventsOptions {
 /**
  * Follows `GET /api/events` and keeps the query cache live: printer messages update the
  * `['printers']` list and printer_removed messages take a printer out of it, visit and on_my_way
- * messages replace one location's plan in `['visit']`, hold messages replace `['hold']`, notification and notifications_changed messages
- * (someone read or deleted notifications) make `['notifications']` stale, and me_changed (the
+ * messages replace one location's plan in `['visit']`, hold messages replace `['hold']`, notification,
+ * notifications_changed and notification_closed messages (someone read or deleted notifications, or
+ * the state one was about ended) make `['notifications']` stale, and me_changed (the
  * user's roles or permissions changed) makes everything stale, and light.changed makes the lights of
  * the printers it names stale. Every new connection refetches the
  * printer list, since a printer removed while the stream was down sends nothing. A dropped stream

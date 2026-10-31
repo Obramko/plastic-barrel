@@ -19,7 +19,7 @@ function withZone(timeZone: string) {
     path === '/api/settings'
       ? {
           status: 200,
-          body: { farm: { ...settings, telegramGroupS: 30 }, mine: {}, effective: settings },
+          body: { farm: { ...settings, notificationGroupS: 30 }, mine: {}, effective: settings },
         }
       : { status: 404 },
   );

@@ -1,4 +1,6 @@
 import {
+  CLOSE_REASONS,
+  type CloseReason,
   LANGUAGES,
   type Language,
   type PrinterLogCondition,
@@ -625,6 +627,24 @@ export const Notification = Type.Object({
       type: 'string',
       format: 'date-time',
       description: 'When the caller marked it read; null while it is unread for them.',
+    }),
+  ),
+  closedAt: Nullable(
+    Type.Unsafe<Date>({
+      type: 'string',
+      format: 'date-time',
+      description:
+        'When the state it describes ended and it closed by itself; null while it is open. A ' +
+        'closed notification stays in the list but counts as unread for nobody.',
+    }),
+  ),
+  closedReason: Nullable(
+    Type.Unsafe<CloseReason>({
+      type: 'string',
+      enum: [...CLOSE_REASONS],
+      description:
+        'Why it closed, such as `plate_cleared`; null while it is open, and for a reason from a ' +
+        'newer core that this server does not know.',
     }),
   ),
 });

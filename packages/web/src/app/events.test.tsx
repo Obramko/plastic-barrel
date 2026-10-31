@@ -263,6 +263,23 @@ describe('useEvents', () => {
     expect(queryClient.getQueryState(['notifications'])?.isInvalidated).toBe(true);
   });
 
+  it('makes notifications stale when one is closed', () => {
+    mountHook();
+    act(() => sockets[0]?.open());
+    // Opening refetches everything; only the message may make the fresh data stale again.
+    queryClient.setQueryData(['notifications'], []);
+    expect(queryClient.getQueryState(['notifications'])?.isInvalidated).toBe(false);
+    act(() =>
+      sockets[0]?.send({
+        type: 'notification_closed',
+        id: 'n1',
+        closedAt: '2026-10-26T23:50:00.000Z',
+        closedReason: 'plate_cleared',
+      }),
+    );
+    expect(queryClient.getQueryState(['notifications'])?.isInvalidated).toBe(true);
+  });
+
   it('makes the lights of the printers a light serves stale, and no others', () => {
     mountHook();
     act(() => sockets[0]?.open());

@@ -1,6 +1,6 @@
 import { Reset } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { USER_SETTING_KEYS, type UserSettingKey } from '@plastic-barrel/core';
+import { type ClosedMessages, USER_SETTING_KEYS, type UserSettingKey } from '@plastic-barrel/core';
 import { type ReactNode, useState } from 'react';
 import type { SettingsBody } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
@@ -9,7 +9,7 @@ import { type MySettingsChanges, useSaveSettings, useSettings } from '../../app/
 import { Button } from '../../ui/Button.tsx';
 import { FieldGroup } from '../../ui/FieldGroup.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
-import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
+import { SegmentedControl, type SegmentedOption } from '../../ui/SegmentedControl.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { TimeZoneField } from '../../ui/TimeZoneField.tsx';
 import { zoneLabel } from '../../ui/timeZones.ts';
@@ -25,6 +25,7 @@ type SetDraft = <K extends UserSettingKey>(key: K, value: Draft[K]) => void;
 
 const GENERAL_KEYS: UserSettingKey[] = ['language', 'timeZone'];
 const LIGHT_KEYS: UserSettingKey[] = ['lightAuto', 'lightIdleMin'];
+const NOTIFICATION_KEYS: UserSettingKey[] = ['notificationGroupS', 'closedMessages'];
 const VISIT_KEYS: UserSettingKey[] = [
   'visitToleranceMin',
   'visitIntervalMin',
@@ -303,6 +304,61 @@ function VisitFields({ settings, draft, set }: FieldsProps) {
   );
 }
 
+function NotificationFields({ settings, draft, set }: FieldsProps) {
+  const { t, i18n } = useLingui();
+  const texts = useSettingTexts();
+  const { farm } = settings;
+  const closedOptions: SegmentedOption<ClosedMessages>[] = [
+    { id: 'leave', label: texts.closedLeave },
+    { id: 'mark', label: texts.closedMark },
+  ];
+  const farmChoice = closedOptions.find((option) => option.id === farm.closedMessages)?.label ?? '';
+  return (
+    <>
+      <Personal
+        own={draft.notificationGroupS !== null}
+        farmValue={texts.seconds(farm.notificationGroupS)}
+        resetLabel={t`Use the farm’s grouping window`}
+        onReset={() => set('notificationGroupS', null)}
+        control={(source) => (
+          <NumberField
+            label={texts.groupLabel}
+            value={draft.notificationGroupS ?? farm.notificationGroupS}
+            onChange={(value) => set('notificationGroupS', value)}
+            {...bounds('notificationGroupS')}
+            labelAside={<SettingLevels setting="notificationGroupS" editing="user" />}
+            incrementLabel={t`A second more`}
+            decrementLabel={t`A second less`}
+            description={
+              <>
+                <span>{texts.groupHelp}</span>
+                <span>{source}</span>
+              </>
+            }
+          />
+        )}
+      />
+      <Personal
+        own={draft.closedMessages !== null}
+        farmValue={farmChoice.toLocaleLowerCase(i18n.locale)}
+        resetLabel={t`Use the farm’s choice for sent messages`}
+        onReset={() => set('closedMessages', null)}
+        control={(source) => (
+          <SegmentedControl
+            label={texts.closedLabel}
+            layout="stacked"
+            value={draft.closedMessages ?? farm.closedMessages}
+            onChange={(choice) => set('closedMessages', choice)}
+            options={closedOptions}
+            description={`${texts.closedHelp} ${source}`}
+            labelAside={<SettingLevels setting="closedMessages" editing="user" />}
+          />
+        )}
+      />
+    </>
+  );
+}
+
 function LightFields({ settings, draft, set }: FieldsProps) {
   const { t } = useLingui();
   const idle = useIdleWords();
@@ -425,6 +481,29 @@ export function MyLightSettings() {
           keys={LIGHT_KEYS}
           label={t`Light settings`}
           fields={(draft, set) => <LightFields settings={settings} draft={draft} set={set} />}
+        />
+      )}
+    </WithSettings>
+  );
+}
+
+/**
+ * The person's own notification settings: how long their chat collects notifications into one
+ * message, and what a channel does with messages it already sent once their notification closes.
+ * Each shows the farm's value it overrides.
+ */
+export function MyNotificationSettings() {
+  const { t } = useLingui();
+  return (
+    <WithSettings>
+      {(settings) => (
+        <PersonalForm
+          settings={settings}
+          keys={NOTIFICATION_KEYS}
+          label={t`Notification settings`}
+          fields={(draft, set) => (
+            <NotificationFields settings={settings} draft={draft} set={set} />
+          )}
         />
       )}
     </WithSettings>

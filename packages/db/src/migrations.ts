@@ -46,6 +46,8 @@ import * as m0040 from './migrations/0040-needs-check-sight.ts';
 import * as m0041 from './migrations/0041-lights.ts';
 import * as m0042 from './migrations/0042-printer-archive.ts';
 import * as m0043 from './migrations/0043-archive-permissions.ts';
+import * as m0044 from './migrations/0044-notification-group.ts';
+import * as m0045 from './migrations/0045-notification-closing.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -102,6 +104,8 @@ const MIGRATIONS: Record<string, Migration> = {
   '0041-lights': m0041,
   '0042-printer-archive': m0042,
   '0043-archive-permissions': m0043,
+  '0044-notification-group': m0044,
+  '0045-notification-closing': m0045,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

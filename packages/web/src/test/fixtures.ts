@@ -156,6 +156,8 @@ export function notification(overrides: Partial<Notification> = {}): Notificatio
     toGroupChats: true,
     createdAt: '2026-10-26T23:10:00.000Z',
     readAt: null,
+    closedAt: null,
+    closedReason: null,
     ...overrides,
   };
 }

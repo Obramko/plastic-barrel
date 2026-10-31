@@ -67,6 +67,8 @@ const notification: FarmNotification = {
   recipientIds: null,
   toGroupChats: true,
   createdAt: new Date('2026-10-26T04:00:00Z'),
+  closedAt: null,
+  closedReason: null,
 };
 
 async function open(
@@ -157,6 +159,50 @@ describe('event stream', () => {
     expect(got(tigerStream.messages)).toBe(false);
     expect(got(botStream.messages)).toBe(true);
     for (const stream of [socksStream, tigerStream, botStream]) stream.socket.close();
+  });
+
+  it('streams the closing of a notification to the streams it reached', async () => {
+    const socks = await t.accounts.findUserByUsername('socks');
+    await t.createUser('closing-admin', 'boss-boss', ['admin']);
+    const adminSession = await t.login('closing-admin', 'boss-boss');
+    const socksStream = await open({ cookie: `pb_session=${await t.login('socks', 'meow-meow')}` });
+    const tigerStream = await open({ cookie: `pb_session=${await t.login('tiger', 'roar-roar')}` });
+    const created = await t.app.inject({
+      method: 'POST',
+      url: '/api/tokens',
+      cookies: { pb_session: adminSession },
+      payload: { name: 'closing-bot', permissions: ['notifications.view', 'channels.link'] },
+    });
+    const botStream = await open({ authorization: `Bearer ${created.json().token}` });
+    const blind = await t.app.inject({
+      method: 'POST',
+      url: '/api/tokens',
+      cookies: { pb_session: adminSession },
+      payload: { name: 'closing-blind', permissions: ['printers.view'] },
+    });
+    const blindStream = await open({ authorization: `Bearer ${blind.json().token}` });
+    const closedAt = new Date('2026-10-26T05:00:00Z');
+    await t.hooks.notificationClosed.promise({
+      ...notification,
+      recipientIds: [socks?.id ?? ''],
+      toGroupChats: false,
+      closedAt,
+      closedReason: 'plate_cleared',
+    });
+    await settle();
+    const closings = (messages: unknown[]) =>
+      messages.filter((m) => (m as { type: string }).type === 'notification_closed');
+    const expected = {
+      type: 'notification_closed',
+      id: notification.id,
+      closedAt: closedAt.toISOString(),
+      closedReason: 'plate_cleared',
+    };
+    expect(closings(socksStream.messages)).toEqual([expected]);
+    expect(closings(botStream.messages)).toEqual([expected]);
+    expect(closings(tigerStream.messages)).toEqual([]);
+    expect(closings(blindStream.messages)).toEqual([]);
+    for (const stream of [socksStream, tigerStream, botStream, blindStream]) stream.socket.close();
   });
 
   it('tells only my own streams when I read notifications', async () => {

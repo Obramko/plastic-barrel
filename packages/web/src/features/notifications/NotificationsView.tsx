@@ -15,7 +15,7 @@ import { Button } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { useArchivedPrinterIds } from '../archive/queries.ts';
 import { groupByDay, groupRepeats, type NotificationGroup } from './groups.ts';
-import { useKindLook, useNotificationText, useSubject } from './kinds.tsx';
+import { useClosedText, useKindLook, useNotificationText, useSubject } from './kinds.tsx';
 import {
   recentNotificationsQuery,
   unreadNotificationsQuery,
@@ -57,8 +57,9 @@ function usePageVisible(): boolean {
 
 /**
  * One line: what happened to which printer, in plain words, and when; repeats show as "×3". The whole
- * line leads to the printer. A new line has a dot and a bold name. `day` goes before the time when the
- * line is not under its own day's heading ("Yesterday, 20:16").
+ * line leads to the printer. A new line has a dot and a bold name. A closed line (its state has ended)
+ * is muted all through and adds "Closed: plate cleared" to the description; it is never new. `day`
+ * goes before the time when the line is not under its own day's heading ("Yesterday, 20:16").
  */
 function NotificationLine({
   group,
@@ -73,18 +74,32 @@ function NotificationLine({
   const dates = useDates();
   const look = useKindLook()(group.latest.kind);
   const say = useNotificationText();
+  const closedText = useClosedText();
   const subject = useSubject();
   const archived = useArchivedPrinterIds();
   const Icon = look.icon;
   const { latest } = group;
+  const closed = latest.closedAt !== null;
   const isArchived = latest.printerId !== null && archived.has(latest.printerId);
   const time = dates.time(new Date(latest.createdAt));
   const content = (
     <>
-      <Icon size={16} aria-hidden="true" className={`mt-0.5 shrink-0 ${look.tone}`} />
+      <Icon
+        size={16}
+        aria-hidden="true"
+        className={`mt-0.5 shrink-0 ${closed ? 'text-muted' : look.tone}`}
+      />
       <span className="flex min-w-0 grow flex-col gap-0.5">
         <span className="flex flex-wrap items-baseline gap-x-2">
-          <span className={isNew ? 'font-semibold text-text' : 'font-medium text-text'}>
+          <span
+            className={
+              closed
+                ? 'font-medium text-muted'
+                : isNew
+                  ? 'font-semibold text-text'
+                  : 'font-medium text-text'
+            }
+          >
             {subject(latest)}
           </span>
           {isArchived && (
@@ -96,7 +111,11 @@ function NotificationLine({
           {group.count > 1 && <span className="mono text-meta text-muted">×{group.count}</span>}
           {isNew && <span className="sr-only">, {t`new`}</span>}
         </span>
-        <span className={isNew ? 'text-text' : 'text-muted'}>{say(latest)}</span>
+        {/* The closing gets a line of its own, so it never reads as part of the description. */}
+        <span className="flex flex-col gap-0.5">
+          <span className={isNew ? 'text-text' : 'text-muted'}>{say(latest)}</span>
+          {closed && <span className="text-muted">{closedText(latest.closedReason)}</span>}
+        </span>
       </span>
       <span className="flex shrink-0 items-center gap-2">
         {isNew && <span aria-hidden="true" className="size-2 rounded-full bg-brass-hi" />}
@@ -168,7 +187,10 @@ export function NotificationsView() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: a retry re-runs it through `attempt`
   useEffect(() => {
     if (!visible || unread.data === undefined) return;
-    const fresh = unread.data.filter((item) => !requested.current.has(item.id));
+    // The lists are fetched apart: one that closed since is no news, and nothing to read.
+    const fresh = unread.data.filter(
+      (item) => item.closedAt === null && !requested.current.has(item.id),
+    );
     if (fresh.length === 0) return;
     for (const item of fresh) requested.current.add(item.id);
     setSeen((previous) => new Map([...previous, ...fresh.map((item) => [item.id, item] as const)]));
@@ -205,6 +227,9 @@ export function NotificationsView() {
   // An empty history means nothing exists any more (someone deleted all): drop what this visit kept.
   const newItems = new Map(recent.data?.length === 0 ? [] : seen);
   for (const item of unread.data ?? []) newItems.set(item.id, item);
+  // A notification that closed since this visit began, or that the lists show out of step, is history.
+  for (const item of recent.data ?? []) if (item.closedAt !== null) newItems.delete(item.id);
+  for (const [id, item] of newItems) if (item.closedAt !== null) newItems.delete(id);
   const fresh = [...newItems.values()].sort(newestFirst);
   const earlier = (recent.data ?? []).filter((item) => !newItems.has(item.id));
   const today = dates.day(now);

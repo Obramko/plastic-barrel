@@ -496,6 +496,10 @@ msgstr "A minute less"
 msgid "A minute more"
 msgstr "A minute more"
 
+#: src/features/notifications/kinds.tsx
+msgid "a new print started"
+msgstr "a new print started"
+
 #: src/app/api.ts
 msgid "A new role needs a label and a machine name of lower-case letters, digits and underscores."
 msgstr "A new role needs a label and a machine name of lower-case letters, digits and underscores."
@@ -503,6 +507,10 @@ msgstr "A new role needs a label and a machine name of lower-case letters, digit
 #: src/features/settings/texts.ts
 msgid "A new version is kept only when a file changes. Older ones are deleted at the next backup."
 msgstr "A new version is kept only when a file changes. Older ones are deleted at the next backup."
+
+#: src/features/settings/texts.ts
+msgid "A notification stops being current when, for example, the plate is cleared. Choose whether a channel leaves the messages it already sent or marks that line as closed. Telegram supports both."
+msgstr "A notification stops being current when, for example, the plate is cleared. Choose whether a channel leaves the messages it already sent or marks that line as closed. Telegram supports both."
 
 #: src/features/printer/PrinterPhotoSection.tsx
 msgid "A photo of this printer."
@@ -913,6 +921,10 @@ msgid "Back in service, the printer needs a check before it runs again."
 msgstr "Back in service, the printer needs a check before it runs again."
 
 #: src/features/notifications/kinds.tsx
+msgid "back online"
+msgstr "back online"
+
+#: src/features/notifications/kinds.tsx
 msgid "Back online"
 msgstr "Back online"
 
@@ -1104,6 +1116,10 @@ msgstr "chat bots"
 msgid "Check"
 msgstr "Check"
 
+#: src/features/notifications/kinds.tsx
+msgid "checked"
+msgstr "checked"
+
 #: src/features/printer/panels.tsx
 msgid "Checked, ready to run"
 msgstr "Checked, ready to run"
@@ -1196,6 +1212,14 @@ msgstr "Clearing time per printer (seconds)"
 #: src/ui/Modal.tsx
 msgid "Close"
 msgstr "Close"
+
+#: src/features/notifications/kinds.tsx
+msgid "Closed"
+msgstr "Closed"
+
+#: src/features/notifications/kinds.tsx
+msgid "Closed: {reason}"
+msgstr "Closed: {reason}"
 
 #: src/features/printer/LightControl.tsx
 #: src/features/settings/LightFields.tsx
@@ -2176,6 +2200,10 @@ msgstr "Go now"
 msgid "Green"
 msgstr "Green"
 
+#: src/features/settings/texts.ts
+msgid "Grouping window (seconds)"
+msgstr "Grouping window (seconds)"
+
 #: src/features/archive/useArchiveText.ts
 msgid "Had no place"
 msgstr "Had no place"
@@ -2473,6 +2501,10 @@ msgstr "Last known at {time}"
 #: src/features/printer/panels.tsx
 msgid "Last print"
 msgstr "Last print"
+
+#: src/features/settings/texts.ts
+msgid "Leave as sent"
+msgstr "Leave as sent"
 
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/printer/PrinterSettings.tsx
@@ -2877,6 +2909,10 @@ msgstr "Mark as checked"
 msgid "Mark as cleared"
 msgstr "Mark as cleared"
 
+#: src/features/settings/texts.ts
+msgid "Mark as closed"
+msgstr "Mark as closed"
+
 #: src/app/HoldClearDialog.tsx
 msgid "Mark the plate as already cleared?"
 msgstr "Mark the plate as already cleared?"
@@ -2912,6 +2948,10 @@ msgstr "Measurement temperature"
 #: src/features/printer/HostPanel.tsx
 msgid "Memory"
 msgstr "Memory"
+
+#: src/features/settings/texts.ts
+msgid "Messages already sent"
+msgstr "Messages already sent"
 
 #: src/features/settings/texts.ts
 msgid "Minimum time between visits (minutes)"
@@ -3367,6 +3407,10 @@ msgstr "Noticed {raised}"
 msgid "Notification list"
 msgstr "Notification list"
 
+#: src/features/settings/MySettings.tsx
+msgid "Notification settings"
+msgstr "Notification settings"
+
 #: src/app/Shell.tsx
 #: src/features/account/AccountView.tsx
 #: src/features/archive/ArchivedPrinterPage.tsx
@@ -3781,6 +3825,10 @@ msgstr "Places as furniture, a photo and two lines per printer"
 #: src/features/farm/display.ts
 msgid "Places as furniture, a photo, the full state and the file"
 msgstr "Places as furniture, a photo, the full state and the file"
+
+#: src/features/notifications/kinds.tsx
+msgid "plate cleared"
+msgstr "plate cleared"
 
 #: src/features/printer/panels.tsx
 msgid "Plate to clear"
@@ -4558,10 +4606,6 @@ msgstr "target {target} °C"
 msgid "Telegram chat {address}"
 msgstr "Telegram chat {address}"
 
-#: src/features/settings/texts.ts
-msgid "Telegram grouping window (seconds)"
-msgstr "Telegram grouping window (seconds)"
-
 #: src/features/farm/HoldDialog.tsx
 msgid "Tell"
 msgstr "Tell"
@@ -4706,6 +4750,10 @@ msgstr "The camera light lost track of this page. It starts again by itself."
 #: src/features/printer/Cameras.tsx
 msgid "The cameras are hidden in the printer settings."
 msgstr "The cameras are hidden in the printer settings."
+
+#: src/features/notifications/kinds.tsx
+msgid "the clearing hold ended"
+msgstr "the clearing hold ended"
 
 #: src/features/account/TelegramPanel.tsx
 msgid "The code has expired. Get a new one."
@@ -4932,6 +4980,14 @@ msgstr "The printer software warns about something"
 #: src/app/api.ts
 msgid "The printer was added but did not start. Check the server log."
 msgstr "The printer was added but did not start. Check the server log."
+
+#: src/features/notifications/kinds.tsx
+msgid "the printer was archived"
+msgstr "the printer was archived"
+
+#: src/features/notifications/kinds.tsx
+msgid "the printer was removed"
+msgstr "the printer was removed"
 
 #: src/features/models/LightsBlock.tsx
 msgid "The printers that get this light from here will no longer have it."
@@ -5212,6 +5268,10 @@ msgstr "The two versions are the same."
 #: src/features/printer/ConfigHistory.tsx
 msgid "The two versions differ too much to compare here."
 msgstr "The two versions differ too much to compare here."
+
+#: src/features/notifications/kinds.tsx
+msgid "the warning cleared"
+msgstr "the warning cleared"
 
 #: src/features/settings/texts.ts
 msgid "The weight in grams assumed for a new spool after a swap, when Spoolman does not say."
@@ -5506,9 +5566,17 @@ msgstr "Use the farm’s auto light"
 msgid "Use the farm’s badge"
 msgstr "Use the farm’s badge"
 
+#: src/features/settings/MySettings.tsx
+msgid "Use the farm’s choice for sent messages"
+msgstr "Use the farm’s choice for sent messages"
+
 #: src/features/settings/Personalisation.tsx
 msgid "Use the farm’s display"
 msgstr "Use the farm’s display"
+
+#: src/features/settings/MySettings.tsx
+msgid "Use the farm’s grouping window"
+msgstr "Use the farm’s grouping window"
 
 #: src/features/settings/MySettings.tsx
 msgid "Use the farm’s idle allowance"

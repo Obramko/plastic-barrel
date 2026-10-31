@@ -76,8 +76,11 @@ token, like any other client.
    PB_API_TOKEN=<pb_… token from step 2>
    ```
 
-   How long notifications are collected before one message goes out is the farm setting
-   `telegramGroupS` (`PUT /api/settings/farm`, 30 seconds by default).
+   How long notifications are collected before one message goes out is the setting
+   `notificationGroupS` (30 seconds by default): a private chat uses its user's value
+   (`PUT /api/settings/mine`), a group chat the farm's (`PUT /api/settings/farm`). A line still
+   waiting when its notification closes is dropped. With `closedMessages` set to `mark`, the bot
+   also edits messages it already sent and marks the closed line, for 48 hours after sending.
 
 4. `pnpm dev:telegram`. At start the bot reports its username to the server
    (`PUT /api/channel-links/telegram/bot`, which needs `channels.link`); the log says so if the server
@@ -125,7 +128,7 @@ needs `printers.view`; the printer and location names come from `GET /api/printe
 names the printers that need a spool change apart, and names the location only when the farm has more
 than one. It goes to the private chats of the people on shift and to every group chat; a round of the
 staffed hours, which names nobody, goes to the group chats only. Chats need `notifications.view` and
-`printers.view` for their user. Forecasts are collected for the grouping window (`telegramGroupS`) and
+`printers.view` for their user. Forecasts are collected for the farm's grouping window (the farm value of `notificationGroupS`) and
 the latest one is announced. A chat gets a round once: when the round's time or printers change, the
 bot edits that message, and when the round has passed the next one is a new message. Times are in the
 chat's time zone, and message ids are kept in memory, so after a restart the current rounds are

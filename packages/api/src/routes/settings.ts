@@ -101,6 +101,18 @@ const USER_FIELDS = {
     description:
       'The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet.',
   },
+  notificationGroupS: {
+    type: 'integer',
+    ...bounds('notificationGroupS'),
+    description:
+      'How long notifications for one chat or app are collected into one message, in seconds; 0 sends each at once.',
+  },
+  closedMessages: {
+    type: 'string',
+    enum: choices('closedMessages'),
+    description:
+      'What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.',
+  },
   spoolChangeMinS: {
     type: 'integer',
     ...bounds('spoolChangeMinS'),
@@ -179,12 +191,6 @@ const USER_FIELDS = {
 } satisfies Record<UserSettingKey, Field>;
 const FARM_FIELDS = {
   ...USER_FIELDS,
-  telegramGroupS: {
-    type: 'integer',
-    ...bounds('telegramGroupS'),
-    description:
-      'How long notifications are collected into one message in every linked chat, in seconds.',
-  },
   hostTemperatureLimitC: {
     type: 'integer',
     ...bounds('hostTemperatureLimitC'),
@@ -502,7 +508,8 @@ const AllSettings = Type.Object({
   clearMaxS: field('clearMaxS'),
   spoolChangeMinS: field('spoolChangeMinS'),
   spoolChangeMaxS: field('spoolChangeMaxS'),
-  telegramGroupS: field('telegramGroupS'),
+  notificationGroupS: field('notificationGroupS'),
+  closedMessages: field('closedMessages'),
   hostTemperatureLimitC: field('hostTemperatureLimitC'),
   mcuTemperatureLimitC: field('mcuTemperatureLimitC'),
   onMyWayTimeoutMin: field('onMyWayTimeoutMin'),
@@ -561,7 +568,6 @@ const AllSettings = Type.Object({
  * scheduler's settings that belong to the farm, the equipment or an order.
  */
 const FARM_ONLY = [
-  'telegramGroupS',
   'hostTemperatureLimitC',
   'mcuTemperatureLimitC',
   'onMyWayTimeoutMin',
@@ -627,7 +633,8 @@ const AllChanges = Type.Object({
   clearMaxS: nullable('clearMaxS'),
   spoolChangeMinS: nullable('spoolChangeMinS'),
   spoolChangeMaxS: nullable('spoolChangeMaxS'),
-  telegramGroupS: nullable('telegramGroupS'),
+  notificationGroupS: nullable('notificationGroupS'),
+  closedMessages: nullable('closedMessages'),
   hostTemperatureLimitC: nullable('hostTemperatureLimitC'),
   mcuTemperatureLimitC: nullable('mcuTemperatureLimitC'),
   onMyWayTimeoutMin: nullable('onMyWayTimeoutMin'),

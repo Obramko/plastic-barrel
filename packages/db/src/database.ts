@@ -154,6 +154,8 @@ export interface NotificationsTable {
   recipient_ids: string[] | null;
   to_group_chats: Generated<boolean>;
   created_at: Date;
+  closed_at: Date | null;
+  closed_reason: string | null;
 }
 
 export interface NotificationReadsTable {

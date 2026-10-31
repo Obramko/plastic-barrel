@@ -1,5 +1,5 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import type { Clock } from '@plastic-barrel/core';
+import { CLOSE_REASONS, type Clock, type CloseReason } from '@plastic-barrel/core';
 import type { NotificationRepository } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
@@ -10,6 +10,11 @@ import { ErrorBody, IdList, Notification } from '../schemas.ts';
 
 const config = { permission: 'notifications.view' as const };
 const tags = ['notifications'];
+
+/** The stored reason as the core's list names it; a value outside the list reads as unknown. */
+function closeReason(stored: string | null): CloseReason | null {
+  return CLOSE_REASONS.find((reason) => reason === stored) ?? null;
+}
 
 export function notificationRoutes(
   app: FastifyInstance,
@@ -52,15 +57,20 @@ export function notificationRoutes(
         response: { 200: Type.Array(Notification) },
       },
     },
-    async (request) =>
-      deps.notifications.list({
+    async (request) => {
+      const records = await deps.notifications.list({
         userId: request.principal?.userId ?? '',
         everyone: request.principal != null && routesNotifications(request.principal),
         limit: request.query.limit ?? 50,
         unreadOnly: request.query.unread ?? false,
         before: request.query.before,
         printerId: request.query.printerId,
-      }),
+      });
+      return records.map((record) => ({
+        ...record,
+        closedReason: closeReason(record.closedReason),
+      }));
+    },
   );
 
   api.get(

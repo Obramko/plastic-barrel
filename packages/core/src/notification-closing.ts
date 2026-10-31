@@ -1,0 +1,130 @@
+import type { FarmNotification, NotificationKind } from './hooks.ts';
+
+/** Why a notification closed by itself (notification cleanup spec 1.3 and 4). */
+export const CLOSE_REASONS = [
+  'plate_cleared',
+  'print_started',
+  'checked',
+  'online',
+  'warning_cleared',
+  'hold_ended',
+  'printer_removed',
+  'printer_archived',
+] as const;
+export type CloseReason = (typeof CLOSE_REASONS)[number];
+
+const PRINT_KINDS: ReadonlySet<NotificationKind> = new Set([
+  'print_finished',
+  'print_failed',
+  'print_cancelled',
+]);
+const HOLD_KINDS: ReadonlySet<NotificationKind> = new Set([
+  'clearing_hold_set',
+  'clearing_hold_changed',
+]);
+
+/**
+ * The kinds that describe a state and close when it ends. The others tell of something that
+ * happened, and a print block's notification names no block, so they never close.
+ */
+export const CLOSING_KINDS: readonly NotificationKind[] = [
+  ...PRINT_KINDS,
+  'needs_check',
+  'printer_offline',
+  'printer_warning',
+  ...HOLD_KINDS,
+];
+
+/** What the farm knows about one printer now, as far as its notifications care. */
+export interface PrinterState {
+  online: boolean;
+  /** A print is running or paused on the plate. */
+  printing: boolean;
+  plateCleared: boolean;
+  needsCheck: boolean;
+  outOfService: boolean;
+  /** The conditions of the printer's open warnings. */
+  warningConditions: readonly string[];
+}
+
+export interface Closing {
+  id: string;
+  reason: CloseReason;
+}
+
+/**
+ * The open notifications of one printer whose state has ended, with the reason. `printer` is null
+ * for a printer that is gone. A printer out of service closes everything about it. A print
+ * notification closes when a print runs on the plate or a newer print notification exists (a print
+ * that ran while the manager was off), else when the plate is cleared. A warning closes when no
+ * open warning of its condition is left; one that names no condition, when none is left at all.
+ */
+export function settlePrinter(
+  open: readonly FarmNotification[],
+  printer: PrinterState | null,
+): Closing[] {
+  const closings: Closing[] = [];
+  const newestPrint = open
+    .filter((notification) => PRINT_KINDS.has(notification.kind))
+    .reduce<FarmNotification | null>(
+      (newest, notification) =>
+        newest === null || newer(notification, newest) ? notification : newest,
+      null,
+    );
+  for (const notification of open) {
+    const reason =
+      printer === null || printer.outOfService
+        ? 'printer_removed'
+        : ended(notification, printer, notification !== newestPrint);
+    if (reason !== null) closings.push({ id: notification.id, reason });
+  }
+  return closings;
+}
+
+/**
+ * The open notifications of a printer that is being archived: all of them close, since an archived
+ * printer is no longer in the farm's care (printer archive spec, section on notification cleanup).
+ */
+export function archivePrinter(open: readonly FarmNotification[]): Closing[] {
+  return open.map((notification) => ({ id: notification.id, reason: 'printer_archived' }));
+}
+
+/** The open notifications about the farm whose state has ended: the hold ones once no hold is in force. */
+export function settleFarm(open: readonly FarmNotification[], holdInForce: boolean): Closing[] {
+  if (holdInForce) return [];
+  return open
+    .filter((notification) => HOLD_KINDS.has(notification.kind))
+    .map((notification) => ({ id: notification.id, reason: 'hold_ended' }));
+}
+
+function ended(
+  notification: FarmNotification,
+  printer: PrinterState,
+  superseded: boolean,
+): CloseReason | null {
+  switch (notification.kind) {
+    case 'print_finished':
+    case 'print_failed':
+    case 'print_cancelled':
+      if (printer.printing || superseded) return 'print_started';
+      return printer.plateCleared ? 'plate_cleared' : null;
+    case 'needs_check':
+      return printer.needsCheck ? null : 'checked';
+    case 'printer_offline':
+      return printer.online ? 'online' : null;
+    case 'printer_warning': {
+      const left =
+        notification.reason === null
+          ? printer.warningConditions.length > 0
+          : printer.warningConditions.includes(notification.reason);
+      return left ? null : 'warning_cleared';
+    }
+    default:
+      return null;
+  }
+}
+
+function newer(a: FarmNotification, b: FarmNotification): boolean {
+  const at = a.createdAt.getTime() - b.createdAt.getTime();
+  return at !== 0 ? at > 0 : a.id > b.id;
+}

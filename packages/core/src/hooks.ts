@@ -4,6 +4,7 @@ import type { BedMeasurementKind } from './bed-level.ts';
 import type { Camera } from './camera.ts';
 import type { OpenWarning } from './health.ts';
 import type { ClearingHold } from './hold.ts';
+import type { CloseReason } from './notification-closing.ts';
 import type { OnMyWay } from './on-my-way.ts';
 import type { NeedsCheckReason, PrinterMode, PrinterSnapshot, TechnicalState } from './printer.ts';
 import type { PresenceChange, Spool } from './scheduler/model.ts';
@@ -220,6 +221,13 @@ export interface FarmNotification {
   /** Whether the group chats get it too: every group chat whose binding covers its subject. */
   toGroupChats: boolean;
   createdAt: Date;
+  /**
+   * When the state it describes ended and it closed by itself (notification cleanup spec 1.2); null
+   * while it is open. A closed notification is unread for nobody and never opens again.
+   */
+  closedAt: Date | null;
+  /** Why it closed; null while it is open. */
+  closedReason: CloseReason | null;
 }
 
 /** A printer that left the farm: it was deleted, so clients drop it. */
@@ -239,6 +247,8 @@ export interface FarmHooks {
   /** A printer the farm ran is gone from storage; no `printerUpdated` follows for it. */
   printerRemoved: AsyncParallelHook<[RemovedPrinter]>;
   notification: AsyncParallelHook<[FarmNotification]>;
+  /** A notification closed because its state ended; it carries `closedAt` and `closedReason`. */
+  notificationClosed: AsyncParallelHook<[FarmNotification]>;
   /** The clearing hold was set, changed or ended; carries the hold now in force, or null. */
   holdChanged: AsyncParallelHook<[ClearingHold | null]>;
   /** A print block was set, changed or lifted; carries its id. The blocks in force are read afresh. */
@@ -278,6 +288,7 @@ export function createFarmHooks(): FarmHooks {
     printerUpdated: new AsyncParallelHook(['printer']),
     printerRemoved: new AsyncParallelHook(['printer']),
     notification: new AsyncParallelHook(['notification']),
+    notificationClosed: new AsyncParallelHook(['notification']),
     holdChanged: new AsyncParallelHook(['hold']),
     blockChanged: new AsyncParallelHook(['change']),
     onMyWayChanged: new AsyncParallelHook(['change']),

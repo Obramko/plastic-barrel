@@ -65,6 +65,38 @@ describe('groupByDay', () => {
     expect(day?.rows.map((row) => row.ids)).toEqual([['n3', 'n1'], ['n2']]);
   });
 
+  it('keeps a closed notification apart from an open one of the same printer, kind and reason', () => {
+    const closed = { closedAt: '2026-10-26T12:30:00Z', closedReason: 'plate_cleared' } as const;
+    const [day] = groupByDay(
+      [
+        at('n3', '2026-10-26T12:25:00Z', { kind: 'print_finished', printerId: MITTENS }),
+        at('n2', '2026-10-26T12:21:00Z', { kind: 'print_finished', printerId: MITTENS, ...closed }),
+        at('n1', '2026-10-26T12:20:00Z', { kind: 'print_finished', printerId: MITTENS, ...closed }),
+      ],
+      utcDay,
+    );
+    expect(day?.rows.map((row) => row.ids)).toEqual([['n3'], ['n2', 'n1']]);
+  });
+
+  it('keeps closed notifications with different closing reasons apart', () => {
+    const [day] = groupByDay(
+      [
+        at('n2', '2026-10-26T12:25:00Z', {
+          printerId: MITTENS,
+          closedAt: '2026-10-26T12:30:00Z',
+          closedReason: 'plate_cleared',
+        }),
+        at('n1', '2026-10-26T12:20:00Z', {
+          printerId: MITTENS,
+          closedAt: '2026-10-26T12:31:00Z',
+          closedReason: 'print_started',
+        }),
+      ],
+      utcDay,
+    );
+    expect(day?.rows).toHaveLength(2);
+  });
+
   it('keeps notifications of deleted printers apart by name', () => {
     const [day] = groupByDay(
       [

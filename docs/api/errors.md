@@ -33,7 +33,7 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `not_found` | 404 | No route for this method and path, such as an API path the server does not have. A missing printer, place or user has its own code, such as `printer_not_found`. |
 | `cross_origin` | 403 | A browser opened the event stream from another site. |
 | `unknown_setting` | 400 | A settings body names a key the server does not know. |
-| `farm_only_setting` | 400 | A personal override was sent for a farm-only setting, such as `telegramGroupS`. |
+| `farm_only_setting` | 400 | A personal override was sent for a farm-only setting, such as `onMyWayTimeoutMin`. |
 | `personal_setting` | 400 | A farm value was sent for a setting each person holds alone, such as the sort of the one table on the farm page (`displaySortComputer`). |
 | `not_overridable_setting` | 400 | A printer model's or a printer's value was sent for a setting that cannot be set there; only `coolingMin` and `offlineNotifyMin` can. |
 | `invalid_setting` | 400 | A value the schema cannot check is wrong, such as an unknown time zone, or `null` for a farm value. |

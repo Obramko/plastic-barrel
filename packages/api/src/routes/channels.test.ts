@@ -223,6 +223,68 @@ describe('channel links', () => {
     ).toEqual({ '2001': 'America/New_York', '-2002': 'UTC' });
   });
 
+  it('gives each chat its grouping window and closed-message choice', async () => {
+    const link = async (address: string, chatKind: 'private' | 'group') => {
+      const created = await t.app.inject({
+        method: 'POST',
+        url: '/api/channel-links/codes',
+        cookies: { pb_session: viewer },
+        payload: { channel: 'telegram' },
+      });
+      const redeemed = await t.app.inject({
+        method: 'POST',
+        url: '/api/channel-links/redeem',
+        headers: asExtension(),
+        payload: { channel: 'telegram', address, code: created.json().code, chatKind },
+      });
+      expect(redeemed.statusCode).toBe(200);
+    };
+    const choices = async () => {
+      const list = await t.app.inject({
+        method: 'GET',
+        url: '/api/channel-links?channel=telegram',
+        headers: asExtension(),
+      });
+      return Object.fromEntries(
+        list
+          .json()
+          .filter((entry: { address: string }) => ['3001', '-3002'].includes(entry.address))
+          .map((entry: { address: string; groupS: number; closedMessages: string }) => [
+            entry.address,
+            [entry.groupS, entry.closedMessages],
+          ]),
+      );
+    };
+    await link('3001', 'private');
+    await link('-3002', 'group');
+    expect(await choices()).toEqual({ '3001': [30, 'leave'], '-3002': [30, 'leave'] });
+
+    await t.app.inject({
+      method: 'PUT',
+      url: '/api/settings/mine',
+      cookies: { pb_session: viewer },
+      payload: { notificationGroupS: 120, closedMessages: 'mark' },
+    });
+    expect(await choices()).toEqual({ '3001': [120, 'mark'], '-3002': [30, 'leave'] });
+
+    await t.app.inject({
+      method: 'PUT',
+      url: '/api/settings/farm',
+      cookies: { pb_session: admin },
+      payload: { notificationGroupS: 45, closedMessages: 'mark' },
+    });
+    expect(await choices()).toEqual({ '3001': [120, 'mark'], '-3002': [45, 'mark'] });
+
+    // Clearing the override falls back to the farm values at once.
+    await t.app.inject({
+      method: 'PUT',
+      url: '/api/settings/mine',
+      cookies: { pb_session: viewer },
+      payload: { notificationGroupS: null, closedMessages: null },
+    });
+    expect(await choices()).toEqual({ '3001': [45, 'mark'], '-3002': [45, 'mark'] });
+  });
+
   it('refuses an unknown chat kind', async () => {
     const response = await t.app.inject({
       method: 'POST',

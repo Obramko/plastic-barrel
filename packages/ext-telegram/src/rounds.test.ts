@@ -354,7 +354,7 @@ describe('RoundAnnouncer', () => {
   });
 
   it('collects forecasts for the notification window and announces the latest', async () => {
-    await setFarm({ telegramGroupS: 0 });
+    await setFarm({ notificationGroupS: 0 });
     const first = lastId();
     const rounds = announcer();
     const people = [ids.socks as string];

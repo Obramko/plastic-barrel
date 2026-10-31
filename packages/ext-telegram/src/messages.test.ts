@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { notificationLine, statusText, text } from './messages.ts';
+import { closedSuffix, notificationLine, statusText, text } from './messages.ts';
 
 describe('notificationLine', () => {
   it('says what a printer warning is about, in both languages', () => {
@@ -135,5 +135,35 @@ describe('statusText', () => {
       { state: 'idle', needsCheck: { reason: 'print_failed' }, coolingUntil: null },
     ];
     expect(statusText('en', 'UTC', printers, now)).toBe('Printers: idle 1, 1 need a check');
+  });
+});
+
+describe('closedSuffix', () => {
+  it('says why a notification closed, in both languages', () => {
+    expect(
+      [
+        'plate_cleared',
+        'print_started',
+        'checked',
+        'online',
+        'warning_cleared',
+        'hold_ended',
+        'printer_removed',
+        'printer_archived',
+      ].map((reason) => [closedSuffix('en', reason), closedSuffix('uk', reason)]),
+    ).toEqual([
+      ['✓ plate cleared', '✓ друк знято'],
+      ['✓ a new print started', '✓ почався новий друк'],
+      ['✓ checked', '✓ перевірено'],
+      ['✓ back online', "✓ знову на зв'язку"],
+      ['✓ warning cleared', '✓ попередження зникло'],
+      ['✓ hold ended', '✓ заборона зняття закінчилася'],
+      ['✓ printer removed', '✓ принтер вилучено'],
+      ['✓ printer archived', '✓ принтер в архіві'],
+    ]);
+  });
+
+  it('still marks a reason from a newer server', () => {
+    expect(closedSuffix('en', 'cat_moved_it')).toBe('✓');
   });
 });

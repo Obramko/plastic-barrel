@@ -1,4 +1,6 @@
 import {
+  CLOSING_KINDS,
+  type CloseReason,
   type FarmNotification,
   type FarmStore,
   NO_OVERRIDES,
@@ -93,7 +95,26 @@ export function createFarmStore(deps: {
         recipientIds: stored.recipientIds,
         toGroupChats: stored.toGroupChats,
         createdAt: stored.createdAt,
+        closedAt: null,
+        closedReason: null,
       };
     },
+    async openNotifications(): Promise<FarmNotification[]> {
+      return (await deps.notifications.open(CLOSING_KINDS)).map((stored) => ({
+        id: stored.id,
+        kind: stored.kind as NotificationKind,
+        printerId: stored.printerId,
+        printerName: stored.printerName,
+        reason: stored.reason,
+        hold: stored.hold,
+        bed: stored.bed,
+        recipientIds: stored.recipientIds,
+        toGroupChats: stored.toGroupChats,
+        createdAt: stored.createdAt,
+        closedAt: stored.closedAt,
+        closedReason: stored.closedReason as CloseReason | null,
+      }));
+    },
+    closeNotifications: (ids, reason, at) => deps.notifications.close(ids, reason, at),
   };
 }

@@ -85,7 +85,7 @@ describe('error codes', () => {
     ],
     [
       'a farm-only setting as an override',
-      { method: 'PUT', url: '/api/settings/mine', payload: { telegramGroupS: 10 } },
+      { method: 'PUT', url: '/api/settings/mine', payload: { onMyWayTimeoutMin: 10 } },
       400,
       'farm_only_setting',
     ],

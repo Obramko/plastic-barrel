@@ -42,7 +42,7 @@ describe('loadConfig', () => {
   it('warns about a variable that a setting replaced, naming the setting', () => {
     expect(replacedVariableWarnings(base)).toEqual([]);
     expect(replacedVariableWarnings({ ...base, PB_TELEGRAM_GROUP_S: '30' })).toEqual([
-      'PB_TELEGRAM_GROUP_S is no longer read: set the Telegram grouping window (telegramGroupS) ' +
+      'PB_TELEGRAM_GROUP_S is no longer read: set the grouping window (notificationGroupS) ' +
         'in Farm settings instead',
     ]);
   });

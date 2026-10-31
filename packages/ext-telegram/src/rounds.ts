@@ -68,7 +68,7 @@ function adviceLines(_forecast: RoundForecast, _round: Round, _language: Languag
  * While a clearing hold is in force no round is announced, and the messages already sent say the
  * round is called off until the hold ends.
  *
- * Forecasts are collected for the farm's grouping window (`telegramGroupS`, spec 4.8.5) and the
+ * Forecasts are collected for the farm's grouping window (the farm value of `notificationGroupS`, spec 4.8.5) and the
  * latest one is announced, so a burst of changes sends one message. Message ids are kept in memory
  * only: after a restart the current rounds are announced again as new messages.
  */
@@ -91,7 +91,7 @@ export class RoundAnnouncer {
     this.#collecting = true;
     let windowMs = 0;
     try {
-      windowMs = (await this.#options.links.groupS()) * 1000;
+      windowMs = (await this.#options.links.farmGroupS()) * 1000;
     } catch (error) {
       this.#options.onError?.(error);
     }

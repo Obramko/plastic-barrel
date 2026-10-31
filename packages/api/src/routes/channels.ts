@@ -1,6 +1,13 @@
 import { createHash, randomInt } from 'node:crypto';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { type Clock, effectiveSettings, LANGUAGES, type Language } from '@plastic-barrel/core';
+import {
+  CLOSED_MESSAGES,
+  type Clock,
+  type ClosedMessages,
+  effectiveSettings,
+  LANGUAGES,
+  type Language,
+} from '@plastic-barrel/core';
 import type { AccountRepository, BotReportOutcome, ChannelRepository } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
@@ -48,6 +55,19 @@ const PendingBot = Type.Object({
     description: 'The API token’s name, or the user’s name when reported from a signed-in session.',
   }),
   reportedAt: DateTime,
+});
+const LinkGroupS = Type.Integer({
+  description:
+    'How long this chat collects notifications into one message, in seconds: the linked user’s ' +
+    'effective `notificationGroupS` in a private chat, the farm’s in a group chat.',
+});
+const LinkClosedMessages = Type.Unsafe<ClosedMessages>({
+  type: 'string',
+  enum: [...CLOSED_MESSAGES],
+  description:
+    'What to do with a message about a state that has ended: `leave` it as it is, or `mark` it ' +
+    'closed and remove its buttons. The linked user’s effective `closedMessages` in a private ' +
+    'chat, the farm’s in a group chat.',
 });
 const LinkLanguage = Type.Unsafe<Language>({
   type: 'string',
@@ -174,6 +194,8 @@ export function channelRoutes(
                     'The time zone to write times in, by the same rule as `language`: a private ' +
                     'chat gets its user’s effective time zone, a group the farm’s.',
                 }),
+                groupS: LinkGroupS,
+                closedMessages: LinkClosedMessages,
               }),
             ]),
           ),
@@ -192,6 +214,8 @@ export function channelRoutes(
             permissions: (await deps.accounts.getUser(link.userId))?.permissions ?? [],
             language: settings.language,
             timeZone: settings.timeZone,
+            groupS: settings.notificationGroupS,
+            closedMessages: settings.closedMessages,
           };
         }),
       );

@@ -24,7 +24,8 @@ const FARM = {
   visitIdleAllowance: 0,
   clearMinS: 15,
   clearMaxS: 90,
-  telegramGroupS: 30,
+  notificationGroupS: 30,
+  closedMessages: 'leave',
   hostTemperatureLimitC: 80,
   mcuTemperatureLimitC: 80,
   onMyWayTimeoutMin: 30,
@@ -216,6 +217,47 @@ describe('settings', () => {
         path: '/api/settings/farm',
         body: { visitIdleAllowance: 2 },
       }),
+    );
+  });
+
+  it('sets what channels do with messages already sent, for the farm', async () => {
+    const fetch = serve();
+    renderAt('/settings', fetch);
+    const user = userEvent.setup();
+
+    const form = await screen.findByRole('form', { name: 'Farm settings' });
+    const closed = within(form).getByRole('radiogroup', { name: 'Messages already sent' });
+    expect(
+      within(closed)
+        .getAllByRole('radio')
+        .map((radio) => radio.closest('label')?.textContent),
+    ).toEqual(['Leave as sent', 'Mark as closed']);
+    expect(within(closed).getByRole('radio', { name: 'Leave as sent' })).toBeChecked();
+    expect(closed).toHaveAccessibleDescription(
+      'A notification stops being current when, for example, the plate is cleared. Choose whether a channel leaves the messages it already sent or marks that line as closed. Telegram supports both.',
+    );
+    await user.click(within(closed).getByRole('radio', { name: 'Mark as closed' }));
+    await user.click(within(form).getByRole('button', { name: 'Save farm settings' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/farm',
+        body: { closedMessages: 'mark' },
+      }),
+    );
+  });
+
+  it('names the closed message choice in Ukrainian', async () => {
+    renderAt('/settings', serve({ farm: { language: 'uk' } }));
+    const form = await screen.findByRole('form', { name: 'Налаштування ферми' });
+    const closed = within(form).getByRole('radiogroup', { name: 'Уже надіслані повідомлення' });
+    expect(
+      within(closed)
+        .getAllByRole('radio')
+        .map((radio) => radio.closest('label')?.textContent),
+    ).toEqual(['Залишати як є', 'Позначати закритими']);
+    expect(closed).toHaveAccessibleDescription(
+      'Сповіщення стає неактуальним, наприклад, коли друк знято. Оберіть, чи канал залишає вже надіслані повідомлення, чи позначає цей рядок закритим. Telegram підтримує обидва варіанти.',
     );
   });
 
@@ -603,7 +645,7 @@ describe('settings', () => {
 
     const form = await screen.findByRole('form', { name: 'Farm settings' });
     const window = within(form).getByRole('textbox', {
-      name: 'Telegram grouping window (seconds)',
+      name: 'Grouping window (seconds)',
     });
     await user.clear(window);
     await user.type(window, '45');

@@ -58,10 +58,10 @@ describe('SettingsRepository', () => {
   });
 
   it('ignores stored values that are unknown or no longer valid', async () => {
-    await sql`insert into farm_settings (key, value, updated_at) values ('catnipLevel', '11', now()), ('telegramGroupS', '"soon"', now())`.execute(
+    await sql`insert into farm_settings (key, value, updated_at) values ('catnipLevel', '11', now()), ('notificationGroupS', '"soon"', now())`.execute(
       test.db,
     );
-    await sql`insert into user_settings (user_id, key, value) values (${socks}, 'telegramGroupS', '5'), (${socks}, 'language', '"de"')`.execute(
+    await sql`insert into user_settings (user_id, key, value) values (${socks}, 'onMyWayTimeoutMin', '5'), (${socks}, 'language', '"de"')`.execute(
       test.db,
     );
     expect(await settings.farm()).toEqual({ language: 'uk', visitToleranceMin: 45 });

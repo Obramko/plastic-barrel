@@ -56,6 +56,15 @@ import type { HostInfo, PrinterFile } from './host.ts';
 import type { ResolvedLight } from './light/light.ts';
 import type { LightDriver } from './light/runner.ts';
 import type { Location } from './location.ts';
+import {
+  archivePrinter,
+  CLOSING_KINDS,
+  type CloseReason,
+  type Closing,
+  type PrinterState,
+  settleFarm,
+  settlePrinter,
+} from './notification-closing.ts';
 import { type OnMyWay, type OnMyWayEnd, onMyWayActive, remindsAgain } from './on-my-way.ts';
 import {
   applySnapshot,
@@ -156,6 +165,10 @@ export interface FarmStore {
   /** Keeps the last visit of a location across restarts. */
   saveLastVisitAt(locationId: string, at: Date): Promise<void>;
   addNotification(notification: Omit<FarmNotification, 'id'>): Promise<FarmNotification>;
+  /** The notifications of the kinds that can close (`CLOSING_KINDS`) that are still open. */
+  openNotifications(): Promise<FarmNotification[]>;
+  /** Closes those of `ids` still open, at `at`, and returns the ids it closed. */
+  closeNotifications(ids: string[], reason: CloseReason, at: Date): Promise<string[]>;
   /** Warnings of every printer that have not cleared, so a restart does not raise them again. */
   openWarnings(): Promise<Array<OpenWarning & { printerId: string }>>;
   /** Writes a new warning to the printer's error log and returns its id. */
@@ -421,6 +434,20 @@ const FINISH_NOTIFICATIONS: Partial<Record<JobState, NotificationKind>> = {
   error: 'print_failed',
 };
 
+/** What the printer's notifications need to know to tell whether their state has ended. */
+function printerState(entry: Entry): PrinterState {
+  const { runtime } = entry;
+  return {
+    online: entry.snapshot.connection === 'online',
+    // The stored job state, so a print that runs is known even before the printer answers again.
+    printing: runtime.lastJobState === 'printing' || runtime.lastJobState === 'paused',
+    plateCleared: runtime.plateCleared,
+    needsCheck: runtime.needsCheck !== null,
+    outOfService: runtime.mode === 'out_of_service',
+    warningConditions: entry.warnings.list().map((warning) => warning.condition),
+  };
+}
+
 function storedRuntime(runtime: PrinterRuntime): StoredRuntime {
   return { ...runtime };
 }
@@ -456,6 +483,11 @@ export class FarmRuntime {
   #farmSettings: PrinterSettings = INITIAL_FARM_SETTINGS;
   /** The hold not ended yet; it may have run out by the clock before `expireHold` records that. */
   #hold: ClearingHold | null = null;
+  /**
+   * The open notifications that can close, by the printer they are about; the farm's own under
+   * null. They are settled against the state whenever a printer or the hold is published.
+   */
+  #openNotifications = new Map<string | null, FarmNotification[]>();
   /** The farm's locations, in list order, as of the last start or refresh. */
   #locations: Location[] = [];
   /**
@@ -476,6 +508,10 @@ export class FarmRuntime {
 
   async start(): Promise<void> {
     const previousRunUnclean = await this.#deps.store.markRunning();
+    // Before anything publishes, so every publish settles against the notifications stored.
+    for (const notification of await this.#deps.store.openNotifications()) {
+      this.#rememberOpen(notification);
+    }
     this.#lastVisits = await this.#deps.store.lastVisits();
     this.#hold = await this.#deps.store.openHold();
     await this.expireHold();
@@ -503,8 +539,13 @@ export class FarmRuntime {
         await this.#deps.store.saveRuntime(printer.id, storedRuntime(entry.runtime));
       }
     }
+    // A state may have ended while the manager was off; a printer gone since takes its own along.
+    for (const id of this.#entries.keys()) await this.#settlePrinterNotifications(id);
+    await this.#settleFarmNotifications();
+    await this.settleRemoved();
     // Last, so a start that fails above leaves no timer behind.
     this.#holdTimer = setInterval(() => {
+      this.settleRemoved().catch((error: unknown) => this.#hookError(error, 'farm-runtime'));
       this.expireHold().catch((error: unknown) => this.#hookError(error, 'farm-runtime'));
       this.expireOnMyWay().catch((error: unknown) => this.#hookError(error, 'farm-runtime'));
       this.notifyOffline().catch((error: unknown) => this.#hookError(error, 'farm-runtime'));
@@ -658,6 +699,7 @@ export class FarmRuntime {
         // A new adapter: the manager does not know what happened while it reconnects.
         await this.#open(printer, 'reconnected', waitingSince, warnings, bedBefore);
       } else if (existing !== undefined) {
+        await this.#closeOpen(id, settlePrinter(this.#openNotifications.get(id) ?? [], null));
         await this.#announceRemoved(id);
       }
     });
@@ -694,6 +736,7 @@ export class FarmRuntime {
       await this.#close(entry);
       await entry.queue;
       this.#entries.delete(id);
+      await this.#closeOpen(id, archivePrinter(this.#openNotifications.get(id) ?? []));
       await this.#announceRemoved(id);
       return result;
     });
@@ -1184,6 +1227,7 @@ export class FarmRuntime {
     await callSafely(this.#deps.hooks.holdChanged, this.hold(), (error, tap) =>
       this.#hookError(error, tap),
     );
+    await this.#settleFarmNotifications();
   }
 
   /**
@@ -1215,7 +1259,10 @@ export class FarmRuntime {
       recipientIds: recipientsOf(announce, context),
       toGroupChats: announce.groupChats,
       createdAt: this.#deps.clock.now(),
+      closedAt: null,
+      closedReason: null,
     });
+    this.#rememberOpen(notification);
     await callSafely(this.#deps.hooks.notification, notification, (error, tap) =>
       this.#hookError(error, tap),
     );
@@ -1741,6 +1788,81 @@ export class FarmRuntime {
     await callSafely(this.#deps.hooks.printerUpdated, this.#view(entry), (error, tap) =>
       this.#hookError(error, tap),
     );
+    await this.#settlePrinterNotifications(entry.printer.id);
+  }
+
+  /**
+   * Closes the open notifications of printers that are gone: deleted while the manager ran, or
+   * before it started, when a notification has lost its printer (its printer name stays). The
+   * runtime calls this on start and every `holdCheckMs`, so a closing the store failed is tried
+   * again.
+   */
+  async settleRemoved(): Promise<void> {
+    for (const key of [...this.#openNotifications.keys()]) {
+      if (key !== null && this.#entries.has(key)) continue;
+      const open = this.#openNotifications.get(key) ?? [];
+      // The farm's own notifications have no printer name; the others lost their printer.
+      const gone = key === null ? open.filter((n) => n.printerName !== '') : open;
+      await this.#closeOpen(key, settlePrinter(gone, null));
+    }
+  }
+
+  /** Keeps a stored notification that can close, so the state it describes is watched. */
+  #rememberOpen(notification: FarmNotification): void {
+    if (notification.closedAt !== null || !CLOSING_KINDS.includes(notification.kind)) return;
+    const key = notification.printerId;
+    this.#openNotifications.set(key, [...(this.#openNotifications.get(key) ?? []), notification]);
+  }
+
+  /** Closes the printer's open notifications whose state has ended. */
+  async #settlePrinterNotifications(printerId: string): Promise<void> {
+    const open = this.#openNotifications.get(printerId);
+    const entry = this.#entries.get(printerId);
+    if (open === undefined || open.length === 0 || entry === undefined) return;
+    await this.#closeOpen(printerId, settlePrinter(open, printerState(entry)));
+  }
+
+  async #settleFarmNotifications(): Promise<void> {
+    const open = this.#openNotifications.get(null);
+    if (open === undefined || open.length === 0) return;
+    await this.#closeOpen(null, settleFarm(open, this.hold() !== null));
+  }
+
+  /**
+   * Stores the closings, by reason, and tells the `notificationClosed` listeners of each one the
+   * store closed. One the store had closed already is forgotten too. A closing the store fails
+   * stays open here, so the next settle tries it again.
+   */
+  async #closeOpen(key: string | null, closings: Closing[]): Promise<void> {
+    if (closings.length === 0) return;
+    const at = this.#deps.clock.now();
+    const byReason = new Map<CloseReason, string[]>();
+    for (const { id, reason } of closings)
+      byReason.set(reason, [...(byReason.get(reason) ?? []), id]);
+    // Read before the store answers: a settle running alongside may forget them meanwhile.
+    const open = this.#openNotifications.get(key) ?? [];
+    for (const [reason, ids] of byReason) {
+      let closed: string[];
+      try {
+        closed = await this.#deps.store.closeNotifications(ids, reason, at);
+      } catch (error) {
+        this.#hookError(error, 'notification-closing');
+        continue;
+      }
+      const left = (this.#openNotifications.get(key) ?? []).filter(
+        (notification) => !ids.includes(notification.id),
+      );
+      if (left.length === 0) this.#openNotifications.delete(key);
+      else this.#openNotifications.set(key, left);
+      for (const notification of open) {
+        if (!closed.includes(notification.id)) continue;
+        await callSafely(
+          this.#deps.hooks.notificationClosed,
+          { ...notification, closedAt: at, closedReason: reason },
+          (error, tap) => this.#hookError(error, tap),
+        );
+      }
+    }
   }
 
   async #notify(
@@ -1759,10 +1881,16 @@ export class FarmRuntime {
       recipientIds: null,
       toGroupChats: true,
       createdAt: this.#deps.clock.now(),
+      closedAt: null,
+      closedReason: null,
     });
+    this.#rememberOpen(notification);
     await callSafely(this.#deps.hooks.notification, notification, (error, tap) =>
       this.#hookError(error, tap),
     );
+    // One raised while its state no longer holds, such as about a printer out of service, closes
+    // at once.
+    await this.#settlePrinterNotifications(entry.printer.id);
   }
 
   /**
@@ -1788,6 +1916,8 @@ export class FarmRuntime {
       recipientIds: audience.recipientIds,
       toGroupChats: audience.toGroupChats,
       createdAt: this.#deps.clock.now(),
+      closedAt: null,
+      closedReason: null,
     });
     await callSafely(this.#deps.hooks.notification, notification, (error, tap) =>
       this.#hookError(error, tap),

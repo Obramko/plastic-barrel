@@ -19,6 +19,13 @@ export const ON_OFF = ['on', 'off'] as const;
 export type OnOff = (typeof ON_OFF)[number];
 
 /**
+ * What a channel does with messages it already sent when their notification closes (notification
+ * cleanup spec 1.4): `leave` them, or `mark` the closed lines and remove their buttons.
+ */
+export const CLOSED_MESSAGES = ['leave', 'mark'] as const;
+export type ClosedMessages = (typeof CLOSED_MESSAGES)[number];
+
+/**
  * Who is in charge of a camera light (camera light spec, section 6): `together` shares it with the
  * printer, `manager` gives the manager sole charge, `enforced` also corrects it every 30 seconds.
  */
@@ -79,8 +86,16 @@ export interface Settings {
    * plan starts within a round (spec 4.3.4); nothing reads it yet.
    */
   clearMaxS: number;
-  /** How long notifications are collected into one message, in every linked chat. */
-  telegramGroupS: number;
+  /**
+   * How long notifications for one chat or app are collected into one message, in seconds; 0
+   * sends each at once.
+   */
+  notificationGroupS: number;
+  /**
+   * What a channel does with messages it already sent when their notification closes (notification
+   * cleanup spec 1.4): `leave` them, or `mark` the closed lines and remove their buttons.
+   */
+  closedMessages: ClosedMessages;
   /** A printer's host board counts as overheating from this temperature (spec 4.13). */
   hostTemperatureLimitC: number;
   /** A printer's MCU board counts as overheating from this temperature (spec 4.13). */
@@ -242,6 +257,8 @@ export type UserSettingKey =
   | 'visitIdleAllowance'
   | 'clearMinS'
   | 'clearMaxS'
+  | 'notificationGroupS'
+  | 'closedMessages'
   | 'spoolChangeMinS'
   | 'spoolChangeMaxS'
   | 'displayStyleComputer'
@@ -340,10 +357,15 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
     default: 90,
     scopes: BOTH,
   },
-  telegramGroupS: {
+  notificationGroupS: {
     type: { kind: 'integer', minimum: 0, maximum: 600 },
     default: 30,
-    scopes: ['farm'],
+    scopes: BOTH,
+  },
+  closedMessages: {
+    type: { kind: 'choice', values: CLOSED_MESSAGES },
+    default: 'leave',
+    scopes: BOTH,
   },
   hostTemperatureLimitC: {
     type: { kind: 'integer', minimum: 40, maximum: 120 },

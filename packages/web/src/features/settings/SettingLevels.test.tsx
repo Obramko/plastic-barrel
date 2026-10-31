@@ -66,7 +66,7 @@ describe('setting levels', () => {
   });
 
   it('says a farm-only setting is set for the whole farm only', async () => {
-    renderUi(<SettingLevels setting="telegramGroupS" editing="farm" />);
+    renderUi(<SettingLevels setting="onMyWayTimeoutMin" editing="farm" />);
     await userEvent.setup().tab();
     expect(await screen.findByRole('tooltip')).toHaveTextContent(
       'Set for the whole farm only. This form sets the farm value.',
@@ -129,7 +129,7 @@ describe('setting levels', () => {
   });
 
   it('gives a finger a 44 px square that stops short of the field under the label', () => {
-    renderUi(<SettingLevels setting="telegramGroupS" editing="farm" />);
+    renderUi(<SettingLevels setting="onMyWayTimeoutMin" editing="farm" />);
     const classes = screen.getByRole('button', { name: NAME }).className.split(' ');
     // Tailwind spacing steps are 4 px. The button is one 24 px icon tall, with padding beside it,
     // and its invisible `before:` frame reaches past it on every side.

@@ -70,6 +70,7 @@ const bot = createBot({
 const notifier = new Notifier({
   links,
   send: (address, text) => bot.api.sendMessage(address, text),
+  edit: (address, messageId, text) => bot.api.editMessageText(address, messageId, text),
   onError: (error) => log('could not send a notification', error),
 });
 const reminders = new VisitReminders({
@@ -91,6 +92,12 @@ const events = new EventsClient({
   client,
   onNotification: (event) => {
     notifier.push(event).catch((error: unknown) => log('could not queue a notification', error));
+  },
+  // A notification closed: drop its waiting line, and mark what was sent where chats ask for it.
+  onClosed: ({ id, closedReason }) => {
+    notifier
+      .close(id, closedReason)
+      .catch((error: unknown) => log('could not close a notification', error));
   },
   // Someone said they are on the way, maybe on the web: the reminders sent so far say so at once.
   onOnMyWay: () => void reminders.refresh(),

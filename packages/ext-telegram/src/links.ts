@@ -15,11 +15,15 @@ export interface TelegramLink {
   language: Language;
   /** The time zone to write times in, by the same rule as `language`. */
   timeZone: string;
+  /** How long the chat collects notifications into one message, in seconds, by the same rule. */
+  groupS: number;
+  /** What to do with a sent message once its notification closed, by the same rule. */
+  closedMessages: 'leave' | 'mark';
 }
 
 /**
- * Linked Telegram chats with each user's current permissions and language, and the farm's group
- * window, fetched from the core and cached briefly. Everything is re-read at least every `ttlMs`, so
+ * Linked Telegram chats with each user's current permissions, language and grouping window, and the
+ * farm's grouping window, fetched from the core and cached briefly. Everything is re-read at least every `ttlMs`, so
  * a user who loses a permission stops getting messages and a changed setting applies without a bot
  * restart.
  */
@@ -27,7 +31,7 @@ export class LinkCache {
   readonly #client: Client;
   readonly #ttlMs: number;
   #links: TelegramLink[] = [];
-  #groupS = 0;
+  #farmGroupS = 0;
   #fetchedAt = Number.NEGATIVE_INFINITY;
 
   constructor(client: Client, ttlMs: number) {
@@ -44,10 +48,10 @@ export class LinkCache {
     return this.#links;
   }
 
-  /** How long a chat collects notifications into one message, in seconds (farm setting). */
-  async groupS(): Promise<number> {
+  /** The farm's grouping window, in seconds, for what the farm collects as a whole, such as rounds. */
+  async farmGroupS(): Promise<number> {
     await this.#refresh();
-    return this.#groupS;
+    return this.#farmGroupS;
   }
 
   async #refresh(): Promise<void> {
@@ -67,8 +71,10 @@ export class LinkCache {
       chatKind: link.chatKind,
       language: languageOf(link.language),
       timeZone: link.timeZone,
+      groupS: link.groupS,
+      closedMessages: link.closedMessages,
     }));
-    this.#groupS = settings.data.farm.telegramGroupS;
+    this.#farmGroupS = settings.data.farm.notificationGroupS;
     this.#fetchedAt = performance.now();
   }
 

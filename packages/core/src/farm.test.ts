@@ -25,6 +25,7 @@ import { type ClearingHold, HoldRuleError } from './hold.ts';
 import { createFarmHooks, type FarmNotification, type PrinterView } from './hooks.ts';
 import { emptyHostInfo, type HostInfo, type PrinterFile, PrinterFileError } from './host.ts';
 import type { Location } from './location.ts';
+import { CLOSING_KINDS, type CloseReason } from './notification-closing.ts';
 import type { OnMyWay, OnMyWayEnd } from './on-my-way.ts';
 import type { JobState, PrinterSnapshot } from './printer.ts';
 import type { Announcement } from './scheduler/model.ts';
@@ -204,7 +205,23 @@ class MemoryStore implements FarmStore {
   async addNotification(notification: Omit<FarmNotification, 'id'>): Promise<FarmNotification> {
     const stored = { ...notification, id: `n${this.notifications.length + 1}` };
     this.notifications.push(stored);
-    return stored;
+    return { ...stored };
+  }
+  /** How many of the next `closeNotifications` calls fail. */
+  failCloses = 0;
+  async openNotifications(): Promise<FarmNotification[]> {
+    return this.notifications
+      .filter((n) => n.closedAt === null && CLOSING_KINDS.includes(n.kind))
+      .map((n) => ({ ...n }));
+  }
+  async closeNotifications(ids: string[], reason: CloseReason, at: Date): Promise<string[]> {
+    if (this.failCloses > 0) {
+      this.failCloses -= 1;
+      throw new Error('storage is down');
+    }
+    const closed = this.notifications.filter((n) => ids.includes(n.id) && n.closedAt === null);
+    for (const n of closed) Object.assign(n, { closedAt: at, closedReason: reason });
+    return closed.map((n) => n.id);
   }
   log: Array<OpenWarning & { printerId: string; clearedAt: Date | null }> = [];
   async openWarnings(): Promise<Array<OpenWarning & { printerId: string }>> {
@@ -3079,6 +3096,265 @@ describe('observing snapshots', () => {
   });
 });
 
+describe('closing notifications', () => {
+  const whiskers = { userId: 'u-whiskers', username: 'whiskers' };
+  const everyone: Announcement = { recipients: 'location', groupChats: true };
+
+  /** The kinds and closings of the stored notifications, oldest first. */
+  function closings(store: MemoryStore): Array<[string, string, string | null]> {
+    return store.notifications.map((n) => [n.printerName, n.kind, n.closedReason]);
+  }
+
+  function stored(kind: FarmNotification['kind'], overrides: Partial<FarmNotification> = {}) {
+    return {
+      kind,
+      printerId: 'a',
+      printerName: 'cat-a',
+      reason: null,
+      hold: null,
+      bed: null,
+      recipientIds: null,
+      toGroupChats: true,
+      createdAt: new Date('2026-10-26T00:00:00Z'),
+      closedAt: null,
+      closedReason: null,
+      ...overrides,
+    } satisfies Omit<FarmNotification, 'id'>;
+  }
+
+  it('closes the finished print that was cleared, and only that one', async () => {
+    const { store, adapters, hooks, farm, clock } = await setup([
+      printer('a', awaitingCheck),
+      printer('b', awaitingCheck),
+    ]);
+    const heard: FarmNotification[] = [];
+    hooks.notificationClosed.tapPromise('test', async (notification) => {
+      heard.push(notification);
+    });
+    adapters.get('a')?.push(online('printing'));
+    adapters.get('a')?.push(online('complete'));
+    await farm.whenIdle();
+    clock.advance(5 * 60_000);
+    adapters.get('b')?.push(online('printing'));
+    adapters.get('b')?.push(online('complete'));
+    await farm.whenIdle();
+    clock.advance(15 * 60_000);
+    await farm.clearPlates(['a']);
+    expect(closings(store)).toEqual([
+      ['cat-a', 'print_finished', 'plate_cleared'],
+      ['cat-b', 'print_finished', null],
+    ]);
+    expect(heard).toEqual([
+      expect.objectContaining({
+        id: store.notifications[0]?.id,
+        closedAt: new Date('2026-10-26T01:20:00Z'),
+        closedReason: 'plate_cleared',
+        recipientIds: null,
+      }),
+    ]);
+  });
+
+  it('closes a finished print as a new print when one starts on the waiting plate', async () => {
+    const { store, adapters, farm } = await setup([printer('a', awaitingCheck)]);
+    adapters.get('a')?.push(online('printing'));
+    adapters.get('a')?.push(online('complete'));
+    adapters.get('a')?.push(online('printing'));
+    await farm.whenIdle();
+    expect(closings(store)).toEqual([['cat-a', 'print_finished', 'print_started']]);
+  });
+
+  it('closes a check once it is confirmed, and an offline report once the printer is back', async () => {
+    const { store, adapters, farm } = await setup([printer('a', { everConnected: true })]);
+    adapters.get('a')?.push(online());
+    adapters.get('a')?.push(emptySnapshot('unreachable'));
+    await farm.whenIdle();
+    expect(closings(store)).toEqual([
+      ['cat-a', 'needs_check', null],
+      ['cat-a', 'printer_offline', null],
+    ]);
+    adapters.get('a')?.push(online());
+    await farm.whenIdle();
+    await farm.clearNeedsCheck(['a']);
+    expect(closings(store)).toEqual([
+      ['cat-a', 'needs_check', 'checked'],
+      ['cat-a', 'printer_offline', 'online'],
+      ['cat-a', 'printer_online', null],
+    ]);
+  });
+
+  it('closes a light warning once the light is off', async () => {
+    const { store, adapters, farm } = await setup([printer('a', awaitingCheck)]);
+    adapters.get('a')?.push(online());
+    await farm.whenIdle();
+    await farm.setLightStuck('a', 'chamber', true);
+    expect(closings(store)).toEqual([['cat-a', 'printer_warning', null]]);
+    await farm.setLightStuck('a', 'chamber', false);
+    expect(closings(store)).toEqual([['cat-a', 'printer_warning', 'warning_cleared']]);
+  });
+
+  it('closes the hold notifications when the hold ends, by hand or by its end time', async () => {
+    const { store, farm, clock } = await setup([]);
+    await farm.setHold({
+      note: 'visitors on site',
+      endsAt: null,
+      by: whiskers,
+      announce: everyone,
+    });
+    await farm.setHold({ note: 'film crew', by: whiskers });
+    await farm.endHold(whiskers);
+    expect(closings(store)).toEqual([
+      ['', 'clearing_hold_set', 'hold_ended'],
+      ['', 'clearing_hold_changed', 'hold_ended'],
+      ['', 'clearing_hold_ended', null],
+    ]);
+    await farm.setHold({
+      note: 'visitors again',
+      endsAt: new Date('2026-10-26T02:00:00Z'),
+      by: whiskers,
+      announce: everyone,
+    });
+    clock.advance(2 * 3_600_000);
+    await farm.expireHold();
+    expect(closings(store).slice(3)).toEqual([
+      ['', 'clearing_hold_set', 'hold_ended'],
+      ['', 'clearing_hold_ended', null],
+    ]);
+  });
+
+  it('closes everything about a printer taken out of service or deleted', async () => {
+    const { store, adapters, farm } = await setup([printer('a', awaitingCheck), printer('b')]);
+    adapters.get('a')?.push(online('printing'));
+    adapters.get('a')?.push(online('complete'));
+    await farm.whenIdle();
+    adapters.get('b')?.push(online());
+    await farm.whenIdle();
+    await farm.setMode('a', 'out_of_service');
+    // Deleting the printer nulls the notification's printer before the farm hears of it.
+    for (const n of store.notifications) if (n.printerId === 'b') n.printerId = null;
+    store.printers = store.printers.filter((p) => p.id !== 'b');
+    await farm.reload('b');
+    expect(closings(store)).toEqual([
+      ['cat-a', 'print_finished', 'printer_removed'],
+      ['cat-b', 'needs_check', 'printer_removed'],
+    ]);
+  });
+
+  it('closes on start what ended while the manager was off and keeps what still holds', async () => {
+    const { store, farm } = await setup(
+      [
+        printer('a', { everConnected: true, plateCleared: true, lastJobState: 'complete' }),
+        printer('b', {
+          everConnected: true,
+          plateCleared: false,
+          lastJobState: 'complete',
+          needsCheck: { reason: 'restart' },
+        }),
+      ],
+      (s) => {
+        s.notifications = [
+          { ...stored('print_finished'), id: 'n1' },
+          { ...stored('print_finished', { printerId: 'b', printerName: 'cat-b' }), id: 'n2' },
+          { ...stored('needs_check', { printerId: 'b', printerName: 'cat-b' }), id: 'n3' },
+          { ...stored('needs_check'), id: 'n4' },
+          { ...stored('print_failed', { printerId: null, printerName: 'cat-gone' }), id: 'n5' },
+          { ...stored('clearing_hold_set', { printerId: null, printerName: '' }), id: 'n6' },
+          { ...stored('printer_online'), id: 'n7' },
+        ];
+      },
+    );
+    expect(closings(store)).toEqual([
+      ['cat-a', 'print_finished', 'plate_cleared'],
+      ['cat-b', 'print_finished', null],
+      ['cat-b', 'needs_check', null],
+      ['cat-a', 'needs_check', 'checked'],
+      ['cat-gone', 'print_failed', 'printer_removed'],
+      ['', 'clearing_hold_set', 'hold_ended'],
+      ['cat-a', 'printer_online', null],
+    ]);
+    await farm.stop();
+  });
+
+  it('closes on start the older of two print notifications of one printer', async () => {
+    const { store } = await setup(
+      [printer('a', { everConnected: true, plateCleared: false, lastJobState: 'complete' })],
+      (s) => {
+        s.notifications = [
+          { ...stored('print_finished'), id: 'n1' },
+          {
+            ...stored('print_failed', { createdAt: new Date('2026-10-26T00:30:00Z') }),
+            id: 'n2',
+          },
+        ];
+      },
+    );
+    expect(closings(store)).toEqual([
+      ['cat-a', 'print_finished', 'print_started'],
+      ['cat-a', 'print_failed', null],
+    ]);
+  });
+
+  it('tries a closing again after the store failed it', async () => {
+    const errors: string[] = [];
+    const { store, adapters, farm } = await setup([printer('a', awaitingCheck)]);
+    farm.setHookErrorHandler((_error, tap) => errors.push(tap));
+    adapters.get('a')?.push(online('printing'));
+    adapters.get('a')?.push(online('complete'));
+    await farm.whenIdle();
+    store.failCloses = 1;
+    await farm.clearPlates(['a']);
+    expect(closings(store)).toEqual([['cat-a', 'print_finished', null]]);
+    expect(errors).toEqual(['notification-closing']);
+    await farm.clearPlates(['a']);
+    expect(closings(store)).toEqual([['cat-a', 'print_finished', 'plate_cleared']]);
+  });
+
+  it('closes at once a notification raised while the printer is out of service', async () => {
+    const { store, adapters, hooks, farm, clock } = await setup([printer('a', awaitingCheck)]);
+    let heard = 0;
+    hooks.notificationClosed.tapPromise('test', async () => {
+      heard += 1;
+    });
+    await farm.setFarmSettings({ coolingMin: 0, offlineNotifyMin: 5 });
+    adapters.get('a')?.push(online());
+    await farm.whenIdle();
+    await farm.setMode('a', 'out_of_service');
+    adapters.get('a')?.push(emptySnapshot('unreachable'));
+    await farm.whenIdle();
+    clock.advance(5 * 60_000);
+    await farm.notifyOffline();
+    expect(closings(store)).toEqual([['cat-a', 'printer_offline', 'printer_removed']]);
+    expect(heard).toBe(1);
+  });
+
+  it('keeps a new notification open while its state holds', async () => {
+    const { store, adapters, farm } = await setup([printer('a', { everConnected: true })]);
+    adapters.get('a')?.push(online());
+    await farm.whenIdle();
+    await farm.setLightStuck('a', 'chamber', true);
+    expect(closings(store)).toEqual([
+      ['cat-a', 'needs_check', null],
+      ['cat-a', 'printer_warning', null],
+    ]);
+  });
+
+  it('tries again soon to close what a deleted printer left, after the store failed it', async () => {
+    const errors: string[] = [];
+    const { store, adapters, farm } = await setup([printer('a', awaitingCheck)]);
+    farm.setHookErrorHandler((_error, tap) => errors.push(tap));
+    adapters.get('a')?.push(online('printing'));
+    adapters.get('a')?.push(online('complete'));
+    await farm.whenIdle();
+    store.failCloses = 1;
+    store.printers = [];
+    await farm.reload('a');
+    expect(closings(store)).toEqual([['cat-a', 'print_finished', null]]);
+    expect(errors).toEqual(['notification-closing']);
+    // The farm's periodic check, which also expires holds, tries it again.
+    await farm.settleRemoved();
+    expect(closings(store)).toEqual([['cat-a', 'print_finished', 'printer_removed']]);
+  });
+});
+
 describe('archiving', () => {
   function heating(): PrinterSnapshot {
     const snapshot = online('printing');
@@ -3107,6 +3383,28 @@ describe('archiving', () => {
     expect(adapters.get('a')?.stopped).toBe(true);
     expect(farm.view('a')).toBeNull();
     expect(removed).toEqual(['a']);
+  });
+
+  it('closes the printer’s open notifications as archived, before it is announced removed', async () => {
+    const { store, adapters, hooks, farm } = await setup([printer('a', awaitingCheck)]);
+    const heard: string[] = [];
+    hooks.notificationClosed.tapPromise('test', async (closed) => {
+      heard.push(`closed ${closed.kind} ${closed.closedReason}`);
+    });
+    hooks.printerRemoved.tap('test', () => {
+      heard.push('removed');
+    });
+    adapters.get('a')?.push(online('printing'));
+    adapters.get('a')?.push(online('complete'));
+    await farm.whenIdle();
+    await farm.archive('a', async () => {
+      store.printers = [];
+      return true;
+    });
+    expect(store.notifications.map((n) => [n.kind, n.closedReason])).toEqual([
+      ['print_finished', 'printer_archived'],
+    ]);
+    expect(heard).toEqual(['closed print_finished printer_archived', 'removed']);
   });
 
   it.each([

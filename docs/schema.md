@@ -161,6 +161,8 @@ erDiagram
     jsonb bed
     uuid__ recipient_ids
     boolean to_group_chats
+    timestamptz closed_at
+    text closed_reason
   }
   on_my_way {
     uuid id PK
@@ -728,9 +730,12 @@ Events shown in the notification centre and sent to channels.
 | `bed` | `jsonb` | yes |  | For a `printer_warning` about a bed out of level: `{ kind, deviationMm, limitMm }`, the kind of measurement (`quick` or `controlled`), how far the bed deviates and the limit it was judged against, in millimetres; null for other kinds. |
 | `recipient_ids` | `uuid[]` | yes |  | The people the notification is for (H10); the centre, the event stream and the bots show it only to them. Null means everyone, as for every notification before recipients existed. |
 | `to_group_chats` | `boolean` | no | `true` | Whether the group chats get it too: every group chat whose binding covers its subject. |
+| `closed_at` | `timestamp with time zone` | yes |  | When the state the notification describes ended and it closed by itself (notification cleanup spec 1.2); null while it is open and for kinds that never close. A closed notification stays in the history and is unread for nobody. |
+| `closed_reason` | `text` | yes |  | Why it closed: plate_cleared, print_started, checked, online, warning_cleared, hold_ended, printer_removed or printer_archived; null while open. |
 
 - Primary key: `id`
 - `printer_id` → [`printers`](#printers)`.id` (on delete set null)
+- Check: `CHECK (((closed_at IS NULL) = (closed_reason IS NULL)))`
 - Referenced by: [`notification_reads`](#notification_reads)`.notification_id`
 
 ## on_my_way

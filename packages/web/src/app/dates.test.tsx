@@ -20,7 +20,8 @@ function serving(timeZone: string) {
     timeZone,
     visitToleranceMin: 20,
     visitIntervalMin: 0,
-    telegramGroupS: 30,
+    notificationGroupS: 30,
+    closedMessages: 'leave',
   };
   return fakeFetch((_, path) =>
     path === '/api/settings'

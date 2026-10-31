@@ -36,23 +36,31 @@ async function store(printerName: string): Promise<FarmNotification> {
     reason: null,
     createdAt: t.clock.now(),
   });
-  return { ...record, kind: 'print_finished', printerId: '', reason: null };
+  return { ...record, kind: 'print_finished', printerId: '', reason: null, closedReason: null };
 }
 
 async function until(check: () => boolean): Promise<void> {
-  for (let i = 0; i < 300; i++) {
+  // Up to 10 s: the reconnect and the backfill take a while on a loaded machine.
+  for (let i = 0; i < 1000; i++) {
     if (check()) return;
     await new Promise((resolve) => setTimeout(resolve, 10));
   }
   throw new Error('condition never became true');
 }
 
-function connect(delivered: FarmEvent[], pingMs?: number): EventsClient {
+function connect(
+  delivered: FarmEvent[],
+  pingMs?: number,
+  closed: Array<{ id: string; closedReason: string }> = [],
+  rememberMs?: number,
+): EventsClient {
   return new EventsClient({
     baseUrl,
     token,
     client: createPlasticBarrelClient(baseUrl, { token }),
     onNotification: (event) => delivered.push(event),
+    onClosed: (closing) => closed.push(closing),
+    ...(rememberMs === undefined ? {} : { rememberMs }),
     backoffInitialMs: 20,
     backoffMaxMs: 80,
     ...(pingMs === undefined ? {} : { pingMs }),
@@ -167,5 +175,66 @@ describe('EventsClient', () => {
     await until(() => delivered.some((event) => event.id === missed.id));
     await events.stop();
     for (const socket of stalled) socket.terminate();
+  });
+
+  it('hands over a closing from the event stream', async () => {
+    const delivered: FarmEvent[] = [];
+    const closed: Array<{ id: string; closedReason: string }> = [];
+    const events = connect(delivered, undefined, closed);
+    await events.start();
+    const stored = await store('Whiskers');
+    await t.hooks.notification.promise(stored);
+    await until(() => delivered.length === 1);
+    await t.hooks.notificationClosed.promise({
+      ...stored,
+      closedAt: t.clock.now(),
+      closedReason: 'plate_cleared',
+    });
+    await until(() => closed.length === 1);
+    expect(closed).toEqual([{ id: stored.id, closedReason: 'plate_cleared' }]);
+    await events.stop();
+  });
+
+  it('catches up on closings missed while the stream was down, once each', async () => {
+    const delivered: FarmEvent[] = [];
+    const closed: Array<{ id: string; closedReason: string }> = [];
+    const events = connect(delivered, undefined, closed);
+    await events.start();
+    const seen = await store('Whiskers');
+    await t.hooks.notification.promise(seen);
+    await until(() => delivered.length === 1);
+    // Both close while the stream is down; the second was never delivered.
+    const unseen = await store('Socks');
+    await t.notifications.close([seen.id, unseen.id], 'plate_cleared', t.clock.now());
+    for (const socket of t.app.websocketServer.clients) socket.terminate();
+    await until(() => closed.length === 1);
+    for (const socket of t.app.websocketServer.clients) socket.terminate();
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(closed).toEqual([{ id: seen.id, closedReason: 'plate_cleared' }]);
+    expect(delivered.map((event) => event.printerName)).toEqual(['Whiskers']);
+    await events.stop();
+  });
+
+  it('hands over a closing long after the notification was delivered', async () => {
+    const delivered: FarmEvent[] = [];
+    const closed: Array<{ id: string; closedReason: string }> = [];
+    // Repeats are remembered only briefly here; closings must outlive that.
+    const events = connect(delivered, undefined, closed, 50);
+    await events.start();
+    const whiskers = await store('Whiskers');
+    await t.hooks.notification.promise(whiskers);
+    await until(() => delivered.length === 1);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    const socks = await store('Socks');
+    await t.hooks.notification.promise(socks);
+    await until(() => delivered.length === 2);
+    await t.hooks.notificationClosed.promise({
+      ...whiskers,
+      closedAt: t.clock.now(),
+      closedReason: 'plate_cleared',
+    });
+    await until(() => closed.length === 1);
+    expect(closed).toEqual([{ id: whiskers.id, closedReason: 'plate_cleared' }]);
+    await events.stop();
   });
 });

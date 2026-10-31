@@ -34,6 +34,10 @@ export interface NotificationRecord {
   createdAt: Date;
   /** When the person the list was read for marked it read; null while it is unread for them. */
   readAt: Date | null;
+  /** When the state it describes ended and it closed by itself; null while it is open. */
+  closedAt: Date | null;
+  /** Why it closed; the core owns the list of reasons. Null while it is open. */
+  closedReason: string | null;
 }
 
 export interface NotificationListOptions {
@@ -64,7 +68,14 @@ export class NotificationRepository {
   async add(
     input: Omit<
       NotificationRecord,
-      'id' | 'readAt' | 'hold' | 'bed' | 'recipientIds' | 'toGroupChats'
+      | 'id'
+      | 'readAt'
+      | 'closedAt'
+      | 'closedReason'
+      | 'hold'
+      | 'bed'
+      | 'recipientIds'
+      | 'toGroupChats'
     > & {
       hold?: NotificationHold | null;
       bed?: NotificationBed | null;
@@ -111,7 +122,12 @@ export class NotificationRepository {
       .orderBy('notifications.created_at', 'desc')
       .orderBy('notifications.id', 'desc')
       .limit(options.limit);
-    if (options.unreadOnly) query = query.where('notification_reads.read_at', 'is', null);
+    // A closed notification is unread for nobody, whether or not anyone read it.
+    if (options.unreadOnly) {
+      query = query
+        .where('notification_reads.read_at', 'is', null)
+        .where('notifications.closed_at', 'is', null);
+    }
     if (options.printerId !== undefined) {
       query = query.where('notifications.printer_id', '=', options.printerId);
     }
@@ -129,6 +145,7 @@ export class NotificationRepository {
     const row = await this.#db
       .selectFrom('notifications')
       .where(forUser(userId))
+      .where('notifications.closed_at', 'is', null)
       .where(({ not, exists, selectFrom }) =>
         not(
           exists(
@@ -142,6 +159,36 @@ export class NotificationRepository {
       .select((eb) => eb.fn.countAll<string>().as('count'))
       .executeTakeFirstOrThrow();
     return Number(row.count);
+  }
+
+  /** Every notification of these kinds that is still open, oldest first, for everyone; `readAt` is null. */
+  async open(kinds: readonly string[]): Promise<NotificationRecord[]> {
+    if (kinds.length === 0) return [];
+    const rows = await this.#db
+      .selectFrom('notifications')
+      .selectAll()
+      .where('kind', 'in', kinds)
+      .where('closed_at', 'is', null)
+      .orderBy('created_at', 'asc')
+      .orderBy('id', 'asc')
+      .execute();
+    return rows.map((row) => toRecord({ ...row, read_at: null }));
+  }
+
+  /**
+   * Closes those of `ids` that are still open and returns the ids it closed. A closed notification
+   * keeps its first closing; unknown ids are skipped.
+   */
+  async close(ids: string[], reason: string, at: Date): Promise<string[]> {
+    if (ids.length === 0) return [];
+    const rows = await this.#db
+      .updateTable('notifications')
+      .set({ closed_at: at, closed_reason: reason })
+      .where('id', 'in', ids)
+      .where('closed_at', 'is', null)
+      .returning('id')
+      .execute();
+    return rows.map((row) => row.id);
   }
 
   /** Marks notifications read for `userId` only. Already read ones keep their time; unknown ids are skipped. */
@@ -186,6 +233,8 @@ function toRecord(row: {
   to_group_chats: boolean;
   created_at: Date;
   read_at: Date | null;
+  closed_at: Date | null;
+  closed_reason: string | null;
 }): NotificationRecord {
   return {
     id: row.id,
@@ -202,5 +251,7 @@ function toRecord(row: {
     toGroupChats: row.to_group_chats,
     createdAt: row.created_at,
     readAt: row.read_at,
+    closedAt: row.closed_at,
+    closedReason: row.closed_reason,
   };
 }

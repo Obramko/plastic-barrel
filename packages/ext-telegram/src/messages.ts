@@ -455,6 +455,36 @@ const HOLD = {
   },
 } as const;
 
+/** Why a notification closed, as a mark on its line in a sent message (notification cleanup spec 1.4). */
+const CLOSED: Record<Language, Record<string, string>> = {
+  en: {
+    plate_cleared: 'plate cleared',
+    print_started: 'a new print started',
+    checked: 'checked',
+    online: 'back online',
+    warning_cleared: 'warning cleared',
+    hold_ended: 'hold ended',
+    printer_removed: 'printer removed',
+    printer_archived: 'printer archived',
+  },
+  uk: {
+    plate_cleared: 'друк знято',
+    print_started: 'почався новий друк',
+    checked: 'перевірено',
+    online: "знову на зв'язку",
+    warning_cleared: 'попередження зникло',
+    hold_ended: 'заборона зняття закінчилася',
+    printer_removed: 'принтер вилучено',
+    printer_archived: 'принтер в архіві',
+  },
+};
+
+/** The mark a closed line gets, such as "✓ plate cleared"; a reason from a newer server is a bare tick. */
+export function closedSuffix(language: Language, reason: string): string {
+  const why = CLOSED[language][reason];
+  return why === undefined ? '✓' : `✓ ${why}`;
+}
+
 /** Whether a notification kind announces a clearing hold (spec 4.2.15). */
 export function isHoldKind(kind: string): boolean {
   return kind.startsWith('clearing_hold_');

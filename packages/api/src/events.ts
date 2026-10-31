@@ -149,7 +149,8 @@ function sendThrottled(client: Client, key: string, message: Message): void {
  * the round forecast and notifications, each filtered by the client's permissions. Each client
  * gets the visit planned with its user's settings, as `GET /api/visit` would return it to them, and
  * again whenever a printer update or a settings change alters it. When someone reads notifications,
- * their own streams hear `notifications_changed`; when notifications are deleted, everyone does. A
+ * their own streams hear `notifications_changed`; when notifications are deleted, everyone does; when
+ * one closes because its state ended, the streams it reached hear `notification_closed`. A
  * browser connection must come from this server's own origin. Every `recheckMs`, and at once when
  * users, roles or tokens change, the stream checks its credentials again: revoked access closes it
  * with code 4401, and changed rights apply from then on and send `me_changed`. Messages are
@@ -369,6 +370,21 @@ export async function registerEvents(
       if (!client.principal.permissions.has('notifications.view')) continue;
       if (!reaches(notification, client.principal)) continue;
       send(client, { type: 'notification', notification });
+    }
+  });
+  // A notification closed because its state ended: the same streams that got it hear about it.
+  deps.hooks.notificationClosed.tapPromise(TAP, async (notification) => {
+    if (notification.closedAt === null || notification.closedReason === null) return;
+    const message = {
+      type: 'notification_closed',
+      id: notification.id,
+      closedAt: notification.closedAt,
+      closedReason: notification.closedReason,
+    };
+    for (const client of clients) {
+      if (!client.principal.permissions.has('notifications.view')) continue;
+      if (!reaches(notification, client.principal)) continue;
+      send(client, message);
     }
   });
 

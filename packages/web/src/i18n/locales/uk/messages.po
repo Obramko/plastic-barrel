@@ -496,6 +496,10 @@ msgstr "На хвилину менше"
 msgid "A minute more"
 msgstr "На хвилину більше"
 
+#: src/features/notifications/kinds.tsx
+msgid "a new print started"
+msgstr "почався новий друк"
+
 #: src/app/api.ts
 msgid "A new role needs a label and a machine name of lower-case letters, digits and underscores."
 msgstr "Нова роль потребує назви й машинного імені з малих латинських літер, цифр і підкреслень."
@@ -503,6 +507,10 @@ msgstr "Нова роль потребує назви й машинного ім
 #: src/features/settings/texts.ts
 msgid "A new version is kept only when a file changes. Older ones are deleted at the next backup."
 msgstr "Нова версія зберігається, лише коли файл змінюється. Старіші видаляються під час наступного резервного копіювання."
+
+#: src/features/settings/texts.ts
+msgid "A notification stops being current when, for example, the plate is cleared. Choose whether a channel leaves the messages it already sent or marks that line as closed. Telegram supports both."
+msgstr "Сповіщення стає неактуальним, наприклад, коли друк знято. Оберіть, чи канал залишає вже надіслані повідомлення, чи позначає цей рядок закритим. Telegram підтримує обидва варіанти."
 
 #: src/features/printer/PrinterPhotoSection.tsx
 msgid "A photo of this printer."
@@ -913,6 +921,10 @@ msgid "Back in service, the printer needs a check before it runs again."
 msgstr "Після повернення в роботу принтер треба перевірити, перш ніж він знову запрацює."
 
 #: src/features/notifications/kinds.tsx
+msgid "back online"
+msgstr "знову на зв’язку"
+
+#: src/features/notifications/kinds.tsx
 msgid "Back online"
 msgstr "Знову на зв’язку"
 
@@ -1104,6 +1116,10 @@ msgstr "чат-боти"
 msgid "Check"
 msgstr "Перевірити"
 
+#: src/features/notifications/kinds.tsx
+msgid "checked"
+msgstr "перевірено"
+
 #: src/features/printer/panels.tsx
 msgid "Checked, ready to run"
 msgstr "Перевірено, можна запускати"
@@ -1196,6 +1212,14 @@ msgstr "Тривалість зняття одного принтера (сек�
 #: src/ui/Modal.tsx
 msgid "Close"
 msgstr "Закрити"
+
+#: src/features/notifications/kinds.tsx
+msgid "Closed"
+msgstr "Закрито"
+
+#: src/features/notifications/kinds.tsx
+msgid "Closed: {reason}"
+msgstr "Закрито: {reason}"
 
 #: src/features/printer/LightControl.tsx
 #: src/features/settings/LightFields.tsx
@@ -2176,6 +2200,10 @@ msgstr "Йти зараз"
 msgid "Green"
 msgstr "Зелений"
 
+#: src/features/settings/texts.ts
+msgid "Grouping window (seconds)"
+msgstr "Вікно групування (секунди)"
+
 #: src/features/archive/useArchiveText.ts
 msgid "Had no place"
 msgstr "Без місця"
@@ -2473,6 +2501,10 @@ msgstr "Дані станом на {time}"
 #: src/features/printer/panels.tsx
 msgid "Last print"
 msgstr "Останній друк"
+
+#: src/features/settings/texts.ts
+msgid "Leave as sent"
+msgstr "Залишати як є"
 
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/printer/PrinterSettings.tsx
@@ -2877,6 +2909,10 @@ msgstr "Позначити перевіреним"
 msgid "Mark as cleared"
 msgstr "Позначити знятим"
 
+#: src/features/settings/texts.ts
+msgid "Mark as closed"
+msgstr "Позначати закритими"
+
 #: src/app/HoldClearDialog.tsx
 msgid "Mark the plate as already cleared?"
 msgstr "Позначити, що друк уже знято?"
@@ -2912,6 +2948,10 @@ msgstr "Температура вимірювання"
 #: src/features/printer/HostPanel.tsx
 msgid "Memory"
 msgstr "Пам’ять"
+
+#: src/features/settings/texts.ts
+msgid "Messages already sent"
+msgstr "Уже надіслані повідомлення"
 
 #: src/features/settings/texts.ts
 msgid "Minimum time between visits (minutes)"
@@ -3367,6 +3407,10 @@ msgstr "Помічено {raised}"
 msgid "Notification list"
 msgstr "Список сповіщень"
 
+#: src/features/settings/MySettings.tsx
+msgid "Notification settings"
+msgstr "Налаштування сповіщень"
+
 #: src/app/Shell.tsx
 #: src/features/account/AccountView.tsx
 #: src/features/archive/ArchivedPrinterPage.tsx
@@ -3781,6 +3825,10 @@ msgstr "Місця як меблі, фото і два рядки на прин�
 #: src/features/farm/display.ts
 msgid "Places as furniture, a photo, the full state and the file"
 msgstr "Місця як меблі, фото, стан повністю і файл"
+
+#: src/features/notifications/kinds.tsx
+msgid "plate cleared"
+msgstr "друк знято"
 
 #: src/features/printer/panels.tsx
 msgid "Plate to clear"
@@ -4558,10 +4606,6 @@ msgstr "ціль {target} °C"
 msgid "Telegram chat {address}"
 msgstr "Чат Telegram {address}"
 
-#: src/features/settings/texts.ts
-msgid "Telegram grouping window (seconds)"
-msgstr "Вікно групування в Telegram (секунди)"
-
 #: src/features/farm/HoldDialog.tsx
 msgid "Tell"
 msgstr "Кого сповістити"
@@ -4706,6 +4750,10 @@ msgstr "Світло камери втратило зв’язок із цією
 #: src/features/printer/Cameras.tsx
 msgid "The cameras are hidden in the printer settings."
 msgstr "Камери приховано в налаштуваннях принтера."
+
+#: src/features/notifications/kinds.tsx
+msgid "the clearing hold ended"
+msgstr "заборона зняття закінчилася"
 
 #: src/features/account/TelegramPanel.tsx
 msgid "The code has expired. Get a new one."
@@ -4932,6 +4980,14 @@ msgstr "Програма принтера про щось попереджає"
 #: src/app/api.ts
 msgid "The printer was added but did not start. Check the server log."
 msgstr "Принтер додано, але він не запустився. Перегляньте журнал сервера."
+
+#: src/features/notifications/kinds.tsx
+msgid "the printer was archived"
+msgstr "принтер в архіві"
+
+#: src/features/notifications/kinds.tsx
+msgid "the printer was removed"
+msgstr "принтер вилучено"
 
 #: src/features/models/LightsBlock.tsx
 msgid "The printers that get this light from here will no longer have it."
@@ -5212,6 +5268,10 @@ msgstr "Ці дві версії однакові."
 #: src/features/printer/ConfigHistory.tsx
 msgid "The two versions differ too much to compare here."
 msgstr "Ці дві версії надто різні, щоб порівняти їх тут."
+
+#: src/features/notifications/kinds.tsx
+msgid "the warning cleared"
+msgstr "попередження зникло"
 
 #: src/features/settings/texts.ts
 msgid "The weight in grams assumed for a new spool after a swap, when Spoolman does not say."
@@ -5506,9 +5566,17 @@ msgstr "Використовувати автосвітло ферми"
 msgid "Use the farm’s badge"
 msgstr "Використати індикатор ферми"
 
+#: src/features/settings/MySettings.tsx
+msgid "Use the farm’s choice for sent messages"
+msgstr "Використовувати вибір ферми для надісланих повідомлень"
+
 #: src/features/settings/Personalisation.tsx
 msgid "Use the farm’s display"
 msgstr "Використати вигляд ферми"
+
+#: src/features/settings/MySettings.tsx
+msgid "Use the farm’s grouping window"
+msgstr "Використовувати вікно групування ферми"
 
 #: src/features/settings/MySettings.tsx
 msgid "Use the farm’s idle allowance"

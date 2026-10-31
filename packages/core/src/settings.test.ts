@@ -36,7 +36,8 @@ describe('settings registry', () => {
       visitIdleAllowance: 0,
       clearMinS: 15,
       clearMaxS: 90,
-      telegramGroupS: 30,
+      notificationGroupS: 30,
+      closedMessages: 'leave',
       hostTemperatureLimitC: 80,
       mcuTemperatureLimitC: 80,
       onMyWayTimeoutMin: 30,
@@ -150,7 +151,7 @@ describe('settings registry', () => {
     expect(isValidSetting('mcuTemperatureLimitC', 150)).toBe(true);
   });
 
-  it('lets a person override everything but the Telegram grouping window', () => {
+  it('lets a person override everything but the settings only the farm holds', () => {
     expect(USER_SETTING_KEYS).toEqual([
       'language',
       'timeZone',
@@ -159,6 +160,8 @@ describe('settings registry', () => {
       'visitIdleAllowance',
       'clearMinS',
       'clearMaxS',
+      'notificationGroupS',
+      'closedMessages',
       'displayStyleComputer',
       'displayPlacesComputer',
       'displaySortComputer',
@@ -173,7 +176,8 @@ describe('settings registry', () => {
       'lightAuto',
       'lightIdleMin',
     ]);
-    expect(SETTINGS.telegramGroupS.scopes).toEqual(['farm']);
+    expect(SETTINGS.notificationGroupS.scopes).toEqual(['farm', 'user']);
+    expect(SETTINGS.closedMessages.scopes).toEqual(['farm', 'user']);
   });
 
   it('turns the logo animation on or off for the farm and for each person, on by default (spec 11)', () => {
@@ -331,8 +335,11 @@ describe('settings registry', () => {
     expect(isValidSetting('clearMinS', 601)).toBe(false);
     expect(isValidSetting('clearMaxS', 1800)).toBe(true);
     expect(isValidSetting('clearMaxS', 1801)).toBe(false);
-    expect(isValidSetting('telegramGroupS', 600)).toBe(true);
-    expect(isValidSetting('telegramGroupS', 601)).toBe(false);
+    expect(isValidSetting('notificationGroupS', 600)).toBe(true);
+    expect(isValidSetting('notificationGroupS', 601)).toBe(false);
+    expect(SETTINGS.closedMessages.default).toBe('leave');
+    expect(isValidSetting('closedMessages', 'mark')).toBe(true);
+    expect(isValidSetting('closedMessages', 'edit')).toBe(false);
   });
 });
 
@@ -446,9 +453,9 @@ describe('readSettings', () => {
       language: 'uk',
       visitToleranceMin: 999,
       catnipLevel: 11,
-      telegramGroupS: 45,
+      onMyWayTimeoutMin: 45,
     };
-    expect(readSettings(stored, 'farm')).toEqual({ language: 'uk', telegramGroupS: 45 });
+    expect(readSettings(stored, 'farm')).toEqual({ language: 'uk', onMyWayTimeoutMin: 45 });
     expect(readSettings(stored, 'user')).toEqual({ language: 'uk' });
   });
 
@@ -579,7 +586,7 @@ describe('resolvePrinterSettings', () => {
     const overrides = {
       model: { visitToleranceMin: 5 },
       profile: { clearMinS: 5 },
-      printer: { telegramGroupS: 1 },
+      printer: { notificationGroupS: 1 },
     } as unknown as Parameters<typeof resolvePrinterSettings>[1];
     expect(resolvePrinterSettings({}, overrides).coolingMin).toEqual({ value: 0, from: 'farm' });
   });
@@ -599,8 +606,15 @@ describe('effectiveSettings', () => {
     );
   });
 
+  it('takes a personal grouping window over the farm one', () => {
+    expect(effectiveSettings({}, { notificationGroupS: 120 }).notificationGroupS).toBe(120);
+    expect(
+      effectiveSettings({ notificationGroupS: 45 }, { notificationGroupS: 5 }).notificationGroupS,
+    ).toBe(5);
+  });
+
   it('ignores a personal value for a farm-only setting', () => {
-    expect(effectiveSettings({}, { telegramGroupS: 5 }).telegramGroupS).toBe(30);
+    expect(effectiveSettings({}, { onMyWayTimeoutMin: 5 }).onMyWayTimeoutMin).toBe(30);
   });
 });
 

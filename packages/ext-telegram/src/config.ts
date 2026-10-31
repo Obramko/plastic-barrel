@@ -50,7 +50,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): TelegramConfig {
 
 /** Variables earlier versions read that a setting has replaced (ADR 0011), with that setting. */
 const REPLACED: Record<string, string> = {
-  PB_TELEGRAM_GROUP_S: 'the Telegram grouping window (telegramGroupS)',
+  PB_TELEGRAM_GROUP_S: 'the grouping window (notificationGroupS)',
 };
 
 /**

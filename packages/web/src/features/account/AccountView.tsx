@@ -5,7 +5,12 @@ import { PageHeader } from '../../app/PageHeader.tsx';
 import { SignOutButton } from '../../app/SignOutButton.tsx';
 import { can, useMe } from '../../app/session.ts';
 import { PAGE_TAB_CLASS, PAGE_TAB_LIST_CLASS, PAGE_TAB_PANEL_CLASS } from '../../ui/pageTabs.ts';
-import { MyGeneralSettings, MyLightSettings, MyVisitSettings } from '../settings/MySettings.tsx';
+import {
+  MyGeneralSettings,
+  MyLightSettings,
+  MyNotificationSettings,
+  MyVisitSettings,
+} from '../settings/MySettings.tsx';
 import { MyPersonalisation } from '../settings/Personalisation.tsx';
 import { ACCOUNT_TABS, type AccountTab } from './accountTabs.ts';
 import { TelegramPanel } from './TelegramPanel.tsx';
@@ -84,8 +89,10 @@ export function AccountView({ tab, onTabChange }: AccountViewProps) {
             <MyLightSettings />
           </TabPanel>
         )}
-        {/* A linked chat is the person's one channel today; the in-app centre needs no setup. */}
+        {/* The person's notification settings and their one channel today, a linked chat; the
+            in-app centre needs no setup. */}
         <TabPanel id="notifications" className={PAGE_TAB_PANEL_CLASS}>
+          <MyNotificationSettings />
           <TelegramPanel />
         </TabPanel>
         <TabPanel id="personalisation" className={PAGE_TAB_PANEL_CLASS}>

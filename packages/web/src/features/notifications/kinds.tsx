@@ -61,7 +61,28 @@ export function useKindLook(): (kind: string) => KindLook {
   return (kind) => looks[kind] ?? { text: kind, icon: NotificationIcon, tone: 'text-muted' };
 }
 
-/** What a notification is about: the printer's name, or "Farm" for the whole farm, such as a hold. */
+/**
+ * "Closed: plate cleared": why a notification closed, for a notification whose state has ended. A
+ * reason from a newer server says only "Closed".
+ */
+export function useClosedText(): (closedReason: string | null) => string {
+  const { t } = useLingui();
+  const reasons: Record<string, string> = {
+    plate_cleared: t`plate cleared`,
+    print_started: t`a new print started`,
+    checked: t`checked`,
+    online: t`back online`,
+    warning_cleared: t`the warning cleared`,
+    hold_ended: t`the clearing hold ended`,
+    printer_removed: t`the printer was removed`,
+    printer_archived: t`the printer was archived`,
+  };
+  return (closedReason) => {
+    const reason = closedReason === null ? undefined : reasons[closedReason];
+    return reason === undefined ? t`Closed` : t`Closed: ${reason}`;
+  };
+}
+
 /**
  * "Set by whiskers until 17:00: visitors on site" and the like, for a clearing hold notification;
  * an end on another day than today names the day, as the banner does.

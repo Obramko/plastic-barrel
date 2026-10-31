@@ -98,18 +98,24 @@ function serve(
   { timeZone = 'UTC', language = 'en', readStatus = 204, user = me() }: ServeOptions = {},
 ) {
   let list = [...start].sort(newestFirst);
+  /** Closes a notification on the server, as the farm does when its state ends. */
+  const close = (id: string, closedReason: Notification['closedReason']) => {
+    list = list.map((n) =>
+      n.id === id ? { ...n, closedAt: clock.now().toISOString(), closedReason } : n,
+    );
+  };
   const settings = {
     language,
     timeZone,
     visitToleranceMin: 20,
     visitIntervalMin: 0,
   };
-  return fakeFetch((method, path, body, query) => {
+  const fetch = fakeFetch((method, path, body, query) => {
     if (path === '/api/auth/me') return { status: 200, body: user };
     if (path === '/api/settings') {
       return {
         status: 200,
-        body: { farm: { ...settings, telegramGroupS: 30 }, mine: {}, effective: settings },
+        body: { farm: { ...settings, notificationGroupS: 30 }, mine: {}, effective: settings },
       };
     }
     if (path === '/api/printers') return { status: 200, body: [] };
@@ -142,6 +148,7 @@ function serve(
     }
     return { status: 404, body: { error: 'Not found' } };
   });
+  return Object.assign(fetch, { close });
 }
 
 /** Distinct ids for generated notifications. */
@@ -160,6 +167,60 @@ function renderNotifications(fetch: typeof globalThis.fetch) {
 
 function readCalls(fetch: ReturnType<typeof serve>) {
   return fetch.calls.filter((call) => call.path === '/api/notifications/read');
+}
+
+/** A stream the test can push messages into. */
+class OpenSocket {
+  static current: OpenSocket | null = null;
+  onopen: ((event: Event) => void) | null = null;
+  onmessage: ((event: MessageEvent) => void) | null = null;
+  onclose = null;
+  constructor() {
+    OpenSocket.current = this;
+    setTimeout(() => this.onopen?.(new Event('open')), 0);
+  }
+  send(message: unknown) {
+    this.onmessage?.(new MessageEvent('message', { data: JSON.stringify(message) }));
+  }
+  close() {}
+}
+
+const WHISKERS = '00000000-0000-4000-8000-000000000041';
+
+/** Whiskers's print was finished and the plate cleared since: closed, though nobody read it. */
+const whiskersCleared = notification({
+  id: '00000000-0000-4000-8000-0000000000f1',
+  kind: 'print_finished',
+  printerId: WHISKERS,
+  printerName: 'Whiskers',
+  createdAt: '2026-10-26T23:20:00.000Z',
+  closedAt: '2026-10-26T23:30:00.000Z',
+  closedReason: 'plate_cleared',
+});
+
+/** Every reason a notification closes for, each on a printer of its own. */
+const CLOSED_REASONS = [
+  ['plate_cleared', 'Whiskers', 'plate cleared', 'друк знято'],
+  ['print_started', 'Socks', 'a new print started', 'почався новий друк'],
+  ['checked', 'Mittens', 'checked', 'перевірено'],
+  ['online', 'Oreo', 'back online', 'знову на зв’язку'],
+  ['warning_cleared', 'Luna', 'the warning cleared', 'попередження зникло'],
+  ['hold_ended', 'Ginger', 'the clearing hold ended', 'заборона зняття закінчилася'],
+  ['printer_removed', 'Tiger', 'the printer was removed', 'принтер вилучено'],
+  ['printer_archived', 'Patches', 'the printer was archived', 'принтер в архіві'],
+] as const;
+
+function closedForEveryReason() {
+  return CLOSED_REASONS.map(([closedReason, printerName], index) =>
+    notification({
+      id: idFor(3, index),
+      printerId: `00000000-0000-4000-8000-0000000000${index + 50}`,
+      printerName,
+      createdAt: `2026-10-26T22:0${index}:00.000Z`,
+      closedAt: '2026-10-26T23:00:00.000Z',
+      closedReason,
+    }),
+  );
 }
 
 let visibility: DocumentVisibilityState = 'visible';
@@ -475,5 +536,104 @@ describe('notifications', () => {
     const unread = [oreo, luna, ginger, ...mittensFailed].slice(0, count);
     renderNotifications(serve([...unread, tiger], { language: 'uk' }));
     expect(await screen.findByText(text)).toBeInTheDocument();
+  });
+
+  describe('closed notifications', () => {
+    it('lists a closed one in the history, never as new, dimmed and with no new marker', async () => {
+      const fetch = serve([oreo, whiskersCleared]);
+      renderNotifications(fetch);
+
+      const list = await screen.findByRole('region', { name: 'Notification list' });
+      const fresh = await within(list).findByRole('region', { name: 'New' });
+      expect(fresh).toHaveTextContent('Oreo');
+      expect(fresh).not.toHaveTextContent('Whiskers');
+      expect(await screen.findByText('1 new')).toBeInTheDocument();
+
+      const earlier = within(list).getByRole('region', { name: 'Earlier' });
+      const line = within(earlier).getByRole('link', { name: /^Whiskers/ });
+      expect(line).toHaveTextContent('Print finished, clear the plate');
+      expect(line).toHaveTextContent('Closed: plate cleared');
+      expect(within(line).getByText('Whiskers')).toHaveClass('text-muted');
+      expect(within(line).getByText('Closed: plate cleared')).toHaveClass('text-muted');
+      expect(line).not.toHaveTextContent(/new/);
+      expect(line.querySelector('.bg-brass-hi')).toBeNull();
+
+      // The unread one is marked read; the closed one is not part of the unread business.
+      await waitFor(() =>
+        expect(readCalls(fetch).map((call) => call.body)).toEqual([{ ids: [oreo.id] }]),
+      );
+    });
+
+    it('lists a closed one the server still calls unread under the history alone', async () => {
+      renderNotifications(serve([whiskersCleared]));
+      const list = await screen.findByRole('region', { name: 'Notification list' });
+      expect(await within(list).findByText('Closed: plate cleared')).toBeInTheDocument();
+      expect(within(list).queryByRole('region', { name: 'New' })).toBeNull();
+      expect(screen.queryByText(/\d+ new/)).toBeNull();
+    });
+
+    it('moves a notification from new to the history when it closes during the visit', async () => {
+      vi.stubGlobal('WebSocket', OpenSocket);
+      const fetch = serve([oreo, luna]);
+      renderNotifications(fetch);
+      const fresh = await screen.findByRole('region', { name: 'New' });
+      await waitFor(() => expect(fresh).toHaveTextContent('Oreo'));
+      await waitFor(() => expect(readCalls(fetch)).toHaveLength(1));
+
+      fetch.close(oreo.id, 'checked');
+      act(() =>
+        OpenSocket.current?.send({
+          type: 'notification_closed',
+          id: oreo.id,
+          closedAt: clock.now().toISOString(),
+          closedReason: 'checked',
+        }),
+      );
+
+      const earlier = await screen.findByRole('region', { name: 'Earlier' });
+      await within(earlier).findByText('Closed: checked');
+      expect(screen.getByRole('region', { name: 'New' })).not.toHaveTextContent('Oreo');
+      expect(await screen.findByText('1 new')).toBeInTheDocument();
+    });
+
+    it.each([
+      ['en', 2],
+      ['uk', 3],
+    ] as const)('names every closing reason in %s', async (language, column) => {
+      activateLocale(language);
+      renderNotifications(serve([...closedForEveryReason(), oreo], { language }));
+      const prefix = language === 'en' ? 'Closed' : 'Закрито';
+      for (const row of CLOSED_REASONS) {
+        expect(await screen.findByText(`${prefix}: ${row[column]}`)).toBeInTheDocument();
+      }
+    });
+
+    it('says only "Closed" for a reason a newer server may send', async () => {
+      renderNotifications(
+        serve([
+          oreo,
+          {
+            ...whiskersCleared,
+            closedReason: 'tidied_up' as unknown as Notification['closedReason'],
+          },
+        ]),
+      );
+      const line = await screen.findByRole('link', { name: /^Whiskers/ });
+      expect(within(line).getByText('Closed')).toBeInTheDocument();
+    });
+
+    it('keeps a closed and an open line of the same printer and kind apart', async () => {
+      const open = notification({
+        id: '00000000-0000-4000-8000-0000000000f2',
+        printerId: WHISKERS,
+        printerName: 'Whiskers',
+        createdAt: '2026-10-26T23:25:00.000Z',
+        readAt: '2026-10-26T23:26:00.000Z',
+      });
+      renderNotifications(serve([oreo, open, whiskersCleared]));
+      const earlier = await screen.findByRole('region', { name: 'Earlier' });
+      expect(within(earlier).getAllByRole('link', { name: /^Whiskers/ })).toHaveLength(2);
+      expect(earlier).not.toHaveTextContent('×');
+    });
   });
 });

@@ -62,6 +62,24 @@ const names = (response: { json(): Array<{ printerName: string }> }) =>
   response.json().map((n) => n.printerName);
 
 describe('notifications API', () => {
+  it('returns when and why a notification closed, and leaves it out of the unread ones', async () => {
+    const open = await add('Snowball', 1);
+    const closed = await add('Tiger', 2);
+    await t.notifications.close([closed.id], 'plate_cleared', at(30));
+    const all = (await list(mittens)).json() as Array<{
+      id: string;
+      closedAt: string | null;
+      closedReason: string | null;
+    }>;
+    expect(all.find((n) => n.id === open.id)).toMatchObject({ closedAt: null, closedReason: null });
+    expect(all.find((n) => n.id === closed.id)).toMatchObject({
+      closedAt: at(30).toISOString(),
+      closedReason: 'plate_cleared',
+    });
+    expect(names(await list(mittens, '?unread=true'))).toEqual(['Snowball']);
+    expect(await unreadCount(mittens)).toBe(1);
+  });
+
   it('returns the bed numbers of a warning and null for other kinds', async () => {
     await add('Luna', 1);
     await t.notifications.add({

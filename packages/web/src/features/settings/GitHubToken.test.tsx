@@ -24,7 +24,8 @@ const FARM = {
   visitIdleAllowance: 0,
   clearMinS: 15,
   clearMaxS: 90,
-  telegramGroupS: 30,
+  notificationGroupS: 30,
+  closedMessages: 'leave',
 };
 
 const admin = me({

@@ -209,6 +209,85 @@ describe('NotificationRepository', () => {
     expect(seen).toHaveLength(added.length);
   });
 
+  describe('closing', () => {
+    async function addKind(kind: string, printerName: string, time: string) {
+      return notifications.add({
+        kind,
+        printerId: null,
+        printerName,
+        reason: null,
+        createdAt: at(time),
+      });
+    }
+
+    it('starts open', async () => {
+      const finished = await addKind('print_finished', 'Whiskers', '01:00');
+      expect(finished).toMatchObject({ closedAt: null, closedReason: null });
+    });
+
+    it('closes only the open ones, once, and keeps the first closing', async () => {
+      const finished = await addKind('print_finished', 'Whiskers', '01:00');
+      const unknown = '00000000-0000-4000-8000-0000000000ff';
+      expect(
+        await notifications.close([finished.id, unknown], 'plate_cleared', at('02:00')),
+      ).toEqual([finished.id]);
+      expect(await notifications.close([finished.id], 'print_started', at('03:00'))).toEqual([]);
+      const [kept] = await notifications.list({ userId: socks, limit: 10, unreadOnly: false });
+      expect(kept).toMatchObject({ closedAt: at('02:00'), closedReason: 'plate_cleared' });
+    });
+
+    it('closes nothing, and asks nothing, for an empty list', async () => {
+      expect(await notifications.close([], 'plate_cleared', at('02:00'))).toEqual([]);
+    });
+
+    it('leaves a closed notification out of the unread, and keeps it in the history', async () => {
+      const finished = await addKind('print_finished', 'Whiskers', '01:00');
+      expect(await notifications.countUnread(socks)).toBe(1);
+      await notifications.close([finished.id], 'plate_cleared', at('02:00'));
+      expect(await notifications.countUnread(socks)).toBe(0);
+      expect(await notifications.list({ userId: socks, limit: 10, unreadOnly: true })).toEqual([]);
+      const history = await notifications.list({ userId: socks, limit: 10, unreadOnly: false });
+      expect(history).toHaveLength(1);
+      expect(history[0]).toMatchObject({
+        id: finished.id,
+        readAt: null,
+        closedAt: at('02:00'),
+        closedReason: 'plate_cleared',
+      });
+    });
+
+    it('lists the open ones of the given kinds, oldest first, for everyone', async () => {
+      const later = await addKind('print_finished', 'Whiskers', '03:00');
+      const closed = await addKind('print_finished', 'Whiskers', '01:00');
+      const earlier = await addKind('print_finished', 'Socks', '02:00');
+      await addKind('printer_online', 'Whiskers', '04:00');
+      await notifications.markRead(socks, [earlier.id], at('05:00'));
+      await notifications.close([closed.id], 'plate_cleared', at('04:00'));
+      const open = await notifications.open(['print_finished']);
+      expect(open.map((n) => n.id)).toEqual([earlier.id, later.id]);
+      expect(open.every((n) => n.readAt === null && n.closedAt === null)).toBe(true);
+    });
+
+    it('lists nothing for no kinds', async () => {
+      await addKind('print_finished', 'Whiskers', '01:00');
+      expect(await notifications.open([])).toEqual([]);
+    });
+
+    it('refuses a closing that has a time but no reason, or the other way round', async () => {
+      const finished = await addKind('print_finished', 'Whiskers', '01:00');
+      await expect(
+        sql`update notifications set closed_at = ${at('02:00')} where id = ${finished.id}`.execute(
+          test.db,
+        ),
+      ).rejects.toThrow(/notifications_closed_together/);
+      await expect(
+        sql`update notifications set closed_reason = 'checked' where id = ${finished.id}`.execute(
+          test.db,
+        ),
+      ).rejects.toThrow(/notifications_closed_together/);
+    });
+  });
+
   it('deletes every notification with everyone’s read state', async () => {
     const tiger = await add('Tiger', '01:00');
     await notifications.markRead(mittens, [tiger.id], at('03:00'));

@@ -38,6 +38,9 @@ afterAll(async () => {
 interface ChatOptions {
   /** The user's own language override; none by default, so the farm language applies. */
   language?: 'en' | 'uk';
+  /** The user's own grouping window and choice for sent messages; the farm's by default. */
+  notificationGroupS?: number;
+  closedMessages?: 'leave' | 'mark';
   timeZone?: string;
   chatKind?: 'private' | 'group';
   roles?: string[];
@@ -54,6 +57,10 @@ async function linkedChat(
   const mine = {
     ...(options.language === undefined ? {} : { language: options.language }),
     ...(options.timeZone === undefined ? {} : { timeZone: options.timeZone }),
+    ...(options.notificationGroupS === undefined
+      ? {}
+      : { notificationGroupS: options.notificationGroupS }),
+    ...(options.closedMessages === undefined ? {} : { closedMessages: options.closedMessages }),
   };
   if (Object.keys(mine).length > 0) {
     await t.app.inject({
@@ -124,10 +131,15 @@ function holdEvent(
  * The farm's group window (30 s by default) is longer than any test, so tests decide when a group
  * goes out by calling `stop()`. Links are not cached, so every check sees the current permissions.
  */
-function notifier(errors: unknown[] = []): Notifier {
+function notifier(errors: unknown[] = [], delayMs = 0): Notifier {
+  const later = async <T>(call: () => Promise<T>): Promise<T> => {
+    if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs));
+    return call();
+  };
   return new Notifier({
     links: new LinkCache(client, 0),
-    send: (address, text) => api.sendMessage(address, text),
+    send: (address, text) => later(() => api.sendMessage(address, text)),
+    edit: (address, messageId, text) => later(() => api.editMessageText(address, messageId, text)),
     onError: (error) => errors.push(error),
   });
 }
@@ -138,17 +150,24 @@ async function settle(ms = 200): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+async function until(check: () => boolean, timeoutMs = 10_000): Promise<void> {
+  for (let waited = 0; !check(); waited += 20) {
+    if (waited > timeoutMs) throw new Error('condition never became true');
+    await settle(20);
+  }
+}
+
 describe('Notifier', () => {
   it('sends a single notification as one line when the farm’s group window ends', async () => {
     const { chatId } = await linkedChat();
-    await setFarm({ telegramGroupS: 0 });
+    await setFarm({ notificationGroupS: 0 });
     try {
       const n = notifier();
       await n.push(event('Mittens'));
       await settle();
       expect(sentTo(chatId).map((m) => m.text)).toEqual(['Mittens: print finished']);
     } finally {
-      await setFarm({ telegramGroupS: 30 });
+      await setFarm({ notificationGroupS: 30 });
     }
   });
 
@@ -379,5 +398,146 @@ describe('Notifier', () => {
       expect(sentTo(outsider.chatId)).toEqual([]);
       await n.stop();
     });
+  });
+});
+
+// The grouping windows here are real seconds, so the tests run longer than the default allows.
+describe('closed notifications', { timeout: 15_000 }, () => {
+  const editsOf = (chatId: number) => telegram.edits.filter((m) => m.chatId === chatId);
+
+  it('drops a line still waiting in the window when its notification closes', async () => {
+    const { chatId } = await linkedChat();
+    const n = notifier();
+    const whiskers = event('Whiskers');
+    await n.push(whiskers);
+    await n.push(event('Socks'));
+    await n.close(whiskers.id, 'plate_cleared');
+    await n.stop();
+    expect(sentTo(chatId).map((m) => m.text)).toEqual(['Socks: print finished']);
+  });
+
+  it('sends nothing when every waiting line closed', async () => {
+    const { chatId } = await linkedChat();
+    const n = notifier();
+    const whiskers = event('Whiskers');
+    await n.push(whiskers);
+    await n.close(whiskers.id, 'plate_cleared');
+    await n.stop();
+    expect(sentTo(chatId)).toEqual([]);
+  });
+
+  it('collects each chat for its own window: a private chat for its user’s, a group for the farm’s', async () => {
+    await setFarm({ notificationGroupS: 1 });
+    try {
+      const snowball = await linkedChat({ notificationGroupS: 600 });
+      const group = await linkedChat({ chatKind: 'group' });
+      const n = notifier();
+      await n.push(event('Mittens'));
+      // Tiger finishes after the group's one-second window has gone out, long inside Snowball's.
+      await until(() => sentTo(group.chatId).length === 1);
+      await n.push(event('Tiger'));
+      expect(sentTo(snowball.chatId)).toEqual([]);
+      await n.stop();
+      expect(sentTo(snowball.chatId).map((m) => m.text)).toEqual([
+        '2 notifications:\nMittens: print finished\nTiger: print finished',
+      ]);
+      expect(sentTo(group.chatId).map((m) => m.text)).toEqual([
+        'Mittens: print finished',
+        'Tiger: print finished',
+      ]);
+    } finally {
+      await setFarm({ notificationGroupS: 30 });
+    }
+  });
+
+  it('leaves a sent message alone by default', async () => {
+    const { chatId } = await linkedChat();
+    const n = notifier();
+    const whiskers = event('Whiskers');
+    await n.push(whiskers);
+    await n.stop();
+    await n.close(whiskers.id, 'plate_cleared');
+    expect(sentTo(chatId)).toHaveLength(1);
+    expect(editsOf(chatId)).toEqual([]);
+  });
+
+  it('marks the closed line of a sent message when the chat asks for it', async () => {
+    const en = await linkedChat({ closedMessages: 'mark' });
+    const uk = await linkedChat({ closedMessages: 'mark', language: 'uk' });
+    const n = notifier();
+    const whiskers = event('Whiskers');
+    await n.push(whiskers);
+    await n.push(event('Socks'));
+    await n.stop();
+    await n.close(whiskers.id, 'plate_cleared');
+    await n.close(whiskers.id, 'plate_cleared');
+    expect(editsOf(en.chatId).map((m) => [m.messageId, m.text, m.buttons])).toEqual([
+      [
+        sentTo(en.chatId)[0]?.messageId,
+        '2 notifications:\nWhiskers: print finished ✓ plate cleared\nSocks: print finished',
+        [],
+      ],
+    ]);
+    expect(editsOf(uk.chatId).map((m) => m.text)).toEqual([
+      'Сповіщень: 2\nWhiskers: друк завершено ✓ друк знято\nSocks: друк завершено',
+    ]);
+  });
+
+  it('marks a hold announcement once the hold ends', async () => {
+    const { chatId } = await linkedChat({ closedMessages: 'mark' });
+    const n = notifier();
+    const set = holdEvent('clearing_hold_set', { by: 'whiskers', note: 'visitors', endsAt: null });
+    await n.push(set);
+    await settle();
+    await n.close(set.id, 'hold_ended');
+    expect(editsOf(chatId).map((m) => m.text)).toEqual([`${sentTo(chatId)[0]?.text} ✓ hold ended`]);
+    await n.stop();
+  });
+
+  it('marks lines that close together in one message, ending with every mark', async () => {
+    const { chatId } = await linkedChat({ closedMessages: 'mark' });
+    const errors: unknown[] = [];
+    const n = notifier(errors, 100);
+    const whiskers = event('Whiskers');
+    const socks = event('Socks');
+    await n.push(whiskers);
+    await n.push(socks);
+    await n.stop();
+    await Promise.all([n.close(whiskers.id, 'plate_cleared'), n.close(socks.id, 'plate_cleared')]);
+    const edits = editsOf(chatId);
+    expect(edits.length).toBeLessThanOrEqual(2);
+    expect(edits.at(-1)?.text).toBe(
+      '2 notifications:\nWhiskers: print finished ✓ plate cleared\nSocks: print finished ✓ plate cleared',
+    );
+    // Chats from earlier tests may have blocked the bot; no edit may fail.
+    expect(
+      errors.filter((error) => (error as { method?: string }).method === 'editMessageText'),
+    ).toEqual([]);
+  });
+
+  it('drops a notification that closed while it was being queued', async () => {
+    const { chatId } = await linkedChat();
+    const n = notifier();
+    const whiskers = event('Whiskers');
+    const pushing = n.push(whiskers);
+    await n.close(whiskers.id, 'plate_cleared');
+    await pushing;
+    await n.stop();
+    expect(sentTo(chatId)).toEqual([]);
+  });
+
+  it('marks a message whose notification closed while it was being sent', async () => {
+    const { chatId } = await linkedChat({ closedMessages: 'mark' });
+    const n = notifier([], 200);
+    const whiskers = event('Whiskers');
+    await n.push(whiskers);
+    const stopping = n.stop();
+    await settle(50);
+    await n.close(whiskers.id, 'plate_cleared');
+    await stopping;
+    await until(() => editsOf(chatId).length === 1);
+    expect(editsOf(chatId).map((m) => m.text)).toEqual([
+      'Whiskers: print finished ✓ plate cleared',
+    ]);
   });
 });

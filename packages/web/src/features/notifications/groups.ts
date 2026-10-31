@@ -24,14 +24,16 @@ export interface NotificationDay {
 /**
  * What makes two notifications repeats: the same printer (a deleted one told apart by its name), the
  * same kind and the same reason. The line says why ("Needs a check after an emergency stop"), so only
- * the same reason collapses.
+ * the same reason collapses. A closed notification never collapses into an open one, nor into one
+ * closed for another reason: the line says how it closed.
  */
 function repeatKey(item: Notification): string {
   // Each hold notification says something of its own, so none of them collapse into another.
   if (item.hold !== null) return `hold:${item.id}`;
   // So does a bed warning: its numbers differ from one measurement to the next.
   if (item.bed !== null) return `bed:${item.id}`;
-  return `${item.printerId ?? `name:${item.printerName}`}|${item.kind}|${item.reason ?? ''}`;
+  const closed = item.closedAt === null ? 'open' : `closed:${item.closedReason ?? ''}`;
+  return `${item.printerId ?? `name:${item.printerName}`}|${item.kind}|${item.reason ?? ''}|${closed}`;
 }
 
 /** Adds `item` to its group in `groups`, or starts a group and appends it to `rows`. */

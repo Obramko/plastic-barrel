@@ -11252,6 +11252,8 @@ export interface paths {
                             /** Format: date-time */
                             createdAt: string;
                             readAt: string | null;
+                            closedAt: string | null;
+                            closedReason: ("plate_cleared" | "print_started" | "checked" | "online" | "warning_cleared" | "hold_ended" | "printer_removed" | "printer_archived") | null;
                         }[];
                     };
                 };
@@ -11549,6 +11551,13 @@ export interface paths {
                             language: "en" | "uk";
                             /** @description The time zone to write times in, by the same rule as `language`: a private chat gets its user’s effective time zone, a group the farm’s. */
                             timeZone: string;
+                            /** @description How long this chat collects notifications into one message, in seconds: the linked user’s effective `notificationGroupS` in a private chat, the farm’s in a group chat. */
+                            groupS: number;
+                            /**
+                             * @description What to do with a message about a state that has ended: `leave` it as it is, or `mark` it closed and remove its buttons. The linked user’s effective `closedMessages` in a private chat, the farm’s in a group chat.
+                             * @enum {string}
+                             */
+                            closedMessages: "leave" | "mark";
                         })[];
                     };
                 };
@@ -11960,8 +11969,13 @@ export interface paths {
                                 spoolChangeMinS: number;
                                 /** @description The longest time a person takes to change a spool, in seconds. Kept for the scheduler, which will plan spool changes with it; nothing uses it yet. */
                                 spoolChangeMaxS: number;
-                                /** @description How long notifications are collected into one message in every linked chat, in seconds. */
-                                telegramGroupS: number;
+                                /** @description How long notifications for one chat or app are collected into one message, in seconds; 0 sends each at once. */
+                                notificationGroupS: number;
+                                /**
+                                 * @description What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.
+                                 * @enum {string}
+                                 */
+                                closedMessages: "leave" | "mark";
                                 /** @description A printer's host board counts as overheating from this temperature, in °C (`printer_warning`). */
                                 hostTemperatureLimitC: number;
                                 /** @description A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`). */
@@ -12127,6 +12141,13 @@ export interface paths {
                                 spoolChangeMinS?: number;
                                 /** @description The longest time a person takes to change a spool, in seconds. Kept for the scheduler, which will plan spool changes with it; nothing uses it yet. */
                                 spoolChangeMaxS?: number;
+                                /** @description How long notifications for one chat or app are collected into one message, in seconds; 0 sends each at once. */
+                                notificationGroupS?: number;
+                                /**
+                                 * @description What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.
+                                 * @enum {string}
+                                 */
+                                closedMessages?: "leave" | "mark";
                                 /**
                                  * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
                                  * @enum {string}
@@ -12196,8 +12217,13 @@ export interface paths {
                                 spoolChangeMinS: number;
                                 /** @description The longest time a person takes to change a spool, in seconds. Kept for the scheduler, which will plan spool changes with it; nothing uses it yet. */
                                 spoolChangeMaxS: number;
-                                /** @description How long notifications are collected into one message in every linked chat, in seconds. */
-                                telegramGroupS: number;
+                                /** @description How long notifications for one chat or app are collected into one message, in seconds; 0 sends each at once. */
+                                notificationGroupS: number;
+                                /**
+                                 * @description What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.
+                                 * @enum {string}
+                                 */
+                                closedMessages: "leave" | "mark";
                                 /** @description A printer's host board counts as overheating from this temperature, in °C (`printer_warning`). */
                                 hostTemperatureLimitC: number;
                                 /** @description A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`). */
@@ -12404,8 +12430,13 @@ export interface paths {
                         spoolChangeMinS?: number | null;
                         /** @description The longest time a person takes to change a spool, in seconds. Kept for the scheduler, which will plan spool changes with it; nothing uses it yet. */
                         spoolChangeMaxS?: number | null;
-                        /** @description How long notifications are collected into one message in every linked chat, in seconds. */
-                        telegramGroupS?: number | null;
+                        /** @description How long notifications for one chat or app are collected into one message, in seconds; 0 sends each at once. */
+                        notificationGroupS?: number | null;
+                        /**
+                         * @description What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.
+                         * @enum {string|null}
+                         */
+                        closedMessages?: "leave" | "mark" | null;
                         /** @description A printer's host board counts as overheating from this temperature, in °C (`printer_warning`). */
                         hostTemperatureLimitC?: number | null;
                         /** @description A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`). */
@@ -12581,8 +12612,13 @@ export interface paths {
                                 spoolChangeMinS: number;
                                 /** @description The longest time a person takes to change a spool, in seconds. Kept for the scheduler, which will plan spool changes with it; nothing uses it yet. */
                                 spoolChangeMaxS: number;
-                                /** @description How long notifications are collected into one message in every linked chat, in seconds. */
-                                telegramGroupS: number;
+                                /** @description How long notifications for one chat or app are collected into one message, in seconds; 0 sends each at once. */
+                                notificationGroupS: number;
+                                /**
+                                 * @description What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.
+                                 * @enum {string}
+                                 */
+                                closedMessages: "leave" | "mark";
                                 /** @description A printer's host board counts as overheating from this temperature, in °C (`printer_warning`). */
                                 hostTemperatureLimitC: number;
                                 /** @description A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`). */
@@ -12748,6 +12784,13 @@ export interface paths {
                                 spoolChangeMinS?: number;
                                 /** @description The longest time a person takes to change a spool, in seconds. Kept for the scheduler, which will plan spool changes with it; nothing uses it yet. */
                                 spoolChangeMaxS?: number;
+                                /** @description How long notifications for one chat or app are collected into one message, in seconds; 0 sends each at once. */
+                                notificationGroupS?: number;
+                                /**
+                                 * @description What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.
+                                 * @enum {string}
+                                 */
+                                closedMessages?: "leave" | "mark";
                                 /**
                                  * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
                                  * @enum {string}
@@ -12817,8 +12860,13 @@ export interface paths {
                                 spoolChangeMinS: number;
                                 /** @description The longest time a person takes to change a spool, in seconds. Kept for the scheduler, which will plan spool changes with it; nothing uses it yet. */
                                 spoolChangeMaxS: number;
-                                /** @description How long notifications are collected into one message in every linked chat, in seconds. */
-                                telegramGroupS: number;
+                                /** @description How long notifications for one chat or app are collected into one message, in seconds; 0 sends each at once. */
+                                notificationGroupS: number;
+                                /**
+                                 * @description What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.
+                                 * @enum {string}
+                                 */
+                                closedMessages: "leave" | "mark";
                                 /** @description A printer's host board counts as overheating from this temperature, in °C (`printer_warning`). */
                                 hostTemperatureLimitC: number;
                                 /** @description A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`). */
@@ -13041,6 +13089,13 @@ export interface paths {
                         spoolChangeMinS?: number | null;
                         /** @description The longest time a person takes to change a spool, in seconds. Kept for the scheduler, which will plan spool changes with it; nothing uses it yet. */
                         spoolChangeMaxS?: number | null;
+                        /** @description How long notifications for one chat or app are collected into one message, in seconds; 0 sends each at once. */
+                        notificationGroupS?: number | null;
+                        /**
+                         * @description What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.
+                         * @enum {string|null}
+                         */
+                        closedMessages?: "leave" | "mark" | null;
                         /**
                          * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
                          * @enum {string|null}
@@ -13120,8 +13175,13 @@ export interface paths {
                                 spoolChangeMinS: number;
                                 /** @description The longest time a person takes to change a spool, in seconds. Kept for the scheduler, which will plan spool changes with it; nothing uses it yet. */
                                 spoolChangeMaxS: number;
-                                /** @description How long notifications are collected into one message in every linked chat, in seconds. */
-                                telegramGroupS: number;
+                                /** @description How long notifications for one chat or app are collected into one message, in seconds; 0 sends each at once. */
+                                notificationGroupS: number;
+                                /**
+                                 * @description What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.
+                                 * @enum {string}
+                                 */
+                                closedMessages: "leave" | "mark";
                                 /** @description A printer's host board counts as overheating from this temperature, in °C (`printer_warning`). */
                                 hostTemperatureLimitC: number;
                                 /** @description A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`). */
@@ -13287,6 +13347,13 @@ export interface paths {
                                 spoolChangeMinS?: number;
                                 /** @description The longest time a person takes to change a spool, in seconds. Kept for the scheduler, which will plan spool changes with it; nothing uses it yet. */
                                 spoolChangeMaxS?: number;
+                                /** @description How long notifications for one chat or app are collected into one message, in seconds; 0 sends each at once. */
+                                notificationGroupS?: number;
+                                /**
+                                 * @description What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.
+                                 * @enum {string}
+                                 */
+                                closedMessages?: "leave" | "mark";
                                 /**
                                  * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
                                  * @enum {string}
@@ -13356,8 +13423,13 @@ export interface paths {
                                 spoolChangeMinS: number;
                                 /** @description The longest time a person takes to change a spool, in seconds. Kept for the scheduler, which will plan spool changes with it; nothing uses it yet. */
                                 spoolChangeMaxS: number;
-                                /** @description How long notifications are collected into one message in every linked chat, in seconds. */
-                                telegramGroupS: number;
+                                /** @description How long notifications for one chat or app are collected into one message, in seconds; 0 sends each at once. */
+                                notificationGroupS: number;
+                                /**
+                                 * @description What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.
+                                 * @enum {string}
+                                 */
+                                closedMessages: "leave" | "mark";
                                 /** @description A printer's host board counts as overheating from this temperature, in °C (`printer_warning`). */
                                 hostTemperatureLimitC: number;
                                 /** @description A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`). */

@@ -48589,7 +48589,9 @@
                       "recipientIds",
                       "toGroupChats",
                       "createdAt",
-                      "readAt"
+                      "readAt",
+                      "closedAt",
+                      "closedReason"
                     ],
                     "properties": {
                       "id": {
@@ -48737,6 +48739,39 @@
                             "type": "string",
                             "format": "date-time",
                             "description": "When the caller marked it read; null while it is unread for them."
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "closedAt": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "When the state it describes ended and it closed by itself; null while it is open. A closed notification stays in the list but counts as unread for nobody."
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "closedReason": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "plate_cleared",
+                              "print_started",
+                              "checked",
+                              "online",
+                              "warning_cleared",
+                              "hold_ended",
+                              "printer_removed",
+                              "printer_archived"
+                            ],
+                            "description": "Why it closed, such as `plate_cleared`; null while it is open, and for a reason from a newer core that this server does not know."
                           },
                           {
                             "type": "null"
@@ -49370,7 +49405,9 @@
                         "required": [
                           "permissions",
                           "language",
-                          "timeZone"
+                          "timeZone",
+                          "groupS",
+                          "closedMessages"
                         ],
                         "properties": {
                           "permissions": {
@@ -49390,6 +49427,18 @@
                           "timeZone": {
                             "type": "string",
                             "description": "The time zone to write times in, by the same rule as `language`: a private chat gets its user’s effective time zone, a group the farm’s."
+                          },
+                          "groupS": {
+                            "type": "integer",
+                            "description": "How long this chat collects notifications into one message, in seconds: the linked user’s effective `notificationGroupS` in a private chat, the farm’s in a group chat."
+                          },
+                          "closedMessages": {
+                            "type": "string",
+                            "enum": [
+                              "leave",
+                              "mark"
+                            ],
+                            "description": "What to do with a message about a state that has ended: `leave` it as it is, or `mark` it closed and remove its buttons. The linked user’s effective `closedMessages` in a private chat, the farm’s in a group chat."
                           }
                         }
                       }
@@ -50058,7 +50107,8 @@
                         "clearMaxS",
                         "spoolChangeMinS",
                         "spoolChangeMaxS",
-                        "telegramGroupS",
+                        "notificationGroupS",
+                        "closedMessages",
                         "hostTemperatureLimitC",
                         "mcuTemperatureLimitC",
                         "onMyWayTimeoutMin",
@@ -50166,11 +50216,19 @@
                           "maximum": 3600,
                           "description": "The longest time a person takes to change a spool, in seconds. Kept for the scheduler, which will plan spool changes with it; nothing uses it yet."
                         },
-                        "telegramGroupS": {
+                        "notificationGroupS": {
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 600,
-                          "description": "How long notifications are collected into one message in every linked chat, in seconds."
+                          "description": "How long notifications for one chat or app are collected into one message, in seconds; 0 sends each at once."
+                        },
+                        "closedMessages": {
+                          "type": "string",
+                          "description": "What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.",
+                          "enum": [
+                            "leave",
+                            "mark"
+                          ]
                         },
                         "hostTemperatureLimitC": {
                           "type": "integer",
@@ -50578,6 +50636,20 @@
                           "maximum": 3600,
                           "description": "The longest time a person takes to change a spool, in seconds. Kept for the scheduler, which will plan spool changes with it; nothing uses it yet."
                         },
+                        "notificationGroupS": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 600,
+                          "description": "How long notifications for one chat or app are collected into one message, in seconds; 0 sends each at once."
+                        },
+                        "closedMessages": {
+                          "type": "string",
+                          "description": "What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.",
+                          "enum": [
+                            "leave",
+                            "mark"
+                          ]
+                        },
                         "displayStyleComputer": {
                           "type": "string",
                           "description": "How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).",
@@ -50715,7 +50787,8 @@
                         "clearMaxS",
                         "spoolChangeMinS",
                         "spoolChangeMaxS",
-                        "telegramGroupS",
+                        "notificationGroupS",
+                        "closedMessages",
                         "hostTemperatureLimitC",
                         "mcuTemperatureLimitC",
                         "onMyWayTimeoutMin",
@@ -50825,11 +50898,19 @@
                           "maximum": 3600,
                           "description": "The longest time a person takes to change a spool, in seconds. Kept for the scheduler, which will plan spool changes with it; nothing uses it yet."
                         },
-                        "telegramGroupS": {
+                        "notificationGroupS": {
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 600,
-                          "description": "How long notifications are collected into one message in every linked chat, in seconds."
+                          "description": "How long notifications for one chat or app are collected into one message, in seconds; 0 sends each at once."
+                        },
+                        "closedMessages": {
+                          "type": "string",
+                          "description": "What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.",
+                          "enum": [
+                            "leave",
+                            "mark"
+                          ]
                         },
                         "hostTemperatureLimitC": {
                           "type": "integer",
@@ -51319,14 +51400,26 @@
                     "maximum": 3600,
                     "description": "The longest time a person takes to change a spool, in seconds. Kept for the scheduler, which will plan spool changes with it; nothing uses it yet."
                   },
-                  "telegramGroupS": {
+                  "notificationGroupS": {
                     "type": [
                       "integer",
                       "null"
                     ],
                     "minimum": 0,
                     "maximum": 600,
-                    "description": "How long notifications are collected into one message in every linked chat, in seconds."
+                    "description": "How long notifications for one chat or app are collected into one message, in seconds; 0 sends each at once."
+                  },
+                  "closedMessages": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.",
+                    "enum": [
+                      "leave",
+                      "mark",
+                      null
+                    ]
                   },
                   "hostTemperatureLimitC": {
                     "type": [
@@ -51869,7 +51962,8 @@
                         "clearMaxS",
                         "spoolChangeMinS",
                         "spoolChangeMaxS",
-                        "telegramGroupS",
+                        "notificationGroupS",
+                        "closedMessages",
                         "hostTemperatureLimitC",
                         "mcuTemperatureLimitC",
                         "onMyWayTimeoutMin",
@@ -51977,11 +52071,19 @@
                           "maximum": 3600,
                           "description": "The longest time a person takes to change a spool, in seconds. Kept for the scheduler, which will plan spool changes with it; nothing uses it yet."
                         },
-                        "telegramGroupS": {
+                        "notificationGroupS": {
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 600,
-                          "description": "How long notifications are collected into one message in every linked chat, in seconds."
+                          "description": "How long notifications for one chat or app are collected into one message, in seconds; 0 sends each at once."
+                        },
+                        "closedMessages": {
+                          "type": "string",
+                          "description": "What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.",
+                          "enum": [
+                            "leave",
+                            "mark"
+                          ]
                         },
                         "hostTemperatureLimitC": {
                           "type": "integer",
@@ -52389,6 +52491,20 @@
                           "maximum": 3600,
                           "description": "The longest time a person takes to change a spool, in seconds. Kept for the scheduler, which will plan spool changes with it; nothing uses it yet."
                         },
+                        "notificationGroupS": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 600,
+                          "description": "How long notifications for one chat or app are collected into one message, in seconds; 0 sends each at once."
+                        },
+                        "closedMessages": {
+                          "type": "string",
+                          "description": "What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.",
+                          "enum": [
+                            "leave",
+                            "mark"
+                          ]
+                        },
                         "displayStyleComputer": {
                           "type": "string",
                           "description": "How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).",
@@ -52526,7 +52642,8 @@
                         "clearMaxS",
                         "spoolChangeMinS",
                         "spoolChangeMaxS",
-                        "telegramGroupS",
+                        "notificationGroupS",
+                        "closedMessages",
                         "hostTemperatureLimitC",
                         "mcuTemperatureLimitC",
                         "onMyWayTimeoutMin",
@@ -52636,11 +52753,19 @@
                           "maximum": 3600,
                           "description": "The longest time a person takes to change a spool, in seconds. Kept for the scheduler, which will plan spool changes with it; nothing uses it yet."
                         },
-                        "telegramGroupS": {
+                        "notificationGroupS": {
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 600,
-                          "description": "How long notifications are collected into one message in every linked chat, in seconds."
+                          "description": "How long notifications for one chat or app are collected into one message, in seconds; 0 sends each at once."
+                        },
+                        "closedMessages": {
+                          "type": "string",
+                          "description": "What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.",
+                          "enum": [
+                            "leave",
+                            "mark"
+                          ]
                         },
                         "hostTemperatureLimitC": {
                           "type": "integer",
@@ -53237,6 +53362,27 @@
                     "maximum": 3600,
                     "description": "The longest time a person takes to change a spool, in seconds. Kept for the scheduler, which will plan spool changes with it; nothing uses it yet."
                   },
+                  "notificationGroupS": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 600,
+                    "description": "How long notifications for one chat or app are collected into one message, in seconds; 0 sends each at once."
+                  },
+                  "closedMessages": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.",
+                    "enum": [
+                      "leave",
+                      "mark",
+                      null
+                    ]
+                  },
                   "displayStyleComputer": {
                     "type": [
                       "string",
@@ -53432,7 +53578,8 @@
                         "clearMaxS",
                         "spoolChangeMinS",
                         "spoolChangeMaxS",
-                        "telegramGroupS",
+                        "notificationGroupS",
+                        "closedMessages",
                         "hostTemperatureLimitC",
                         "mcuTemperatureLimitC",
                         "onMyWayTimeoutMin",
@@ -53540,11 +53687,19 @@
                           "maximum": 3600,
                           "description": "The longest time a person takes to change a spool, in seconds. Kept for the scheduler, which will plan spool changes with it; nothing uses it yet."
                         },
-                        "telegramGroupS": {
+                        "notificationGroupS": {
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 600,
-                          "description": "How long notifications are collected into one message in every linked chat, in seconds."
+                          "description": "How long notifications for one chat or app are collected into one message, in seconds; 0 sends each at once."
+                        },
+                        "closedMessages": {
+                          "type": "string",
+                          "description": "What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.",
+                          "enum": [
+                            "leave",
+                            "mark"
+                          ]
                         },
                         "hostTemperatureLimitC": {
                           "type": "integer",
@@ -53952,6 +54107,20 @@
                           "maximum": 3600,
                           "description": "The longest time a person takes to change a spool, in seconds. Kept for the scheduler, which will plan spool changes with it; nothing uses it yet."
                         },
+                        "notificationGroupS": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 600,
+                          "description": "How long notifications for one chat or app are collected into one message, in seconds; 0 sends each at once."
+                        },
+                        "closedMessages": {
+                          "type": "string",
+                          "description": "What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.",
+                          "enum": [
+                            "leave",
+                            "mark"
+                          ]
+                        },
                         "displayStyleComputer": {
                           "type": "string",
                           "description": "How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).",
@@ -54089,7 +54258,8 @@
                         "clearMaxS",
                         "spoolChangeMinS",
                         "spoolChangeMaxS",
-                        "telegramGroupS",
+                        "notificationGroupS",
+                        "closedMessages",
                         "hostTemperatureLimitC",
                         "mcuTemperatureLimitC",
                         "onMyWayTimeoutMin",
@@ -54199,11 +54369,19 @@
                           "maximum": 3600,
                           "description": "The longest time a person takes to change a spool, in seconds. Kept for the scheduler, which will plan spool changes with it; nothing uses it yet."
                         },
-                        "telegramGroupS": {
+                        "notificationGroupS": {
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 600,
-                          "description": "How long notifications are collected into one message in every linked chat, in seconds."
+                          "description": "How long notifications for one chat or app are collected into one message, in seconds; 0 sends each at once."
+                        },
+                        "closedMessages": {
+                          "type": "string",
+                          "description": "What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.",
+                          "enum": [
+                            "leave",
+                            "mark"
+                          ]
                         },
                         "hostTemperatureLimitC": {
                           "type": "integer",

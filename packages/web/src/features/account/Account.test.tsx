@@ -57,7 +57,8 @@ const FARM_SETTINGS = {
   timeZone: 'UTC',
   visitToleranceMin: 20,
   visitIntervalMin: 0,
-  telegramGroupS: 30,
+  notificationGroupS: 30,
+  closedMessages: 'leave',
   lightAuto: 'off',
   lightIdleMin: 5,
 } as const;
@@ -83,7 +84,7 @@ function serve({
   };
   let tokens = [shelfDisplay];
   let links = [chat];
-  let mine: { language?: string } = language === undefined ? {} : { language };
+  let mine: Record<string, unknown> = language === undefined ? {} : { language };
   const settings = () => ({
     farm: FARM_SETTINGS,
     mine,
@@ -95,6 +96,7 @@ function serve({
     if (path === '/api/settings/mine' && method === 'PUT') {
       if (refuseMine !== undefined) return { status: 400, body: { error: refuseMine } };
       mine = { ...mine, ...(body as object) };
+      for (const [key, value] of Object.entries(mine)) if (value === null) delete mine[key];
       return { status: 200, body: settings() };
     }
     if (path === '/api/tokens' && method === 'GET') return { status: 200, body: tokens };
@@ -210,6 +212,116 @@ describe('account', () => {
     const panel = screen.getByRole('tabpanel', { name: 'Notifications' });
     expect(within(panel).getByRole('region', { name: 'Telegram' })).toBeInTheDocument();
     expect(screen.queryByRole('form', { name: 'General settings' })).toBeNull();
+  });
+
+  describe('notification settings', () => {
+    it('shows the grouping window and the closed message choice above the linked chats', async () => {
+      renderAccount(serve(), 'notifications');
+
+      const panel = await screen.findByRole('tabpanel', { name: 'Notifications' });
+      const form = await within(panel).findByRole('form', { name: 'Notification settings' });
+      const window = within(form).getByRole('textbox', { name: 'Grouping window (seconds)' });
+      expect(window).toHaveValue('30');
+      expect(form).toHaveTextContent('Follows the farm: 30 seconds');
+      const closed = within(form).getByRole('radiogroup', { name: 'Messages already sent' });
+      expect(within(closed).getByRole('radio', { name: 'Leave as sent' })).toBeChecked();
+      expect(within(closed).getByRole('radio', { name: 'Mark as closed' })).not.toBeChecked();
+      expect(closed).toHaveAccessibleDescription(
+        /marks that line as closed\. Telegram supports both\. Follows the farm: leave as sent/,
+      );
+      expect(within(form).queryByRole('button', { name: /Use the farm’s/ })).toBeNull();
+      // Both come before the linked chats (spec 2.3).
+      const telegram = within(panel).getByRole('region', { name: 'Telegram' });
+      expect(
+        form.compareDocumentPosition(telegram) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it('saves my own grouping window and takes it back on request', async () => {
+      const fetch = serve();
+      renderAccount(fetch, 'notifications');
+      const user = userEvent.setup();
+
+      const form = await screen.findByRole('form', { name: 'Notification settings' });
+      const window = within(form).getByRole('textbox', { name: 'Grouping window (seconds)' });
+      await user.clear(window);
+      await user.type(window, '120');
+      await user.click(within(form).getByRole('button', { name: 'Save my settings' }));
+      await waitFor(() =>
+        expect(fetch.calls).toContainEqual({
+          method: 'PUT',
+          path: '/api/settings/mine',
+          body: { notificationGroupS: 120 },
+        }),
+      );
+
+      expect(form).toHaveTextContent('The farm’s value: 30 seconds');
+      await user.click(
+        await within(form).findByRole('button', { name: 'Use the farm’s grouping window' }),
+      );
+      expect(window).toHaveValue('30');
+      await user.click(within(form).getByRole('button', { name: 'Save my settings' }));
+      await waitFor(() =>
+        expect(fetch.calls).toContainEqual({
+          method: 'PUT',
+          path: '/api/settings/mine',
+          body: { notificationGroupS: null },
+        }),
+      );
+      await waitFor(() =>
+        expect(
+          within(form).queryByRole('button', { name: 'Use the farm’s grouping window' }),
+        ).toBeNull(),
+      );
+    });
+
+    it('saves my own choice for messages already sent and takes it back on request', async () => {
+      const fetch = serve();
+      renderAccount(fetch, 'notifications');
+      const user = userEvent.setup();
+
+      const form = await screen.findByRole('form', { name: 'Notification settings' });
+      await user.click(within(form).getByRole('radio', { name: 'Mark as closed' }));
+      await user.click(within(form).getByRole('button', { name: 'Save my settings' }));
+      await waitFor(() =>
+        expect(fetch.calls).toContainEqual({
+          method: 'PUT',
+          path: '/api/settings/mine',
+          body: { closedMessages: 'mark' },
+        }),
+      );
+
+      expect(form).toHaveTextContent('The farm’s value: leave as sent');
+      await user.click(
+        await within(form).findByRole('button', {
+          name: 'Use the farm’s choice for sent messages',
+        }),
+      );
+      expect(within(form).getByRole('radio', { name: 'Leave as sent' })).toBeChecked();
+      await user.click(within(form).getByRole('button', { name: 'Save my settings' }));
+      await waitFor(() =>
+        expect(fetch.calls).toContainEqual({
+          method: 'PUT',
+          path: '/api/settings/mine',
+          body: { closedMessages: null },
+        }),
+      );
+    });
+
+    it('speaks Ukrainian', async () => {
+      renderAccount(serve({ language: 'uk' }), 'notifications');
+
+      const form = await screen.findByRole('form', { name: 'Налаштування сповіщень' });
+      expect(
+        within(form).getByRole('textbox', { name: 'Вікно групування (секунди)' }),
+      ).toBeInTheDocument();
+      const closed = within(form).getByRole('radiogroup', { name: 'Уже надіслані повідомлення' });
+      expect(within(closed).getByRole('radio', { name: 'Залишати як є' })).toBeChecked();
+      expect(
+        within(closed).getByRole('radio', { name: 'Позначати закритими' }),
+      ).toBeInTheDocument();
+      expect(closed).toHaveAccessibleDescription(/Telegram підтримує обидва варіанти\./);
+    });
   });
 
   it('keeps the chosen tab in the address, without a new history entry', async () => {
