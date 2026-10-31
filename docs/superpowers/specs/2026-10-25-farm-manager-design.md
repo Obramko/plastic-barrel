@@ -1375,6 +1375,11 @@ date, in a group (12.4as) if the person wants.
 
 {12.4au} An integration with the Orca slicer's cloud, for example to read filament profiles from it.
 
+{12.4aw} The manager as the Spoolman endpoint for the printers' Moonraker. Moonraker on every printer
+points at the manager, which passes the requests on to the farm's one Spoolman (5.4). A printer then
+cannot use another Spoolman, and the check that compares a printer's Spoolman with the farm's becomes
+part of setting up the printer.
+
 {12.5} Doubtful: a customer portal.
 
 ## 13. Left to the builder
