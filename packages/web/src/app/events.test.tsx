@@ -7,7 +7,7 @@ import { FARM_LOCATION, printer, visitPlan, visitResponse } from '../test/fixtur
 import type { PrinterView, VisitResponse } from './api.ts';
 import { backoffMs, type EventSocket, mergePrinter, useEvents } from './events.ts';
 import { HOLD_KEY } from './hold.ts';
-import { connectionKey, PRINTERS_KEY, VISIT_KEY } from './printers.ts';
+import { connectionKey, lightsKey, PRINTERS_KEY, VISIT_KEY } from './printers.ts';
 
 describe('mergePrinter', () => {
   const mittens = printer();
@@ -229,6 +229,20 @@ describe('useEvents', () => {
     expect(queryClient.getQueryState(['notifications'])?.isInvalidated).toBe(false);
     act(() => sockets[0]?.send({ type: 'notifications_changed' }));
     expect(queryClient.getQueryState(['notifications'])?.isInvalidated).toBe(true);
+  });
+
+  it('makes the lights of the printers a light serves stale, and no others', () => {
+    mountHook();
+    act(() => sockets[0]?.open());
+    queryClient.setQueryData(lightsKey('p1'), []);
+    queryClient.setQueryData(lightsKey('p2'), []);
+    queryClient.setQueryData(lightsKey('p3'), []);
+    act(() =>
+      sockets[0]?.send({ type: 'light.changed', lightId: 'p1:Frame', printerIds: ['p1', 'p2'] }),
+    );
+    expect(queryClient.getQueryState(lightsKey('p1'))?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(lightsKey('p2'))?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(lightsKey('p3'))?.isInvalidated).toBe(false);
   });
 
   it('re-renders for a burst of messages at most once a minute, and keeps the exact last time', () => {

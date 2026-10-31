@@ -11,6 +11,7 @@ import {
   bedLevels,
   cell,
   fakeFetch,
+  lightLevels,
   me,
   printer,
   TEST_NOW,
@@ -68,6 +69,7 @@ function serve(
       },
       'printer',
     ),
+    ...lightLevels({}, 'printer'),
     coolingMin: {
       value: own.coolingMin ?? options.profileCoolingMin ?? 30,
       from:
@@ -122,6 +124,10 @@ function serve(
       return { status: 200, body: current };
     }
     if (method === 'DELETE' && path === `/api/printers/${current.id}`) return { status: 204 };
+    if (path.endsWith('/light-descriptors')) return { status: 200, body: [] };
+    if (path.endsWith('/light-candidates')) {
+      return { status: 200, body: { pins: [], leds: [], macros: [], devices: null, strips: null } };
+    }
     return { status: 404, body: { error: 'Not found' } };
   });
 }
@@ -193,6 +199,34 @@ describe('printer settings', () => {
     const offline = within(own).getByLabelText('Report a lost connection after (minutes)');
     expect(offline).toHaveAttribute('placeholder', '5');
     expect(offline).toHaveAccessibleDescription(/Empty uses the farm value: 5 minutes\./);
+  });
+
+  it('sets the printer’s light settings, and shows its lights only with lights.manage', async () => {
+    const fetch = serve(me({ ...manager, permissions: [...manager.permissions, 'lights.manage'] }));
+    renderSettings(fetch);
+    const user = userEvent.setup();
+    const own = await screen.findByRole('form', { name: 'Own settings' });
+    const settings = within(own).getByRole('group', { name: 'Light settings' });
+    const auto = within(settings).getByRole('radiogroup', { name: 'Auto light' });
+    expect(auto).toHaveAccessibleDescription('Follows the farm: off');
+    await user.click(within(auto).getByRole('radio', { name: 'On' }));
+    expect(auto).toHaveAccessibleDescription('The farm’s value: off');
+    await user.click(within(own).getByRole('button', { name: 'Save own settings' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: `/api/printers/${luna.id}/settings`,
+        body: { lightAuto: 'on' },
+      }),
+    );
+    expect(await screen.findByRole('heading', { name: 'Lights' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add a light' })).toBeInTheDocument();
+  });
+
+  it('keeps the printer’s lights from someone who may not change them', async () => {
+    renderSettings(serve(manager));
+    await screen.findByRole('form', { name: 'Own settings' });
+    expect(screen.queryByRole('heading', { name: 'Lights' })).toBeNull();
   });
 
   it('says the printer inherits from its profile when the profile sets a value', async () => {

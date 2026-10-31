@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { type DeliveryRecord, planDelivery } from './builtin-delivery.ts';
-import type { BuiltinRole } from './builtin-roles.ts';
+import { BUILTIN_ROLES, type BuiltinRole } from './builtin-roles.ts';
 
 function role(name: string, permissions: string[], isAdmin = false): BuiltinRole {
   return { name, isAdmin, labels: { en: name, uk: name }, permissions };
@@ -87,5 +87,23 @@ describe('planDelivery', () => {
     expect([...existing]).toEqual(['operator']);
     plan.record.operator = [];
     expect(record.operator).toEqual(['printers.view']);
+  });
+});
+
+describe('the camera light permissions', () => {
+  it('an install that was delivered the old defaults gets the new light permissions added', () => {
+    const record: DeliveryRecord = {
+      admin: [],
+      operator: ['notifications.view', 'printers.operate', 'printers.view', 'tokens.own'],
+      viewer: ['notifications.view', 'printers.view'],
+    };
+    const plan = planDelivery(BUILTIN_ROLES, record, new Set(['admin', 'operator', 'viewer']));
+    expect(plan.create).toEqual([]);
+    expect(plan.add).toEqual([
+      { name: 'operator', permissions: ['lights.control', 'lights.use'] },
+      { name: 'viewer', permissions: ['lights.use'] },
+    ]);
+    expect(plan.record.operator).toContain('lights.control');
+    expect(plan.record.viewer).toContain('lights.use');
   });
 });

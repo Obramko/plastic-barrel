@@ -38,7 +38,8 @@ type Message =
   | { type: 'block_warnings'; warnings: BlockWarning[] }
   | { type: 'visit'; locationId: string; visit: VisitBody }
   | { type: 'presence'; locationId: string }
-  | { type: 'rounds'; forecast: ForecastOut };
+  | { type: 'rounds'; forecast: ForecastOut }
+  | { type: 'light.changed'; lightId: string; printerIds: string[] };
 
 /**
  * What a client would notice in the warnings: which print runs into which block, and the minute it
@@ -327,6 +328,13 @@ export async function registerEvents(
     for (const client of clients) {
       if (!client.principal.permissions.has('printers.view')) continue;
       sendThrottled(client, `presence:${locationId}`, { type: 'presence', locationId });
+    }
+  });
+  // A light's mode, state or health changed: clients read the light again.
+  deps.hooks.lightChanged.tapPromise(TAP, async ({ lightId, printerIds }) => {
+    for (const client of clients) {
+      if (!client.principal.permissions.has('printers.view')) continue;
+      send(client, { type: 'light.changed', lightId, printerIds });
     }
   });
   const stopWatchingSettings = deps.settings.onChange((change) => {

@@ -59,6 +59,13 @@ const DEFAULTS = {
   dropInMin: 20,
   fullSpoolG: 1000,
   runoutIdleMaxMin: 120,
+  lightAuto: 'off',
+  lightIdleMin: 5,
+  lightOnDelayS: 2,
+  lightOffGraceS: 10,
+  lightControl: 'manager',
+  lightBrightnessPct: 100,
+  lightColour: '#ffffff',
 };
 /** What applies to a person also has the settings only a person holds. */
 const EFFECTIVE_DEFAULTS = {
@@ -147,6 +154,34 @@ describe('settings API', () => {
     const response = await put(viewer, 'mine', { telegramGroupS: 5 });
     expect(response.statusCode).toBe(400);
     expect(response.json().error).toMatch(/telegramGroupS/);
+  });
+
+  it('lets a person keep their own camera light auto switch and idle time, and no other light value', async () => {
+    const set = await put(viewer, 'mine', { lightAuto: 'on', lightIdleMin: 0 });
+    expect(set.statusCode).toBe(200);
+    expect(set.json().mine).toMatchObject({ lightAuto: 'on', lightIdleMin: 0 });
+    expect(set.json().effective).toMatchObject({ lightAuto: 'on', lightIdleMin: 0 });
+    expect((await get(admin)).json().effective).toMatchObject({ lightAuto: 'off' });
+    const cleared = await put(viewer, 'mine', { lightAuto: null, lightIdleMin: null });
+    expect(cleared.json().mine).not.toHaveProperty('lightAuto');
+    expect(cleared.json().mine).not.toHaveProperty('lightIdleMin');
+    const refused = await put(viewer, 'mine', { lightOnDelayS: 5 });
+    expect(refused.statusCode).toBe(400);
+    expect(refused.json().error).toMatch(/lightOnDelayS/);
+  });
+
+  it('refuses a brightness of 0 and an unknown control', async () => {
+    expect((await put(admin, 'farm', { lightBrightnessPct: 0 })).statusCode).toBe(400);
+    expect((await put(admin, 'farm', { lightControl: 'owner' })).statusCode).toBe(400);
+  });
+
+  it.each([
+    ['a colour without the hash', { lightColour: 'ffaa00' }],
+    ['a three digit colour', { lightColour: '#fa0' }],
+  ] as const)('refuses %s as a farm light value with invalid_setting', async (_, payload) => {
+    const response = await put(admin, 'farm', payload);
+    expect(response.statusCode).toBe(400);
+    expect(response.json().code).toBe('invalid_setting');
   });
 
   it('keeps a person’s display, table sort and group order, and clears them with null', async () => {

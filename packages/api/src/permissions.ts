@@ -4,12 +4,16 @@ import type { Labels } from '@plastic-barrel/core';
  * Every permission the core knows (spec 6). Extensions will add their own later.
  *
  * `users.manage` and `roles.manage` are restricted: whoever holds either can give themselves every
- * other permission, so grant them only to people you would make admins. See docs/api/permissions.md.
+ * other permission, so grant them only to people you would make admins. `lights.manage` is restricted
+ * too, because it chooses the addresses the server calls. See docs/api/permissions.md.
  */
 export const PERMISSIONS = [
   'blocks.manage',
   'channels.link',
   'clearing.hold',
+  'lights.control',
+  'lights.manage',
+  'lights.use',
   'locations.manage',
   'notifications.manage',
   'notifications.view',

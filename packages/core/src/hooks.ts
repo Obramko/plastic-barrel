@@ -260,6 +260,17 @@ export interface FarmHooks {
    */
   presenceChanged: AsyncParallelHook<[PresenceChanged]>;
   beforeStart: AsyncSeriesBailHook<[GuardContext], GuardVerdict | undefined>;
+  /**
+   * A light's mode, its known state or its health changed (camera light spec, section 10). Carries
+   * the light and the printers it serves; clients read the light again.
+   */
+  lightChanged: AsyncParallelHook<[LightChange]>;
+}
+
+/** Which light changed, and which printers it serves. */
+export interface LightChange {
+  lightId: string;
+  printerIds: string[];
 }
 
 export function createFarmHooks(): FarmHooks {
@@ -275,6 +286,7 @@ export function createFarmHooks(): FarmHooks {
     spoolReplaced: new AsyncParallelHook(['change']),
     presenceChanged: new AsyncParallelHook(['change']),
     beforeStart: new AsyncSeriesBailHook(['context']),
+    lightChanged: new AsyncParallelHook(['change']),
   };
 }
 

@@ -18,6 +18,12 @@ export type PlacesOpen = (typeof PLACES_OPEN)[number];
 export const ON_OFF = ['on', 'off'] as const;
 export type OnOff = (typeof ON_OFF)[number];
 
+/**
+ * Who is in charge of a camera light (camera light spec, section 6): `together` shares it with the
+ * printer, `manager` gives the manager sole charge, `enforced` also corrects it every 30 seconds.
+ */
+export const LIGHT_CONTROLS = ['together', 'manager', 'enforced'] as const;
+
 /** Where a stored file's bytes live: on the data volume's disk, or in a database row. */
 export const FILE_BACKENDS = ['disk', 'database'] as const;
 export type FileBackend = (typeof FILE_BACKENDS)[number];
@@ -187,6 +193,26 @@ export interface Settings {
   fullSpoolG: number;
   /** The longest idle time after a runout for which runout advice is given, in minutes (spec 4.5.8). */
   runoutIdleMaxMin: number;
+  /**
+   * Whether a camera view turns the camera light on by itself (camera light spec, section 7). A
+   * person's own value beats the printer's, whichever way it points.
+   */
+  lightAuto: OnOff;
+  /**
+   * How many minutes a viewer may sit without using the page before its claim on the light ends;
+   * 0 means never (camera light spec, section 7). A person's own value beats the printer's.
+   */
+  lightIdleMin: number;
+  /** How long to wait after switching the light on before the camera takes its picture, in seconds. */
+  lightOnDelayS: number;
+  /** How long the light stays on after the last viewer left, in seconds. */
+  lightOffGraceS: number;
+  /** Who is in charge of the light: `together`, `manager` or `enforced` (camera light spec, section 6). */
+  lightControl: (typeof LIGHT_CONTROLS)[number];
+  /** How bright the light shines when the manager turns it on, in percent. */
+  lightBrightnessPct: number;
+  /** The colour the light shines in when the manager turns it on, as `#rrggbb`; `#ffffff` is white. */
+  lightColour: string;
 }
 
 export type SettingKey = keyof Settings;
@@ -195,7 +221,8 @@ export type SettingKey = keyof Settings;
  * printer model, a printer profile, an order, or a person. A setting's scopes pick one chain of them
  * (`resolveSetting`): where a printer stands (farm, location, place, printer), what a printer is
  * (farm, model, profile, printer), one order (farm, order) or a person (farm, user). No setting
- * belongs to the person's chain and a printer's at once.
+ * belongs to the person's chain and a printer's at once, except the light scale of the camera
+ * light (farm, model, profile, printer, user), where a person's own value wins over the printer's.
  */
 export type SettingScope =
   | 'farm'
@@ -225,7 +252,9 @@ export type UserSettingKey =
   | 'displaySortPhone'
   | 'attentionGroupOrder'
   | 'animations'
-  | 'tabBadge';
+  | 'tabBadge'
+  | 'lightAuto'
+  | 'lightIdleMin';
 export type UserSettings = Pick<Settings, UserSettingKey>;
 /** The settings a printer model, a printer profile and a printer may override. */
 export type PrinterSettingKey =
@@ -238,7 +267,14 @@ export type PrinterSettingKey =
   | 'swapStrategy'
   | 'reservationMinSavingMin'
   | 'preheatMin'
-  | 'startMeshMin';
+  | 'startMeshMin'
+  | 'lightAuto'
+  | 'lightIdleMin'
+  | 'lightOnDelayS'
+  | 'lightOffGraceS'
+  | 'lightControl'
+  | 'lightBrightnessPct'
+  | 'lightColour';
 export type PrinterSettings = Pick<Settings, PrinterSettingKey>;
 
 export type SettingType =
@@ -268,6 +304,11 @@ const BOTH: readonly SettingScope[] = ['farm', 'user'];
 const PERSONAL: readonly SettingScope[] = ['user'];
 /** Set for the farm, and differently for a model, a profile and a printer (ADR 0013 `catalog`). */
 const CATALOG: readonly SettingScope[] = ['farm', 'model', 'profile', 'printer'];
+/**
+ * The `light` scale of the camera light spec, section 7: set like a catalog setting and by a person
+ * too. A person's own value wins over the printer's, both ways.
+ */
+const LIGHT: readonly SettingScope[] = ['farm', 'model', 'profile', 'printer', 'user'];
 /** Set for the farm, and for each place a printer stands on: its location, its place and the printer. */
 export const EQUIPMENT: readonly SettingScope[] = ['farm', 'location', 'place', 'printer'];
 
@@ -539,6 +580,38 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
     type: { kind: 'integer', minimum: 0, maximum: 1440 },
     default: 120,
     scopes: ['farm'],
+  },
+  // The camera light (camera light spec, section 7).
+  lightAuto: { type: { kind: 'choice', values: ON_OFF }, default: 'off', scopes: LIGHT },
+  lightIdleMin: {
+    type: { kind: 'integer', minimum: 0, maximum: 720 },
+    default: 5,
+    scopes: LIGHT,
+  },
+  lightOnDelayS: {
+    type: { kind: 'integer', minimum: 0, maximum: 60 },
+    default: 2,
+    scopes: CATALOG,
+  },
+  lightOffGraceS: {
+    type: { kind: 'integer', minimum: 0, maximum: 600 },
+    default: 10,
+    scopes: CATALOG,
+  },
+  lightControl: {
+    type: { kind: 'choice', values: LIGHT_CONTROLS },
+    default: 'manager',
+    scopes: CATALOG,
+  },
+  lightBrightnessPct: {
+    type: { kind: 'integer', minimum: 1, maximum: 100 },
+    default: 100,
+    scopes: CATALOG,
+  },
+  lightColour: {
+    type: { kind: 'text', maxLength: 7, check: (value) => /^#[0-9a-f]{6}$/i.test(value) },
+    default: '#ffffff',
+    scopes: CATALOG,
   },
 };
 

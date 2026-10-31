@@ -39,6 +39,9 @@ export type PrinterModel =
 export type PrinterProfile =
   paths['/api/printer-profiles']['get']['responses'][200]['content']['application/json'][number];
 export type BedView = PrinterModel['bed'];
+/** A light as `GET /api/printers/{id}/lights` describes it: its mode, state and what it supports. */
+export type LightView =
+  paths['/api/printers/{id}/lights']['get']['responses'][200]['content']['application/json'][number];
 
 /** The stable name of an API error (docs/api/errors.md). */
 export type ErrorCode = NonNullable<
@@ -121,6 +124,12 @@ const ERROR_TEXTS: Record<ErrorCode, MessageDescriptor> = {
   power_source_in_use: msg`Printers still draw from this power source. Point them elsewhere first.`,
   power_source_other_location: msg`That power source is in another location than the printer.`,
   unknown_power_source: msg`That power source no longer exists. Reload the page.`,
+  camera_not_found: msg`The printer no longer has this camera. Reload the page.`,
+  lease_not_found: msg`The camera light lost track of this page. It starts again by itself.`,
+  light_not_found: msg`That light no longer exists. Reload the page.`,
+  light_address_refused: msg`The server does not call this address. Only addresses in private networks are allowed.`,
+  light_name_taken: msg`Another light already has this name.`,
+  printer_unreachable: msg`The printer did not answer. Check that it is on and try again.`,
 };
 
 function isErrorCode(code: unknown): code is ErrorCode {

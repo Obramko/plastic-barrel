@@ -1,6 +1,8 @@
 import type { BedMeshReading } from './bed-level.ts';
 import type { Camera } from './camera.ts';
 import type { HostInfo, PrinterFile } from './host.ts';
+import type { ResolvedLight } from './light/light.ts';
+import type { LightDriver } from './light/runner.ts';
 import type { ConnectionState, PrinterSnapshot } from './printer.ts';
 import type { TemperatureSeries } from './temperatures.ts';
 
@@ -64,6 +66,20 @@ export interface SpoolmanSpool extends SpoolReading {
   unused: boolean;
 }
 
+/**
+ * What a printer offers as a light, read without changing anything (camera light spec, section 7):
+ * its Klipper pins with whether each takes PWM, its LEDs and its macros, and Moonraker's power
+ * devices and WLED strips. A list is null when the printer has no such part (no `[power]`, no
+ * `[wled]`), and empty when it has the part with nothing in it.
+ */
+export interface LightCandidates {
+  pins: Array<{ name: string; pwm: boolean }>;
+  leds: string[];
+  macros: string[];
+  devices: Array<{ name: string; type: string; lockedWhilePrinting: boolean }> | null;
+  strips: string[] | null;
+}
+
 /** One printer connection. Vendor details stay behind this interface (spec 5.2.2). */
 export interface PrinterAdapter {
   start(): void;
@@ -99,6 +115,16 @@ export interface PrinterAdapter {
    * asked and never changed. Rejects when Spoolman cannot be asked. Optional, like `setSpool`.
    */
   sameFilamentSpools?(spoolId: string): Promise<SpoolmanSpool[]>;
+  /**
+   * What the printer offers as a light, asked of it now. Rejects when it cannot be asked. Optional:
+   * only adapters of printers that can switch lights offer it.
+   */
+  lightCandidates?(): Promise<LightCandidates>;
+  /**
+   * A driver that switches one of the printer's lights, or null when the light is of a kind this
+   * printer does not drive (WLED over HTTP). Every command goes through the adapter's write guard.
+   */
+  lightDriver?(light: ResolvedLight): LightDriver | null;
 }
 
 export function emptySnapshot(connection: ConnectionState = 'connecting'): PrinterSnapshot {

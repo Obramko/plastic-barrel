@@ -1,0 +1,683 @@
+import type { Clock } from '../clock.ts';
+import type { LeaseHolder, LightEngine, WantedLight } from './engine.ts';
+import type { LightLevel, LightTuning, ResolvedLight } from './light.ts';
+
+/** What a light is, or is to be: on with a level, or off. */
+export interface LightState {
+  on: boolean;
+  /** The level of a light that is on; null when it is off or the kind has no level. */
+  level: LightLevel | null;
+}
+
+/** Switches one light. Kind-specific drivers live in the adapters. */
+export interface LightDriver {
+  /** The light as it is now, or null when its kind cannot be read (a pair of macros). */
+  read(): Promise<LightState | null>;
+  /** Rejects when the device refuses or cannot be reached. */
+  set(state: LightState): Promise<void>;
+}
+
+/**
+ * `not_responding`: an "on" failed twice, or a light is not found on its printer; `stuck_on`: an
+ * "off" has failed for three minutes (camera light spec, section 9).
+ */
+export type LightHealth = 'ok' | 'not_responding' | 'stuck_on';
+
+/**
+ * A driver's answer that the light is not on the device at all, such as a pin the printer does not
+ * list. Nothing is retried for it: the light is marked not responding until the wanted state changes
+ * or the printer connects again.
+ */
+export class LightMissingError extends Error {}
+
+/** Timers the runner needs, injected so tests control time. */
+export interface Scheduler {
+  /** Runs `fn` after `ms`; returns a function that cancels it. */
+  after(ms: number, fn: () => void): () => void;
+}
+
+/** The real timers, for production wiring only. */
+export const timerScheduler: Scheduler = {
+  after(ms, fn) {
+    const timer = setTimeout(fn, ms);
+    return () => clearTimeout(timer);
+  },
+};
+
+/** One command to a light, for the printer's event log (spec 9). */
+export interface LightLogEvent {
+  lightId: string;
+  printerIds: string[];
+  action: 'on' | 'off';
+  level: LightLevel | null;
+  /** Why it was sent: the wanted state's reason, or `settle` for the check after a connection. */
+  reason: WantedLight['reason'] | 'settle' | 'enforce' | 'retire';
+  /** Who held leases on the light when it was sent. */
+  holders: LeaseHolder[];
+  ok: boolean;
+  /** The device's message when it failed. */
+  error: string | null;
+}
+
+/** How a light can be reached, as the runner needs to know it. */
+export interface AttachOptions {
+  /**
+   * The printer whose connection the driver goes through, so `printerConnected` reaches it; null for
+   * a light reached directly (WLED over HTTP).
+   */
+  via: string | null;
+  /** Whether the light can be reached now, so the check of section 6 runs at once. */
+  reachable: boolean;
+}
+
+/** Turns what the engine wants into driver calls, with the retries and controls of the spec. */
+export interface LightRunner {
+  /** Starts running a light, or takes its new driver and tuning when it runs already. */
+  attach(
+    light: ResolvedLight,
+    driver: LightDriver,
+    tuning: LightTuning,
+    options: AttachOptions,
+  ): void;
+  /**
+   * Stops running a light. A light the manager may have turned on is switched off first through
+   * the driver it had, so a changed descriptor does not leave the old pin burning.
+   */
+  detach(lightId: string): Promise<void>;
+  /**
+   * A printer's connection came up: a command that failed is sent again now, and a light the
+   * manager owns (manager only or enforced), in auto with nobody looking, is read and switched off
+   * when it is on or cannot be read (spec 6).
+   */
+  printerConnected(printerId: string): void;
+  health(lightId: string): LightHealth;
+  /** Whether the light is on as far as the manager knows; null when it does not know. */
+  isOn(lightId: string): boolean | null;
+  /**
+   * Waits until every one of these lights that is wanted on has been on for its full turn-on delay,
+   * or has failed. Resolves with the lights that failed; rejects when `signal` aborts.
+   */
+  waitReady(lightIds: string[], signal?: AbortSignal): Promise<{ failed: string[] }>;
+  onHealth(listener: (lightId: string, health: LightHealth) => void): () => void;
+  /** Called after a light's known state changed (on, off, unknown). */
+  onState(listener: (lightId: string) => void): () => void;
+  /** Cancels every timer; for shutting down. */
+  stop(): void;
+}
+
+/** Retry after a failed "on" (spec 9: once, after 5 s). */
+const ON_RETRY_MS = 5_000;
+/** Retries after a failed "off": 10 s, 30 s, 1 min, then every minute (spec 9). */
+const OFF_RETRY_MS = [10_000, 30_000, 60_000];
+const OFF_RETRY_EVERY_MS = 60_000;
+/** How long an "off" may fail before the light counts as stuck on (spec 9). */
+const STUCK_AFTER_MS = 180_000;
+/** How often an enforced light is checked (spec 6). */
+export const ENFORCE_EVERY_MS = 30_000;
+
+interface Failure {
+  /** What the failed command wanted. */
+  want: boolean;
+  /** When the first command of this run failed. */
+  since: number;
+  attempts: number;
+  /** The retry timer fired, so the next evaluation may send again. */
+  due: boolean;
+  /** An "on" that failed twice, or a manual command: no more retries until the wanted state changes. */
+  gaveUp: boolean;
+}
+
+interface Track {
+  light: ResolvedLight;
+  driver: LightDriver;
+  tuning: LightTuning;
+  via: string | null;
+  /** The light as the last successful command or read left it; null when unknown. */
+  known: { on: boolean; level: LightLevel | null } | null;
+  /** The manager may have turned it on and has not turned it off since. */
+  mayBeOn: boolean;
+  /** When an "on" last succeeded, for the turn-on delay. */
+  onSince: number | null;
+  /** "Together": the light was on already when looking started, so the manager leaves it. */
+  leftAlone: boolean;
+  busy: boolean;
+  /** Something changed while a command was in flight; evaluate again afterwards. */
+  again: boolean;
+  /** A connection came up while the light was busy; run the check of section 6 afterwards. */
+  settlePending: boolean;
+  failure: Failure | null;
+  health: LightHealth;
+  cancelRetry: (() => void) | null;
+  cancelStuck: (() => void) | null;
+  cancelWake: (() => void) | null;
+  cancelEnforce: (() => void) | null;
+  waiters: Set<() => void>;
+}
+
+function sameLevel(a: LightLevel | null, b: LightLevel | null): boolean {
+  return a?.brightnessPct === b?.brightnessPct && a?.colour === b?.colour;
+}
+
+function message(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+export function createLightRunner(options: {
+  engine: LightEngine;
+  clock: Clock;
+  schedule: Scheduler;
+  log: (event: LightLogEvent) => void;
+}): LightRunner {
+  const { engine, clock, schedule, log } = options;
+  const tracks = new Map<string, Track>();
+  const healthListeners = new Set<(lightId: string, health: LightHealth) => void>();
+  const stateListeners = new Set<(lightId: string) => void>();
+  const now = () => clock.now().getTime();
+
+  const stopEngine = engine.onChange((lightIds) => {
+    for (const id of lightIds) evaluate(id);
+  });
+
+  const setHealth = (track: Track, health: LightHealth) => {
+    if (track.health === health) return;
+    track.health = health;
+    for (const listener of healthListeners) listener(track.light.id, health);
+  };
+
+  const stateChanged = (track: Track) => {
+    for (const waiter of [...track.waiters]) waiter();
+    for (const listener of stateListeners) listener(track.light.id);
+  };
+
+  const wake = (track: Track, wanted: WantedLight) => {
+    track.cancelWake?.();
+    track.cancelWake = null;
+    if (wanted.until === null) return;
+    const id = track.light.id;
+    track.cancelWake = schedule.after(Math.max(0, wanted.until.getTime() - now()), () => {
+      if (tracks.get(id) === track) evaluate(id);
+    });
+  };
+
+  const enforce = (track: Track) => {
+    track.cancelEnforce?.();
+    track.cancelEnforce = null;
+    if (track.tuning.control !== 'enforced') return;
+    const id = track.light.id;
+    track.cancelEnforce = schedule.after(ENFORCE_EVERY_MS, () => {
+      if (tracks.get(id) !== track) return;
+      enforce(track);
+      if (track.busy || track.failure !== null) return;
+      void inspect(track);
+    });
+  };
+
+  /** Enforced: read the light and correct it when it differs from what the manager wants. */
+  const inspect = async (track: Track) => {
+    track.busy = true;
+    let found: LightState | null = null;
+    try {
+      found = await track.driver.read();
+    } catch {
+      found = null;
+    }
+    track.busy = false;
+    if (tracks.get(track.light.id) !== track) return;
+    if (settleIfPending(track)) return;
+    if (found !== null) {
+      const wanted = engine.wanted(track.light.id, track.tuning);
+      if (found.on !== wanted.on) {
+        // Someone else switched it: what the manager knew no longer holds.
+        track.known = { on: found.on, level: found.level };
+        if (found.on) track.mayBeOn = true;
+        else track.onSince = null;
+        command(
+          track,
+          wanted.on,
+          wanted.on ? (wanted.level ?? track.tuning.level) : null,
+          'enforce',
+        );
+        return;
+      }
+    }
+    if (track.again) evaluate(track.light.id);
+  };
+
+  /** Runs a connection check that waited for the light to be free; true when one ran. */
+  const settleIfPending = (track: Track): boolean => {
+    if (!track.settlePending) return false;
+    track.settlePending = false;
+    settle(track);
+    return true;
+  };
+
+  const retryLater = (track: Track, manual: boolean) => {
+    const failure = track.failure;
+    if (failure === null) return;
+    // An "on", and any command of a manual mode, is tried twice; an automatic "off" until it works.
+    const delay =
+      failure.want || manual
+        ? failure.attempts === 1
+          ? ON_RETRY_MS
+          : null
+        : (OFF_RETRY_MS[failure.attempts - 1] ?? OFF_RETRY_EVERY_MS);
+    if (delay === null) {
+      failure.gaveUp = true;
+      if (failure.want || manual) setHealth(track, 'not_responding');
+      return;
+    }
+    const id = track.light.id;
+    track.cancelRetry?.();
+    track.cancelRetry = schedule.after(delay, () => {
+      track.cancelRetry = null;
+      if (tracks.get(id) !== track || track.failure !== failure) return;
+      failure.due = true;
+      evaluate(id);
+    });
+  };
+
+  const clearFailure = (track: Track) => {
+    track.cancelRetry?.();
+    track.cancelStuck?.();
+    track.cancelRetry = null;
+    track.cancelStuck = null;
+    track.failure = null;
+  };
+
+  /** An "off" that still fails three minutes after its first failure leaves the light stuck on. */
+  const watchStuck = (track: Track, failure: Failure) => {
+    track.cancelStuck?.();
+    const id = track.light.id;
+    track.cancelStuck = schedule.after(Math.max(0, failure.since + STUCK_AFTER_MS - now()), () => {
+      track.cancelStuck = null;
+      if (tracks.get(id) === track && track.failure?.want === false) setHealth(track, 'stuck_on');
+    });
+  };
+
+  const command = (
+    track: Track,
+    on: boolean,
+    level: LightLevel | null,
+    reason: LightLogEvent['reason'],
+  ) => {
+    const id = track.light.id;
+    const manual = reason === 'mode_on' || reason === 'mode_off';
+    track.busy = true;
+    track.again = false;
+    if (on) track.mayBeOn = true;
+    const event = {
+      lightId: id,
+      printerIds: [...track.light.printerIds],
+      action: on ? ('on' as const) : ('off' as const),
+      level,
+      reason,
+      holders: engine.holders(id),
+    };
+    track.driver.set({ on, level }).then(
+      () => {
+        log({ ...event, ok: true, error: null });
+        track.busy = false;
+        if (tracks.get(id) !== track) return;
+        clearFailure(track);
+        track.known = { on, level };
+        if (on) {
+          if (track.onSince === null) track.onSince = now();
+        } else {
+          track.mayBeOn = false;
+          track.onSince = null;
+        }
+        setHealth(track, 'ok');
+        stateChanged(track);
+        if (!settleIfPending(track)) evaluate(id);
+      },
+      (error: unknown) => {
+        log({ ...event, ok: false, error: message(error) });
+        track.busy = false;
+        if (tracks.get(id) !== track) return;
+        const previous = track.failure;
+        const failure: Failure =
+          previous !== null && previous.want === on
+            ? { ...previous, attempts: previous.attempts + 1, due: false }
+            : { want: on, since: now(), attempts: 1, due: false, gaveUp: false };
+        track.failure = failure;
+        track.known = null;
+        if (error instanceof LightMissingError) {
+          // A light the device does not have is not on, and asking again will not find it.
+          track.mayBeOn = false;
+          failure.gaveUp = true;
+          track.cancelStuck?.();
+          track.cancelStuck = null;
+          setHealth(track, 'not_responding');
+        } else {
+          if (!on && failure.attempts === 1) watchStuck(track, failure);
+          retryLater(track, manual);
+        }
+        stateChanged(track);
+        if (!settleIfPending(track) && track.again) evaluate(id);
+      },
+    );
+  };
+
+  /** Compares what the engine wants with what the manager knows and sends what is missing. */
+  const evaluate = (id: string) => {
+    const track = tracks.get(id);
+    if (track === undefined) return;
+    if (track.busy) {
+      track.again = true;
+      return;
+    }
+    const wanted = engine.wanted(id, track.tuning);
+    wake(track, wanted);
+    const manual = wanted.reason === 'mode_on' || wanted.reason === 'mode_off';
+    const onLevel = wanted.level ?? track.tuning.level;
+    const level = wanted.on ? onLevel : null;
+
+    const failure = track.failure;
+    if (failure !== null) {
+      if (failure.want !== wanted.on) clearFailure(track);
+      else if (failure.gaveUp || !failure.due) return;
+    }
+
+    if (track.tuning.control === 'together' && !manual) {
+      if (wanted.on) {
+        if (track.leftAlone) return;
+        if (track.mayBeOn && track.known?.on === true) {
+          if (!sameLevel(track.known.level, level)) command(track, true, level, wanted.reason);
+          return;
+        }
+        if (track.mayBeOn) {
+          command(track, true, level, wanted.reason);
+          return;
+        }
+        void startTogether(track, onLevel, wanted.reason);
+        return;
+      }
+      if (track.leftAlone) {
+        // The printer turned it on; it is the printer's to turn off.
+        track.leftAlone = false;
+        track.known = null;
+        track.onSince = null;
+        stateChanged(track);
+        return;
+      }
+      if (track.mayBeOn) command(track, false, null, wanted.reason);
+      return;
+    }
+
+    if (wanted.on) {
+      if (track.known?.on === true && sameLevel(track.known.level, level)) return;
+      command(track, true, level, wanted.reason);
+      return;
+    }
+    if (manual ? track.known?.on !== false : track.mayBeOn) {
+      command(track, false, null, wanted.reason);
+    }
+  };
+
+  /** "Together", at the start of looking: a light already on is the printer's and is left alone. */
+  const startTogether = async (
+    track: Track,
+    level: LightLevel,
+    reason: LightLogEvent['reason'],
+  ) => {
+    track.busy = true;
+    track.again = false;
+    let found: LightState | null = null;
+    try {
+      found = await track.driver.read();
+    } catch {
+      found = null;
+    }
+    track.busy = false;
+    if (tracks.get(track.light.id) !== track) return;
+    if (settleIfPending(track)) return;
+    const wanted = engine.wanted(track.light.id, track.tuning);
+    if (!wanted.on) {
+      if (track.again) evaluate(track.light.id);
+      return;
+    }
+    if (found?.on === true) {
+      track.leftAlone = true;
+      track.known = { on: true, level: found.level };
+      // It was on before anyone looked, so the picture is as good as it gets now.
+      track.onSince = now() - track.tuning.onDelayS * 1000;
+      stateChanged(track);
+      if (track.again) evaluate(track.light.id);
+      return;
+    }
+    command(track, true, level, reason);
+  };
+
+  /**
+   * The check after a connection (spec 6). The printer may have restarted while it was away, so
+   * what the manager knew of the light no longer counts: a manual mode or a lease is sent again,
+   * and a manager-owned light in auto with nobody looking is read and switched off when it is on.
+   * A light whose read fails is marked not responding and is not switched: the manager does not
+   * know that it is on.
+   */
+  const settle = (track: Track) => {
+    if (track.busy) {
+      track.settlePending = true;
+      return;
+    }
+    const id = track.light.id;
+    track.known = null;
+    track.onSince = null;
+    // A light the printer had on before is read again, so it is left alone, or not, as it is now.
+    track.leftAlone = false;
+    const failure = track.failure;
+    if (failure !== null) {
+      // The connection is back: send again now rather than waiting out the backoff.
+      track.cancelRetry?.();
+      track.cancelRetry = null;
+      failure.due = true;
+      failure.gaveUp = false;
+      evaluate(id);
+      return;
+    }
+    if (track.tuning.control === 'together' || engine.wanted(id, track.tuning).reason !== 'idle') {
+      evaluate(id);
+      return;
+    }
+    track.busy = true;
+    track.driver.read().then(
+      (found) => {
+        track.busy = false;
+        if (tracks.get(id) !== track) return;
+        if (track.health === 'not_responding') setHealth(track, 'ok');
+        if (settleIfPending(track)) return;
+        if (found?.on === false) {
+          track.known = { on: false, level: null };
+          track.mayBeOn = false;
+          stateChanged(track);
+          evaluate(id);
+          return;
+        }
+        // On, or a kind that cannot be read: switch it off to be sure.
+        track.mayBeOn = true;
+        if (engine.wanted(id, track.tuning).reason === 'idle') {
+          command(track, false, null, 'settle');
+        } else {
+          evaluate(id);
+        }
+      },
+      () => {
+        track.busy = false;
+        if (tracks.get(id) !== track) return;
+        setHealth(track, 'not_responding');
+        if (!settleIfPending(track)) evaluate(id);
+      },
+    );
+  };
+
+  const cancelAll = (track: Track) => {
+    track.cancelRetry?.();
+    track.cancelStuck?.();
+    track.cancelWake?.();
+    track.cancelEnforce?.();
+    track.cancelRetry = null;
+    track.cancelStuck = null;
+    track.cancelWake = null;
+    track.cancelEnforce = null;
+  };
+
+  return {
+    attach(light, driver, tuning, attachOptions) {
+      const existing = tracks.get(light.id);
+      if (existing !== undefined) {
+        const controlChanged = existing.tuning.control !== tuning.control;
+        existing.light = light;
+        existing.driver = driver;
+        existing.tuning = tuning;
+        existing.via = attachOptions.via;
+        // A reload with the same control keeps the enforcement timer, so frequent reloads cannot
+        // starve the 30-second check.
+        if (controlChanged) enforce(existing);
+        evaluate(light.id);
+        return;
+      }
+      const track: Track = {
+        light,
+        driver,
+        tuning,
+        via: attachOptions.via,
+        known: null,
+        mayBeOn: false,
+        onSince: null,
+        leftAlone: false,
+        busy: false,
+        again: false,
+        settlePending: false,
+        failure: null,
+        health: 'ok',
+        cancelRetry: null,
+        cancelStuck: null,
+        cancelWake: null,
+        cancelEnforce: null,
+        waiters: new Set(),
+      };
+      tracks.set(light.id, track);
+      enforce(track);
+      if (attachOptions.reachable) settle(track);
+      else evaluate(light.id);
+    },
+
+    async detach(lightId) {
+      const track = tracks.get(lightId);
+      if (track === undefined) return;
+      tracks.delete(lightId);
+      cancelAll(track);
+      stateChanged(track);
+      if (!track.mayBeOn || track.leftAlone) return;
+      const event = {
+        lightId,
+        printerIds: [...track.light.printerIds],
+        action: 'off' as const,
+        level: null,
+        reason: 'retire' as const,
+        holders: engine.holders(lightId),
+      };
+      try {
+        await track.driver.set({ on: false, level: null });
+        log({ ...event, ok: true, error: null });
+      } catch (error) {
+        log({ ...event, ok: false, error: message(error) });
+      }
+    },
+
+    printerConnected(printerId) {
+      for (const track of tracks.values()) {
+        if (track.via === printerId) settle(track);
+      }
+    },
+
+    health(lightId) {
+      return tracks.get(lightId)?.health ?? 'ok';
+    },
+
+    isOn(lightId) {
+      return tracks.get(lightId)?.known?.on ?? null;
+    },
+
+    waitReady(lightIds, signal) {
+      return new Promise((resolve, reject) => {
+        const pending = new Set(lightIds);
+        const failed = new Set<string>();
+        const cleanups: Array<() => void> = [];
+        const finish = () => {
+          for (const cleanup of cleanups) cleanup();
+          resolve({ failed: [...failed] });
+        };
+        const onAbort = () => {
+          for (const cleanup of cleanups) cleanup();
+          reject(signal?.reason);
+        };
+        if (signal?.aborted) {
+          reject(signal.reason);
+          return;
+        }
+        signal?.addEventListener('abort', onAbort, { once: true });
+        cleanups.push(() => signal?.removeEventListener('abort', onAbort));
+
+        const check = (id: string) => {
+          if (!pending.has(id)) return;
+          const track = tracks.get(id);
+          if (track === undefined) {
+            failed.add(id);
+            pending.delete(id);
+            return;
+          }
+          const wanted = engine.wanted(id, track.tuning);
+          if (!wanted.on) {
+            pending.delete(id);
+            return;
+          }
+          if (track.failure?.want === true && track.failure.gaveUp) {
+            failed.add(id);
+            pending.delete(id);
+            return;
+          }
+          if (track.onSince === null) return;
+          const readyAt = track.onSince + track.tuning.onDelayS * 1000;
+          if (now() >= readyAt) {
+            pending.delete(id);
+            return;
+          }
+          const cancel = schedule.after(readyAt - now(), () => {
+            check(id);
+            if (pending.size === 0) finish();
+          });
+          cleanups.push(cancel);
+        };
+
+        for (const id of lightIds) {
+          const track = tracks.get(id);
+          if (track === undefined) continue;
+          const waiter = () => {
+            check(id);
+            if (pending.size === 0) finish();
+          };
+          track.waiters.add(waiter);
+          cleanups.push(() => track.waiters.delete(waiter));
+        }
+        for (const id of lightIds) check(id);
+        if (pending.size === 0) finish();
+      });
+    },
+
+    onHealth(listener) {
+      healthListeners.add(listener);
+      return () => healthListeners.delete(listener);
+    },
+
+    onState(listener) {
+      stateListeners.add(listener);
+      return () => stateListeners.delete(listener);
+    },
+
+    stop() {
+      stopEngine();
+      for (const track of tracks.values()) cancelAll(track);
+    },
+  };
+}

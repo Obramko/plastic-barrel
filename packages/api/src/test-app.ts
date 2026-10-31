@@ -5,8 +5,11 @@ import {
   type CatalogSource,
   createFarmHooks,
   FakeClock,
+  FakeScheduler,
   type FarmHooks,
   FarmRuntime,
+  type LightDriver,
+  type LightService,
 } from '@plastic-barrel/core';
 import {
   AccountRepository,
@@ -17,6 +20,7 @@ import {
   FarmSecretRepository,
   type FileStore,
   HoldRepository,
+  LightRepository,
   LocationRepository,
   NotificationRepository,
   OnMyWayRepository,
@@ -44,6 +48,12 @@ import { filePolicy } from './file-policy.ts';
 import { createPermissionRegistry, PERMISSIONS, type PermissionRegistry } from './permissions.ts';
 import { createFarmStore } from './store.ts';
 
+/** A WLED controller that is always off and takes every command, so a test calls no address. */
+const offlineWled: LightDriver = {
+  read: async () => ({ on: false, level: null }),
+  set: async () => {},
+};
+
 export interface TestApp {
   app: FastifyInstance;
   /** The farm's permission registry; a test may declare permissions on it. */
@@ -55,6 +65,11 @@ export interface TestApp {
   places: PlaceRepository;
   locations: LocationRepository;
   powerSources: PowerSourceRepository;
+  lights: LightRepository;
+  /** The lights' timers, on the test clock: `advance` moves both. */
+  lightSchedule: FakeScheduler;
+  /** The running light service, to call what has no route, such as the server's own pictures. */
+  readonly lightService: LightService;
   printBlocks: PrintBlockRepository;
   schedules: ScheduleRepository;
   models: PrinterModelRepository;
@@ -86,6 +101,10 @@ export interface TestAppOptions {
   kioskCounts?: () => Promise<ReadonlyMap<string, number>>;
   /** Printer databases to import from; none by default. */
   catalogs?: (deps: { secrets: FarmSecretRepository; clock: FakeClock }) => CatalogSource[];
+  /** Lets WLED over HTTP reach any address, so tests can use a controller on the loopback. */
+  allowPublicLightAddresses?: boolean;
+  /** The driver for WLED over HTTP; by default a fake that never calls an address. */
+  wledDriver?: (address: string) => LightDriver;
 }
 
 /** A full app over a throwaway database. Printers connect through the real Moonraker adapter. */
@@ -109,6 +128,9 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const notifications = new NotificationRepository(database.db);
   const locations = new LocationRepository(database.db);
   const powerSources = new PowerSourceRepository(database.db);
+  const lights = new LightRepository(database.db);
+  const lightSchedule = new FakeScheduler(clock);
+  let lightService: LightService | null = null;
   const printBlocks = new PrintBlockRepository(database.db);
   const schedules = new ScheduleRepository(database.db);
   const system = new SystemStateRepository(database.db);
@@ -155,6 +177,13 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     places,
     locations,
     powerSources,
+    lights,
+    lightSchedule,
+    onLights: (service) => {
+      lightService = service;
+    },
+    allowPublicLightAddresses: options.allowPublicLightAddresses ?? false,
+    wledDriver: options.wledDriver ?? (() => offlineWled),
     printBlocks,
     schedules,
     models,
@@ -183,6 +212,12 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     places,
     locations,
     powerSources,
+    lights,
+    lightSchedule,
+    get lightService(): LightService {
+      if (lightService === null) throw new Error('The light service has not started');
+      return lightService;
+    },
     printBlocks,
     schedules,
     models,

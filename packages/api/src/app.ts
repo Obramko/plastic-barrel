@@ -1,5 +1,6 @@
 import cookie from '@fastify/cookie';
 import swagger from '@fastify/swagger';
+import { assertAllowedAddress } from '@plastic-barrel/adapter-wled';
 import {
   type CatalogSource,
   type Clock,
@@ -7,7 +8,11 @@ import {
   effectiveSettings,
   type FarmHooks,
   type FarmRuntime,
+  type LightDriver,
+  type LightService,
   PRINTER_SETTING_KEYS,
+  type Scheduler,
+  timerScheduler,
 } from '@plastic-barrel/core';
 import {
   type AccountRepository,
@@ -17,6 +22,7 @@ import {
   type FarmSecretRepository,
   type FileStore,
   IMAGE_MEDIA_TYPES,
+  type LightRepository,
   type LocationRepository,
   type NotificationRepository,
   type PlaceRepository,
@@ -36,18 +42,21 @@ import { CatalogService } from './catalog.ts';
 import { registerErrorHandler } from './errors.ts';
 import { registerEvents } from './events.ts';
 import { registerUploadParsers } from './files.ts';
+import { startLights } from './lights.ts';
 import { NotificationChanges } from './notification-changes.ts';
 import type { PermissionRegistry } from './permissions.ts';
 import { PrintBlocks } from './print-blocks.ts';
 import { holdAudience } from './recipients.ts';
 import { authRoutes } from './routes/auth.ts';
 import { bedMeasurementRoutes } from './routes/bed-measurements.ts';
+import { cameraLeaseRoutes } from './routes/camera-leases.ts';
 import { catalogRoutes } from './routes/catalog.ts';
 import { channelRoutes } from './routes/channels.ts';
 import { configBackupRoutes } from './routes/config-backups.ts';
 import { githubTokenRoutes } from './routes/github-token.ts';
 import { holdRoutes } from './routes/hold.ts';
 import { imageRoutes } from './routes/images.ts';
+import { lightRoutes } from './routes/lights.ts';
 import { locationRoutes } from './routes/locations.ts';
 import { notificationRoutes } from './routes/notifications.ts';
 import { permissionRoutes } from './routes/permissions.ts';
@@ -107,6 +116,19 @@ export interface AppDeps {
   kioskCounts?: () => Promise<ReadonlyMap<string, number>>;
   /** How often the configuration backup schedule is checked; once a minute by default. */
   configBackupCheckMs?: number;
+  /** Lights on models, profiles and printers, shared lights and manual modes (camera light spec). */
+  lights: LightRepository;
+  /** The timers lights run on; the real ones by default, a fake one in tests. */
+  lightSchedule?: Scheduler;
+  /**
+   * Lifts the private-network limit of WLED over HTTP (`PB_ALLOW_PUBLIC_LIGHT_ADDRESSES`); off by
+   * default, and the web interface cannot change it.
+   */
+  allowPublicLightAddresses?: boolean;
+  /** Called with the light service once it runs, for tests that drive it directly. */
+  onLights?: (lights: LightService) => void;
+  /** A driver for WLED over HTTP; the real one, with the network limits, by default. */
+  wledDriver?: (address: string) => LightDriver;
 }
 
 /**
@@ -243,6 +265,15 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     onError: (error, tap) => app.log.warn({ err: error, tap }, 'blockChanged listener failed'),
   });
   await followPrintBlocks(app, blocks, settings);
+  const lights = await startLights(
+    app,
+    {
+      ...deps,
+      schedule: deps.lightSchedule ?? timerScheduler,
+      allowPublicLightAddresses: deps.allowPublicLightAddresses ?? false,
+    },
+    settings,
+  );
   deps.farm.setAudienceResolver(holdAudience({ ...deps, settings }));
 
   app.get(
@@ -270,6 +301,18 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   placeRoutes(app, deps);
   locationRoutes(app, { ...deps, blocks });
   powerSourceRoutes(app, deps);
+  cameraLeaseRoutes(app, { lights });
+  deps.onLights?.(lights);
+  lightRoutes(app, {
+    lights,
+    store: deps.lights,
+    farm: deps.farm,
+    models: deps.models,
+    checkLightAddress: (address) =>
+      assertAllowedAddress(address, {
+        allowPublicAddresses: deps.allowPublicLightAddresses ?? false,
+      }),
+  });
   spoolRoutes(app, { ...deps, settings });
   scheduleRoutes(app, deps);
   presenceRoutes(app, { ...deps, settings });

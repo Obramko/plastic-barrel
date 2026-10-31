@@ -49,6 +49,11 @@ export function connectionKey(id: string) {
   return [...PRINTERS_KEY, id, 'connection'] as const;
 }
 
+/** The lights of one printer; under `['printers']` too, so a new stream connection refreshes them. */
+export function lightsKey(id: string) {
+  return [...PRINTERS_KEY, id, 'lights'] as const;
+}
+
 /** Where the core reaches a printer; only for `printers.manage`. */
 export function connectionQuery(api: Api, id: string) {
   return queryOptions({

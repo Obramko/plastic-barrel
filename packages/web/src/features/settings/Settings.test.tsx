@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App.tsx';
 import type { Me } from '../../app/api.ts';
-import { BED_DEFAULTS, fakeFetch, me, TEST_NOW } from '../../test/fixtures.ts';
+import { BED_DEFAULTS, fakeFetch, LIGHT_DEFAULTS, me, TEST_NOW } from '../../test/fixtures.ts';
 
 const clock = new FakeClock(TEST_NOW);
 
@@ -36,6 +36,7 @@ const FARM = {
   coolingMin: 0,
   offlineNotifyMin: 5,
   ...BED_DEFAULTS,
+  ...LIGHT_DEFAULTS,
 };
 
 const admin = me({

@@ -21,9 +21,12 @@ import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { differs, useUnsavedChanges } from '../../ui/unsavedChanges.tsx';
 import { BedLevelSettings } from '../settings/BedLevelSettings.tsx';
+import { LightSettingsFields } from '../settings/LightSettingsFields.tsx';
+import { followsOf } from '../settings/lightDraft.ts';
 import { MaintenanceGroup } from '../settings/MaintenanceGroup.tsx';
 import { OwnSettingsFields } from '../settings/OwnSettingsFields.tsx';
 import { type BedDraft, bedOf, draftOf, NEW_BED, splitList } from './bedDraft.ts';
+import { LightsBlock } from './LightsBlock.tsx';
 
 const MM = { minValue: 1, maxValue: 5000 };
 
@@ -250,7 +253,25 @@ function ModelForm({
                 onChange={(key, value) => setOwn({ ...own, [key]: value })}
               />
             </MaintenanceGroup>
+            <FieldGroup
+              legend={t`Light settings`}
+              description={t`For the lights of every printer of this model; a profile or a printer can still set its own.`}
+            >
+              <LightSettingsFields
+                level="model"
+                values={own}
+                inherited={inheritedValues(levels, 'model')}
+                onChange={(key, value) => setOwn({ ...own, [key]: value })}
+              />
+            </FieldGroup>
           </>
+        )}
+        {model !== null && levels !== null && (
+          <LightsBlock
+            owner={{ kind: 'model', id: model.id }}
+            candidates={{ kind: 'model', id: model.id }}
+            follows={followsOf(levels)}
+          />
         )}
         {error !== null && <Alert tone="error">{error}</Alert>}
         <div className="flex flex-wrap justify-end gap-2">

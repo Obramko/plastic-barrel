@@ -26,6 +26,7 @@ The server only sends; it ignores incoming messages. Every message is one JSON o
 | `on_my_way` | principals with `printers.view` | `locationId`, and `onMyWay`: who answered "I'm going" for that location or `null`, the same shape as `onMyWay` in a plan of `GET /api/visit` |
 | `visit` | principals with `printers.view` | `locationId`, and `visit`: that location's next visit plan, the same shape as a `plan` in `GET /api/visit` |
 | `rounds` | principals with `printers.view` | `forecast`: the rounds ahead per location, the same shape as `GET /api/rounds` |
+| `light.changed` | principals with `printers.view` | `lightId` and `printerIds`: the light and the printers it serves; its mode, whether it is on, or its health changed |
 | `notification` | principals with `notifications.view` that it is for: everyone when `recipientIds` is null, else the people it names; an extension's token (with `channels.link`) gets every one so it can route them | `notification`: `{ id, kind, printerId, printerName, reason, hold, bed, recipientIds, toGroupChats, createdAt }` |
 | `presence` | principals with `printers.view` | `locationId`: a schedule, the staffed hours, an exception or an announced change was written at that location |
 | `notification` | principals with `notifications.view` | `notification`: `{ id, kind, printerId, printerName, reason, hold, bed, createdAt }` |
@@ -68,6 +69,12 @@ printer update, a presence change or a settings change that alters what a client
 moves to another minute, a printer joins or leaves one, someone joins or leaves it. A forecast that
 differs only by seconds, or in `computedAt`, is not sent. Messages are throttled to at most one per
 500 ms per client; the latest wins.
+
+A `light.changed` message says that a light's mode, its known state (on, off or unknown) or its health
+(`ok`, `not_responding`, `stuck_on`) changed. It carries only the light's id and the ids of the printers
+it serves, and nothing about the new state; the client reads the light again with `GET /api/lights` or
+`GET /api/printers/{id}/lights`. It is not throttled and is not sent on connect. Only principals with
+`printers.view` receive it.
 
 `printer_removed` says that a printer is gone; the client drops it from its list. No `printer` message
 for that printer follows, not even one held back by the throttle. A `visit` message follows when the
@@ -258,6 +265,16 @@ channels:
           required: [type]
           properties:
             type: { const: notifications_changed }
+      lightChanged:
+        payload:
+          type: object
+          required: [type, lightId, printerIds]
+          properties:
+            type: { const: light.changed }
+            lightId: { type: string }
+            printerIds:
+              type: array
+              items: { type: string, format: uuid }
       meChanged:
         payload:
           type: object

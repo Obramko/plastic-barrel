@@ -100,6 +100,8 @@ describe('access control', () => {
       places: t.places,
       locations: t.locations,
       powerSources: t.powerSources,
+      lights: t.lights,
+      lightSchedule: t.lightSchedule,
       printBlocks: t.printBlocks,
       schedules: t.schedules,
       models: t.models,

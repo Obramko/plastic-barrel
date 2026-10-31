@@ -1,6 +1,7 @@
 import {
   type Capability,
   emptySnapshot,
+  type LightCandidates,
   type PrinterAdapter,
   type SpoolmanSpool,
   type SpoolReading,
@@ -52,6 +53,8 @@ import {
   type PrinterView,
 } from './hooks.ts';
 import type { HostInfo, PrinterFile } from './host.ts';
+import type { ResolvedLight } from './light/light.ts';
+import type { LightDriver } from './light/runner.ts';
 import type { Location } from './location.ts';
 import { type OnMyWay, type OnMyWayEnd, onMyWayActive, remindsAgain } from './on-my-way.ts';
 import {
@@ -541,6 +544,76 @@ export class FarmRuntime {
   async readConfigFile(id: string, path: string, maxBytes: number): Promise<string | null> {
     const entry = this.#entries.get(id);
     return entry === undefined ? null : entry.adapter.readConfigFile(path, maxBytes);
+  }
+
+  /**
+   * What the printer offers as a light, asked of it now; null for an unknown printer or one whose
+   * adapter has no lights. Rejects when the printer cannot be asked.
+   */
+  async lightCandidates(id: string): Promise<LightCandidates | null> {
+    const adapter = this.#entries.get(id)?.adapter;
+    if (adapter?.lightCandidates === undefined) return null;
+    return adapter.lightCandidates();
+  }
+
+  /**
+   * A driver for one light through this printer. It asks for the printer's adapter on every call,
+   * so it keeps working after the printer is reloaded; an unknown printer, or one whose adapter
+   * cannot drive the light, rejects the call.
+   */
+  lightDriver(printerId: string, light: ResolvedLight): LightDriver {
+    const current = (): LightDriver => {
+      const driver = this.#entries.get(printerId)?.adapter.lightDriver?.(light) ?? null;
+      if (driver === null) throw new Error(`${light.name} cannot be switched through this printer`);
+      return driver;
+    };
+    return {
+      read: async () => current().read(),
+      set: async (state) => current().set(state),
+    };
+  }
+
+  /**
+   * Opens or closes the printer's warning that a light could not be switched off (camera light
+   * spec, section 9). Opening it notifies once, chat extensions included; closing it tells nobody.
+   */
+  async setLightStuck(printerId: string, lightName: string, stuck: boolean): Promise<void> {
+    const entry = this.#entries.get(printerId);
+    if (entry === undefined) return;
+    await this.#runExclusive(printerId, async () => {
+      const open = entry.warnings
+        .list()
+        .find((warning) => warning.condition === 'light_stuck_on' && warning.subject === lightName);
+      const now = this.#deps.clock.now();
+      if (!stuck) {
+        if (open === undefined) return;
+        entry.warnings.close('light_stuck_on', lightName);
+        try {
+          await this.#deps.store.clearWarning(open.id, now);
+        } catch (error) {
+          this.#hookError(error, 'printer-log');
+        }
+        await this.#publish(entry);
+        return;
+      }
+      if (open !== undefined) return;
+      const warning: PrinterWarning = {
+        condition: 'light_stuck_on',
+        subject: lightName,
+        severity: WARNING_CONDITIONS.light_stuck_on.severity,
+        message: null,
+        value: null,
+      };
+      try {
+        const id = await this.#deps.store.addWarning(entry.printer.id, warning, now);
+        entry.warnings.open(warning, id, now);
+      } catch (error) {
+        this.#hookError(error, 'printer-log');
+        return;
+      }
+      await this.#publish(entry);
+      await this.#notify(entry, 'printer_warning', 'light_stuck_on');
+    });
   }
 
   /**

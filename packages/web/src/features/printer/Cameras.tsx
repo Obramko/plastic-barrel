@@ -13,6 +13,8 @@ import { Dialog, Modal, ModalOverlay } from 'react-aria-components';
 import type { PrinterView } from '../../app/api.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Section } from '../../ui/Section.tsx';
+import { LightControl, LightNote } from './LightControl.tsx';
+import { useCameraLight } from './useCameraLight.ts';
 
 type Camera = PrinterView['cameras'][number];
 
@@ -242,7 +244,15 @@ function Picture({
   );
 }
 
-function CameraView({ camera, refreshMs }: { camera: Camera; refreshMs: number }) {
+function CameraView({
+  camera,
+  printerId,
+  refreshMs,
+}: {
+  camera: Camera;
+  printerId: string;
+  refreshMs: number;
+}) {
   const { t } = useLingui();
   const live = camera.streamFormat === 'mjpeg' && camera.streamUrl !== null;
   const url = live ? camera.streamUrl : camera.snapshotUrl;
@@ -251,6 +261,9 @@ function CameraView({ camera, refreshMs }: { camera: Camera; refreshMs: number }
   const stage = useRef<HTMLDivElement | null>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
   const fullScreen = useFullScreen(stage, opener);
+  const figure = useRef<HTMLElement | null>(null);
+  // The light comes on while the camera is in view, and goes off when nobody looks.
+  const light = useCameraLight(printerId, camera.name, figure);
 
   // A snapshot is loaded again every few seconds; a live stream only after it failed.
   const ticking = url !== null && (!live || failed);
@@ -274,7 +287,7 @@ function CameraView({ camera, refreshMs }: { camera: Camera; refreshMs: number }
   );
 
   return (
-    <figure className="m-0 flex min-w-0 flex-col gap-2">
+    <figure ref={figure} className="m-0 flex min-w-0 flex-col gap-2">
       {/* The overlay shows the picture instead of this box, so the camera is asked only once. */}
       <Stage
         camera={camera}
@@ -314,6 +327,7 @@ function CameraView({ camera, refreshMs }: { camera: Camera; refreshMs: number }
               <Launch size={12} aria-hidden="true" />
             </a>
           )}
+          <LightControl printerId={printerId} camera={camera.name} />
           {url !== null && (
             <Button
               ref={opener}
@@ -326,6 +340,7 @@ function CameraView({ camera, refreshMs }: { camera: Camera; refreshMs: number }
             </Button>
           )}
         </span>
+        <LightNote light={light} />
       </figcaption>
     </figure>
   );
@@ -363,7 +378,12 @@ export function Cameras({ printer, refreshMs = SNAPSHOT_REFRESH_MS }: CamerasPro
     <Section title={shown.length === 1 ? t`Camera` : t`Cameras`}>
       <div className="grid items-start gap-6 desk:grid-cols-2">
         {shown.map((camera) => (
-          <CameraView key={camera.name} camera={camera} refreshMs={refreshMs} />
+          <CameraView
+            key={camera.name}
+            camera={camera}
+            printerId={printer.id}
+            refreshMs={refreshMs}
+          />
         ))}
       </div>
     </Section>

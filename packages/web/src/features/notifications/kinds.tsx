@@ -144,6 +144,7 @@ export function useNotificationText(): (
     driver_overheated: t`A stepper driver overheated`,
     driver_short_circuit: t`A stepper driver reports a short circuit`,
     software_warning: t`The printer software warns about something`,
+    light_stuck_on: t`Could not switch the light off`,
   };
   const limits: Record<string, string> = {
     anonymous: t`GitHub limited the printer database import. A GitHub token in Farm settings raises the limit.`,

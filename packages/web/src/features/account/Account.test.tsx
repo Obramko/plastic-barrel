@@ -46,6 +46,8 @@ interface Options {
   bot?: string;
   /** A different bot username waiting for an admin; none by default. */
   pendingBot?: { username: string; reportedBy: string; reportedAt: string };
+  /** Signs in as someone who may use the camera light (`lights.use`). */
+  lights?: boolean;
   /** Signs in as someone who may change farm settings (`settings.manage`). */
   admin?: boolean;
 }
@@ -56,6 +58,8 @@ const FARM_SETTINGS = {
   visitToleranceMin: 20,
   visitIntervalMin: 0,
   telegramGroupS: 30,
+  lightAuto: 'off',
+  lightIdleMin: 5,
 } as const;
 
 function serve({
@@ -64,14 +68,19 @@ function serve({
   language,
   bot: reported,
   pendingBot,
+  lights,
   admin,
 }: Options = {}) {
   let bot = reported;
   let pending = pendingBot ?? null;
-  const signedIn =
-    admin === true
-      ? { ...whiskers, permissions: [...whiskers.permissions, 'settings.manage'] }
-      : whiskers;
+  const signedIn = {
+    ...whiskers,
+    permissions: [
+      ...whiskers.permissions,
+      ...(admin === true ? ['settings.manage'] : []),
+      ...(lights === true ? ['lights.use'] : []),
+    ],
+  };
   let tokens = [shelfDisplay];
   let links = [chat];
   let mine: { language?: string } = language === undefined ? {} : { language };
@@ -235,6 +244,62 @@ describe('account', () => {
       'aria-selected',
       'true',
     );
+  });
+
+  it('shows a Lights tab after Visits to someone who may use the light', async () => {
+    renderAccount(serve({ lights: true }));
+    const tabs = await screen.findByRole('tablist', { name: 'Account' });
+    expect(
+      within(tabs)
+        .getAllByRole('tab')
+        .map((tab) => tab.textContent),
+    ).toEqual(['General', 'Visits', 'Lights', 'Notifications', 'Personalisation', 'Tokens']);
+  });
+
+  it('the Lights tab of Your account saves Auto light and Idle limit', async () => {
+    const fetch = serve({ lights: true });
+    renderAccount(fetch, 'lights');
+    const user = userEvent.setup();
+
+    const form = await screen.findByRole('form', { name: 'Light settings' });
+    // Both show the farm's value they override.
+    expect(within(form).getByRole('radio', { name: 'Off' })).toBeChecked();
+    expect(within(form).getByText(/Follows the farm: off/)).toBeInTheDocument();
+    expect(within(form).getByText(/Follows the farm: 5 minutes/)).toBeInTheDocument();
+    expect(within(form).queryByRole('button', { name: /Use the farm’s/ })).toBeNull();
+
+    await user.click(within(form).getByRole('radio', { name: 'On' }));
+    expect(within(form).getByText(/The farm’s value: off/)).toBeInTheDocument();
+    await user.click(within(form).getByRole('button', { name: /Idle limit/ }));
+    await user.click(await screen.findByRole('option', { name: 'Never' }));
+    await user.click(within(form).getByRole('button', { name: 'Save my settings' }));
+
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/mine',
+        body: { lightAuto: 'on', lightIdleMin: 0 },
+      }),
+    );
+    expect(
+      await within(form).findByRole('button', { name: 'Use the farm’s idle limit' }),
+    ).toBeInTheDocument();
+  });
+
+  it('the personal idle limit offers "never"', async () => {
+    renderAccount(serve({ lights: true }), 'lights');
+    const user = userEvent.setup();
+    const form = await screen.findByRole('form', { name: 'Light settings' });
+    await user.click(within(form).getByRole('button', { name: /Idle limit/ }));
+    const options = await screen.findAllByRole('option');
+    expect(options.map((option) => option.textContent)).toEqual([
+      '1 minute',
+      '5 minutes',
+      '15 minutes',
+      '30 minutes',
+      '60 minutes',
+      'Never',
+    ]);
   });
 
   it('saves each tab’s settings on their own', async () => {

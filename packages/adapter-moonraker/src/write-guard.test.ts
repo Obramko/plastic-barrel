@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createWriteGuard, stepLine, WriteRefusedError } from './write-guard.ts';
+import {
+  createWriteGuard,
+  type GuardedPrinter,
+  stepLine,
+  WriteRefusedError,
+} from './write-guard.ts';
 
 const guard = createWriteGuard();
 const tiger = {
@@ -118,5 +123,128 @@ describe('the write guard', () => {
       WriteRefusedError,
     );
     expect(() => guard.upload('plastic-barrel/', 'gcodes')).toThrow(WriteRefusedError);
+  });
+});
+
+describe('the write guard for lights', () => {
+  const mittens = {
+    heaters: tiger.heaters,
+    lights: {
+      pins: { case_light: { pwm: true }, chamber_relay: { pwm: false } },
+      leds: ['toolhead'],
+      macros: ['LIGHTS_ON', 'LIGHTS_OFF', 'PRINT_START', 'SAVE_CONFIG'],
+      devices: ['frame_lamp'],
+      strips: ['rack'],
+    },
+  };
+  const pass = (line: string) => () => guard.gcode([line], mittens);
+
+  it('builds the lines of the light steps', () => {
+    expect(stepLine({ kind: 'set_pin', pin: 'case_light', value: 0.4 })).toBe(
+      'SET_PIN PIN=case_light VALUE=0.4',
+    );
+    expect(stepLine({ kind: 'set_pin', pin: 'case_light', value: 1 / 3 })).toBe(
+      'SET_PIN PIN=case_light VALUE=0.3333',
+    );
+    expect(stepLine({ kind: 'set_pin', pin: 'case_light', value: 1e-7 })).toBe(
+      'SET_PIN PIN=case_light VALUE=0',
+    );
+    expect(stepLine({ kind: 'set_led', led: 'toolhead', red: 0.6, green: 0.6, blue: 1 })).toBe(
+      'SET_LED LED=toolhead RED=0.6 GREEN=0.6 BLUE=1 SYNC=0',
+    );
+    expect(stepLine({ kind: 'run_macro', macro: 'LIGHTS_ON' })).toBe('LIGHTS_ON');
+  });
+
+  it('SET_PIN for a listed pin with 0.4 passes', () => {
+    expect(pass('SET_PIN PIN=case_light VALUE=0.4')).not.toThrow();
+    expect(pass('SET_PIN PIN=chamber_relay VALUE=1')).not.toThrow();
+    expect(pass('SET_PIN PIN=chamber_relay VALUE=0')).not.toThrow();
+  });
+
+  it('a non-PWM pin refuses 0.4', () => {
+    expect(pass('SET_PIN PIN=chamber_relay VALUE=0.4')).toThrow('no PWM');
+  });
+
+  it('a pin the printer never listed is refused', () => {
+    expect(pass('SET_PIN PIN=beeper VALUE=1')).toThrow('no pin beeper');
+    expect(() => guard.gcode(['SET_PIN PIN=case_light VALUE=1'], tiger)).toThrow(WriteRefusedError);
+  });
+
+  it.each([
+    'SET_PIN PIN=case light VALUE=1',
+    'SET_PIN PIN=case_light;M112 VALUE=1',
+    'SET_PIN PIN=case_light VALUE=1 CYCLE_TIME=0.01',
+    'SET_PIN PIN=case_light VALUE=1\nSAVE_CONFIG',
+    'LIGHTS_ON;RESTART',
+    'LIGHTS ON',
+  ])('a name with a space or a semicolon is refused: %j', (line) => {
+    expect(pass(line)).toThrow(WriteRefusedError);
+  });
+
+  it.each(['NaN', '-0.1', '1.1', '1e-3', 'Infinity'])('value %s is refused', (value) => {
+    expect(pass(`SET_PIN PIN=case_light VALUE=${value}`)).toThrow(WriteRefusedError);
+  });
+
+  it('SET_LED must end with SYNC=0', () => {
+    expect(pass('SET_LED LED=toolhead RED=1 GREEN=1 BLUE=1 SYNC=0')).not.toThrow();
+    expect(pass('SET_LED LED=toolhead RED=1 GREEN=1 BLUE=1')).toThrow(WriteRefusedError);
+    expect(pass('SET_LED LED=toolhead RED=1 GREEN=1 BLUE=1 SYNC=1')).toThrow(WriteRefusedError);
+    expect(pass('SET_LED LED=toolhead RED=1 GREEN=1 BLUE=1 WHITE=1 SYNC=0')).toThrow(
+      WriteRefusedError,
+    );
+  });
+
+  it('an LED value above 1 is refused, and an LED the printer lacks', () => {
+    expect(pass('SET_LED LED=toolhead RED=1.5 GREEN=1 BLUE=1 SYNC=0')).toThrow('outside 0 to 1');
+    expect(pass('SET_LED LED=frame RED=1 GREEN=1 BLUE=1 SYNC=0')).toThrow('no LED frame');
+  });
+
+  it('a macro not listed is refused; a listed macro with parameters is refused', () => {
+    expect(pass('LIGHTS_ON')).not.toThrow();
+    expect(pass('lights_off')).not.toThrow();
+    expect(pass('PARTY_MODE')).toThrow(WriteRefusedError);
+    expect(pass('PRINT_START BED=60')).toThrow(WriteRefusedError);
+    expect(pass('LIGHTS_ON BRIGHTNESS=1')).toThrow(WriteRefusedError);
+  });
+
+  it('M112, SAVE_CONFIG and RESTART never pass, even when listed as a macro', () => {
+    for (const line of ['M112', 'SAVE_CONFIG', 'RESTART', 'FIRMWARE_RESTART']) {
+      expect(pass(line)).toThrow(WriteRefusedError);
+    }
+  });
+
+  it('a power device takes on and off for a device the printer listed', () => {
+    const post =
+      (params: unknown, printer: GuardedPrinter | null = mittens) =>
+      () =>
+        guard.rpc('machine.device_power.post_device', params, printer ?? undefined);
+    expect(post({ device: 'frame_lamp', action: 'on' })).not.toThrow();
+    expect(post({ device: 'frame_lamp', action: 'off' })).not.toThrow();
+    expect(post({ device: 'frame_lamp', action: 'toggle' })).toThrow(WriteRefusedError);
+    expect(post({ device: 'printer_psu', action: 'off' })).toThrow('no power device');
+    expect(post({ device: 'frame_lamp', action: 'on', extra: 1 })).toThrow(WriteRefusedError);
+    expect(post({ device: 'frame_lamp', action: 'on' }, null)).toThrow(WriteRefusedError);
+  });
+
+  it('a WLED strip takes on and off and a brightness from 1 to 255', () => {
+    const post =
+      (params: unknown, printer: GuardedPrinter | null = mittens) =>
+      () =>
+        guard.rpc('machine.wled.post_strip', params, printer ?? undefined);
+    expect(post({ strip: 'rack', action: 'on', brightness: 128 })).not.toThrow();
+    expect(post({ strip: 'rack', action: 'off' })).not.toThrow();
+    expect(post({ strip: 'rack', action: 'toggle' })).toThrow(WriteRefusedError);
+    for (const brightness of [0, 256, 12.5, '128']) {
+      expect(post({ strip: 'rack', action: 'on', brightness })).toThrow(WriteRefusedError);
+    }
+    expect(post({ strip: 'rack', action: 'on', preset: 3 })).toThrow(WriteRefusedError);
+    expect(post({ strip: 'shelf', action: 'on' })).toThrow('no WLED strip');
+    expect(post({ strip: 'rack', action: 'on' }, null)).toThrow(WriteRefusedError);
+  });
+
+  it('printer.gcode.script is still refused in rpc, with the printer too', () => {
+    expect(() => guard.rpc('printer.gcode.script', { script: 'LIGHTS_ON' }, mittens)).toThrow(
+      WriteRefusedError,
+    );
   });
 });

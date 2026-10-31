@@ -15,6 +15,7 @@ export {
   createWriteGuard,
   type GcodeStep,
   type GuardedPrinter,
+  type PrinterLightNames,
   stepLine,
   UPLOAD_PREFIX,
   type WriteGuard,

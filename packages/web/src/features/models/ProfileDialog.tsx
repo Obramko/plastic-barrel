@@ -21,9 +21,12 @@ import { PresetField } from '../../ui/PresetField.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { differs, useUnsavedChanges } from '../../ui/unsavedChanges.tsx';
 import { BedLevelSettings } from '../settings/BedLevelSettings.tsx';
+import { LightSettingsFields } from '../settings/LightSettingsFields.tsx';
+import { followsOf } from '../settings/lightDraft.ts';
 import { MaintenanceGroup } from '../settings/MaintenanceGroup.tsx';
 import { OwnSettingsFields } from '../settings/OwnSettingsFields.tsx';
 import { type BedDraft, bedOf, draftOf } from './bedDraft.ts';
+import { LightsBlock } from './LightsBlock.tsx';
 import { BedFields } from './ModelDialog.tsx';
 
 /** "0.4, 0.4" as diameters, or null when one of them is not a size. */
@@ -267,7 +270,26 @@ function ProfileForm({
                 onChange={(key, value) => setOwn({ ...own, [key]: value })}
               />
             </MaintenanceGroup>
+            <FieldGroup
+              legend={t`Light settings`}
+              description={t`For the lights of every printer with this profile; a printer can still set its own.`}
+            >
+              <LightSettingsFields
+                level="profile"
+                values={own}
+                inherited={inheritedValues(levels, 'profile')}
+                onChange={(key, value) => setOwn({ ...own, [key]: value })}
+              />
+            </FieldGroup>
           </>
+        )}
+        {profile !== null && levels !== null && (
+          <LightsBlock
+            owner={{ kind: 'profile', id: profile.id }}
+            candidates={{ kind: 'model', id: model.id }}
+            above={[{ kind: 'model', id: model.id }]}
+            follows={followsOf(levels)}
+          />
         )}
         {error !== null && <Alert tone="error">{error}</Alert>}
         <div className="flex flex-wrap justify-end gap-2">

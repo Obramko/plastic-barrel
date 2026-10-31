@@ -164,6 +164,18 @@ const USER_FIELDS = {
     description:
       'Whether the browser tab shows a dot on its icon and a word in its title when the farm needs a person: `on` or `off`.',
   },
+  lightAuto: {
+    type: 'string',
+    enum: choices('lightAuto'),
+    description:
+      'Whether looking at a camera turns its light on by itself: `on` or `off`. A person’s own value beats the printer’s, so one person can have it on where the printer has it off, and the other way round.',
+  },
+  lightIdleMin: {
+    type: 'integer',
+    ...bounds('lightIdleMin'),
+    description:
+      'How many minutes a viewer may sit without using the page before its claim on the light ends, so the light can go off; 0 means never. A person’s own value beats the printer’s.',
+  },
 } satisfies Record<UserSettingKey, Field>;
 const FARM_FIELDS = {
   ...USER_FIELDS,
@@ -389,6 +401,36 @@ const FARM_FIELDS = {
     description:
       'The longest time, in minutes, a printer may stand idle after a spool runs out and still get advice about the runout.',
   },
+  lightOnDelayS: {
+    type: 'integer',
+    ...bounds('lightOnDelayS'),
+    description:
+      'How long to wait after switching a camera light on before the camera takes its picture, in seconds, so the picture is not dark. A light may carry its own value.',
+  },
+  lightOffGraceS: {
+    type: 'integer',
+    ...bounds('lightOffGraceS'),
+    description:
+      'How long a camera light stays on after the last viewer left, in seconds, so a person who comes back at once finds it still on. A light may carry its own value.',
+  },
+  lightControl: {
+    type: 'string',
+    enum: choices('lightControl'),
+    description:
+      'Who is in charge of a camera light: `together` (the manager turns on a light it finds off and off again afterwards, but leaves one the printer turned on), `manager` (the manager owns the light, so it is off after the last viewer) or `enforced` (the manager owns it and corrects it every 30 seconds). A light may carry its own value.',
+  },
+  lightBrightnessPct: {
+    type: 'integer',
+    ...bounds('lightBrightnessPct'),
+    description:
+      'How bright a camera light shines when the manager turns it on, in percent. A light that cannot dim ignores it. A light may carry its own value.',
+  },
+  lightColour: {
+    type: 'string',
+    maxLength: maxLength('lightColour'),
+    description:
+      'The colour a camera light shines in when the manager turns it on, as `#rrggbb`; `#ffffff` is white. A light that has one colour ignores it. A light may carry its own value.',
+  },
 } satisfies Record<SettingKey, Field>;
 /** The same fields looked up by a key that is only known at run time. */
 const FIELDS: Record<SettingKey, Field> = FARM_FIELDS;
@@ -506,6 +548,13 @@ const AllSettings = Type.Object({
   attentionGroupOrder: field('attentionGroupOrder'),
   animations: field('animations'),
   tabBadge: field('tabBadge'),
+  lightAuto: field('lightAuto'),
+  lightIdleMin: field('lightIdleMin'),
+  lightOnDelayS: field('lightOnDelayS'),
+  lightOffGraceS: field('lightOffGraceS'),
+  lightControl: field('lightControl'),
+  lightBrightnessPct: field('lightBrightnessPct'),
+  lightColour: field('lightColour'),
 });
 /**
  * Settings a person cannot override: the farm's, a printer model's and a printer's, and the
@@ -549,6 +598,11 @@ const FARM_ONLY = [
   'dropInMin',
   'fullSpoolG',
   'runoutIdleMaxMin',
+  'lightOnDelayS',
+  'lightOffGraceS',
+  'lightControl',
+  'lightBrightnessPct',
+  'lightColour',
 ] as const satisfies readonly SettingKey[];
 /** Settings only a person has; the farm has no value for them. */
 const PERSONAL = [
@@ -619,6 +673,13 @@ const AllChanges = Type.Object({
   attentionGroupOrder: nullable('attentionGroupOrder'),
   animations: nullable('animations'),
   tabBadge: nullable('tabBadge'),
+  lightAuto: nullable('lightAuto'),
+  lightIdleMin: nullable('lightIdleMin'),
+  lightOnDelayS: nullable('lightOnDelayS'),
+  lightOffGraceS: nullable('lightOffGraceS'),
+  lightControl: nullable('lightControl'),
+  lightBrightnessPct: nullable('lightBrightnessPct'),
+  lightColour: nullable('lightColour'),
 });
 const FarmChanges = Type.Omit(AllChanges, PERSONAL);
 const OverrideChanges = Type.Omit(AllChanges, FARM_ONLY);

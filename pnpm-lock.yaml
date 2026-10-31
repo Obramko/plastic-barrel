@@ -204,6 +204,12 @@ importers:
         specifier: 8.18.2
         version: 8.18.2
 
+  packages/adapter-wled:
+    dependencies:
+      '@plastic-barrel/core':
+        specifier: workspace:*
+        version: link:../core
+
   packages/api:
     dependencies:
       '@fastify/busboy':
@@ -227,6 +233,9 @@ importers:
       '@plastic-barrel/adapter-moonraker':
         specifier: workspace:*
         version: link:../adapter-moonraker
+      '@plastic-barrel/adapter-wled':
+        specifier: workspace:*
+        version: link:../adapter-wled
       '@plastic-barrel/catalog-orca':
         specifier: workspace:*
         version: link:../catalog-orca

@@ -406,6 +406,10 @@ msgctxt "set for"
 msgid "a location"
 msgstr "локації"
 
+#: src/features/settings/LightFields.tsx
+msgid "A macro can do anything the printer can do. What it does is the administrator’s responsibility. It runs during a print too. The manager cannot tell whether it is on."
+msgstr "Макрос може робити все, що вміє принтер. За те, що він робить, відповідає адміністратор. Макрос виконується і під час друку. Менеджер не може дізнатися, чи світло ввімкнено."
+
 #: src/features/settings/BedLevelSettings.tsx
 msgid "A measurement goes ahead of the next plate once the last one is older than this, even if that delays the plate. It still needs every safety condition."
 msgstr "Вимірювання проходить раніше за наступну пластину, щойно останнє стає старшим за цей строк, навіть якщо пластина через це затримається. Усі умови безпеки все одно мають виконуватися."
@@ -533,11 +537,15 @@ msgid "A restored role starts with its default permissions and no holders."
 msgstr "Відновлена роль повертається з типовими дозволами й без жодного власника."
 
 #: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/LightFields.tsx
+#: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/MySettings.tsx
 msgid "A second less"
 msgstr "На секунду менше"
 
 #: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/LightFields.tsx
+#: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/MySettings.tsx
 msgid "A second more"
 msgstr "На секунду більше"
@@ -600,6 +608,11 @@ msgstr "Дії для {label}"
 msgid "Add a Klipper printer in <0>Edit farm</0>."
 msgstr "Додайте принтер Klipper у розділі <0>Редагувати ферму</0>."
 
+#: src/features/models/LightsBlock.tsx
+#: src/features/settings/LightsTab.tsx
+msgid "Add a light"
+msgstr "Додати світло"
+
 #: src/features/access/RoleDialog.tsx
 msgid "Add a name in at least one language."
 msgstr "Додайте назву хоча б однією мовою."
@@ -611,6 +624,14 @@ msgstr "Додати модель принтера"
 #: src/features/models/ProfileDialog.tsx
 msgid "Add a profile to {modelName}"
 msgstr "Додати профіль до {modelName}"
+
+#: src/features/access/permissions.ts
+msgid "add and edit lights and their addresses"
+msgstr "додавання й зміна світла та його адрес"
+
+#: src/features/settings/LightsTab.tsx
+msgid "Add light"
+msgstr "Додати світло"
 
 #: src/features/models/ModelDialog.tsx
 #: src/features/models/PrinterModelsView.tsx
@@ -660,6 +681,10 @@ msgstr "Додано"
 #: src/features/printer/ConfigHistory.tsx
 msgid "Added:"
 msgstr "Додано:"
+
+#: src/features/settings/LightFields.tsx
+msgid "Address"
+msgstr "Адреса"
 
 #: src/features/farm/HoldDialog.tsx
 msgid "Admins"
@@ -714,6 +739,14 @@ msgstr "Замовлення може не встигнути до термін�
 msgid "Animations"
 msgstr "Анімації"
 
+#: src/app/api.ts
+msgid "Another light already has this name."
+msgstr "Ця назва вже є в іншого світла."
+
+#: src/features/settings/LightFields.tsx
+msgid "Another light here already has this name."
+msgstr "Інше світло тут уже має таку назву."
+
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "API key"
@@ -759,9 +792,15 @@ msgstr "Щонайменше 8 символів."
 msgid "At least one language is required."
 msgstr "Потрібна хоча б одна мова."
 
+#: src/features/printer/LightControl.tsx
 #: src/features/printer/ModeSwitch.tsx
 msgid "Auto"
 msgstr "Авто"
+
+#: src/features/settings/LightSettingsFields.tsx
+#: src/features/settings/MySettings.tsx
+msgid "Auto light"
+msgstr "Автосвітло"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Automatic controlled measurement"
@@ -844,9 +883,22 @@ msgstr "Перевірка рівня столу"
 msgid "Blocked: {blockedNames}"
 msgstr "Блокування друку: {blockedNames}"
 
+#: src/features/printer/lightColours.ts
+msgid "Blue"
+msgstr "Синій"
+
 #: src/features/models/ProfileDialog.tsx
 msgid "Brass"
 msgstr "Латунь"
+
+#: src/features/printer/LightControl.tsx
+msgid "Brightness"
+msgstr "Яскравість"
+
+#: src/features/settings/LightFields.tsx
+#: src/features/settings/LightSettingsFields.tsx
+msgid "Brightness, %"
+msgstr "Яскравість, %"
 
 #: src/features/printer/Cameras.tsx
 msgid "Camera"
@@ -856,6 +908,14 @@ msgstr "Камера"
 #: src/features/printer/PrinterSettings.tsx
 msgid "Cameras"
 msgstr "Камери"
+
+#: src/features/settings/LightFields.tsx
+msgid "Cameras it lights"
+msgstr "Камери, які воно освітлює"
+
+#: src/features/settings/LightFields.tsx
+msgid "Cameras, delay, grace, who controls, level"
+msgstr "Камери, затримка, пауза, хто керує, рівень"
 
 #: src/features/settings/TabIconExplainer.tsx
 msgid "Can go"
@@ -868,10 +928,12 @@ msgstr "Можна йти"
 #: src/features/farm/HoldDialog.tsx
 #: src/features/farm/MoveDialog.tsx
 #: src/features/farm/PlaceDialog.tsx
+#: src/features/models/LightsBlock.tsx
 #: src/features/models/ModelDialog.tsx
 #: src/features/models/OrcaPicker.tsx
 #: src/features/models/PrinterModelsView.tsx
 #: src/features/models/ProfileDialog.tsx
+#: src/features/settings/LightsTab.tsx
 #: src/ui/ConfirmDialog.tsx
 msgid "Cancel"
 msgstr "Скасувати"
@@ -893,11 +955,19 @@ msgstr "Картки"
 msgid "Cell"
 msgstr "Комірка"
 
+#: src/features/models/LightsBlock.tsx
+msgid "Change {editedName}"
+msgstr "Змінити {editedName}"
+
 #: src/features/models/ModelDialog.tsx
 #: src/features/models/PrinterModelsView.tsx
 #: src/features/models/ProfileDialog.tsx
 msgid "Change {name}"
 msgstr "Змінити {name}"
+
+#: src/features/settings/LightsTab.tsx
+msgid "Change a light"
+msgstr "Змінити світло"
 
 #: src/features/access/permissions.ts
 msgid "change anyone's presence"
@@ -1032,6 +1102,12 @@ msgstr "Тривалість зняття одного принтера (сек�
 msgid "Close"
 msgstr "Закрити"
 
+#: src/features/printer/LightControl.tsx
+#: src/features/settings/LightFields.tsx
+#: src/features/settings/LightSettingsFields.tsx
+msgid "Colour"
+msgstr "Колір"
+
 #: src/features/farm/PlaceDialog.tsx
 msgid "Columns"
 msgstr "Стовпці"
@@ -1075,6 +1151,10 @@ msgstr "Під’єднання"
 #: src/features/printer/PrinterSettings.tsx
 msgid "Console messages"
 msgstr "Повідомлення консолі"
+
+#: src/features/access/permissions.ts
+msgid "Control lights"
+msgstr "Керувати світлом"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Controlled limit L (mm)"
@@ -1159,6 +1239,11 @@ msgstr "Не вдалося завантажити історію."
 #: src/features/printer/HostPanel.tsx
 msgid "Could not load the host details."
 msgstr "Не вдалося завантажити відомості про хост."
+
+#: src/features/models/LightsBlock.tsx
+#: src/features/settings/LightsTab.tsx
+msgid "Could not load the lights."
+msgstr "Не вдалося завантажити світло."
 
 #: src/features/account/TelegramPanel.tsx
 msgid "Could not load the linked chats."
@@ -1268,6 +1353,7 @@ msgstr "Не вдалося зв’язатися із сервером."
 #: src/features/account/TokensPanel.tsx
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/farm/farmChanges.ts
+#: src/features/models/LightsBlock.tsx
 #: src/features/models/ModelDialog.tsx
 #: src/features/models/OrcaPicker.tsx
 #: src/features/models/ProfileDialog.tsx
@@ -1276,6 +1362,7 @@ msgstr "Не вдалося зв’язатися із сервером."
 #: src/features/printer/PrinterSettings.tsx
 #: src/features/printer/TemperatureChart.tsx
 #: src/features/settings/GitHubTokenForm.tsx
+#: src/features/settings/LightsTab.tsx
 #: src/features/settings/SettingsForm.tsx
 #: src/ui/ConfirmDialog.tsx
 #: src/ui/PictureUpload.tsx
@@ -1290,6 +1377,14 @@ msgstr "Не вдалося зв’язатися із сервером. Спр�
 #: src/features/models/OrcaPicker.tsx
 msgid "Could not read what the import would do."
 msgstr "Не вдалося з’ясувати, що зробить імпорт."
+
+#: src/features/notifications/kinds.tsx
+msgid "Could not switch the light off"
+msgstr "Не вдалося вимкнути світло"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "Could not switch the light off: {subject}"
+msgstr "Не вдалося вимкнути світло: {subject}"
 
 #: src/features/printer/HostPanel.tsx
 msgid "CPU"
@@ -1339,14 +1434,25 @@ msgstr "Пунктир: межа"
 msgid "Dashed: target"
 msgstr "Пунктир: ціль"
 
+#: src/features/settings/LightSettingsFields.tsx
+msgid "Default"
+msgstr "Типово"
+
 #: src/features/access/RoleMenu.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "Delete"
 msgstr "Видалити"
 
+#: src/features/models/LightsBlock.tsx
+#: src/features/settings/LightsTab.tsx
+msgid "Delete {deletedName}?"
+msgstr "Видалити {deletedName}?"
+
 #: src/features/access/UsersPanel.tsx
 #: src/features/farm/FarmEdit.tsx
+#: src/features/models/LightsBlock.tsx
 #: src/features/models/PrinterModelsView.tsx
+#: src/features/settings/LightsTab.tsx
 msgid "Delete {name}"
 msgstr "Видалити {name}"
 
@@ -1368,6 +1474,11 @@ msgstr "видалення всіх сповіщень"
 #: src/features/notifications/NotificationsView.tsx
 msgid "Delete all notifications?"
 msgstr "Видалити всі сповіщення?"
+
+#: src/features/models/LightsBlock.tsx
+#: src/features/settings/LightsTab.tsx
+msgid "Delete light"
+msgstr "Видалити світло"
 
 #: src/features/models/PrinterModelsView.tsx
 msgid "Delete model"
@@ -1442,6 +1553,14 @@ msgstr "Перетягнути «{0}»"
 msgid "Drag a printer to a free cell, or use its Move button. Printers keep running while you move them here."
 msgstr "Перетягніть принтер у вільну комірку або скористайтеся його кнопкою «Перемістити». Поки ви переміщуєте принтери тут, вони працюють далі."
 
+#: src/features/settings/LightFields.tsx
+msgid "Each one left empty follows the farm."
+msgstr "Кожне порожнє значення береться з ферми."
+
+#: src/features/settings/LightFields.tsx
+msgid "Each one left empty follows the printer."
+msgstr "Кожне порожнє значення береться з принтера."
+
 #: src/features/settings/SettingLevels.tsx
 msgctxt "set for"
 msgid "each person"
@@ -1456,6 +1575,8 @@ msgid "Earlier"
 msgstr "Раніше"
 
 #: src/features/farm/FarmEdit.tsx
+#: src/features/models/LightsBlock.tsx
+#: src/features/settings/LightsTab.tsx
 msgid "Edit"
 msgstr "Змінити"
 
@@ -1466,6 +1587,8 @@ msgstr "Змінити {label}"
 #: src/features/access/UsersPanel.tsx
 #: src/features/farm/FarmEdit.tsx
 #: src/features/farm/PlaceDialog.tsx
+#: src/features/models/LightsBlock.tsx
+#: src/features/settings/LightsTab.tsx
 msgid "Edit {name}"
 msgstr "Змінити {name}"
 
@@ -1482,6 +1605,10 @@ msgstr "Змінити назви"
 msgid "Emergency stop"
 msgstr "Аварійна зупинка"
 
+#: src/features/settings/LightFields.tsx
+msgid "Empty means every camera."
+msgstr "Порожньо означає всі камери."
+
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Empty uses the farm command."
 msgstr "Порожнє поле бере команду ферми."
@@ -1491,6 +1618,8 @@ msgid "Empty uses the farm value: {minutes}."
 msgstr "Порожнє поле бере значення ферми: {minutes}."
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/LightFields.tsx
+#: src/features/settings/LightSettingsFields.tsx
 msgid "Empty uses the farm value: {value}."
 msgstr "Порожнє поле бере значення ферми: {value}."
 
@@ -1503,8 +1632,13 @@ msgid "Empty uses the model’s value: {minutes}."
 msgstr "Порожнє поле бере значення моделі: {minutes}."
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/LightSettingsFields.tsx
 msgid "Empty uses the model’s value: {value}."
 msgstr "Порожнє поле бере значення моделі: {value}."
+
+#: src/features/settings/LightFields.tsx
+msgid "Empty uses the printer’s value: {value}."
+msgstr "Порожнє поле бере значення принтера: {value}."
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Empty uses the profile’s command."
@@ -1515,6 +1649,7 @@ msgid "Empty uses the profile’s value: {minutes}."
 msgstr "Порожнє поле бере значення профілю: {minutes}."
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/LightSettingsFields.tsx
 msgid "Empty uses the profile’s value: {value}."
 msgstr "Порожнє поле бере значення профілю: {value}."
 
@@ -1539,6 +1674,10 @@ msgstr "Час завершення"
 #: src/features/farm/HoldDialog.tsx
 msgid "Ends"
 msgstr "Завершується"
+
+#: src/features/settings/lightTexts.ts
+msgid "Enforced by the manager"
+msgstr "Примусово менеджером"
 
 #: src/features/access/RoleDialog.tsx
 msgid "Enter a machine name made of letters, digits and _."
@@ -1571,6 +1710,14 @@ msgstr "Кожні"
 #: src/features/farm/FarmEdit.tsx
 msgid "Every printer has a place."
 msgstr "Кожен принтер має місце."
+
+#: src/features/models/LightsBlock.tsx
+msgid "Every printer of this model has these lights. A profile or a printer can replace one."
+msgstr "Кожен принтер цієї моделі має це світло. Профіль або принтер може замінити будь-яке з них."
+
+#: src/features/models/LightsBlock.tsx
+msgid "Every printer with this profile has these lights, besides those of the model. A printer can replace one."
+msgstr "Кожен принтер із цим профілем має це світло, окрім того, що задано в моделі. Принтер може замінити будь-яке з них."
 
 #: src/features/farm/NextVisit.tsx
 msgid "Everyone is reminded again at {until} if nobody comes by then"
@@ -1619,6 +1766,10 @@ msgstr "Налаштування ферми"
 #: src/features/settings/FarmSettingsView.tsx
 msgid "Farm settings need the settings.manage permission."
 msgstr "Для налаштувань ферми потрібен дозвіл settings.manage."
+
+#: src/features/settings/LightFields.tsx
+msgid "Farm value"
+msgstr "Значення ферми"
 
 #: src/features/farm/PlaceDialog.tsx
 msgid "Fewer columns"
@@ -1692,16 +1843,23 @@ msgid "Follows the farm: {farmValue}"
 msgstr "Як на фермі: {farmValue}"
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/LightSettingsFields.tsx
 msgid "Follows the farm: {value}"
 msgstr "Як на фермі: {value}"
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/LightSettingsFields.tsx
 msgid "Follows the model: {value}"
 msgstr "Як у моделі: {value}"
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/LightSettingsFields.tsx
 msgid "Follows the profile: {value}"
 msgstr "Як у профілі: {value}"
+
+#: src/features/printer/LightControl.tsx
+msgid "Follows who is looking"
+msgstr "Стежить за тим, хто дивиться"
 
 #: src/features/models/ModelDialog.tsx
 msgid "For every printer of this model; a printer can still set its own."
@@ -1714,6 +1872,22 @@ msgstr "Для всіх принтерів із цим профілем; при�
 #: src/features/settings/FarmSettingsView.tsx
 msgid "For everyone who has not chosen their own, and for group chats."
 msgstr "Для всіх, хто не вибрав власну, і для групових чатів."
+
+#: src/features/models/ModelDialog.tsx
+msgid "For the lights of every printer of this model; a profile or a printer can still set its own."
+msgstr "Для світла кожного принтера цієї моделі; профіль або принтер усе одно може задати своє."
+
+#: src/features/models/ProfileDialog.tsx
+msgid "For the lights of every printer with this profile; a printer can still set its own."
+msgstr "Для світла кожного принтера з цим профілем; принтер усе одно може задати своє."
+
+#: src/features/settings/LightsTab.tsx
+msgid "For the whole farm. A printer model, a profile or a printer can set its own."
+msgstr "Для всієї ферми. Модель принтера, профіль або принтер можуть задати своє."
+
+#: src/features/printer/PrinterOwnSettings.tsx
+msgid "For this printer’s lights; an empty value follows its profile, its model or the farm."
+msgstr "Для світла цього принтера; порожнє значення береться з його профілю, моделі або ферми."
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Forced every (days)"
@@ -1754,6 +1928,14 @@ msgstr "З {name} {release} ({license})"
 #: src/features/printer/HealthPanel.tsx
 msgid "From {raised} to {cleared}"
 msgstr "З {raised} до {cleared}"
+
+#: src/features/models/LightsBlock.tsx
+msgid "From the model"
+msgstr "З моделі"
+
+#: src/features/models/LightsBlock.tsx
+msgid "From the profile"
+msgstr "З профілю"
 
 #: src/features/printer/Cameras.tsx
 msgid "Full screen"
@@ -1821,6 +2003,14 @@ msgstr "GitHub відхилив токен GitHub ферми. Замініть �
 msgid "GitHub token"
 msgstr "Токен GitHub"
 
+#: src/features/settings/LightFields.tsx
+msgid "Give the address of the controller."
+msgstr "Вкажіть адресу контролера."
+
+#: src/features/settings/LightFields.tsx
+msgid "Give the light a name."
+msgstr "Дайте світлу назву."
+
 #: src/features/models/ModelDialog.tsx
 msgid "Give the model a name."
 msgstr "Дайте моделі назву."
@@ -1849,6 +2039,10 @@ msgstr "Дайте токену назву."
 #: src/features/farm/NextVisit.tsx
 msgid "Go now"
 msgstr "Йти зараз"
+
+#: src/features/printer/lightColours.ts
+msgid "Green"
+msgstr "Зелений"
 
 #: src/features/models/ProfileDialog.tsx
 msgid "Hardened steel"
@@ -1911,6 +2105,10 @@ msgstr "Температура попередження для плати хос
 msgid "Host name"
 msgstr "Ім’я хоста"
 
+#: src/features/settings/LightSettingsFields.tsx
+msgid "How bright a light that can dim shines when the manager turns it on."
+msgstr "Наскільки яскраво світить світло, яке вміє змінювати яскравість, коли менеджер його вмикає."
+
 #: src/features/settings/BedLevelSettings.tsx
 msgid "How long a measurement stays current before the next controlled one is due."
 msgstr "Скільки вимірювання лишається актуальним, перш ніж настане час наступного контрольного."
@@ -1923,6 +2121,10 @@ msgstr "Скільки часу людині потрібно, щоб зняти
 msgid "How long a print cools on the bed after it ends before it is ready to clear. The next visit and its reminders wait for it. 0 turns cooling off."
 msgstr "Скільки друк остигає на столі після завершення, перш ніж його можна знімати. Наступний обхід і нагадування про нього чекають на це. 0 вимикає остигання."
 
+#: src/features/settings/LightSettingsFields.tsx
+msgid "How long a screen may sit untouched before it lets go of the light. Never keeps it on while someone looks."
+msgstr "Як довго екран може стояти без дотиків, перш ніж відпустить світло. Значення «Ніколи» тримає його ввімкненим, поки хтось дивиться."
+
 #: src/features/settings/texts.ts
 msgid "How long a visit may wait for more printers to finish, so one trip covers them."
 msgstr "Скільки обхід може зачекати, доки допрацюють інші принтери, щоб один прихід охопив їх усі."
@@ -1930,6 +2132,18 @@ msgstr "Скільки обхід може зачекати, доки допра
 #: src/features/settings/BedLevelSettings.tsx
 msgid "How long the bed stays at its temperature before it is probed. 0 probes as soon as it is hot. A bed that has not settled bends while it is probed."
 msgstr "Як довго стіл тримається за своєї температури, перш ніж його проміряє щуп. 0 означає міряти, щойно стіл нагрівся. Стіл, який ще не стабілізувався, гнеться під час вимірювання."
+
+#: src/features/settings/LightSettingsFields.tsx
+msgid "How long the light stays on after the last viewer left."
+msgstr "Скільки світло лишається ввімкненим після того, як пішов останній глядач."
+
+#: src/features/settings/LightSettingsFields.tsx
+msgid "How long to wait after the light switches on before a camera takes a picture."
+msgstr "Скільки чекати після ввімкнення світла, перш ніж камера зробить знімок."
+
+#: src/features/settings/MySettings.tsx
+msgid "How long without a touch or key press before your screen lets go of the light. Never keeps it on while you look."
+msgstr "Скільки часу без дотику чи натискання клавіші минає, перш ніж ваш екран відпустить світло. Значення «Ніколи» тримає його ввімкненим, поки ви дивитеся."
 
 #: src/features/settings/texts.ts
 msgid "How many hours before a forecast miss the owner is warned. An order may have its own value."
@@ -1991,6 +2205,11 @@ msgstr "Позначки"
 msgid "Idle"
 msgstr "Простоює"
 
+#: src/features/settings/LightSettingsFields.tsx
+#: src/features/settings/MySettings.tsx
+msgid "Idle limit"
+msgstr "Ліміт бездіяльності"
+
 #: src/ui/unsavedChanges.tsx
 msgid "If you leave without saving, the changes are lost."
 msgstr "Якщо піти без збереження, зміни пропадуть."
@@ -2028,6 +2247,7 @@ msgid "In your time zone."
 msgstr "У вашому часовому поясі."
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/LightSettingsFields.tsx
 msgid "Inherit"
 msgstr "Успадкувати"
 
@@ -2040,12 +2260,17 @@ msgstr "Перервано"
 msgid "It replaces its permissions with the defaults and clears its labels."
 msgstr "Дозволи буде замінено типовими, а назви очищено."
 
+#: src/features/settings/LightsTab.tsx
+msgid "Its Moonraker switches the light."
+msgstr "Світло вмикає Moonraker цього принтера."
+
 #: src/features/account/TelegramPanel.tsx
 msgid "Keep {stored}"
 msgstr "Залишити {stored}"
 
 #: src/features/farm/PlaceDialog.tsx
 #: src/features/printer/BedLevelPanel.tsx
+#: src/features/settings/LightFields.tsx
 msgid "Kind"
 msgstr "Вид"
 
@@ -2065,6 +2290,18 @@ msgstr "Klipper не під’єднаний до Moonraker"
 #: src/features/farm/states.tsx
 msgid "Klipper is starting"
 msgstr "Klipper запускається"
+
+#: src/features/settings/lightTexts.ts
+msgid "Klipper LED"
+msgstr "LED Klipper"
+
+#: src/features/settings/lightTexts.ts
+msgid "Klipper macros"
+msgstr "Макроси Klipper"
+
+#: src/features/settings/lightTexts.ts
+msgid "Klipper pin"
+msgstr "Пін Klipper"
 
 #: src/features/printer/HealthPanel.tsx
 msgid "Klipper shut down"
@@ -2116,6 +2353,10 @@ msgstr "Залиште порожнім, щоб зберегти поточни�
 msgid "Leave the print on the bed until the hold ends."
 msgstr "Залиште друк на столі до кінця заборони зняття."
 
+#: src/features/settings/LightFields.tsx
+msgid "LED"
+msgstr "LED"
+
 #: src/app/ConnectionBanner.tsx
 msgid "less than a minute ago"
 msgstr "менше хвилини тому"
@@ -2123,6 +2364,72 @@ msgstr "менше хвилини тому"
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Lets the farm measure a bed by itself when one is due. Off by default even with the check on, so you can allow it for one model or one printer at a time."
 msgstr "Дозволяє фермі вимірювати стіл самій, коли настає час. Типово вимкнено, навіть коли перевірка ввімкнена, тож це можна дозволити для однієї моделі чи одного принтера за раз."
+
+#: src/features/printer/LightControl.tsx
+msgid "Light"
+msgstr "Світло"
+
+#: src/features/settings/LightsTab.tsx
+msgid "Light defaults"
+msgstr "Типові значення світла"
+
+#: src/features/settings/LightFields.tsx
+msgid "Light name"
+msgstr "Назва світла"
+
+#: src/features/printer/LightControl.tsx
+#: src/features/printer/useCameraLight.ts
+msgid "Light not responding"
+msgstr "Світло не відповідає"
+
+#: src/features/printer/LightControl.tsx
+msgid "Light of {camera}"
+msgstr "Світло камери {camera}"
+
+#: src/features/models/ModelDialog.tsx
+#: src/features/models/ProfileDialog.tsx
+#: src/features/printer/PrinterOwnSettings.tsx
+#: src/features/settings/MySettings.tsx
+msgid "Light settings"
+msgstr "Налаштування світла"
+
+#: src/features/printer/useCameraLight.ts
+msgid "Light switched off by hand"
+msgstr "Світло вимкнено вручну"
+
+#: src/features/printer/useCameraLight.ts
+msgid "Light switched on by hand"
+msgstr "Світло увімкнено вручну"
+
+#: src/features/printer/LightControl.tsx
+msgid "Light: {camera}"
+msgstr "Світло: {camera}"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "Light: {subject}"
+msgstr "Світло: {subject}"
+
+#: src/features/account/AccountView.tsx
+#: src/features/models/LightsBlock.tsx
+#: src/features/settings/FarmSettingsView.tsx
+msgid "Lights"
+msgstr "Світло"
+
+#: src/features/models/LightsBlock.tsx
+msgid "Lights {cameraList}"
+msgstr "Освітлює: {cameraList}"
+
+#: src/features/models/LightsBlock.tsx
+msgid "Lights every camera"
+msgstr "Освітлює всі камери"
+
+#: src/features/models/LightsBlock.tsx
+msgid "Lights from the model"
+msgstr "Світло з моделі"
+
+#: src/features/models/LightsBlock.tsx
+msgid "Lights from the profile"
+msgstr "Світло з профілю"
 
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Limit"
@@ -2225,6 +2532,11 @@ msgstr "Завантажуємо історію…"
 msgid "Loading the host details…"
 msgstr "Завантажуємо відомості про хост…"
 
+#: src/features/models/LightsBlock.tsx
+#: src/features/settings/LightsTab.tsx
+msgid "Loading the lights…"
+msgstr "Завантаження світла…"
+
 #: src/features/account/TelegramPanel.tsx
 msgid "Loading the linked chats…"
 msgstr "Завантаження прив’язаних чатів…"
@@ -2302,6 +2614,10 @@ msgctxt "clearing time"
 msgid "Longest"
 msgstr "Найдовша"
 
+#: src/features/access/permissions.ts
+msgid "looking at a camera switches its light"
+msgstr "світло камери вмикається, поки на неї дивляться"
+
 #: src/features/notifications/kinds.tsx
 #: src/features/printer/HealthPanel.tsx
 msgid "Low voltage on the host board"
@@ -2315,6 +2631,14 @@ msgstr "Найнижча"
 msgid "Machine name"
 msgstr "Машинне ім’я"
 
+#: src/features/settings/LightFields.tsx
+msgid "Macro that turns it off"
+msgstr "Макрос вимкнення"
+
+#: src/features/settings/LightFields.tsx
+msgid "Macro that turns it on"
+msgstr "Макрос ввімкнення"
+
 #: src/app/Shell.tsx
 msgid "Main menu"
 msgstr "Головне меню"
@@ -2327,6 +2651,10 @@ msgstr "Обслуговування"
 #: src/features/settings/FarmSettingsView.tsx
 msgid "Maintenance settings"
 msgstr "Налаштування обслуговування"
+
+#: src/features/access/permissions.ts
+msgid "Manage lights"
+msgstr "Налаштовувати світло"
 
 #: src/features/access/permissions.ts
 msgid "Manage locations"
@@ -2363,6 +2691,10 @@ msgstr "Керувати налаштуваннями"
 #: src/features/access/permissions.ts
 msgid "Manage users"
 msgstr "Керувати користувачами"
+
+#: src/features/settings/lightTexts.ts
+msgid "Manager only"
+msgstr "Лише менеджер"
 
 #: src/features/farm/states.tsx
 #: src/features/printer/ModeSwitch.tsx
@@ -2453,6 +2785,10 @@ msgstr "Moonraker"
 msgid "Moonraker does not answer"
 msgstr "Moonraker не відповідає"
 
+#: src/features/settings/lightTexts.ts
+msgid "Moonraker power device"
+msgstr "Пристрій живлення Moonraker"
+
 #: src/features/farm/states.tsx
 msgid "Moonraker refused the API key"
 msgstr "Moonraker не прийняв ключ API"
@@ -2461,6 +2797,10 @@ msgstr "Moonraker не прийняв ключ API"
 #: src/features/printer/PrinterSettings.tsx
 msgid "Moonraker URL"
 msgstr "Адреса Moonraker"
+
+#: src/features/settings/lightTexts.ts
+msgid "Moonraker WLED strip"
+msgstr "Стрічка WLED через Moonraker"
 
 #: src/features/farm/PlaceDialog.tsx
 msgid "More columns"
@@ -2501,6 +2841,10 @@ msgstr "Посунути {name} вище"
 msgid "Move it to"
 msgstr "Перевести на"
 
+#: src/features/printer/LightControl.tsx
+msgid "Move the mouse or touch the screen to turn it on again."
+msgstr "Порухайте мишею або торкніться екрана, щоб світло ввімкнулося знову."
+
 #: src/features/models/PrinterModelsView.tsx
 msgid "Move them to"
 msgstr "Перевести на"
@@ -2518,6 +2862,10 @@ msgstr "назва"
 #: src/features/printer/PrinterSettings.tsx
 msgid "Name"
 msgstr "Назва"
+
+#: src/features/settings/LightFields.tsx
+msgid "Names as the printer calls its cameras, separated with commas. Empty means every camera."
+msgstr "Назви камер так, як їх називає принтер, через кому. Порожньо означає всі камери."
 
 #: src/features/settings/Personalisation.tsx
 msgid "Narrow screens: phones."
@@ -2569,6 +2917,10 @@ msgstr "Потрібна перевірка: сервер несподівано
 #: src/features/farm/NeedsYou.tsx
 msgid "Needs you"
 msgstr "Потребують вас"
+
+#: src/features/settings/LightSettingsFields.tsx
+msgid "Never"
+msgstr "Ніколи"
 
 #: src/features/settings/texts.ts
 msgid "Never call people more often than this. Anyone can still go earlier, once the printers are ready. 0 means no limit."
@@ -2651,6 +3003,10 @@ msgstr "Без філаменту"
 msgid "No heaters reported yet."
 msgstr "Принтер ще не повідомив про нагрівачі."
 
+#: src/features/models/LightsBlock.tsx
+msgid "No lights described here yet."
+msgstr "Тут ще немає описаного світла."
+
 #: src/features/printer/BedLevelPanel.tsx
 msgid "No measurement yet"
 msgstr "Ще не вимірювали"
@@ -2719,6 +3075,10 @@ msgstr "Без профілю"
 msgid "No QR code yet: the farm’s bot has not connected to the server. It is not running or not set up."
 msgstr "QR-коду поки немає: бот ферми ще не підключився до сервера. Він не запущений або не налаштований."
 
+#: src/features/settings/LightsTab.tsx
+msgid "No shared lights yet."
+msgstr "Спільного світла ще немає."
+
 #: src/features/printer/TemperatureChart.tsx
 msgid "No temperatures yet. They appear once the printer is connected."
 msgstr "Температур ще немає. Вони з’являться, щойно принтер підключиться."
@@ -2766,6 +3126,10 @@ msgstr "не під’єднаний"
 #: src/features/farm/NextVisit.tsx
 msgid "Not going"
 msgstr "Не йду"
+
+#: src/features/settings/LightFields.tsx
+msgid "Not listed, or the printer is offline? Type the name."
+msgstr "Немає в списку чи принтер не в мережі? Введіть назву."
 
 #: src/app/LastKnown.tsx
 msgid "Not live, may be out of date"
@@ -2885,10 +3249,15 @@ msgstr "Ø {width} мм"
 #: src/features/printer/panels.tsx
 #: src/features/printer/TemperatureChart.tsx
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/LightSettingsFields.tsx
+#: src/features/settings/MySettings.tsx
 msgid "off"
 msgstr "вимкнено"
 
+#: src/features/printer/LightControl.tsx
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/LightSettingsFields.tsx
+#: src/features/settings/MySettings.tsx
 #: src/features/settings/Personalisation.tsx
 msgid "Off"
 msgstr "Вимкнено"
@@ -2896,6 +3265,11 @@ msgstr "Вимкнено"
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Off by default. While it is off, no meshes are read, no history is kept and no warnings are raised. The settings below apply only while it is on."
 msgstr "Типово вимкнено. Поки перевірка вимкнена, сітки не читаються, історія не ведеться й попередження не з’являються. Налаштування нижче діють лише за ввімкненої перевірки."
+
+#: src/features/settings/LightFields.tsx
+#: src/features/settings/LightSettingsFields.tsx
+msgid "Off grace, s"
+msgstr "Пауза перед вимкненням, с"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Off leaves the nozzle cold. Some printers probe with a hot nozzle, such as one with a nozzle-contact sensor."
@@ -2910,10 +3284,15 @@ msgid "Offline"
 msgstr "Не на зв’язку"
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/LightSettingsFields.tsx
+#: src/features/settings/MySettings.tsx
 msgid "on"
 msgstr "увімкнено"
 
+#: src/features/printer/LightControl.tsx
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/LightSettingsFields.tsx
+#: src/features/settings/MySettings.tsx
 #: src/features/settings/Personalisation.tsx
 msgid "On"
 msgstr "Увімкнено"
@@ -2934,6 +3313,10 @@ msgstr "На диску"
 msgid "One command per line, at most 5, such as BED_MESH_CALIBRATE PROFILE={BED_PROFILE}. Only named commands with parameters, no raw G-code."
 msgstr "Одна команда на рядок, не більше 5, наприклад BED_MESH_CALIBRATE PROFILE={BED_PROFILE}. Лише іменовані команди з параметрами, без сирого G-коду."
 
+#: src/features/settings/LightsTab.tsx
+msgid "One lamp or strip that several printers use. Looking at a camera of any of them switches it on."
+msgstr "Одна лампа чи стрічка, яку використовує кілька принтерів. Погляд на камеру будь-якого з них вмикає її."
+
 #: src/features/settings/FarmSettingsView.tsx
 msgid "One MiB less"
 msgstr "На один МіБ менше"
@@ -2953,6 +3336,16 @@ msgstr "Однієї з ролей уже немає. Оновіть сторі�
 #: src/features/models/ProfileDialog.tsx
 msgid "One per extruder, separated with commas."
 msgstr "По одному на екструдер, через кому."
+
+#: src/features/settings/LightFields.tsx
+#: src/features/settings/LightSettingsFields.tsx
+msgid "One percent less"
+msgstr "На відсоток менше"
+
+#: src/features/settings/LightFields.tsx
+#: src/features/settings/LightSettingsFields.tsx
+msgid "One percent more"
+msgstr "На відсоток більше"
 
 #: src/features/farm/display.ts
 msgid "One table"
@@ -2977,6 +3370,14 @@ msgstr "На одну версію більше"
 #: src/features/printer/PrinterSettings.tsx
 msgid "online"
 msgstr "на зв’язку"
+
+#: src/features/settings/LightFields.tsx
+msgid "Only a pin that can dim has brightness."
+msgstr "Яскравість мають лише піни, які вміють її змінювати."
+
+#: src/features/settings/LightFields.tsx
+msgid "Only addresses in private networks: 10.x, 172.16-31.x, 192.168.x."
+msgstr "Лише адреси в приватних мережах: 10.x, 172.16-31.x, 192.168.x."
 
 #: src/features/printer/ConfigHistory.tsx
 msgid "Only one version so far. A new one appears when the file changes."
@@ -3051,6 +3452,10 @@ msgstr "Свій стіл: {0}, {1}"
 #: src/features/printer/PrinterOwnSettings.tsx
 msgid "Own settings"
 msgstr "Власні налаштування"
+
+#: src/features/settings/LightFields.tsx
+msgid "Own values for this light"
+msgstr "Власні значення цього світла"
 
 #: src/pages/NotFoundPage.tsx
 msgid "Page not found"
@@ -3132,6 +3537,10 @@ msgstr "Фото {name}"
 msgid "Pick a PNG, JPEG or WebP picture."
 msgstr "Виберіть зображення PNG, JPEG чи WebP."
 
+#: src/features/settings/LightsTab.tsx
+msgid "Pick at least one printer."
+msgstr "Оберіть хоча б один принтер."
+
 #: src/features/farm/HoldDialog.tsx
 msgid "Pick the day the hold ends."
 msgstr "Виберіть день, коли закінчиться заборона зняття."
@@ -3139,6 +3548,10 @@ msgstr "Виберіть день, коли закінчиться заборо�
 #: src/features/models/OrcaPicker.tsx
 msgid "picture"
 msgstr "зображення"
+
+#: src/features/settings/LightFields.tsx
+msgid "Pin"
+msgstr "Пін"
 
 #: src/features/farm/CellPicker.tsx
 #: src/features/farm/display.ts
@@ -3174,6 +3587,10 @@ msgstr "Друк знову можна знімати, і людей кличу�
 #: src/features/printer/panels.tsx
 msgid "power {percent}%"
 msgstr "потужність {percent}%"
+
+#: src/features/settings/LightFields.tsx
+msgid "Power device"
+msgstr "Пристрій живлення"
 
 #: src/features/printer/TemperatureChart.tsx
 msgid "Press a sensor below to hide or show its line."
@@ -3240,6 +3657,14 @@ msgstr "Сторінка принтера"
 msgid "Printer settings"
 msgstr "Налаштування принтера"
 
+#: src/features/settings/LightsTab.tsx
+msgid "Printer that switches it"
+msgstr "Принтер, який його вмикає"
+
+#: src/features/settings/LightFields.tsx
+msgid "Printer’s value"
+msgstr "Значення принтера"
+
 #: src/features/farm/Places.tsx
 msgid "Printers"
 msgstr "Принтери"
@@ -3260,9 +3685,17 @@ msgstr "Принтери з’являться тут, щойно адмініс
 msgid "Printers can only move to another profile of the same model."
 msgstr "Принтери можна перевести лише на інший профіль тієї самої моделі."
 
+#: src/features/settings/LightsTab.tsx
+msgid "Printers it serves"
+msgstr "Принтери, яким воно світить"
+
 #: src/app/api.ts
 msgid "Printers still draw from this power source. Point them elsewhere first."
 msgstr "Принтери ще живляться від цього джерела. Спершу призначте їм інше."
+
+#: src/features/settings/LightsTab.tsx
+msgid "Printers that use this light will no longer have it. Its mode and its own values go with it."
+msgstr "Принтери, що використовують це світло, його більше не матимуть. Його режим і власні значення видаляються разом із ним."
 
 #: src/app/api.ts
 msgid "Printers use a profile of this model. Give them another profile first."
@@ -3289,6 +3722,10 @@ msgstr "Друкує з"
 #: src/features/printer/PrinterSettings.tsx
 msgid "Profile"
 msgstr "Профіль"
+
+#: src/features/models/LightsBlock.tsx
+msgid "Profiles and printers use this name."
+msgstr "Профілі й принтери звертаються до світла за цією назвою."
 
 #: src/features/farm/display.ts
 #: src/features/farm/PrinterCards.tsx
@@ -3364,6 +3801,10 @@ msgstr "перепідключення…"
 msgid "Rectangular"
 msgstr "Прямокутний"
 
+#: src/features/printer/lightColours.ts
+msgid "Red"
+msgstr "Червоний"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "refused the API key"
 msgstr "не прийняв ключ API"
@@ -3408,9 +3849,21 @@ msgstr "Замінити фото"
 msgid "Replace the picture"
 msgstr "Замінити зображення"
 
+#: src/features/models/LightsBlock.tsx
+msgid "Replaced here"
+msgstr "Тут замінено"
+
 #: src/features/settings/texts.ts
 msgid "Report a lost connection after (minutes)"
 msgstr "Сповіщати про втрату зв'язку через (хвилини)"
+
+#: src/features/settings/LightFields.tsx
+msgid "Reported by printers of this model"
+msgstr "Те, що повідомляють принтери цієї моделі"
+
+#: src/features/settings/LightFields.tsx
+msgid "Reported by the printer"
+msgstr "Те, що повідомляє принтер"
 
 #: src/features/notifications/kinds.tsx
 msgid "Reports a hardware problem"
@@ -3505,6 +3958,15 @@ msgstr "Зберегти"
 msgid "Save farm settings"
 msgstr "Зберегти налаштування ферми"
 
+#: src/features/models/LightsBlock.tsx
+#: src/features/settings/LightsTab.tsx
+msgid "Save light"
+msgstr "Зберегти світло"
+
+#: src/features/settings/LightsTab.tsx
+msgid "Save light defaults"
+msgstr "Зберегти типові значення світла"
+
 #: src/features/settings/FarmSettingsView.tsx
 msgid "Save maintenance settings"
 msgstr "Зберегти налаштування обслуговування"
@@ -3526,6 +3988,30 @@ msgstr "Зберегти токен"
 #: src/features/settings/SettingsForm.tsx
 msgid "Saved."
 msgstr "Збережено."
+
+#: src/features/settings/LightFields.tsx
+msgid "Say which LED it is."
+msgstr "Вкажіть, який це LED."
+
+#: src/features/settings/LightFields.tsx
+msgid "Say which macro turns it off."
+msgstr "Вкажіть, який макрос його вимикає."
+
+#: src/features/settings/LightFields.tsx
+msgid "Say which macro turns it on."
+msgstr "Вкажіть, який макрос його вмикає."
+
+#: src/features/settings/LightFields.tsx
+msgid "Say which pin it is."
+msgstr "Вкажіть, який це пін."
+
+#: src/features/settings/LightFields.tsx
+msgid "Say which power device it is."
+msgstr "Вкажіть, який це пристрій живлення."
+
+#: src/features/settings/LightFields.tsx
+msgid "Say which WLED strip it is."
+msgstr "Вкажіть, яка це стрічка WLED."
 
 #: src/features/models/ModelDialog.tsx
 msgid "Say who makes the printer."
@@ -3580,6 +4066,10 @@ msgstr "Розділяйте теги комами, наприклад big-bed, 
 msgid "Separate them with commas, such as 0.4, 0.6."
 msgstr "Через кому, наприклад 0.4, 0.6."
 
+#: src/features/settings/LightsTab.tsx
+msgid "Serves"
+msgstr "Обслуговує"
+
 #: src/features/access/permissions.ts
 msgid "set and lift print blocks"
 msgstr "встановлення і зняття блокувань друку"
@@ -3604,6 +4094,18 @@ msgstr "Налаштування {name}"
 #: src/features/settings/SetupView.tsx
 msgid "Setup"
 msgstr "Керування"
+
+#: src/features/settings/LightsTab.tsx
+msgid "Shared lights"
+msgstr "Спільне світло"
+
+#: src/features/printer/LightControl.tsx
+msgid "Shared with {list}"
+msgstr "Спільне з {list}"
+
+#: src/features/printer/LightControl.tsx
+msgid "Shared with other printers"
+msgstr "Спільне з іншими принтерами"
 
 #: src/features/settings/texts.ts
 msgctxt "clearing time"
@@ -3687,6 +4189,10 @@ msgstr "Час витримки (хвилин)"
 msgid "Solid: temperature"
 msgstr "Суцільна: температура"
 
+#: src/features/settings/LightSettingsFields.tsx
+msgid "Some printers switch their own light. Say who is in charge."
+msgstr "Деякі принтери самі вмикають своє світло. Вкажіть, хто за нього відповідає."
+
 #: src/app/api.ts
 msgid "Someone must keep the admin role. Give it to another user first."
 msgstr "Хтось має зберегти роль admin. Спершу надайте її іншому користувачеві."
@@ -3736,6 +4242,14 @@ msgstr "Стан"
 msgid "Stay"
 msgstr "Залишитися"
 
+#: src/features/printer/LightControl.tsx
+msgid "Stays off until you change it"
+msgstr "Не світить, доки ви не зміните"
+
+#: src/features/printer/LightControl.tsx
+msgid "Stays on until you change it"
+msgstr "Світить, доки ви не зміните"
+
 #: src/features/settings/texts.ts
 msgid "Storage"
 msgstr "Сховище"
@@ -3747,6 +4261,38 @@ msgstr "Наприклад, http://mittens.local:7125."
 #: src/features/printer/PrinterSettings.tsx
 msgid "supported"
 msgstr "підтримується"
+
+#: src/features/access/permissions.ts
+msgid "switch lights on and off by hand"
+msgstr "вмикання й вимикання світла вручну"
+
+#: src/features/models/LightsBlock.tsx
+msgid "Switch off"
+msgstr "Вимкнути"
+
+#: src/features/models/LightsBlock.tsx
+msgid "Switch off {name}"
+msgstr "Вимкнути {name}"
+
+#: src/features/models/LightsBlock.tsx
+msgid "Switch on"
+msgstr "Увімкнути"
+
+#: src/features/models/LightsBlock.tsx
+msgid "Switch on {name}"
+msgstr "Увімкнути {name}"
+
+#: src/features/models/LightsBlock.tsx
+msgid "Switched off here"
+msgstr "Тут вимкнено"
+
+#: src/features/settings/LightSettingsFields.tsx
+msgid "Switches a camera’s light on while someone looks at it. Off until you turn it on."
+msgstr "Вмикає світло камери, поки хтось на неї дивиться. Вимкнено, доки ви його не ввімкнете."
+
+#: src/features/settings/MySettings.tsx
+msgid "Switches a camera’s light on while you look at it. Your choice also wins over a printer’s. {source}"
+msgstr "Вмикає світло камери, поки ви на неї дивитеся. Ваш вибір переважає вибір принтера. {source}"
 
 #: src/features/printer/PrinterDetail.tsx
 msgid "System"
@@ -3814,6 +4360,10 @@ msgstr "Ця комірка поза місцем. Виберіть іншу."
 #: src/app/api.ts
 msgid "That chat is not linked."
 msgstr "Цей чат не прив’язано."
+
+#: src/app/api.ts
+msgid "That light no longer exists. Reload the page."
+msgstr "Цього світла вже немає. Оновіть сторінку."
 
 #: src/app/api.ts
 msgid "That location no longer exists."
@@ -3918,6 +4468,10 @@ msgstr "Температура столу, коли для принтера не
 msgid "The bot reported a new username."
 msgstr "Бот повідомив нове ім’я."
 
+#: src/app/api.ts
+msgid "The camera light lost track of this page. It starts again by itself."
+msgstr "Світло камери втратило зв’язок із цією сторінкою. Воно під’єднається знову саме."
+
 #: src/features/printer/Cameras.tsx
 msgid "The cameras are hidden in the printer settings."
 msgstr "Камери приховано в налаштуваннях принтера."
@@ -3929,6 +4483,10 @@ msgstr "Термін дії коду минув. Отримайте новий."
 #: src/app/api.ts
 msgid "The code is unknown, used or expired."
 msgstr "Код невідомий, уже використаний або прострочений."
+
+#: src/features/settings/LightSettingsFields.tsx
+msgid "The colour of a light that has one, such as an LED strip. Other lights ignore it."
+msgstr "Колір світла, яке його має, наприклад світлодіодної стрічки. Інше світло його ігнорує."
 
 #: src/app/api.ts
 msgid "The default location cannot be deleted."
@@ -3956,6 +4514,7 @@ msgid "The farm’s value: {farmValue}"
 msgstr "Значення ферми: {farmValue}"
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/LightSettingsFields.tsx
 msgid "The farm’s value: {value}"
 msgstr "Значення ферми: {value}"
 
@@ -4002,6 +4561,14 @@ msgstr "Плата хоста знижує частоту (тротлінг)"
 msgid "The largest deviation of the bed that a controlled measurement allows. With 0.5, a bed that deviates by 0.67 mm raises a warning."
 msgstr "Найбільше відхилення столу, яке дозволяє контрольне вимірювання. За 0,5 стіл, що відхиляється на 0,67 мм, викликає попередження."
 
+#: src/features/printer/LightControl.tsx
+msgid "The light did not change. Try again."
+msgstr "Світло не змінилося. Спробуйте ще раз."
+
+#: src/features/printer/useCameraLight.ts
+msgid "The light turned off because of inactivity"
+msgstr "Світло вимкнулося через бездіяльність"
+
 #: src/features/settings/BedLevelSettings.tsx
 msgid "The limit for a quick mesh taken from a print. It is looser than L because a quick mesh is noisier. Empty means 2 × L."
 msgstr "Межа для швидкої сітки, знятої під час друку. Вона м’якша за L, бо швидка сітка шумніша. Порожнє поле означає 2 × L."
@@ -4018,6 +4585,18 @@ msgstr "Логотип рухається на сторінці входу та 
 msgid "The longest time, in minutes, a printer may stand idle after a spool runs out and still get advice about the runout."
 msgstr "Найдовший час у хвилинах, протягом якого принтер може простоювати після закінчення котушки і все ще отримувати поради щодо цього."
 
+#: src/features/settings/lightTexts.ts
+msgid "The manager also checks every 30 seconds and corrects the light."
+msgstr "Менеджер також перевіряє світло кожні 30 секунд і виправляє його."
+
+#: src/features/settings/lightTexts.ts
+msgid "The manager owns the light, so it is off when nobody looks."
+msgstr "Менеджер володіє світлом, тож коли ніхто не дивиться, воно вимкнене."
+
+#: src/features/settings/lightTexts.ts
+msgid "The manager turns on a light it finds off and off again afterwards, and leaves one the printer turned on."
+msgstr "Менеджер вмикає світло, яке застає вимкненим, і потім знову вимикає; те, що увімкнув принтер, залишає як є."
+
 #: src/features/notifications/kinds.tsx
 #: src/features/printer/HealthPanel.tsx
 msgid "The MCU board is overheating"
@@ -4032,6 +4611,7 @@ msgid "The model and its profiles are removed. This cannot be undone."
 msgstr "Модель і її профілі буде видалено. Цього не скасувати."
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/LightSettingsFields.tsx
 msgid "The model’s value: {value}"
 msgstr "Значення моделі: {value}"
 
@@ -4064,9 +4644,21 @@ msgstr "Не вдалося зв’язатися з базою принтері
 msgid "The printer database no longer has this vendor or model."
 msgstr "У базі принтерів уже немає цього виробника чи моделі."
 
+#: src/app/api.ts
+msgid "The printer did not answer. Check that it is on and try again."
+msgstr "Принтер не відповів. Перевірте, чи він увімкнений, і спробуйте ще раз."
+
+#: src/features/settings/LightFields.tsx
+msgid "The printer did not report its lights. Type the name."
+msgstr "Принтер не повідомив про своє світло. Введіть назву."
+
 #: src/features/printer/Cameras.tsx
 msgid "The printer gives no address for this camera."
 msgstr "Принтер не вказує адреси цієї камери."
+
+#: src/features/settings/LightFields.tsx
+msgid "The printer has no cameras. The light follows every camera it gets."
+msgstr "У принтера немає камер. Світло стосуватиметься кожної камери, яку він отримає."
 
 #: src/app/api.ts
 msgid "The printer has no known filament yet."
@@ -4089,6 +4681,10 @@ msgstr "Принтер не має камер."
 msgid "The printer lists no configuration files."
 msgstr "Принтер не має файлів конфігурації."
 
+#: src/app/api.ts
+msgid "The printer no longer has this camera. Reload the page."
+msgstr "У принтера більше немає цієї камери. Оновіть сторінку."
+
 #: src/features/printer/ConfigFiles.tsx
 msgid "The printer no longer has this file."
 msgstr "Цього файлу на принтері вже немає."
@@ -4106,11 +4702,16 @@ msgstr "Програма принтера про щось попереджає"
 msgid "The printer was added but did not start. Check the server log."
 msgstr "Принтер додано, але він не запустився. Перегляньте журнал сервера."
 
+#: src/features/models/LightsBlock.tsx
+msgid "The printers that get this light from here will no longer have it."
+msgstr "Принтери, які отримують це світло звідси, його більше не матимуть."
+
 #: src/features/models/PrinterModelsView.tsx
 msgid "The profile is removed from its model. This cannot be undone."
 msgstr "Профіль буде видалено з моделі. Цього не скасувати."
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/LightSettingsFields.tsx
 msgid "The profile’s value: {value}"
 msgstr "Значення профілю: {value}"
 
@@ -4133,6 +4734,18 @@ msgstr "Сервер не прийняв зміну."
 #: src/features/farm/HoldDialog.tsx
 msgid "The server did not accept the hold."
 msgstr "Сервер не прийняв заборону зняття."
+
+#: src/features/settings/LightsTab.tsx
+msgid "The server did not accept the light. Check the fields."
+msgstr "Сервер не прийняв світло. Перевірте поля."
+
+#: src/features/models/LightsBlock.tsx
+msgid "The server did not accept the lights."
+msgstr "Сервер не прийняв світло."
+
+#: src/features/models/LightsBlock.tsx
+msgid "The server did not accept the lights. Check the fields."
+msgstr "Сервер не прийняв світло. Перевірте поля."
 
 #: src/features/models/ModelDialog.tsx
 msgid "The server did not accept the model. Check the fields."
@@ -4187,6 +4800,10 @@ msgstr "Сервер не змінив порядок. Спробуйте ще �
 #: src/features/account/TokensPanel.tsx
 msgid "The server did not create the token."
 msgstr "Сервер не створив токен."
+
+#: src/features/settings/LightsTab.tsx
+msgid "The server did not delete the light."
+msgstr "Сервер не видалив світло."
 
 #: src/features/models/PrinterModelsView.tsx
 msgid "The server did not delete the model."
@@ -4267,6 +4884,10 @@ msgstr "Сервер не відв’язав чат."
 #: src/app/api.ts
 msgid "The server does not accept this type of file here."
 msgstr "Сервер не приймає тут файли такого типу."
+
+#: src/app/api.ts
+msgid "The server does not call this address. Only addresses in private networks are allowed."
+msgstr "Сервер не звертається за цією адресою. Дозволені лише адреси в приватних мережах."
 
 #: src/app/api.ts
 msgid "The server does not know this address. Reload the page."
@@ -4402,6 +5023,10 @@ msgstr "Цим ви підтверджуєте, що оглянули {names}."
 msgid "This deletes every notification for everyone."
 msgstr "Це видалить усі сповіщення для всіх."
 
+#: src/features/settings/LightFields.tsx
+msgid "This device is locked while printing. Moonraker refuses to switch it during a print."
+msgstr "Цей пристрій заблоковано під час друку. Moonraker відмовляється вмикати його під час друку."
+
 #: src/features/settings/SettingLevels.tsx
 msgid "This form sets the farm value."
 msgstr "Ця форма задає значення ферми."
@@ -4462,6 +5087,10 @@ msgstr "У цього принтера не налаштована сітка с
 msgid "This printer has no probe, so its bed cannot be measured."
 msgstr "У цього принтера немає щупа, тому стіл не можна виміряти."
 
+#: src/features/models/LightsBlock.tsx
+msgid "This printer’s own lights, besides those of its model and its profile."
+msgstr "Власне світло цього принтера, окрім світла його моделі та профілю."
+
 #: src/app/api.ts
 msgid "This setting is set for the whole farm only."
 msgstr "Це налаштування задається лише для всієї ферми."
@@ -4469,6 +5098,10 @@ msgstr "Це налаштування задається лише для всі�
 #: src/app/api.ts
 msgid "This works only from a signed-in browser, not with an API token."
 msgstr "Це працює лише з браузера, у якому ви ввійшли, а не з API-токеном."
+
+#: src/features/settings/LightsTab.tsx
+msgid "through {through}"
+msgstr "через {through}"
 
 #: src/features/settings/texts.ts
 msgid "Time to arrive after “I’m going” (minutes)"
@@ -4499,6 +5132,10 @@ msgstr "До"
 #: src/features/notifications/NotificationsView.tsx
 msgid "Today"
 msgstr "Сьогодні"
+
+#: src/features/settings/lightTexts.ts
+msgid "Together with the printer"
+msgstr "Разом із принтером"
 
 #: src/features/settings/GitHubTokenForm.tsx
 msgid "Token"
@@ -4531,6 +5168,11 @@ msgstr "Спробувати ще раз"
 #: src/features/models/CatalogStopMessage.tsx
 msgid "Try again later."
 msgstr "Спробуйте пізніше."
+
+#: src/features/settings/LightFields.tsx
+#: src/features/settings/LightSettingsFields.tsx
+msgid "Turn-on delay, s"
+msgstr "Затримка ввімкнення, с"
 
 #: src/features/account/TelegramPanel.tsx
 msgid "Unlink"
@@ -4593,9 +5235,21 @@ msgstr "Використати 2 × L"
 msgid "Use at least 8 characters."
 msgstr "Використайте щонайменше 8 символів."
 
+#: src/features/access/permissions.ts
+msgid "Use camera lights"
+msgstr "Користуватися світлом камер"
+
+#: src/features/settings/LightFields.tsx
+msgid "Use letters, digits, spaces, dots, dashes and underscores."
+msgstr "Використовуйте літери, цифри, пробіли, крапки, дефіси й підкреслення."
+
 #: src/features/settings/Personalisation.tsx
 msgid "Use the farm’s animations"
 msgstr "Використати анімації ферми"
+
+#: src/features/settings/MySettings.tsx
+msgid "Use the farm’s auto light"
+msgstr "Використовувати автосвітло ферми"
 
 #: src/features/settings/Personalisation.tsx
 msgid "Use the farm’s badge"
@@ -4608,6 +5262,10 @@ msgstr "Використати вигляд ферми"
 #: src/features/settings/MySettings.tsx
 msgid "Use the farm’s idle allowance"
 msgstr "Використати допустимий простій ферми"
+
+#: src/features/settings/MySettings.tsx
+msgid "Use the farm’s idle limit"
+msgstr "Використовувати ліміт бездіяльності ферми"
 
 #: src/features/settings/MySettings.tsx
 msgid "Use the farm’s language"
@@ -4634,6 +5292,7 @@ msgid "Use the farm’s time zone"
 msgstr "Використати часовий пояс ферми"
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/LightSettingsFields.tsx
 msgid "Use the farm’s value"
 msgstr "Використати значення ферми"
 
@@ -4642,10 +5301,12 @@ msgid "Use the farm’s visit tolerance"
 msgstr "Використати допуск обходу ферми"
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/LightSettingsFields.tsx
 msgid "Use the model’s value"
 msgstr "Використати значення моделі"
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/LightSettingsFields.tsx
 msgid "Use the profile’s value"
 msgstr "Використати значення профілю"
 
@@ -4718,6 +5379,10 @@ msgstr "чекає {hours} год {padded} хв"
 msgid "waiting {minutes} min"
 msgstr "чекає {minutes} хв"
 
+#: src/features/printer/lightColours.ts
+msgid "Warm white"
+msgstr "Теплий білий"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "Webcam"
 msgstr "Вебкамера"
@@ -4770,6 +5435,18 @@ msgstr "Чи зараховується друк, що завершився на
 msgid "While the hold lasts, everyone is asked to leave finished prints on the beds, and nobody is called to the farm."
 msgstr "Поки діє заборона зняття, усіх просять залишати готові друки на столах, і нікого не кличуть на ферму."
 
+#: src/features/printer/lightColours.ts
+msgid "White"
+msgstr "Білий"
+
+#: src/features/settings/LightFields.tsx
+msgid "Who controls"
+msgstr "Хто керує"
+
+#: src/features/settings/LightSettingsFields.tsx
+msgid "Who controls the light"
+msgstr "Хто керує світлом"
+
 #: src/features/farm/HoldDialog.tsx
 msgid "Why"
 msgstr "Причина"
@@ -4789,6 +5466,14 @@ msgstr "У межах"
 #: src/features/models/CatalogStopMessage.tsx
 msgid "Without a token GitHub answers a server 60 times an hour, and an import of many models uses that up."
 msgstr "Без токена GitHub відповідає серверу 60 разів на годину, і імпорт багатьох моделей це вичерпує."
+
+#: src/features/settings/lightTexts.ts
+msgid "WLED over HTTP"
+msgstr "WLED через HTTP"
+
+#: src/features/settings/LightFields.tsx
+msgid "WLED strip"
+msgstr "Стрічка WLED"
 
 #: src/features/models/ProfileDialog.tsx
 msgid "Write each nozzle diameter in millimetres, such as 0.4."

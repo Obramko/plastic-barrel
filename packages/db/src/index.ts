@@ -40,6 +40,14 @@ export {
   type ImageMediaType,
 } from './images.ts';
 export {
+  type LightOwnerKind,
+  LightRepository,
+  ownLightPrinter,
+  type SharedLightInput,
+  type StoredDescriptor,
+  type StoredLightMode,
+} from './lights.ts';
+export {
   type LocationChanges,
   LocationRepository,
   type LocationRuleCode,

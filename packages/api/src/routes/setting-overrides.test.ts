@@ -53,7 +53,7 @@ function request(session: string, method: 'GET' | 'PUT' | 'POST', url: string, p
   });
 }
 
-/** The bed level settings while nothing sets them: the farm default applies everywhere. */
+/** The bed level and camera light settings while nothing sets them: the farm default applies everywhere. */
 const BED_DEFAULTS = {
   bedCheck: 'off',
   bedAutoMeasure: 'off',
@@ -67,6 +67,13 @@ const BED_DEFAULTS = {
   bedSoakMin: 20,
   bedNozzleTempC: 0,
   bedCommand: 'BED_MESH_CALIBRATE PROFILE=plastic_barrel',
+  lightAuto: 'off',
+  lightIdleMin: 5,
+  lightOnDelayS: 2,
+  lightOffGraceS: 10,
+  lightControl: 'manager',
+  lightBrightnessPct: 100,
+  lightColour: '#ffffff',
 };
 const BED_AT_FARM_DEFAULTS = {
   model: Object.fromEntries(

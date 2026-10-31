@@ -12,6 +12,8 @@ export interface TextFieldProps extends Omit<AriaTextFieldProps, 'className' | '
   /** A hint under the field, such as the format it expects. */
   description?: string;
   placeholder?: string;
+  /** Why the value is refused, shown under the field and read with it; the field is marked invalid. */
+  errorMessage?: string | null | undefined;
   /** The label size: `small` sets it at the caption size instead of the heading size a lone label gets. */
   labelSize?: FieldLabelSize;
 }
@@ -22,12 +24,16 @@ export function TextField({
   placeholder,
   isRequired,
   labelSize,
+  errorMessage,
   ...props
 }: TextFieldProps) {
+  const refused = errorMessage !== undefined && errorMessage !== null;
   return (
     <AriaTextField
       {...props}
       {...(isRequired === undefined ? {} : { isRequired })}
+      {...(errorMessage === undefined ? {} : { validationBehavior: 'aria' as const })}
+      {...(refused ? { isInvalid: true } : {})}
       className="flex flex-col gap-1.5"
     >
       <FieldLabel isRequired={isRequired} {...(labelSize === undefined ? {} : { labelSize })}>
@@ -42,7 +48,7 @@ export function TextField({
           {description}
         </Text>
       )}
-      <FieldError className="text-meta text-err" />
+      <FieldError className="text-meta text-err">{refused ? errorMessage : undefined}</FieldError>
     </AriaTextField>
   );
 }

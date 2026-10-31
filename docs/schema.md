@@ -107,6 +107,28 @@ erDiagram
     bytea bytes
     timestamptz created_at
   }
+  light_descriptors {
+    uuid id PK
+    uuid model_id FK
+    uuid profile_id FK
+    uuid printer_id FK
+    integer position
+    text name
+    text kind
+    jsonb params
+    text_array cameras
+    boolean disabled
+    jsonb tuning
+  }
+  light_modes {
+    text light_id PK
+    uuid printer_id FK
+    uuid shared_light_id FK
+    text mode
+    jsonb level
+    timestamptz changed_at
+    uuid changed_by FK
+  }
   location_hours {
     uuid location_id PK,FK
     jsonb weekly
@@ -306,6 +328,20 @@ erDiagram
     jsonb value
     timestamptz updated_at
   }
+  shared_light_printers {
+    uuid light_id PK,FK
+    uuid printer_id PK,FK
+  }
+  shared_lights {
+    uuid id PK
+    text name
+    text kind
+    jsonb params
+    text_array cameras
+    jsonb tuning
+    uuid driving_printer_id FK
+    timestamptz created_at
+  }
   stored_file_bytes {
     text sha256 PK,FK
     bytea bytes
@@ -346,6 +382,12 @@ erDiagram
   printers ||--o{ config_versions : "printer_id"
   stored_files |o--o{ config_versions : "sha256"
   stored_files ||--o{ file_usage : "sha256"
+  printer_models |o--o{ light_descriptors : "model_id"
+  printers |o--o{ light_descriptors : "printer_id"
+  printer_profiles |o--o{ light_descriptors : "profile_id"
+  users |o--o{ light_modes : "changed_by"
+  printers |o--o{ light_modes : "printer_id"
+  shared_lights |o--o{ light_modes : "shared_light_id"
   locations ||--o{ location_hours : "location_id"
   notifications ||--o{ notification_reads : "notification_id"
   users ||--o{ notification_reads : "user_id"
@@ -370,6 +412,9 @@ erDiagram
   locations ||--o{ schedule_exceptions : "location_id"
   users |o--o{ schedule_exceptions : "user_id"
   users ||--o{ sessions : "user_id"
+  shared_lights ||--o{ shared_light_printers : "light_id"
+  printers ||--o{ shared_light_printers : "printer_id"
+  printers |o--o{ shared_lights : "driving_printer_id"
   stored_files ||--o{ stored_file_bytes : "sha256"
   roles ||--o{ user_roles : "role"
   users ||--o{ user_roles : "user_id"
@@ -572,6 +617,52 @@ Pictures from before file storage: a read-only copy of what migration 0029 moved
 - Primary key: `id`
 - Check: `CHECK ((id ~ '^[0-9a-f]{64}$'::text))`
 - Check: `CHECK ((media_type = ANY (ARRAY['image/png'::text, 'image/jpeg'::text, 'image/webp'::text])))`
+
+## light_descriptors
+
+A light of a printer as a printer model, a printer profile or one printer describes it (camera light spec, section 2). A printer's lights are worked out when used: the model's, then the profile's, then the printer's own, by name, the later one replacing the earlier.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
+| `model_id` | `uuid` | yes |  | The printer model that describes the light, for every printer of it; exactly one of model_id, profile_id and printer_id is set. Deleting the model deletes it. |
+| `profile_id` | `uuid` | yes |  | The printer profile that describes the light, replacing or switching off a model light of the same name. Deleting the profile deletes it. |
+| `printer_id` | `uuid` | yes |  | The one printer that describes the light. Deleting the printer deletes it. |
+| `position` | `integer` | no | `0` | The order of the light among the lights of its owner, from 0. |
+| `name` | `text` | no |  | Unique per owner, such as "Head"; a later level with the same name replaces the light. |
+| `kind` | `text` | no |  | How the light is switched: klipper_pin, klipper_led, klipper_macro, moonraker_power, moonraker_wled or wled_http. |
+| `params` | `jsonb` | no |  | What the kind needs, such as {"pin": "case_light"} or {"onMacro": "LIGHTS_ON", "offMacro": "LIGHTS_OFF"}. |
+| `cameras` | `text[]` | no | `'{}'::text[]` | The printer's cameras the light lights, by camera name; empty for all of them. |
+| `disabled` | `boolean` | no | `false` | True to switch off, on a profile or a printer, a light of the same name from a level above. |
+| `tuning` | `jsonb` | no | `'{}'::jsonb` | The light's own turn-on delay, off grace, who controls it and level, which win over the printer's settings; {} for none. |
+
+- Primary key: `id`
+- `model_id` → [`printer_models`](#printer_models)`.id` (on delete cascade)
+- `printer_id` → [`printers`](#printers)`.id` (on delete cascade)
+- `profile_id` → [`printer_profiles`](#printer_profiles)`.id` (on delete cascade)
+- Check: `CHECK ((kind = ANY (ARRAY['klipper_pin'::text, 'klipper_led'::text, 'klipper_macro'::text, 'moonraker_power'::text, 'moonraker_wled'::text, 'wled_http'::text])))`
+- Check: `CHECK ((num_nonnulls(model_id, profile_id, printer_id) = 1))`
+
+## light_modes
+
+A light someone put in a manual mode (camera light spec, section 5). A light without a row is in auto. Leases and whether a light is on live in memory only.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `light_id` | `text` | no |  | The light: "<printer id>:<light name>" for a light of one printer, the shared light id for a shared one. |
+| `printer_id` | `uuid` | yes |  | The printer of an own light; deleting the printer deletes the row. Exactly one of printer_id and shared_light_id is set. |
+| `shared_light_id` | `uuid` | yes |  | The shared light; deleting it deletes the row. |
+| `mode` | `text` | no |  | on or off, set by hand; it does not expire. |
+| `level` | `jsonb` | yes |  | The brightness (1-100) and colour (#rrggbb, or null for white) set by hand for mode on; null to use the settings. |
+| `changed_at` | `timestamp with time zone` | no |  | When the mode was set. |
+| `changed_by` | `uuid` | yes |  | Who set it; null once that user is deleted. |
+
+- Primary key: `light_id`
+- `changed_by` → [`users`](#users)`.id` (on delete set null)
+- `printer_id` → [`printers`](#printers)`.id` (on delete cascade)
+- `shared_light_id` → [`shared_lights`](#shared_lights)`.id` (on delete cascade)
+- Check: `CHECK ((mode = ANY (ARRAY['on'::text, 'off'::text])))`
+- Check: `CHECK ((num_nonnulls(printer_id, shared_light_id) = 1))`
 
 ## location_hours
 
@@ -822,7 +913,7 @@ A kind of printer as its maker sells it, entered by hand or imported from a prin
 - Check: `CHECK ((max_height > (0)::double precision))`
 - Check: `CHECK (((source IS NULL) = (source_key IS NULL)))`
 - Check: `CHECK ((technology = ANY (ARRAY['fff'::text, 'fgf'::text])))`
-- Referenced by: [`printer_profiles`](#printer_profiles)`.model_id`
+- Referenced by: [`light_descriptors`](#light_descriptors)`.model_id`, [`printer_profiles`](#printer_profiles)`.model_id`
 
 ## printer_profiles
 
@@ -851,7 +942,7 @@ One way a model is set up on the farm, usually one nozzle; printers have a profi
 - Check: `CHECK ((((bed_polygon IS NULL) = (max_height IS NULL)) AND ((bed_polygon IS NOT NULL) OR (bed_exclude IS NULL))))`
 - Check: `CHECK ((max_height > (0)::double precision))`
 - Check: `CHECK (((source IS NULL) = (source_key IS NULL)))`
-- Referenced by: [`printers`](#printers)`.profile_id`
+- Referenced by: [`light_descriptors`](#light_descriptors)`.profile_id`, [`printers`](#printers)`.profile_id`
 
 ## printers
 
@@ -897,7 +988,7 @@ A printer the farm manages, reached through one adapter.
 - Check: `CHECK ((place_row >= 0))`
 - Check: `CHECK ((((place_row IS NULL) = (place_column IS NULL)) AND ((place_id IS NULL) OR (place_row IS NOT NULL))))`
 - Check: `CHECK ((start_cost > 0))`
-- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`
+- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`
 
 ## roles
 
@@ -962,6 +1053,40 @@ Setting values of a location, a place, a printer, a printer model, a printer pro
 
 - Primary key: `level`, `target_id`, `key`
 - Check: `CHECK ((level = ANY (ARRAY['location'::text, 'place'::text, 'printer'::text, 'model'::text, 'profile'::text, 'order'::text])))`
+
+## shared_light_printers
+
+The printers a shared light serves: looking at a camera of any of them turns it on.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `light_id` | `uuid` | no |  | The shared light. Deleting it deletes these rows. |
+| `printer_id` | `uuid` | no |  | A printer it serves. Deleting the printer deletes the row. |
+
+- Primary key: `light_id`, `printer_id`
+- `light_id` → [`shared_lights`](#shared_lights)`.id` (on delete cascade)
+- `printer_id` → [`printers`](#printers)`.id` (on delete cascade)
+
+## shared_lights
+
+One physical light that several printers use, such as a lamp over a table (camera light spec, section 2).
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Identifier; also the light id the lease engine and the modes use. |
+| `name` | `text` | no |  | Name shown to people, unique, such as "Rack strip". |
+| `kind` | `text` | no |  | How the light is switched, as in light_descriptors.kind. |
+| `params` | `jsonb` | no |  | What the kind needs, such as {"address": "192.168.1.20"} for WLED over HTTP. |
+| `cameras` | `text[]` | no | `'{}'::text[]` | The cameras of its printers it lights, by camera name; empty for all of them. |
+| `tuning` | `jsonb` | no | `'{}'::jsonb` | Its turn-on delay, off grace, who controls it and level; a shared light has no printer whose settings it could take, so the farm's apply where it has none. |
+| `driving_printer_id` | `uuid` | yes |  | The printer whose Moonraker switches it; null for WLED over HTTP, which the server reaches itself. Deleting the printer clears it, and the light stops working until another is chosen. |
+| `created_at` | `timestamp with time zone` | no | `now()` | When the light was added. |
+
+- Primary key: `id`
+- Unique: `name`
+- `driving_printer_id` → [`printers`](#printers)`.id` (on delete set null)
+- Check: `CHECK ((kind = ANY (ARRAY['klipper_pin'::text, 'klipper_led'::text, 'klipper_macro'::text, 'moonraker_power'::text, 'moonraker_wled'::text, 'wled_http'::text])))`
+- Referenced by: [`light_modes`](#light_modes)`.shared_light_id`, [`shared_light_printers`](#shared_light_printers)`.light_id`
 
 ## stored_file_bytes
 
@@ -1043,4 +1168,4 @@ A person who can sign in.
 
 - Primary key: `id`
 - Unique: `username`
-- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.user_id`, [`person_schedules`](#person_schedules)`.user_id`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`sessions`](#sessions)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`
+- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.user_id`, [`person_schedules`](#person_schedules)`.user_id`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`sessions`](#sessions)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`

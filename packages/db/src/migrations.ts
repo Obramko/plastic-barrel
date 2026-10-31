@@ -43,6 +43,7 @@ import * as m0037 from './migrations/0037-manual-filament.ts';
 import * as m0038 from './migrations/0038-hold-announce.ts';
 import * as m0039 from './migrations/0039-spoolman-spool.ts';
 import * as m0040 from './migrations/0040-needs-check-sight.ts';
+import * as m0041 from './migrations/0041-lights.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -96,6 +97,7 @@ const MIGRATIONS: Record<string, Migration> = {
   '0038-hold-announce': m0038,
   '0039-spoolman-spool': m0039,
   '0040-needs-check-sight': m0040,
+  '0041-lights': m0041,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

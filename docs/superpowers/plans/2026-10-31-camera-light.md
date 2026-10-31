@@ -18,10 +18,70 @@
 - Every command to a printer goes through the one write guard (`createWriteGuard`). The bed level plan (A16) and the scheduler plan (6.3) create or extend `packages/adapter-moonraker/src/write-guard.ts`; read the file first, extend it, never build a second guard.
 - Defaults from the spec, exact: heartbeat 15 s, lease ends after 45 s without a heartbeat, idle limit 5 min (or never), off grace 10 s, turn-on delay 2 s, enforced check every 30 s, light level 100 % white, "Who controls" = Manager only, auto light off at the farm, "on" retried once after 5 s, "off" retried after 10 s, 30 s, 1 min and then every minute, stuck-off warning after 3 min.
 - WLED over HTTP: only `POST /json/state` (`on`, `bri` 1-255, optionally one segment with `col`) and `GET /json/state`; private networks only (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`) checked again at connect; no redirects; 3 s timeout; 64 KB reply cap; an environment variable lifts only the address limit.
-- Permissions `lights.use`, `lights.control`, `lights.manage` (**Restricted**). New tables and columns get a description through `describeTable`; run `pnpm docs:schema` and commit `docs/schema.md`. Migrations are numbered `00NN` here; take the next free number when you write one.
+- Permissions `lights.use`, `lights.control`, `lights.manage` (**Restricted**). New tables and columns get a description through `describeTable`; run `pnpm docs:schema` and commit `docs/schema.md`. Migrations take the next free number on main (R7).
 - Both catalogs: every new message gets a Ukrainian text (`pnpm i18n:extract`, `pnpm i18n:check`); the Ukrainian UI keeps the formal «ви».
 - No real products, people or private details; examples use cats (Mittens, Whiskers, Socks, Tiger) and cat toys. No Russian anywhere. UI goes through the `better-design` skill and its review rules (ADR 0010); never commit its kits or token files.
 - Never connect to a real printer or device in tests or by hand; use the simulator and injected fakes.
+
+## Rulings against main (2026-10-31)
+
+The plan was written before M3 phases 0 to 6 landed. These rulings fit it to main; where a task below
+disagrees with a ruling, the ruling wins. Each one says what it costs.
+
+- **R1. One write guard, typed steps.** M3 created `packages/adapter-moonraker/src/write-guard.ts`
+  with typed `GcodeStep`s and `stepLine`. Lights extend it rather than adding `light-commands.ts`
+  and `lightScript`: `GcodeStep` gains `set_pin` (`pin`, `value`), `set_led` (`led`, `red`, `green`,
+  `blue`) and `run_macro` (`macro`); `GuardedPrinter` gains the printer's light names (`pins` with
+  their PWM flag, `leds`, `macros`, `devices`, `strips`); `guard.gcode` checks the three new line
+  shapes against those names and limits (spec 8); `guard.rpc(method, params, printer?)` allows
+  `machine.device_power.post_device` and `machine.wled.post_strip` only with a listed name, `on` or
+  `off`, an optional whole `brightness` 1-255 for a strip, and no other keys, and refuses them
+  without the printer's names. `printer.gcode.script` stays refused in `rpc`; the adapter gets one
+  private path that builds lines with `stepLine`, passes `guard.gcode` and only then sends
+  `printer.gcode.script`, which the scheduler's dispatcher (M3 7.4) reuses. Cost: the guard's
+  `gcode` now knows lights as well as heaters, and the third `rpc` argument is optional, so a caller
+  that forgets it is refused rather than let through.
+- **R2. WLED has its own narrow client, not the printer guard.** `packages/adapter-wled` builds its
+  two requests from typed fields. It uses `node:http` with a `lookup` that checks every resolved
+  address before the socket opens (an IP literal is checked directly), so the check runs at connect
+  time and a changed DNS answer cannot pass. Tests inject `resolve` and run a local server with
+  `allowPublicAddresses: true`; the address rules are tested on their own. Cost: no `fetch`, so the
+  timeout and the 64 KB cap are written by hand.
+- **R3. Settings fit the existing types.** There is no boolean or object setting type. `lightAuto`
+  is a choice `on`/`off` (default `off`); `lightIdleMin` is an integer 0-720 where 0 means never, as
+  `visitIntervalMin` already does; `lightLevel` becomes two settings, `lightBrightnessPct` (1-100,
+  default 100) and `lightColour` (text `#rrggbb`, default `#ffffff`). `lightAuto` and
+  `lightIdleMin` have the scopes farm, model, profile, printer, user and join both
+  `UserSettingKey` and `PrinterSettingKey`; the comment in `settings.ts` that no setting is in both
+  chains changes with them, and the ADR of Task 19 records the new `light` scale. `resolveSetting`
+  already orders user before printer, so no new resolver is needed beyond `resolveLightSettings`.
+  Cost: seven settings instead of six, and a magic 0.
+- **R4. Settings keep their routes and permissions.** Catalog light settings on a model, a profile
+  or a printer go through the existing override routes (`printers.manage`), farm values through
+  `settings.manage`, personal values through the person's own settings. `lights.manage` covers
+  lights, descriptors, addresses and candidates. Cost: someone with `printers.manage` but without
+  `lights.manage` can switch auto on for a printer; auto only follows leases, so it chooses no
+  address.
+- **R5. No kiosk flag.** Main has no "kiosk may hold" permission flag (the kiosk plan is not built).
+  `lights.use` reaches a kiosk account through its role like any other permission. Cost: none now;
+  the kiosk plan adds its flag for `lights.use` when it lands.
+- **R6. A light service next to the farm, not inside `farm.ts`.** `farm.ts` is 1 700 lines. The
+  engine, the runner and the resolution are wired in `packages/core/src/light/service.ts`
+  (`LightService`), composed in `packages/api/src/app.ts` like `ConfigBackups`. It follows printers
+  through `hooks.printerUpdated` and `printerRemoved` (connection, cameras) and reaches devices
+  through a narrow port the farm implements: `lightDriver(printerId, light)` and
+  `lightCandidates(printerId)`. The farm also gets `setLightStuck(printerId, lightName, stuck)`,
+  which opens and closes a farm-owned warning `light_stuck_on` the way `bed_out_of_level` works,
+  with a notification. Light commands go to the printer log as a new event `light_command`.
+  `PrinterView` does not get `lights`: clients read `GET /api/printers/{id}/lights` and follow
+  `light.changed`. Core light files live in `packages/core/src/light/`. Cost: one more request on the
+  printer page.
+- **R7. Numbers on main.** The next migration is `0041` (main ends at `0040`) and the next ADR is
+  `0015`; both may be renumbered when parallel branches merge.
+- **R8. Nothing takes a server picture yet.** Main has no end-of-print snapshot. `withCameraLight`
+  is built and tested, and the end-to-end test calls it; wiring it into a caller is left to the
+  feature that takes pictures. Cost: the helper has no production caller in this branch.
+- **R9. The environment variable is `PB_ALLOW_PUBLIC_LIGHT_ADDRESSES`, like every other server variable.** Cost: none.
 
 ## Review Focus
 
@@ -37,12 +97,13 @@
 
 | Path | Responsibility |
 |---|---|
-| `packages/core/src/light.ts` | types, `resolveLights`, wanted-state rule |
-| `packages/core/src/light-settings.ts` | the six settings and their resolution |
-| `packages/core/src/light-engine.ts` | leases, modes, grace, idle, expiry; no I/O |
-| `packages/core/src/light-runner.ts` | turns wanted state into driver calls, retries, warnings |
-| `packages/core/src/camera-light.ts` | `withCameraLight` |
-| `packages/adapter-moonraker/src/light-commands.ts` | typed command builders and checks |
+| `packages/core/src/light/light.ts` | types, `resolveLights`, wanted-state rule |
+| `packages/core/src/light/settings.ts` | the light settings and their resolution |
+| `packages/core/src/light/engine.ts` | leases, modes, grace, idle, expiry; no I/O |
+| `packages/core/src/light/runner.ts` | turns wanted state into driver calls, retries, warnings |
+| `packages/core/src/light/camera-light.ts` | `withCameraLight` |
+| `packages/core/src/light/service.ts` | `LightService`: wiring, resolution, the farm port (R6) |
+| `packages/adapter-moonraker/src/write-guard.ts` | the typed light steps and RPC checks (R1) |
 | `packages/adapter-moonraker/src/light-driver.ts` | Klipper and Moonraker `LightDriver` |
 | `packages/adapter-wled/` | WLED over HTTP driver and its network limits |
 | `packages/db/src/lights.ts` | descriptors, shared lights, modes |
@@ -92,9 +153,9 @@
 
 **Interfaces:**
 - Consumes: the settings definition mechanism and scopes in `settings.ts` (read its `SettingDefinition`, `resolvePrinterSettings`, `SettingScope`; keys keep their scope lists as the existing ones do).
-- Produces: setting keys `lightAuto` (bool, scopes farm, model, profile, printer, user, default false), `lightIdleMin` (number or never, same scopes, default 5), `lightOnDelayS` (catalog scopes, default 2), `lightOffGraceS` (catalog, default 10), `lightControl` (catalog, `'manager'`), `lightLevel` (catalog, `{ brightnessPct: 100, colour: null }`); `resolveLightSettings(printerId, userId | null): ResolvedLightSettings` where `userId` null skips the user level (server pictures).
+- Produces (R3): setting keys `lightAuto` (choice on/off, scopes farm, model, profile, printer, user, default off), `lightIdleMin` (integer 0-720, 0 means never, same scopes, default 5), `lightOnDelayS` (catalog scopes, default 2), `lightOffGraceS` (catalog, default 10), `lightControl` (catalog, `'manager'`), `lightBrightnessPct` (catalog, 1-100, default 100), `lightColour` (catalog, `#rrggbb`, default `#ffffff`); `resolveLightSettings(printerId, userId | null): ResolvedLightSettings` where `userId` null skips the user level (server pictures).
 
-- [ ] **Step 1: Failing tests:** `lightAuto defaults to false at the farm`; `a user value beats the printer value, both ways`; `with no user the user level is skipped`; `lightIdleMin accepts a positive number and 'never' and rejects 0`; `lightLevel rejects brightness 0 and 101 and a colour that is not #rrggbb`; `every definition has a description` (the existing rule).
+- [ ] **Step 1: Failing tests:** `lightAuto defaults to false at the farm`; `a user value beats the printer value, both ways`; `with no user the user level is skipped`; `lightIdleMin accepts 0 (never) and 720 and rejects -1 and 721`; `lightBrightnessPct rejects 0 and 101`; `lightColour rejects a colour that is not #rrggbb`; `every definition has a description` (the existing rule).
 - [ ] **Step 2: Run** the test; FAIL.
 - [ ] **Step 3: Implement** definitions with descriptions (examples where the choice is not obvious) and `resolveLightSettings`.
 - [ ] **Step 4: Run** PASS, `pnpm check`.
@@ -187,25 +248,24 @@
 
 **Delegate:** strong. The guard decides what may reach a printer.
 
-**Files:** Modify or create `packages/adapter-moonraker/src/write-guard.ts` (extend if a plan already created it); create `light-commands.ts`, `light-commands.test.ts`.
+**Files:** Modify `packages/adapter-moonraker/src/write-guard.ts`, `write-guard.test.ts`, `index.ts` (R1). No `light-commands.ts`.
 
 **Interfaces:**
-- Consumes: the printer's object list and device lists (Task 7), the existing guard shape (`gcode`, `rpc`).
+- Consumes: the light names of Task 7, M3's `GcodeStep`, `stepLine`, `GuardedPrinter`, `WriteGuard`.
 - Produces:
   ```ts
-  export type LightCommand =
-    | { kind: 'pin'; pin: string; value: number }
-    | { kind: 'led'; led: string; red: number; green: number; blue: number }
-    | { kind: 'macro'; macro: string }
-    | { kind: 'power'; device: string; action: 'on' | 'off' }
-    | { kind: 'wled_strip'; strip: string; action: 'on' | 'off'; brightness?: number };
+  export type GcodeStep = /* M3's three */
+    | { kind: 'set_pin'; pin: string; value: number }
+    | { kind: 'set_led'; led: string; red: number; green: number; blue: number }
+    | { kind: 'run_macro'; macro: string };
   export interface PrinterLightNames { pins: Record<string, { pwm: boolean }>; leds: string[]; macros: string[]; devices: string[]; strips: string[] }
-  export function lightScript(command: LightCommand, names: PrinterLightNames): string[]   // throws WriteRefusedError
+  export interface GuardedPrinter { heaters: ...; lights?: PrinterLightNames }
+  rpc(method: string, params: unknown, printer?: GuardedPrinter): void
   ```
-  `pin` → `SET_PIN PIN=<name> VALUE=<v>`; `led` → `SET_LED LED=<name> RED=<r> GREEN=<g> BLUE=<b> SYNC=0`; `macro` → the bare macro name; power and strip go through `rpc` with `machine.device_power.post_device` and `machine.wled.post_strip`.
+  `set_pin` → `SET_PIN PIN=<name> VALUE=<v>`; `set_led` → `SET_LED LED=<name> RED=<r> GREEN=<g> BLUE=<b> SYNC=0`; `run_macro` → the bare macro name. Power devices and strips go through `rpc` with `machine.device_power.post_device` (`device`, `action`) and `machine.wled.post_strip` (`strip`, `action`, optional `brightness`).
 
-- [ ] **Step 1: Failing tests:** `SET_PIN for a listed pin with 0.4 builds the line`; `a non-PWM pin refuses 0.4`; `a pin the printer never listed is refused`; `a name with a space or a semicolon is refused`; `value NaN, -0.1 and 1.1 are refused`; `SET_LED ends with SYNC=0`; `an LED value above 1 is refused`; `a macro not listed is refused; PRINT_START is refused unless listed and then still refused as a light macro with parameters`; `toggle is refused`; `a power device not in the printer's list is refused`; `strip brightness 0 and 256 are refused`; `M112, SAVE_CONFIG and RESTART never pass`; `the read-only list still has no write method`.
-- [ ] **Step 2: Run** FAIL. **Step 3: Implement** the builders and extend the guard's allowlist for `machine.device_power.post_device` and `machine.wled.post_strip` and the three G-code shapes. **Step 4: Run** PASS, `pnpm check`.
+- [ ] **Step 1: Failing tests:** `SET_PIN for a listed pin with 0.4 passes`; `a non-PWM pin refuses 0.4`; `a pin the printer never listed is refused`; `a name with a space or a semicolon is refused`; `value NaN, -0.1 and 1.1 are refused`; `SET_LED must end with SYNC=0`; `an LED value above 1 is refused`; `a macro not listed is refused; a listed macro with parameters is refused`; `toggle is refused`; `a power device not in the printer's list is refused`; `post_device without the printer's names is refused`; `strip brightness 0, 256 and 12.5 are refused`; `an unknown key on post_strip is refused`; `M112, SAVE_CONFIG and RESTART never pass, even when listed as a macro`; `printer.gcode.script is still refused in rpc`.
+- [ ] **Step 2: Run** FAIL. **Step 3: Implement.** **Step 4: Run** PASS, `pnpm check`.
 - [ ] **Step 5: Commit** `feat(adapter-moonraker): let the write guard pass light commands and nothing else`.
 
 ### Task 7: Discovery of light candidates (read-only)
@@ -228,7 +288,7 @@
 **Files:** Create `packages/adapter-moonraker/src/light-driver.ts`, `light-driver.test.ts`; modify `packages/core/src/adapter.ts` (`lightDriver(light: ResolvedLight): LightDriver | null` on `PrinterAdapter`), `adapter.ts`, `packages/moonraker-sim/src/sim.ts` (`SET_PIN`, `SET_LED`, macro calls, `post_device`, `post_strip`, a controllable light delay and failure), tests.
 
 **Interfaces:**
-- Consumes: `lightScript` (Task 6), `LightDriver`, `LightState` (Task 4), `ResolvedLight` (Task 1).
+- Consumes: the light steps and `rpc` checks of Task 6 (R1), `LightDriver`, `LightState` (Task 4), `ResolvedLight` (Task 1). Commands go through one private adapter path: steps → `stepLine` → `guard.gcode` → `printer.gcode.script`; power and strip calls → `guard.rpc` with the printer's names.
 - Produces: `read()` uses `printer.objects.query` (`output_pin <name>.value`, LED `color_data`, `device_power` status) and returns null for a macro; `set()` goes only through the guard, using the light's level (brightness maps 1-100 % to 0-1 for a PWM pin and LED, and 1-255 for a strip; kinds without brightness ignore it).
 
 - [ ] **Step 1: Failing tests** against the simulator: `a pin set on writes SET_PIN VALUE=1 and nothing else`; `a PWM pin at 40 % writes VALUE=0.4`; `a non-PWM pin ignores brightness`; `an LED at 60 % white writes RED=0.6 GREEN=0.6 BLUE=0.6 SYNC=0`; `a macro light calls the on macro and the off macro`; `a power device uses on and off, never toggle`; `a strip at 50 % sends brightness 128 with on`; `read returns on for a pin with value above 0`; `read of a macro light is null`; `Moonraker refusing a locked device rejects with its message`; `a pin the printer lacks rejects with "not found on this printer"`; `sim.sentScripts shows no other line`.
@@ -249,7 +309,7 @@
   export function createWledDriver(address: string, options?: WledOptions): LightDriver
   export function assertAllowedAddress(address: string, options?: WledOptions): Promise<void>   // throws WledAddressRefused
   ```
-  The environment variable is `PLASTIC_BARREL_ALLOW_PUBLIC_LIGHT_ADDRESSES`; read it once in the server's start-up code (Task 10), not in the driver.
+  The environment variable is `PB_ALLOW_PUBLIC_LIGHT_ADDRESSES`; read it once in the server's start-up code (Task 10), not in the driver.
 
 - [ ] **Step 1: Failing tests** with an injected `fetch` and `resolve`: `set on sends POST /json/state with on and bri only`; `a colour adds one segment with col and nothing else`; `bri below 1 and above 255 are clamped by the level rules, not sent raw`; `read parses GET /json/state`; `192.168.1.20, 10.0.0.5 and 172.16.0.9 are allowed`; `8.8.8.8, 127.0.0.1, 169.254.169.254 and ::1 are refused`; `a name that resolves to a public address is refused`; `a name that resolved privately at save but publicly at connect is refused`; `a redirect response is not followed`; `a request over 3 s is aborted`; `a reply over 64 KB is dropped and rejects`; `allowPublicAddresses true allows a public address`; `no other path or method can be produced`.
 - [ ] **Step 2: Run** FAIL. **Step 3: Implement** with `redirect: 'manual'`, an `AbortSignal.timeout(3000)` and a streaming size cap. **Step 4: Run** PASS, `pnpm check`.
@@ -263,11 +323,11 @@
 
 **Delegate:** strong. This connects the engine to every printer's devices and decides what happens at start-up.
 
-**Files:** Create `packages/db/src/migrations/00NN-lights.ts`, `packages/db/src/lights.ts`, `lights.test.ts`; modify `packages/db/src/migrations.ts`, `packages/core/src/farm.ts`, `hooks.ts` (`PrinterView.lights`, hook `lightChanged`), `docs/schema.md`.
+**Files:** Create `packages/db/src/migrations/0041-lights.ts`, `packages/db/src/lights.ts`, `lights.test.ts`, `packages/core/src/light/service.ts`, `service.test.ts`; modify `packages/db/src/migrations.ts`, `packages/core/src/farm.ts` (the light port and `setLightStuck`, R6), `health.ts` (`light_stuck_on`, `light_command`), `hooks.ts` (hook `lightChanged`), `packages/api/src/app.ts`, `main.ts`, `docs/schema.md`.
 
 **Interfaces:**
 - Consumes: Tasks 1-5, 8, 9.
-- Produces: tables for descriptors (owner kind `model | profile | printer`, owner id, name, kind, params JSON, cameras, disabled, tuning JSON), shared lights (id, name, kind, params, cameras, tuning, driving printer id or null) with a link table to printers, and the saved mode and level per light id; `Farm` owns one `LightEngine` and one `LightRunner`, creates a driver per resolved light (`adapter.lightDriver` for Klipper and Moonraker kinds, `createWledDriver` for `wled_http`), re-resolves lights when descriptors change (a light whose descriptor changed is set off under the old one first), and calls `runner.printerConnected` when a printer connects. `Farm` exposes `openCameraLease`, `renewCameraLease`, `releaseCameraLease`, `setLightMode`, `lightsOf(printerId)`, `lightCandidates(printerId)`. The start-up code reads the environment variable once.
+- Produces: tables for descriptors (owner kind `model | profile | printer`, owner id, name, kind, params JSON, cameras, disabled, tuning JSON), shared lights (id, name, kind, params, cameras, tuning, driving printer id or null) with a link table to printers, and the saved mode and level per light id; `LightService` (R6) owns one `LightEngine` and one `LightRunner`, creates a driver per resolved light (the farm port's `lightDriver` for Klipper and Moonraker kinds, `createWledDriver` for `wled_http`), re-resolves lights when descriptors change (a light whose descriptor changed is set off under the old one first), and calls `runner.printerConnected` when `printerUpdated` shows a printer newly connected. It exposes `openCameraLease`, `renewCameraLease`, `releaseCameraLease`, `setLightMode`, `lightsOf(printerId)`, `lightCandidates(printerId)`. The start-up code reads the environment variable once.
 
 - [ ] **Step 1: Failing tests:** `descriptors round-trip per owner`; `a shared light keeps its printers`; `the mode survives a restart, leases do not`; `a light is off after start-up when the manager owns it and nobody holds a lease`; `a together light is left on after start-up`; `changing the model's pin switches the old pin off and uses the new`; `a descriptor that names a missing camera shows "no matching camera"`; `a printer that is offline keeps a pending off and sends it on connect`; every new table has a description.
 - [ ] **Step 2: Run** FAIL. **Step 3: Implement** migration (with `describeTable`), repository and farm wiring; run `pnpm docs:schema`. **Step 4: Run** PASS, `pnpm check`.
@@ -277,11 +337,11 @@
 
 **Delegate:** sonnet
 
-**Files:** Modify `packages/core/src/builtin-roles.ts` (operator gets `lights.use` and `lights.control`; viewer gets `lights.use`), the permission registry and labels (find where `printers.operate` is declared), the kiosk-allowed flag (`lights.use`), `docs/api/permissions.md`, tests.
+**Files:** Modify `packages/core/src/builtin-roles.ts` (operator gets `lights.use` and `lights.control`; viewer gets `lights.use`), `packages/api/src/permissions.ts`, `packages/web/src/features/access/permissions.ts` (labels and hints), `docs/api/permissions.md`, tests. No kiosk flag (R5).
 
 **Interfaces:** Produces the three permissions with English and Ukrainian labels and hints; `lights.manage` is Restricted (documented next to `users.manage`); `admin` holds them through `is_admin`.
 
-- [ ] **Step 1: Failing tests:** `GET /api/permissions lists the three`; `viewer holds lights.use only`; `operator holds use and control`; `a kiosk may hold lights.use and may not hold lights.control`; `an existing install gets the new built-in defaults through the delivery mechanism of the built-in roles design` (read `builtin-delivery.ts`).
+- [ ] **Step 1: Failing tests:** `GET /api/permissions lists the three`; `viewer holds lights.use only`; `operator holds use and control`; `an existing install gets the new built-in defaults through the delivery mechanism of the built-in roles design` (read `builtin-delivery.ts`).
 - [ ] **Step 2: Run** FAIL. **Step 3: Implement.** **Step 4: Run** PASS, `pnpm check`.
 - [ ] **Step 5: Commit** `feat: permissions for the camera light`.
 
@@ -303,9 +363,9 @@
 
 **Delegate:** sonnet
 
-**Files:** Create `packages/api/src/routes/lights.ts`, `lights.test.ts`; modify `schemas.ts`, `printers.ts` (`PrinterView.lights`), `packages/sdk/openapi.json` via `pnpm api:generate`.
+**Files:** Create `packages/api/src/routes/lights.ts`, `lights.test.ts`; modify `schemas.ts`, `routes.ts` registration (no `PrinterView.lights`, R6), `packages/sdk/openapi.json` via `pnpm api:generate`.
 
-**Interfaces:** `GET /api/lights` and a printer's lights with mode, state, health and note (`printers.view`); `PUT /api/lights/{id}/mode` `{ mode, level? }` (`lights.control`); `POST`, `PUT /{id}`, `DELETE` for shared lights and `PUT /api/printer-models/{id}/lights`, `/printer-profiles/{id}/lights`, `/printers/{id}/lights` for descriptors (`lights.manage`); `GET /api/printers/{id}/light-candidates` (`lights.manage`). A WLED address that breaks the limits answers `400 light_address_refused`. Light changes go out on the event stream as `light.changed`.
+**Interfaces:** `GET /api/lights` and a printer's lights with mode, state, health and note (`printers.view`); `PUT /api/lights/{id}/mode` `{ mode, level? }` (`lights.control`); `POST`, `PUT /{id}`, `DELETE` for shared lights and `PUT /api/printer-models/{id}/lights`, `/printer-profiles/{id}/lights`, `/printers/{id}/lights` for descriptors (`lights.manage`); the light settings themselves stay on the existing settings routes (R4); `GET /api/printers/{id}/light-candidates` (`lights.manage`). A WLED address that breaks the limits answers `400 light_address_refused`. Light changes go out on the event stream as `light.changed`.
 
 - [ ] **Step 1: Failing tests:** `a viewer cannot set a mode (403)`; `an operator sets on and the light is on, leases no longer change it`; `setting auto again returns to leases`; `an operator cannot create a shared light`; `an admin creates one with a private WLED address`; `a public address answers light_address_refused`; `a descriptor with an unknown kind answers 400`; `candidates list the simulator's pins`; `light.changed arrives on the event stream`.
 - [ ] **Step 2: Run** FAIL. **Step 3: Implement**, run `pnpm api:generate`. **Step 4: Run** PASS, `pnpm check`.
@@ -384,7 +444,7 @@
 
 **Delegate:** haiku
 
-**Files:** Create `docs/adr/00NN-camera-light.md` (take the next free ADR number: lights described not stored per printer, leases, the `light` scale); modify `docs/api/events.md`, `docs/api/errors.md`, `CONTRIBUTING.md` (the environment variable, with the warning text), the spec's status line (built).
+**Files:** Create `docs/adr/0015-camera-light.md` (R7: lights described not stored per printer, leases, the `light` scale); modify `docs/api/events.md`, `docs/api/errors.md`, `CONTRIBUTING.md` (the environment variable, with the warning text), the spec's status line (built).
 
 - [ ] **Step 1:** Write the ADR (context, decision, consequences) in plain English.
 - [ ] **Step 2:** Run `pnpm docs:schema --check`, `pnpm api:generate --check`, `pnpm i18n:check`, `pnpm check`; fix stale files by regenerating them.

@@ -267,22 +267,23 @@ export const BED_DEFAULTS = {
 export type BedKey = keyof typeof BED_DEFAULTS;
 
 /**
- * What a model's, a profile's or a printer's settings answer holds for the bed keys: each value
+ * What a model's, a profile's or a printer's settings answer holds for a group of keys: each value
  * with the level it comes from. `farm` changes the farm's value; `model`, `profile` and `printer`
  * set that level's own values. A profile's answer stops at `profile`, a model's at `model`.
  */
-export function bedLevels(
+function levelsOf<K extends string>(
+  defaults: Record<K, unknown>,
   levels: {
-    farm?: Partial<Record<BedKey, unknown>>;
-    model?: Partial<Record<BedKey, unknown>>;
-    profile?: Partial<Record<BedKey, unknown>>;
-    printer?: Partial<Record<BedKey, unknown>>;
-  } = {},
-  answer: 'model' | 'profile' | 'printer' = 'model',
+    farm?: Partial<Record<K, unknown>>;
+    model?: Partial<Record<K, unknown>>;
+    profile?: Partial<Record<K, unknown>>;
+    printer?: Partial<Record<K, unknown>>;
+  },
+  answer: 'model' | 'profile' | 'printer',
 ) {
   return Object.fromEntries(
-    (Object.keys(BED_DEFAULTS) as BedKey[]).map((key) => {
-      const farm = levels.farm?.[key] ?? BED_DEFAULTS[key];
+    (Object.keys(defaults) as K[]).map((key) => {
+      const farm = levels.farm?.[key] ?? defaults[key];
       const model = levels.model?.[key] ?? null;
       const profile = answer === 'model' ? null : (levels.profile?.[key] ?? null);
       const printer = answer === 'printer' ? (levels.printer?.[key] ?? null) : null;
@@ -308,4 +309,33 @@ export function bedLevels(
       ];
     }),
   );
+}
+
+/** The bed level values of a settings answer (see `levelsOf`). */
+export function bedLevels(
+  levels: Parameters<typeof levelsOf<BedKey>>[1] = {},
+  answer: 'model' | 'profile' | 'printer' = 'model',
+) {
+  return levelsOf(BED_DEFAULTS, levels, answer);
+}
+
+/** The camera light settings as the server defaults them (camera light spec, section 7). */
+export const LIGHT_DEFAULTS = {
+  lightAuto: 'off',
+  lightIdleMin: 5,
+  lightOnDelayS: 2,
+  lightOffGraceS: 10,
+  lightControl: 'manager',
+  lightBrightnessPct: 100,
+  lightColour: '#ffffff',
+} as const;
+
+export type LightKey = keyof typeof LIGHT_DEFAULTS;
+
+/** The camera light values of a settings answer (see `levelsOf`). */
+export function lightLevels(
+  levels: Parameters<typeof levelsOf<LightKey>>[1] = {},
+  answer: 'model' | 'profile' | 'printer' = 'model',
+) {
+  return levelsOf(LIGHT_DEFAULTS, levels, answer);
 }

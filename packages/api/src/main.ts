@@ -19,6 +19,7 @@ import {
   FarmSecretRepository,
   FileStore,
   HoldRepository,
+  LightRepository,
   LocationRepository,
   migrateToLatest,
   NotificationRepository,
@@ -134,6 +135,8 @@ const app = await buildApp({
   files,
   locations,
   powerSources: new PowerSourceRepository(db),
+  lights: new LightRepository(db),
+  allowPublicLightAddresses: config.allowPublicLightAddresses,
   printBlocks: new PrintBlockRepository(db),
   schedules: new ScheduleRepository(db),
   secrets,
@@ -149,6 +152,11 @@ const app = await buildApp({
   webDist: webBuilt ? webDist : null,
 });
 if (!webBuilt) app.log.warn({ webDist }, 'web app is not built, serving the API only');
+if (config.allowPublicLightAddresses) {
+  app.log.warn(
+    'PB_ALLOW_PUBLIC_LIGHT_ADDRESSES is on: lights may be driven at any address, not only in private networks',
+  );
+}
 for (const warning of replacedVariableWarnings(process.env)) app.log.warn(warning);
 farm.setHookErrorHandler((error, tap) => app.log.error({ err: error, tap }, 'hook failed'));
 await farm.start();

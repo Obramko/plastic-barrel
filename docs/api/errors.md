@@ -44,6 +44,7 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `no_unused_spool` | 409 | "Spool replaced" found no unused spool of the printer's filament in Spoolman that another printer does not already hold; add one in Spoolman. Nothing changed. |
 | `spoolman_unreachable` | 503 | The printer's Spoolman could not be asked or did not take the change; nothing changed. |
 | `printer_not_started` | 500 | The printer was stored but the core could not start it. |
+| `printer_unreachable` | 503 | The printer could not be asked for its lights (`GET /api/printers/{id}/light-candidates`): it is offline, or it cannot report lights. Nothing changed. |
 | `plate_in_use` | 409 | A plate cannot be cleared while a print is on it; nothing was cleared. |
 | `printer_has_blocks` | 409 | A printer cannot be deleted while an open print block is set on it. Lift the block first. |
 | `config_version_not_found` | 404 | The printer has no backed-up configuration version with that number. |
@@ -60,6 +61,11 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `location_power_in_use` | 409 | A location cannot be deleted while a printer elsewhere still uses one of its power sources, as after its place moved; `error` names the printer. Give it another power source first. |
 | `location_required` | 400 | The farm has several locations and the request did not name one, such as an "I'm going" without `locationId`. |
 | `power_source_not_found` | 404 | No power source with that id. |
+| `camera_not_found` | 404 | The printer has no camera of that name (`POST /api/camera-leases`). |
+| `lease_not_found` | 404 | No live camera lease with that id for this session or token: it ran out, ended at the idle limit, was given back, or belongs to someone else. |
+| `light_not_found` | 404 | No light with that id: a manual mode was set on an id no printer or shared light has, or a shared light to change or delete does not exist. |
+| `light_address_refused` | 400 | The address of a WLED light is not allowed: it is not a valid address, or it is not in a private network (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`) and the server was not started with the setting that lifts the limit. `error` says which. Nothing was saved. |
+| `light_name_taken` | 409 | Another shared light already has that name. |
 | `power_source_in_use` | 409 | A power source cannot be deleted while printers draw from it; `error` names one. Point them to another source or to none first. |
 | `power_source_other_location` | 400 | A printer was given a power source in another location than the one it stands in. Pick a source of its location, or move the printer. |
 | `unknown_power_source` | 400 | A printer was given a power source that does not exist. |

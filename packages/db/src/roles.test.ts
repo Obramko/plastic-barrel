@@ -9,6 +9,9 @@ import { createTestDatabase, insertOldUser, type TestDatabase } from './test-db.
 const KNOWN = [
   'channels.link',
   'clearing.hold',
+  'lights.control',
+  'lights.manage',
+  'lights.use',
   'notifications.manage',
   'notifications.view',
   'printers.manage',

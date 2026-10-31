@@ -1,4 +1,9 @@
-import { BED_SETTING_KEYS, type BedSettingKey, type Settings } from '@plastic-barrel/core';
+import {
+  BED_SETTING_KEYS,
+  type BedSettingKey,
+  type SettingKey,
+  type Settings,
+} from '@plastic-barrel/core';
 import type { paths } from '@plastic-barrel/sdk';
 import { queryOptions } from '@tanstack/react-query';
 import { type Api, ApiError } from './api.ts';
@@ -14,8 +19,19 @@ export type ModelSettingLevels =
 /** A printer profile's settings at each level (`GET /api/printer-profiles/{id}/settings`). */
 export type ProfileSettingLevels =
   paths['/api/printer-profiles/{id}/settings']['get']['responses'][200]['content']['application/json'];
+/** The camera light settings (camera light spec, section 7). */
+export const LIGHT_SETTING_KEYS = [
+  'lightAuto',
+  'lightIdleMin',
+  'lightOnDelayS',
+  'lightOffGraceS',
+  'lightControl',
+  'lightBrightnessPct',
+  'lightColour',
+] as const satisfies readonly SettingKey[];
+export type LightSettingKey = (typeof LIGHT_SETTING_KEYS)[number];
 /** The settings a model, a profile and a printer may set for themselves. */
-export type OwnSettingKey = 'coolingMin' | 'offlineNotifyMin' | BedSettingKey;
+export type OwnSettingKey = 'coolingMin' | 'offlineNotifyMin' | BedSettingKey | LightSettingKey;
 /** A model's, a profile's or a printer's own values; null inherits. */
 export type OwnValues = { [K in OwnSettingKey]: Settings[K] | null };
 /** The levels a form sets its own values at. */
@@ -29,6 +45,7 @@ export const OWN_SETTING_KEYS: readonly OwnSettingKey[] = [
   'coolingMin',
   'offlineNotifyMin',
   ...BED_SETTING_KEYS,
+  ...LIGHT_SETTING_KEYS,
 ];
 
 export function printerSettingsKey(id: string) {

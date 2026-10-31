@@ -35,6 +35,9 @@ Run `pnpm check` (lint, typecheck, tests) before you push. `AGENTS.md` lists the
    points the server at a local Orca `resources/profiles` folder instead, for a farm without internet
    access.
    `PB_FILES_ACCEL_PREFIX` (such as `/_files/`) lets a front nginx send stored files; leave it unset locally.
+   `PB_ALLOW_PUBLIC_LIGHT_ADDRESSES` set to `true` lets WLED lights be driven at any address, not only in
+   private networks. Leave it unset unless the farm needs it: whoever holds `lights.manage` can then make
+   the server call any address it can reach.
    Deployment details are in [docs/deployment/file-storage.md](docs/deployment/file-storage.md).
    Everything that is not infrastructure, such as the next-visit tolerance, is a setting in the
    database (`GET /api/settings`), with a default that works on a fresh database.

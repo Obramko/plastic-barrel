@@ -13,7 +13,9 @@ export type WarningCondition =
   | 'software_warning'
   | 'klipper_shutdown'
   | 'klipper_error'
-  | 'bed_out_of_level';
+  | 'bed_out_of_level'
+  /** A light the manager owns could not be switched off for three minutes (camera light spec 9). */
+  | 'light_stuck_on';
 
 export type WarningSeverity = 'warning' | 'critical';
 
@@ -21,7 +23,7 @@ export type WarningSeverity = 'warning' | 'critical';
  * Where the facts behind a condition come from. A snapshot that cannot know a source (the printer is
  * offline, or Klipper is down and its sensors are stale) neither raises nor clears its conditions.
  */
-export type WarningSource = 'host' | 'software' | 'klippy' | 'klipper' | 'bed';
+export type WarningSource = 'host' | 'software' | 'klippy' | 'klipper' | 'bed' | 'light';
 
 export interface PrinterWarning {
   condition: WarningCondition;
@@ -34,8 +36,11 @@ export interface PrinterWarning {
   value: number | null;
 }
 
-/** What the printer log holds besides warnings: a change of its configuration (spec 4.15). */
-export type PrinterLogEvent = 'config_changed';
+/**
+ * What the printer log holds besides warnings: a change of its configuration (spec 4.15) and every
+ * command to a light, with who held it (camera light spec, section 9).
+ */
+export type PrinterLogEvent = 'config_changed' | 'light_command';
 /** What an entry of the printer log is about. */
 export type PrinterLogCondition = WarningCondition | PrinterLogEvent;
 /** `info` marks an entry that is no trouble, such as a configuration change. */
@@ -116,6 +121,15 @@ export const WARNING_CONDITIONS: { readonly [C in WarningCondition]: ConditionRu
     severity: 'warning',
     source: 'bed',
     notifies: false,
+    quiet: false,
+    shown: true,
+  },
+  // The light service opens and closes it through the farm (`setLightStuck`); `subject` is the
+  // light's name. It notifies once when it opens, chat extensions included.
+  light_stuck_on: {
+    severity: 'warning',
+    source: 'light',
+    notifies: true,
     quiet: false,
     shown: true,
   },

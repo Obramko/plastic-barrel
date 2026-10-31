@@ -17,6 +17,9 @@ export const PERMISSIONS = [
   'notifications.view',
   'notifications.manage',
   'power.manage',
+  'lights.use',
+  'lights.control',
+  'lights.manage',
   'tokens.own',
   'channels.link',
   'settings.manage',
@@ -24,8 +27,11 @@ export const PERMISSIONS = [
   'roles.manage',
 ] as const;
 
-/** As strong as the admin role: whoever holds one can give themselves everything else. */
-export const RESTRICTED: readonly string[] = ['users.manage', 'roles.manage'];
+/**
+ * Grant only to people you would make admins: whoever holds `users.manage` or `roles.manage` can give
+ * themselves everything else, and `lights.manage` chooses the addresses the server calls.
+ */
+export const RESTRICTED: readonly string[] = ['users.manage', 'roles.manage', 'lights.manage'];
 
 /** Every known permission first, then any a newer server reports, so none is hidden. */
 export function allPermissions(seen: Iterable<string>): string[] {
@@ -60,6 +66,9 @@ export function usePermissionHint(): (permission: string) => string | null {
     'notifications.view': t`read notifications`,
     'notifications.manage': t`delete all notifications`,
     'power.manage': t`add, edit, delete power sources`,
+    'lights.use': t`looking at a camera switches its light`,
+    'lights.control': t`switch lights on and off by hand`,
+    'lights.manage': t`add and edit lights and their addresses`,
     'tokens.own': t`own access tokens`,
     'channels.link': t`chat bots`,
     'settings.manage': t`farm settings`,
@@ -91,6 +100,9 @@ export function usePermissionLabel(): (name: string) => { label: string; hint: s
     'notifications.view': t`View notifications`,
     'notifications.manage': t`Manage notifications`,
     'power.manage': t`Manage power sources`,
+    'lights.use': t`Use camera lights`,
+    'lights.control': t`Control lights`,
+    'lights.manage': t`Manage lights`,
     'tokens.own': t`Own access tokens`,
     'channels.link': t`Link chats`,
     'settings.manage': t`Manage settings`,

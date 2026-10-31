@@ -36,13 +36,20 @@ export const BUILTIN_ROLES: readonly BuiltinRole[] = [
     name: 'operator',
     isAdmin: false,
     labels: { en: 'Operator', uk: 'Оператор' },
-    permissions: ['notifications.view', 'printers.operate', 'printers.view', 'tokens.own'],
+    permissions: [
+      'lights.control',
+      'lights.use',
+      'notifications.view',
+      'printers.operate',
+      'printers.view',
+      'tokens.own',
+    ],
   },
   {
     name: 'viewer',
     isAdmin: false,
     labels: { en: 'Viewer', uk: 'Глядач' },
-    permissions: ['notifications.view', 'printers.view'],
+    permissions: ['lights.use', 'notifications.view', 'printers.view'],
   },
 ];
 

@@ -18,7 +18,11 @@ type LogItem = Omit<Warning, 'id' | 'raisedAt' | 'condition' | 'severity'> &
   Pick<PrinterLogEntry, 'condition' | 'severity'>;
 
 /** Conditions that are a moment in the log rather than trouble that lasts, as the core rules. */
-const MOMENTS: ReadonlySet<string> = new Set(['host_under_voltage_since_boot', 'config_changed']);
+const MOMENTS: ReadonlySet<string> = new Set([
+  'host_under_voltage_since_boot',
+  'config_changed',
+  'light_command',
+]);
 
 /** How many log entries the printer page shows. */
 const LOG_SHOWN = 20;
@@ -83,6 +87,10 @@ export function useWarningText(): (warning: LogItem) => string {
         return t`The bed is out of level`;
       case 'config_changed':
         return t`Configuration files changed: ${subject}`;
+      case 'light_stuck_on':
+        return t`Could not switch the light off: ${subject}`;
+      case 'light_command':
+        return t`Light: ${subject}`;
       default:
         return t`A hardware warning`;
     }

@@ -3,7 +3,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { ClearingHold, HoldBody, PrinterView, VisitPlan, VisitResponse } from './api.ts';
 import { HOLD_KEY } from './hold.ts';
-import { connectionKey, NOTIFICATIONS_KEY, PRINTERS_KEY, VISIT_KEY } from './printers.ts';
+import {
+  connectionKey,
+  lightsKey,
+  NOTIFICATIONS_KEY,
+  PRINTERS_KEY,
+  VISIT_KEY,
+} from './printers.ts';
 import { ME_KEY } from './session.ts';
 
 /**
@@ -37,7 +43,8 @@ export type EventMessage =
   | { type: 'hold'; hold: ClearingHold | null }
   | { type: 'notification'; notification: { id: string } }
   | { type: 'notifications_changed' }
-  | { type: 'me_changed' };
+  | { type: 'me_changed' }
+  | { type: 'light.changed'; lightId: string; printerIds: string[] };
 
 const TYPES = new Set<unknown>([
   'printer',
@@ -48,6 +55,7 @@ const TYPES = new Set<unknown>([
   'notification',
   'notifications_changed',
   'me_changed',
+  'light.changed',
 ]);
 
 /** Failed attempts after which the stream counts as offline rather than reconnecting. */
@@ -122,7 +130,8 @@ export interface UseEventsOptions {
  * `['printers']` list and printer_removed messages take a printer out of it, visit and on_my_way
  * messages replace one location's plan in `['visit']`, hold messages replace `['hold']`, notification and notifications_changed messages
  * (someone read or deleted notifications) make `['notifications']` stale, and me_changed (the
- * user's roles or permissions changed) makes everything stale. Every new connection refetches the
+ * user's roles or permissions changed) makes everything stale, and light.changed makes the lights of
+ * the printers it names stale. Every new connection refetches the
  * printer list, since a printer removed while the stream was down sends nothing. A dropped stream
  * reconnects with backoff and re-checks the session, so an expired one leads back to sign-in. Mount
  * it once, in the signed-in shell.
@@ -182,6 +191,11 @@ export function useEvents(options: UseEventsOptions = {}): LiveState {
         } else if (message.type === 'me_changed') {
           // What the user may see has changed: who they are, and every answer made for them.
           void queryClient.invalidateQueries();
+        } else if (message.type === 'light.changed') {
+          // A light's mode, state or health changed: every printer it serves asks again.
+          for (const printerId of message.printerIds) {
+            void queryClient.invalidateQueries({ queryKey: lightsKey(printerId) });
+          }
         } else if (message.type === 'visit' || message.type === 'on_my_way') {
           const replaced = mergeVisit(
             queryClient.getQueryData<VisitResponse>(VISIT_KEY),

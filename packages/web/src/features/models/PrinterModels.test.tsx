@@ -10,6 +10,7 @@ import {
   type BedKey,
   bedLevels,
   fakeFetch,
+  lightLevels,
   me,
   printerModel,
   printerProfile,
@@ -44,6 +45,8 @@ function serve(
     farm?: Partial<Record<BedKey, unknown>>;
     /** The bed level values the model sets. */
     modelBed?: Partial<Record<BedKey, unknown>>;
+    /** What the signed-in manager may do; the model manager's permissions by default. */
+    permissions?: string[];
   } = {},
 ) {
   let models = start.models ?? [printerModel()];
@@ -77,6 +80,7 @@ function serve(
             { farm: start.farm ?? {}, model: { ...start.modelBed, ...own }, profile: ownProfile },
             'profile',
           ),
+          ...lightLevels({}, 'profile'),
           coolingMin: profileLevel('coolingMin', 0),
           offlineNotifyMin: profileLevel('offlineNotifyMin', 5),
         },
@@ -91,6 +95,7 @@ function serve(
         status: 200,
         body: {
           ...bedLevels({ farm: start.farm ?? {}, model: { ...start.modelBed, ...own } }),
+          ...lightLevels(),
           coolingMin: level('coolingMin', 0),
           offlineNotifyMin: level('offlineNotifyMin', 5),
         },
@@ -99,7 +104,22 @@ function serve(
     if (path.startsWith('/api/printer-models/') && method === 'PATCH') {
       return { status: 200, body: models[0] };
     }
-    if (path === '/api/auth/me') return { status: 200, body: manager };
+    if (path === '/api/auth/me') {
+      return {
+        status: 200,
+        body:
+          start.permissions === undefined
+            ? manager
+            : { ...manager, permissions: start.permissions },
+      };
+    }
+    if (path.endsWith('/light-descriptors')) return { status: 200, body: [] };
+    if (path.endsWith('/light-candidates')) {
+      return {
+        status: 200,
+        body: { pins: [], leds: [], macros: [], devices: null, strips: null },
+      };
+    }
     if (path === '/api/printers') return { status: 200, body: [] };
     if (path === '/api/visit') return { status: 200, body: visitResponse() };
     if (path === '/api/places') return { status: 200, body: [] };
@@ -284,6 +304,47 @@ describe('the printer models page', () => {
       }),
     );
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  /** Opens the dialog of the first model, as someone who changes models. */
+  async function openModelDialog(fetch: typeof globalThis.fetch) {
+    renderAt(fetch);
+    const user = userEvent.setup();
+    const card = (
+      await screen.findByRole('heading', { name: 'Whiskers Works Mittens 220' })
+    ).closest('li') as HTMLElement;
+    await user.click(
+      within(card).getAllByRole('button', {
+        name: 'Change Whiskers Works Mittens 220',
+      })[0] as HTMLElement,
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Change Whiskers Works Mittens 220' });
+    return { user, dialog };
+  }
+
+  it('shows the light settings of a model, but its lights only with lights.manage', async () => {
+    const { dialog } = await openModelDialog(serve());
+    const settings = within(dialog).getByRole('group', { name: 'Light settings' });
+    expect(
+      within(settings).getByRole('radiogroup', { name: 'Auto light' }),
+    ).toHaveAccessibleDescription('Follows the farm: off');
+    expect(within(dialog).queryByRole('heading', { name: 'Lights' })).toBeNull();
+  });
+
+  it('sets the light settings of a model and describes its lights', async () => {
+    const fetch = serve({ permissions: [...manager.permissions, 'lights.manage'] });
+    const { user, dialog } = await openModelDialog(fetch);
+    expect(await within(dialog).findByRole('heading', { name: 'Lights' })).toBeInTheDocument();
+    expect(await within(dialog).findByRole('button', { name: 'Add a light' })).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('radio', { name: /Enforced by the manager/ }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/printer-models/00000000-0000-4000-8000-0000000000d1/settings',
+        body: { lightControl: 'enforced' },
+      }),
+    );
   });
 
   it('sets the bed level check for a model, with the farm value as what it follows', async () => {

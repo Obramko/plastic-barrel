@@ -586,7 +586,12 @@ export function PrinterSettings({ printerId, from }: PrinterSettingsProps) {
           />
         </>
       )}
-      <PrinterOwnSettings printerId={printer.id} availability={printer.bedLevel.availability} />
+      <PrinterOwnSettings
+        printerId={printer.id}
+        availability={printer.bedLevel.availability}
+        profileId={printer.profileId}
+        cameras={printer.cameras.map((camera) => camera.name)}
+      />
       <PrinterPhotoSection printer={printer} />
       <CameraChoices printer={printer} canOperate={canOperate} />
       <ConnectionFacts printer={printer} />

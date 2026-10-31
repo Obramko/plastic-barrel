@@ -84,6 +84,13 @@ describe('settings registry', () => {
       spoolChangeMaxS: 300,
       fullSpoolG: 1000,
       runoutIdleMaxMin: 120,
+      lightAuto: 'off',
+      lightIdleMin: 5,
+      lightOnDelayS: 2,
+      lightOffGraceS: 10,
+      lightControl: 'manager',
+      lightBrightnessPct: 100,
+      lightColour: '#ffffff',
     });
   });
 
@@ -163,6 +170,8 @@ describe('settings registry', () => {
       'tabBadge',
       'spoolChangeMinS',
       'spoolChangeMaxS',
+      'lightAuto',
+      'lightIdleMin',
     ]);
     expect(SETTINGS.telegramGroupS.scopes).toEqual(['farm']);
   });
@@ -201,6 +210,13 @@ describe('settings registry', () => {
       'reservationMinSavingMin',
       'preheatMin',
       'startMeshMin',
+      'lightAuto',
+      'lightIdleMin',
+      'lightOnDelayS',
+      'lightOffGraceS',
+      'lightControl',
+      'lightBrightnessPct',
+      'lightColour',
     ]);
     expect(SETTINGS.coolingMin.scopes).toEqual(['farm', 'model', 'profile', 'printer']);
     expect(SETTINGS.offlineNotifyMin.scopes).toEqual(['farm', 'model', 'profile', 'printer']);
@@ -212,11 +228,12 @@ describe('settings registry', () => {
     }
   });
 
-  it('keeps the person and the printer apart: no setting has both levels', () => {
-    for (const key of SETTING_KEYS) {
+  it('keeps the person and the printer apart, except on the light scale', () => {
+    const both = SETTING_KEYS.filter((key) => {
       const scopes = SETTINGS[key].scopes;
-      expect(scopes.includes('user') && scopes.includes('printer'), key).toBe(false);
-    }
+      return scopes.includes('user') && scopes.includes('printer');
+    });
+    expect(both).toEqual(['lightAuto', 'lightIdleMin']);
   });
 
   it('sets how the farm page shows printers for a computer and a phone, farm and person', () => {

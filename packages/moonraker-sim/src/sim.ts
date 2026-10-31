@@ -70,7 +70,37 @@ const METHODS = new Set([
   'server.spoolman.get_spool_id',
   'server.spoolman.proxy',
   'server.spoolman.post_spool_id',
+  'printer.gcode.script',
+  'machine.device_power.devices',
+  'machine.device_power.post_device',
+  'machine.wled.strips',
+  'machine.wled.post_strip',
 ]);
+
+/**
+ * The lights a simulated printer has: Klipper pins, LEDs and macros, and Moonraker power devices and
+ * WLED strips. A printer with devices lists the `power` component, one with strips `wled`.
+ */
+export interface SimLights {
+  /** Pins by name; `pwm_tool` pins always take PWM. Values start at 0. */
+  pins?: Record<string, { pwm: boolean; section?: 'output_pin' | 'pwm_tool' }>;
+  /** LEDs by name, with their Klipper section; colours start at 0. */
+  leds?: Record<string, { section: 'led' | 'neopixel' | 'dotstar' }>;
+  /** `gcode_macro` names; running one only records it. */
+  macros?: string[];
+  /** Power devices by name, off at the start. */
+  devices?: Record<string, { type?: string; lockedWhilePrinting?: boolean }>;
+  /** WLED strips by name, off at the start. */
+  strips?: string[];
+}
+
+interface SimLightState {
+  pins: Map<string, { pwm: boolean; section: string }>;
+  leds: Map<string, string>;
+  macros: string[];
+  devices: Map<string, { type: string; lockedWhilePrinting: boolean; on: boolean }>;
+  strips: Map<string, { on: boolean; brightness: number }>;
+}
 
 /** A spool in the simulated Spoolman, with the fields of Spoolman's spool the adapter reads. */
 export interface SimSpool {
@@ -351,6 +381,11 @@ export class MoonrakerSim {
   /** The simulated Spoolman; null while the printer has none. */
   #spoolman: { spools: Map<number, SimSpool>; activeId: number | null } | null = null;
   #spoolmanDown = false;
+  #lights: SimLightState | null = null;
+  /** Messages that methods fail with, by method, as set by `fail`. */
+  #failures = new Map<string, string>();
+  /** Every line sent through `printer.gcode.script`, in order. */
+  readonly sentScripts: string[] = [];
   /** Open MJPEG streams, so `stop` can end them. */
   #streams = new Set<ServerResponse>();
 
@@ -371,6 +406,8 @@ export class MoonrakerSim {
       lenientIdentify?: boolean;
       /** Gives the printer a Spoolman: `server.info` lists the component and the spoolman methods answer. */
       spoolman?: SimSpoolman;
+      /** Gives the printer lights; see `SimLights`. */
+      lights?: SimLights;
     } = {},
   ): Promise<MoonrakerSim> {
     const server = createServer((req, res) => sim.#serveHttp(req, res));
@@ -383,6 +420,7 @@ export class MoonrakerSim {
         activeId: options.spoolman.activeId,
       };
     }
+    if (options.lights !== undefined) sim.#addLights(options.lights);
     server.on('upgrade', (req, socket, head) => {
       if (req.url !== '/websocket') {
         socket.destroy();
@@ -786,6 +824,8 @@ export class MoonrakerSim {
             'history',
             'file_manager',
             ...(this.#spoolman === null ? [] : ['spoolman']),
+            ...((this.#lights?.devices.size ?? 0) > 0 ? ['power'] : []),
+            ...((this.#lights?.strips.size ?? 0) > 0 ? ['wled'] : []),
           ],
           failed_components: [],
           warnings: [...this.#warnings],
@@ -866,9 +906,170 @@ export class MoonrakerSim {
       case 'server.spoolman.proxy':
       case 'server.spoolman.post_spool_id':
         return this.#spoolmanCall(method, params);
+      case 'printer.gcode.script':
+      case 'machine.device_power.devices':
+      case 'machine.device_power.post_device':
+      case 'machine.wled.strips':
+      case 'machine.wled.post_strip':
+        return this.#lightCall(method, params);
       default:
         throw new RpcError(-32601, `Method not found: ${method}`);
     }
+  }
+
+  #addLights(lights: SimLights): void {
+    const state: SimLightState = {
+      pins: new Map(),
+      leds: new Map(),
+      macros: [...(lights.macros ?? [])],
+      devices: new Map(),
+      strips: new Map(),
+    };
+    const settings = (this.#objects.configfile as { settings: Record<string, unknown> }).settings;
+    for (const [name, pin] of Object.entries(lights.pins ?? {})) {
+      const section = pin.section ?? 'output_pin';
+      state.pins.set(name, { pwm: section === 'pwm_tool' || pin.pwm, section });
+      this.#objects[`${section} ${name}`] = { value: 0 };
+      settings[`${section} ${name}`] = { pin: 'PA1', pwm: section === 'pwm_tool' || pin.pwm };
+    }
+    for (const [name, led] of Object.entries(lights.leds ?? {})) {
+      state.leds.set(name, led.section);
+      this.#objects[`${led.section} ${name}`] = { color_data: [[0, 0, 0, 0]] };
+      settings[`${led.section} ${name}`] = { pin: 'PB0' };
+    }
+    for (const name of state.macros) {
+      this.#objects[`gcode_macro ${name}`] = {};
+      settings[`gcode_macro ${name.toLowerCase()}`] = { gcode: '' };
+    }
+    for (const [name, device] of Object.entries(lights.devices ?? {})) {
+      state.devices.set(name, {
+        type: device.type ?? 'gpio',
+        lockedWhilePrinting: device.lockedWhilePrinting ?? false,
+        on: false,
+      });
+    }
+    for (const name of lights.strips ?? []) state.strips.set(name, { on: false, brightness: 255 });
+    this.#lights = state;
+  }
+
+  /** Makes `method` fail with `message` until it is called with null; for light commands. */
+  fail(method: string, message: string | null): void {
+    if (message === null) this.#failures.delete(method);
+    else this.#failures.set(method, message);
+  }
+
+  /** A light as the simulator holds it, for tests: a pin's value, an LED's colours, a device's or strip's state. */
+  light(name: string): unknown {
+    const lights = this.#lights;
+    if (lights === null) return undefined;
+    const pin = lights.pins.get(name);
+    if (pin !== undefined) return this.#objects[`${pin.section} ${name}`]?.value;
+    const led = lights.leds.get(name);
+    if (led !== undefined) return this.#objects[`${led} ${name}`]?.color_data;
+    const device = lights.devices.get(name);
+    if (device !== undefined) return device.on ? 'on' : 'off';
+    const strip = lights.strips.get(name);
+    if (strip !== undefined) return { ...strip };
+    return undefined;
+  }
+
+  /** Sets a pin as the printer itself would, such as a print start that lights the room. */
+  setPin(name: string, value: number): void {
+    const pin = this.#lights?.pins.get(name);
+    if (pin === undefined) throw new Error(`No pin ${name}`);
+    this.#objects[`${pin.section} ${name}`] = { value };
+  }
+
+  #lightCall(method: string, params: Record<string, unknown>): unknown {
+    const failure = this.#failures.get(method);
+    if (failure !== undefined) throw new RpcError(500, failure);
+    const lights = this.#lights;
+    if (method === 'printer.gcode.script') {
+      if (this.#klippy !== 'ready') throw new RpcError(503, 'Klippy Disconnected');
+      for (const line of String(params.script ?? '').split('\n')) {
+        this.sentScripts.push(line);
+        this.#runLine(line);
+      }
+      return 'ok';
+    }
+    if (method === 'machine.device_power.devices') {
+      if (lights === null || lights.devices.size === 0)
+        throw new RpcError(-32601, `Method not found: ${method}`);
+      return {
+        devices: [...lights.devices].map(([device, value]) => ({
+          device,
+          status: value.on ? 'on' : 'off',
+          locked_while_printing: value.lockedWhilePrinting,
+          type: value.type,
+        })),
+      };
+    }
+    if (method === 'machine.device_power.post_device') {
+      const device = lights?.devices.get(String(params.device));
+      if (device === undefined)
+        throw new RpcError(404, `No valid power device named ${String(params.device)}`);
+      if (device.lockedWhilePrinting && this.#objects.print_stats?.state === 'printing') {
+        throw new RpcError(
+          400,
+          `Unable to change power for ${String(params.device)} while printing`,
+        );
+      }
+      const action = params.action;
+      device.on = action === 'toggle' ? !device.on : action === 'on';
+      return { [String(params.device)]: device.on ? 'on' : 'off' };
+    }
+    const strips = lights?.strips;
+    if (strips === undefined || strips.size === 0)
+      throw new RpcError(-32601, `Method not found: ${method}`);
+    const view = (name: string, strip: { on: boolean; brightness: number }) => ({
+      strip: name,
+      status: strip.on ? 'on' : 'off',
+      chain_count: 30,
+      preset: -1,
+      brightness: strip.brightness,
+      intensity: -1,
+      speed: -1,
+      error: null,
+    });
+    if (method === 'machine.wled.strips') {
+      return {
+        strips: Object.fromEntries([...strips].map(([name, strip]) => [name, view(name, strip)])),
+      };
+    }
+    const name = String(params.strip);
+    const strip = strips.get(name);
+    if (strip === undefined) throw new RpcError(404, `No valid strip named ${name}`);
+    strip.on = params.action === 'toggle' ? !strip.on : params.action === 'on';
+    if (typeof params.brightness === 'number') strip.brightness = params.brightness;
+    return { [name]: view(name, strip) };
+  }
+
+  /** Runs one line of a light script: `SET_PIN`, `SET_LED` or a macro; anything else is unknown. */
+  #runLine(line: string): void {
+    const lights = this.#lights;
+    const words = line.trim().split(/\s+/);
+    const command = (words[0] ?? '').toUpperCase();
+    const args = Object.fromEntries(
+      words.slice(1).map((word) => {
+        const [key = '', value = ''] = word.split('=');
+        return [key.toUpperCase(), value];
+      }),
+    );
+    if (command === 'SET_PIN') {
+      const pin = lights?.pins.get(args.PIN ?? '');
+      if (pin === undefined) throw new RpcError(400, `Pin '${args.PIN}' is not a valid pin name`);
+      this.#objects[`${pin.section} ${args.PIN}`] = { value: Number(args.VALUE) };
+      return;
+    }
+    if (command === 'SET_LED') {
+      const section = lights?.leds.get(args.LED ?? '');
+      if (section === undefined) throw new RpcError(400, `Unknown LED '${args.LED}'`);
+      const colour = ['RED', 'GREEN', 'BLUE', 'WHITE'].map((key) => Number(args[key] ?? 0));
+      this.#objects[`${section} ${args.LED}`] = { color_data: [colour] };
+      return;
+    }
+    if (lights?.macros.some((macro) => macro.toUpperCase() === command)) return;
+    throw new RpcError(400, `Unknown command:"${command}"`);
   }
 
   #spoolmanCall(method: string, params: Record<string, unknown>): unknown {

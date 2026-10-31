@@ -253,18 +253,21 @@ export const PrinterLogEntry = Type.Object({
   ...WarningFields,
   condition: Type.Unsafe<PrinterLogCondition>({
     type: 'string',
-    enum: [...CONDITIONS, 'config_changed'],
+    enum: [...CONDITIONS, 'config_changed', 'light_command'],
     description:
       'What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a ' +
       '`printer_warning` notification, since the needs-check notification covers them. ' +
       '`config_changed` is no trouble: a backup found changed, new or removed configuration ' +
-      'files, named in `subject`.',
+      'files, named in `subject`. `light_command` is no trouble either: a command sent to a ' +
+      'light, described in `subject` (the light, on or off, who held it and how it ended); ' +
+      '`light_stuck_on` is a light the manager could not switch off for three minutes.',
   }),
   subject: Nullable(
     Type.String({
       description:
         'What it is about when a printer can have several, such as `stepper_x` or a sensor; for ' +
-        '`config_changed` the paths of the files, comma-separated.',
+        '`config_changed` the paths of the files, comma-separated; for `light_stuck_on` the name ' +
+        'of the light.',
     }),
   ),
   severity: Type.Union([Type.Literal('warning'), Type.Literal('critical'), Type.Literal('info')], {

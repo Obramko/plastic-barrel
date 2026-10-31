@@ -1,0 +1,413 @@
+import { FakeClock } from '@plastic-barrel/core';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import type { LightView, PrinterView } from '../../app/api.ts';
+import { activateLocale } from '../../i18n/i18n.ts';
+import { fakeFetch, me, printer } from '../../test/fixtures.ts';
+import { renderInApp } from '../../test/render.tsx';
+import { Cameras } from './Cameras.tsx';
+import { LightNote } from './LightControl.tsx';
+
+const clock = new FakeClock(new Date('2026-10-26T23:43:00Z'));
+const MITTENS = printer({ name: 'Mittens' });
+const SOCKS = printer({ id: '00000000-0000-4000-8000-000000000002', name: 'Socks' });
+
+type Camera = PrinterView['cameras'][number];
+
+function camera(name: string): Camera {
+  return {
+    name,
+    enabled: true,
+    service: 'mjpegstreamer',
+    streamFormat: 'mjpeg',
+    streamUrl: 'http://mittens.local/webcam/?action=stream',
+    snapshotUrl: 'http://mittens.local/webcam/?action=snapshot',
+    rotation: 0,
+    flipHorizontal: false,
+    flipVertical: false,
+    aspectRatio: null,
+  };
+}
+
+function light(overrides: Partial<LightView> = {}): LightView {
+  return {
+    id: `${MITTENS.id}:Frame light`,
+    name: 'Frame light',
+    kind: 'klipper_led',
+    shared: false,
+    printerIds: [MITTENS.id],
+    cameras: [],
+    mode: 'auto',
+    level: null,
+    on: false,
+    health: 'ok',
+    note: null,
+    supportsBrightness: true,
+    supportsColour: true,
+    ...overrides,
+  };
+}
+
+const OPERATOR = ['lights.control', 'lights.use', 'printers.view'];
+
+/** Mittens with a Frame camera, her lights as given, and a server that follows mode changes. */
+function show(
+  lights: LightView[],
+  options: { permissions?: string[]; cameras?: string[]; failMode?: boolean } = {},
+) {
+  const current = [...lights];
+  const fetch = fakeFetch((method, path, body) => {
+    if (path === '/api/auth/me') {
+      return { status: 200, body: me({ permissions: options.permissions ?? OPERATOR }) };
+    }
+    if (path === '/api/printers') return { status: 200, body: [MITTENS, SOCKS] };
+    if (path === `/api/printers/${MITTENS.id}/lights`) return { status: 200, body: current };
+    const mode = /^\/api\/lights\/(.+)\/mode$/.exec(path);
+    if (method === 'PUT' && mode !== null) {
+      if (options.failMode === true) {
+        return { status: 404, body: { error: 'No such light', code: 'light_not_found' } };
+      }
+      const id = decodeURIComponent(mode[1] ?? '');
+      const index = current.findIndex((entry) => entry.id === id);
+      const sent = body as { mode: 'auto' | 'on' | 'off'; level?: LightView['level'] };
+      const before = current[index];
+      if (before === undefined) return { status: 404 };
+      const next: LightView = {
+        ...before,
+        mode: sent.mode,
+        on: sent.mode === 'on' ? true : sent.mode === 'off' ? false : before.on,
+        level: sent.mode === 'on' ? (sent.level ?? before.level) : before.level,
+      };
+      current[index] = next;
+      return { status: 200, body: next };
+    }
+    if (method === 'POST' && path === '/api/camera-leases') {
+      return { status: 201, body: { id: 'lease-1', ttlS: 45, idleLimitS: 300, active: true } };
+    }
+    if (path.startsWith('/api/camera-leases/')) {
+      return method === 'DELETE'
+        ? { status: 204 }
+        : { status: 200, body: { alive: true, active: true } };
+    }
+    return { status: 404 };
+  });
+  const names = options.cameras ?? ['Frame camera'];
+  const view = renderInApp(<Cameras printer={{ ...MITTENS, cameras: names.map(camera) }} />, {
+    clock,
+    fetch,
+  });
+  /** Waits until the page has asked for the lights and shown the answer. */
+  const loaded = () =>
+    waitFor(() =>
+      expect(fetch.calls.some((call) => call.path === `/api/printers/${MITTENS.id}/lights`)).toBe(
+        true,
+      ),
+    );
+  const modeCalls = () => fetch.calls.filter((call) => call.path.endsWith('/mode'));
+  return { ...view, fetch, loaded, modeCalls };
+}
+
+async function openMenu(user: ReturnType<typeof userEvent.setup>, name = 'Light: Frame camera') {
+  await user.click(await screen.findByRole('button', { name }));
+  return screen.findByRole('dialog');
+}
+
+describe('the light control by a camera', () => {
+  it('shows nothing without a light on the printer', async () => {
+    const { loaded } = show([]);
+    await screen.findByRole('img', { name: 'Frame camera' });
+    await loaded();
+    expect(screen.queryByRole('button', { name: /^Light/ })).toBeNull();
+    expect(screen.queryByRole('status')?.textContent ?? '').toBe('');
+  });
+
+  it('holds a lease on the light of each camera shown, and gives it back when the page goes', async () => {
+    const { fetch, unmount } = show([light()]);
+    await screen.findByRole('button', { name: 'Light: Frame camera' });
+    await waitFor(() =>
+      expect(
+        fetch.calls.find((call) => call.method === 'POST' && call.path === '/api/camera-leases')
+          ?.body,
+      ).toEqual({ printerId: MITTENS.id, camera: 'Frame camera' }),
+    );
+    unmount();
+    await waitFor(() =>
+      expect(
+        fetch.calls.some(
+          (call) => call.method === 'DELETE' && call.path === '/api/camera-leases/lease-1',
+        ),
+      ).toBe(true),
+    );
+  });
+
+  it('shows nothing for a camera that none of the lights shine for', async () => {
+    const { loaded } = show([light({ cameras: ['Toolhead camera'] })]);
+    await screen.findByRole('img', { name: 'Frame camera' });
+    await loaded();
+    expect(screen.queryByRole('button', { name: /^Light/ })).toBeNull();
+  });
+
+  it('keeps the manual controls inside a menu, not as visible buttons', async () => {
+    const user = userEvent.setup();
+    show([light()]);
+    const button = await screen.findByRole('button', { name: 'Light: Frame camera' });
+    expect(button).toHaveTextContent('Light');
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(screen.queryByRole('menuitemradio')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^(On|Off|Auto)$/ })).toBeNull();
+
+    const dialog = await openMenu(user);
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect(within(dialog).getByText('Frame light')).toBeInTheDocument();
+    const items = within(dialog).getAllByRole('menuitemradio');
+    expect(items.map((item) => item.textContent)).toEqual([
+      'AutoFollows who is looking',
+      'OnStays on until you change it',
+      'OffStays off until you change it',
+    ]);
+    expect(items[0]).toBeChecked();
+  });
+
+  it('gives a viewer no menu, only the notes', async () => {
+    show([light({ mode: 'on', on: true })], { permissions: ['printers.view'] });
+    expect(await screen.findByText('Light switched on by hand')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Light/ })).toBeNull();
+  });
+
+  it('says in manual on that the light was switched on by hand, and off likewise', async () => {
+    const { unmount } = show([light({ mode: 'on', on: true })]);
+    expect(await screen.findByText('Light switched on by hand')).toBeInTheDocument();
+    unmount();
+    show([light({ mode: 'off' })]);
+    expect(await screen.findByText('Light switched off by hand')).toBeInTheDocument();
+  });
+
+  it('says nothing by the camera in auto', async () => {
+    const { loaded } = show([light()]);
+    await screen.findByRole('button', { name: 'Light: Frame camera' });
+    await loaded();
+    expect(screen.queryByText(/by hand|inactivity|not responding/)).toBeNull();
+  });
+
+  it('shows a mark when the light does not respond, and blocks nothing', async () => {
+    const user = userEvent.setup();
+    show([light({ health: 'not_responding' })]);
+    expect(await screen.findByText('Light not responding')).toBeInTheDocument();
+    const dialog = await openMenu(user);
+    expect(within(dialog).getAllByRole('menuitemradio')).toHaveLength(3);
+    for (const item of within(dialog).getAllByRole('menuitemradio')) {
+      expect(item).not.toHaveAttribute('aria-disabled', 'true');
+    }
+  });
+
+  it('shows the sliders only in on, and only for what the light supports', async () => {
+    const user = userEvent.setup();
+    const { unmount } = show([
+      light({ supportsBrightness: false, supportsColour: false, mode: 'on' }),
+    ]);
+    let dialog = await openMenu(user);
+    expect(within(dialog).queryByRole('slider')).toBeNull();
+    expect(within(dialog).queryByRole('radiogroup')).toBeNull();
+    unmount();
+
+    const brightnessOnly = show([
+      light({ supportsColour: false, mode: 'on', level: { brightnessPct: 80, colour: null } }),
+    ]);
+    dialog = await openMenu(user);
+    expect(within(dialog).getByRole('slider', { name: 'Brightness' })).toHaveValue('80');
+    expect(within(dialog).queryByRole('radiogroup')).toBeNull();
+    brightnessOnly.unmount();
+
+    show([light({ mode: 'on', level: { brightnessPct: 80, colour: '#ff4d4d' } })]);
+    dialog = await openMenu(user);
+    expect(within(dialog).getByRole('slider', { name: 'Brightness' })).toBeInTheDocument();
+    const colours = within(dialog).getByRole('radiogroup', { name: 'Colour' });
+    expect(within(colours).getByRole('radio', { name: 'Red' })).toBeChecked();
+  });
+
+  it('shows no sliders in auto or off', async () => {
+    const user = userEvent.setup();
+    show([light()]);
+    const dialog = await openMenu(user);
+    expect(within(dialog).queryByRole('slider')).toBeNull();
+  });
+
+  it('is reachable by keyboard: Enter opens the menu, arrows move, Enter chooses', async () => {
+    const user = userEvent.setup();
+    const { modeCalls } = show([light()]);
+    await screen.findByRole('button', { name: 'Light: Frame camera' });
+    // The button comes in the tab order after the camera name; tab until it has focus.
+    for (
+      let i = 0;
+      i < 6 && document.activeElement?.getAttribute('aria-label') !== 'Light: Frame camera';
+      i++
+    ) {
+      await user.tab();
+    }
+    expect(screen.getByRole('button', { name: 'Light: Frame camera' })).toHaveFocus();
+
+    await user.keyboard('{Enter}');
+    const menu = await screen.findByRole('menu');
+    expect(within(menu).getByRole('menuitemradio', { name: /^Auto/ })).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(within(menu).getByRole('menuitemradio', { name: /^On/ })).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(within(menu).getByRole('menuitemradio', { name: /^Off/ })).toHaveFocus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(modeCalls()).toHaveLength(1));
+    expect(modeCalls()[0]?.body).toEqual({ mode: 'off' });
+
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Light: Frame camera' })).toHaveFocus(),
+    );
+  });
+
+  it('opens with Space too', async () => {
+    const user = userEvent.setup();
+    show([light()]);
+    (await screen.findByRole('button', { name: 'Light: Frame camera' })).focus();
+    await user.keyboard(' ');
+    expect(await screen.findByRole('menu')).toBeInTheDocument();
+  });
+
+  it('sets a mode with the id of the light encoded, and shows the result', async () => {
+    const user = userEvent.setup();
+    const { modeCalls } = show([light()]);
+    const dialog = await openMenu(user);
+    await user.click(within(dialog).getByRole('menuitemradio', { name: /^On/ }));
+    await waitFor(() => expect(modeCalls()).toHaveLength(1));
+    expect(modeCalls()[0]).toMatchObject({
+      method: 'PUT',
+      path: `/api/lights/${MITTENS.id}%3AFrame%20light/mode`,
+      body: { mode: 'on' },
+    });
+    expect(await screen.findByText('Light switched on by hand')).toBeInTheDocument();
+    expect(within(dialog).getByRole('menuitemradio', { name: /^On/ })).toBeChecked();
+    expect(await within(dialog).findByRole('slider', { name: 'Brightness' })).toBeInTheDocument();
+  });
+
+  it('sets brightness with the keyboard and keeps the colour', async () => {
+    const user = userEvent.setup();
+    const { modeCalls } = show([
+      light({ mode: 'on', on: true, level: { brightnessPct: 80, colour: '#ffc98a' } }),
+    ]);
+    const dialog = await openMenu(user);
+    const slider = within(dialog).getByRole('slider', { name: 'Brightness' });
+    slider.focus();
+    await user.keyboard('{ArrowLeft}{ArrowLeft}');
+    await waitFor(() => expect(modeCalls().length).toBeGreaterThan(0));
+    expect(modeCalls().at(-1)?.body).toEqual({
+      mode: 'on',
+      level: { brightnessPct: 78, colour: '#ffc98a' },
+    });
+  });
+
+  it('sets the colour and keeps the brightness; white is no colour', async () => {
+    const user = userEvent.setup();
+    const { modeCalls } = show([
+      light({ mode: 'on', on: true, level: { brightnessPct: 60, colour: '#ffc98a' } }),
+    ]);
+    const dialog = await openMenu(user);
+    await user.click(within(dialog).getByRole('radio', { name: 'Blue' }));
+    await waitFor(() => expect(modeCalls()).toHaveLength(1));
+    expect(modeCalls()[0]?.body).toMatchObject({ mode: 'on', level: { brightnessPct: 60 } });
+    await user.click(within(dialog).getByRole('radio', { name: 'White' }));
+    await waitFor(() => expect(modeCalls()).toHaveLength(2));
+    expect(modeCalls()[1]?.body).toEqual({
+      mode: 'on',
+      level: { brightnessPct: 60, colour: null },
+    });
+  });
+
+  it('lists every light of a camera in one menu behind one button', async () => {
+    const user = userEvent.setup();
+    show([
+      light(),
+      light({ id: `${MITTENS.id}:Head light`, name: 'Head light', cameras: ['Frame camera'] }),
+      light({ id: `${MITTENS.id}:Side light`, name: 'Side light', cameras: ['Toolhead camera'] }),
+    ]);
+    expect(await screen.findAllByRole('button', { name: /^Light:/ })).toHaveLength(1);
+    const dialog = await openMenu(user);
+    expect(within(dialog).getByText('Frame light')).toBeInTheDocument();
+    expect(within(dialog).getByText('Head light')).toBeInTheDocument();
+    expect(within(dialog).queryByText('Side light')).toBeNull();
+    expect(within(dialog).getAllByRole('menu')).toHaveLength(2);
+  });
+
+  it('shows one button for each camera', async () => {
+    show(
+      [
+        light(),
+        light({ id: `${MITTENS.id}:Side light`, name: 'Side light', cameras: ['Toolhead camera'] }),
+      ],
+      {
+        cameras: ['Frame camera', 'Toolhead camera'],
+      },
+    );
+    expect(
+      await screen.findByRole('button', { name: 'Light: Toolhead camera' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Light: Frame camera' })).toBeInTheDocument();
+  });
+
+  it('says which printers share a light', async () => {
+    const user = userEvent.setup();
+    show([
+      light({
+        id: 'a-shared-record',
+        name: 'Table lamp',
+        shared: true,
+        printerIds: [MITTENS.id, SOCKS.id],
+        kind: 'moonraker_power',
+        supportsBrightness: false,
+        supportsColour: false,
+      }),
+    ]);
+    const dialog = await openMenu(user);
+    await waitFor(() => expect(within(dialog).getByText('Shared with Socks')).toBeInTheDocument());
+  });
+
+  it('says what went wrong when the server refuses the change', async () => {
+    const user = userEvent.setup();
+    show([light()], { failMode: true });
+    const dialog = await openMenu(user);
+    await user.click(within(dialog).getByRole('menuitemradio', { name: /^Off/ }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'That light no longer exists',
+    );
+  });
+
+  it('shows the texts in Ukrainian', async () => {
+    activateLocale('uk');
+    const user = userEvent.setup();
+    show([light({ mode: 'on', on: true })]);
+    expect(await screen.findByText('Світло увімкнено вручну')).toBeInTheDocument();
+    const dialog = await openMenu(user, 'Світло: Frame camera');
+    expect(within(dialog).getByRole('slider', { name: 'Яскравість' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('radiogroup', { name: 'Колір' })).toBeInTheDocument();
+    expect(within(dialog).getByText('Стежить за тим, хто дивиться')).toBeInTheDocument();
+  });
+});
+
+describe('the note by a camera', () => {
+  it('says the light turned off because of inactivity, with no button to turn it on again', async () => {
+    renderInApp(
+      <LightNote light={{ state: 'idle', note: 'The light turned off because of inactivity' }} />,
+      { clock },
+    );
+    expect(
+      await screen.findByText('The light turned off because of inactivity'),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Move the mouse or touch the screen/)).toBeInTheDocument();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('says nothing when there is nothing to say', async () => {
+    renderInApp(<LightNote light={{ state: 'on', note: null }} />, { clock });
+    expect(await screen.findByRole('status')).toBeEmptyDOMElement();
+  });
+});

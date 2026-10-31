@@ -1,6 +1,6 @@
 # Camera light: design
 
-Status: designed with the owner on 2026-10-31. It fills in {4.9.4} of the main design
+Status: designed with the owner on 2026-10-31 and built on 2026-10-31. It fills in {4.9.4} of the main design
 (`2026-10-25-farm-manager-design.md`) and is planned in `docs/superpowers/plans/2026-10-31-camera-light.md`.
 
 A camera shows little when the printer is dark. This design lets the farm switch the light that belongs to a

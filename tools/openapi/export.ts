@@ -44,7 +44,13 @@ const app = await buildApp({
   powerSources: unused,
   printBlocks: { listOpen: async () => [] } as never,
   schedules: unused,
-  models: unused,
+  // The lights load while the app is built.
+  models: { listProfiles: async () => [] } as never,
+  lights: {
+    descriptors: async () => [],
+    sharedLights: async () => [],
+    modes: async () => [],
+  } as never,
   files: unused,
   secrets: unused,
   notifications: unused,

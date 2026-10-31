@@ -5,6 +5,7 @@ import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import type { SettingsBody } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
 import { LanguageSwitch } from '../../app/LanguageSwitch.tsx';
+import { LIGHT_SETTING_KEYS } from '../../app/ownSettings.ts';
 import { PageHeader } from '../../app/PageHeader.tsx';
 import { can, useMe } from '../../app/session.ts';
 import { type FarmSettingsChanges, useSaveSettings, useSettings } from '../../app/settings.ts';
@@ -15,6 +16,7 @@ import { SegmentedControl, type SegmentedOption } from '../../ui/SegmentedContro
 import { TimeZoneField } from '../../ui/TimeZoneField.tsx';
 import { BedLevelSettings } from './BedLevelSettings.tsx';
 import { GitHubTokenForm } from './GitHubTokenForm.tsx';
+import { LightsTab } from './LightsTab.tsx';
 import { FarmPersonalisation, PERSONALISATION_KEYS } from './Personalisation.tsx';
 import { SettingLevels } from './SettingLevels.tsx';
 import { runSave, type SaveState, SettingsForm } from './SettingsForm.tsx';
@@ -23,8 +25,12 @@ import { bounds, useSettingTexts } from './texts.ts';
 
 type FarmSettings = SettingsBody['farm'];
 
-/** The settings on the Personalisation tab and on the Maintenance tab; the General form leaves them alone. */
-const ELSEWHERE: ReadonlySet<string> = new Set([...PERSONALISATION_KEYS, ...BED_SETTING_KEYS]);
+/** The settings on the Personalisation, Maintenance and Lights tabs; the General form leaves them alone. */
+const ELSEWHERE: ReadonlySet<string> = new Set([
+  ...PERSONALISATION_KEYS,
+  ...BED_SETTING_KEYS,
+  ...LIGHT_SETTING_KEYS,
+]);
 const BED_KEYS: ReadonlySet<string> = new Set(BED_SETTING_KEYS);
 
 /** The farm's own values that differ from what is stored and that `wanted` names, as a partial update. */
@@ -300,8 +306,9 @@ export interface FarmSettingsViewProps {
 }
 
 /**
- * The farm-wide defaults (`settings.manage`) in three tabs: General, Maintenance for the care of
- * the machines, and Personalisation for how the app looks (spec 9.4a). Each person may override
+ * The farm-wide defaults (`settings.manage`) in tabs: General, Maintenance for the care of
+ * the machines, and Personalisation for how the app looks (spec 9.4a), and with `lights.manage` a
+ * Lights tab for the camera light defaults and the shared lights. Each person may override
  * some on their account page. Maintenance sits between the other two: it changes what the farm
  * does, so it comes before the look of the app.
  */
@@ -309,9 +316,12 @@ export function FarmSettingsView({ tab, onTabChange }: FarmSettingsViewProps) {
   const { t } = useLingui();
   const me = useMe().data;
   const allowed = me != null && can(me, 'settings.manage');
+  const lights = me != null && can(me, 'lights.manage');
   const settings = useSettings();
   const [ownTab, setOwnTab] = useState<FarmSettingsTab>('general');
-  const current = tab ?? ownTab;
+  const wanted = tab ?? ownTab;
+  // A link to the Lights tab opens General for someone who may not manage lights.
+  const current = wanted === 'lights' && !lights ? 'general' : wanted;
   const changeTab = onTabChange ?? setOwnTab;
 
   return (
@@ -348,6 +358,11 @@ export function FarmSettingsView({ tab, onTabChange }: FarmSettingsViewProps) {
             <Tab id="personalisation" className={PAGE_TAB_CLASS}>
               <Trans>Personalisation</Trans>
             </Tab>
+            {lights && (
+              <Tab id="lights" className={PAGE_TAB_CLASS}>
+                <Trans>Lights</Trans>
+              </Tab>
+            )}
           </TabList>
           <TabPanel id="general" className={PAGE_TAB_PANEL_CLASS}>
             <FarmSettingsForm farm={settings.data.farm} />
@@ -359,6 +374,11 @@ export function FarmSettingsView({ tab, onTabChange }: FarmSettingsViewProps) {
           <TabPanel id="personalisation" className={PAGE_TAB_PANEL_CLASS}>
             <FarmPersonalisation settings={settings.data} />
           </TabPanel>
+          {lights && (
+            <TabPanel id="lights" className={PAGE_TAB_PANEL_CLASS}>
+              <LightsTab farm={settings.data.farm} />
+            </TabPanel>
+          )}
         </Tabs>
       )}
     </>

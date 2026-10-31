@@ -30,6 +30,7 @@ export class SettingsService {
   #farmGeneration = 0;
   #usersGeneration = 0;
   readonly #listeners = new Set<(change: SettingsChange) => void>();
+  readonly #overrideListeners = new Set<() => void>();
 
   constructor(repository: SettingsRepository, clock: Clock) {
     this.#repository = repository;
@@ -91,6 +92,16 @@ export class SettingsService {
     changes: PrinterSettingChanges,
   ): Promise<void> {
     await this.#repository.setOverrides(level, targetId, changes, this.#clock.now());
+    for (const listener of this.#overrideListeners) listener();
+  }
+
+  /**
+   * Calls `listener` after a model's, a profile's or a printer's own values changed; returns a
+   * function that stops it.
+   */
+  onOverridesChange(listener: () => void): () => void {
+    this.#overrideListeners.add(listener);
+    return () => this.#overrideListeners.delete(listener);
   }
 
   /** Calls `listener` after every change; returns a function that stops it. */

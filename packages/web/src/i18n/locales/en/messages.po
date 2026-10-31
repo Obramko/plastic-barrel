@@ -406,6 +406,10 @@ msgctxt "set for"
 msgid "a location"
 msgstr "a location"
 
+#: src/features/settings/LightFields.tsx
+msgid "A macro can do anything the printer can do. What it does is the administrator’s responsibility. It runs during a print too. The manager cannot tell whether it is on."
+msgstr "A macro can do anything the printer can do. What it does is the administrator’s responsibility. It runs during a print too. The manager cannot tell whether it is on."
+
 #: src/features/settings/BedLevelSettings.tsx
 msgid "A measurement goes ahead of the next plate once the last one is older than this, even if that delays the plate. It still needs every safety condition."
 msgstr "A measurement goes ahead of the next plate once the last one is older than this, even if that delays the plate. It still needs every safety condition."
@@ -533,11 +537,15 @@ msgid "A restored role starts with its default permissions and no holders."
 msgstr "A restored role starts with its default permissions and no holders."
 
 #: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/LightFields.tsx
+#: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/MySettings.tsx
 msgid "A second less"
 msgstr "A second less"
 
 #: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/LightFields.tsx
+#: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/MySettings.tsx
 msgid "A second more"
 msgstr "A second more"
@@ -600,6 +608,11 @@ msgstr "Actions for {label}"
 msgid "Add a Klipper printer in <0>Edit farm</0>."
 msgstr "Add a Klipper printer in <0>Edit farm</0>."
 
+#: src/features/models/LightsBlock.tsx
+#: src/features/settings/LightsTab.tsx
+msgid "Add a light"
+msgstr "Add a light"
+
 #: src/features/access/RoleDialog.tsx
 msgid "Add a name in at least one language."
 msgstr "Add a name in at least one language."
@@ -611,6 +624,14 @@ msgstr "Add a printer model"
 #: src/features/models/ProfileDialog.tsx
 msgid "Add a profile to {modelName}"
 msgstr "Add a profile to {modelName}"
+
+#: src/features/access/permissions.ts
+msgid "add and edit lights and their addresses"
+msgstr "add and edit lights and their addresses"
+
+#: src/features/settings/LightsTab.tsx
+msgid "Add light"
+msgstr "Add light"
 
 #: src/features/models/ModelDialog.tsx
 #: src/features/models/PrinterModelsView.tsx
@@ -660,6 +681,10 @@ msgstr "Added"
 #: src/features/printer/ConfigHistory.tsx
 msgid "Added:"
 msgstr "Added:"
+
+#: src/features/settings/LightFields.tsx
+msgid "Address"
+msgstr "Address"
 
 #: src/features/farm/HoldDialog.tsx
 msgid "Admins"
@@ -714,6 +739,14 @@ msgstr "An order may miss its deadline"
 msgid "Animations"
 msgstr "Animations"
 
+#: src/app/api.ts
+msgid "Another light already has this name."
+msgstr "Another light already has this name."
+
+#: src/features/settings/LightFields.tsx
+msgid "Another light here already has this name."
+msgstr "Another light here already has this name."
+
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "API key"
@@ -759,9 +792,15 @@ msgstr "At least 8 characters."
 msgid "At least one language is required."
 msgstr "At least one language is required."
 
+#: src/features/printer/LightControl.tsx
 #: src/features/printer/ModeSwitch.tsx
 msgid "Auto"
 msgstr "Auto"
+
+#: src/features/settings/LightSettingsFields.tsx
+#: src/features/settings/MySettings.tsx
+msgid "Auto light"
+msgstr "Auto light"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Automatic controlled measurement"
@@ -844,9 +883,22 @@ msgstr "Bed level check"
 msgid "Blocked: {blockedNames}"
 msgstr "Blocked: {blockedNames}"
 
+#: src/features/printer/lightColours.ts
+msgid "Blue"
+msgstr "Blue"
+
 #: src/features/models/ProfileDialog.tsx
 msgid "Brass"
 msgstr "Brass"
+
+#: src/features/printer/LightControl.tsx
+msgid "Brightness"
+msgstr "Brightness"
+
+#: src/features/settings/LightFields.tsx
+#: src/features/settings/LightSettingsFields.tsx
+msgid "Brightness, %"
+msgstr "Brightness, %"
 
 #: src/features/printer/Cameras.tsx
 msgid "Camera"
@@ -856,6 +908,14 @@ msgstr "Camera"
 #: src/features/printer/PrinterSettings.tsx
 msgid "Cameras"
 msgstr "Cameras"
+
+#: src/features/settings/LightFields.tsx
+msgid "Cameras it lights"
+msgstr "Cameras it lights"
+
+#: src/features/settings/LightFields.tsx
+msgid "Cameras, delay, grace, who controls, level"
+msgstr "Cameras, delay, grace, who controls, level"
 
 #: src/features/settings/TabIconExplainer.tsx
 msgid "Can go"
@@ -868,10 +928,12 @@ msgstr "Can go"
 #: src/features/farm/HoldDialog.tsx
 #: src/features/farm/MoveDialog.tsx
 #: src/features/farm/PlaceDialog.tsx
+#: src/features/models/LightsBlock.tsx
 #: src/features/models/ModelDialog.tsx
 #: src/features/models/OrcaPicker.tsx
 #: src/features/models/PrinterModelsView.tsx
 #: src/features/models/ProfileDialog.tsx
+#: src/features/settings/LightsTab.tsx
 #: src/ui/ConfirmDialog.tsx
 msgid "Cancel"
 msgstr "Cancel"
@@ -893,11 +955,19 @@ msgstr "Cards"
 msgid "Cell"
 msgstr "Cell"
 
+#: src/features/models/LightsBlock.tsx
+msgid "Change {editedName}"
+msgstr "Change {editedName}"
+
 #: src/features/models/ModelDialog.tsx
 #: src/features/models/PrinterModelsView.tsx
 #: src/features/models/ProfileDialog.tsx
 msgid "Change {name}"
 msgstr "Change {name}"
+
+#: src/features/settings/LightsTab.tsx
+msgid "Change a light"
+msgstr "Change a light"
 
 #: src/features/access/permissions.ts
 msgid "change anyone's presence"
@@ -1032,6 +1102,12 @@ msgstr "Clearing time per printer (seconds)"
 msgid "Close"
 msgstr "Close"
 
+#: src/features/printer/LightControl.tsx
+#: src/features/settings/LightFields.tsx
+#: src/features/settings/LightSettingsFields.tsx
+msgid "Colour"
+msgstr "Colour"
+
 #: src/features/farm/PlaceDialog.tsx
 msgid "Columns"
 msgstr "Columns"
@@ -1075,6 +1151,10 @@ msgstr "Connection"
 #: src/features/printer/PrinterSettings.tsx
 msgid "Console messages"
 msgstr "Console messages"
+
+#: src/features/access/permissions.ts
+msgid "Control lights"
+msgstr "Control lights"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Controlled limit L (mm)"
@@ -1159,6 +1239,11 @@ msgstr "Could not load the history."
 #: src/features/printer/HostPanel.tsx
 msgid "Could not load the host details."
 msgstr "Could not load the host details."
+
+#: src/features/models/LightsBlock.tsx
+#: src/features/settings/LightsTab.tsx
+msgid "Could not load the lights."
+msgstr "Could not load the lights."
 
 #: src/features/account/TelegramPanel.tsx
 msgid "Could not load the linked chats."
@@ -1268,6 +1353,7 @@ msgstr "Could not reach the server."
 #: src/features/account/TokensPanel.tsx
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/farm/farmChanges.ts
+#: src/features/models/LightsBlock.tsx
 #: src/features/models/ModelDialog.tsx
 #: src/features/models/OrcaPicker.tsx
 #: src/features/models/ProfileDialog.tsx
@@ -1276,6 +1362,7 @@ msgstr "Could not reach the server."
 #: src/features/printer/PrinterSettings.tsx
 #: src/features/printer/TemperatureChart.tsx
 #: src/features/settings/GitHubTokenForm.tsx
+#: src/features/settings/LightsTab.tsx
 #: src/features/settings/SettingsForm.tsx
 #: src/ui/ConfirmDialog.tsx
 #: src/ui/PictureUpload.tsx
@@ -1290,6 +1377,14 @@ msgstr "Could not reach the server. Try again."
 #: src/features/models/OrcaPicker.tsx
 msgid "Could not read what the import would do."
 msgstr "Could not read what the import would do."
+
+#: src/features/notifications/kinds.tsx
+msgid "Could not switch the light off"
+msgstr "Could not switch the light off"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "Could not switch the light off: {subject}"
+msgstr "Could not switch the light off: {subject}"
 
 #: src/features/printer/HostPanel.tsx
 msgid "CPU"
@@ -1339,14 +1434,25 @@ msgstr "Dashed line: limit"
 msgid "Dashed: target"
 msgstr "Dashed: target"
 
+#: src/features/settings/LightSettingsFields.tsx
+msgid "Default"
+msgstr "Default"
+
 #: src/features/access/RoleMenu.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "Delete"
 msgstr "Delete"
 
+#: src/features/models/LightsBlock.tsx
+#: src/features/settings/LightsTab.tsx
+msgid "Delete {deletedName}?"
+msgstr "Delete {deletedName}?"
+
 #: src/features/access/UsersPanel.tsx
 #: src/features/farm/FarmEdit.tsx
+#: src/features/models/LightsBlock.tsx
 #: src/features/models/PrinterModelsView.tsx
+#: src/features/settings/LightsTab.tsx
 msgid "Delete {name}"
 msgstr "Delete {name}"
 
@@ -1368,6 +1474,11 @@ msgstr "delete all notifications"
 #: src/features/notifications/NotificationsView.tsx
 msgid "Delete all notifications?"
 msgstr "Delete all notifications?"
+
+#: src/features/models/LightsBlock.tsx
+#: src/features/settings/LightsTab.tsx
+msgid "Delete light"
+msgstr "Delete light"
 
 #: src/features/models/PrinterModelsView.tsx
 msgid "Delete model"
@@ -1442,6 +1553,14 @@ msgstr "Drag {0}"
 msgid "Drag a printer to a free cell, or use its Move button. Printers keep running while you move them here."
 msgstr "Drag a printer to a free cell, or use its Move button. Printers keep running while you move them here."
 
+#: src/features/settings/LightFields.tsx
+msgid "Each one left empty follows the farm."
+msgstr "Each one left empty follows the farm."
+
+#: src/features/settings/LightFields.tsx
+msgid "Each one left empty follows the printer."
+msgstr "Each one left empty follows the printer."
+
 #: src/features/settings/SettingLevels.tsx
 msgctxt "set for"
 msgid "each person"
@@ -1456,6 +1575,8 @@ msgid "Earlier"
 msgstr "Earlier"
 
 #: src/features/farm/FarmEdit.tsx
+#: src/features/models/LightsBlock.tsx
+#: src/features/settings/LightsTab.tsx
 msgid "Edit"
 msgstr "Edit"
 
@@ -1466,6 +1587,8 @@ msgstr "Edit {label}"
 #: src/features/access/UsersPanel.tsx
 #: src/features/farm/FarmEdit.tsx
 #: src/features/farm/PlaceDialog.tsx
+#: src/features/models/LightsBlock.tsx
+#: src/features/settings/LightsTab.tsx
 msgid "Edit {name}"
 msgstr "Edit {name}"
 
@@ -1482,6 +1605,10 @@ msgstr "Edit labels"
 msgid "Emergency stop"
 msgstr "Emergency stop"
 
+#: src/features/settings/LightFields.tsx
+msgid "Empty means every camera."
+msgstr "Empty means every camera."
+
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Empty uses the farm command."
 msgstr "Empty uses the farm command."
@@ -1491,6 +1618,8 @@ msgid "Empty uses the farm value: {minutes}."
 msgstr "Empty uses the farm value: {minutes}."
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/LightFields.tsx
+#: src/features/settings/LightSettingsFields.tsx
 msgid "Empty uses the farm value: {value}."
 msgstr "Empty uses the farm value: {value}."
 
@@ -1503,8 +1632,13 @@ msgid "Empty uses the model’s value: {minutes}."
 msgstr "Empty uses the model’s value: {minutes}."
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/LightSettingsFields.tsx
 msgid "Empty uses the model’s value: {value}."
 msgstr "Empty uses the model’s value: {value}."
+
+#: src/features/settings/LightFields.tsx
+msgid "Empty uses the printer’s value: {value}."
+msgstr "Empty uses the printer’s value: {value}."
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Empty uses the profile’s command."
@@ -1515,6 +1649,7 @@ msgid "Empty uses the profile’s value: {minutes}."
 msgstr "Empty uses the profile’s value: {minutes}."
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/LightSettingsFields.tsx
 msgid "Empty uses the profile’s value: {value}."
 msgstr "Empty uses the profile’s value: {value}."
 
@@ -1539,6 +1674,10 @@ msgstr "End time"
 #: src/features/farm/HoldDialog.tsx
 msgid "Ends"
 msgstr "Ends"
+
+#: src/features/settings/lightTexts.ts
+msgid "Enforced by the manager"
+msgstr "Enforced by the manager"
 
 #: src/features/access/RoleDialog.tsx
 msgid "Enter a machine name made of letters, digits and _."
@@ -1571,6 +1710,14 @@ msgstr "Every"
 #: src/features/farm/FarmEdit.tsx
 msgid "Every printer has a place."
 msgstr "Every printer has a place."
+
+#: src/features/models/LightsBlock.tsx
+msgid "Every printer of this model has these lights. A profile or a printer can replace one."
+msgstr "Every printer of this model has these lights. A profile or a printer can replace one."
+
+#: src/features/models/LightsBlock.tsx
+msgid "Every printer with this profile has these lights, besides those of the model. A printer can replace one."
+msgstr "Every printer with this profile has these lights, besides those of the model. A printer can replace one."
 
 #: src/features/farm/NextVisit.tsx
 msgid "Everyone is reminded again at {until} if nobody comes by then"
@@ -1619,6 +1766,10 @@ msgstr "Farm settings"
 #: src/features/settings/FarmSettingsView.tsx
 msgid "Farm settings need the settings.manage permission."
 msgstr "Farm settings need the settings.manage permission."
+
+#: src/features/settings/LightFields.tsx
+msgid "Farm value"
+msgstr "Farm value"
 
 #: src/features/farm/PlaceDialog.tsx
 msgid "Fewer columns"
@@ -1692,16 +1843,23 @@ msgid "Follows the farm: {farmValue}"
 msgstr "Follows the farm: {farmValue}"
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/LightSettingsFields.tsx
 msgid "Follows the farm: {value}"
 msgstr "Follows the farm: {value}"
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/LightSettingsFields.tsx
 msgid "Follows the model: {value}"
 msgstr "Follows the model: {value}"
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/LightSettingsFields.tsx
 msgid "Follows the profile: {value}"
 msgstr "Follows the profile: {value}"
+
+#: src/features/printer/LightControl.tsx
+msgid "Follows who is looking"
+msgstr "Follows who is looking"
 
 #: src/features/models/ModelDialog.tsx
 msgid "For every printer of this model; a printer can still set its own."
@@ -1714,6 +1872,22 @@ msgstr "For every printer with this profile; a printer can still set its own."
 #: src/features/settings/FarmSettingsView.tsx
 msgid "For everyone who has not chosen their own, and for group chats."
 msgstr "For everyone who has not chosen their own, and for group chats."
+
+#: src/features/models/ModelDialog.tsx
+msgid "For the lights of every printer of this model; a profile or a printer can still set its own."
+msgstr "For the lights of every printer of this model; a profile or a printer can still set its own."
+
+#: src/features/models/ProfileDialog.tsx
+msgid "For the lights of every printer with this profile; a printer can still set its own."
+msgstr "For the lights of every printer with this profile; a printer can still set its own."
+
+#: src/features/settings/LightsTab.tsx
+msgid "For the whole farm. A printer model, a profile or a printer can set its own."
+msgstr "For the whole farm. A printer model, a profile or a printer can set its own."
+
+#: src/features/printer/PrinterOwnSettings.tsx
+msgid "For this printer’s lights; an empty value follows its profile, its model or the farm."
+msgstr "For this printer’s lights; an empty value follows its profile, its model or the farm."
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Forced every (days)"
@@ -1754,6 +1928,14 @@ msgstr "From {name} {release} ({license})"
 #: src/features/printer/HealthPanel.tsx
 msgid "From {raised} to {cleared}"
 msgstr "From {raised} to {cleared}"
+
+#: src/features/models/LightsBlock.tsx
+msgid "From the model"
+msgstr "From the model"
+
+#: src/features/models/LightsBlock.tsx
+msgid "From the profile"
+msgstr "From the profile"
 
 #: src/features/printer/Cameras.tsx
 msgid "Full screen"
@@ -1821,6 +2003,14 @@ msgstr "GitHub refused the farm’s GitHub token. Replace or remove it in Farm s
 msgid "GitHub token"
 msgstr "GitHub token"
 
+#: src/features/settings/LightFields.tsx
+msgid "Give the address of the controller."
+msgstr "Give the address of the controller."
+
+#: src/features/settings/LightFields.tsx
+msgid "Give the light a name."
+msgstr "Give the light a name."
+
 #: src/features/models/ModelDialog.tsx
 msgid "Give the model a name."
 msgstr "Give the model a name."
@@ -1849,6 +2039,10 @@ msgstr "Give the token a name."
 #: src/features/farm/NextVisit.tsx
 msgid "Go now"
 msgstr "Go now"
+
+#: src/features/printer/lightColours.ts
+msgid "Green"
+msgstr "Green"
 
 #: src/features/models/ProfileDialog.tsx
 msgid "Hardened steel"
@@ -1911,6 +2105,10 @@ msgstr "Host board warning temperature (°C)"
 msgid "Host name"
 msgstr "Host name"
 
+#: src/features/settings/LightSettingsFields.tsx
+msgid "How bright a light that can dim shines when the manager turns it on."
+msgstr "How bright a light that can dim shines when the manager turns it on."
+
 #: src/features/settings/BedLevelSettings.tsx
 msgid "How long a measurement stays current before the next controlled one is due."
 msgstr "How long a measurement stays current before the next controlled one is due."
@@ -1923,6 +2121,10 @@ msgstr "How long a person takes to clear one printer. Some people are faster, so
 msgid "How long a print cools on the bed after it ends before it is ready to clear. The next visit and its reminders wait for it. 0 turns cooling off."
 msgstr "How long a print cools on the bed after it ends before it is ready to clear. The next visit and its reminders wait for it. 0 turns cooling off."
 
+#: src/features/settings/LightSettingsFields.tsx
+msgid "How long a screen may sit untouched before it lets go of the light. Never keeps it on while someone looks."
+msgstr "How long a screen may sit untouched before it lets go of the light. Never keeps it on while someone looks."
+
 #: src/features/settings/texts.ts
 msgid "How long a visit may wait for more printers to finish, so one trip covers them."
 msgstr "How long a visit may wait for more printers to finish, so one trip covers them."
@@ -1930,6 +2132,18 @@ msgstr "How long a visit may wait for more printers to finish, so one trip cover
 #: src/features/settings/BedLevelSettings.tsx
 msgid "How long the bed stays at its temperature before it is probed. 0 probes as soon as it is hot. A bed that has not settled bends while it is probed."
 msgstr "How long the bed stays at its temperature before it is probed. 0 probes as soon as it is hot. A bed that has not settled bends while it is probed."
+
+#: src/features/settings/LightSettingsFields.tsx
+msgid "How long the light stays on after the last viewer left."
+msgstr "How long the light stays on after the last viewer left."
+
+#: src/features/settings/LightSettingsFields.tsx
+msgid "How long to wait after the light switches on before a camera takes a picture."
+msgstr "How long to wait after the light switches on before a camera takes a picture."
+
+#: src/features/settings/MySettings.tsx
+msgid "How long without a touch or key press before your screen lets go of the light. Never keeps it on while you look."
+msgstr "How long without a touch or key press before your screen lets go of the light. Never keeps it on while you look."
 
 #: src/features/settings/texts.ts
 msgid "How many hours before a forecast miss the owner is warned. An order may have its own value."
@@ -1991,6 +2205,11 @@ msgstr "Icons"
 msgid "Idle"
 msgstr "Idle"
 
+#: src/features/settings/LightSettingsFields.tsx
+#: src/features/settings/MySettings.tsx
+msgid "Idle limit"
+msgstr "Idle limit"
+
 #: src/ui/unsavedChanges.tsx
 msgid "If you leave without saving, the changes are lost."
 msgstr "If you leave without saving, the changes are lost."
@@ -2028,6 +2247,7 @@ msgid "In your time zone."
 msgstr "In your time zone."
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/LightSettingsFields.tsx
 msgid "Inherit"
 msgstr "Inherit"
 
@@ -2040,12 +2260,17 @@ msgstr "Interrupted"
 msgid "It replaces its permissions with the defaults and clears its labels."
 msgstr "It replaces its permissions with the defaults and clears its labels."
 
+#: src/features/settings/LightsTab.tsx
+msgid "Its Moonraker switches the light."
+msgstr "Its Moonraker switches the light."
+
 #: src/features/account/TelegramPanel.tsx
 msgid "Keep {stored}"
 msgstr "Keep {stored}"
 
 #: src/features/farm/PlaceDialog.tsx
 #: src/features/printer/BedLevelPanel.tsx
+#: src/features/settings/LightFields.tsx
 msgid "Kind"
 msgstr "Kind"
 
@@ -2065,6 +2290,18 @@ msgstr "Klipper is not connected to Moonraker"
 #: src/features/farm/states.tsx
 msgid "Klipper is starting"
 msgstr "Klipper is starting"
+
+#: src/features/settings/lightTexts.ts
+msgid "Klipper LED"
+msgstr "Klipper LED"
+
+#: src/features/settings/lightTexts.ts
+msgid "Klipper macros"
+msgstr "Klipper macros"
+
+#: src/features/settings/lightTexts.ts
+msgid "Klipper pin"
+msgstr "Klipper pin"
 
 #: src/features/printer/HealthPanel.tsx
 msgid "Klipper shut down"
@@ -2116,6 +2353,10 @@ msgstr "Leave empty to keep the current password. At least 8 characters."
 msgid "Leave the print on the bed until the hold ends."
 msgstr "Leave the print on the bed until the hold ends."
 
+#: src/features/settings/LightFields.tsx
+msgid "LED"
+msgstr "LED"
+
 #: src/app/ConnectionBanner.tsx
 msgid "less than a minute ago"
 msgstr "less than a minute ago"
@@ -2123,6 +2364,72 @@ msgstr "less than a minute ago"
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Lets the farm measure a bed by itself when one is due. Off by default even with the check on, so you can allow it for one model or one printer at a time."
 msgstr "Lets the farm measure a bed by itself when one is due. Off by default even with the check on, so you can allow it for one model or one printer at a time."
+
+#: src/features/printer/LightControl.tsx
+msgid "Light"
+msgstr "Light"
+
+#: src/features/settings/LightsTab.tsx
+msgid "Light defaults"
+msgstr "Light defaults"
+
+#: src/features/settings/LightFields.tsx
+msgid "Light name"
+msgstr "Light name"
+
+#: src/features/printer/LightControl.tsx
+#: src/features/printer/useCameraLight.ts
+msgid "Light not responding"
+msgstr "Light not responding"
+
+#: src/features/printer/LightControl.tsx
+msgid "Light of {camera}"
+msgstr "Light of {camera}"
+
+#: src/features/models/ModelDialog.tsx
+#: src/features/models/ProfileDialog.tsx
+#: src/features/printer/PrinterOwnSettings.tsx
+#: src/features/settings/MySettings.tsx
+msgid "Light settings"
+msgstr "Light settings"
+
+#: src/features/printer/useCameraLight.ts
+msgid "Light switched off by hand"
+msgstr "Light switched off by hand"
+
+#: src/features/printer/useCameraLight.ts
+msgid "Light switched on by hand"
+msgstr "Light switched on by hand"
+
+#: src/features/printer/LightControl.tsx
+msgid "Light: {camera}"
+msgstr "Light: {camera}"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "Light: {subject}"
+msgstr "Light: {subject}"
+
+#: src/features/account/AccountView.tsx
+#: src/features/models/LightsBlock.tsx
+#: src/features/settings/FarmSettingsView.tsx
+msgid "Lights"
+msgstr "Lights"
+
+#: src/features/models/LightsBlock.tsx
+msgid "Lights {cameraList}"
+msgstr "Lights {cameraList}"
+
+#: src/features/models/LightsBlock.tsx
+msgid "Lights every camera"
+msgstr "Lights every camera"
+
+#: src/features/models/LightsBlock.tsx
+msgid "Lights from the model"
+msgstr "Lights from the model"
+
+#: src/features/models/LightsBlock.tsx
+msgid "Lights from the profile"
+msgstr "Lights from the profile"
 
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Limit"
@@ -2225,6 +2532,11 @@ msgstr "Loading the history…"
 msgid "Loading the host details…"
 msgstr "Loading the host details…"
 
+#: src/features/models/LightsBlock.tsx
+#: src/features/settings/LightsTab.tsx
+msgid "Loading the lights…"
+msgstr "Loading the lights…"
+
 #: src/features/account/TelegramPanel.tsx
 msgid "Loading the linked chats…"
 msgstr "Loading the linked chats…"
@@ -2302,6 +2614,10 @@ msgctxt "clearing time"
 msgid "Longest"
 msgstr "Longest"
 
+#: src/features/access/permissions.ts
+msgid "looking at a camera switches its light"
+msgstr "looking at a camera switches its light"
+
 #: src/features/notifications/kinds.tsx
 #: src/features/printer/HealthPanel.tsx
 msgid "Low voltage on the host board"
@@ -2315,6 +2631,14 @@ msgstr "Lowest"
 msgid "Machine name"
 msgstr "Machine name"
 
+#: src/features/settings/LightFields.tsx
+msgid "Macro that turns it off"
+msgstr "Macro that turns it off"
+
+#: src/features/settings/LightFields.tsx
+msgid "Macro that turns it on"
+msgstr "Macro that turns it on"
+
 #: src/app/Shell.tsx
 msgid "Main menu"
 msgstr "Main menu"
@@ -2327,6 +2651,10 @@ msgstr "Maintenance"
 #: src/features/settings/FarmSettingsView.tsx
 msgid "Maintenance settings"
 msgstr "Maintenance settings"
+
+#: src/features/access/permissions.ts
+msgid "Manage lights"
+msgstr "Manage lights"
 
 #: src/features/access/permissions.ts
 msgid "Manage locations"
@@ -2363,6 +2691,10 @@ msgstr "Manage settings"
 #: src/features/access/permissions.ts
 msgid "Manage users"
 msgstr "Manage users"
+
+#: src/features/settings/lightTexts.ts
+msgid "Manager only"
+msgstr "Manager only"
 
 #: src/features/farm/states.tsx
 #: src/features/printer/ModeSwitch.tsx
@@ -2453,6 +2785,10 @@ msgstr "Moonraker"
 msgid "Moonraker does not answer"
 msgstr "Moonraker does not answer"
 
+#: src/features/settings/lightTexts.ts
+msgid "Moonraker power device"
+msgstr "Moonraker power device"
+
 #: src/features/farm/states.tsx
 msgid "Moonraker refused the API key"
 msgstr "Moonraker refused the API key"
@@ -2461,6 +2797,10 @@ msgstr "Moonraker refused the API key"
 #: src/features/printer/PrinterSettings.tsx
 msgid "Moonraker URL"
 msgstr "Moonraker URL"
+
+#: src/features/settings/lightTexts.ts
+msgid "Moonraker WLED strip"
+msgstr "Moonraker WLED strip"
 
 #: src/features/farm/PlaceDialog.tsx
 msgid "More columns"
@@ -2501,6 +2841,10 @@ msgstr "Move {name} up"
 msgid "Move it to"
 msgstr "Move it to"
 
+#: src/features/printer/LightControl.tsx
+msgid "Move the mouse or touch the screen to turn it on again."
+msgstr "Move the mouse or touch the screen to turn it on again."
+
 #: src/features/models/PrinterModelsView.tsx
 msgid "Move them to"
 msgstr "Move them to"
@@ -2518,6 +2862,10 @@ msgstr "name"
 #: src/features/printer/PrinterSettings.tsx
 msgid "Name"
 msgstr "Name"
+
+#: src/features/settings/LightFields.tsx
+msgid "Names as the printer calls its cameras, separated with commas. Empty means every camera."
+msgstr "Names as the printer calls its cameras, separated with commas. Empty means every camera."
 
 #: src/features/settings/Personalisation.tsx
 msgid "Narrow screens: phones."
@@ -2569,6 +2917,10 @@ msgstr "Needs a check: the server stopped unexpectedly"
 #: src/features/farm/NeedsYou.tsx
 msgid "Needs you"
 msgstr "Needs you"
+
+#: src/features/settings/LightSettingsFields.tsx
+msgid "Never"
+msgstr "Never"
 
 #: src/features/settings/texts.ts
 msgid "Never call people more often than this. Anyone can still go earlier, once the printers are ready. 0 means no limit."
@@ -2651,6 +3003,10 @@ msgstr "No filament"
 msgid "No heaters reported yet."
 msgstr "No heaters reported yet."
 
+#: src/features/models/LightsBlock.tsx
+msgid "No lights described here yet."
+msgstr "No lights described here yet."
+
 #: src/features/printer/BedLevelPanel.tsx
 msgid "No measurement yet"
 msgstr "No measurement yet"
@@ -2719,6 +3075,10 @@ msgstr "No profile"
 msgid "No QR code yet: the farm’s bot has not connected to the server. It is not running or not set up."
 msgstr "No QR code yet: the farm’s bot has not connected to the server. It is not running or not set up."
 
+#: src/features/settings/LightsTab.tsx
+msgid "No shared lights yet."
+msgstr "No shared lights yet."
+
 #: src/features/printer/TemperatureChart.tsx
 msgid "No temperatures yet. They appear once the printer is connected."
 msgstr "No temperatures yet. They appear once the printer is connected."
@@ -2766,6 +3126,10 @@ msgstr "not connected"
 #: src/features/farm/NextVisit.tsx
 msgid "Not going"
 msgstr "Not going"
+
+#: src/features/settings/LightFields.tsx
+msgid "Not listed, or the printer is offline? Type the name."
+msgstr "Not listed, or the printer is offline? Type the name."
 
 #: src/app/LastKnown.tsx
 msgid "Not live, may be out of date"
@@ -2885,10 +3249,15 @@ msgstr "Ø {width} mm"
 #: src/features/printer/panels.tsx
 #: src/features/printer/TemperatureChart.tsx
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/LightSettingsFields.tsx
+#: src/features/settings/MySettings.tsx
 msgid "off"
 msgstr "off"
 
+#: src/features/printer/LightControl.tsx
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/LightSettingsFields.tsx
+#: src/features/settings/MySettings.tsx
 #: src/features/settings/Personalisation.tsx
 msgid "Off"
 msgstr "Off"
@@ -2896,6 +3265,11 @@ msgstr "Off"
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Off by default. While it is off, no meshes are read, no history is kept and no warnings are raised. The settings below apply only while it is on."
 msgstr "Off by default. While it is off, no meshes are read, no history is kept and no warnings are raised. The settings below apply only while it is on."
+
+#: src/features/settings/LightFields.tsx
+#: src/features/settings/LightSettingsFields.tsx
+msgid "Off grace, s"
+msgstr "Off grace, s"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Off leaves the nozzle cold. Some printers probe with a hot nozzle, such as one with a nozzle-contact sensor."
@@ -2910,10 +3284,15 @@ msgid "Offline"
 msgstr "Offline"
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/LightSettingsFields.tsx
+#: src/features/settings/MySettings.tsx
 msgid "on"
 msgstr "on"
 
+#: src/features/printer/LightControl.tsx
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/LightSettingsFields.tsx
+#: src/features/settings/MySettings.tsx
 #: src/features/settings/Personalisation.tsx
 msgid "On"
 msgstr "On"
@@ -2934,6 +3313,10 @@ msgstr "On the disk"
 msgid "One command per line, at most 5, such as BED_MESH_CALIBRATE PROFILE={BED_PROFILE}. Only named commands with parameters, no raw G-code."
 msgstr "One command per line, at most 5, such as BED_MESH_CALIBRATE PROFILE={BED_PROFILE}. Only named commands with parameters, no raw G-code."
 
+#: src/features/settings/LightsTab.tsx
+msgid "One lamp or strip that several printers use. Looking at a camera of any of them switches it on."
+msgstr "One lamp or strip that several printers use. Looking at a camera of any of them switches it on."
+
 #: src/features/settings/FarmSettingsView.tsx
 msgid "One MiB less"
 msgstr "One MiB less"
@@ -2953,6 +3336,16 @@ msgstr "One of the roles no longer exists. Reload the page."
 #: src/features/models/ProfileDialog.tsx
 msgid "One per extruder, separated with commas."
 msgstr "One per extruder, separated with commas."
+
+#: src/features/settings/LightFields.tsx
+#: src/features/settings/LightSettingsFields.tsx
+msgid "One percent less"
+msgstr "One percent less"
+
+#: src/features/settings/LightFields.tsx
+#: src/features/settings/LightSettingsFields.tsx
+msgid "One percent more"
+msgstr "One percent more"
 
 #: src/features/farm/display.ts
 msgid "One table"
@@ -2977,6 +3370,14 @@ msgstr "One version more"
 #: src/features/printer/PrinterSettings.tsx
 msgid "online"
 msgstr "online"
+
+#: src/features/settings/LightFields.tsx
+msgid "Only a pin that can dim has brightness."
+msgstr "Only a pin that can dim has brightness."
+
+#: src/features/settings/LightFields.tsx
+msgid "Only addresses in private networks: 10.x, 172.16-31.x, 192.168.x."
+msgstr "Only addresses in private networks: 10.x, 172.16-31.x, 192.168.x."
 
 #: src/features/printer/ConfigHistory.tsx
 msgid "Only one version so far. A new one appears when the file changes."
@@ -3051,6 +3452,10 @@ msgstr "Own bed: {0}, {1}"
 #: src/features/printer/PrinterOwnSettings.tsx
 msgid "Own settings"
 msgstr "Own settings"
+
+#: src/features/settings/LightFields.tsx
+msgid "Own values for this light"
+msgstr "Own values for this light"
 
 #: src/pages/NotFoundPage.tsx
 msgid "Page not found"
@@ -3132,6 +3537,10 @@ msgstr "Photo of {name}"
 msgid "Pick a PNG, JPEG or WebP picture."
 msgstr "Pick a PNG, JPEG or WebP picture."
 
+#: src/features/settings/LightsTab.tsx
+msgid "Pick at least one printer."
+msgstr "Pick at least one printer."
+
 #: src/features/farm/HoldDialog.tsx
 msgid "Pick the day the hold ends."
 msgstr "Pick the day the hold ends."
@@ -3139,6 +3548,10 @@ msgstr "Pick the day the hold ends."
 #: src/features/models/OrcaPicker.tsx
 msgid "picture"
 msgstr "picture"
+
+#: src/features/settings/LightFields.tsx
+msgid "Pin"
+msgstr "Pin"
 
 #: src/features/farm/CellPicker.tsx
 #: src/features/farm/display.ts
@@ -3174,6 +3587,10 @@ msgstr "Plates can be cleared again, and people are called to the farm as usual.
 #: src/features/printer/panels.tsx
 msgid "power {percent}%"
 msgstr "power {percent}%"
+
+#: src/features/settings/LightFields.tsx
+msgid "Power device"
+msgstr "Power device"
 
 #: src/features/printer/TemperatureChart.tsx
 msgid "Press a sensor below to hide or show its line."
@@ -3240,6 +3657,14 @@ msgstr "Printer page"
 msgid "Printer settings"
 msgstr "Printer settings"
 
+#: src/features/settings/LightsTab.tsx
+msgid "Printer that switches it"
+msgstr "Printer that switches it"
+
+#: src/features/settings/LightFields.tsx
+msgid "Printer’s value"
+msgstr "Printer’s value"
+
 #: src/features/farm/Places.tsx
 msgid "Printers"
 msgstr "Printers"
@@ -3260,9 +3685,17 @@ msgstr "Printers appear here once an administrator adds them."
 msgid "Printers can only move to another profile of the same model."
 msgstr "Printers can only move to another profile of the same model."
 
+#: src/features/settings/LightsTab.tsx
+msgid "Printers it serves"
+msgstr "Printers it serves"
+
 #: src/app/api.ts
 msgid "Printers still draw from this power source. Point them elsewhere first."
 msgstr "Printers still draw from this power source. Point them elsewhere first."
+
+#: src/features/settings/LightsTab.tsx
+msgid "Printers that use this light will no longer have it. Its mode and its own values go with it."
+msgstr "Printers that use this light will no longer have it. Its mode and its own values go with it."
 
 #: src/app/api.ts
 msgid "Printers use a profile of this model. Give them another profile first."
@@ -3289,6 +3722,10 @@ msgstr "Prints from"
 #: src/features/printer/PrinterSettings.tsx
 msgid "Profile"
 msgstr "Profile"
+
+#: src/features/models/LightsBlock.tsx
+msgid "Profiles and printers use this name."
+msgstr "Profiles and printers use this name."
 
 #: src/features/farm/display.ts
 #: src/features/farm/PrinterCards.tsx
@@ -3364,6 +3801,10 @@ msgstr "reconnecting…"
 msgid "Rectangular"
 msgstr "Rectangular"
 
+#: src/features/printer/lightColours.ts
+msgid "Red"
+msgstr "Red"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "refused the API key"
 msgstr "refused the API key"
@@ -3408,9 +3849,21 @@ msgstr "Replace the photo"
 msgid "Replace the picture"
 msgstr "Replace the picture"
 
+#: src/features/models/LightsBlock.tsx
+msgid "Replaced here"
+msgstr "Replaced here"
+
 #: src/features/settings/texts.ts
 msgid "Report a lost connection after (minutes)"
 msgstr "Report a lost connection after (minutes)"
+
+#: src/features/settings/LightFields.tsx
+msgid "Reported by printers of this model"
+msgstr "Reported by printers of this model"
+
+#: src/features/settings/LightFields.tsx
+msgid "Reported by the printer"
+msgstr "Reported by the printer"
 
 #: src/features/notifications/kinds.tsx
 msgid "Reports a hardware problem"
@@ -3505,6 +3958,15 @@ msgstr "Save"
 msgid "Save farm settings"
 msgstr "Save farm settings"
 
+#: src/features/models/LightsBlock.tsx
+#: src/features/settings/LightsTab.tsx
+msgid "Save light"
+msgstr "Save light"
+
+#: src/features/settings/LightsTab.tsx
+msgid "Save light defaults"
+msgstr "Save light defaults"
+
 #: src/features/settings/FarmSettingsView.tsx
 msgid "Save maintenance settings"
 msgstr "Save maintenance settings"
@@ -3526,6 +3988,30 @@ msgstr "Save the token"
 #: src/features/settings/SettingsForm.tsx
 msgid "Saved."
 msgstr "Saved."
+
+#: src/features/settings/LightFields.tsx
+msgid "Say which LED it is."
+msgstr "Say which LED it is."
+
+#: src/features/settings/LightFields.tsx
+msgid "Say which macro turns it off."
+msgstr "Say which macro turns it off."
+
+#: src/features/settings/LightFields.tsx
+msgid "Say which macro turns it on."
+msgstr "Say which macro turns it on."
+
+#: src/features/settings/LightFields.tsx
+msgid "Say which pin it is."
+msgstr "Say which pin it is."
+
+#: src/features/settings/LightFields.tsx
+msgid "Say which power device it is."
+msgstr "Say which power device it is."
+
+#: src/features/settings/LightFields.tsx
+msgid "Say which WLED strip it is."
+msgstr "Say which WLED strip it is."
 
 #: src/features/models/ModelDialog.tsx
 msgid "Say who makes the printer."
@@ -3580,6 +4066,10 @@ msgstr "Separate tags with commas, such as big-bed, 0.6-nozzle."
 msgid "Separate them with commas, such as 0.4, 0.6."
 msgstr "Separate them with commas, such as 0.4, 0.6."
 
+#: src/features/settings/LightsTab.tsx
+msgid "Serves"
+msgstr "Serves"
+
 #: src/features/access/permissions.ts
 msgid "set and lift print blocks"
 msgstr "set and lift print blocks"
@@ -3604,6 +4094,18 @@ msgstr "Settings of {name}"
 #: src/features/settings/SetupView.tsx
 msgid "Setup"
 msgstr "Setup"
+
+#: src/features/settings/LightsTab.tsx
+msgid "Shared lights"
+msgstr "Shared lights"
+
+#: src/features/printer/LightControl.tsx
+msgid "Shared with {list}"
+msgstr "Shared with {list}"
+
+#: src/features/printer/LightControl.tsx
+msgid "Shared with other printers"
+msgstr "Shared with other printers"
 
 #: src/features/settings/texts.ts
 msgctxt "clearing time"
@@ -3687,6 +4189,10 @@ msgstr "Soak time (minutes)"
 msgid "Solid: temperature"
 msgstr "Solid: temperature"
 
+#: src/features/settings/LightSettingsFields.tsx
+msgid "Some printers switch their own light. Say who is in charge."
+msgstr "Some printers switch their own light. Say who is in charge."
+
 #: src/app/api.ts
 msgid "Someone must keep the admin role. Give it to another user first."
 msgstr "Someone must keep the admin role. Give it to another user first."
@@ -3736,6 +4242,14 @@ msgstr "State"
 msgid "Stay"
 msgstr "Stay"
 
+#: src/features/printer/LightControl.tsx
+msgid "Stays off until you change it"
+msgstr "Stays off until you change it"
+
+#: src/features/printer/LightControl.tsx
+msgid "Stays on until you change it"
+msgstr "Stays on until you change it"
+
 #: src/features/settings/texts.ts
 msgid "Storage"
 msgstr "Storage"
@@ -3747,6 +4261,38 @@ msgstr "Such as http://mittens.local:7125."
 #: src/features/printer/PrinterSettings.tsx
 msgid "supported"
 msgstr "supported"
+
+#: src/features/access/permissions.ts
+msgid "switch lights on and off by hand"
+msgstr "switch lights on and off by hand"
+
+#: src/features/models/LightsBlock.tsx
+msgid "Switch off"
+msgstr "Switch off"
+
+#: src/features/models/LightsBlock.tsx
+msgid "Switch off {name}"
+msgstr "Switch off {name}"
+
+#: src/features/models/LightsBlock.tsx
+msgid "Switch on"
+msgstr "Switch on"
+
+#: src/features/models/LightsBlock.tsx
+msgid "Switch on {name}"
+msgstr "Switch on {name}"
+
+#: src/features/models/LightsBlock.tsx
+msgid "Switched off here"
+msgstr "Switched off here"
+
+#: src/features/settings/LightSettingsFields.tsx
+msgid "Switches a camera’s light on while someone looks at it. Off until you turn it on."
+msgstr "Switches a camera’s light on while someone looks at it. Off until you turn it on."
+
+#: src/features/settings/MySettings.tsx
+msgid "Switches a camera’s light on while you look at it. Your choice also wins over a printer’s. {source}"
+msgstr "Switches a camera’s light on while you look at it. Your choice also wins over a printer’s. {source}"
 
 #: src/features/printer/PrinterDetail.tsx
 msgid "System"
@@ -3814,6 +4360,10 @@ msgstr "That cell is outside the place. Pick another one."
 #: src/app/api.ts
 msgid "That chat is not linked."
 msgstr "That chat is not linked."
+
+#: src/app/api.ts
+msgid "That light no longer exists. Reload the page."
+msgstr "That light no longer exists. Reload the page."
 
 #: src/app/api.ts
 msgid "That location no longer exists."
@@ -3918,6 +4468,10 @@ msgstr "The bed temperature when no plate is queued for the printer."
 msgid "The bot reported a new username."
 msgstr "The bot reported a new username."
 
+#: src/app/api.ts
+msgid "The camera light lost track of this page. It starts again by itself."
+msgstr "The camera light lost track of this page. It starts again by itself."
+
 #: src/features/printer/Cameras.tsx
 msgid "The cameras are hidden in the printer settings."
 msgstr "The cameras are hidden in the printer settings."
@@ -3929,6 +4483,10 @@ msgstr "The code has expired. Get a new one."
 #: src/app/api.ts
 msgid "The code is unknown, used or expired."
 msgstr "The code is unknown, used or expired."
+
+#: src/features/settings/LightSettingsFields.tsx
+msgid "The colour of a light that has one, such as an LED strip. Other lights ignore it."
+msgstr "The colour of a light that has one, such as an LED strip. Other lights ignore it."
 
 #: src/app/api.ts
 msgid "The default location cannot be deleted."
@@ -3956,6 +4514,7 @@ msgid "The farm’s value: {farmValue}"
 msgstr "The farm’s value: {farmValue}"
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/LightSettingsFields.tsx
 msgid "The farm’s value: {value}"
 msgstr "The farm’s value: {value}"
 
@@ -4002,6 +4561,14 @@ msgstr "The host board is throttling"
 msgid "The largest deviation of the bed that a controlled measurement allows. With 0.5, a bed that deviates by 0.67 mm raises a warning."
 msgstr "The largest deviation of the bed that a controlled measurement allows. With 0.5, a bed that deviates by 0.67 mm raises a warning."
 
+#: src/features/printer/LightControl.tsx
+msgid "The light did not change. Try again."
+msgstr "The light did not change. Try again."
+
+#: src/features/printer/useCameraLight.ts
+msgid "The light turned off because of inactivity"
+msgstr "The light turned off because of inactivity"
+
 #: src/features/settings/BedLevelSettings.tsx
 msgid "The limit for a quick mesh taken from a print. It is looser than L because a quick mesh is noisier. Empty means 2 × L."
 msgstr "The limit for a quick mesh taken from a print. It is looser than L because a quick mesh is noisier. Empty means 2 × L."
@@ -4018,6 +4585,18 @@ msgstr "The logo moves on the sign-in page, and in the sidebar while a printer p
 msgid "The longest time, in minutes, a printer may stand idle after a spool runs out and still get advice about the runout."
 msgstr "The longest time, in minutes, a printer may stand idle after a spool runs out and still get advice about the runout."
 
+#: src/features/settings/lightTexts.ts
+msgid "The manager also checks every 30 seconds and corrects the light."
+msgstr "The manager also checks every 30 seconds and corrects the light."
+
+#: src/features/settings/lightTexts.ts
+msgid "The manager owns the light, so it is off when nobody looks."
+msgstr "The manager owns the light, so it is off when nobody looks."
+
+#: src/features/settings/lightTexts.ts
+msgid "The manager turns on a light it finds off and off again afterwards, and leaves one the printer turned on."
+msgstr "The manager turns on a light it finds off and off again afterwards, and leaves one the printer turned on."
+
 #: src/features/notifications/kinds.tsx
 #: src/features/printer/HealthPanel.tsx
 msgid "The MCU board is overheating"
@@ -4032,6 +4611,7 @@ msgid "The model and its profiles are removed. This cannot be undone."
 msgstr "The model and its profiles are removed. This cannot be undone."
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/LightSettingsFields.tsx
 msgid "The model’s value: {value}"
 msgstr "The model’s value: {value}"
 
@@ -4064,9 +4644,21 @@ msgstr "The printer database could not be reached. Try again in a moment."
 msgid "The printer database no longer has this vendor or model."
 msgstr "The printer database no longer has this vendor or model."
 
+#: src/app/api.ts
+msgid "The printer did not answer. Check that it is on and try again."
+msgstr "The printer did not answer. Check that it is on and try again."
+
+#: src/features/settings/LightFields.tsx
+msgid "The printer did not report its lights. Type the name."
+msgstr "The printer did not report its lights. Type the name."
+
 #: src/features/printer/Cameras.tsx
 msgid "The printer gives no address for this camera."
 msgstr "The printer gives no address for this camera."
+
+#: src/features/settings/LightFields.tsx
+msgid "The printer has no cameras. The light follows every camera it gets."
+msgstr "The printer has no cameras. The light follows every camera it gets."
 
 #: src/app/api.ts
 msgid "The printer has no known filament yet."
@@ -4089,6 +4681,10 @@ msgstr "The printer lists no camera."
 msgid "The printer lists no configuration files."
 msgstr "The printer lists no configuration files."
 
+#: src/app/api.ts
+msgid "The printer no longer has this camera. Reload the page."
+msgstr "The printer no longer has this camera. Reload the page."
+
 #: src/features/printer/ConfigFiles.tsx
 msgid "The printer no longer has this file."
 msgstr "The printer no longer has this file."
@@ -4106,11 +4702,16 @@ msgstr "The printer software warns about something"
 msgid "The printer was added but did not start. Check the server log."
 msgstr "The printer was added but did not start. Check the server log."
 
+#: src/features/models/LightsBlock.tsx
+msgid "The printers that get this light from here will no longer have it."
+msgstr "The printers that get this light from here will no longer have it."
+
 #: src/features/models/PrinterModelsView.tsx
 msgid "The profile is removed from its model. This cannot be undone."
 msgstr "The profile is removed from its model. This cannot be undone."
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/LightSettingsFields.tsx
 msgid "The profile’s value: {value}"
 msgstr "The profile’s value: {value}"
 
@@ -4133,6 +4734,18 @@ msgstr "The server did not accept the change."
 #: src/features/farm/HoldDialog.tsx
 msgid "The server did not accept the hold."
 msgstr "The server did not accept the hold."
+
+#: src/features/settings/LightsTab.tsx
+msgid "The server did not accept the light. Check the fields."
+msgstr "The server did not accept the light. Check the fields."
+
+#: src/features/models/LightsBlock.tsx
+msgid "The server did not accept the lights."
+msgstr "The server did not accept the lights."
+
+#: src/features/models/LightsBlock.tsx
+msgid "The server did not accept the lights. Check the fields."
+msgstr "The server did not accept the lights. Check the fields."
 
 #: src/features/models/ModelDialog.tsx
 msgid "The server did not accept the model. Check the fields."
@@ -4187,6 +4800,10 @@ msgstr "The server did not change the order. Try again."
 #: src/features/account/TokensPanel.tsx
 msgid "The server did not create the token."
 msgstr "The server did not create the token."
+
+#: src/features/settings/LightsTab.tsx
+msgid "The server did not delete the light."
+msgstr "The server did not delete the light."
 
 #: src/features/models/PrinterModelsView.tsx
 msgid "The server did not delete the model."
@@ -4267,6 +4884,10 @@ msgstr "The server did not unlink the chat."
 #: src/app/api.ts
 msgid "The server does not accept this type of file here."
 msgstr "The server does not accept this type of file here."
+
+#: src/app/api.ts
+msgid "The server does not call this address. Only addresses in private networks are allowed."
+msgstr "The server does not call this address. Only addresses in private networks are allowed."
 
 #: src/app/api.ts
 msgid "The server does not know this address. Reload the page."
@@ -4402,6 +5023,10 @@ msgstr "This confirms that you have looked at {names}."
 msgid "This deletes every notification for everyone."
 msgstr "This deletes every notification for everyone."
 
+#: src/features/settings/LightFields.tsx
+msgid "This device is locked while printing. Moonraker refuses to switch it during a print."
+msgstr "This device is locked while printing. Moonraker refuses to switch it during a print."
+
 #: src/features/settings/SettingLevels.tsx
 msgid "This form sets the farm value."
 msgstr "This form sets the farm value."
@@ -4462,6 +5087,10 @@ msgstr "This printer has no bed mesh set up, so its bed cannot be measured."
 msgid "This printer has no probe, so its bed cannot be measured."
 msgstr "This printer has no probe, so its bed cannot be measured."
 
+#: src/features/models/LightsBlock.tsx
+msgid "This printer’s own lights, besides those of its model and its profile."
+msgstr "This printer’s own lights, besides those of its model and its profile."
+
 #: src/app/api.ts
 msgid "This setting is set for the whole farm only."
 msgstr "This setting is set for the whole farm only."
@@ -4469,6 +5098,10 @@ msgstr "This setting is set for the whole farm only."
 #: src/app/api.ts
 msgid "This works only from a signed-in browser, not with an API token."
 msgstr "This works only from a signed-in browser, not with an API token."
+
+#: src/features/settings/LightsTab.tsx
+msgid "through {through}"
+msgstr "through {through}"
 
 #: src/features/settings/texts.ts
 msgid "Time to arrive after “I’m going” (minutes)"
@@ -4499,6 +5132,10 @@ msgstr "To"
 #: src/features/notifications/NotificationsView.tsx
 msgid "Today"
 msgstr "Today"
+
+#: src/features/settings/lightTexts.ts
+msgid "Together with the printer"
+msgstr "Together with the printer"
 
 #: src/features/settings/GitHubTokenForm.tsx
 msgid "Token"
@@ -4531,6 +5168,11 @@ msgstr "Try again"
 #: src/features/models/CatalogStopMessage.tsx
 msgid "Try again later."
 msgstr "Try again later."
+
+#: src/features/settings/LightFields.tsx
+#: src/features/settings/LightSettingsFields.tsx
+msgid "Turn-on delay, s"
+msgstr "Turn-on delay, s"
 
 #: src/features/account/TelegramPanel.tsx
 msgid "Unlink"
@@ -4593,9 +5235,21 @@ msgstr "Use 2 × L"
 msgid "Use at least 8 characters."
 msgstr "Use at least 8 characters."
 
+#: src/features/access/permissions.ts
+msgid "Use camera lights"
+msgstr "Use camera lights"
+
+#: src/features/settings/LightFields.tsx
+msgid "Use letters, digits, spaces, dots, dashes and underscores."
+msgstr "Use letters, digits, spaces, dots, dashes and underscores."
+
 #: src/features/settings/Personalisation.tsx
 msgid "Use the farm’s animations"
 msgstr "Use the farm’s animations"
+
+#: src/features/settings/MySettings.tsx
+msgid "Use the farm’s auto light"
+msgstr "Use the farm’s auto light"
 
 #: src/features/settings/Personalisation.tsx
 msgid "Use the farm’s badge"
@@ -4608,6 +5262,10 @@ msgstr "Use the farm’s display"
 #: src/features/settings/MySettings.tsx
 msgid "Use the farm’s idle allowance"
 msgstr "Use the farm’s idle allowance"
+
+#: src/features/settings/MySettings.tsx
+msgid "Use the farm’s idle limit"
+msgstr "Use the farm’s idle limit"
 
 #: src/features/settings/MySettings.tsx
 msgid "Use the farm’s language"
@@ -4634,6 +5292,7 @@ msgid "Use the farm’s time zone"
 msgstr "Use the farm’s time zone"
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/LightSettingsFields.tsx
 msgid "Use the farm’s value"
 msgstr "Use the farm’s value"
 
@@ -4642,10 +5301,12 @@ msgid "Use the farm’s visit tolerance"
 msgstr "Use the farm’s visit tolerance"
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/LightSettingsFields.tsx
 msgid "Use the model’s value"
 msgstr "Use the model’s value"
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/LightSettingsFields.tsx
 msgid "Use the profile’s value"
 msgstr "Use the profile’s value"
 
@@ -4718,6 +5379,10 @@ msgstr "waiting {hours} h {padded} min"
 msgid "waiting {minutes} min"
 msgstr "waiting {minutes} min"
 
+#: src/features/printer/lightColours.ts
+msgid "Warm white"
+msgstr "Warm white"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "Webcam"
 msgstr "Webcam"
@@ -4770,6 +5435,18 @@ msgstr "Whether a print that finishes on a blocked printer counts toward calling
 msgid "While the hold lasts, everyone is asked to leave finished prints on the beds, and nobody is called to the farm."
 msgstr "While the hold lasts, everyone is asked to leave finished prints on the beds, and nobody is called to the farm."
 
+#: src/features/printer/lightColours.ts
+msgid "White"
+msgstr "White"
+
+#: src/features/settings/LightFields.tsx
+msgid "Who controls"
+msgstr "Who controls"
+
+#: src/features/settings/LightSettingsFields.tsx
+msgid "Who controls the light"
+msgstr "Who controls the light"
+
 #: src/features/farm/HoldDialog.tsx
 msgid "Why"
 msgstr "Why"
@@ -4789,6 +5466,14 @@ msgstr "Within the limit"
 #: src/features/models/CatalogStopMessage.tsx
 msgid "Without a token GitHub answers a server 60 times an hour, and an import of many models uses that up."
 msgstr "Without a token GitHub answers a server 60 times an hour, and an import of many models uses that up."
+
+#: src/features/settings/lightTexts.ts
+msgid "WLED over HTTP"
+msgstr "WLED over HTTP"
+
+#: src/features/settings/LightFields.tsx
+msgid "WLED strip"
+msgstr "WLED strip"
 
 #: src/features/models/ProfileDialog.tsx
 msgid "Write each nozzle diameter in millimetres, such as 0.4."

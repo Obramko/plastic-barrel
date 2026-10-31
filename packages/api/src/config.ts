@@ -22,6 +22,11 @@ export interface ServerConfig {
    * `/_files/`), or null when the server sends the bytes itself.
    */
   filesAccelPrefix: string | null;
+  /**
+   * Whether a light may be driven over HTTP at any address, not only in private networks
+   * (`PB_ALLOW_PUBLIC_LIGHT_ADDRESSES=true`; camera light spec, section 8).
+   */
+  allowPublicLightAddresses: boolean;
 }
 
 /**
@@ -83,6 +88,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): ServerConfig {
         : env.PB_ORCA_PROFILES_DIR,
     filesDir,
     filesAccelPrefix: accelPrefix === '' ? null : accelPrefix,
+    allowPublicLightAddresses: env.PB_ALLOW_PUBLIC_LIGHT_ADDRESSES === 'true',
   };
 }
 

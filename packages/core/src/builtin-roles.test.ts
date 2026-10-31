@@ -26,13 +26,32 @@ describe('built-in roles', () => {
 
   it('lists the default permissions of operator and viewer', () => {
     expect(builtinRole('operator')?.permissions).toEqual([
+      'lights.control',
+      'lights.use',
       'notifications.view',
       'printers.operate',
       'printers.view',
       'tokens.own',
     ]);
-    expect(builtinRole('viewer')?.permissions).toEqual(['notifications.view', 'printers.view']);
+    expect(builtinRole('viewer')?.permissions).toEqual([
+      'lights.use',
+      'notifications.view',
+      'printers.view',
+    ]);
     expect(builtinRole('admin')?.permissions).toEqual([]);
+  });
+
+  it('viewer holds lights.use only of the three', () => {
+    const held = builtinRole('viewer')?.permissions ?? [];
+    expect(held.filter((name) => name.startsWith('lights.'))).toEqual(['lights.use']);
+  });
+
+  it('operator holds lights.use and lights.control', () => {
+    const held = builtinRole('operator')?.permissions ?? [];
+    expect(held.filter((name) => name.startsWith('lights.'))).toEqual([
+      'lights.control',
+      'lights.use',
+    ]);
   });
 
   it('knows which names are built in', () => {

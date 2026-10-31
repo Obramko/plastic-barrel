@@ -9,8 +9,11 @@ import { type MySettingsChanges, useSaveSettings, useSettings } from '../../app/
 import { Button } from '../../ui/Button.tsx';
 import { FieldGroup } from '../../ui/FieldGroup.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
+import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
+import { Select } from '../../ui/Select.tsx';
 import { TimeZoneField } from '../../ui/TimeZoneField.tsx';
 import { zoneLabel } from '../../ui/timeZones.ts';
+import { useIdleWords } from './LightSettingsFields.tsx';
 import { SettingLevels } from './SettingLevels.tsx';
 import { runSave, type SaveState, SettingsForm } from './SettingsForm.tsx';
 import { bounds, useSettingTexts } from './texts.ts';
@@ -21,6 +24,7 @@ type Draft = { [K in UserSettingKey]: Effective[K] | null };
 type SetDraft = <K extends UserSettingKey>(key: K, value: Draft[K]) => void;
 
 const GENERAL_KEYS: UserSettingKey[] = ['language', 'timeZone'];
+const LIGHT_KEYS: UserSettingKey[] = ['lightAuto', 'lightIdleMin'];
 const VISIT_KEYS: UserSettingKey[] = [
   'visitToleranceMin',
   'visitIntervalMin',
@@ -299,6 +303,62 @@ function VisitFields({ settings, draft, set }: FieldsProps) {
   );
 }
 
+function LightFields({ settings, draft, set }: FieldsProps) {
+  const { t } = useLingui();
+  const idle = useIdleWords();
+  const { farm } = settings;
+  const farmAuto = farm.lightAuto === 'on' ? t`on` : t`off`;
+  const idleValue = draft.lightIdleMin ?? farm.lightIdleMin;
+  return (
+    <>
+      <Personal
+        own={draft.lightAuto !== null}
+        farmValue={farmAuto}
+        resetLabel={t`Use the farm’s auto light`}
+        onReset={() => set('lightAuto', null)}
+        control={(source) => (
+          <SegmentedControl
+            label={t`Auto light`}
+            layout="stacked"
+            value={draft.lightAuto ?? farm.lightAuto}
+            onChange={(next) => set('lightAuto', next)}
+            options={[
+              { id: 'on', label: t`On` },
+              { id: 'off', label: t`Off` },
+            ]}
+            description={t`Switches a camera’s light on while you look at it. Your choice also wins over a printer’s. ${source}`}
+            labelAside={<SettingLevels setting="lightAuto" editing="user" />}
+          />
+        )}
+      />
+      <Personal
+        own={draft.lightIdleMin !== null}
+        farmValue={idle.word(farm.lightIdleMin)}
+        resetLabel={t`Use the farm’s idle limit`}
+        onReset={() => set('lightIdleMin', null)}
+        control={(source) => (
+          <Select
+            label={t`Idle limit`}
+            layout="stacked"
+            value={String(idleValue)}
+            onChange={(next) => set('lightIdleMin', Number(next))}
+            options={idle.options(idleValue)}
+            labelAside={<SettingLevels setting="lightIdleMin" editing="user" />}
+            description={
+              <>
+                <span>
+                  {t`How long without a touch or key press before your screen lets go of the light. Never keeps it on while you look.`}
+                </span>
+                <span>{source}</span>
+              </>
+            }
+          />
+        )}
+      />
+    </>
+  );
+}
+
 /** Waits for the settings, then shows them; a failed load says so. */
 export function WithSettings({ children }: { children: (settings: SettingsBody) => ReactNode }) {
   const settings = useSettings();
@@ -345,6 +405,26 @@ export function MyVisitSettings() {
           keys={VISIT_KEYS}
           label={t`Visit settings`}
           fields={(draft, set) => <VisitFields settings={settings} draft={draft} set={set} />}
+        />
+      )}
+    </WithSettings>
+  );
+}
+
+/**
+ * The person's own camera light settings: whether looking turns the light on, and how long they may
+ * sit idle before their screen lets go of it. Each shows the farm's value it overrides.
+ */
+export function MyLightSettings() {
+  const { t } = useLingui();
+  return (
+    <WithSettings>
+      {(settings) => (
+        <PersonalForm
+          settings={settings}
+          keys={LIGHT_KEYS}
+          label={t`Light settings`}
+          fields={(draft, set) => <LightFields settings={settings} draft={draft} set={set} />}
         />
       )}
     </WithSettings>

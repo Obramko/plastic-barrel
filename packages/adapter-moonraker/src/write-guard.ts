@@ -10,7 +10,24 @@ export type GcodeStep =
   /** Switches every heater off. */
   | { kind: 'heaters_off' }
   /** Switches the stepper motors off. */
-  | { kind: 'motors_off' };
+  | { kind: 'motors_off' }
+  /**
+   * Sets a Klipper `output_pin` or `pwm_tool` the printer listed, from 0 (off) to 1 (full); a pin
+   * without PWM takes only 0 or 1.
+   */
+  | { kind: 'set_pin'; pin: string; value: number }
+  /**
+   * Sets a Klipper LED the printer listed, each colour from 0 to 1. `SYNC=0` keeps it from waiting
+   * for the print's moves and from resetting the printer's idle timeout.
+   */
+  | { kind: 'set_led'; led: string; red: number; green: number; blue: number }
+  /** Runs a `gcode_macro` the printer listed, by its bare name and with no parameters. */
+  | { kind: 'run_macro'; macro: string };
+
+/** A number of a light step as Klipper reads it: plain decimals, never an exponent. */
+function lightNumber(value: number): string {
+  return String(Number(value.toFixed(4)));
+}
 
 /** The line of one step. A heater name is a Klipper object name, such as `heater_bed`. */
 export function stepLine(step: GcodeStep): string {
@@ -21,15 +38,37 @@ export function stepLine(step: GcodeStep): string {
       return 'TURN_OFF_HEATERS';
     case 'motors_off':
       return 'M84';
+    case 'set_pin':
+      return `SET_PIN PIN=${step.pin} VALUE=${lightNumber(step.value)}`;
+    case 'set_led':
+      return `SET_LED LED=${step.led} RED=${lightNumber(step.red)} GREEN=${lightNumber(step.green)} BLUE=${lightNumber(step.blue)} SYNC=0`;
+    case 'run_macro':
+      return step.macro;
   }
 }
 
 /** A command the write guard refused; the message says why. */
 export class WriteRefusedError extends Error {}
 
-/** The heaters a printer listed, with their `max_temp`. */
+/**
+ * What a printer offers as a light, by the names it lists: pins (`output_pin`, `pwm_tool`) and
+ * whether each takes PWM, LEDs (`led`, `neopixel`, `dotstar` and the like), `gcode_macro` names,
+ * Moonraker power devices and Moonraker WLED strips.
+ */
+export interface PrinterLightNames {
+  pins: Record<string, { pwm: boolean }>;
+  leds: string[];
+  macros: string[];
+  devices: string[];
+  strips: string[];
+}
+
+/** What the guard checks commands against: the printer's heaters and, for lights, their names. */
 export interface GuardedPrinter {
+  /** The heaters the printer listed, with their `max_temp`. */
   heaters: Array<{ id: string; maxTempC: number }>;
+  /** Without them every light command is refused. */
+  lights?: PrinterLightNames;
 }
 
 /**
@@ -37,15 +76,22 @@ export interface GuardedPrinter {
  * only method names, and throws `WriteRefusedError` for anything it does not know to be safe.
  */
 export interface WriteGuard {
-  /** Every line must be the line of a typed step, for a heater the printer listed, within its limit. */
+  /**
+   * Every line must be the line of a typed step, for a heater, a pin, an LED or a macro the printer
+   * listed, within its limits.
+   */
   gcode(lines: string[], printer: GuardedPrinter): void;
   /**
    * A read-only method with any parameters; `server.spoolman.post_spool_id` with a numeric
    * `spool_id`; `server.spoolman.proxy` with `request_method` GET, a path under `/v1/spool`, an
-   * optional plain query and `use_v2_response`, and no body.
-   * `printer.gcode.script` is refused here: its lines go through `gcode`.
+   * optional plain query and `use_v2_response`, and no body;
+   * `machine.device_power.post_device` with a `device` the printer listed and `action` `on` or `off`;
+   * `machine.wled.post_strip` with a `strip` the printer listed, `action` `on` or `off` and an
+   * optional whole `brightness` from 1 to 255. The last two need `printer`; never `toggle`, whose
+   * result is not known in advance. `printer.gcode.script` is refused here: its lines go through
+   * `gcode`.
    */
-  rpc(method: string, params: unknown): void;
+  rpc(method: string, params: unknown, printer?: GuardedPrinter): void;
   /** Uploads go to the `gcodes` root, under the manager's own folder, and nowhere else. */
   upload(path: string, root: string): void;
 }
@@ -55,10 +101,61 @@ export const UPLOAD_PREFIX = 'plastic-barrel/';
 
 const HEATER_LINE = /^SET_HEATER_TEMPERATURE HEATER=([A-Za-z0-9_]+) TARGET=(\d+(?:\.\d+)?)$/;
 const FIXED_LINES: ReadonlySet<string> = new Set(['TURN_OFF_HEATERS', 'M84']);
+const NUMBER = '(\\d+(?:\\.\\d+)?)';
+const NAME = '([A-Za-z0-9_]+)';
+const PIN_LINE = new RegExp(`^SET_PIN PIN=${NAME} VALUE=${NUMBER}$`);
+const LED_LINE = new RegExp(
+  `^SET_LED LED=${NAME} RED=${NUMBER} GREEN=${NUMBER} BLUE=${NUMBER} SYNC=0$`,
+);
+const MACRO_LINE = new RegExp(`^${NAME}$`);
+const SWITCH_ACTIONS: ReadonlySet<unknown> = new Set(['on', 'off']);
 const FORBIDDEN = /\b(SAVE_CONFIG|M112|RESTART|FIRMWARE_RESTART)\b/i;
 
 function refuse(message: string): never {
   throw new WriteRefusedError(message);
+}
+
+/** Whether a light value read from a line is a number from 0 to 1. */
+function unit(text: string): boolean {
+  const value = Number(text);
+  return Number.isFinite(value) && value >= 0 && value <= 1;
+}
+
+function listed(names: readonly string[], name: string): boolean {
+  const lower = name.toLowerCase();
+  return names.some((candidate) => candidate.toLowerCase() === lower);
+}
+
+/** Checks a line that is not a heater step as a light step; refuses it otherwise. */
+function checkLightLine(line: string, printer: GuardedPrinter): void {
+  const lights = printer.lights;
+  const pin = PIN_LINE.exec(line);
+  if (pin !== null) {
+    const [, name = '', value = ''] = pin;
+    const known =
+      lights === undefined
+        ? undefined
+        : Object.entries(lights.pins).find(
+            ([candidate]) => candidate.toLowerCase() === name.toLowerCase(),
+          )?.[1];
+    if (known === undefined) refuse(`The printer has no pin ${name}`);
+    if (!unit(value)) refuse(`${value} is outside 0 to 1 for ${name}`);
+    if (!known.pwm && value !== '0' && value !== '1') {
+      refuse(`${name} has no PWM and takes only 0 or 1`);
+    }
+    return;
+  }
+  const led = LED_LINE.exec(line);
+  if (led !== null) {
+    const [, name = '', red = '', green = '', blue = ''] = led;
+    if (lights === undefined || !listed(lights.leds, name))
+      refuse(`The printer has no LED ${name}`);
+    if (![red, green, blue].every(unit)) refuse(`A colour of ${name} is outside 0 to 1`);
+    return;
+  }
+  const macro = MACRO_LINE.exec(line);
+  if (macro !== null && lights !== undefined && listed(lights.macros, macro[1] ?? '')) return;
+  refuse(`Not a typed step: ${line}`);
 }
 
 function record(value: unknown): Record<string, unknown> {
@@ -75,7 +172,10 @@ export function createWriteGuard(): WriteGuard {
         if (FORBIDDEN.test(line)) refuse(`Refusing ${line}`);
         if (FIXED_LINES.has(line)) continue;
         const match = HEATER_LINE.exec(line);
-        if (match === null) refuse(`Not a typed step: ${line}`);
+        if (match === null) {
+          checkLightLine(line, printer);
+          continue;
+        }
         const [, id, target] = match;
         const heater = printer.heaters.find((candidate) => candidate.id === id);
         if (heater === undefined) refuse(`The printer has no heater ${id}`);
@@ -86,7 +186,7 @@ export function createWriteGuard(): WriteGuard {
       }
     },
 
-    rpc(method, params) {
+    rpc(method, params, printer) {
       if ((READ_ONLY_METHODS as readonly string[]).includes(method)) return;
       const values = record(params);
       if (method === 'server.spoolman.get_spool_id') return;
@@ -104,6 +204,34 @@ export function createWriteGuard(): WriteGuard {
           Object.keys(rest).length === 0 && (v2 === undefined || typeof v2 === 'boolean');
         if (verb === 'GET' && safePath && safeQuery && known) return;
         refuse('The Spoolman proxy takes only GET under /v1/spool, with no body');
+      }
+      if (method === 'machine.device_power.post_device') {
+        const { device, action, ...rest } = values;
+        const devices = printer?.lights?.devices ?? [];
+        if (typeof device !== 'string' || !devices.includes(device)) {
+          refuse(`The printer has no power device ${String(device)}`);
+        }
+        if (!SWITCH_ACTIONS.has(action) || Object.keys(rest).length > 0) {
+          refuse('A power device takes only action on or off');
+        }
+        return;
+      }
+      if (method === 'machine.wled.post_strip') {
+        const { strip, action, brightness, ...rest } = values;
+        const strips = printer?.lights?.strips ?? [];
+        if (typeof strip !== 'string' || !strips.includes(strip)) {
+          refuse(`The printer has no WLED strip ${String(strip)}`);
+        }
+        const brightnessOk =
+          brightness === undefined ||
+          (typeof brightness === 'number' &&
+            Number.isInteger(brightness) &&
+            brightness >= 1 &&
+            brightness <= 255);
+        if (!SWITCH_ACTIONS.has(action) || !brightnessOk || Object.keys(rest).length > 0) {
+          refuse('A WLED strip takes only action on or off and a brightness from 1 to 255');
+        }
+        return;
       }
       refuse(`Refusing ${method}`);
     },

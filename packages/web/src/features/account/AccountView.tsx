@@ -5,7 +5,7 @@ import { PageHeader } from '../../app/PageHeader.tsx';
 import { SignOutButton } from '../../app/SignOutButton.tsx';
 import { can, useMe } from '../../app/session.ts';
 import { PAGE_TAB_CLASS, PAGE_TAB_LIST_CLASS, PAGE_TAB_PANEL_CLASS } from '../../ui/pageTabs.ts';
-import { MyGeneralSettings, MyVisitSettings } from '../settings/MySettings.tsx';
+import { MyGeneralSettings, MyLightSettings, MyVisitSettings } from '../settings/MySettings.tsx';
 import { MyPersonalisation } from '../settings/Personalisation.tsx';
 import { ACCOUNT_TABS, type AccountTab } from './accountTabs.ts';
 import { TelegramPanel } from './TelegramPanel.tsx';
@@ -19,7 +19,7 @@ export interface AccountViewProps {
 
 /**
  * The signed-in user's own account in tabs: language and time zone, how visits are planned for
- * them, where their notifications go, how the farm page looks to them, and their API tokens. Each tab saves on its own.
+ * them, how the camera light follows them, where their notifications go, how the farm page looks to them, and their API tokens. Each tab saves on its own.
  */
 export function AccountView({ tab, onTabChange }: AccountViewProps) {
   const { t } = useLingui();
@@ -27,9 +27,11 @@ export function AccountView({ tab, onTabChange }: AccountViewProps) {
   const [ownTab, setOwnTab] = useState<AccountTab>('general');
   if (me == null) return null;
   const tokens = can(me, 'tokens.own');
+  const lights = can(me, 'lights.use');
   const wanted = tab ?? ownTab;
-  // A link to the tokens tab opens General for someone who may not hold tokens.
-  const current = wanted === 'tokens' && !tokens ? 'general' : wanted;
+  // A link to a tab opens General for someone who may not use it.
+  const current =
+    (wanted === 'tokens' && !tokens) || (wanted === 'lights' && !lights) ? 'general' : wanted;
   const changeTab = onTabChange ?? setOwnTab;
   return (
     <>
@@ -54,6 +56,11 @@ export function AccountView({ tab, onTabChange }: AccountViewProps) {
           <Tab id="visits" className={PAGE_TAB_CLASS}>
             <Trans>Visits</Trans>
           </Tab>
+          {lights && (
+            <Tab id="lights" className={PAGE_TAB_CLASS}>
+              <Trans>Lights</Trans>
+            </Tab>
+          )}
           <Tab id="notifications" className={PAGE_TAB_CLASS}>
             <Trans>Notifications</Trans>
           </Tab>
@@ -72,6 +79,11 @@ export function AccountView({ tab, onTabChange }: AccountViewProps) {
         <TabPanel id="visits" className={PAGE_TAB_PANEL_CLASS}>
           <MyVisitSettings />
         </TabPanel>
+        {lights && (
+          <TabPanel id="lights" className={PAGE_TAB_PANEL_CLASS}>
+            <MyLightSettings />
+          </TabPanel>
+        )}
         {/* A linked chat is the person's one channel today; the in-app centre needs no setup. */}
         <TabPanel id="notifications" className={PAGE_TAB_PANEL_CLASS}>
           <TelegramPanel />

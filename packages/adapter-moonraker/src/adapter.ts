@@ -6,14 +6,18 @@ import {
   type HostHealth,
   type HostInfo,
   type KlippyState,
+  type LightCandidates,
+  type LightDriver,
   type PrinterAdapter,
   type PrinterFile,
   PrinterFileError,
   type PrinterSnapshot,
+  type ResolvedLight,
   type SensorReading,
   type SpoolmanSpool,
   type SpoolReading,
 } from '@plastic-barrel/core';
+import { createLightDriver, type LightObjects, type LightPort } from './light-driver.ts';
 import {
   bedMeshFrom,
   camerasFrom,
@@ -42,7 +46,13 @@ import {
   toSnapshot,
 } from './normalize.ts';
 import { RpcConnection, RpcError } from './rpc.ts';
-import { createWriteGuard, type WriteGuard } from './write-guard.ts';
+import {
+  createWriteGuard,
+  type GcodeStep,
+  type GuardedPrinter,
+  stepLine,
+  type WriteGuard,
+} from './write-guard.ts';
 
 export interface MoonrakerConfig {
   /** Moonraker base URL, optionally with a route prefix, e.g. `http://printer.lan:7125`. */
@@ -81,6 +91,8 @@ export const READ_ONLY_METHODS = [
   'server.files.list',
   'server.files.get_directory',
   'server.webcams.list',
+  'machine.device_power.devices',
+  'machine.wled.strips',
 ] as const;
 
 /**
@@ -96,6 +108,18 @@ type SpoolmanMethod =
   | 'server.spoolman.get_spool_id'
   | 'server.spoolman.proxy'
   | 'server.spoolman.post_spool_id';
+
+/** The light commands besides G-code; the write guard checks each against the printer's lists. */
+type LightMethod = 'machine.device_power.post_device' | 'machine.wled.post_strip';
+
+/** Klipper sections that are LEDs `SET_LED` drives. */
+const LED_SECTIONS: ReadonlySet<string> = new Set([
+  'led',
+  'neopixel',
+  'dotstar',
+  'pca9533',
+  'pca9632',
+]);
 
 /** What `bed_mesh` tells besides the probed matrix; asked for when the matrix changes. */
 const BED_MESH_DETAILS = ['mesh_min', 'mesh_max', 'profile_name', 'profiles'];
@@ -127,6 +151,32 @@ function strings(value: unknown): string[] {
 
 function sameStrings(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((item, index) => item === b[index]);
+}
+
+/**
+ * The pins (`output_pin`, `pwm_tool`), LEDs and `gcode_macro`s among Klipper's objects. A pin takes
+ * PWM when it is a `pwm_tool` or its section says `pwm: True`.
+ */
+export function lightObjectsFrom(
+  objects: readonly string[],
+  settings: Record<string, unknown>,
+): LightObjects {
+  const result: LightObjects = { pins: new Map(), leds: new Map(), macros: [] };
+  for (const object of objects) {
+    const space = object.indexOf(' ');
+    if (space < 0) continue;
+    const section = object.slice(0, space);
+    const name = object.slice(space + 1);
+    if (section === 'output_pin' || section === 'pwm_tool') {
+      const pwm = section === 'pwm_tool' || record(settings[object.toLowerCase()]).pwm === true;
+      result.pins.set(name, { object, pwm });
+    } else if (LED_SECTIONS.has(section)) {
+      result.leds.set(name, object);
+    } else if (section === 'gcode_macro') {
+      result.macros.push(name);
+    }
+  }
+  return result;
 }
 
 class MoonrakerAdapter implements PrinterAdapter {
@@ -180,6 +230,15 @@ class MoonrakerAdapter implements PrinterAdapter {
   #savedProfiles: Record<string, number[][]> | null = null;
   /** Whether `server.info` listed the `spoolman` component on this connection. */
   #hasSpoolman = false;
+  /** The components `server.info` listed when Klipper was last ready. */
+  #components: string[] = [];
+  /** The heaters with their `max_temp`, for the write guard. */
+  #heaterLimits: GuardedPrinter['heaters'] = [];
+  /** The Klipper objects that can be lights, found when Klipper was last ready. */
+  #lightObjects: LightObjects = { pins: new Map(), leds: new Map(), macros: [] };
+  /** The power devices and WLED strips Moonraker listed when last asked. */
+  #deviceNames: string[] = [];
+  #stripNames: string[] = [];
   /** Spool reads run one after the other, so the events leave in the order the spools changed. */
   #spoolQueue: Promise<void> = Promise.resolve();
 
@@ -280,6 +339,117 @@ class MoonrakerAdapter implements PrinterAdapter {
     const mesh = status.bed_mesh;
     if (mesh === undefined) return null;
     return bedMeshFrom(record(mesh).probed_matrix, record(mesh));
+  }
+
+  async lightCandidates(): Promise<LightCandidates> {
+    const objects = this.#lightObjects;
+    const devices = this.#components.includes('power') ? await this.#readDevices() : null;
+    const strips = this.#components.includes('wled') ? Object.keys(await this.#readStrips()) : null;
+    return {
+      pins: [...objects.pins].map(([name, pin]) => ({ name, pwm: pin.pwm })),
+      leds: [...objects.leds.keys()],
+      macros: [...objects.macros],
+      devices:
+        devices?.map((device) => ({
+          name: device.device,
+          type: device.type,
+          lockedWhilePrinting: device.lockedWhilePrinting,
+        })) ?? null,
+      strips,
+    };
+  }
+
+  lightDriver(light: ResolvedLight): LightDriver | null {
+    return createLightDriver(this.#lightPort, light);
+  }
+
+  /** What the light drivers reach; every write passes the guard with the printer's lists. */
+  readonly #lightPort: LightPort = {
+    objects: () => this.#lightObjects,
+    steps: (steps) => this.#runSteps(steps),
+    query: async (objects) =>
+      record(record(await this.#call('printer.objects.query', { objects })).status) as Record<
+        string,
+        Record<string, unknown>
+      >,
+    devices: async () =>
+      (await this.#readDevices()).map(({ device, status }) => ({ device, status })),
+    powerDevice: async (device, action) => {
+      if (!this.#deviceNames.includes(device)) await this.#readDevices();
+      await this.#lightCall('machine.device_power.post_device', { device, action });
+    },
+    strips: () => this.#readStrips(),
+    wledStrip: async (strip, action, brightness) => {
+      if (!this.#stripNames.includes(strip)) await this.#readStrips();
+      await this.#lightCall('machine.wled.post_strip', {
+        strip,
+        action,
+        ...(brightness === undefined ? {} : { brightness }),
+      });
+    },
+  };
+
+  /** What the write guard checks commands against. */
+  #guarded(): GuardedPrinter {
+    const objects = this.#lightObjects;
+    return {
+      heaters: this.#heaterLimits,
+      lights: {
+        pins: Object.fromEntries([...objects.pins].map(([name, pin]) => [name, { pwm: pin.pwm }])),
+        leds: [...objects.leds.keys()],
+        macros: [...objects.macros],
+        devices: [...this.#deviceNames],
+        strips: [...this.#stripNames],
+      },
+    };
+  }
+
+  /**
+   * The one way G-code reaches the printer: typed steps, their lines checked by the guard against
+   * the printer's lists, sent as one `printer.gcode.script`.
+   */
+  async #runSteps(steps: GcodeStep[]): Promise<void> {
+    const lines = steps.map(stepLine);
+    this.#guard.gcode(lines, this.#guarded());
+    if (this.#rpc === null) throw new RpcError(-1, 'Not connected');
+    await this.#rpc.call('printer.gcode.script', { script: lines.join('\n') });
+  }
+
+  async #lightCall(method: LightMethod, params: Record<string, unknown>): Promise<unknown> {
+    this.#guard.rpc(method, params, this.#guarded());
+    if (this.#rpc === null) throw new RpcError(-1, 'Not connected');
+    return this.#rpc.call(method, params);
+  }
+
+  async #readDevices(): Promise<
+    Array<{ device: string; status: string; type: string; lockedWhilePrinting: boolean }>
+  > {
+    const list = record(await this.#call('machine.device_power.devices'));
+    const devices = (Array.isArray(list.devices) ? list.devices : []).map((entry) => {
+      const device = record(entry);
+      return {
+        device: String(device.device ?? ''),
+        status: String(device.status ?? ''),
+        type: String(device.type ?? ''),
+        lockedWhilePrinting: device.locked_while_printing === true,
+      };
+    });
+    this.#deviceNames = devices.map((device) => device.device).filter((name) => name !== '');
+    return devices;
+  }
+
+  async #readStrips(): Promise<Record<string, { status: string; brightness: number }>> {
+    const strips = record(record(await this.#call('machine.wled.strips')).strips);
+    const result: Record<string, { status: string; brightness: number }> = {};
+    for (const [name, entry] of Object.entries(strips)) {
+      const strip = record(entry);
+      result[name] = {
+        status: String(strip.status ?? ''),
+        brightness: typeof strip.brightness === 'number' ? strip.brightness : 255,
+      };
+    }
+    this.#stripNames = Object.keys(result);
+    return result;
   }
 
   async setSpool(spoolId: string): Promise<void> {
@@ -559,6 +729,14 @@ class MoonrakerAdapter implements PrinterAdapter {
       }
       this.#sensorKinds = sensorKinds(objects, settings);
       this.#hasSpoolman = components.includes('spoolman');
+      this.#components = components;
+      this.#heaterLimits = objects
+        .filter((name) => heaterKind(name) !== null)
+        .flatMap((name) => {
+          const maxTemp = record(settings[name.toLowerCase()]).max_temp;
+          return typeof maxTemp === 'number' ? [{ id: name, maxTempC: maxTemp }] : [];
+        });
+      this.#lightObjects = lightObjectsFrom(objects, settings);
       const capabilities: Set<Capability> = capabilitiesFrom(
         objects,
         components,

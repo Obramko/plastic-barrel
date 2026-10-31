@@ -358,8 +358,52 @@ export interface PrintBlocksTable {
   lifted_by: string | null;
 }
 
+export interface LightDescriptorsTable {
+  id: Generated<string>;
+  model_id: string | null;
+  profile_id: string | null;
+  printer_id: string | null;
+  position: Generated<number>;
+  name: string;
+  kind: string;
+  params: Json;
+  cameras: Generated<string[]>;
+  disabled: Generated<boolean>;
+  tuning: JsonWithDefault;
+}
+
+export interface SharedLightsTable {
+  id: Generated<string>;
+  name: string;
+  kind: string;
+  params: Json;
+  cameras: Generated<string[]>;
+  tuning: JsonWithDefault;
+  driving_printer_id: string | null;
+  created_at: Generated<Date>;
+}
+
+export interface SharedLightPrintersTable {
+  light_id: string;
+  printer_id: string;
+}
+
+export interface LightModesTable {
+  light_id: string;
+  printer_id: string | null;
+  shared_light_id: string | null;
+  mode: string;
+  level: NullableJson;
+  changed_at: Date;
+  changed_by: string | null;
+}
+
 export interface Database {
   printers: PrintersTable;
+  light_descriptors: LightDescriptorsTable;
+  shared_lights: SharedLightsTable;
+  shared_light_printers: SharedLightPrintersTable;
+  light_modes: LightModesTable;
   places: PlacesTable;
   locations: LocationsTable;
   power_sources: PowerSourcesTable;

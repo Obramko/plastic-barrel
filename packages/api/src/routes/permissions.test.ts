@@ -29,6 +29,19 @@ describe('permissions routes', () => {
     expect(anonymous.statusCode).toBe(401);
   });
 
+  it('GET /api/permissions lists lights.use, lights.control and lights.manage', async () => {
+    const cookie = await t.login('socks', 'meow-meow');
+    const response = await t.app.inject({
+      method: 'GET',
+      url: '/api/permissions',
+      cookies: { pb_session: cookie },
+    });
+    const names = (response.json() as { name: string }[]).map((item) => item.name);
+    expect(names).toEqual(
+      expect.arrayContaining(['lights.use', 'lights.control', 'lights.manage']),
+    );
+  });
+
   it('a declared permission reaches the admin role and nobody else', async () => {
     t.permissions.declare({
       name: 'cameras.watch',
