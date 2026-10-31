@@ -47,8 +47,15 @@ Phase 7 starts.**
 replaces `material` and `colour` on plates, per-part demand with colour rules replaces `remaining`,
 spools carry their Spoolman filament, and the engine's colour work moves into the M2a plan as Task
 7.0. "What M3 needs from M2" and Phase 7 below are corrected; what M2b and M2c still have to decide is
-listed under "Open for M2b and M2c" and is not guessed here. M2b and M2c need the same pass once their
-specs are approved.
+listed under "Open for M2c" and is not guessed here.
+
+**Checked against M2b (31 October 2026).** The M2b spec
+(`docs/superpowers/specs/2026-10-31-m2b-files-printing-design.md`, section 11) changes the dispatcher
+side of the contract. M2b builds the `Dispatcher` and the simulator's upload, print start, heater curve
+and print end, so Task 7.4 builds `DispatchJob` around it. The write guard loses the path prefix and
+gains the checked-path rule (H19, Task 6.3). `RunningPrint` and `PlateSlot` gain fields, and a plate
+fed by a pause change, several tools or a multi-material unit is limited as "What M3 needs from M2"
+says. M2c still needs the same pass once its spec is approved.
 
 An independent review of the first version of this plan (30 October 2026) found 5 critical, 21
 important and 15 minor issues. The section "Review" at the end says what happened to each; the
@@ -175,8 +182,10 @@ else the farm setting `fullSpoolG` (1000).
 for every command the manager sends, checking the method and its parameters: `printer.gcode.script`
 takes only lines built from typed steps (a heater the printer listed, a target within its `max_temp`,
 never `SAVE_CONFIG`, `M112`, `RESTART`), `server.spoolman.proxy` takes only `GET` under `/v1/spool`,
-`server.spoolman.post_spool_id` takes a spool id, uploads go only to the `gcodes` root under the
-manager's path prefix. The bed plan's A16 creates `createWriteGuard` if it lands first; whichever
+`server.spoolman.post_spool_id` takes a spool id, uploads go only to the `gcodes` root and only to a
+path the caller has just checked against the printer's directory, so the manager never overwrites a file
+it did not put there (M2b 3.2; the `plastic-barrel/` prefix of the first version is gone), and
+`printer.print.start` takes only a path the manager recorded on that printer. The bed plan's A16 creates `createWriteGuard` if it lands first; whichever
 lands second extends it.
 
 **H20. The measurement's hand-over.** **[owner]** A start decision carries `measurementFirst`; the
@@ -258,6 +267,8 @@ export interface PlateSlot {
   /** Spoolman filaments linked to the slot's filament profile; null when the profile has no links yet. */
   compatibleFilamentIds: string[] | null;
   filamentG: number;
+  /** How the slot is fed: its own tool, a manual change at a pause, or a multi-material unit. From M2b. */
+  feed: 'tool' | 'pause' | 'unit';
 }
 
 /** Which slot prints which colour role of a part the plate yields. From M2a. */
@@ -335,19 +346,33 @@ export interface SchedulerQueue {
   printerIds: string[];
 }
 
-/** What a busy printer prints, for rounds and same-part rounds (spec 4.2.4). From M2b. */
+/** What a busy printer prints, for rounds and same-part rounds (spec 4.2.4). From M2b (M2b spec section 11). */
 export interface RunningPrint {
   printerId: string;
+  runId: string;
+  /** Null for an external print with no known version. */
   plateId: string | null;
+  versionId: string | null;
+  orderId: string | null;
+  batchId: string | null;
+  /** Parts the print will deliver, by part id; empty for an external print. */
+  yields: Record<string, number>;
+  /** Kept for the rounds' same-part rule: the keys of `yields`. */
   parts: string[];
   endsAt: Date;
-  /** Grams the running print still needs, from gcode metadata and progress; null when unknown. */
+  /** Grams the running print still needs, from the file and progress; null when unknown. */
   filamentRemainingG: number | null;
+  /** The slot printing now, the filament on it and the order's rules for the roles it prints. */
+  slot: { slot: number; filamentId: string | null; roles: Array<{ partId: string; rule: RoleRule }> } | null;
 }
 
-/** What a dispatch job asks a printer to do (spec 4.2.1 to 4.2.3). From M2b, except the last two. */
+/** What a dispatch job asks a printer to do (spec 4.2.1 to 4.2.3). Built by M2b in `packages/api/src/dispatcher.ts`, except `runMeasurement`. */
 export interface Dispatcher {
-  /** Puts the plate's file on the printer when a file of its unique name is not there; resolves when it is. */
+  /**
+   * Puts the version's `marked` file on the printer, at the path the farm's template gives, unless the
+   * manager's own record shows this version there with the same size and time (M2b 3.2). Never
+   * overwrites a file the manager did not put there. Resolves when the file is there.
+   */
   uploadPlate(printerId: string, plate: SchedulerPlate, signal: AbortSignal): Promise<void>;
   /** Heats every bed zone to `bedTempC` (clamped to each heater's max_temp) with non-blocking commands; resolves on the acknowledgement. */
   preheat(printerId: string, bedTempC: number, signal: AbortSignal): Promise<void>;
@@ -368,8 +393,11 @@ manual filament; `SchedulerInput` gains `spareSpools: SpareSpool[]`. M2a resolve
 into filament ids before the engine sees it, so the engine never reads colour names or hex values. A
 spool suits a slot for a part's role when its filament is in the slot's compatible set and in one of
 the role's groups; a slot with `compatibleFilamentIds: null` needs a start a person confirms (M2a spec
-section 7), and so does a plate with more than one slot while a printer reports one spool (M2a plan
-R24). A spool that cannot finish the plate needs a spare whose filament is in the slot's compatible
+section 7). The feed of the slots (M2b section 11) replaces M2a plan R24's rule that a plate with more
+than one slot needs a person, for these cases: a plate with a `pause` slot is a candidate only for a
+start a person confirms, since someone has to be at the printer for the change (M2b 6.1); a plate with
+more than one `tool` slot, or with any `unit` slot, is never a candidate in M2b and starts by hand only
+(M2b 6.2). A spool that cannot finish the plate needs a spare whose filament is in the slot's compatible
 set, and in the same group without mixing or in any group of the role with mixing (M2a plan R4).
 
 Events the loop listens for (spec 3.1) and who raises them: `plate_cleared`, `print_ended` and
@@ -380,29 +408,44 @@ batch taking or releasing stock), `spool_replaced` (Phase 6), `power_changed` (P
 `start_confirmed` (Phase 7), `measurement_finished` (bed plan). M2a also raises `stock_changed` with a
 part id; the loop does not need it, because every stock change that moves demand raises
 `order_changed` too. M2a computes `demand` with running work counted (spec 4.3.13) through its
-`RunningWork` port, which returns nothing until M2b's print runs fill it, and opens the next batch
-when the current one is covered (M2a spec 3.2). M2b must give every plate its profile, keep the clear
-token and the service files, and report job history so M2c can bind a print found running after a
-restart to its plate (I17). M2c's reconciliation adopts prints; it never clears a latch (H11).
+`RunningWork` port, which M2b implements from its print runs (M2b 4.3): a run with a batch counts the
+version's yields for that batch from the moment it is created, waiting for power included, until its
+parts land. Until M2c adds outcomes, a run that ended `complete` lands every part as good when its
+plate is cleared, and one that ended `cancelled` or `error` lands nothing. The next batch opens when
+the current one is covered (M2a spec 3.2). Every plate has its profile, since M2b settles the profile
+before the plate (2.3), and each run keeps Moonraker's job id and the path (M2b 4.1), so M2c can bind a
+print found running after a restart to its plate (I17). The clear token, the clearing outcome and the
+service files are M2c's (M2b section 13). M2c's reconciliation adopts prints; it never clears a latch
+(H11).
 
-### Open for M2b and M2c
+### Open for M2c
 
-These are not decided by M2a. Phase 7 must not start on them until the M2b and M2c specs answer.
+M2b's spec (31 October 2026) settles what this section used to list for it; the pointers are to its
+sections. Phase 7 must not start on the M2c items until the M2c spec answers.
 
-- **Spools per slot (M2b).** `SchedulerPrinter.spool` is one spool. How a printer with several tools
-  or a multi-material unit reports a spool per slot, and how a pause change is planned, is M2b's. Until
-  then a plate with more than one slot only starts after a person confirms it.
-- **What a running print delivers (M2b).** M2a spec 9.1: a print run records its plate version, order,
-  batch and yields. Whether `RunningPrint` gains `orderId` and `batchId`, and what replaces M2a's empty
-  `RunningWork`, is M2b's.
-- **Runout advice and mixing (M2b).** M2a spec section 7 says the runout advice of Phase 6 reads
-  `mixing`. The advice is about a running print, and `RunningPrint` does not carry the order's rules
-  yet, so this part of Task 7.0 waits for M2b's run record. Candidates read `mixing` from Task 7.0 on.
-- **The plate's file (M2b).** `Dispatcher.uploadPlate` puts the file of `plate.versionId` on the
-  printer; M2b attaches it (role `marked`) and says how the dispatcher reads it.
+Settled by M2b:
+
+- **Spools per slot.** `SchedulerPrinter.spool` stays one spool: a printer has one filament slot in
+  M2b. A plate with a `pause` slot starts only after a person confirms (6.1); a plate for several tools
+  or a multi-material unit is never a candidate and starts by hand (6.2). Spools per tool and per
+  lane, and the scheduler planning with them, are the owner's backlog item {12.4ay} (M2b section 15).
+- **What a running print delivers.** `RunningPrint` carries `runId`, `versionId`, `orderId`, `batchId`
+  and `yields` (section 11). `RunningWork` is implemented from runs (4.3). An external print has
+  `plateId: null` and empty `yields` (4.4).
+- **Runout advice and mixing.** `RunningPrint.slot` carries the filament on the printing slot and the
+  rules of the roles it prints (section 11), so the advice of Phase 6 reads `mixing`: without it, a
+  replacement must be in the same group as `slot.filamentId`.
+- **The plate's file.** `Dispatcher.uploadPlate` reads the version's `marked` file from storage by its
+  hash and uploads it to the path the farm's template gives (3.1, 3.2, section 11).
+
+Still open for M2c:
+
 - **Queues (M2c).** `SchedulerQueue.partsOrder`, `printerIds` and the queue's customer and location
   are M2c's. M2a creates the `queues` table with a name and a priority and one queue "Main"; until
-  M2c no printer serves a queue.
+  M2c no printer serves a queue. A manual start ignores queues (M2b section 13).
+- **Outcomes (M2c).** M2c replaces M2b's temporary rule "every part good when the plate is cleared"
+  with the clearing outcome, rejects and `exclude_object` (M2b section 13). The engine reads only the
+  resulting stock and demand, so nothing in Phases 0 to 6 changes.
 - **One Spoolman (decided).** The owner ruled on 31 October 2026 that the farm has one Spoolman,
   set on M2a's "External services" page; a printer that uses another one has its spool treated as
   an unknown filament (M2a plan R2, R2a). Nothing here waits for M2b or M2c.
@@ -1368,9 +1411,11 @@ the cases below. Tasks 5.2 to 5.4 run in parallel after 5.1; 5.5 needs them; 5.6
 - ```ts
   export interface WriteGuard {
     gcode(lines: string[], printer: { heaters: Array<{ id: string; maxTempC: number }> }): void;  // throws WriteRefusedError unless every line is a typed step's line (I6)
-    rpc(method: string, params: unknown): void;  // 'server.spoolman.post_spool_id' with a numeric spool_id; 'server.spoolman.proxy' with request_method GET and a path under /v1/spool
-    upload(path: string, root: string): void;    // root 'gcodes' and the manager's path prefix only
+    rpc(method: string, params: unknown, printer?: { recordedPaths: ReadonlySet<string> }): void;  // 'server.spoolman.post_spool_id' with a numeric spool_id; 'server.spoolman.proxy' with request_method GET and a path under /v1/spool; 'printer.print.start' with a filename in the printer's recorded paths (M2b 3.2)
+    upload(path: string, root: string, checked: CheckedUploadPath): void;    // root 'gcodes' only, no '..', no empty segments, no backslashes; the path must be one the caller just checked against the printer's directory (M2b 3.2)
   }
+  /** Made only by the dispatcher's directory check: the path is free, or holds the manager's own file that is not printing. */
+  export type CheckedUploadPath = string & { readonly checked: unique symbol };
   export function createWriteGuard(): WriteGuard
   ```
   Spoolman 0 g with a sensor that sees filament is `remainingG: null` (4.5.4); the last known spool is kept while Spoolman is unreachable (I18).
@@ -1379,7 +1424,8 @@ the cases below. Tasks 5.2 to 5.4 run in parallel after 5.1; 5.5 needs them; 5.6
 
 - [ ] **Step 1: Write the failing tests:** `the guard refuses SAVE_CONFIG inside printer.gcode.script`,
   `a heater the printer never listed is refused`, `a DELETE through the proxy is refused`, `an upload
-  outside gcodes is refused`, `the active spool appears in the snapshot with material, colour,
+  outside gcodes is refused`, `an upload to a path nobody checked is refused`, `a start for a path the
+  manager did not record on the printer is refused`, `the active spool appears in the snapshot with material, colour,
   remaining and initial weight`, `0 g with filament present is unknown remaining`, `Spoolman down
   keeps the last spool`, `setSpool sends post_spool_id and nothing else`.
 - [ ] Steps 2 to 5 on the simulator; commit `feat(adapter-moonraker): the write guard and the Spoolman spool`.
@@ -1388,7 +1434,7 @@ the cases below. Tasks 5.2 to 5.4 run in parallel after 5.1; 5.5 needs them; 5.6
 
 **Files:**
 - Create: `packages/api/src/routes/spools.ts`, tests; `packages/web/src/features/printer/SpoolCard.tsx`, tests
-- Modify: `farm.ts` (`replaceSpool(printerId, by)`: binds a full spool of the same filament not handed to another printer, tracking its own reservations, 4.5.5; `changeFilament(printerId, { spoolId } | { material; colour; remainingG | null })`: a Spoolman spool or a manual filament, I18), `hooks.ts` (`spoolReplaced`), `PrinterView.spool`, `routes/rounds.ts` (advice per printer with the running print's remaining filament from metadata), the Telegram `/status` line and the round message of Task 3.5, i18n
+- Modify: `farm.ts` (`replaceSpool(printerId, by)`: binds a full spool of the same filament not handed to another printer, tracking its own reservations, 4.5.5; `changeFilament(printerId, { spoolId } | { material; colour; remainingG | null })`: a Spoolman spool or a manual filament, I18), `hooks.ts` (`spoolReplaced`), `PrinterView.spool`, `routes/rounds.ts` (advice per printer with the running print's remaining filament from metadata and, from Phase 7, its `RunningPrint.slot`: without `mixing` a replacement must be in the same group as `slot.filamentId`, M2b section 11), the Telegram `/status` line and the round message of Task 3.5, i18n
 
 **Interfaces:** `POST /api/printers/:id/spool-replaced`, `PUT /api/printers/:id/filament` (`printers.operate`); `RoundForecast.advice`.
 
@@ -1401,8 +1447,8 @@ the cases below. Tasks 5.2 to 5.4 run in parallel after 5.1; 5.5 needs them; 5.6
 ## Phase 7: Wiring (waits for M2)
 
 Re-read "What M3 needs from M2" against the approved M2 specs before starting. Every task here names
-the M2 piece it uses. M2a is checked (31 October 2026); M2b and M2c are not, and "Open for M2b and
-M2c" lists what waits for them.
+the M2 piece it uses. M2a and M2b are checked (31 October 2026); M2c is not, and "Open for M2c" lists
+what waits for it.
 
 ### Task 7.0: Colour in the engine (built by the M2a plan)
 
@@ -1415,11 +1461,15 @@ filament matches the order's colours", "filament profile has no compatible filam
 plate needs several filaments; a person confirms the start"), and the fixtures.
 `StartDecision.confirmationReasons: Array<'block' | 'filament_unmapped' | 'several_slots'>` says why a
 start awaits a confirmation; `awaitsConfirmation` is true when the list is not empty. The runout
-advice's use of `mixing` waits for M2b (see "Open for M2b and M2c").
+advice's use of `mixing` reads `RunningPrint.slot` (see "Open for M2c", settled by M2b). M2b adds
+`PlateSlot.feed` to this task's candidate work: a plate with a `pause` slot raises the confirmation
+reason `several_slots` (its meaning narrows to "a slot is fed by a pause change"), and a plate with more
+than one `tool` slot or any `unit` slot is not a candidate; `explain` says "starts by hand only". The
+fixtures gain a pause-change plate and a two-tool plate.
 
 ### Task 7.1: The input builder
 
-**Files:** Modify `packages/api/src/scheduler-input.ts` to produce the whole `SchedulerInput`: plates and orders from M2a's `CatalogInputSource` (M2a plan Task 15), spare spools from M2a's Spoolman directory (`spareSpoolsOf`), each printer's spool with its `filamentId` (6.3, M2a plan Task 6), queues (M2c), running prints (M2b), spools (6.3), power holds (6.2), blocks (4.1), presence expanded to the replay horizon (2.3), people with `printers.operate` only (I13), values (1.1), measurements from `bedLevel` (`measuring` when `bedLevel.running` is set), `allowed` from the `filterCandidates` hook.
+**Files:** Modify `packages/api/src/scheduler-input.ts` to produce the whole `SchedulerInput`: plates and orders from M2a's `CatalogInputSource` (M2a plan Task 15), spare spools from M2a's Spoolman directory (`spareSpoolsOf`), each printer's spool with its `filamentId` (6.3, M2a plan Task 6), queues (M2c), running prints (from M2b's runs: `RunningPrint` with its `runId`, `versionId`, `orderId`, `batchId`, `yields` and `slot`; a `printing` run of an external file has `plateId: null`; a printer with a run before `printing`, or `unclear`, is busy and never ready), spools (6.3), power holds (6.2), blocks (4.1), presence expanded to the replay horizon (2.3), people with `printers.operate` only (I13), values (1.1), measurements from `bedLevel` (`measuring` when `bedLevel.running` is set), `allowed` from the `filterCandidates` hook.
 
 **Delegate:** strong. Every "never heat this printer" rule is decided where this task maps views to states (I2).
 
@@ -1482,9 +1532,9 @@ advice's use of `mixing` waits for M2b (see "Open for M2b and M2c").
   the event`, `clearing a plate pokes the loop without waiting for the tick`.
 - [ ] Steps 2 to 5; commit `feat(core): the scheduler loop`.
 
-### Task 7.4: Dispatch jobs and the dispatcher on the simulator
+### Task 7.4: Dispatch jobs around the dispatcher
 
-**Files:** Create `packages/core/src/scheduler/dispatch.ts`, tests; `packages/api/src/dispatcher.ts`, tests against `moonraker-sim` (which gains `SET_HEATER_TEMPERATURE` via `printer.gcode.script`, `server.files.upload`, `printer.print.start`, a heater curve and a print that ends); extend the write guard; `packages/core/src/printer.ts` (`readyForCommand`).
+**Files:** Create `packages/core/src/scheduler/dispatch.ts`, tests; `packages/core/src/printer.ts` (`readyForCommand`). M2b builds `packages/api/src/dispatcher.ts` (`uploadPlate`, `preheat`, `waitForBed`, `cancelPreheat`, `startPrint`, `heatersOff`) and the simulator's upload, print start, heater curve and print end (M2b 5.7, section 11); this task uses them and does not create them. The job's tests run against that dispatcher on `moonraker-sim`.
 
 **Interfaces:**
 - ```ts
@@ -1494,32 +1544,32 @@ advice's use of `mixing` waits for M2b (see "Open for M2b and M2c").
     start(): void; abort(reason: string): void;   // not abortable once startPrint was sent
   }
   ```
-  The job, with one per-printer lock: no pre-heat before a confirmation when one is awaited, whatever
+  The job, with the per-printer lock of M2b's start sequence (5.7), which manual starts share: no pre-heat before a confirmation when one is awaited, whatever
   its reason (a block, a slot without linked filaments, a plate with several slots); run the
   `beforeStart` guard; `readyForCommand`; `blocks.at(printerId, now).preheatAllowed` (C2);
-  `power.tryClaim` (C1, refusal → `over_power_capacity` and a poke on `power_freed`); `uploadPlate`;
-  `preheat` (`bedTempC` clamped to each heater's `max_temp`, M15); `markPreheatSent` after the
+  `uploadPlate` (before the claim, as M2b 5.7 orders it, so a slow transfer holds no power slot);
+  `power.tryClaim` (C1, refusal → `over_power_capacity` and a poke on `power_freed`); `preheat` (`bedTempC` clamped to each heater's `max_temp`, M15); `markPreheatSent` after the
   acknowledgement; `waitForBed` with a timeout of `3 × preheatS` (I4: on timeout `heatersOff`,
-  release, wait with reason `preheat_timeout`), ending early when a bed target drops to 0 without our
+  release, wait with reason `preheat_timeout`; the run ends `error` with that reason, M2b 5.7), ending early when a bed target drops to 0 without our
   command; the guard again (M9); `readyForCommand` and the block check again, refusing when the window
   is in force or the plate can no longer end before the window's start plus its overrun less the
   margin (C2); `startPrint`; release the claim once the print is confirmed running. `StartRefused`
-  → `heatersOff`, release, wait `start_refused`, no latch; `StartUnclear` → the printer stays held
+  → `heatersOff`, release, wait `start_refused`, no latch, the run ends without a latch (M2b 5.7); `StartUnclear` → the printer stays held
   (spec 4.2.3). An abort before `startPrint` sends `cancelPreheat` only when the bed's targets are
   ours and no job runs (I3).
 
 **Delegate:** strong. It heats and starts prints; every command is re-checked against the printer's state.
 
-- [ ] **Step 1: Write the failing tests:** `pre-heat sets every bed zone to the plate's bedTempC, clamped`,
+- [ ] **Step 1: Write the failing tests** (M2b's own tests cover the dispatcher's uploads, directory check and start sequence, M2b section 14; these cover the job): `pre-heat sets every bed zone to the plate's bedTempC, clamped`,
   `the print starts only once the bed is within tolerance`, `a bed that reaches temperature after the
   window began does not start` (C2), `a manual heat-up after the plan makes the pre-heat wait` (C1),
   `a cancel during the bed wait never sends the print`, `a cancel after startPrint was sent sends no
   heater command`, `an external print on a reserved printer keeps its heaters` (I3), `a pre-heat that
   never reaches temperature times out and switches off`, `a target dropped by the firmware ends the
   job`, `nothing is sent to a measuring printer` (C4), `no pre-heat before a confirmation`, `a refused
-  start switches off and waits without a latch`, `an upload is skipped when a file of the plate's
-  unique name is on the printer`, `a guard veto before the start cancels the pre-heat`.
-- [ ] Steps 2 to 5; commit `feat: dispatch jobs heat and start prints on the simulator`.
+  start switches off and waits without a latch`, `an upload is skipped when the manager's record shows this
+  version on the printer with the same size and time` (M2b 3.2), `a guard veto before the start cancels the pre-heat`.
+- [ ] Steps 2 to 5; commit `feat(core): dispatch jobs around the dispatcher`.
 
 ### Task 7.5: Decisions in the API and the event stream
 
@@ -1533,9 +1583,11 @@ advice's use of `mixing` waits for M2b (see "Open for M2b and M2c").
 
 ### Task 7.6: Start confirmation from the printer and the bot
 
-**Files:** Modify `adapter.ts` (console action `action:plastic_barrel:start_confirmed`, spec 4.10.6) → loop; `ext-telegram` command `/confirm <printer>` and a "Confirm start" button on the round message for printers awaiting one; docs: the macro `PB_START_CONFIRM` with `action_respond_info`. Open for M2b: a start whose
-reasons include `filament_unmapped` or `several_slots` is where the spool picker of M2a decision 2
-runs, and whether a console line or a bot button may confirm it without that picker is M2b's to say.
+**Files:** Modify `adapter.ts` (console action `action:plastic_barrel:start_confirmed`, spec 4.10.6) → loop; `ext-telegram` command `/confirm <printer>` and a "Confirm start" button on the round message for printers awaiting one; docs: the macro `PB_START_CONFIRM` with `action_respond_info`. Still open after M2b: a start whose
+reasons include `filament_unmapped` or `several_slots` (a pause change) is where the spool picker of
+M2a decision 2 runs, and the M2b spec does not say whether a console line or a bot button may confirm
+it without that picker. M2b puts the spool for the next slot of a pause change on the printer's page
+(6.1) and the picker in the manual start dialog (5.2).
 
 **Delegate:** sonnet. A console action in the adapter and one bot command.
 
@@ -1616,7 +1668,7 @@ through the defaults; the hole or task named carries the resolution.
 | M13 spec cases without a test | accepted | Task 5.5 |
 | M14 bulk clears across locations; the stored key | accepted | Tasks 0.1, 0.2 |
 | M15 bed temperature clamp, Ukrainian texts, presence visibility, source location | accepted; presence visible to `printers.view` **[default]** | Tasks 7.4, 1.1, 2.4, 6.1 |
-| Declined to judge: file hash on upload | resolved | uploads are skipped by the manager's unique file name (spec 4.6.1), not a hash; Task 7.4 |
+| Declined to judge: file hash on upload | resolved | an upload is skipped when the manager's record for the path shows the same version, size and time (M2b 3.2); the record keeps the hash; Task 7.4 |
 | Declined to judge: `idle_timeout` on forks | deferred | the pre-heat timeout and the "target dropped" rule cover it either way |
 | Declined to judge: forecast cost at 50 printers | deferred | the budget test of Task 5.9 grows to 50 printers once the simulation has a farm that size |
 
