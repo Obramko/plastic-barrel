@@ -1290,6 +1290,13 @@ Ideas: a mode where old messages remove themselves from the chat; a pinned messa
 the next visit today that is edited instead of sending a new one each time. The first step, a
 `closedMessages` setting, is in the notification cleanup design.
 
+{12.4ag} Archiving printers instead of deleting them. An archived printer is disconnected and off the
+farm, but keeps its log, bed measurements, configuration backups, photo and settings, and shows them on a
+read-only page in a separate archive list. It can be restored (it comes back without a place and needs a
+check). Only an archived printer can be deleted, with its own permissions: `printers.archive` and
+`printers.delete`. Names are unique among active printers. Designed in
+`2026-10-31-printer-archive-design.md`; not built.
+
 {12.5} Doubtful: a customer portal.
 
 ## 13. Left to the builder
