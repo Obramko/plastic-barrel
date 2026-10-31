@@ -205,6 +205,10 @@ otherwise. A routine `FIRMWARE_RESTART` or `SAVE_CONFIG` over a live connection 
 the manager watched the whole time. The owner chose this over the earlier exemptions for clean restarts
 and short drops on 30 October 2026; a screen that makes the walk after a latch quick is in the backlog.
 
+While a printer is out of service, a Klipper error or shutdown and a failed or cancelled print set nothing: it
+is switched off, repaired and test-printed on purpose, and leaving that mode sets the latch with its own reason.
+A check set before the printer went out of service stays.
+
 {4.1.5} Mode can be changed from the UI, from bots and from printer macros. Every change is an event. A
 maintenance log can be built on these events later, as a plugin.
 

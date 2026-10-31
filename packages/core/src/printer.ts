@@ -176,6 +176,15 @@ function latch(runtime: PrinterRuntime, reason: NeedsCheckReason): PrinterRuntim
   return runtime.needsCheck === null ? { ...runtime, needsCheck: { reason } } : runtime;
 }
 
+/**
+ * Latches what happened to a printer in service. A printer out of service is switched off, repaired
+ * and test-printed on purpose, and leaving that mode latches by itself (spec 4.1.4), so a shutdown or
+ * a cancelled print on the way would only keep the first, stale reason and hide `left_out_of_service`.
+ */
+function latchEvent(runtime: PrinterRuntime, reason: NeedsCheckReason): PrinterRuntime {
+  return runtime.mode === 'out_of_service' ? runtime : latch(runtime, reason);
+}
+
 const KLIPPY_LATCHES: Partial<Record<KlippyState, NeedsCheckReason>> = {
   shutdown: 'emergency_stop',
   error: 'klipper_error',
@@ -205,7 +214,7 @@ export function applySnapshot(runtime: PrinterRuntime, snapshot: PrinterSnapshot
   if (snapshot.klippy !== next.lastKlippy) {
     const reason = snapshot.klippy === null ? undefined : KLIPPY_LATCHES[snapshot.klippy];
     if (reason !== undefined) {
-      next = latch(next, reason);
+      next = latchEvent(next, reason);
     }
     next = { ...next, lastKlippy: snapshot.klippy };
   }
@@ -223,13 +232,13 @@ export function applySnapshot(runtime: PrinterRuntime, snapshot: PrinterSnapshot
       next = { ...next, plateCleared: false };
       const reason = JOB_LATCHES[jobState];
       if (reason !== undefined) {
-        next = latch(next, reason);
+        next = latchEvent(next, reason);
       }
     } else if (jobState === 'standby' && wasActive) {
       // A print that disappears without finishing was aborted: a Klipper restart, a host reboot, an
       // emergency stop, or a firmware that resets the file on cancel (spec 4.10.5). The plate holds
       // whatever was printed so far.
-      next = latch({ ...next, plateCleared: false }, 'print_failed');
+      next = latchEvent({ ...next, plateCleared: false }, 'print_failed');
     } else if (jobState === 'printing' && previous !== 'paused') {
       next = { ...next, plateCleared: true };
     }

@@ -338,6 +338,25 @@ describe('FarmRuntime', () => {
     expect(store.saved.get('a')?.mode).toBe('auto');
   });
 
+  it('names the way back after a repair that ended in a Klipper shutdown', async () => {
+    const { store, adapters, farm } = await setup([
+      printer('a', { everConnected: true, mode: 'out_of_service' }),
+    ]);
+    const adapter = adapters.get('a');
+    adapter?.push({ ...online(), klippy: 'shutdown' });
+    adapter?.push(online());
+    adapter?.push(online('printing'));
+    adapter?.push(online('complete'));
+    await farm.whenIdle();
+    expect(farm.view('a')?.needsCheck).toBeNull();
+    const back = await farm.setMode('a', 'auto');
+    expect(back.needsCheck).toEqual({ reason: 'left_out_of_service' });
+    expect(store.notifications.map((n) => [n.kind, n.reason])).toEqual([
+      ['print_finished', null],
+      ['needs_check', 'left_out_of_service'],
+    ]);
+  });
+
   it('notifies once when a print finishes', async () => {
     const { store, adapters, farm } = await setup([printer('a', { everConnected: true })]);
     const adapter = adapters.get('a');

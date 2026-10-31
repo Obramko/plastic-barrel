@@ -121,6 +121,60 @@ describe('needs check latch', () => {
     expect(after.needsCheck).toEqual({ reason: 'print_cancelled' });
   });
 
+  describe('while out of service', () => {
+    const repair = setMode(connected, 'out_of_service');
+
+    it('a Klipper shutdown or error latches nothing and still shows as an error', () => {
+      const shutdown = apply(repair, snapshot({ klippy: 'shutdown' }));
+      expect(shutdown.needsCheck).toBeNull();
+      expect(technicalState(snapshot({ klippy: 'shutdown' }), shutdown)).toBe('error');
+      expect(apply(repair, snapshot({ klippy: 'error' })).needsCheck).toBeNull();
+    });
+
+    it('a failed or cancelled print latches nothing but leaves the plate to clear', () => {
+      for (const state of ['cancelled', 'error'] as const) {
+        const after = apply(
+          repair,
+          snapshot({ job: job('printing') }),
+          snapshot({ job: job(state) }),
+        );
+        expect(after.needsCheck).toBeNull();
+        expect(after.plateCleared).toBe(false);
+      }
+    });
+
+    it('leaving names the way back, not a shutdown from the repair', () => {
+      const back = setMode(
+        apply(
+          repair,
+          snapshot({ klippy: 'shutdown' }),
+          snapshot(),
+          snapshot({ job: job('printing') }),
+          snapshot({ job: job('complete') }),
+        ),
+        'auto',
+      );
+      expect(back.needsCheck).toEqual({ reason: 'left_out_of_service' });
+    });
+
+    it('a check raised before the printer went out of service stays', () => {
+      const failed = apply(connected, snapshot({ klippy: 'shutdown' }));
+      expect(setMode(setMode(failed, 'out_of_service'), 'auto').needsCheck).toEqual({
+        reason: 'emergency_stop',
+      });
+    });
+
+    it('an event after leaving latches as usual', () => {
+      const back = clearNeedsCheck(
+        setMode(apply(repair, snapshot({ klippy: 'shutdown' })), 'auto'),
+      );
+      expect(apply(back, snapshot()).needsCheck).toBeNull();
+      expect(apply(back, snapshot(), snapshot({ klippy: 'shutdown' })).needsCheck).toEqual({
+        reason: 'emergency_stop',
+      });
+    });
+  });
+
   it('leaving out of service latches, switching auto and manual does not', () => {
     expect(setMode(setMode(connected, 'manual'), 'auto').needsCheck).toBeNull();
     expect(setMode(setMode(connected, 'out_of_service'), 'auto').needsCheck).toEqual({
