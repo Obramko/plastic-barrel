@@ -681,10 +681,12 @@ user.
 
 {4.9.3} There is no WebRTC or go2rtc proxy for now.
 
-{4.9.4} The manager controls lighting, for camera snapshots and checks. Lighting is a capability that
-differs per printer: an output pin, a macro, a light per printer, or one macro that switches a shared
-light (for example a room light behind a smart switch) for several printers at once. Shared lights are
-modelled as one light used by several printers.
+{4.9.4} The manager controls lighting, for people looking at a camera and for pictures it takes itself.
+A light has three modes (auto, on, off). In auto, a client looking at a camera holds a lease on the light,
+and the light is off when nobody holds one; a lost client, a forgotten tab and a restart all end up with
+the light off. Lighting differs per printer (a Klipper pin or LED, a macro, a Moonraker power device or WLED
+strip, WLED over HTTP), a printer can have several lights, and one shared light can serve several printers.
+Every command goes through the write guard. Designed in `2026-10-31-camera-light-design.md`.
 
 ### 4.10 Findings from a real farm
 
@@ -1296,6 +1298,15 @@ read-only page in a separate archive list. It can be restored (it comes back wit
 check). Only an archived printer can be deleted, with its own permissions: `printers.archive` and
 `printers.delete`. Names are unique among active printers. Designed in
 `2026-10-31-printer-archive-design.md`; not built.
+
+{12.4ah} Quiet hours for the camera light. A time of day when auto mode does not switch lights, set with a
+checkbox in the settings, for a printer that stands near a neighbour's window. It needs the location's time
+zone and exceptions, like print blocks. Left out of `2026-10-31-camera-light-design.md` because the idle
+limit, the lease timeout and the enforced mode cover the common cases.
+
+{12.4ai} A shared key/value store for runtime state that must not live in one process: camera light
+leases and states, holds and similar. Several instances in a cluster could then see the same state
+(ADR 0007 keeps one instance for now).
 
 {12.5} Doubtful: a customer portal.
 
