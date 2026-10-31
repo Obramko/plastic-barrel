@@ -63,8 +63,11 @@ repository.
   Run it again only if something changed after that. A review of the branch does not repeat it.
 - Changes to root config, dependencies or `vitest.config.ts` make `check:changed` run every test, which
   is right: such a change can affect anything.
-- Several sessions running the whole suite at the same time overload the machine, and database tests
-  then time out. A test that fails with a timeout while other suites run is load, not a bug: rerun that
+- `pnpm test`, `pnpm check` and `pnpm check:changed` queue their test run behind any other one in the same
+  clone (`tools/test-queue/run.ts`, a lock in the shared git directory), so worktrees and sessions take
+  turns instead of overloading the machine. "Waiting for another test run to finish" means the queue
+  works; do not kill the other run. `PB_TEST_QUEUE=off` skips the queue, for example in CI.
+- A test that fails with a timeout while something else loads the machine is load, not a bug: rerun that
   file alone before you investigate.
 
 ## Code rules
