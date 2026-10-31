@@ -159,8 +159,9 @@ Tasks for contributors are issues labelled `agent-task`. Each one links a spec a
 `docs/superpowers/`, and most are built by the contributor's AI agent. For now only people the owner
 invited take part; pull requests and comments from anyone else are closed with a link to this file.
 
-1. The owner gives you the Triage role on the repository. It lets you assign issues and set labels; it
-   does not let you push.
+1. The owner invites you as a collaborator. The repository belongs to a personal account, so GitHub gives
+   you write access. You use it only to assign issues and set labels: you never push to the owner's
+   repository, only to your fork.
 2. Read `CLA.md` and sign it before you take any issue: comment "I have read the CLA in `CLA.md` and
    agree to it" in the pinned "CLA signatures" issue. You sign it yourself, not your agent. A pull
    request from someone who has not signed is closed.

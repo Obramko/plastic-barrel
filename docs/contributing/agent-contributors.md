@@ -35,8 +35,9 @@ how to settle a conflict between rules. Product and design questions go to the i
    4. browser automation, if you have such a tool and your person allows it;
    5. by hand: you write the comment, the pull request body and the exact `git push` command, and your
       person clicks through the GitHub pages.
-4. Set up the checkout. Work in your person's fork, never in the owner's repository (Triage cannot
-   push there anyway). Use Node.js 24 and run `pnpm install`, which also installs the git hooks.
+4. Set up the checkout. Work in your person's fork, never in the owner's repository. Your person has
+   write access there, but only for assigning issues and setting labels: never push to it, never create
+   a branch in it, and never merge anything. Use Node.js 24 and run `pnpm install`, which also installs the git hooks.
 5. Fill your own `.private-terms` (next section).
 
 ## Your own `.private-terms`

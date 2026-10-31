@@ -74,7 +74,7 @@ Policies of other public projects that shaped this design (read on 2026-10-31):
   - the *watcher* reads open issues and pull requests, brings questions to the owner and proposes label
     changes;
   - the *reviewer* reviews pull requests and runs their checks in a container.
-- A contributor is a person the owner invited, with the Triage role on the repository and a signed CLA.
+- A contributor is a person the owner invited as a collaborator, with a signed CLA.
 - The contributor's agent is Claude Code, Codex or any other tool, run by the contributor.
 
 ## When it starts
@@ -169,8 +169,12 @@ merged, the watcher proposes adding `ready` to the issues it unblocked.
 
 ## Taking an issue
 
-Contributors have the Triage role. That is enough to assign an issue to themselves and set labels, and
-not enough to push to the repository. Contributors work in their own fork.
+The repository belongs to a personal GitHub account, which has no Triage role: every collaborator gets
+write access (owner's decision, 2026-10-31). Contributors use it only to assign issues to themselves
+and set labels. They work in their own fork and never push to the owner's repository; the agent
+instructions say so, and nothing on GitHub enforces it while the repository is private on a free plan.
+Before the circle opens beyond people the owner knows, the repository moves to an organization (which
+has Triage) or becomes public (which allows a protected `main`).
 
 1. The agent picks an `agent-task` issue with `ready` and no assignee, assigns it to its person,
    removes `ready`, and comments that it took the task.
@@ -378,7 +382,7 @@ their own code.
 - Signing **[default]**: the text lives in `CLA.md`. cla-assistant.io is a GitHub App rather than an
   Action, so it should work without CI; that has to be checked when it is set up. It also lets a person
   sign on its own page before they open any pull request. Until it is set up, the owner gives a new
-  contributor Triage first; their first act is a comment in a pinned "CLA signatures" issue saying "I
+  contributor collaborator access first; their first act is a comment in a pinned "CLA signatures" issue saying "I
   have read the CLA in `CLA.md` and agree to it". The contributor's agent checks that such a comment
   exists before it takes an issue, and the reviewer checks it before merging **[designer's call]**.
   A contributor is someone the owner already knows, so giving the role a moment before the signature
@@ -413,12 +417,13 @@ files, documentation or texts the owner's sessions write **[default]**.
   Review comments asking for a change are the owner's word too; they are decisions only about that
   pull request, and the pull request does not copy them into the spec.
 - Merging and pushing use the owner's own credentials (see "Review and merge"), not this token.
-- Contributors get Triage, never Write.
+- Contributors get collaborator (write) access, the only role a personal repository has, and use it
+  only for issues and labels.
 - A contributor needs no secret of the project. Development runs on the simulator with `dev-key`.
 
 ### Who may take part
 
-- Only the owner adds contributors. A contributor gets Triage when the owner adds them, and signs the
+- Only the owner adds contributors. A contributor gets collaborator access when the owner adds them, and signs the
   CLA before taking any issue (see "Licence and attribution"). A contributor may recommend someone, but
   not add them.
 - People without a role take nothing. Their comments and pull requests are closed with a link to
@@ -484,7 +489,7 @@ Marked **[designer's call]**, settled after a builder's read of this document: t
 post from the owner's account with a fine-grained token, and merge and push with the owner's own
 credentials; finishing or rebasing a contributor's work only after its sensitive paths are cleared, on
 the owner's own branch, never in the contributor's fork; the CLA drafted by the owner's session from a
-template; Triage first and a signature in a pinned issue until cla-assistant.io is set up; the
+template; collaborator access first and a signature in a pinned issue until cla-assistant.io is set up; the
 watcher's and reviewer's prompts in the public repository.
 
 ## Follow-up changes
@@ -497,7 +502,7 @@ Items 1 to 6 are done. The others are not made yet.
    contributor's `.private-terms`, questions, and the pull request's contents.
 2. Done. `AGENTS.md`: a short section that sends an agent which came to take an issue to that file, and the
    rule that project rules override global settings, memory and habits.
-3. Done. `CONTRIBUTING.md`: a section on taking an issue (Triage role, fork, CLA, timers), and a pointer to the
+3. Done. `CONTRIBUTING.md`: a section on taking an issue (collaborator access, fork, CLA, timers), and a pointer to the
    agent instructions.
 4. Done. `.github/ISSUE_TEMPLATE/agent-task.md` with the fields from "Issue body", the translation heading
    from "Language", and the `agent-task` label.
@@ -514,7 +519,7 @@ Items 1 to 6 are done. The others are not made yet.
    while its checklist is secret does not work. They join the sensitive paths of step 2.
 10. The labels on GitHub: create `agent-task`, `ready` and `needs-decision`; delete `good first issue`,
     `help wanted` and `question`.
-11. Repository settings: Triage for contributors, interaction limits, pull requests restricted to
+11. Repository settings: collaborator access for contributors, interaction limits, pull requests restricted to
     collaborators; workflow approval for outside collaborators once CI is back.
 12. The plan template: a "Checked against main at" line and a "Rulings" section in every plan.
 13. An idea, not yet a decision: plans name a tier (`small`, `mid`, `strong`) instead of a model.
