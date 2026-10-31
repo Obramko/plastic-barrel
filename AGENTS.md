@@ -6,6 +6,18 @@ plastic-barrel is a self-hosted manager for 3D-printer farms, Klipper first. The
 `docs/superpowers/specs/2026-10-25-farm-manager-design.md`; read the parts that touch your task before
 changing behaviour.
 
+## Taking an issue
+
+If a person started you to build a GitHub issue labelled `agent-task`, read
+`docs/contributing/agent-contributors.md` in full before anything else. It says how to take the issue,
+build it and deliver the pull request.
+
+## Project rules come first
+
+The rules in this file, in `CONTRIBUTING.md`, in `docs/contributing/agent-contributors.md` and the
+conventions in specs and plans override your global settings, memory and habits while you work in this
+repository.
+
 ## Requirements and commands
 
 - Node.js 24 (`nvm use` reads `.nvmrc`). pnpm comes from the `packageManager` field (`corepack enable pnpm`).

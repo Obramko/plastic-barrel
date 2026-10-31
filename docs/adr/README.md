@@ -24,3 +24,4 @@ Context, Decision and Consequences. One page at most.
 | [0013](0013-settings-cascade.md) | Settings resolve along named scales of levels, from the most specific one found |
 | [0014](0014-file-storage-layer.md) | Files are stored once by content in pluggable backends |
 | [0015](0015-camera-light.md) | Camera lights follow leases; a printer's lights come from its model, profile and printer |
+| [0016](0016-contributor-licence-agreement.md) | Contributors sign a licence grant that allows relicensing; the contributor keeps the copyright |

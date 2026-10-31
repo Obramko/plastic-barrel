@@ -1,6 +1,27 @@
 ## What and why
 
-<!-- What changes and why. Link issues with "Fixes #N" or "Refs #N". -->
+<!-- What changes and why. For an agent-task issue: "Closes #N". Otherwise "Fixes #N" or "Refs #N". -->
+
+Closes #
+
+## Decisions
+
+<!-- Each owner decision this pull request wrote into a spec or plan, with a link to the owner's
+comment. "None" if there are none. -->
+
+## Departures from the plan
+
+<!-- Every place where the change departs from the plan, with the reason, including renames or moved
+files followed from main. "None" if there are none, or if there is no plan. -->
+
+## Checks
+
+- [ ] `pnpm check` passed.
+- [ ] Checks that did not run, and why: <!-- "none", or the checks and the reason -->
+- [ ] The PR title follows Conventional Commits (`type(scope): subject`).
+- [ ] Generated files (`docs/schema.md`, `packages/sdk/openapi.json`, the message catalogs) are
+      regenerated, not edited by hand.
+- [ ] No real products, customers, names, handles or private infrastructure details (see `AGENTS.md`).
 
 ## AI disclosure
 
@@ -8,11 +29,10 @@
 - [ ] AI tools were used: <!-- tool and model, e.g. Claude Code (claude-opus-5-5) -->
 - [ ] A human has read and understood every line of this change.
 
-## Checks
+## Contributor licence agreement
 
-- [ ] The PR title follows Conventional Commits (`type(scope): subject`).
-- [ ] `docs/schema.md` is regenerated (`pnpm docs:schema`) if a migration changed.
-- [ ] No real products, customers, names, handles or private infrastructure details (see `AGENTS.md`).
+- [ ] I have signed the CLA in `CLA.md` in the pinned "CLA signatures" issue. <!-- The repository owner
+      does not sign it. -->
 
 <!--
 AI agents: keep the next line as it is and keep it last. Only a human who has reviewed this change may

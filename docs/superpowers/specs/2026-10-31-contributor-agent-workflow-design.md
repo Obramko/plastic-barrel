@@ -1,7 +1,7 @@
 # Contributor agents: design
 
-Status: designed with the owner on 2026-10-31. Nothing here is set up yet. The changes it needs are
-listed under "Follow-up changes" at the end. Values the owner did not rule on are marked **[default]**.
+Status: designed with the owner on 2026-10-31. The contributor kit (follow-up changes 1 to 6) is in the
+repository; the rest of the changes it needs are listed under "Follow-up changes" at the end. Values the owner did not rule on are marked **[default]**.
 
 Today every change is built by the owner's own Claude Code sessions: a spec, a grill with the owner, a
 plan, a build in a session worktree, then review by the coordinating session and a squash merge on the
@@ -489,21 +489,23 @@ watcher's and reviewer's prompts in the public repository.
 
 ## Follow-up changes
 
-None of these are made yet.
+Items 1 to 6 are done. The others are not made yet.
 
-1. `docs/contributing/agent-contributors.md` **[default path]**: instructions for contributor agents,
+1. Done. `docs/contributing/agent-contributors.md` **[default path]**: instructions for contributor agents,
    with an example prompt for the person to paste. It covers taking an issue, the ways to reach GitHub,
    project rules over global settings, model names, keeping up with `main`, generated files, the
    contributor's `.private-terms`, questions, and the pull request's contents.
-2. `AGENTS.md`: a short section that sends an agent which came to take an issue to that file, and the
+2. Done. `AGENTS.md`: a short section that sends an agent which came to take an issue to that file, and the
    rule that project rules override global settings, memory and habits.
-3. `CONTRIBUTING.md`: a section on taking an issue (Triage role, fork, CLA, timers), and a pointer to the
+3. Done. `CONTRIBUTING.md`: a section on taking an issue (Triage role, fork, CLA, timers), and a pointer to the
    agent instructions.
-4. `.github/ISSUE_TEMPLATE/agent-task.md` with the fields from "Issue body", the translation heading
+4. Done. `.github/ISSUE_TEMPLATE/agent-task.md` with the fields from "Issue body", the translation heading
    from "Language", and the `agent-task` label.
-5. The pull request template: `Closes #`, decisions written with links, departures from the plan,
+5. Done. The pull request template: `Closes #`, decisions written with links, departures from the plan,
    checks that ran, the CLA box.
-6. `CLA.md`, read by a lawyer, and an ADR for the contributor licence agreement.
+6. Done as a draft. `CLA.md` and ADR 0016 for the contributor licence agreement. The recipient of the
+   licence is the owner of the GitHub repository a contribution is sent to (ruled by the owner on
+   2026-10-31). A lawyer has not read it yet; that review and the governing law remain open.
 7. `tools/private-terms/check.ts`: a mode that checks every added line and commit message in a range
    (`--range main...pr-<n>`).
 8. A script or documented command that runs a pull request's checks in a container without secrets.
