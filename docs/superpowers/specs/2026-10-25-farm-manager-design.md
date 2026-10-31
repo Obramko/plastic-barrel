@@ -116,7 +116,8 @@ has more than one. (ADR 0011)
 
 {3.2} **Printer.** One machine, served by one adapter instance. It has tags (model, nozzle, build volume
 class, anything the user adds), a cell in a place (3.1a) or none, a profile (3.2b) or none, a photo
-(3.2c) or none, a mode (4.1) and a list of filament slots. MVP uses one slot per printer.
+(3.2c) or none, a mode (4.1) and a list of filament slots. MVP uses one slot per printer; a file for several tools starts by hand
+on a printer of its profile (M2b, 12.4av).
 
 {3.2a} **Printer model.** A kind of printer as its maker sells it: a vendor, a name, the technology
 (filament or pellets), the nozzle variants it comes with, the bed and the maximum print height, and a
@@ -543,10 +544,11 @@ profile (its own URL and key), so each slicer printer preset uploads to the righ
 {4.6.3} On upload, the manager reads slicer metadata (print time, filament weight, material,
 temperatures, nozzle, thumbnails) and object names. 3MF support comes later.
 
-{4.6.4} Files are also placed on printers, under configurable path templates such as
-`{customer}/{product}/{plate}.gcode`, so operators can browse CUSTOMER/PRODUCT/FILE.gcode on the
-printer's screen. A "distribute files to printers" action pushes plates to every printer that can print
-them. At dispatch the manager uploads a missing file with a checksum.
+{4.6.4} Files are also placed on printers, in the `gcodes` root under a path the farm sets as a
+template with text tokens (customer, product, plate, version, profile, material, date), so operators
+can browse them on the printer's screen. A "distribute files to printers" action pushes plates to every
+printer that can print them. At dispatch the manager uploads a missing file with a checksum. Details
+in the M2b design (12.4av).
 
 {4.6.5} Marker. The manager adds a marker to files that pass through it. The print emits the marker to
 the console, so the manager knows which plate is running even when someone started it from the printer
@@ -556,8 +558,8 @@ plate is the unique file name the manager gives it plus the file hash; a console
 `RESPOND` or `M118` is available. The manager keeps the hashes of both the original and the modified
 file. Hiding a marker in the thumbnail was considered and dropped.
 
-{4.6.6} The manager manages files only under its configured paths and never touches anything else on
-the printer.
+{4.6.6} The manager never overwrites or deletes a file it did not put on the printer, and remembers
+every file it did (M2b design, 12.4av).
 
 {4.6.7} A plate shared by products of several customers goes into a configurable shared folder. (C5)
 
@@ -740,7 +742,7 @@ including vendor forks on Python 3.8.
 {4.11.2} A product has a name, an optional customer, BOM lines (part, quantity, margin) and a stock
 counter of complete kits with manual correction.
 
-{4.11.3} A plate is created by uploading a gcode file. The manager reads the object names and proposes an
+{4.11.3} A plate is created by uploading a gcode file, which a person confirms (M2b design, 12.4av). The manager reads the object names and proposes an
 object-to-part mapping by matching names against existing parts; the user confirms it and can create new
 parts on the spot.
 
@@ -1167,7 +1169,8 @@ the mockups. (C4)
 with priority; file upload, the slicer endpoint, analysis, markers and distribution; plate cleared from
 the UI, bots, macros and service files; rejects, including `exclude_object`; repeat; farm-side pre-heat;
 reconciliation and recovery. It is split into M2a catalog, M2b files and printing, and M2c queues and
-their consequences; the catalog is designed in `2026-10-31-m2a-catalog-design.md` (12.4ar).
+their consequences; the catalog is designed in `2026-10-31-m2a-catalog-design.md` (12.4ar), files and
+printing in `2026-10-31-m2b-files-printing-design.md` (12.4av).
 
 {11.4} M3, "smart scheduler", as the scheduler design (`2026-10-28-scheduler-design.md`) describes:
 schedules and presence with announced changes; rounds and the round forecast for the overview and the
@@ -1375,10 +1378,30 @@ date, in a group (12.4as) if the person wants.
 
 {12.4au} An integration with the Orca slicer's cloud, for example to read filament profiles from it.
 
+{12.4av} M2b files and printing: uploads that a person confirms, reading gcode from the PrusaSlicer
+family, plate versions with their files, slicer endpoints, files on printers under a path template,
+print runs with their filaments, and starting prints by hand with farm-side pre-heat and the power
+budget. Designed in `2026-10-31-m2b-files-printing-design.md`.
+
 {12.4aw} The manager as the Spoolman endpoint for the printers' Moonraker. Moonraker on every printer
 points at the manager, which passes the requests on to the farm's one Spoolman (5.4). A printer then
 cannot use another Spoolman, and the check that compares a printer's Spoolman with the farm's becomes
 part of setting up the printer.
+
+{12.4ax} Reading gcode from Cura and other slicers outside the PrusaSlicer family (M2b design, 12.4av).
+
+{12.4ay} Printers with several filament slots: the tools of an IDEX printer or a toolchanger, and
+multi-material units such as Happy Hare and AFC, each with a spool per slot, and the scheduler planning
+with them. Moonraker tracks one active spool per printer; the research is in
+`docs/research/moonraker-multi-tool-spools.md`.
+
+{12.4az} Deleting old versions' files from printers.
+
+{12.4ba} Automatic cleanup of plate version files in storage, for example keeping the last 3 versions
+or dropping files nobody printed for 90 days.
+
+{12.4bb} Planning filament changes at a pause around when people are at the farm, so the scheduler can
+start such plates without a person confirming each one.
 
 {12.5} Doubtful: a customer portal.
 

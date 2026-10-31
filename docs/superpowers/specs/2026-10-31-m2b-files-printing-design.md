@@ -1,0 +1,666 @@
+# M2b files and printing: design
+
+Status: designed with the owner on 2026-10-31. Nothing here is built yet. It is the second third of
+milestone M2 ({11.3} of the main design, `2026-10-25-farm-manager-design.md`), after the M2a catalog
+(`2026-10-31-m2a-catalog-design.md`) and before M2c, queues and their consequences. Backlog item
+{12.4av} points here.
+
+M2b takes gcode files in, reads them, turns them into plate versions, puts them on printers and
+starts prints, by hand from the manager and later for the M3 scheduler. It records each print as a
+run that knows its plate version, order, batch and filaments. It stores files with the file storage
+layer (`2026-10-30-file-storage-design.md`, F21). It does not mark rejects, repeat prints, clear with
+a token or recover after a restart; section 13 lists what M2c must know.
+
+Values the owner did not rule on are marked **[default]** and listed in section 16.
+
+Where this document and the main design disagree, this document wins. It replaces the path template
+of {4.6.4} and the "only under its configured paths" rule of {4.6.6} (decisions 7 and 8), and it adds
+the confirmation step to {4.11.3} (decisions 3 and 4).
+
+## 1. The owner's decisions
+
+1. Printing is the core and the scheduler sits on top of it. M2b builds the `Dispatcher` of the M3
+   plan and a manual start from the manager: upload, farm-side pre-heat, the power budget, the profile
+   check, the start and the run record. The farm prints orders by hand as soon as M2b is done.
+2. The manager reads gcode from the PrusaSlicer family: OrcaSlicer, PrusaSlicer, SuperSlicer and Bambu
+   Studio, which write their settings the same way. A file from another slicer is accepted, and a
+   person fills in what the manager could not read. Cura goes to the backlog.
+3. Every uploaded file waits for a person to confirm it, with one exception: a re-sliced file of a known
+   plate whose object names, slots and filament profiles match the newest version becomes the next
+   version by itself, copying its maps, and the manager sends a notification. A farm setting turns
+   that off; it is on by default.
+4. A file dropped in the browser opens a confirmation dialog, filled in from the file, so that a correct
+   guess takes one click. A file from a slicer endpoint takes the endpoint's printer profile. When the
+   file names a different printer than the endpoint, it waits for a person in the list of files that
+   need attention, and the menu shows a badge. A file that waits, from any source, cannot be printed.
+5. In M2b a printer has one filament slot. Files with a manual filament change at a pause print like
+   any other. Files for several tools (an IDEX printer, `T0` and `T1`) can be started by hand on a
+   printer of their profile. Multi-material units and printers with several slots go to the backlog.
+6. A file goes to a printer when a print starts there and when a person presses "Distribute to
+   printers". Pushing every new version to every printer that can print it is a farm setting, off by
+   default. Deleting old versions from printers goes to the backlog.
+7. Files sit in the `gcodes` root of the printer, with no folder of the manager's own. Their path comes
+   from a template with text tokens that the farm sets, because farms sort their files in different
+   ways: by customer and product, by product alone, by date or by material.
+8. The manager never overwrites a file that it did not put on the printer. It overwrites its own older
+   file when that file is not printing, and puts the new one beside the printing one otherwise.
+9. Starting a file for several tools asks for a spool per tool, filled in from the printer's per-tool
+   macro variables, and records what the person confirms. The copy and mirror modes of an IDEX printer
+   are not supported in M2b.
+10. A plate version keeps its file as long as the version exists. A person may delete the file of an
+    old version that no queued or running work uses. Automatic cleanup goes to the backlog.
+11. A manual start proposes the open batch that needs the plate, in the order M2a uses for stock; a
+    person may pick another batch or none.
+12. A manual start never refuses because of the spool. It warns about an incompatible filament, a colour
+    the batch does not accept and a spool that may run short, and lets the person decide.
+13. A print block and the power budget can both be overridden at a manual start, after a warning. For
+    the power budget, the person picks "start now" or "start when power is free". A plate that is not
+    cleared or a printer that needs a check opens a window with the printer's camera and the "Checked"
+    and "Cleared" buttons, because most of the time a person can see the bed on camera.
+14. "Upload and print" from a slicer stores the file like a plain upload. The manager starts nothing; the
+    notification links to the start dialog.
+15. A printer paused at a manual filament change shows in "Load filament" with what to load and a spool
+    picker, and the change goes into the run. The scheduler starts such plates only after a person
+    confirms. Planning filament changes around when people are present goes to the backlog.
+16. Six permissions, set out in section 8.
+
+Backlog items that came up are listed in section 15.
+
+## 2. Files coming in
+
+The running example is the cat wand toy of M2a: a handle, a feather clip A and a feather clip B. The
+farm has printers Luna, Mittens, Tiger and Socks, and an IDEX printer called Twins. Luna, Mittens and
+Tiger share the printer profile "Cat Tower 0.4".
+
+### 2.1 Uploads
+
+An upload is a gcode file that came in and is not a plate version yet. It has the stored file, the
+name it came with, its source, the person who sent it (none for a slicer endpoint), what reading it
+found (2.2), the plate and profile the manager proposes (2.3), the reasons it needs attention, and a
+state: `waiting`, `confirmed` or `discarded`.
+
+Files arrive three ways ({4.6.2}):
+
+- dropped in the browser, which opens the confirmation dialog of 2.4 at once;
+- sent by a slicer to the endpoint of a printer profile (2.6);
+- posted to the public API, which behaves like the browser without the dialog: the upload waits.
+
+The bytes are stored with kind `gcode` (F21 section 3) as they arrive: streamed to disk, hashed while
+received, never held in memory. The upload uses the file with consumer `plate_upload` and role
+`original`. A discarded upload releases it.
+
+The `gcode` kind accepts text that starts like gcode. It rejects PrusaSlicer's binary gcode (`.bgcode`),
+which Klipper does not read, and 3MF, which comes later ({4.6.3}), each with a reason the person can
+read. **[default]**
+
+### 2.2 Reading a file
+
+The manager reads the file itself, on the server, before any printer sees it. Moonraker reads metadata
+too, but only once a file is on a printer.
+
+For the PrusaSlicer family it reads the settings block the slicer writes as `; key = value` comments,
+and the body for what the settings do not say:
+
+- print time (`estimated printing time`), the first-layer bed temperature of each filament and the
+  nozzle diameter of each extruder;
+- the printer: `printer_settings_id`, `printer_model`, `printer_variant`;
+- the filament slots: per slot the filament profile name (`filament_settings_id`), the material
+  (`filament_type`) and the grams (`filament used [g]`);
+- how each slot is fed: by a tool of its own (several extruders), by a manual change at a pause
+  (`single_extruder_multi_material` with `manual_filament_change`), or by a multi-material unit
+  (`single_extruder_multi_material` without it);
+- the number of filament changes at a pause (`M600` or the slicer's change gcode) and the share of
+  the print time before each, for 6.1;
+- the objects of `EXCLUDE_OBJECT_DEFINE`, with their names and outlines;
+- whether the file switches an IDEX printer into copy or mirror mode (`SET_DUAL_CARRIAGE` with
+  `MODE=COPY` or `MODE=MIRROR`);
+- the largest thumbnail.
+
+Every filament profile the file names and the farm has not seen is created through M2a's
+`createProfile`, which returns the existing one for a known name and material.
+
+The thumbnail is stored with kind `image` and attached to the version with role `thumbnail` once the
+upload is confirmed. A part without a picture takes it (M2a 2.1).
+
+A file from any other slicer gives what the manager can find without the settings block: the objects
+of `EXCLUDE_OBJECT_DEFINE` and the thumbnail if there is one. The person enters the rest when
+confirming: print time, bed temperature, slots with their profiles and grams. A file whose print time
+is unknown is printable; M3 treats it as a plate it cannot place in rounds until it has one. **[default]**
+
+### 2.3 Which plate and which profile
+
+The profile comes first, because a file is never printed on a printer it was not sliced for
+({4.6.8}).
+
+- From a slicer endpoint, the profile is the endpoint's. When the file names a printer model, variant
+  or nozzle that does not belong to that profile, the upload needs attention with the reason "sliced
+  for Kitten Mini 0.6, sent through Cat Tower 0.4".
+- From the browser or the API, the manager looks for profiles whose model has the file's
+  `printer_model` and `printer_variant` (kept for imported models, {4.6.8}) and whose nozzle has the
+  file's diameter. When exactly one fits, the dialog picks it; otherwise the person picks.
+
+The plate is the one of that profile whose name matches the file name without its extension and
+without a version suffix the slicer or the template added ("Wand handles x4 v3" matches "Wand handles
+x4"). With no match the dialog proposes a new plate named after the file. **[default]**
+
+### 2.4 Confirming an upload
+
+The confirmation dialog shows what the manager read and lets the person set:
+
+- the printer profile and the plate, or a new plate with its name and tags;
+- the object-to-part map: each object to a part, a new part made on the spot, or "not a part" for a
+  purge tower or a test piece ({4.11.3}). Names are matched against existing parts and against the
+  previous version's map; "handle_1" to "handle_4" become four handles;
+- the role map of M2a 2.5: which slot prints which colour role of each part, filled in by itself in the
+  cases M2a lists;
+- for each slot, the filament profile, the grams and how it is fed, with what the file said filled in;
+- print time and bed temperature, when the file did not say.
+
+Confirming creates the next version of the plate (M2a 2.5), with its yields counted from the object
+map. The upload becomes `confirmed` and releases its use of the file; the version takes it (2.5).
+
+An upload that is byte for byte the original of the plate's newest version creates nothing; the
+person sees "this is version 3 already". **[default]**
+
+#### Automatic versions
+
+When `plateAutoVersion` is on (section 7), an upload from a slicer endpoint that matches a plate (2.3)
+whose newest version has the same object names, the same number of slots, the same filament profile
+per slot and the same feed per slot becomes the next version with no dialog. The object map, role map and tags are copied. The notification says "Wand handles x4:
+version 3 from OrcaSlicer, maps copied". An upload from the browser always shows the dialog.
+
+#### Files that need attention
+
+Every upload in state `waiting` is listed on the plates screen under "Files that need attention",
+each with its reason: new plate, profile mismatch, changed objects,
+changed slots, unknown slicer. The menu item shows how many there are to people with `files.confirm`.
+A person confirms or discards each one there. An upload waits until someone does; nothing expires it.
+**[default]**
+
+### 2.5 The files of a plate version
+
+A version has three files, each attached through the file storage layer:
+
+- `original`: the bytes as uploaded;
+- `marked`: the original with the marker of {4.6.5}; this is the file that goes to printers;
+- `thumbnail`: the picture of 2.2, when the file has one.
+
+The marker is a line that makes the print announce the version on the printer's console where the
+printer can (`RESPOND` or `M118`), placed after the settings and thumbnail blocks so that slicer and
+metadata detection still work, and harmless where the command does not exist. Its exact form is left
+to the builder ({13.3}). The manager keeps the hashes of both files ({4.6.5}).
+
+Versions stay immutable (M2a 2.5), so the files are kept in a table of their own, not on the version
+row.
+
+#### Deleting a version's file
+
+A person with `files.confirm` may delete the files of a version that is not the plate's newest and
+that no queued or running work uses. The version stays for history with the
+mark "file deleted", is no longer printable and never reaches M3. The storage layer removes the bytes
+once nothing else uses them (F21 section 5). Nothing deletes version files automatically (backlog
+{12.4ba}).
+
+### 2.6 The slicer endpoint
+
+Each printer profile can have a slicer endpoint ({4.6.2}): its own address and key, which a person with
+`slicer.keys` creates, shows and replaces. The endpoint speaks the part of the OctoPrint API that
+slicers use for "Upload" and "Upload and print": `GET /api/version` and `POST /api/files/local` with
+the key in `X-Api-Key`, under an address of its own such as `https://farm.example/slicer/<endpoint>/`.
+The key identifies the profile; a wrong key gets 403. The endpoint's routes do nothing else.
+
+"Upload and print" sends `print=true`. The endpoint answers as if the file was stored and nothing
+started, stores it as a plain upload, and the notification about it carries a "Print" link that opens
+the start dialog of section 5 with the plate chosen, after the confirmation dialog when the upload
+waits (decision 14).
+
+## 3. Files on printers
+
+### 3.1 The path template
+
+`printerPathTemplate` (section 7) gives the path of a version's file under the `gcodes` root, without
+the `.gcode` extension, which the manager adds. Its tokens:
+
+| Token | Becomes |
+|---|---|
+| `{plate}` | the plate's name |
+| `{version}` | the version number |
+| `{profile}` | the printer profile's name |
+| `{customer}` | the one customer of every product whose BOM has a part the plate yields; else the shared folder |
+| `{product}` | the one product whose BOM has every part the plate yields; else the shared folder |
+| `{material}` | the material of the slots, joined with `+` when they differ ("PLA+TPU") |
+| `{date}` | the day the version was created, `YYYY-MM-DD` |
+
+The default is `{customer}/{plate} v{version}`, so the wand handles land at
+`Cat Café/Wand handles x4 v3.gcode`. A plate of clips that two customers' products use lands in the
+shared folder, `sharedFolderName` ({4.6.7}), "Shared" by default. **[default]**
+
+Each token's value has `/`, `\`, control characters and leading dots replaced, so that a value never
+makes a folder of its own or leaves the root. A template that would give an empty path is refused when
+saved.
+
+A changed template applies to files put on printers from then on. Files already there keep their
+paths, and the manager still knows them (3.2).
+
+### 3.2 What the manager knows about a printer's files
+
+For every printer the manager remembers each file it put there: the path, the version, the hash of
+the bytes and the size and modification time Moonraker reported after the upload. That record is how
+it recognises its own files (4.4) and how it knows what it may overwrite.
+
+Before an upload the manager reads the directory of the target path through Moonraker:
+
+1. Nothing at the path: upload there.
+2. Its own record for this version, with the same size and time: the file is there already; nothing
+   to do ({4.6.4}, the M3 `uploadPlate` contract).
+3. Its own file of another version, not printing or paused: overwrite it.
+4. Its own file that is printing or paused, which Moonraker refuses to overwrite: put the new file
+   beside it, with ` v{version}` added to the name when the template has no version in it.
+5. A file the manager did not put there, or one whose size or time changed since: never overwrite it.
+   Add ` v{version}` to the name, then a short hash if that is taken too.
+
+The write guard (`createWriteGuard`) loses its `plastic-barrel/` prefix: an upload may go anywhere
+under `gcodes`, but only to a path the caller has just checked this way. The guard keeps refusing
+other roots, `..`, empty segments and backslashes.
+
+### 3.3 When a file goes to a printer
+
+- At a start, when the printer does not have it (2 above), before pre-heat begins ({4.2.1}).
+- When a person presses "Distribute to printers" on a plate: its newest version goes to every printer
+  of its profile that is online and not printing. A printer that is printing gets it after its print.
+- When `filesAutoDistribute` is on (section 7): a new version goes out as if someone pressed the
+  button.
+
+Uploads to printers run at most `printerUploadConcurrency` at a time across the farm ({4.2.1}), 2 by
+default **[default]**, stream the stored bytes without holding them in memory, and send the SHA-256 as
+Moonraker's `checksum`, so a damaged transfer fails with 422 and is tried again once. **[default]**
+
+The manager never deletes files from printers in M2b (backlog {12.4az}).
+
+## 4. Print runs
+
+### 4.1 The run
+
+A print run ({3.11}) is one print on one printer. It records:
+
+- the printer, and the plate version when the file is known;
+- the order and the batch it prints for, both optional (decision 11);
+- the yields of the version at the time, so that later version changes do not alter it;
+- its source: `manager` (started from the manager), `printer` (a file of the manager's started from the
+  printer's screen or another client, 4.4) or `external` (a file the manager does not know);
+- who started it, when a person did;
+- the path on the printer and Moonraker's job id, so M2c can find it in the printer's history;
+- its filaments (4.2);
+- its state and the times it reached each one.
+
+States, following {4.2}: `waiting_for_power`, `uploading`, `preheating`, `starting`, `printing`,
+`paused`, `ended` with an outcome (`complete`, `cancelled`, `error`), and `unclear` when a start was
+sent and its outcome is not known ({4.2.3}). The names and transitions are the builder's ({13.1}).
+
+### 4.2 The filaments of a run
+
+For every slot of the version, the run records the spool and the Spoolman filament it started with,
+or a manual filament (M3 plan I18), or unknown. When the spool of a slot changes during the print, the
+run records the change: the slot, the time, the new spool and filament.
+
+- A printer with one slot reports its spool through Moonraker's active spool. A change seen through
+  `notify_active_spool_set` during the print is a change of the slot that is printing then.
+- A pause change (6.1) is a change of slot: the spool picked for the next slot is that slot's spool.
+- On several tools (6.2), the spools of the start dialog are recorded per tool, and a change of the
+  active spool counts for the tool that `toolhead.extruder` names at that moment.
+
+When the run's parts land (4.3), each role's filament is the filament of the slot that prints that role:
+one id, or several when the slot changed filament during the print (M2a decision 6).
+
+### 4.3 What a run delivers
+
+M2a counts parts that running prints will deliver as `running` (M2a 3.1) through its `RunningWork` port,
+which returns nothing until M2b. M2b implements it: a run that has a batch counts the version's yields
+for that batch from the moment it is created, waiting for power included, until its parts land or it
+ends without parts. **[default]**
+
+Until M2c adds outcomes, M2b settles runs this way:
+
+- a run that ended `complete` delivers every part as good when its plate is cleared ({4.2.10}, one tap
+  marks every part good), through M2a's "record good parts from a print run";
+- a run that ended `cancelled` or `error` delivers nothing ({4.2.5}).
+
+M2c replaces this with the clearing outcome, rejects and `exclude_object` (section 13). **[default]**
+
+### 4.4 Prints started elsewhere
+
+When a print starts without the manager, the adapter sees the file name in `print_stats.filename`.
+
+- A path the manager recorded (3.2), with the same size and time, or a print that announces the
+  version through the marker: the run's source is `printer` and its version is known. It has no order
+  or batch, so its parts go to free stock (M2a 9.2).
+- Anything else is an `external` run with no version. M2c lets a person map it later (M2a 9.2).
+
+## 5. Starting a print by hand
+
+### 5.1 Where a start begins
+
+- On a printer's page: "Print", then a plate.
+- On an order's page: "Print for this batch", then a printer.
+- From the notification about an upload, through its "Print" link (2.6).
+
+The printer picker lists printers that can print the plate first, then the rest with the reason they
+cannot. A suggestion for the mockups, not a requirement: the picker as a dialog with the list on the
+left and the selected printer's camera on the right. The start dialog shows the printer's camera
+either way (decision 13).
+
+### 5.2 What the start dialog chooses
+
+- Plate: only plates whose newest version is printable and whose profile is the printer's.
+- Batch: the dialog proposes the open batch that has demand for a part the plate yields, taking
+  queue priority, then order priority, then the order's age, as M2a 3.3 does for stock. The person may
+  pick another open batch that needs one of the plate's parts, or "no order", in which case the parts
+  go to free stock.
+- Spools: for a plate with one slot, the printer's loaded spool. For several tools, one spool
+  per tool (6.2). Each choice uses the spool picker of M2a decision 2: compatible spools first, then
+  unknown and incompatible ones, marked.
+
+### 5.3 What a start never does
+
+These refuse the start, with the reason shown:
+
+- a file whose profile is not the printer's, or whose objects do not fit the printer's bed, or that was
+  sliced for more tools than the printer's profile has ({4.6.8});
+- a version without a file, or an upload that still waits (decision 4);
+- a printer that is offline, printing, paused, heating for someone else or out of service;
+- a file that sets copy or mirror mode (decision 9).
+
+### 5.4 Plate not cleared, printer needs a check
+
+When the plate is not marked cleared or the printer needs a check ({4.1.4}), the start dialog does not
+offer the start yet. It opens the printer's check window: the camera, what the manager knows ("print
+finished at 14:20", "needs check: Klipper error"), and the buttons "Checked" and "Cleared". Each does
+what it does elsewhere, with `printers.operate`. Once both are done, the dialog goes on.
+
+### 5.5 Warnings about the spool
+
+The dialog never refuses because of a spool (decision 12). For each slot it may warn:
+
+- The spool's filament is not linked to the slot's filament profile. The person
+  chooses "save this compatibility" (`filaments.map`) or "this time only" (M2a decision 2).
+- The batch's colour rule does not accept the filament. The dialog says
+  "pink ears will not count for batch 2 of Cat Café" and offers another batch that accepts it, "no
+  order", or starting anyway; then the parts land as M2a 3.4 says.
+- Spoolman's remaining weight is below the slot's grams: "about 30 g left, the plate
+  needs 45 g: a spool change during the print". Spoolman tends to overcount use ({4.5.4}), and the
+  filament sensor, not the estimate, says whether filament is there.
+
+### 5.6 Overrides
+
+- A print block ({4.3.17}) is in force: the dialog says which block and until when, and starts after a
+  confirmation. Needs `prints.override`.
+- The power budget ({4.4}) is full: when the printer's power source has no free slot, the dialog says so and
+  offers "start when power is free" (the run waits in `waiting_for_power` and starts on the next
+  `power_freed`; it can be cancelled) or "start now", which heats over the budget after a warning and
+  needs `prints.override`. A start over the budget is recorded on the run and in the printer's log.
+
+### 5.7 The start sequence
+
+A start, by hand or later by M3, runs these steps for one printer under one lock:
+
+1. Upload the file when the printer lacks it (3.2).
+2. Claim the power slot, or wait for one, unless overridden (5.6).
+3. Pre-heat the bed on the farm's side ({4.2.2}): every bed heater, or one when the printer is set so,
+   to the version's first-layer bed temperature, clamped to each heater's `max_temp`. With several
+   slots, the highest first-layer bed temperature among them. **[default]**
+4. Wait until every bed heater is within tolerance, with a timeout; on timeout switch the heaters off,
+   release the slot and end the run as `error` with the reason.
+5. Check again that the printer is ready and the file is the one recorded, then send
+   `printer.print.start` with the path.
+6. Release the power slot once the print is confirmed running ({4.4.2}).
+
+A definite refusal switches off the heaters the farm turned on and ends the run without a latch; an
+unclear outcome leaves the printer held until reconciliation or a person resolves it ({4.2.3}). A
+person can cancel before step 5; after it, the print is the printer's.
+
+These are the `Dispatcher` methods of the M3 plan (`uploadPlate`, `preheat`, `waitForBed`,
+`cancelPreheat`, `startPrint`, `heatersOff`), built and tested on the simulator in M2b. Real printers
+in the owner's preview stay read-only; writes are tested only on the simulator.
+
+## 6. Pause changes and several tools
+
+### 6.1 Filament changes at a pause
+
+A version whose slots are fed by a pause change prints on any printer of its profile. The manager knows
+from the file how many changes there are and roughly when (2.2).
+
+When the printer pauses at a change, it shows in the overview's "Load filament" group ({4.1.9}), not
+in "Paused", with what to load: "Luna: load pink for the ears". The Telegram message says the same.
+The printer's page offers the spool picker for the next slot. The change goes into the run (4.2).
+
+The M3 scheduler starts a version with pause changes only after a person confirms the start, since
+someone has to be there for the change. Planning changes around the people's presence is backlog item
+{12.4bb}.
+
+### 6.2 Several tools
+
+A version whose slots are fed by tools of their own starts by hand on a printer whose profile has at
+least that many extruders, which the profile check of 5.3 ensures.
+
+Moonraker tracks one active spool per printer and nothing per tool. Fluidd and Mainsail keep a spool
+per tool by convention, in a `spool_id` variable of each tool's macro (`gcode_macro T0`,
+`gcode_macro T1`), saved with `SAVE_VARIABLE` where the printer has `[save_variables]`. The start dialog
+asks for a spool per tool and fills it in from those variables, or from Moonraker's active spool for
+the active tool when a variable is missing. The person confirms; the run records it (4.2). The
+manager writes nothing into the macros. Research: `docs/research/moonraker-multi-tool-spools.md`.
+
+A spool chosen for any tool counts as held by that printer, so it is not offered to another printer
+({4.5.5}).
+
+The copy and mirror modes of an IDEX printer print with both tools while Klipper reports one. M2b
+refuses files that set them (5.3) and records a print found running in such a mode with the second
+tool's use unknown.
+
+The M3 scheduler never picks a version fed by several tools in M2b; they start by hand. Spools per
+tool or per multi-material lane, and the scheduler's use of them, are backlog item {12.4ay}.
+
+## 7. Settings
+
+| Key | Levels | Default | Description |
+|---|---|---|---|
+| `plateAutoVersion` | farm | on | A re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person (2.4). |
+| `filesAutoDistribute` | farm | off | A new version goes to every printer of its profile, as if someone pressed "Distribute to printers" (3.3). |
+| `printerPathTemplate` | farm | `{customer}/{plate} v{version}` | Where a version's file goes under the printer's `gcodes` root, with the tokens of 3.1. **[default]** |
+| `sharedFolderName` | farm | "Shared" | What `{customer}` and `{product}` become when a plate belongs to several or none (3.1). **[default]** |
+| `printerUploadConcurrency` | farm | 2 | How many files go to printers at the same time (3.3). **[default]** |
+| `gcodeMaxMiB` | farm | 512 | The largest gcode file the manager accepts (F21 section 3). |
+| `fileBackendGcode` | farm | `disk` | Which storage backend takes new gcode files, beside `fileBackendImage` and `fileBackendConfig` (F21 section 3). **[default]** |
+
+## 8. Permissions
+
+| Permission | Allows | Built-in roles |
+|---|---|---|
+| `files.upload` | uploading gcode from the browser or the API | admin, operator |
+| `files.confirm` | confirming or discarding uploads, deleting an old version's file | admin, operator |
+| `files.distribute` | "Distribute to printers" | admin, operator |
+| `prints.start` | starting a print by hand, choosing its batch and its spools | admin, operator |
+| `prints.override` | starting through a print block or over the power budget | admin |
+| `slicer.keys` | creating, showing and replacing slicer endpoint keys | admin |
+
+"Checked" and "Cleared" in the check window need `printers.operate`, as they do everywhere. Saving a
+compatibility from the spool picker needs M2a's `filaments.map`. Reading uploads, versions and runs
+needs a sign-in, like the rest of the farm. **[default]**
+
+## 9. Notifications
+
+| Kind | When | To **[default]** |
+|---|---|---|
+| `upload_waiting` | an upload needs attention, with its reason and a link to it | people with `files.confirm` |
+| `plate_version_added` | a version was created automatically (2.4) | people with `files.confirm` |
+| `filament_change_needed` | a printer paused at a pause change (6.1) | as "print paused" today |
+| `print_start_failed` | a start was refused, timed out or is unclear | the person who started it, else as "print failed" |
+
+The person who uploaded a file gets the notification about it too, when there is one.
+
+## 10. Capabilities
+
+Each is a route of the public API and a function in core.
+
+- Upload a gcode file; list uploads; read one with what the manager read from it; confirm it with the
+  profile, plate, object map, role map and slot details; discard it.
+- Read a plate version's files and thumbnail; download the original or the marked file; delete the
+  files of an old version.
+- List, create, show and replace slicer endpoints; the OctoPrint-compatible routes of 2.6.
+- Preview the path a version would get on a printer under a template, for the settings screen.
+- Distribute a plate's newest version to printers; read which printers have which version.
+- List the plates a printer can print now, with the reasons for the others; list the printers that can
+  print a plate.
+- Start a print by hand with a plate version, a batch or none, spools per slot and the overrides;
+  cancel a start that has not reached the printer.
+- Read runs: by printer, by order, by batch, by plate version; read one with its filaments and changes.
+- Pick a spool for the next slot of a paused pause-change run.
+
+Events on the event stream: `upload_changed` (the count of uploads that need attention changed),
+`run_changed` with the run id and printer id, raised on every state change and spool change.
+
+## 11. The contract to M3
+
+The M3 plan's "What M3 needs from M2" and its "Open for M2b and M2c" list what M2b must provide.
+
+| Item in the M3 plan | M2b provides |
+|---|---|
+| `Dispatcher` (except `runMeasurement`) | built in M2b on the simulator (5.7); M3's Task 7.4 builds its `DispatchJob` around it |
+| `uploadPlate` and the plate's file | reads the version's `marked` file from storage by its hash and uploads it as 3.2 says; the path comes from the template |
+| `RunningPrint` | gains the fields below |
+| `RunningWork` (M2a's port) | implemented from runs (4.3) |
+| Spools per slot | one spool per printer in M2b; pause changes need a confirmed start; several tools start by hand only (6.1, 6.2) |
+| Runout advice and `mixing` | `RunningPrint.slot` carries the rules of the roles the printing slot prints |
+| "keep the clear token and the service files" | M2c (section 13); M2b's run is where the token will live |
+| job history for binding a print after a restart | the run keeps Moonraker's job id and path (4.1) |
+
+The changed and new types:
+
+```ts
+/** One filament slot of a plate version. From M2a, with `feed` from M2b. */
+export interface PlateSlot {
+  slot: number;
+  compatibleFilamentIds: string[] | null;
+  filamentG: number;
+  /** How the slot is fed: its own tool, a manual change at a pause, or a multi-material unit. */
+  feed: 'tool' | 'pause' | 'unit';
+}
+
+/** What a busy printer prints (spec 4.2.4). From M2b. */
+export interface RunningPrint {
+  printerId: string;
+  runId: string;
+  /** Null for an external print with no known version. */
+  plateId: string | null;
+  versionId: string | null;
+  orderId: string | null;
+  batchId: string | null;
+  /** Parts the print will deliver, by part id; empty for an external print. */
+  yields: Record<string, number>;
+  /** Kept for the rounds' same-part rule: the keys of `yields`. */
+  parts: string[];
+  endsAt: Date;
+  /** Grams the running print still needs, from the file and progress; null when unknown. */
+  filamentRemainingG: number | null;
+  /** The slot printing now, the filament on it and the order's rules for the roles it prints. */
+  slot: { slot: number; filamentId: string | null; roles: Array<{ partId: string; rule: RoleRule }> } | null;
+}
+```
+
+What Phase 7 of M3 changes:
+
+- Task 7.4 no longer creates `packages/api/src/dispatcher.ts` or the simulator's upload, print start,
+  heater curve and print end; M2b builds them. `DispatchJob` adds what is M3's: reservations,
+  confirmations, block checks, guards and the bed measurement.
+- The write guard's upload check changes as 3.2 says, and `printer.print.start` is allowed for a path
+  the manager recorded on that printer.
+- Task 7.1 builds `RunningPrint` from M2b's runs and gives a `printing` run of an external file
+  `plateId: null`.
+- A version with a `pause` slot is a candidate only for a start a person confirms; a version with more
+  than one `tool` slot, or any `unit` slot, is never a candidate in M2b. This replaces M2a plan R24's
+  rule of "more than one slot needs a person" for those two cases.
+- The runout advice of Phase 6 reads `RunningPrint.slot`: without mixing, a replacement must be in the
+  same group as `slot.filamentId`.
+
+## 12. Data
+
+New tables, each with `describeTable` in its migration:
+
+- `plate_uploads`: the upload of 2.1, with its analysis as JSON, its proposals, reasons and state;
+- `plate_version_files`: version, role (`original`, `marked`, `thumbnail`), hash, referencing
+  `stored_files`; the file storage uses `plate_version` as consumer;
+- `plate_version_objects`: version, object name, outline, part or none;
+- `plate_version_slots` gains `feed` (and the pause changes' share of the time, 2.2);
+- `slicer_endpoints`: profile, address segment, key hash, created and replaced at;
+- `printer_files`: printer, path, version, hash, size, modification time, uploaded at (3.2);
+- `print_runs`: the run of 4.1;
+- `print_run_slots` and `print_run_spool_changes`: the filaments of 4.2.
+
+`stock_movements.run_id` gets its foreign key to `print_runs` (M2a plan R15). `docs/schema.md` is
+regenerated with them.
+
+## 13. What M2c must know
+
+- A run is where the clear token of {4.2.6} lives. M2c adds the token, clearing with an outcome per
+  part, bulk clear and rejects marked later; it replaces the "every part good on clear" rule of 4.3.
+- `exclude_object` rejects map through `plate_version_objects`: an excluded object is a reject of its
+  part; an object mapped to "not a part" changes nothing.
+- Service files ("Plate cleared", "Spool replaced", {4.2.8}) go to printers through M2b's upload, at a
+  fixed path in the root, and are recorded in `printer_files` so they are never taken for external
+  prints.
+- "Repeat" ({4.2.10}) is a start of the same version through 5.7 with no batch (M2a 9.2).
+- Reconciliation ({4.7}) finds runs by Moonraker job id and path, closes those that ended while the
+  manager was away, and adopts a running print as a `printer` or `external` run (4.4).
+- Queues decide which printers the scheduler uses. A manual start ignores queues: any printer of the
+  plate's profile can print it.
+
+## 14. Testing
+
+- The reader is tested on fixture files from each slicer of the family and one unknown slicer: one
+  slot, a pause change, two tools, a multi-material unit, objects with and without outlines, copy mode,
+  `.bgcode`. The fixtures are small files sliced for this test, with cat names.
+- Matching (2.3, 2.4) is tested as pure functions: an endpoint and a file that disagree, two profiles
+  that fit one file, a re-slice with a renamed object that must wait, a byte-identical upload.
+- The path template is tested with every token, a plate shared by two customers, and values with `/`
+  and leading dots.
+- The upload rules of 3.2 are tested against the simulator, which gains uploads, a directory listing
+  and the 403 for a file in use: a person's file at the path, the manager's own older file, the
+  printing file.
+- The start sequence is tested on the simulator with a fixed `Clock`: power queue, override, pre-heat
+  timeout, a refused start, an unclear start, a cancel during pre-heat, a pause change with a spool
+  picked for the next slot, a start on Twins with a spool per tool.
+- `RunningWork` is tested with M2a's order book: a run waiting for power counts, a cancelled run stops
+  counting, a cleared run lands its parts.
+- Memory stays flat while a large file is uploaded and while it goes to a printer (F21 section 4).
+
+## 15. Backlog items
+
+Added to the main design:
+
+- {12.4ax} Reading gcode from Cura and other slicers outside the PrusaSlicer family.
+- {12.4ay} Printers with several filament slots: tools of an IDEX printer or a toolchanger, and
+  multi-material units such as Happy Hare and AFC, each with a spool per slot, and the scheduler
+  planning with them. Research: `docs/research/moonraker-multi-tool-spools.md`.
+- {12.4az} Deleting old versions' files from printers.
+- {12.4ba} Automatic cleanup of version files in storage, for example "keep the last 3 versions" or
+  "files nobody printed for 90 days".
+- {12.4bb} Planning filament changes at a pause around when people are at the farm.
+
+## 16. Values the owner did not rule on
+
+Each of these is **[default]** and can be changed.
+
+| Topic | Value |
+|---|---|
+| Rejected file types | `.bgcode` and 3MF, with a reason (2.1) |
+| Unknown print time | printable; M3 cannot place it in rounds (2.2) |
+| Matching a plate | by file name within the profile, a version suffix ignored (2.3) |
+| Byte-identical upload | creates nothing (2.4) |
+| Waiting uploads | wait until confirmed or discarded, never expire (2.4) |
+| Path template | `{customer}/{plate} v{version}`, shared folder "Shared" (3.1) |
+| Uploads to printers | 2 at a time, one retry after a checksum failure (3.3) |
+| Running work | a run with a batch counts from its creation, waiting for power included (4.3) |
+| Settling a run before M2c | complete: every part good when the plate is cleared; cancelled or error: nothing (4.3) |
+| Pre-heat with several slots | the highest first-layer bed temperature (5.7) |
+| `fileBackendGcode` | `disk` (section 7) |
+| Reading | needs only a sign-in (section 8) |
+| Notification recipients | as in section 9 |
