@@ -2,7 +2,6 @@
 
 Status: designed with the owner on 2026-10-31. Nothing here is set up yet. The changes it needs are
 listed under "Follow-up changes" at the end. Values the owner did not rule on are marked **[default]**.
-The label scheme still goes through a grill (see "Open for the grill").
 
 Today every change is built by the owner's own Claude Code sessions: a spec, a grill with the owner, a
 plan, a build in a session worktree, then review by the coordinating session and a squash merge on the
@@ -140,32 +139,41 @@ and code. A contributor's agent may write its own comments in English only.
 
 ### Labels and states
 
-**[default, open for the grill]** A task can only be taken when it carries `ready`. A forgotten
-`blocked` would let an agent take an issue it cannot finish; a forgotten `ready` only hides one.
+Three labels, settled with the owner on 2026-10-31. Each one says something no other signal says, so
+there is no second label that can drift from the first.
 
-| Label | Meaning | Set by |
-|---|---|---|
-| `ready` | can be taken | the owner, through the watcher |
-| `in-progress` | taken; the issue has an assignee | the contributor's agent |
-| `needs-decision` | the agent asked a question and waits for the owner; the stale timer is paused | the contributor's agent |
-| `blocked` | waits for another issue; the body says `Blocked by #N` and GitHub's "blocked by" relationship links it | the issue writer |
+| Label | Meaning | Set by | Removed by |
+|---|---|---|---|
+| `agent-task` | a task for a contributor's agent, with a spec, a plan and the delivery rules | the issue template | never |
+| `ready` | can be taken now | the owner, through the watcher | the agent that takes it |
+| `needs-decision` | the agent asked a question and waits for the owner; the stale timer is paused | the contributor's agent | the watcher, after posting the owner's answer |
 
-An agent looks only for open issues that have `ready` and no assignee. When a blocking issue is merged,
-the watcher proposes removing `blocked` and adding `ready`.
+A task can only be taken when it carries `ready`. A forgotten `ready` only hides a task; it never lets
+an agent take one it cannot finish.
+
+The assignee says that a task is taken; there is no `in-progress` label. There is no `blocked` label
+either: an issue that waits for another one has no `ready`, and GitHub's own "blocked by" relationship
+records what it waits for. An agent looks for `agent-task` issues that have `ready` and no assignee.
+
+GitHub's default labels `good first issue`, `help wanted` and `question` are deleted. Bots and
+uninvited agents search for the first two, and `question` would be confused with `needs-decision`. The
+other default labels stay for ordinary issues.
 
 ### Dependencies
 
-Phases of one plan usually depend on each other. Each issue lists what it waits for. An issue that waits
-on an unmerged one carries `blocked` and not `ready`. The issue writer may post a whole plan's phases at
-once, so that contributors can see what comes next, but only the unblocked ones are `ready`.
+Phases of one plan usually depend on each other. Each issue lists what it waits for, with a
+`Blocked by #N` line in its body and GitHub's "blocked by" relationship. An issue that waits on an
+unmerged one has no `ready`. The issue writer may post a whole plan's phases at once, so that
+contributors can see what comes next, but only the unblocked ones are `ready`. When a blocking issue is
+merged, the watcher proposes adding `ready` to the issues it unblocked.
 
 ## Taking an issue
 
 Contributors have the Triage role. That is enough to assign an issue to themselves and set labels, and
 not enough to push to the repository. Contributors work in their own fork.
 
-1. The agent picks a `ready` issue with no assignee, assigns it to its person, replaces `ready` with
-   `in-progress`, and comments that it took the task.
+1. The agent picks an `agent-task` issue with `ready` and no assignee, assigns it to its person,
+   removes `ready`, and comments that it took the task.
 2. It opens a draft pull request within 24 hours of taking the task. The draft is the sign of life.
 3. An issue goes back to `ready` and loses its assignee when there is no draft pull request 48 hours
    after it was taken, or no new commit for 7 days. The timer does not run while the issue has
@@ -268,8 +276,7 @@ questions, each with the options it sees and its recommendation, so the owner ca
 The next time its person starts it, it checks its assigned issues first.
 
 The watcher collects open questions and brings them to the owner. The owner and the watcher settle them,
-and the watcher posts the answer after the owner approves its text. It then removes `needs-decision` and
-restores `in-progress`.
+and the watcher posts the answer after the owner approves its text. It then removes `needs-decision`.
 
 How a decision is recorded:
 
@@ -453,11 +460,6 @@ files, documentation or texts the owner's sessions write **[default]**.
 | A supply chain change hides in the lockfile | new dependencies only from the plan; the reviewer reads every lockfile change |
 | The Ukrainian translation drifts from the English text | English is the version that counts; the translation is fixed when someone notices |
 
-## Open for the grill
-
-- The label scheme: names, who sets which label, and whether `in-progress` is needed next to the
-  assignee. Until the grill, the follow-up changes use the scheme above and change with it.
-
 ## Defaults
 
 The owner ruled on: the circle of invited people first; delegation starting before the MVP with small
@@ -467,10 +469,12 @@ written into the spec or plan by the pull request; the reviewer checking that no
 slipped in; `git` as the only required tool with the five ways to reach GitHub; the CLA; the 7-day rule
 for review changes; how the circle grows; the owner choosing and reading every issue; model names with
 their closest equivalents; the contributor's own `.private-terms`; issues and the owner's answers in
-English with a Ukrainian translation, everything else in English only.
+English with a Ukrainian translation, everything else in English only; the three labels `agent-task`,
+`ready` and `needs-decision`, with no `in-progress` or `blocked` label and GitHub's `good first issue`,
+`help wanted` and `question` deleted.
 
 Marked **[default]** above and left to the owner to change: no UI tasks at first; the issue template's
-fields; the label scheme (also open for the grill); the watcher proposing releases in one batch; numbered
+fields; the watcher proposing releases in one batch; numbered
 questions in one comment; the pull request's contents and branch names; dependencies only from the plan;
 flaky tests reported, not patched; the CI settings for later; a licence grant rather than an assignment;
 cla-assistant.io and the interim comment; signatures outside the repository; contributors' names only in
@@ -495,8 +499,8 @@ None of these are made yet.
    rule that project rules override global settings, memory and habits.
 3. `CONTRIBUTING.md`: a section on taking an issue (Triage role, fork, CLA, timers), and a pointer to the
    agent instructions.
-4. `.github/ISSUE_TEMPLATE/agent-task.md` with the fields from "Issue body" and the translation
-   heading from "Language".
+4. `.github/ISSUE_TEMPLATE/agent-task.md` with the fields from "Issue body", the translation heading
+   from "Language", and the `agent-task` label.
 5. The pull request template: `Closes #`, decisions written with links, departures from the plan,
    checks that ran, the CLA box.
 6. `CLA.md`, read by a lawyer, and an ADR for the contributor licence agreement.
@@ -506,7 +510,8 @@ None of these are made yet.
 9. Prompts for the owner's watcher and reviewer roles, so any session can play them. They live in the
    public repository **[designer's call]**: they hold nothing private, and a review that only works
    while its checklist is secret does not work. They join the sensitive paths of step 2.
-10. The labels on GitHub, after the grill.
+10. The labels on GitHub: create `agent-task`, `ready` and `needs-decision`; delete `good first issue`,
+    `help wanted` and `question`.
 11. Repository settings: Triage for contributors, interaction limits, pull requests restricted to
     collaborators; workflow approval for outside collaborators once CI is back.
 12. The plan template: a "Checked against main at" line and a "Rulings" section in every plan.
