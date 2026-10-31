@@ -8,10 +8,13 @@ import {
   isValidSetting,
   LANGUAGES,
   PLACES_OPEN,
+  RUNOUT_POLICIES,
   SETTINGS,
   type SettingKey,
   type SettingScope,
   type Settings,
+  SWAP_STRATEGIES,
+  spoolChangeRangeInverted,
   type UserSettingKey,
 } from '@plastic-barrel/core';
 import type { FastifyInstance } from 'fastify';
@@ -97,6 +100,18 @@ const USER_FIELDS = {
     ...bounds('clearMaxS'),
     description:
       'The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet.',
+  },
+  spoolChangeMinS: {
+    type: 'integer',
+    ...bounds('spoolChangeMinS'),
+    description:
+      'The shortest time a person takes to change a spool, in seconds. At most `spoolChangeMaxS` (`spool_change_range_inverted`).',
+  },
+  spoolChangeMaxS: {
+    type: 'integer',
+    ...bounds('spoolChangeMaxS'),
+    description:
+      'The longest time a person takes to change a spool, in seconds. Kept for the scheduler, which will plan spool changes with it; nothing uses it yet.',
   },
   displayStyleComputer: {
     type: 'string',
@@ -291,6 +306,89 @@ const FARM_FIELDS = {
     description:
       'The commands of a controlled measurement, one command per line, at most 5 lines. Every line is a named command with `KEY=VALUE` parameters, such as `BED_MESH_CALIBRATE PROFILE=plastic_barrel`; commands that write the configuration or take over the heaters are refused.',
   },
+  swapThresholdMin: {
+    type: 'integer',
+    ...bounds('swapThresholdMin'),
+    description:
+      'How much idle time, in minutes, a lower-priority plate must save to go ahead of the plate the scheduler would otherwise pick. 1440 turns the saving rule off in practice.',
+  },
+  swapStrategy: {
+    type: 'string',
+    enum: [...SWAP_STRATEGIES],
+    description:
+      'How the scheduler walks down its candidate plates: `step_by_step` (each step down must save the threshold against the current pick), `cheapest_saving` (the cheapest plate that saves it against the top pick) or `priority_only` (no saving rule, pure priority).',
+  },
+  reservationMinSavingMin: {
+    type: 'integer',
+    ...bounds('reservationMinSavingMin'),
+    description:
+      'How many minutes a new choice must save to replace a plate already reserved for a printer. A deadline or a change of presence replaces it anyway.',
+  },
+  runoutPolicy: {
+    type: 'string',
+    enum: [...RUNOUT_POLICIES],
+    description:
+      '`product_first`: a wait for a spool swap counts as idle time like any other. `spool_timing_first`: a plate that would run out with nobody there to swap the spool is a last resort.',
+  },
+  blockMarginPct: {
+    type: 'integer',
+    ...bounds('blockMarginPct'),
+    description:
+      'The share of a plate’s duration, in percent, that must end before a print block starts, plus its overrun. The larger of this and `blockMarginMin` applies.',
+  },
+  blockMarginMin: {
+    type: 'integer',
+    ...bounds('blockMarginMin'),
+    description:
+      'The shortest margin, in minutes, that a plate must end before a print block starts, plus its overrun.',
+  },
+  blockedPrintsCall: {
+    type: 'string',
+    enum: choices('blockedPrintsCall'),
+    description:
+      'Whether a print that finishes on a blocked printer counts toward calling people to clear plates: `on` or `off`.',
+  },
+  deadlineWarningLeadH: {
+    type: 'integer',
+    ...bounds('deadlineWarningLeadH'),
+    description:
+      'How many hours before a forecast miss the owner is warned. An order may have its own value.',
+  },
+  deadlineMarginPct: {
+    type: 'integer',
+    ...bounds('deadlineMarginPct'),
+    description:
+      'How much of the work left an order must finish ahead of its deadline, in percent, before it counts as on time. An order may have its own value.',
+  },
+  preheatMin: {
+    type: 'integer',
+    ...bounds('preheatMin'),
+    description:
+      'How many minutes the bed takes to heat for a print. A conservative value the printer is guaranteed to stay within, never less.',
+  },
+  startMeshMin: {
+    type: 'integer',
+    ...bounds('startMeshMin'),
+    description:
+      'How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less.',
+  },
+  dropInMin: {
+    type: 'integer',
+    ...bounds('dropInMin'),
+    description: 'How many minutes a drop-in lasts when the person does not say.',
+  },
+  fullSpoolG: {
+    type: 'integer',
+    ...bounds('fullSpoolG'),
+    description:
+      'The weight in grams assumed for a new spool after a swap, when Spoolman does not say.',
+  },
+  runoutIdleMaxMin: {
+    type: 'integer',
+    ...bounds('runoutIdleMaxMin'),
+    description:
+      'The longest time, in minutes, a printer may stand idle after a spool runs out and still get advice about the runout.',
+  },
 } satisfies Record<SettingKey, Field>;
 /** The same fields looked up by a key that is only known at run time. */
 const FIELDS: Record<SettingKey, Field> = FARM_FIELDS;
@@ -360,6 +458,8 @@ const AllSettings = Type.Object({
   visitIdleAllowance: field('visitIdleAllowance'),
   clearMinS: field('clearMinS'),
   clearMaxS: field('clearMaxS'),
+  spoolChangeMinS: field('spoolChangeMinS'),
+  spoolChangeMaxS: field('spoolChangeMaxS'),
   telegramGroupS: field('telegramGroupS'),
   hostTemperatureLimitC: field('hostTemperatureLimitC'),
   mcuTemperatureLimitC: field('mcuTemperatureLimitC'),
@@ -383,6 +483,20 @@ const AllSettings = Type.Object({
   bedSoakMin: field('bedSoakMin'),
   bedNozzleTempC: field('bedNozzleTempC'),
   bedCommand: field('bedCommand'),
+  swapThresholdMin: field('swapThresholdMin'),
+  swapStrategy: field('swapStrategy'),
+  reservationMinSavingMin: field('reservationMinSavingMin'),
+  runoutPolicy: field('runoutPolicy'),
+  blockMarginPct: field('blockMarginPct'),
+  blockMarginMin: field('blockMarginMin'),
+  blockedPrintsCall: field('blockedPrintsCall'),
+  deadlineWarningLeadH: field('deadlineWarningLeadH'),
+  deadlineMarginPct: field('deadlineMarginPct'),
+  preheatMin: field('preheatMin'),
+  startMeshMin: field('startMeshMin'),
+  dropInMin: field('dropInMin'),
+  fullSpoolG: field('fullSpoolG'),
+  runoutIdleMaxMin: field('runoutIdleMaxMin'),
   displayStyleComputer: field('displayStyleComputer'),
   displayPlacesComputer: field('displayPlacesComputer'),
   displaySortComputer: field('displaySortComputer'),
@@ -393,7 +507,10 @@ const AllSettings = Type.Object({
   animations: field('animations'),
   tabBadge: field('tabBadge'),
 });
-/** Settings a person cannot override: the farm's, and a printer model's and a printer's. */
+/**
+ * Settings a person cannot override: the farm's, a printer model's and a printer's, and the
+ * scheduler's settings that belong to the farm, the equipment or an order.
+ */
 const FARM_ONLY = [
   'telegramGroupS',
   'hostTemperatureLimitC',
@@ -418,6 +535,20 @@ const FARM_ONLY = [
   'bedSoakMin',
   'bedNozzleTempC',
   'bedCommand',
+  'swapThresholdMin',
+  'swapStrategy',
+  'reservationMinSavingMin',
+  'runoutPolicy',
+  'blockMarginPct',
+  'blockMarginMin',
+  'blockedPrintsCall',
+  'deadlineWarningLeadH',
+  'deadlineMarginPct',
+  'preheatMin',
+  'startMeshMin',
+  'dropInMin',
+  'fullSpoolG',
+  'runoutIdleMaxMin',
 ] as const satisfies readonly SettingKey[];
 /** Settings only a person has; the farm has no value for them. */
 const PERSONAL = [
@@ -440,6 +571,8 @@ const AllChanges = Type.Object({
   visitIdleAllowance: nullable('visitIdleAllowance'),
   clearMinS: nullable('clearMinS'),
   clearMaxS: nullable('clearMaxS'),
+  spoolChangeMinS: nullable('spoolChangeMinS'),
+  spoolChangeMaxS: nullable('spoolChangeMaxS'),
   telegramGroupS: nullable('telegramGroupS'),
   hostTemperatureLimitC: nullable('hostTemperatureLimitC'),
   mcuTemperatureLimitC: nullable('mcuTemperatureLimitC'),
@@ -463,6 +596,20 @@ const AllChanges = Type.Object({
   bedSoakMin: nullable('bedSoakMin'),
   bedNozzleTempC: nullable('bedNozzleTempC'),
   bedCommand: nullable('bedCommand'),
+  swapThresholdMin: nullable('swapThresholdMin'),
+  swapStrategy: nullable('swapStrategy'),
+  reservationMinSavingMin: nullable('reservationMinSavingMin'),
+  runoutPolicy: nullable('runoutPolicy'),
+  blockMarginPct: nullable('blockMarginPct'),
+  blockMarginMin: nullable('blockMarginMin'),
+  blockedPrintsCall: nullable('blockedPrintsCall'),
+  deadlineWarningLeadH: nullable('deadlineWarningLeadH'),
+  deadlineMarginPct: nullable('deadlineMarginPct'),
+  preheatMin: nullable('preheatMin'),
+  startMeshMin: nullable('startMeshMin'),
+  dropInMin: nullable('dropInMin'),
+  fullSpoolG: nullable('fullSpoolG'),
+  runoutIdleMaxMin: nullable('runoutIdleMaxMin'),
   displayStyleComputer: nullable('displayStyleComputer'),
   displayPlacesComputer: nullable('displayPlacesComputer'),
   displaySortComputer: nullable('displaySortComputer'),
@@ -510,6 +657,11 @@ function touchesClearingRange(body: Record<string, unknown>): boolean {
   return 'clearMinS' in body || 'clearMaxS' in body;
 }
 
+/** Whether the body sets or clears either end of the spool change time range. */
+function touchesSpoolChangeRange(body: Record<string, unknown>): boolean {
+  return 'spoolChangeMinS' in body || 'spoolChangeMaxS' in body;
+}
+
 /** A layer with the body applied: a value replaces the stored one, null removes it. */
 function withChanges(stored: Partial<Settings>, body: Record<string, unknown>): Partial<Settings> {
   const result: Record<string, unknown> = { ...stored };
@@ -523,6 +675,10 @@ function withChanges(stored: Partial<Settings>, body: Record<string, unknown>): 
 const INVERTED = fail(
   'clearing_range_inverted',
   'The shortest clearing time (clearMinS) would be longer than the longest (clearMaxS)',
+);
+const SPOOL_CHANGE_INVERTED = fail(
+  'spool_change_range_inverted',
+  'The shortest spool change time (spoolChangeMinS) would be longer than the longest (spoolChangeMaxS)',
 );
 
 /**
@@ -563,9 +719,10 @@ export function settingsRoutes(app: FastifyInstance, deps: { settings: SettingsS
         description:
           'Changes farm values. Keys left out keep their value; a farm value cannot be cleared, ' +
           'so null is refused, and so is a setting that only a person holds (`personal_setting`). A change of `clearMinS` or `clearMaxS` that leaves the shortest ' +
-          'clearing time above the longest is refused (`clearing_range_inverted`); a person whose ' +
-          'own value it inverts keeps theirs, and the other end moves to it in their effective ' +
-          'settings.',
+          'clearing time above the longest is refused (`clearing_range_inverted`); a change of ' +
+          '`spoolChangeMinS` or `spoolChangeMaxS` does the same for spool changes ' +
+          '(`spool_change_range_inverted`). A person whose own value it inverts keeps theirs, and ' +
+          'the other end moves to it in their effective settings.',
         body: FarmChanges,
         response: { 200: SettingsBody, 400: ErrorBody },
       },
@@ -578,6 +735,12 @@ export function settingsRoutes(app: FastifyInstance, deps: { settings: SettingsS
         clearingRangeInverted(withChanges(await deps.settings.farm(), request.body), {})
       ) {
         return reply.code(400).send(INVERTED);
+      }
+      if (
+        touchesSpoolChangeRange(request.body) &&
+        spoolChangeRangeInverted(withChanges(await deps.settings.farm(), request.body), {})
+      ) {
+        return reply.code(400).send(SPOOL_CHANGE_INVERTED);
       }
       // problem() refused every null above.
       await deps.settings.setFarm(request.body as Partial<Settings>);
@@ -596,7 +759,8 @@ export function settingsRoutes(app: FastifyInstance, deps: { settings: SettingsS
           'so the farm value applies again. Farm-only settings are refused, and so is an API ' +
           'token: personal settings change from a signed-in session only. A change of ' +
           '`clearMinS` or `clearMaxS` that leaves your shortest clearing time above your longest, ' +
-          'counting the farm values you follow, is refused (`clearing_range_inverted`).',
+          'counting the farm values you follow, is refused (`clearing_range_inverted`); the same ' +
+          'holds for `spoolChangeMinS` and `spoolChangeMaxS` (`spool_change_range_inverted`).',
         body: OverrideChanges,
         response: { 200: SettingsBody, 400: ErrorBody, 403: ErrorBody },
       },
@@ -622,6 +786,15 @@ export function settingsRoutes(app: FastifyInstance, deps: { settings: SettingsS
         )
       ) {
         return reply.code(400).send(INVERTED);
+      }
+      if (
+        touchesSpoolChangeRange(request.body) &&
+        spoolChangeRangeInverted(
+          await deps.settings.farm(),
+          withChanges(await deps.settings.mine(userId), request.body),
+        )
+      ) {
+        return reply.code(400).send(SPOOL_CHANGE_INVERTED);
       }
       await deps.settings.setMine(userId, request.body);
       return answer(userId);

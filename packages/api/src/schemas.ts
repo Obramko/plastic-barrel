@@ -113,6 +113,31 @@ export const PrinterPlace = Type.Object(
   { description: 'The cell the printer stands in, counted from 0, with the place name.' },
 );
 
+export const PrinterLocation = Type.Object(
+  {
+    id: Type.String(),
+    name: Type.String(),
+  },
+  {
+    description:
+      'The location the printer is in: the location of its place, or the default location for a ' +
+      'printer without a place.',
+  },
+);
+
+export const PrinterPower = Type.Object(
+  {
+    sourceId: Type.String(),
+    sourceName: Type.String(),
+    cost: Type.Integer({ minimum: 1 }),
+  },
+  {
+    description:
+      'The power source the printer draws from while it heats, and the units of its capacity the ' +
+      'printer holds then.',
+  },
+);
+
 export const PlaceKind = Type.Union([
   Type.Literal('rack'),
   Type.Literal('table'),
@@ -126,6 +151,7 @@ export const Place = Type.Object({
   rows: Type.Integer(),
   columns: Type.Integer(),
   sort: Type.Integer(),
+  locationId: Type.String({ description: 'The location the place is at.' }),
   createdAt: DateTime,
 });
 
@@ -320,6 +346,8 @@ export const PrinterView = Type.Object({
   name: Type.String(),
   tags: Type.Array(Type.String()),
   place: Nullable(PrinterPlace),
+  location: PrinterLocation,
+  power: Nullable(PrinterPower),
   profileId: Nullable(Type.String({ description: 'The printer’s profile (spec 3.2b).' })),
   photo: Nullable(PrinterPhoto),
   hiddenCameras: Type.Array(CameraName, {
@@ -448,6 +476,34 @@ export const PrinterView = Type.Object({
     description: 'Trouble the printer reports about itself that has not cleared yet, oldest first.',
   }),
   bedLevel: BedLevel,
+  spool: Nullable(
+    Type.Object(
+      {
+        id: Nullable(
+          Type.String({
+            description: 'The Spoolman spool id; null for a filament entered by hand.',
+          }),
+        ),
+        material: Type.String(),
+        colour: Type.String({
+          description: 'As Spoolman or the person gave it, such as `FF8800` or `orange`.',
+        }),
+        remainingG: Nullable(
+          Type.Number({
+            description: 'Grams left, the low end of the estimate; null when unknown.',
+          }),
+        ),
+        initialG: Nullable(
+          Type.Number({ description: 'The weight of a full spool; null when unknown.' }),
+        ),
+        source: Type.Union([Type.Literal('spoolman'), Type.Literal('manual')]),
+      },
+      {
+        description:
+          'The filament loaded (scheduler spec 8.1): the active Spoolman spool, or a filament entered by hand, which wins; null when neither is known.',
+      },
+    ),
+  ),
 });
 
 export const Notification = Type.Object({
@@ -501,6 +557,16 @@ export const Notification = Type.Object({
       },
     ),
   ),
+  recipientIds: Nullable(
+    Type.Array(Type.String(), {
+      description:
+        'The people the notification is for; only they see it in the centre and on the event ' +
+        'stream. Null means everyone.',
+    }),
+  ),
+  toGroupChats: Type.Boolean({
+    description: 'Whether the bots post it in the group chats too.',
+  }),
   createdAt: DateTime,
   readAt: Nullable(
     Type.Unsafe<Date>({

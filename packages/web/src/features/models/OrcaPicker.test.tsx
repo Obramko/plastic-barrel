@@ -4,7 +4,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App.tsx';
-import { fakeFetch, me, rectangle, TEST_NOW, visitPlan } from '../../test/fixtures.ts';
+import { fakeFetch, me, rectangle, TEST_NOW, visitResponse } from '../../test/fixtures.ts';
 import { firstVariant } from './OrcaPicker.tsx';
 
 const clock = new FakeClock(TEST_NOW);
@@ -74,7 +74,7 @@ function serve(options: { limited?: { tokenUsed: boolean } } = {}) {
       };
     }
     if (path === '/api/printers') return { status: 200, body: [] };
-    if (path === '/api/visit') return { status: 200, body: visitPlan() };
+    if (path === '/api/visit') return { status: 200, body: visitResponse() };
     if (path === '/api/catalog/orca/vendors') {
       if (options.limited !== undefined) return limited();
       return {

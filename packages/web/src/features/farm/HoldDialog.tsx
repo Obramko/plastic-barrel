@@ -10,9 +10,11 @@ import { HOLD_KEY } from '../../app/hold.ts';
 import { NOTIFICATIONS_KEY, VISIT_KEY } from '../../app/printers.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
+import { Checkbox } from '../../ui/Checkbox.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
+import { Select } from '../../ui/Select.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { differs, useUnsavedChanges } from '../../ui/unsavedChanges.tsx';
 
@@ -22,6 +24,10 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 type Ends = 'by_hand' | 'at_time';
+
+/** Whom the hold is told to; a hold covers the whole farm, so "location" is everyone who works here. */
+const TELL = ['nobody', 'on_shift', 'location', 'admins'] as const;
+type Tell = (typeof TELL)[number];
 
 /** After the server took a change: the hold, the visit it changes and the announcement. */
 function useHoldChanged() {
@@ -46,13 +52,21 @@ function HoldForm({ hold, onDone }: { hold: ClearingHold | null; onDone: () => v
   const keptDay = hold?.endsAt == null ? null : dates.day(new Date(hold.endsAt));
   /** The day the person picked; until they do, the time alone decides the day. */
   const [pickedDay, setPickedDay] = useState<DayKey | null>(null);
+  // A changed hold starts from whom it tells; one picked by hand shows as nobody and is kept.
+  const stored = hold?.announce.recipients;
+  const [tell, setTell] = useState<Tell>(
+    typeof stored === 'string' && (TELL as readonly string[]).includes(stored)
+      ? (stored as Tell)
+      : 'nobody',
+  );
+  const [groupChats, setGroupChats] = useState(hold?.announce.groupChats ?? false);
   const [endError, setEndError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [loaded] = useState(() => ({ note, ends, time, pickedDay }));
+  const [loaded] = useState(() => ({ note, ends, time, pickedDay, tell, groupChats }));
   const formRef = useRef<HTMLFormElement>(null);
   const unsaved = useUnsavedChanges({
-    isDirty: differs({ note, ends, time, pickedDay }, loaded),
+    isDirty: differs({ note, ends, time, pickedDay, tell, groupChats }, loaded),
     onSave: save,
     formRef,
   });
@@ -97,7 +111,14 @@ function HoldForm({ hold, onDone }: { hold: ClearingHold | null; onDone: () => v
     setError(null);
     try {
       const { data, error: failure } = await api.PUT('/api/hold', {
-        body: { note: note.trim(), endsAt: at === null ? null : at.toISOString() },
+        body: {
+          note: note.trim(),
+          endsAt: at === null ? null : at.toISOString(),
+          // Left out, the server keeps the hold's choice, so an edit of the note does not reset it.
+          ...(hold !== null && tell === loaded.tell && groupChats === loaded.groupChats
+            ? {}
+            : { announce: { recipients: tell, groupChats } }),
+        },
       });
       if (data === undefined) {
         setError(errorMessage(failure) ?? t`The server did not accept the hold.`);
@@ -127,7 +148,7 @@ function HoldForm({ hold, onDone }: { hold: ClearingHold | null; onDone: () => v
         <p className="m-0 text-muted">
           <Trans>
             While the hold lasts, everyone is asked to leave finished prints on the beds, and nobody
-            is called to the farm. Everyone who works with the printers is told at once.
+            is called to the farm.
           </Trans>
         </p>
         <TextField
@@ -185,6 +206,21 @@ function HoldForm({ hold, onDone }: { hold: ClearingHold | null; onDone: () => v
             />
           </div>
         )}
+        <Select
+          label={t`Tell`}
+          layout="stacked"
+          value={tell}
+          onChange={(value) => setTell(TELL.find((choice) => choice === value) ?? 'nobody')}
+          options={[
+            { id: 'nobody', label: t`Nobody` },
+            { id: 'on_shift', label: t`People on shift` },
+            { id: 'location', label: t`Everyone who works at the farm` },
+            { id: 'admins', label: t`Admins` },
+          ]}
+        />
+        <Checkbox isSelected={groupChats} onChange={setGroupChats}>
+          <Trans>Tell the group chats too</Trans>
+        </Checkbox>
         {error !== null && <Alert tone="error">{error}</Alert>}
         <div className="flex flex-wrap justify-end gap-2">
           <Button onPress={() => unsaved.confirmLeave(onDone)}>
@@ -238,7 +274,7 @@ export function EndHoldDialog({ isOpen, onClose }: { isOpen: boolean; onClose: (
       confirmIcon={PlayOutline}
       confirmLabel={t`End hold`}
       onConfirm={async () => {
-        const { response, error: failure } = await api.DELETE('/api/hold');
+        const { response, error: failure } = await api.DELETE('/api/hold', { body: {} });
         // Already ended, by someone else or at its end time: there is nothing left to end.
         if (!response.ok && response.status !== 404) {
           return errorMessage(failure) ?? t`The server did not end the hold.`;
@@ -249,8 +285,8 @@ export function EndHoldDialog({ isOpen, onClose }: { isOpen: boolean; onClose: (
     >
       <p className="m-0">
         <Trans>
-          Plates can be cleared again, and people are called to the farm as usual. Everyone who
-          works with the printers is told.
+          Plates can be cleared again, and people are called to the farm as usual. The end is told
+          to the people chosen when the hold was set or last changed.
         </Trans>
       </p>
     </ConfirmDialog>

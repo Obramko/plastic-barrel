@@ -44,6 +44,40 @@ describe('NotificationRepository', () => {
     });
   }
 
+  it('old notifications have null recipients and reach everyone', async () => {
+    const plain = await add('Mittens', '01:00');
+    expect(plain).toMatchObject({ recipientIds: null, toGroupChats: true });
+    for (const userId of [mittens, socks]) {
+      expect(await notifications.countUnread(userId)).toBe(1);
+    }
+  });
+
+  it('a notification for two people is listed and counted for them only', async () => {
+    const accounts = new AccountRepository(test.db, () => []);
+    const tiger = (await accounts.createUser('tiger', 'hash', ['viewer'])).id;
+    await notifications.add({
+      kind: 'print_block_set',
+      printerId: null,
+      printerName: '',
+      reason: null,
+      recipientIds: [mittens, socks],
+      toGroupChats: false,
+      createdAt: at('03:00'),
+    });
+    const list = (userId: string) => notifications.list({ userId, limit: 10, unreadOnly: false });
+    expect(await list(mittens)).toEqual([
+      expect.objectContaining({
+        kind: 'print_block_set',
+        recipientIds: [mittens, socks],
+        toGroupChats: false,
+      }),
+    ]);
+    expect(await list(socks)).toHaveLength(1);
+    expect(await list(tiger)).toEqual([]);
+    expect(await notifications.countUnread(tiger)).toBe(0);
+    expect(await notifications.countUnread(socks)).toBe(1);
+  });
+
   it('lists newest first with the reason', async () => {
     await add('Mittens', '01:00');
     await notifications.add({

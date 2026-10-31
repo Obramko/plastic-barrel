@@ -108,6 +108,16 @@ describe('error codes', () => {
       'clearing_range_inverted',
     ],
     [
+      'an inverted spool change time range',
+      {
+        method: 'PUT',
+        url: '/api/settings/farm',
+        payload: { spoolChangeMinS: 400, spoolChangeMaxS: 300 },
+      },
+      400,
+      'spool_change_range_inverted',
+    ],
+    [
       'personal settings from a token',
       { method: 'PUT', url: '/api/settings/mine', as: 'token', payload: {} },
       403,

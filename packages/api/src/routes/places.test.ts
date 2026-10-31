@@ -1,3 +1,4 @@
+import { LocationRepository } from '@plastic-barrel/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestApp, type TestApp } from '../test-app.ts';
 
@@ -91,6 +92,67 @@ describe('place routes', () => {
     expect(created.json().place).toEqual({ id: tower, name: 'Cat tower', row: 1, column: 2 });
   });
 
+  it("shows the printer's location, which follows its place", async () => {
+    const withoutPlace = (await addPrinter('Socks', null)).json();
+    expect(withoutPlace.location).toMatchObject({ name: 'Farm' });
+    expect((await printer(luna)).location).toEqual(withoutPlace.location);
+
+    const annex = await new LocationRepository(t.database.db).create({
+      name: 'Annex',
+      timeZone: null,
+    });
+    const moved = await t.app.inject({
+      method: 'PATCH',
+      url: `/api/places/${tower}`,
+      cookies: { pb_session: admin },
+      payload: { locationId: annex.id },
+    });
+    expect(moved.statusCode).toBe(200);
+    expect(moved.json().locationId).toBe(annex.id);
+    expect((await printer(luna)).location).toEqual({ id: annex.id, name: 'Annex' });
+    expect((await printer(withoutPlace.id)).location).toEqual(withoutPlace.location);
+  });
+
+  it("announces the printers' new location on the event stream when a place moves", async () => {
+    const garage = await new LocationRepository(t.database.db).create({
+      name: 'Garage',
+      timeZone: null,
+    });
+    const seen: Array<{ name: string; location: string }> = [];
+    t.hooks.printerUpdated.tap('places-test', (view) => {
+      seen.push({ name: view.name, location: view.location.name });
+    });
+    const moved = await t.app.inject({
+      method: 'PATCH',
+      url: `/api/places/${tower}`,
+      cookies: { pb_session: admin },
+      payload: { locationId: garage.id },
+    });
+    expect(moved.statusCode).toBe(200);
+    expect(seen).toContainEqual({ name: 'Luna', location: 'Garage' });
+    expect(seen).not.toContainEqual({ name: 'Socks', location: 'Garage' });
+  });
+
+  it('refuses a place in an unknown location', async () => {
+    const unknown = '00000000-0000-4000-8000-000000000000';
+    const created = await addPlace({
+      name: 'Nowhere',
+      kind: 'floor',
+      rows: 1,
+      columns: 1,
+      locationId: unknown,
+    });
+    expect(created.statusCode).toBe(400);
+    expect(created.json().code).toBe('unknown_location');
+    const moved = await t.app.inject({
+      method: 'PATCH',
+      url: `/api/places/${tower}`,
+      cookies: { pb_session: admin },
+      payload: { locationId: unknown },
+    });
+    expect(moved.statusCode).toBe(400);
+  });
+
   it('refuses an occupied cell with 409 and a cell outside the place with 400', async () => {
     const taken = await addPrinter('Mittens', { placeId: tower, row: 1, column: 2 });
     expect(taken.statusCode).toBe(409);
@@ -138,6 +200,42 @@ describe('place routes', () => {
     expect(response.statusCode).toBe(200);
     expect(response.json()).toMatchObject({ name: 'Scratching post', rows: 3, columns: 3 });
     expect((await printer(luna)).place?.name).toBe('Scratching post');
+  });
+
+  it('refuses to delete a place with an open print block, and deletes it after the block is lifted', async () => {
+    const place = (await addPlace({ name: 'Cat tree', kind: 'rack', rows: 1, columns: 1 })).json()
+      .id;
+    const block = await t.printBlocks.create(
+      {
+        scope: { kind: 'place', id: place },
+        note: 'neighbours sleep',
+        timing: { kind: 'once', from: null, until: null },
+        policy: {
+          overrunMin: 0,
+          preheatBeforeEndMin: 0,
+          autoStartAfter: false,
+          measurementsAllowed: false,
+        },
+        announce: { recipients: 'nobody', groupChats: false },
+        setById: null,
+        setBy: 'whiskers',
+      },
+      t.clock.now(),
+    );
+    const refused = await t.app.inject({
+      method: 'DELETE',
+      url: `/api/places/${place}`,
+      cookies: { pb_session: admin },
+    });
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json().code).toBe('place_has_blocks');
+    await t.printBlocks.lift(block.id, 'whiskers', t.clock.now());
+    const removed = await t.app.inject({
+      method: 'DELETE',
+      url: `/api/places/${place}`,
+      cookies: { pb_session: admin },
+    });
+    expect(removed.statusCode).toBe(204);
   });
 
   it('unplaces the printers of a deleted place', async () => {

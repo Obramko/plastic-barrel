@@ -17,12 +17,16 @@ import {
   FarmSecretRepository,
   type FileStore,
   HoldRepository,
+  LocationRepository,
   NotificationRepository,
   OnMyWayRepository,
   PlaceRepository,
+  PowerSourceRepository,
+  PrintBlockRepository,
   PrinterLogRepository,
   PrinterModelRepository,
   PrinterRepository,
+  ScheduleRepository,
   SettingsRepository,
   SystemStateRepository,
   type UserRecord,
@@ -49,6 +53,10 @@ export interface TestApp {
   channels: ChannelRepository;
   printers: PrinterRepository;
   places: PlaceRepository;
+  locations: LocationRepository;
+  powerSources: PowerSourceRepository;
+  printBlocks: PrintBlockRepository;
+  schedules: ScheduleRepository;
   models: PrinterModelRepository;
   /** The file store over a throwaway folder, which `close` removes. */
   files: FileStore;
@@ -99,6 +107,10 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const places = new PlaceRepository(database.db);
   const models = new PrinterModelRepository(database.db, storage.files);
   const notifications = new NotificationRepository(database.db);
+  const locations = new LocationRepository(database.db);
+  const powerSources = new PowerSourceRepository(database.db);
+  const printBlocks = new PrintBlockRepository(database.db);
+  const schedules = new ScheduleRepository(database.db);
   const system = new SystemStateRepository(database.db);
   const holds = new HoldRepository(database.db);
   const ways = new OnMyWayRepository(database.db);
@@ -111,6 +123,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
       bedMeasurements,
       printers,
       notifications,
+      locations,
       system,
       printerLog,
       holds,
@@ -140,6 +153,10 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     channels,
     printers,
     places,
+    locations,
+    powerSources,
+    printBlocks,
+    schedules,
     models,
     files: storage.files,
     secrets,
@@ -164,6 +181,10 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     channels,
     printers,
     places,
+    locations,
+    powerSources,
+    printBlocks,
+    schedules,
     models,
     files: storage.files,
     disk: storage.disk,

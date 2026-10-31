@@ -3,7 +3,9 @@ import { rectangleBed } from '@plastic-barrel/core';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AccountRepository } from './accounts.ts';
+import { LocationRepository } from './locations.ts';
 import { migrateTo, migrateToLatest } from './migrations.ts';
+import { PlaceRepository } from './places.ts';
 import { PrinterModelRepository } from './printer-models.ts';
 import { PrinterRepository } from './printers.ts';
 import { SettingsRepository } from './settings.ts';
@@ -150,7 +152,7 @@ describe('model and printer overrides', () => {
       test.db,
     );
     await expect(
-      sql`insert into setting_values (level, target_id, key, value, updated_at) values ('place', ${mittensProfile}, 'bedLimitMm', '0.3', now())`.execute(
+      sql`insert into setting_values (level, target_id, key, value, updated_at) values ('kennel', ${mittensProfile}, 'bedLimitMm', '0.3', now())`.execute(
         test.db,
       ),
     ).rejects.toThrow();
@@ -175,7 +177,7 @@ describe('model and printer overrides', () => {
   });
 
   it('drops a printer’s values with the printer, and a model’s and its profiles’ with the model', async () => {
-    await printers.delete(pumpkin);
+    await printers.delete(pumpkin, now);
     await models.deleteModel(mittens);
     const { rows } = await sql<{
       n: number;
@@ -183,6 +185,67 @@ describe('model and printer overrides', () => {
       test.db,
     );
     expect(rows[0]?.n).toBe(0);
+  });
+});
+
+describe('location, place and order values', () => {
+  const count = async (targetId: string) => {
+    const { rows } = await sql<{
+      n: number;
+    }>`select count(*)::int as n from setting_values where target_id = ${targetId}`.execute(
+      test.db,
+    );
+    return rows[0]?.n;
+  };
+  const insertRow = (level: string, targetId: string) =>
+    sql`insert into setting_values (level, target_id, key, value, updated_at) values (${level}, ${targetId}, 'coolingMin', '5', now())`.execute(
+      test.db,
+    );
+
+  it('accepts the location, place and order levels in the table', async () => {
+    const id = '6f1c2b9e-0a3d-4c5e-8f7a-1b2c3d4e5f61';
+    for (const level of ['location', 'place', 'order']) await insertRow(level, id);
+    expect(await count(id)).toBe(3);
+    await sql`delete from setting_values where target_id = ${id}`.execute(test.db);
+  });
+
+  it('deleting a place deletes its setting rows', async () => {
+    const places = new PlaceRepository(test.db);
+    const shelf = await places.create({ name: 'Nap shelf', kind: 'rack', rows: 1, columns: 1 });
+    await insertRow('place', shelf.id);
+    await places.delete(shelf.id, now);
+    expect(await count(shelf.id)).toBe(0);
+  });
+
+  it('deleting a location deletes its setting rows', async () => {
+    const locations = new LocationRepository(test.db);
+    const attic = await locations.create({ name: 'Attic', timeZone: null });
+    await insertRow('location', attic.id);
+    await locations.remove(attic.id, now);
+    expect(await count(attic.id)).toBe(0);
+  });
+
+  it('gathers the values a context reaches, by level and target', async () => {
+    const models = new PrinterModelRepository(test.db, storage.files);
+    const model = await models.createModel({
+      vendor: 'Whiskers Works',
+      name: 'Socks 180',
+      bed: { polygon: rectangleBed(180, 180), exclude: [], maxHeight: 180 },
+    });
+    await settings.setFarm({ coolingMin: 15 }, now);
+    await settings.setOverrides('model', model.id, { coolingMin: 25 }, now);
+    const place = '6f1c2b9e-0a3d-4c5e-8f7a-1b2c3d4e5f62';
+    await insertRow('place', place);
+    const values = await settings.valuesFor({ model: model.id, place, printer: whiskers });
+    expect(values).toEqual({
+      farm: { farm: expect.objectContaining({ coolingMin: 15 }) },
+      model: { [model.id]: { coolingMin: 25 } },
+      // coolingMin may not be stored at a place, so the row is read back as nothing.
+      place: { [place]: {} },
+      printer: { [whiskers]: {} },
+    });
+    await sql`delete from setting_values where target_id = ${place}`.execute(test.db);
+    await models.deleteModel(model.id);
   });
 });
 

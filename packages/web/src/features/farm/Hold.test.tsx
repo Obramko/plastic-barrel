@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App.tsx';
 import type { ClearingHold, Me, PrinterView } from '../../app/api.ts';
 import { activateLocale } from '../../i18n/i18n.ts';
-import { fakeFetch, me, printer, TEST_NOW, visitPlan } from '../../test/fixtures.ts';
+import { fakeFetch, me, printer, TEST_NOW, visitPlan, visitResponse } from '../../test/fixtures.ts';
 
 const clock = new FakeClock(TEST_NOW);
 
@@ -24,6 +24,7 @@ const visitors: ClearingHold = {
   setBy: 'whiskers',
   startedAt: '2026-10-26T23:00:00.000Z',
   endsAt: '2026-10-26T23:55:00.000Z',
+  announce: { recipients: 'nobody', groupChats: false },
 };
 
 const felix = printer({
@@ -38,6 +39,9 @@ const socks = printer({
   state: 'awaiting_clear',
   waitingSince: '2026-10-26T23:20:00.000Z',
 });
+
+/** What the dialog sends when the person leaves the choice of whom to tell as it is. */
+const nobody = { recipients: 'nobody', groupChats: false };
 
 const operator = me();
 const holder = me({
@@ -59,24 +63,29 @@ function serve(
     if (path === '/api/visit') {
       return {
         status: 200,
-        body: visitPlan({
-          onHold: options.onHold ?? false,
-          next: {
-            canGoAt: TEST_NOW.toISOString(),
-            shouldGoAt: options.onHold === true ? null : TEST_NOW.toISOString(),
-            printers: printers.map((p) => ({
-              id: p.id,
-              name: p.name,
-              readyAt: p.waitingSince ?? TEST_NOW.toISOString(),
-            })),
-          },
-        }),
+        body: visitResponse(
+          visitPlan({
+            onHold: options.onHold ?? false,
+            next: {
+              canGoAt: TEST_NOW.toISOString(),
+              shouldGoAt: options.onHold === true ? null : TEST_NOW.toISOString(),
+              printers: printers.map((p) => ({
+                id: p.id,
+                name: p.name,
+                readyAt: p.waitingSince ?? TEST_NOW.toISOString(),
+              })),
+            },
+          }),
+        ),
       };
     }
     if (path === '/api/hold' && method === 'GET') return { status: 200, body: { hold } };
     if (path === '/api/hold' && method === 'PUT') {
-      const { note, endsAt } = body as { note: string; endsAt: string | null };
-      hold = { ...visitors, note, endsAt, setBy: user.username };
+      const { note, endsAt, announce } = body as Pick<ClearingHold, 'note' | 'endsAt'> &
+        Partial<Pick<ClearingHold, 'announce'>>;
+      // Left out, a change keeps the hold's choice, as the server does.
+      const told = announce ?? hold?.announce ?? visitors.announce;
+      hold = { ...visitors, note, endsAt, setBy: user.username, announce: told };
       return { status: 200, body: { hold } };
     }
     if (path === '/api/printers/plate-cleared' && method === 'POST') {
@@ -274,6 +283,7 @@ describe('clearing hold (spec 4.2.15)', () => {
     expect(fetch.calls.find((call) => call.method === 'PUT')?.body).toEqual({
       note: 'visitors on site',
       endsAt: '2026-10-26T23:55:00.000Z',
+      announce: nobody,
     });
     expect(await screen.findByText(/— set by whiskers/)).toBeInTheDocument();
   });
@@ -294,6 +304,7 @@ describe('clearing hold (spec 4.2.15)', () => {
     expect(fetch.calls.filter((call) => call.method === 'PUT').at(-1)?.body).toEqual({
       note: 'film crew',
       endsAt: '2026-10-27T08:00:00.000Z',
+      announce: nobody,
     });
 
     await user.click(screen.getByRole('button', { name: 'Farm menu' }));
@@ -328,6 +339,7 @@ describe('clearing hold (spec 4.2.15)', () => {
     expect(fetch.calls.find((call) => call.method === 'PUT')?.body).toEqual({
       note: 'visitors on site',
       endsAt: '2026-10-27T23:44:00.000Z',
+      announce: nobody,
     });
   });
 
@@ -364,7 +376,31 @@ describe('clearing hold (spec 4.2.15)', () => {
     });
   });
 
-  it('sets a hold that ends on a picked day', async () => {
+  it('shows whom a changed hold tells, and keeps it unless the person changes it', async () => {
+    const user = userEvent.setup();
+    const admins = { recipients: 'admins', groupChats: true } as const;
+    const fetch = serve(holder, [felix], { hold: { ...visitors, announce: admins } });
+    renderApp(fetch);
+    await screen.findByText(/— set by whiskers/);
+    await user.click(await screen.findByRole('button', { name: 'Farm menu' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Change the hold…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Change the hold' });
+    expect(within(dialog).getByRole('button', { name: /Tell/ })).toHaveTextContent('Admins');
+    expect(
+      within(dialog).getByRole('checkbox', { name: 'Tell the group chats too' }),
+    ).toBeChecked();
+    const why = within(dialog).getByRole('textbox', { name: /Why/ });
+    await user.clear(why);
+    await user.type(why, 'film crew');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(fetch.calls.filter((call) => call.method === 'PUT').at(-1)?.body).toEqual({
+      note: 'film crew',
+      endsAt: '2026-10-26T23:55:00.000Z',
+    });
+  });
+
+  it('sets a hold that ends on a picked day, telling the people it is asked to', async () => {
     const user = userEvent.setup();
     const fetch = serve(holder, [felix]);
     renderApp(fetch);
@@ -372,6 +408,19 @@ describe('clearing hold (spec 4.2.15)', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'Hold clearing…' }));
     const dialog = await screen.findByRole('dialog', { name: 'Hold clearing' });
     await user.type(within(dialog).getByRole('textbox', { name: /Why/ }), 'vet visit');
+    // Nobody is told unless the person picks whom.
+    expect(within(dialog).getByRole('button', { name: /Tell/ })).toHaveTextContent('Nobody');
+    const chats = within(dialog).getByRole('checkbox', { name: 'Tell the group chats too' });
+    expect(chats).not.toBeChecked();
+    await user.click(within(dialog).getByRole('button', { name: /Tell/ }));
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Nobody',
+      'People on shift',
+      'Everyone who works at the farm',
+      'Admins',
+    ]);
+    await user.click(screen.getByRole('option', { name: 'People on shift' }));
+    await user.click(chats);
     await user.click(within(dialog).getByRole('radio', { name: 'At a time' }));
     fireEvent.change(within(dialog).getByLabelText(/End date/), {
       target: { value: '2026-11-02' },
@@ -382,6 +431,7 @@ describe('clearing hold (spec 4.2.15)', () => {
     expect(fetch.calls.find((call) => call.method === 'PUT')?.body).toEqual({
       note: 'vet visit',
       endsAt: '2026-11-02T09:00:00.000Z',
+      announce: { recipients: 'on_shift', groupChats: true },
     });
   });
 
@@ -411,6 +461,7 @@ describe('clearing hold (spec 4.2.15)', () => {
     expect(fetch.calls.find((call) => call.method === 'PUT')?.body).toEqual({
       note: 'vet visit',
       endsAt: '2026-10-27T08:00:00.000Z',
+      announce: nobody,
     });
   });
 

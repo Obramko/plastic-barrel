@@ -5,11 +5,14 @@ import { Link } from '@tanstack/react-router';
 import { type ReactNode, useId, useState } from 'react';
 import {
   errorMessage,
+  type LocationVisit,
   type PrinterView,
   useApi,
   type Visit,
   type VisitPlan,
+  type VisitResponse,
 } from '../../app/api.ts';
+import { mergeVisit } from '../../app/events.ts';
 import { VISIT_KEY, visitQuery } from '../../app/printers.ts';
 import { can, useMe } from '../../app/session.ts';
 import { Alert } from '../../ui/Alert.tsx';
@@ -35,11 +38,12 @@ function VisitPrinters({ visit }: { visit: Visit }) {
 }
 
 /**
- * Who is on the way to the farm (spec 4.8.6a), and the "I'm going" button for people who may clear
- * plates while a visit is planned. The person on the way sees when everyone is reminded again and
- * can take it back. The answer goes into the plan at once; the event stream confirms it.
+ * Who is on the way to a location (spec 4.8.6a), and the "I'm going" button for people who may clear
+ * plates while a visit is planned there. The person on the way sees when everyone is reminded again
+ * and can take it back. The answer goes into the location's plan at once; the event stream confirms
+ * it.
  */
-function OnMyWay({ plan, now }: { plan: VisitPlan; now: Date }) {
+function OnMyWay({ locationId, plan, now }: { locationId: string; plan: VisitPlan; now: Date }) {
   const { t } = useLingui();
   const time = useTimeText();
   const api = useApi();
@@ -58,23 +62,28 @@ function OnMyWay({ plan, now }: { plan: VisitPlan; now: Date }) {
     try {
       let onMyWay: VisitPlan['onMyWay'] = null;
       if (going) {
-        const { data, error } = await api.POST('/api/visit/on-my-way');
+        const { data, error } = await api.POST('/api/visit/on-my-way', {
+          params: { query: { locationId } },
+        });
         if (data === undefined) {
           setProblem(errorMessage(error) ?? t`The server did not take your answer.`);
           return;
         }
         onMyWay = data.onMyWay;
       } else {
-        const { response, error } = await api.DELETE('/api/visit/on-my-way');
+        const { response, error } = await api.DELETE('/api/visit/on-my-way', {
+          params: { query: { locationId } },
+        });
         // 404: it had already ended, as the event stream will say.
         if (!response.ok && response.status !== 404) {
           setProblem(errorMessage(error) ?? t`The server did not take your answer.`);
           return;
         }
       }
-      queryClient.setQueryData<VisitPlan>(VISIT_KEY, (current) =>
-        current === undefined ? current : { ...current, onMyWay },
-      );
+      queryClient.setQueryData<VisitResponse>(VISIT_KEY, (current) => {
+        const changed = mergeVisit(current, locationId, (was) => ({ ...was, onMyWay }));
+        return changed === null ? current : changed;
+      });
     } catch {
       setProblem(t`Could not reach the server. Try again.`);
     } finally {
@@ -114,9 +123,10 @@ function OnMyWay({ plan, now }: { plan: VisitPlan; now: Date }) {
   );
 }
 
-/** The earliest end of a running print still ahead, as the server gave it, or null. */
-function firstEnd(printers: PrinterView[], now: Date): Date | null {
+/** The earliest end of a running print in a location still ahead, as the server gave it, or null. */
+function firstEnd(printers: PrinterView[], locationId: string, now: Date): Date | null {
   const ends = printers
+    .filter((printer) => printer.location.id === locationId)
     .filter((printer) => printer.state === 'printing' && printer.endsAt !== null)
     .map((printer) => new Date(printer.endsAt as string))
     .filter((at) => at.getTime() > now.getTime())
@@ -131,30 +141,44 @@ export interface NextVisitProps {
 }
 
 /**
- * When a person can go to the printers next and whom they find then, as the server planned it (spec
- * 2.1.8). A smaller line says when they will be called, or that nobody is, and names the visit
- * after it. Once the call time has passed, the header says it is time to go. The browser only
- * formats the plan; it never works one out.
+ * One location's next visit, or the line that says it is loading or could not load (`entry` null,
+ * so the block keeps its place when the plan arrives): when a person can go to its printers next and whom they find then, as
+ * the server planned it (spec 2.1.8). A smaller line says when they will be called, or that nobody
+ * is, and names the visit after it. Once the call time has passed, the header says it is time to go.
+ * With more than one location the heading names the location. The browser only formats the plan; it
+ * never works one out.
  */
-export function NextVisit({ printers, now }: NextVisitProps) {
+function LocationBlock({
+  entry,
+  failed = false,
+  named,
+  printers,
+  now,
+}: {
+  entry: LocationVisit | null;
+  failed?: boolean;
+  named: boolean;
+  printers: PrinterView[];
+  now: Date;
+}) {
   const { t } = useLingui();
   const time = useTimeText();
   const titleId = useId();
-  const plan = useQuery(visitQuery(useApi()));
-
+  const next = entry?.plan.next;
   let body: ReactNode;
-  if (plan.data === undefined) {
+  if (entry === null || next === undefined) {
     body = (
-      <p className="m-0 text-muted" role={plan.isError ? 'alert' : 'status'}>
-        {plan.isError ? (
+      <p className="m-0 text-muted" role={failed ? 'alert' : 'status'}>
+        {failed ? (
           <Trans>Could not load the next visit.</Trans>
         ) : (
           <Trans>Loading the next visit…</Trans>
         )}
       </p>
     );
-  } else if (plan.data.next === null) {
-    const end = firstEnd(printers, now);
+  } else if (next === null) {
+    const { location } = entry;
+    const end = firstEnd(printers, location.id, now);
     const clock = end === null ? null : time.clock(end, now);
     body = (
       <div className="flex flex-col gap-1">
@@ -171,14 +195,15 @@ export function NextVisit({ printers, now }: NextVisitProps) {
       </div>
     );
   } else {
-    const { next, after } = plan.data;
+    const { plan } = entry;
+    const { after } = plan;
     const canGoAt = new Date(next.canGoAt);
     const shouldGoAt = next.shouldGoAt === null ? null : new Date(next.shouldGoAt);
     const wait = secondsUntil(canGoAt, now);
     const called = shouldGoAt !== null && secondsUntil(shouldGoAt, now) < NOW_WITHIN_S;
     // Seconds past the should-go time. Under a minute late is not worth saying.
     const late = shouldGoAt === null ? 0 : -secondsUntil(shouldGoAt, now);
-    const idle = plan.data.idleWithinAllowance.length;
+    const idle = plan.idleWithinAllowance.length;
     const remindClock =
       shouldGoAt === null || called || shouldGoAt.getTime() <= canGoAt.getTime()
         ? null
@@ -227,7 +252,7 @@ export function NextVisit({ printers, now }: NextVisitProps) {
         {remindClock !== null && (
           <p className="m-0 text-meta text-muted">{t`I’ll remind you at ${remindClock}`}</p>
         )}
-        {plan.data.onHold ? (
+        {plan.onHold ? (
           <p className="m-0 text-meta text-muted">{t`Nobody is called while clearing is on hold`}</p>
         ) : shouldGoAt === null ? (
           <p className="m-0 text-meta text-muted">
@@ -245,13 +270,53 @@ export function NextVisit({ printers, now }: NextVisitProps) {
     );
   }
 
+  const name = entry?.location.name ?? '';
+  const blockedNames =
+    entry === null ? '' : time.names(entry.plan.blocked.map((printer) => printer.name));
   return (
     <section aria-labelledby={titleId} className="flex min-w-0 flex-col gap-2">
       <h2 id={titleId} className="m-0 font-medium text-meta text-muted">
-        <Trans>Next visit</Trans>
+        {named ? t`Next visit · ${name}` : <Trans>Next visit</Trans>}
       </h2>
       {body}
-      {plan.data !== undefined && <OnMyWay plan={plan.data} now={now} />}
+      {blockedNames !== '' && (
+        <p className="m-0 text-meta text-muted">{t`Blocked: ${blockedNames}`}</p>
+      )}
+      {entry !== null && <OnMyWay locationId={entry.location.id} plan={entry.plan} now={now} />}
     </section>
+  );
+}
+
+/**
+ * The next visit of every location, in the server's order: one block each, named only when the farm
+ * has more than one location.
+ */
+export function NextVisit({ printers, now }: NextVisitProps) {
+  const visits = useQuery(visitQuery(useApi()));
+  const locations = visits.data?.locations;
+  return (
+    <div className="flex min-w-0 flex-col gap-4">
+      {locations === undefined ? (
+        <LocationBlock
+          key="only"
+          entry={null}
+          failed={visits.isError}
+          named={false}
+          printers={printers}
+          now={now}
+        />
+      ) : (
+        locations.map((entry) => (
+          <LocationBlock
+            // A farm of one location keeps the block that showed "loading" instead of starting a new one.
+            key={locations.length === 1 ? 'only' : entry.location.id}
+            entry={entry}
+            named={locations.length > 1}
+            printers={printers}
+            now={now}
+          />
+        ))
+      )}
+    </div>
   );
 }

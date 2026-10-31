@@ -12,8 +12,13 @@ export type PrinterView =
 /** A named spot where printers stand: a rack, a table or the floor, with a grid of cells. */
 export type Place =
   paths['/api/places']['get']['responses'][200]['content']['application/json'][number];
-/** The server's plan for the next visits (`GET /api/visit`); the app shows it and never computes one. */
-export type VisitPlan = paths['/api/visit']['get']['responses'][200]['content']['application/json'];
+/** The server's plans for the next visits (`GET /api/visit`), one per location, in list order. */
+export type VisitResponse =
+  paths['/api/visit']['get']['responses'][200]['content']['application/json'];
+/** A location with its plan; the app shows the plan and never computes one. */
+export type LocationVisit = VisitResponse['locations'][number];
+/** One location's plan for the next visits. */
+export type VisitPlan = LocationVisit['plan'];
 export type Visit = NonNullable<VisitPlan['next']>;
 export type SettingsBody =
   paths['/api/settings']['get']['responses'][200]['content']['application/json'];
@@ -55,6 +60,7 @@ const ERROR_TEXTS: Record<ErrorCode, MessageDescriptor> = {
   not_overridable_setting: msg`A printer model or a printer cannot have its own value for this setting.`,
   invalid_setting: msg`The server did not accept this value. Check the field.`,
   clearing_range_inverted: msg`The shortest clearing time cannot be longer than the longest.`,
+  spool_change_range_inverted: msg`The shortest spool change time cannot be longer than the longest.`,
   printer_not_found: msg`That printer is no longer on the farm.`,
   printer_not_started: msg`The printer was added but did not start. Check the server log.`,
   plate_in_use: msg`A print is still on the plate. Wait until it ends.`,
@@ -62,9 +68,16 @@ const ERROR_TEXTS: Record<ErrorCode, MessageDescriptor> = {
   diff_too_large: msg`The two versions differ too much to compare here.`,
   place_not_found: msg`That place no longer exists.`,
   unknown_place: msg`That place or cell no longer exists. Pick another one.`,
+  unknown_location: msg`That location no longer exists. Reload the page.`,
+  location_not_found: msg`That location no longer exists.`,
+  location_has_places: msg`This location still has places. Move or delete them first.`,
+  location_power_in_use: msg`A printer elsewhere still uses a power source of this location. Give it another one first.`,
+  location_is_default: msg`The default location cannot be deleted.`,
   outside: msg`That cell is outside the place. Pick another one.`,
   occupied: msg`That cell is already taken. Pick another one.`,
   shrink: msg`Printers would stand outside the new size. Move them first.`,
+  place_has_blocks: msg`A print block is set on this place. Lift it first.`,
+  printer_has_blocks: msg`A print block is set on this printer. Lift it first.`,
   model_not_found: msg`That printer model no longer exists.`,
   profile_not_found: msg`That printer profile no longer exists.`,
   unknown_model: msg`That printer model no longer exists. Reload the page.`,
@@ -92,11 +105,22 @@ const ERROR_TEXTS: Record<ErrorCode, MessageDescriptor> = {
   invalid_link_code: msg`The code is unknown, used or expired.`,
   link_not_found: msg`That chat is not linked.`,
   not_on_my_way: msg`You are not on your way right now.`,
+  no_filament_known: msg`The printer has no known filament yet.`,
+  no_unused_spool: msg`Spoolman has no unused spool of this filament left. Add one in Spoolman.`,
+  spoolman_unreachable: msg`Spoolman cannot be reached right now. Nothing changed.`,
   no_visit_planned: msg`The farm needs no visit right now.`,
   file_too_large: msg`The file is larger than the server accepts here.`,
   file_type_not_allowed: msg`The server does not accept this type of file here.`,
   storage_full: msg`The server is almost out of disk space, so it did not store the file.`,
   file_missing: msg`The server no longer has this file. Upload it again.`,
+  exception_not_found: msg`That schedule exception no longer exists.`,
+  block_not_found: msg`That print block no longer exists. Reload the page.`,
+  unknown_block_target: msg`The location, place or printer for this print block no longer exists. Reload the page.`,
+  location_required: msg`Choose a location: the farm has more than one.`,
+  power_source_not_found: msg`That power source no longer exists.`,
+  power_source_in_use: msg`Printers still draw from this power source. Point them elsewhere first.`,
+  power_source_other_location: msg`That power source is in another location than the printer.`,
+  unknown_power_source: msg`That power source no longer exists. Reload the page.`,
 };
 
 function isErrorCode(code: unknown): code is ErrorCode {

@@ -135,6 +135,33 @@ describe('notifications API', () => {
     expect(refused.statusCode).toBe(403);
   });
 
+  it('lists notifications for other people to an extension token, as its stream does', async () => {
+    const socksId = (await t.accounts.findUserByUsername('socks'))?.id ?? '';
+    const forSocks = await t.notifications.add({
+      kind: 'print_block_set',
+      printerId: null,
+      printerName: 'Tiger',
+      reason: null,
+      createdAt: at(5),
+      recipientIds: [socksId],
+      toGroupChats: false,
+    });
+    const created = await t.app.inject({
+      method: 'POST',
+      url: '/api/tokens',
+      cookies: { pb_session: whiskers },
+      payload: { name: 'cat-bot', permissions: ['notifications.view', 'channels.link'] },
+    });
+    const bot = await t.app.inject({
+      method: 'GET',
+      url: '/api/notifications',
+      headers: { authorization: `Bearer ${created.json().token}` },
+    });
+    expect(bot.json().map((n: { id: string }) => n.id)).toEqual([forSocks.id]);
+    expect((await list(whiskers)).json()).toEqual([]);
+    expect((await list(socks)).json().map((n: { id: string }) => n.id)).toEqual([forSocks.id]);
+  });
+
   it('deletes every notification for everyone, with notifications.manage only', async () => {
     const tiger = await add('Tiger', 1);
     await add('Luna', 2);

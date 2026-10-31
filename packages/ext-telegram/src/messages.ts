@@ -53,6 +53,27 @@ function printers(language: Language, count: number): string {
   return `${count} ${PRINTERS[language][new Intl.PluralRules(language).select(count)]}`;
 }
 
+/** The presence commands of a private chat (scheduler spec 4.2). */
+export type PresenceCommand = 'leaving' | 'staying' | 'skip' | 'coming' | 'dropby';
+
+/** What each presence command takes, as the answer to a command that was not understood. */
+const USAGE: Record<Language, Record<PresenceCommand, string>> = {
+  en: {
+    leaving: 'Say when you leave: /leaving or /leaving 18:00.',
+    staying: 'Say how long you stay: /staying 23:00.',
+    skip: 'Say which part of a day you skip: /skip tomorrow, /skip tomorrow morning or /skip tomorrow afternoon.',
+    coming: 'Say when you come: /coming tomorrow 10:00-20:00.',
+    dropby: 'Say when you drop by: /dropby 20:00-20:45 or /dropby 20:00 22:00.',
+  },
+  uk: {
+    leaving: 'Скажіть, коли ви йдете: /leaving або /leaving 18:00.',
+    staying: 'Скажіть, до котрої ви залишаєтеся: /staying 23:00.',
+    skip: 'Скажіть, яку частину дня вас не буде: /skip tomorrow, /skip tomorrow morning або /skip tomorrow afternoon.',
+    coming: 'Скажіть, коли ви прийдете: /coming tomorrow 10:00-20:00.',
+    dropby: 'Скажіть, коли ви заглянете: /dropby 20:00-20:45 або /dropby 20:00 22:00.',
+  },
+};
+
 const TEXT = {
   en: {
     help: 'I send notifications from your plastic-barrel farm. Create a Telegram link code in plastic-barrel and send it here: /link CODE',
@@ -65,8 +86,8 @@ const TEXT = {
     needsCheck: (count: number) => `${count} need a check`,
     group: (count: number) => `${count} notifications:`,
     more: (count: number) => `…and ${count} more`,
-    visitReminder: (names: string[]) =>
-      `Time to go to the farm: ${names.join(', ')} (${printers('en', names.length)})`,
+    visitReminder: (names: string[], location: string | null = null) =>
+      `Time to go to the farm${location === null ? '' : ` (${location})`}: ${names.join(', ')} (${printers('en', names.length)})`,
     goingButton: 'I’m going',
     notGoingButton: 'Not going',
     onTheWay: (name: string, since: string) => `${name} is on the way (since ${since}).`,
@@ -76,9 +97,29 @@ const TEXT = {
     notGoingAnswer: 'Taken back. Everyone is reminded again.',
     notOnYourWay: 'You are not on your way right now.',
     noVisit: 'The farm needs no visit right now.',
+    locationRequired: 'Choose a location: the farm has more than one.',
+    locationGone: 'That location no longer exists.',
     cannotOperate: 'Your account cannot clear plates or confirm checks.',
     linkYourOwnChat: 'Link your own chat with this bot first, then press the button again.',
     notLinked: 'This chat is no longer linked. Link it again in plastic-barrel.',
+    presenceGroup:
+      'Say this in your private chat with the bot: a presence change is about one person.',
+    presenceUsage: (command: PresenceCommand, withLocation: boolean) =>
+      `${USAGE.en[command]}${withLocation ? ' With several locations, end with the location name.' : ''}`,
+    unknownLocation: (name: string, names: string[]) =>
+      `There is no location called ${name}. Locations: ${names.join(', ')}.`,
+    locationNeeded: (names: string[]) =>
+      `The farm has several locations; end the command with one of them: ${names.join(', ')}.`,
+    until: (time: string) => `until ${time}`,
+    atTime: (time: string) => `at ${time}`,
+    span: (from: string, to: string) => `from ${from} to ${to}`,
+    staying: (when: string) => `you stay ${when}`,
+    leaving: (when: string | null) => (when === null ? 'you are leaving now' : `you leave ${when}`),
+    skipping: (when: string) => `you are not coming ${when}`,
+    coming: (when: string) => `you are coming ${when}`,
+    droppingBy: (when: string) => `you drop by ${when}`,
+    presenceNoted: (what: string, location: string | null, yours: string | null) =>
+      `Noted: ${what}${location === null ? '' : ` (${location})`}.${yours === null ? '' : ` That is ${yours} for you.`}`,
   },
   uk: {
     help: 'Я надсилаю сповіщення з вашої ферми plastic-barrel. Створіть у plastic-barrel код для Telegram і надішліть його сюди: /link КОД',
@@ -91,8 +132,8 @@ const TEXT = {
     needsCheck: (count: number) => `потребують перевірки: ${count}`,
     group: (count: number) => `Сповіщень: ${count}`,
     more: (count: number) => `…і ще ${count}`,
-    visitReminder: (names: string[]) =>
-      `Пора йти на ферму: ${names.join(', ')} (${printers('uk', names.length)})`,
+    visitReminder: (names: string[], location: string | null = null) =>
+      `Пора йти на ферму${location === null ? '' : ` (${location})`}: ${names.join(', ')} (${printers('uk', names.length)})`,
     goingButton: 'Я йду',
     notGoingButton: 'Не йду',
     onTheWay: (name: string, since: string) => `${name} уже в дорозі (з ${since}).`,
@@ -102,10 +143,30 @@ const TEXT = {
     notGoingAnswer: 'Скасовано. Нагадування отримають усі знову.',
     notOnYourWay: 'Зараз ви не в дорозі.',
     noVisit: 'Зараз на ферму йти не потрібно.',
+    locationRequired: 'Виберіть локацію: на фермі їх більше однієї.',
+    locationGone: 'Цієї локації більше немає.',
     cannotOperate: 'Ваш акаунт не має права знімати друк і підтверджувати перевірки.',
     linkYourOwnChat:
       "Спершу прив'яжіть до цього бота свій особистий чат, потім натисніть кнопку ще раз.",
     notLinked: "Цей чат більше не прив'язано. Прив'яжіть його знову в plastic-barrel.",
+    presenceGroup:
+      'Напишіть це в особистому чаті з ботом: зміна присутності стосується однієї людини.',
+    presenceUsage: (command: PresenceCommand, withLocation: boolean) =>
+      `${USAGE.uk[command]}${withLocation ? ' Якщо локацій кілька, в кінці вкажіть назву локації.' : ''}`,
+    unknownLocation: (name: string, names: string[]) =>
+      `Локації «${name}» немає. Локації: ${names.join(', ')}.`,
+    locationNeeded: (names: string[]) =>
+      `На фермі кілька локацій; в кінці команди вкажіть одну з них: ${names.join(', ')}.`,
+    until: (time: string) => `до ${time}`,
+    atTime: (time: string) => `о ${time}`,
+    span: (from: string, to: string) => `з ${from} до ${to}`,
+    staying: (when: string) => `ви залишаєтеся ${when}`,
+    leaving: (when: string | null) => (when === null ? 'ви йдете зараз' : `ви йдете ${when}`),
+    skipping: (when: string) => `вас не буде ${when}`,
+    coming: (when: string) => `ви будете ${when}`,
+    droppingBy: (when: string) => `ви заглянете ${when}`,
+    presenceNoted: (what: string, location: string | null, yours: string | null) =>
+      `Прийнято: ${what}${location === null ? '' : ` (${location})`}.${yours === null ? '' : ` Для вас це ${yours}.`}`,
   },
 } as const;
 
@@ -227,12 +288,20 @@ const FARM_NOTIFICATIONS: Record<Language, Record<string, (reason: string | null
       reason === 'token'
         ? 'Printer database: GitHub limited the import, even with the farm’s GitHub token. Try again later.'
         : 'Printer database: GitHub limited the import. A GitHub token in Farm settings raises the limit.',
+    print_block_set: () => 'A print block was set: new prints will not start during it.',
+    print_block_changed: () => 'A print block was changed.',
+    print_block_lifted: () => 'A print block was lifted: prints may start again.',
+    deadline_at_risk: () => 'An order may miss its deadline.',
   },
   uk: {
     catalog_rate_limited: (reason) =>
       reason === 'token'
         ? 'База принтерів: GitHub обмежив імпорт навіть із токеном GitHub ферми. Спробуйте пізніше.'
         : 'База принтерів: GitHub обмежив імпорт. Токен GitHub у налаштуваннях ферми піднімає обмеження.',
+    print_block_set: () => 'Встановлено блокування друку: поки воно діє, нові друки не почнуться.',
+    print_block_changed: () => 'Блокування друку змінено.',
+    print_block_lifted: () => 'Блокування друку знято: друки знову можуть починатися.',
+    deadline_at_risk: () => 'Замовлення може не встигнути до терміну.',
   },
 };
 
@@ -281,6 +350,67 @@ export interface HoldMessage {
 }
 
 const LOCALES: Record<Language, string> = { en: 'en-GB', uk: 'uk' };
+
+/** Printers by name for a round: the first few, then "and 2 more". */
+export interface RoundNames {
+  names: string[];
+  /** How many more printers there are than `names` lists. */
+  more: number;
+}
+
+/** What a round message says, apart from the language. */
+export interface RoundParts {
+  /** The time the round begins, already written in the chat's time zone. */
+  time: string;
+  /** The location's name when the farm has several, else null. */
+  location: string | null;
+  clear: RoundNames;
+  spool: RoundNames;
+}
+
+const ROUND = {
+  en: {
+    head: (time: string, location: string | null) =>
+      `Round at ${time}${location === null ? '' : ` at ${location}`}`,
+    list: ({ names, more }: RoundNames) =>
+      `${names.join(', ')}${more > 0 ? ` and ${more} more` : ''}`,
+    clear: (list: string, count: number) => `${list} (${printers('en', count)})`,
+    spool: (list: string) => `change the spool on ${list}`,
+  },
+  uk: {
+    head: (time: string, location: string | null) =>
+      `Обхід о ${time}${location === null ? '' : ` на локації ${location}`}`,
+    list: ({ names, more }: RoundNames) => `${names.join(', ')}${more > 0 ? ` і ще ${more}` : ''}`,
+    clear: (list: string, count: number) => `${list} (${printers('uk', count)})`,
+    spool: (list: string, count: number) =>
+      `${count === 1 ? 'змініть котушку' : 'змініть котушки'} на ${list}`,
+  },
+} as const;
+
+/**
+ * The announcement of one round (spec 4.3.12): when and where, the printers to clear in walk order
+ * with their count, and the printers that need a spool change, named apart.
+ */
+export function roundText(language: Language, parts: RoundParts): string {
+  const texts = ROUND[language];
+  const clearCount = parts.clear.names.length + parts.clear.more;
+  const spoolCount = parts.spool.names.length + parts.spool.more;
+  const what = [
+    ...(clearCount === 0 ? [] : [texts.clear(texts.list(parts.clear), clearCount)]),
+    ...(spoolCount === 0 ? [] : [texts.spool(texts.list(parts.spool), spoolCount)]),
+  ];
+  return `${texts.head(parts.time, parts.location)}${what.length === 0 ? '' : `: ${what.join(', ')}`}`;
+}
+
+const ROUND_OFF = {
+  en: 'Round called off: clearing is on hold. Leave finished prints on the beds.',
+  uk: 'Обхід скасовано: діє заборона зняття. Готові друки залишайте на столах.',
+} as const;
+
+/** What an announced round says once a clearing hold calls it off (spec 4.2.15). */
+export function roundOffText(language: Language): string {
+  return ROUND_OFF[language];
+}
 
 /** "17:00" on the day of `reference`, "27 Oct, 09:00" on another day, in `timeZone`. */
 export function endTime(

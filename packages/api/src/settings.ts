@@ -2,7 +2,9 @@ import type { Clock } from '@plastic-barrel/core';
 import {
   effectiveSettings,
   type PrinterSettings,
+  type SettingContext,
   type Settings,
+  type SettingValues,
   type UserSettings,
 } from '@plastic-barrel/core';
 import type {
@@ -76,6 +78,11 @@ export class SettingsService {
    */
   overrides(level: OverrideLevel, targetId: string): Promise<Partial<PrinterSettings>> {
     return this.#repository.overrides(level, targetId);
+  }
+
+  /** Every stored value a context reaches, for `resolveSetting`. Not cached, like `overrides`. */
+  valuesFor(context: SettingContext): Promise<SettingValues> {
+    return this.#repository.valuesFor(context);
   }
 
   async setOverrides(

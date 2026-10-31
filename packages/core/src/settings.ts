@@ -1,5 +1,6 @@
 import { DEFAULT_MEASUREMENT_COMMAND, parseMeasurementCommand } from './bed-command.ts';
 import type { BedSettingKey } from './bed-level-settings.ts';
+import type { RunoutPolicy, SwapStrategy } from './scheduler/model.ts';
 
 /** The languages the product ships. There is no Russian translation and there will be none. */
 export const LANGUAGES = ['en', 'uk'] as const;
@@ -38,6 +39,18 @@ export const TABLE_SORTS: readonly TableSort[] = TABLE_SORT_COLUMNS.flatMap((col
  */
 export const ATTENTION_GROUPS = ['check', 'clear', 'load_filament', 'paused', 'overrun'] as const;
 export type AttentionGroup = (typeof ATTENTION_GROUPS)[number];
+
+/** How the scheduler walks down its candidate plates (scheduler spec 6.5). */
+export const SWAP_STRATEGIES = [
+  'step_by_step',
+  'cheapest_saving',
+  'priority_only',
+] as const satisfies readonly SwapStrategy[];
+/** How a predicted runout weighs against priority (scheduler spec 8.3). */
+export const RUNOUT_POLICIES = [
+  'product_first',
+  'spool_timing_first',
+] as const satisfies readonly RunoutPolicy[];
 
 /** Everything configured in the UI rather than the environment (spec 9.4, 9.4a, ADR 0011). */
 export interface Settings {
@@ -142,15 +155,57 @@ export interface Settings {
   bedNozzleTempC: number;
   /** The commands of a controlled measurement, one per line (bed level spec 5.4); validated by `parseMeasurementCommand`. */
   bedCommand: string;
+  /** How much idle time a lower-priority plate must save to go ahead of the pick, in minutes (scheduler spec 6.3). */
+  swapThresholdMin: number;
+  /** How the scheduler walks down its candidate plates (scheduler spec 6.5). */
+  swapStrategy: SwapStrategy;
+  /** How much a new choice must save to replace a reserved plate, in minutes (scheduler spec 3.5). */
+  reservationMinSavingMin: number;
+  /** Whether product or spool timing comes first when a spool runs out (scheduler spec 8.3). */
+  runoutPolicy: RunoutPolicy;
+  /** The share of a plate's duration that must end before a print block starts (scheduler spec 5.5). */
+  blockMarginPct: number;
+  /** The shortest margin before a print block, in minutes (scheduler spec 5.5). */
+  blockMarginMin: number;
+  /** Whether a print that finished on a blocked printer counts toward calling people (scheduler spec 5.12). */
+  blockedPrintsCall: OnOff;
+  /** How many hours before a forecast miss the owner is warned (scheduler spec 6.8). */
+  deadlineWarningLeadH: number;
+  /** How much of the work left an order must finish ahead of its deadline, in percent (scheduler spec 6.8). */
+  deadlineMarginPct: number;
+  /** How many minutes the bed takes to heat for a print (scheduler spec 7.1). */
+  preheatMin: number;
+  /** How many minutes the printer's own bed mesh takes at the start of a print (scheduler spec 12.1). */
+  startMeshMin: number;
+  /** How many minutes a drop-in lasts when the person does not say (scheduler spec 4.2). */
+  dropInMin: number;
+  /** The shortest time a person takes to change a spool, in seconds (scheduler spec 4.13). */
+  spoolChangeMinS: number;
+  /** The longest time a person takes to change a spool, in seconds (scheduler spec 4.13). */
+  spoolChangeMaxS: number;
+  /** The weight in grams assumed for a new spool after a swap when Spoolman does not say (scheduler spec 8.2). */
+  fullSpoolG: number;
+  /** The longest idle time after a runout for which runout advice is given, in minutes (spec 4.5.8). */
+  runoutIdleMaxMin: number;
 }
 
 export type SettingKey = keyof Settings;
 /**
- * A level a setting value is stored at (ADR 0013): the farm, a printer model, a printer profile, a
- * printer, or a person. They form two separate chains. What applies to a printer resolves along farm,
- * model, profile, printer; what applies to a person along farm, user. No setting belongs to both.
+ * A level a setting value is stored at (ADR 0013): the farm, a location, a place, a printer, a
+ * printer model, a printer profile, an order, or a person. A setting's scopes pick one chain of them
+ * (`resolveSetting`): where a printer stands (farm, location, place, printer), what a printer is
+ * (farm, model, profile, printer), one order (farm, order) or a person (farm, user). No setting
+ * belongs to the person's chain and a printer's at once.
  */
-export type SettingScope = 'farm' | 'model' | 'profile' | 'printer' | 'user';
+export type SettingScope =
+  | 'farm'
+  | 'location'
+  | 'place'
+  | 'printer'
+  | 'model'
+  | 'profile'
+  | 'order'
+  | 'user';
 /** The settings a person may override for themselves, or hold alone. */
 export type UserSettingKey =
   | 'language'
@@ -160,6 +215,8 @@ export type UserSettingKey =
   | 'visitIdleAllowance'
   | 'clearMinS'
   | 'clearMaxS'
+  | 'spoolChangeMinS'
+  | 'spoolChangeMaxS'
   | 'displayStyleComputer'
   | 'displayPlacesComputer'
   | 'displaySortComputer'
@@ -171,7 +228,17 @@ export type UserSettingKey =
   | 'tabBadge';
 export type UserSettings = Pick<Settings, UserSettingKey>;
 /** The settings a printer model, a printer profile and a printer may override. */
-export type PrinterSettingKey = 'coolingMin' | 'offlineNotifyMin' | BedSettingKey;
+export type PrinterSettingKey =
+  | 'hostTemperatureLimitC'
+  | 'mcuTemperatureLimitC'
+  | 'coolingMin'
+  | 'offlineNotifyMin'
+  | BedSettingKey
+  | 'swapThresholdMin'
+  | 'swapStrategy'
+  | 'reservationMinSavingMin'
+  | 'preheatMin'
+  | 'startMeshMin';
 export type PrinterSettings = Pick<Settings, PrinterSettingKey>;
 
 export type SettingType =
@@ -201,6 +268,8 @@ const BOTH: readonly SettingScope[] = ['farm', 'user'];
 const PERSONAL: readonly SettingScope[] = ['user'];
 /** Set for the farm, and differently for a model, a profile and a printer (ADR 0013 `catalog`). */
 const CATALOG: readonly SettingScope[] = ['farm', 'model', 'profile', 'printer'];
+/** Set for the farm, and for each place a printer stands on: its location, its place and the printer. */
+export const EQUIPMENT: readonly SettingScope[] = ['farm', 'location', 'place', 'printer'];
 
 export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   language: { type: { kind: 'choice', values: LANGUAGES }, default: 'en', scopes: BOTH },
@@ -238,12 +307,12 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   hostTemperatureLimitC: {
     type: { kind: 'integer', minimum: 40, maximum: 120 },
     default: 80,
-    scopes: ['farm'],
+    scopes: CATALOG,
   },
   mcuTemperatureLimitC: {
     type: { kind: 'integer', minimum: 40, maximum: 150 },
     default: 80,
-    scopes: ['farm'],
+    scopes: CATALOG,
   },
   onMyWayTimeoutMin: {
     type: { kind: 'integer', minimum: 5, maximum: 240 },
@@ -390,6 +459,87 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
     default: DEFAULT_MEASUREMENT_COMMAND,
     scopes: CATALOG,
   },
+  // The scheduler's settings (scheduler spec 12.1).
+  swapThresholdMin: {
+    type: { kind: 'integer', minimum: 0, maximum: 1440 },
+    default: 120,
+    scopes: EQUIPMENT,
+  },
+  swapStrategy: {
+    type: { kind: 'choice', values: SWAP_STRATEGIES },
+    default: 'step_by_step',
+    scopes: EQUIPMENT,
+  },
+  reservationMinSavingMin: {
+    type: { kind: 'integer', minimum: 0, maximum: 240 },
+    default: 15,
+    scopes: EQUIPMENT,
+  },
+  runoutPolicy: {
+    type: { kind: 'choice', values: RUNOUT_POLICIES },
+    default: 'product_first',
+    scopes: ['farm'],
+  },
+  blockMarginPct: {
+    type: { kind: 'integer', minimum: 0, maximum: 50 },
+    default: 5,
+    scopes: ['farm'],
+  },
+  blockMarginMin: {
+    type: { kind: 'integer', minimum: 0, maximum: 120 },
+    default: 10,
+    scopes: ['farm'],
+  },
+  blockedPrintsCall: {
+    type: { kind: 'choice', values: ON_OFF },
+    default: 'off',
+    scopes: ['farm'],
+  },
+  deadlineWarningLeadH: {
+    type: { kind: 'integer', minimum: 1, maximum: 168 },
+    default: 24,
+    scopes: ['farm', 'order'],
+  },
+  deadlineMarginPct: {
+    type: { kind: 'integer', minimum: 0, maximum: 80 },
+    default: 20,
+    scopes: ['farm', 'order'],
+  },
+  preheatMin: {
+    type: { kind: 'integer', minimum: 1, maximum: 60 },
+    default: 10,
+    scopes: ['farm', 'profile', 'printer'],
+  },
+  startMeshMin: {
+    type: { kind: 'integer', minimum: 0, maximum: 30 },
+    default: 3,
+    scopes: ['farm', 'profile', 'printer'],
+  },
+  dropInMin: {
+    type: { kind: 'integer', minimum: 5, maximum: 240 },
+    default: 20,
+    scopes: ['farm'],
+  },
+  spoolChangeMinS: {
+    type: { kind: 'integer', minimum: 0, maximum: 1800 },
+    default: 120,
+    scopes: BOTH,
+  },
+  spoolChangeMaxS: {
+    type: { kind: 'integer', minimum: 0, maximum: 3600 },
+    default: 300,
+    scopes: BOTH,
+  },
+  fullSpoolG: {
+    type: { kind: 'integer', minimum: 100, maximum: 10000 },
+    default: 1000,
+    scopes: ['farm'],
+  },
+  runoutIdleMaxMin: {
+    type: { kind: 'integer', minimum: 0, maximum: 1440 },
+    default: 120,
+    scopes: ['farm'],
+  },
 };
 
 export const SETTING_KEYS = Object.keys(SETTINGS) as SettingKey[];
@@ -495,28 +645,54 @@ function layered(farm: Partial<Settings>, user: Partial<Settings>): Settings {
   return result as unknown as Settings;
 }
 
+/** A shortest and a longest time, which a change may not leave with the shortest above the longest. */
+type Range = readonly [min: 'clearMinS' | 'spoolChangeMinS', max: 'clearMaxS' | 'spoolChangeMaxS'];
+const CLEARING_RANGE: Range = ['clearMinS', 'clearMaxS'];
+const SPOOL_CHANGE_RANGE: Range = ['spoolChangeMinS', 'spoolChangeMaxS'];
+const RANGES: readonly Range[] = [CLEARING_RANGE, SPOOL_CHANGE_RANGE];
+
+function rangeInverted(
+  farm: Partial<Settings>,
+  user: Partial<Settings>,
+  [min, max]: Range,
+): boolean {
+  const settings = layered(farm, user);
+  return settings[min] > settings[max];
+}
+
+/** Moves the end of an inverted range that the person does not hold, so the range holds again. */
+function fitRange(settings: Settings, user: Partial<Settings>, [min, max]: Range): void {
+  if (settings[min] <= settings[max]) return;
+  const ownMax = user[max] !== undefined && user[min] === undefined;
+  if (ownMax) settings[min] = settings[max];
+  else settings[max] = settings[min];
+}
+
 /**
  * Whether these layers leave the shortest clearing time above the longest. A change that does so is
  * refused, for the farm with the farm layer alone and for a person with their overrides on top.
  */
 export function clearingRangeInverted(farm: Partial<Settings>, user: Partial<Settings>): boolean {
-  const settings = layered(farm, user);
-  return settings.clearMinS > settings.clearMaxS;
+  return rangeInverted(farm, user, CLEARING_RANGE);
+}
+
+/** The same check for the shortest and longest time a person takes to change a spool. */
+export function spoolChangeRangeInverted(
+  farm: Partial<Settings>,
+  user: Partial<Settings>,
+): boolean {
+  return rangeInverted(farm, user, SPOOL_CHANGE_RANGE);
 }
 
 /**
  * What applies to a person: their override, else the farm value, else the default. A farm change
- * may leave a person's own clearing time outside the farm's range (their shortest above the farm's
- * longest, say); their own value then stands and the other end of the range moves to it. When neither
- * end comes from the person, the shortest time stands.
+ * may leave a person's own range outside the farm's (their shortest above the farm's longest, say);
+ * their own value then stands and the other end of the range moves to it. When neither end comes
+ * from the person, the shortest time stands.
  */
 export function effectiveSettings(farm: Partial<Settings>, user: Partial<Settings>): Settings {
   const result = layered(farm, user);
-  if (result.clearMinS > result.clearMaxS) {
-    const ownMax = user.clearMaxS !== undefined && user.clearMinS === undefined;
-    if (ownMax) result.clearMinS = result.clearMaxS;
-    else result.clearMaxS = result.clearMinS;
-  }
+  for (const range of RANGES) fitRange(result, user, range);
   return result;
 }
 
@@ -533,8 +709,65 @@ export interface PrinterOverrides {
 /** No override at either level: the farm value applies. */
 export const NO_OVERRIDES: PrinterOverrides = { model: {}, profile: {}, printer: {} };
 
-/** The levels a printer's settings resolve along, from the most specific one. */
-const PRINTER_CHAIN = ['printer', 'profile', 'model'] as const;
+/**
+ * What a context reaches (ADR 0013): the id of each thing a setting is looked up for. A printer
+ * leads to its place, location, profile and model; the caller fills in what it knows.
+ */
+export interface SettingContext {
+  location?: string;
+  place?: string;
+  printer?: string;
+  model?: string;
+  profile?: string;
+  order?: string;
+  user?: string;
+}
+
+/** Stored values by level, then by target id. The farm's values sit under `FARM_TARGET`. */
+export type SettingValues = Partial<Record<SettingScope, Record<string, Partial<Settings>>>>;
+
+/** The target id of the farm's values in `SettingValues`; the farm is one thing. */
+export const FARM_TARGET = 'farm';
+
+/**
+ * Every level from the most specific to the farm. A setting's chain is the part of this order its
+ * scopes name; the chains of ADR 0013 never mix the levels whose order they would disagree on.
+ */
+const SPECIFICITY: readonly SettingScope[] = [
+  'user',
+  'order',
+  'printer',
+  'profile',
+  'model',
+  'place',
+  'location',
+  'farm',
+];
+
+/**
+ * The value that applies in `context`, and the level it came from (ADR 0013): the definition's
+ * levels from the most specific to the farm, skipping a level the context cannot reach; the first
+ * level with a value wins, else the definition's default, reported as `farm`.
+ */
+export function resolveSetting<K extends SettingKey>(
+  definition: { key: K; scopes: readonly SettingScope[]; default: Settings[K] },
+  values: SettingValues,
+  context: SettingContext,
+): { value: Settings[K]; from: SettingScope } {
+  for (const level of SPECIFICITY) {
+    if (!definition.scopes.includes(level)) continue;
+    const target = level === 'farm' ? FARM_TARGET : context[level];
+    if (target === undefined) continue;
+    const value = values[level]?.[target]?.[definition.key];
+    if (value !== undefined) return { value: value as Settings[K], from: level };
+  }
+  return { value: definition.default, from: 'farm' };
+}
+
+/** A setting's definition with its key, as `resolveSetting` takes it. */
+export function settingDefinition<K extends SettingKey>(key: K): SettingDefinition<K> & { key: K } {
+  return { key, ...SETTINGS[key] };
+}
 
 /** A value that applies, and the level it came from; `farm` covers the default. */
 export interface ResolvedSetting<T> {
@@ -549,22 +782,25 @@ export type ResolvedPrinterSettings = {
 /**
  * What applies to one printer: its own value, else its profile's, else its model's, else the farm
  * value, else the default. A missing key at a level means "inherit"; a level the setting may not be stored at is
- * skipped. Person overrides play no part here.
+ * skipped. Person overrides play no part here. Location and place values are not read: the
+ * printer's overrides do not carry them, so an equipment setting set on a location or a place (the
+ * scheduler's swap settings) goes through `resolveSetting` with those levels, as the settings
+ * routes do.
  */
 export function resolvePrinterSettings(
   farm: Partial<Settings>,
   overrides: PrinterOverrides,
 ): ResolvedPrinterSettings {
-  const result: Record<string, ResolvedSetting<unknown>> = {};
+  const values: SettingValues = {
+    farm: { [FARM_TARGET]: farm },
+    model: { model: overrides.model },
+    profile: { profile: overrides.profile },
+    printer: { printer: overrides.printer },
+  };
+  const context = { model: 'model', profile: 'profile', printer: 'printer' };
+  const result: Record<string, unknown> = {};
   for (const key of PRINTER_SETTING_KEYS) {
-    const level = PRINTER_CHAIN.find(
-      (candidate) =>
-        SETTINGS[key].scopes.includes(candidate) && overrides[candidate][key] !== undefined,
-    );
-    result[key] =
-      level === undefined
-        ? { value: farm[key] ?? SETTINGS[key].default, from: 'farm' }
-        : { value: overrides[level][key], from: level };
+    result[key] = resolveSetting(settingDefinition(key), values, context);
   }
   return result as unknown as ResolvedPrinterSettings;
 }

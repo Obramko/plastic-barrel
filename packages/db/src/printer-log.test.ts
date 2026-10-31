@@ -10,6 +10,8 @@ import {
   type TestFiles,
 } from './test-db.ts';
 
+const now = new Date('2026-10-26T12:00:00Z');
+
 let test: TestDatabase;
 
 let storage: TestFiles;
@@ -114,7 +116,7 @@ describe('PrinterLogRepository', () => {
   });
 
   it('forgets the log of a deleted printer', async () => {
-    await printers.delete(socks);
+    await printers.delete(socks, now);
     expect(await log.list(socks, { limit: 10 })).toEqual([]);
     expect((await log.open()).every((open) => open.printerId === mittens)).toBe(true);
   });

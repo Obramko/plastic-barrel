@@ -110,6 +110,8 @@ export function useCheckReason(): (reason: string) => string {
     print_cancelled: t`Print cancelled`,
     left_out_of_service: t`Back from out of service`,
     unclean_shutdown: t`The server stopped unexpectedly`,
+    restart: t`The server restarted`,
+    reconnected: t`Back after a lost connection`,
   };
   return (reason) => reasons[reason] ?? reason;
 }

@@ -486,6 +486,41 @@ describe('printer routes', () => {
     expect(missing.statusCode).toBe(404);
   });
 
+  it('refuses to delete a printer with an open print block', async () => {
+    const added = await t.app.inject({
+      method: 'POST',
+      url: '/api/printers',
+      cookies: { pb_session: admin },
+      payload: { name: 'Tiger', baseUrl: 'http://127.0.0.1:9', apiKey: null, placement: null },
+    });
+    const tiger = added.json().id;
+    await t.printBlocks.create(
+      {
+        scope: { kind: 'printer', id: tiger },
+        note: 'moving Tiger',
+        timing: { kind: 'once', from: null, until: null },
+        policy: {
+          overrunMin: 0,
+          preheatBeforeEndMin: 0,
+          autoStartAfter: false,
+          measurementsAllowed: false,
+        },
+        announce: { recipients: 'nobody', groupChats: false },
+        setById: null,
+        setBy: 'whiskers',
+      },
+      t.clock.now(),
+    );
+    const refused = await t.app.inject({
+      method: 'DELETE',
+      url: `/api/printers/${tiger}`,
+      cookies: { pb_session: admin },
+    });
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json().code).toBe('printer_has_blocks');
+    expect(t.farm.view(tiger)).not.toBeNull();
+  });
+
   it('gives a printer a profile and shows its model’s picture until it has its own photo', async () => {
     const model = await t.models.createModel({
       vendor: 'Whiskers Works',

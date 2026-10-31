@@ -92,14 +92,14 @@ export function TabBadge(): null {
   const api = useApi();
   const settings = useSettings().data;
   const printers = useQuery(printersQuery(api)).data;
-  const plan = useQuery(visitQuery(api)).data;
+  const plans = useQuery(visitQuery(api)).data?.locations.map((entry) => entry.plan);
   const now = useNow(TICK_MS);
   const injected = useContext(IconPainterContext);
   const painter = useMemo(() => injected ?? createIconPainter(document), [injected]);
   const [original] = useState(() => document.title);
   // Not before the settings have loaded: a person who turned it off must never see a dot flash.
   const enabled = settings?.effective.tabBadge === 'on';
-  const level = enabled ? badgeLevel(printers, plan, now) : 'quiet';
+  const level = enabled ? badgeLevel(printers, plans, now) : 'quiet';
   // Short words for a narrow tab; the context keeps "Пора" apart from the overview's "Пора йти".
   const words = {
     timeToGo: t({ context: 'tab badge', message: 'Time to go' }),

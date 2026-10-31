@@ -13,7 +13,7 @@ import {
   place,
   printer,
   TEST_NOW,
-  visitPlan,
+  visitResponse,
 } from '../../test/fixtures.ts';
 
 const clock = new FakeClock(TEST_NOW);
@@ -80,7 +80,7 @@ function serve(
   const sorted = () => [...places].sort((a, b) => a.sort - b.sort);
   return fakeFetch((method, path, body) => {
     if (path === '/api/auth/me') return { status: 200, body: user };
-    if (path === '/api/visit') return { status: 200, body: visitPlan() };
+    if (path === '/api/visit') return { status: 200, body: visitResponse() };
     if (path === '/api/places' && method === 'GET') return { status: 200, body: sorted() };
     if (path === '/api/places' && method === 'POST') {
       const created = {

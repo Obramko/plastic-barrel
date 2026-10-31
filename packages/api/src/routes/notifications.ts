@@ -3,6 +3,7 @@ import type { Clock } from '@plastic-barrel/core';
 import type { NotificationRepository } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
+import { routesNotifications } from '../auth/plugin.ts';
 import { fail } from '../errors.ts';
 import type { NotificationChanges } from '../notification-changes.ts';
 import { ErrorBody, IdList, Notification } from '../schemas.ts';
@@ -28,7 +29,9 @@ export function notificationRoutes(
         tags,
         description:
           'Notifications, newest first, with read state as the caller sees it: everyone reads for ' +
-          'themselves, and an API token reads its owner’s state. To fetch everything, pass the id ' +
+          'themselves, and an API token reads its owner’s state. Those meant for named people ' +
+          'are listed to them only, except to an extension’s token with `channels.link`, which ' +
+          'lists them all to route them, as its event stream does. To fetch everything, pass the id ' +
           'of the last notification of a page as `before` until a page comes back shorter than ' +
           '`limit`.',
         querystring: Type.Object({
@@ -49,6 +52,7 @@ export function notificationRoutes(
     async (request) =>
       deps.notifications.list({
         userId: request.principal?.userId ?? '',
+        everyone: request.principal != null && routesNotifications(request.principal),
         limit: request.query.limit ?? 50,
         unreadOnly: request.query.unread ?? false,
         before: request.query.before,

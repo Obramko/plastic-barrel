@@ -36,7 +36,33 @@ export type AdapterEvent =
    * `reading.savedProfiles` holds the profiles the printer had saved before the mesh changed, so a
    * new mesh is told from a profile that was loaded.
    */
-  | { type: 'bed_mesh'; reading: BedMeshReading };
+  | { type: 'bed_mesh'; reading: BedMeshReading }
+  /**
+   * The spool the printer's Spoolman has active, sent after a connection and whenever it changes;
+   * null when none is active. Sent only by a printer that has Spoolman. While Spoolman cannot be
+   * reached nothing is sent, so the last spool stays the one to go by.
+   */
+  | { type: 'spool'; spool: SpoolReading | null };
+
+/** The active spool as Spoolman describes it. */
+export interface SpoolReading {
+  /** Spoolman's id of the spool. */
+  id: string;
+  /** The filament's material, such as `PLA`; empty when Spoolman has none. */
+  material: string;
+  /** The filament's colour as Spoolman keeps it (hex digits without `#`); empty when it has none. */
+  colour: string;
+  /** Grams left on the spool; null when unknown, such as 0 g while a filament sensor sees filament. */
+  remainingG: number | null;
+  /** Grams on the spool when it was new; null when Spoolman does not say. */
+  initialG: number | null;
+}
+
+/** A spool as the printer's Spoolman lists it among the spools of one filament. */
+export interface SpoolmanSpool extends SpoolReading {
+  /** Whether nobody has printed from it yet: Spoolman has no first use and no used weight. */
+  unused: boolean;
+}
 
 /** One printer connection. Vendor details stay behind this interface (spec 5.2.2). */
 export interface PrinterAdapter {
@@ -62,6 +88,17 @@ export interface PrinterAdapter {
    * changed. Null when the printer has no bed mesh; rejects when it cannot be asked.
    */
   bedMesh(): Promise<BedMeshReading | null>;
+  /**
+   * Makes a spool of the printer's Spoolman the active one. Rejects when the id is not a positive
+   * whole number or the printer cannot be asked. Optional: only adapters of printers that can
+   * have Spoolman offer it.
+   */
+  setSpool?(spoolId: string): Promise<void>;
+  /**
+   * The spools of the same filament as `spoolId` in the printer's Spoolman, archived ones left out,
+   * asked and never changed. Rejects when Spoolman cannot be asked. Optional, like `setSpool`.
+   */
+  sameFilamentSpools?(spoolId: string): Promise<SpoolmanSpool[]>;
 }
 
 export function emptySnapshot(connection: ConnectionState = 'connecting'): PrinterSnapshot {

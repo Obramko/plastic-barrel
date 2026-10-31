@@ -38,9 +38,14 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `not_overridable_setting` | 400 | A printer model's or a printer's value was sent for a setting that cannot be set there; only `coolingMin` and `offlineNotifyMin` can. |
 | `invalid_setting` | 400 | A value the schema cannot check is wrong, such as an unknown time zone, or `null` for a farm value. |
 | `clearing_range_inverted` | 400 | A settings change would leave the shortest clearing time (`clearMinS`) above the longest (`clearMaxS`). A person's change counts the farm values they follow. |
+| `spool_change_range_inverted` | 400 | A settings change would leave the shortest spool change time (`spoolChangeMinS`) above the longest (`spoolChangeMaxS`). A person's change counts the farm values they follow. |
 | `printer_not_found` | 404 | No printer with that id; for a list of ids, `error` names the unknown ones. |
+| `no_filament_known` | 409 | "Spool replaced" on a printer with no Spoolman spool and no filament entered by hand: there is nothing to replace. |
+| `no_unused_spool` | 409 | "Spool replaced" found no unused spool of the printer's filament in Spoolman that another printer does not already hold; add one in Spoolman. Nothing changed. |
+| `spoolman_unreachable` | 503 | The printer's Spoolman could not be asked or did not take the change; nothing changed. |
 | `printer_not_started` | 500 | The printer was stored but the core could not start it. |
 | `plate_in_use` | 409 | A plate cannot be cleared while a print is on it; nothing was cleared. |
+| `printer_has_blocks` | 409 | A printer cannot be deleted while an open print block is set on it. Lift the block first. |
 | `config_version_not_found` | 404 | The printer has no backed-up configuration version with that number. |
 | `diff_too_large` | 422 | Two configuration versions differ too much to compare in reasonable time. |
 | `place_not_found` | 404 | No place with that id. |
@@ -48,6 +53,19 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `outside` | 400 | A placement's cell lies outside its place. |
 | `occupied` | 409 | Another printer stands in that cell. |
 | `shrink` | 400 | A place cannot get smaller than the cells its printers stand in. |
+| `place_has_blocks` | 409 | A place cannot be deleted while an open print block is set on it. Lift the block first. |
+| `location_not_found` | 404 | No location with that id. |
+| `location_has_places` | 409 | A location cannot be deleted while it has places; `error` names one. Move or delete them first. |
+| `location_is_default` | 409 | The default location cannot be deleted; it is where new places and printers go. |
+| `location_power_in_use` | 409 | A location cannot be deleted while a printer elsewhere still uses one of its power sources, as after its place moved; `error` names the printer. Give it another power source first. |
+| `location_required` | 400 | The farm has several locations and the request did not name one, such as an "I'm going" without `locationId`. |
+| `power_source_not_found` | 404 | No power source with that id. |
+| `power_source_in_use` | 409 | A power source cannot be deleted while printers draw from it; `error` names one. Point them to another source or to none first. |
+| `power_source_other_location` | 400 | A printer was given a power source in another location than the one it stands in. Pick a source of its location, or move the printer. |
+| `unknown_power_source` | 400 | A printer was given a power source that does not exist. |
+| `exception_not_found` | 404 | No schedule exception with that id. |
+| `block_not_found` | 404 | No print block in force or scheduled with that id; a lifted block is gone for this purpose. |
+| `unknown_block_target` | 400 | A print block was set on a location, place or printer that does not exist. |
 | `model_not_found` | 404 | No printer model with that id. |
 | `profile_not_found` | 404 | No printer profile with that id. |
 | `unknown_model` | 400 | A profile names a printer model that does not exist. |
@@ -75,7 +93,7 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `invalid_link_code` | 400 | A chat link code is unknown, already used or expired. |
 | `link_not_found` | 404 | No chat of that channel is linked at that address. |
 | `not_on_my_way` | 404 | The person is not the one on the way to the farm, so there is nothing of theirs to take back. |
-| `no_visit_planned` | 409 | Nobody can go on the way to the farm: no visit is due or planned (`next` of `GET /api/visit` is null). An "I'm going" button left on an old reminder gets this. |
+| `no_visit_planned` | 409 | Nobody can go on the way to the location: no visit is due or planned there (its `next` in `GET /api/visit` is null). An "I'm going" button left on an old reminder gets this. |
 | `file_too_large` | 413 | An uploaded file is larger than its kind allows. It is refused while it arrives and nothing is stored. `error` names the limit. |
 | `file_type_not_allowed` | 415 | The first bytes of an uploaded file are not a type its kind accepts, whatever the content type says. Nothing is stored. |
 | `storage_full` | 507 | The disk for stored files would drop below the free space the farm keeps (or filled up during the write). Nothing is stored and no existing file is removed; `error` gives the free and the needed size. |

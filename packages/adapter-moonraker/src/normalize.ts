@@ -16,6 +16,8 @@ import type {
   PrinterSnapshot,
   SensorReading,
   SeriesKind,
+  SpoolmanSpool,
+  SpoolReading,
   TemperatureSeries,
   ThrottleFlag,
 } from '@plastic-barrel/core';
@@ -663,4 +665,52 @@ export function camerasFrom(answer: unknown, baseUrl: string): Camera[] {
     });
   }
   return cameras;
+}
+
+/**
+ * The spool from a version 2 `server.spoolman.proxy` answer for `GET /v1/spool/<id>`; null when it is
+ * an error or has no spool. Spoolman reports 0 g for a spool nobody weighed or filled in, so 0 g
+ * while a filament sensor sees filament is unknown, not empty (spec 4.5.4).
+ */
+export function spoolFrom(answer: unknown, filamentSeen: boolean): SpoolReading | null {
+  const reply = fields(answer);
+  if (reply.error !== null && reply.error !== undefined) return null;
+  const spool = fields(reply.response);
+  const id = num(spool.id);
+  if (id === null) return null;
+  const filament = fields(spool.filament);
+  const remaining = num(spool.remaining_weight);
+  return {
+    id: String(id),
+    material: text(filament.material) ?? '',
+    colour: text(filament.color_hex) ?? '',
+    remainingG: remaining === 0 && filamentSeen ? null : remaining,
+    initialG: num(spool.initial_weight),
+  };
+}
+
+/** The filament id of the spool in a version 2 proxy answer for `GET /v1/spool/<id>`. */
+export function filamentIdFrom(answer: unknown): number | null {
+  const reply = fields(answer);
+  if (reply.error !== null && reply.error !== undefined) return null;
+  const id = num(fields(fields(reply.response).filament).id);
+  return id !== null && Number.isInteger(id) && id > 0 ? id : null;
+}
+
+/**
+ * The spools in a version 2 proxy answer for `GET /v1/spool`, each with whether nobody
+ * has printed from it yet: no first use and no used weight. Null when the answer is an error.
+ */
+export function spoolsFrom(answer: unknown): SpoolmanSpool[] | null {
+  const reply = fields(answer);
+  if ((reply.error !== null && reply.error !== undefined) || !Array.isArray(reply.response)) {
+    return null;
+  }
+  return reply.response.flatMap((item): SpoolmanSpool[] => {
+    const spool = spoolFrom({ response: item, error: null }, false);
+    if (spool === null) return [];
+    const raw = fields(item);
+    const usedG = num(raw.used_weight) ?? 0;
+    return [{ ...spool, unused: (raw.first_used ?? null) === null && usedG === 0 }];
+  });
 }

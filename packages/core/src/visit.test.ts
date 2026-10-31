@@ -14,6 +14,9 @@ function view(name: string, state: TechnicalState, extra: Partial<PrinterView> =
     name,
     tags: [],
     place: null,
+    location: { id: 'farm', name: 'Farm' },
+    power: null,
+    spool: null,
     profileId: null,
     photo: null,
     hiddenTemperatureSeries: [],
@@ -87,7 +90,7 @@ describe('nextVisits', () => {
       now,
       tolerance,
     );
-    expect(plan).toEqual({ next: null, after: null, idleWithinAllowance: [] });
+    expect(plan).toEqual({ next: null, after: null, idleWithinAllowance: [], blocked: [] });
   });
 
   it('waits for a print that ends within the tolerance instead of coming back for it', () => {
@@ -180,7 +183,7 @@ describe('nextVisits', () => {
 
   it('ignores printers without an estimate', () => {
     const plan = nextVisits([view('Oreo', 'printing'), view('Biscuit', 'heating')], now, tolerance);
-    expect(plan).toEqual({ next: null, after: null, idleWithinAllowance: [] });
+    expect(plan).toEqual({ next: null, after: null, idleWithinAllowance: [], blocked: [] });
   });
 
   describe('with a minimum interval', () => {
@@ -578,6 +581,81 @@ describe('nextVisits', () => {
       next: null,
       after: null,
       idleWithinAllowance: [],
+      blocked: [],
+    });
+  });
+
+  describe('under print blocks (spec 5.12)', () => {
+    const at = (time: string) => new Date(`2026-10-27T${time}:00Z`);
+    const nextDay = (time: string) => new Date(`2026-10-28T${time}:00Z`);
+    const blockToSeven = { Luna: { until: nextDay('07:00') } };
+    const luna = () => view('Luna', 'awaiting_clear', { waitingSince: at('22:30') });
+    const nala = () => view('Nala', 'awaiting_clear', { waitingSince: at('23:00') });
+    const blockedNames = (plan: { blocked: { printer: PrinterView }[] }) =>
+      plan.blocked.map((entry) => entry.printer.name);
+
+    it('Luna finished at 22:30 inside a block to 07:00 is listed as blocked and not counted with the setting off', () => {
+      const plan = nextVisits([luna(), nala()], at('23:30'), {
+        ...tolerance,
+        blocks: blockToSeven,
+      });
+      expect(names(plan.next)).toEqual(['Nala']);
+      expect(blockedNames(plan)).toEqual(['Luna']);
+      expect(plan.blocked[0]?.readyAt).toEqual(at('22:30'));
+      const alone = nextVisits([luna()], at('23:30'), { ...tolerance, blocks: blockToSeven });
+      expect(alone.next).toBeNull();
+      expect(blockedNames(alone)).toEqual(['Luna']);
+    });
+
+    it('with the setting on Luna counts from 22:30', () => {
+      const plan = nextVisits([luna()], at('23:30'), {
+        ...tolerance,
+        blocks: blockToSeven,
+        blockedPrintsCall: true,
+      });
+      expect(names(plan.next)).toEqual(['Luna']);
+      expect(plan.next?.shouldGoAt).toEqual(at('22:30'));
+      expect(plan.blocked).toEqual([]);
+    });
+
+    it('a printer waiting for a start confirmation counts like any ready printer', () => {
+      const confirm = view('Mittens', 'awaiting_clear', { waitingSince: nextDay('05:00') });
+      const plan = nextVisits([confirm, luna()], nextDay('06:00'), {
+        ...tolerance,
+        blocks: blockToSeven,
+      });
+      expect(names(plan.next)).toEqual(['Mittens']);
+      expect(blockedNames(plan)).toEqual(['Luna']);
+    });
+
+    it('after the block ends Luna is ordinary', () => {
+      const plan = nextVisits([luna()], nextDay('07:30'), { ...tolerance, blocks: blockToSeven });
+      expect(names(plan.next)).toEqual(['Luna']);
+      expect(plan.blocked).toEqual([]);
+      const lifted = nextVisits([luna()], nextDay('07:00'), { ...tolerance, blocks: blockToSeven });
+      expect(names(lifted.next)).toEqual(['Luna']);
+    });
+
+    it('Tiger paused for a spool inside a block still calls someone; a check waits like a plate', () => {
+      // A paused print is running, and a block leaves running prints alone (spec 5.11).
+      const tiger = view('Tiger', 'paused', { waitingSince: at('22:20') });
+      const smokey = view('Smokey', 'idle', {
+        needsCheck: { reason: 'print_failed' },
+        waitingSince: at('22:40'),
+      });
+      const blocks = { Tiger: { until: nextDay('07:00') }, Smokey: { until: nextDay('07:00') } };
+      const plan = nextVisits([tiger, smokey], at('23:00'), { ...tolerance, blocks });
+      expect(names(plan.next)).toEqual(['Tiger']);
+      expect(blockedNames(plan)).toEqual(['Smokey']);
+    });
+
+    it('holds a block with no end until it is lifted', () => {
+      const plan = nextVisits([luna()], nextDay('06:00'), {
+        ...tolerance,
+        blocks: { Luna: { until: null } },
+      });
+      expect(plan.next).toBeNull();
+      expect(blockedNames(plan)).toEqual(['Luna']);
     });
   });
 });

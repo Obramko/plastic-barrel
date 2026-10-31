@@ -1,0 +1,120 @@
+import {
+  addDays,
+  applyPresenceChange,
+  type Clock,
+  callSafely,
+  effectiveSettings,
+  type FarmHooks,
+  type Location,
+  localDate,
+  type PresenceChange,
+  presenceFor,
+  zoneOf,
+} from '@plastic-barrel/core';
+import type { AccountRepository, ScheduleRepository } from '@plastic-barrel/db';
+import type { FastifyBaseLogger } from 'fastify';
+import type { SettingsService } from './settings.ts';
+
+const DAY_MS = 86_400_000;
+
+/**
+ * How far back people count as working at a location (H27): anyone with a schedule there, or an
+ * exception or an announced change in this window.
+ */
+export const WORKED_WITHIN_MS = 8 * 7 * DAY_MS;
+
+/** Tells the hook listeners that presence at a location changed. */
+export async function announcePresence(
+  deps: { hooks: FarmHooks; log: FastifyBaseLogger },
+  locationId: string,
+  change: PresenceChange | null,
+): Promise<void> {
+  await callSafely(deps.hooks.presenceChanged, { locationId, change }, (error, tap) =>
+    deps.log.warn({ err: error, tap }, 'presenceChanged listener failed'),
+  );
+}
+
+/** A stretch of presence with the name of the person; both null for the staffed hours. */
+export interface PresenceStretch {
+  userId: string | null;
+  username: string | null;
+  from: Date;
+  to: Date;
+}
+
+/**
+ * Who is at a location between `from` and `to`: the staffed hours and every person who can clear
+ * plates, from their schedules, exceptions and the changes said so far. Each change applies as of
+ * when it was said, so an old "I'll stay until 23:00" does not cut today's stretch.
+ */
+export async function presenceAt(
+  deps: {
+    accounts: AccountRepository;
+    schedules: ScheduleRepository;
+    settings: SettingsService;
+    clock: Clock;
+  },
+  location: Location,
+  from: Date,
+  to: Date,
+): Promise<PresenceStretch[]> {
+  const now = deps.clock.now();
+  const farm = effectiveSettings(await deps.settings.farm(), {});
+  const zone = zoneOf(location, farm.timeZone);
+  const since = new Date(now.getTime() - WORKED_WITHIN_MS);
+  const users = (
+    await Promise.all(
+      (await deps.schedules.peopleAt(location.id, since)).map((id) => deps.accounts.getUser(id)),
+    )
+  ).filter((user) => user !== null);
+  const people = await Promise.all(
+    users.map(async (user) => ({
+      userId: user.id,
+      weekly: await deps.schedules.personSchedule(user.id, location.id),
+      mayOperate: user.permissions.includes('printers.operate'),
+    })),
+  );
+  // A stretch that reaches into the span may start a day before it, or be stretched by a change.
+  const wideFrom = new Date(from.getTime() - DAY_MS);
+  const wideTo = new Date(to.getTime() + DAY_MS);
+  const exceptions = await deps.schedules.exceptions(
+    location.id,
+    addDays(localDate(wideFrom, zone), -1),
+    addDays(localDate(wideTo, zone), 1),
+  );
+  const dropInS = farm.dropInMin * 60;
+  let presence = presenceFor(
+    {
+      locationId: location.id,
+      zone,
+      hours: await deps.schedules.locationHours(location.id),
+      people,
+      exceptions: exceptions.map((e) => ({
+        userId: e.userId,
+        date: e.date,
+        kind: e.kind,
+        ...(e.from === null ? {} : { from: e.from }),
+        ...(e.to === null ? {} : { to: e.to }),
+      })),
+      changes: [],
+      dropInS,
+    },
+    wideFrom,
+    wideTo,
+    now,
+  );
+  const silenced = new Set(people.filter((p) => !p.mayOperate).map((p) => p.userId));
+  for (const change of await deps.schedules.changes(location.id, since)) {
+    if (change.userId !== null && silenced.has(change.userId)) continue;
+    presence = applyPresenceChange(presence, change, change.saidAt, dropInS);
+  }
+  const names = new Map(users.map((user) => [user.id, user.username]));
+  return presence
+    .filter((p) => p.to > from && p.from < to)
+    .map((p) => ({
+      userId: p.userId,
+      username: p.userId === null ? null : (names.get(p.userId) ?? null),
+      from: p.from,
+      to: p.to,
+    }));
+}

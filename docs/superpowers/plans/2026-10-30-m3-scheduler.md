@@ -1366,7 +1366,8 @@ the M2 piece it uses.
   `likelyNext` with `nextPlate` for busy and locked printers (H17). The run never awaits hardware
   (C3). Timers: one armed for the earliest of the next block boundary of any printer
   (`BlockSchedule.nextBoundary`), the next `heatAt`, and the tick (C2); each fires a `poke`. Restart
-  (H11): every printer not printing is latched by `FarmRuntime`; a reservation with `preheatSentAt`
+  (H11): every printer not printing is latched by `FarmRuntime` (built ahead of this task with the
+  reconnect half: reasons `restart` and `reconnected`, migration 0040); a reservation with `preheatSentAt`
   and no running print becomes `interrupted` and its job runs `heatersOff` once the printer is idle;
   a reservation whose plate is found printing is handed to M2c to become its print run (I17).
 

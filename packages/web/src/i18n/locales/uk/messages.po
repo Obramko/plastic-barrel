@@ -401,6 +401,11 @@ msgstr "На соту частку міліметра менше"
 msgid "A hundredth of a millimetre more"
 msgstr "На соту частку міліметра більше"
 
+#: src/features/settings/SettingLevels.tsx
+msgctxt "set for"
+msgid "a location"
+msgstr "локації"
+
 #: src/features/settings/BedLevelSettings.tsx
 msgid "A measurement goes ahead of the next plate once the last one is older than this, even if that delays the plate. It still needs every safety condition."
 msgstr "Вимірювання проходить раніше за наступну пластину, щойно останнє стає старшим за цей строк, навіть якщо пластина через це затримається. Усі умови безпеки все одно мають виконуватися."
@@ -457,6 +462,19 @@ msgstr "Нова версія зберігається, лише коли фай
 msgid "A photo of this printer."
 msgstr "Фото цього принтера."
 
+#: src/features/settings/SettingLevels.tsx
+msgctxt "set for"
+msgid "a place"
+msgstr "місця"
+
+#: src/app/api.ts
+msgid "A print block is set on this place. Lift it first."
+msgstr "На це місце встановлено блокування друку. Спершу зніміть його."
+
+#: src/app/api.ts
+msgid "A print block is set on this printer. Lift it first."
+msgstr "На цей принтер встановлено блокування друку. Спершу зніміть його."
+
 #: src/app/api.ts
 msgid "A print is still on the plate. Wait until it ends."
 msgstr "На столі ще є друк. Зачекайте, доки він завершиться."
@@ -465,6 +483,10 @@ msgstr "На столі ще є друк. Зачекайте, доки він з
 msgctxt "set for"
 msgid "a printer"
 msgstr "принтера"
+
+#: src/app/api.ts
+msgid "A printer elsewhere still uses a power source of this location. Give it another one first."
+msgstr "Принтер на іншій локації досі живиться від джерела цієї локації. Спершу призначте йому інше."
 
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/MySettings.tsx
@@ -620,6 +642,14 @@ msgid "Add user"
 msgstr "Додати користувача"
 
 #: src/features/access/permissions.ts
+msgid "add, edit, delete locations and their settings"
+msgstr "додавання, зміна, видалення локацій і їхні налаштування"
+
+#: src/features/access/permissions.ts
+msgid "add, edit, delete power sources"
+msgstr "додавання, зміна, видалення джерел живлення"
+
+#: src/features/access/permissions.ts
 msgid "add, edit, printer keys"
 msgstr "додавання, зміна, ключі принтерів"
 
@@ -630,6 +660,10 @@ msgstr "Додано"
 #: src/features/printer/ConfigHistory.tsx
 msgid "Added:"
 msgstr "Додано:"
+
+#: src/features/farm/HoldDialog.tsx
+msgid "Admins"
+msgstr "Адміністраторів"
 
 #: src/features/farm/display.ts
 msgid "All closed"
@@ -666,6 +700,15 @@ msgstr "На годину більше"
 #: src/features/settings/TabIconExplainer.tsx
 msgid "An orange dot, and “Time to go” in the tab title. It is time to go."
 msgstr "Помаранчева крапка і слово «Пора» в заголовку вкладки. Час іти."
+
+#: src/features/settings/SettingLevels.tsx
+msgctxt "set for"
+msgid "an order"
+msgstr "замовлення"
+
+#: src/features/notifications/kinds.tsx
+msgid "An order may miss its deadline"
+msgstr "Замовлення може не встигнути до терміну"
 
 #: src/features/settings/Personalisation.tsx
 msgid "Animations"
@@ -723,6 +766,10 @@ msgstr "Авто"
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Automatic controlled measurement"
 msgstr "Автоматичне контрольне вимірювання"
+
+#: src/features/farm/states.tsx
+msgid "Back after a lost connection"
+msgstr "Повернувся після втрати зв’язку"
 
 #: src/features/farm/states.tsx
 msgid "Back from out of service"
@@ -793,6 +840,10 @@ msgstr "Рівень столу"
 msgid "Bed level check"
 msgstr "Перевірка рівня столу"
 
+#: src/features/farm/NextVisit.tsx
+msgid "Blocked: {blockedNames}"
+msgstr "Блокування друку: {blockedNames}"
+
 #: src/features/models/ProfileDialog.tsx
 msgid "Brass"
 msgstr "Латунь"
@@ -848,6 +899,10 @@ msgstr "Комірка"
 msgid "Change {name}"
 msgstr "Змінити {name}"
 
+#: src/features/access/permissions.ts
+msgid "change anyone's presence"
+msgstr "зміна присутності будь-кого"
+
 #: src/features/farm/HoldDialog.tsx
 msgid "Change the hold"
 msgstr "Змінити заборону зняття"
@@ -895,6 +950,10 @@ msgstr "Перевіряємо, хто має цю роль…"
 #: src/features/settings/MaintenanceGroup.tsx
 msgid "Checks that keep the printers in good shape."
 msgstr "Перевірки, що підтримують принтери в доброму стані."
+
+#: src/app/api.ts
+msgid "Choose a location: the farm has more than one."
+msgstr "Виберіть локацію: на фермі їх більше однієї."
 
 #: src/features/account/TokensPanel.tsx
 msgid "Choose at least one permission."
@@ -1517,6 +1576,10 @@ msgstr "Кожен принтер має місце."
 msgid "Everyone is reminded again at {until} if nobody comes by then"
 msgstr "Якщо до {until} ніхто не прийде, нагадування отримають усі знову"
 
+#: src/features/farm/HoldDialog.tsx
+msgid "Everyone who works at the farm"
+msgstr "Усіх, хто працює на фермі"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "Exclude object"
 msgstr "Виключення об’єктів"
@@ -1869,12 +1932,44 @@ msgid "How long the bed stays at its temperature before it is probed. 0 probes a
 msgstr "Як довго стіл тримається за своєї температури, перш ніж його проміряє щуп. 0 означає міряти, щойно стіл нагрівся. Стіл, який ще не стабілізувався, гнеться під час вимірювання."
 
 #: src/features/settings/texts.ts
+msgid "How many hours before a forecast miss the owner is warned. An order may have its own value."
+msgstr "За скільки годин до ймовірного запізнення попереджати власника. Замовлення може мати власне значення."
+
+#: src/features/settings/texts.ts
+msgid "How many minutes a drop-in lasts when the person does not say how long they will stay."
+msgstr "Скільки хвилин триває короткий обхід, якщо людина не каже, скільки часу залишиться."
+
+#: src/features/settings/texts.ts
+msgid "How many minutes a new choice must save before it replaces a plate that is already reserved for a printer. A deadline or a change of presence replaces it anyway."
+msgstr "Скільки хвилин має заощадити новий варіант, щоб замінити пластину, вже зарезервовану для принтера. Термін або зміна присутності замінюють її в будь-якому разі."
+
+#: src/features/settings/texts.ts
+msgid "How many minutes of idle time a plate with a lower priority must save to go ahead of the plate the scheduler would otherwise pick."
+msgstr "Скільки хвилин простою має заощадити пластина з нижчим пріоритетом, щоб піти раніше за пластину, яку планувальник обрав би інакше."
+
+#: src/features/settings/texts.ts
+msgid "How many minutes the bed takes to heat up for a print. This is a conservative value the printer is guaranteed to stay within, never less."
+msgstr "Скільки хвилин стіл нагрівається до друку. Це обережне значення: принтер гарантовано вкладається в нього, тому воно ніколи не буває меншим."
+
+#: src/features/settings/texts.ts
+msgid "How many minutes the printer’s own bed mesh takes at the start of a print. The slicer’s estimate leaves it out, so it is added to every plate. This is a conservative value the printer is guaranteed to stay within, never less."
+msgstr "Скільки хвилин займає власна сітка столу принтера на початку друку. Оцінка слайсера її не враховує, тому її додають до кожної пластини. Це обережне значення: принтер гарантовано вкладається в нього, тому воно ніколи не буває меншим."
+
+#: src/features/settings/texts.ts
 msgid "How many printers may stand idle before anyone is called. Anyone can still go for them."
 msgstr "Скільки принтерів може простоювати, перш ніж когось покличуть. Піти до них може будь-хто."
 
 #: src/features/settings/texts.ts
+msgid "How much of the work left on an order must finish ahead of its deadline, in percent, before the order counts as on time."
+msgstr "Яку частку роботи, що лишилася в замовленні, у відсотках, має завершити раніше за термін, щоб замовлення вважалося вчасним."
+
+#: src/features/settings/texts.ts
 msgid "How often each printer’s configuration files are checked for changes. A printer is also checked whenever it connects."
 msgstr "Як часто перевіряти, чи змінилися файли конфігурації кожного принтера. Принтер також перевіряється щоразу, коли підключається."
+
+#: src/features/settings/texts.ts
+msgid "How the scheduler goes through the plates that could run next. Step by step checks each plate against the one before it. Cheapest saving takes the cheapest plate that saves enough against the top one, and skips the steps between. Priority only turns off the idle-time rule and keeps the order of priority."
+msgstr "Як планувальник переглядає пластини, що могли б іти далі. «Крок за кроком» перевіряє кожну пластину щодо попередньої. «Найдешевша економія» бере найдешевшу пластину, яка заощаджує достатньо щодо першої в списку, і пропускає проміжні. «Лише пріоритет» вимикає правило простою і лишає тільки порядок пріоритетів."
 
 #: src/features/models/CatalogStopMessage.tsx
 msgid "How to create a GitHub token"
@@ -2234,8 +2329,24 @@ msgid "Maintenance settings"
 msgstr "Налаштування обслуговування"
 
 #: src/features/access/permissions.ts
+msgid "Manage locations"
+msgstr "Керувати локаціями"
+
+#: src/features/access/permissions.ts
 msgid "Manage notifications"
 msgstr "Керувати сповіщеннями"
+
+#: src/features/access/permissions.ts
+msgid "Manage power sources"
+msgstr "Керувати джерелами живлення"
+
+#: src/features/access/permissions.ts
+msgid "Manage presence"
+msgstr "Керувати присутністю"
+
+#: src/features/access/permissions.ts
+msgid "Manage print blocks"
+msgstr "Керувати блокуваннями друку"
 
 #: src/features/access/permissions.ts
 msgid "Manage printers"
@@ -2436,12 +2547,20 @@ msgid "Needs a check after an emergency stop"
 msgstr "Потрібна перевірка після аварійної зупинки"
 
 #: src/features/notifications/kinds.tsx
+msgid "Needs a check: back after a lost connection"
+msgstr "Потрібна перевірка: повернувся після втрати зв’язку"
+
+#: src/features/notifications/kinds.tsx
 msgid "Needs a check: back from out of service"
 msgstr "Потрібна перевірка: повернуто в роботу"
 
 #: src/features/notifications/kinds.tsx
 msgid "Needs a check: connected for the first time"
 msgstr "Потрібна перевірка: перше підключення"
+
+#: src/features/notifications/kinds.tsx
+msgid "Needs a check: the server restarted"
+msgstr "Потрібна перевірка: сервер перезапустився"
 
 #: src/features/notifications/kinds.tsx
 msgid "Needs a check: the server stopped unexpectedly"
@@ -2483,6 +2602,10 @@ msgstr "Новий токен"
 #: src/features/farm/NextVisit.tsx
 msgid "Next visit"
 msgstr "Наступний обхід"
+
+#: src/features/farm/NextVisit.tsx
+msgid "Next visit · {name}"
+msgstr "Наступний обхід · {name}"
 
 #: src/features/printer/ConfigHistory.tsx
 msgid "No backup of this file yet."
@@ -2611,6 +2734,10 @@ msgstr "Токенів ще немає. Ними користуються скр
 #: src/features/models/OrcaPicker.tsx
 msgid "No vendor or model matches the search."
 msgstr "Жоден виробник чи модель не відповідає пошуку."
+
+#: src/features/farm/HoldDialog.tsx
+msgid "Nobody"
+msgstr "Нікого"
 
 #: src/features/farm/NextVisit.tsx
 msgid "Nobody is called while clearing is on hold"
@@ -2970,6 +3097,10 @@ msgstr "гранули"
 msgid "Pellets"
 msgstr "Гранули"
 
+#: src/features/farm/HoldDialog.tsx
+msgid "People on shift"
+msgstr "Люди на зміні"
+
 #: src/features/printer/BedLevelPanel.tsx
 #: src/features/printer/TemperatureChart.tsx
 msgid "Period"
@@ -3037,8 +3168,8 @@ msgid "Plate to clear"
 msgstr "Треба зняти друк"
 
 #: src/features/farm/HoldDialog.tsx
-msgid "Plates can be cleared again, and people are called to the farm as usual. Everyone who works with the printers is told."
-msgstr "Друк знову можна знімати, і людей кличуть на ферму як завжди. Усі, хто працює з принтерами, отримають повідомлення."
+msgid "Plates can be cleared again, and people are called to the farm as usual. The end is told to the people chosen when the hold was set or last changed."
+msgstr "Друк знову можна знімати, і людей кличуть на ферму як завжди. Про завершення повідомлять тим, кого ви вибрали, коли встановлювали або востаннє змінювали заборону зняття."
 
 #: src/features/printer/panels.tsx
 msgid "power {percent}%"
@@ -3047,6 +3178,18 @@ msgstr "потужність {percent}%"
 #: src/features/printer/TemperatureChart.tsx
 msgid "Press a sensor below to hide or show its line."
 msgstr "Натисніть на датчик нижче, щоб сховати або показати його лінію."
+
+#: src/features/notifications/kinds.tsx
+msgid "Print block changed"
+msgstr "Блокування друку змінено"
+
+#: src/features/notifications/kinds.tsx
+msgid "Print block lifted"
+msgstr "Блокування друку знято"
+
+#: src/features/notifications/kinds.tsx
+msgid "Print block set"
+msgstr "Встановлено блокування друку"
 
 #: src/features/farm/states.tsx
 #: src/features/notifications/kinds.tsx
@@ -3116,6 +3259,10 @@ msgstr "Принтери з’являться тут, щойно адмініс
 #: src/app/api.ts
 msgid "Printers can only move to another profile of the same model."
 msgstr "Принтери можна перевести лише на інший профіль тієї самої моделі."
+
+#: src/app/api.ts
+msgid "Printers still draw from this power source. Point them elsewhere first."
+msgstr "Принтери ще живляться від цього джерела. Спершу призначте їм інше."
 
 #: src/app/api.ts
 msgid "Printers use a profile of this model. Give them another profile first."
@@ -3433,6 +3580,10 @@ msgstr "Розділяйте теги комами, наприклад big-bed, 
 msgid "Separate them with commas, such as 0.4, 0.6."
 msgstr "Через кому, наприклад 0.4, 0.6."
 
+#: src/features/access/permissions.ts
+msgid "set and lift print blocks"
+msgstr "встановлення і зняття блокувань друку"
+
 #: src/features/settings/SettingLevels.tsx
 msgid "Set for the whole farm only."
 msgstr "Задається лише для всієї ферми."
@@ -3552,6 +3703,14 @@ msgstr "Сортувати за"
 msgid "Spoolman"
 msgstr "Spoolman"
 
+#: src/app/api.ts
+msgid "Spoolman cannot be reached right now. Nothing changed."
+msgstr "Spoolman зараз недоступний. Нічого не змінено."
+
+#: src/app/api.ts
+msgid "Spoolman has no unused spool of this filament left. Add one in Spoolman."
+msgstr "У Spoolman не лишилося невикористаної котушки цього філаменту. Додайте її в Spoolman."
+
 #: src/features/models/ProfileDialog.tsx
 msgid "Stainless steel"
 msgstr "Нержавна сталь"
@@ -3626,6 +3785,14 @@ msgstr "Чат Telegram {address}"
 msgid "Telegram grouping window (seconds)"
 msgstr "Вікно групування в Telegram (секунди)"
 
+#: src/features/farm/HoldDialog.tsx
+msgid "Tell"
+msgstr "Кого сповістити"
+
+#: src/features/farm/HoldDialog.tsx
+msgid "Tell the group chats too"
+msgstr "Сповістити також групові чати"
+
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Temperature without a plate (°C)"
 msgstr "Температура без пластини (°C)"
@@ -3649,6 +3816,14 @@ msgid "That chat is not linked."
 msgstr "Цей чат не прив’язано."
 
 #: src/app/api.ts
+msgid "That location no longer exists."
+msgstr "Цієї локації більше немає."
+
+#: src/app/api.ts
+msgid "That location no longer exists. Reload the page."
+msgstr "Цієї локації вже немає. Оновіть сторінку."
+
+#: src/app/api.ts
 msgid "That name is already taken. Choose another."
 msgstr "Це ім’я вже зайняте. Оберіть інше."
 
@@ -3665,6 +3840,22 @@ msgstr "Цього місця вже немає."
 #: src/features/farm/farmChanges.ts
 msgid "That place or cell no longer exists. Pick another one."
 msgstr "Цього місця чи комірки вже немає. Виберіть іншу."
+
+#: src/app/api.ts
+msgid "That power source is in another location than the printer."
+msgstr "Це джерело живлення в іншій локації, ніж принтер."
+
+#: src/app/api.ts
+msgid "That power source no longer exists."
+msgstr "Цього джерела живлення вже немає."
+
+#: src/app/api.ts
+msgid "That power source no longer exists. Reload the page."
+msgstr "Цього джерела живлення вже немає. Перезавантажте сторінку."
+
+#: src/app/api.ts
+msgid "That print block no longer exists. Reload the page."
+msgstr "Цього блокування друку вже немає. Перезавантажте сторінку."
 
 #: src/app/api.ts
 #: src/features/farm/farmChanges.ts
@@ -3690,6 +3881,10 @@ msgstr "Цього профілю принтера вже немає. Вибер
 #: src/app/api.ts
 msgid "That role no longer exists. Reload the page."
 msgstr "Цієї ролі вже немає. Оновіть сторінку."
+
+#: src/app/api.ts
+msgid "That schedule exception no longer exists."
+msgstr "Цього винятку з графіка вже немає."
 
 #: src/app/api.ts
 msgid "That user no longer exists."
@@ -3734,6 +3929,10 @@ msgstr "Термін дії коду минув. Отримайте новий."
 #: src/app/api.ts
 msgid "The code is unknown, used or expired."
 msgstr "Код невідомий, уже використаний або прострочений."
+
+#: src/app/api.ts
+msgid "The default location cannot be deleted."
+msgstr "Типову локацію не можна видалити."
 
 #: src/features/farm/HoldDialog.tsx
 msgid "The end must be in the future."
@@ -3807,9 +4006,17 @@ msgstr "Найбільше відхилення столу, яке дозвол�
 msgid "The limit for a quick mesh taken from a print. It is looser than L because a quick mesh is noisier. Empty means 2 × L."
 msgstr "Межа для швидкої сітки, знятої під час друку. Вона м’якша за L, бо швидка сітка шумніша. Порожнє поле означає 2 × L."
 
+#: src/app/api.ts
+msgid "The location, place or printer for this print block no longer exists. Reload the page."
+msgstr "Локації, місця чи принтера для цього блокування друку вже немає. Перезавантажте сторінку."
+
 #: src/features/settings/Personalisation.tsx
 msgid "The logo moves on the sign-in page, and in the sidebar while a printer prints. Off, or a system setting for less motion, shows the still logo and stops the other animations."
 msgstr "Логотип рухається на сторінці входу та в бічному меню, поки друкує принтер. Якщо вимкнено або в системі ввімкнено зменшення руху, показується нерухомий логотип і зупиняються інші анімації."
+
+#: src/features/settings/texts.ts
+msgid "The longest time, in minutes, a printer may stand idle after a spool runs out and still get advice about the runout."
+msgstr "Найдовший час у хвилинах, протягом якого принтер може простоювати після закінчення котушки і все ще отримувати поради щодо цього."
 
 #: src/features/notifications/kinds.tsx
 #: src/features/printer/HealthPanel.tsx
@@ -3861,6 +4068,10 @@ msgstr "У базі принтерів уже немає цього виробн
 msgid "The printer gives no address for this camera."
 msgstr "Принтер не вказує адреси цієї камери."
 
+#: src/app/api.ts
+msgid "The printer has no known filament yet."
+msgstr "Для цього принтера ще не вказано філамент."
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "The printer leaves the farm and its connection settings are removed. Notifications about it stay."
 msgstr "Принтер зникне з ферми, а його налаштування під’єднання буде видалено. Сповіщення про нього залишаться."
@@ -3902,6 +4113,10 @@ msgstr "Профіль буде видалено з моделі. Цього н�
 #: src/features/settings/BedLevelSettings.tsx
 msgid "The profile’s value: {value}"
 msgstr "Значення профілю: {value}"
+
+#: src/features/settings/texts.ts
+msgid "The quickest a person changes a spool, in seconds. Together with the slowest time it forms one range."
+msgstr "Найшвидший час, за який людина міняє котушку, у секундах. Разом із найповільнішим він утворює один діапазон."
 
 #: src/features/settings/texts.ts
 msgid "The quickest a printer is cleared. A visit starts earlier by this for each printer already waiting: with 9 printers waiting and 60 seconds each, 9 minutes before the last print ends."
@@ -4078,12 +4293,32 @@ msgid "The server refused a connection from another site."
 msgstr "Сервер відхилив з’єднання з іншого сайту."
 
 #: src/features/farm/states.tsx
+msgid "The server restarted"
+msgstr "Сервер перезапустився"
+
+#: src/features/farm/states.tsx
 msgid "The server stopped unexpectedly"
 msgstr "Сервер несподівано зупинився"
+
+#: src/features/settings/texts.ts
+msgid "The share of a plate’s duration, in percent, that must end before a print block starts, plus its overrun. The larger of this and the minimum margin applies."
+msgstr "Частка тривалості пластини у відсотках, яка має завершитися до початку блокування друку разом із його перевищенням. Діє більше з цього значення та мінімального запасу."
 
 #: src/app/api.ts
 msgid "The shortest clearing time cannot be longer than the longest."
 msgstr "Найкоротший час зняття не може бути довшим за найдовший."
+
+#: src/features/settings/texts.ts
+msgid "The shortest margin, in minutes, that a plate must end before a print block starts, plus its overrun."
+msgstr "Найменший запас у хвилинах, з яким пластина має завершитися до початку блокування друку разом із його перевищенням."
+
+#: src/app/api.ts
+msgid "The shortest spool change time cannot be longer than the longest."
+msgstr "Найкоротший час зміни котушки не може бути довшим за найдовший."
+
+#: src/features/settings/texts.ts
+msgid "The slowest a person changes a spool, in seconds. Together with the quickest time it forms one range."
+msgstr "Найповільніший час, за який людина міняє котушку, у секундах. Разом із найшвидшим він утворює один діапазон."
 
 #: src/features/settings/texts.ts
 msgid "The slowest a printer is cleared, for example 90 seconds. The scheduler will plan the next start with it, so it never promises a start too early."
@@ -4117,6 +4352,10 @@ msgstr "Ці дві версії однакові."
 #: src/features/printer/ConfigHistory.tsx
 msgid "The two versions differ too much to compare here."
 msgstr "Ці дві версії надто різні, щоб порівняти їх тут."
+
+#: src/features/settings/texts.ts
+msgid "The weight in grams assumed for a new spool after a swap, when Spoolman does not say."
+msgstr "Вага нової котушки в грамах, яку вважати після заміни, якщо Spoolman її не вказує."
 
 #: src/features/printer/PrinterDetail.tsx
 #: src/features/printer/PrinterSettings.tsx
@@ -4168,8 +4407,20 @@ msgid "This form sets the farm value."
 msgstr "Ця форма задає значення ферми."
 
 #: src/features/settings/SettingLevels.tsx
+msgid "This form sets the location’s value."
+msgstr "Ця форма задає значення локації."
+
+#: src/features/settings/SettingLevels.tsx
 msgid "This form sets the model’s value."
 msgstr "Ця форма задає значення моделі."
+
+#: src/features/settings/SettingLevels.tsx
+msgid "This form sets the order’s value."
+msgstr "Ця форма задає значення замовлення."
+
+#: src/features/settings/SettingLevels.tsx
+msgid "This form sets the place’s value."
+msgstr "Ця форма задає значення місця."
 
 #: src/features/settings/SettingLevels.tsx
 msgid "This form sets the printer’s value."
@@ -4186,6 +4437,10 @@ msgstr "Ця форма задає ваше власне значення."
 #: src/features/access/RolesPanel.tsx
 msgid "This is your only role, so you will lose access yourself."
 msgstr "Це ваша єдина роль, тож ви самі втратите доступ."
+
+#: src/app/api.ts
+msgid "This location still has places. Move or delete them first."
+msgstr "У цій локації ще є місця. Спершу перенесіть або видаліть їх."
 
 #: src/features/access/RoleDialog.tsx
 msgid "This machine name is already taken."
@@ -4471,6 +4726,10 @@ msgstr "Вебкамера"
 msgid "Went offline"
 msgstr "Зник зі зв’язку"
 
+#: src/features/settings/texts.ts
+msgid "What comes first when a spool runs out. Product first counts the wait for a spool change as idle time like any other. Spool timing first puts a plate that would run out with nobody there to change the spool last."
+msgstr "Що важливіше, коли котушка закінчується. «Спершу продукт» рахує очікування заміни котушки простоєм, як і будь-яке інше. «Спершу час заміни котушки» ставить пластину, яка закінчилася б, коли нікого немає її поміняти, в кінець."
+
 #: src/features/settings/TabIconExplainer.tsx
 msgid "What is this icon?"
 msgstr "Що це за значок?"
@@ -4503,9 +4762,13 @@ msgstr "Де зберігати нові зображення"
 msgid "Where this setting can be set"
 msgstr "Де можна задати це налаштування"
 
+#: src/features/settings/texts.ts
+msgid "Whether a print that finishes on a blocked printer counts toward calling people to clear plates. Off means it does not count."
+msgstr "Чи зараховується друк, що завершився на заблокованому принтері, до викликів людей, щоб зняти пластини. Вимкнено: не зараховується."
+
 #: src/features/farm/HoldDialog.tsx
-msgid "While the hold lasts, everyone is asked to leave finished prints on the beds, and nobody is called to the farm. Everyone who works with the printers is told at once."
-msgstr "Поки діє заборона зняття, усіх просять залишати готові друки на столах, і нікого не кличуть на ферму. Усі, хто працює з принтерами, одразу отримають повідомлення."
+msgid "While the hold lasts, everyone is asked to leave finished prints on the beds, and nobody is called to the farm."
+msgstr "Поки діє заборона зняття, усіх просять залишати готові друки на столах, і нікого не кличуть на ферму."
 
 #: src/features/farm/HoldDialog.tsx
 msgid "Why"

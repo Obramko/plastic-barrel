@@ -1,0 +1,160 @@
+import type { PowerSource } from '@plastic-barrel/core';
+import type { Kysely, Selectable, Transaction } from 'kysely';
+import type { Database, PowerSourcesTable } from './database.ts';
+
+export interface NewPowerSource {
+  locationId: string;
+  name: string;
+  capacity: number;
+}
+
+/** A source stays in its location, so only its name and capacity change. */
+export type PowerSourceChanges = Partial<{ name: string; capacity: number }>;
+
+export type PowerSourceRuleCode =
+  | 'in_use'
+  | 'unknown_location'
+  | 'unknown_power_source'
+  | 'other_location';
+
+/** A change that would leave a printer without its source or draw from another location's. */
+export class PowerSourceRuleError extends Error {
+  readonly code: PowerSourceRuleCode;
+
+  constructor(code: PowerSourceRuleCode, message: string) {
+    super(message);
+    this.code = code;
+  }
+}
+
+function toPowerSource(row: Selectable<PowerSourcesTable>): PowerSource {
+  return { id: row.id, locationId: row.location_id, name: row.name, capacity: row.capacity };
+}
+
+/**
+ * Checks that a printer standing in `placeId` (null for no place, which is the default location)
+ * may draw from the source. The source row stays locked until the transaction ends, so a delete of
+ * the source waits for the printer to be saved.
+ */
+export async function checkPowerSource(
+  trx: Transaction<Database>,
+  powerSourceId: string,
+  placeId: string | null,
+): Promise<void> {
+  const source = await trx
+    .selectFrom('power_sources')
+    .select(['name', 'location_id'])
+    .where('id', '=', powerSourceId)
+    .forShare()
+    .executeTakeFirst();
+  if (source === undefined) {
+    throw new PowerSourceRuleError('unknown_power_source', 'No such power source');
+  }
+  const printerLocation = await trx
+    .selectFrom('locations')
+    .select('id')
+    .where((eb) =>
+      placeId === null
+        ? eb('is_default', '=', true)
+        : eb('id', '=', eb.selectFrom('places').select('location_id').where('id', '=', placeId)),
+    )
+    .executeTakeFirst();
+  if (printerLocation?.id !== source.location_id) {
+    throw new PowerSourceRuleError(
+      'other_location',
+      `${source.name} is in another location than the printer`,
+    );
+  }
+}
+
+export class PowerSourceRepository {
+  readonly #db: Kysely<Database>;
+
+  constructor(db: Kysely<Database>) {
+    this.#db = db;
+  }
+
+  async list(): Promise<PowerSource[]> {
+    const rows = await this.#db
+      .selectFrom('power_sources')
+      .selectAll()
+      .orderBy('name')
+      .orderBy('id')
+      .execute();
+    return rows.map(toPowerSource);
+  }
+
+  async get(id: string): Promise<PowerSource | null> {
+    const row = await this.#db
+      .selectFrom('power_sources')
+      .selectAll()
+      .where('id', '=', id)
+      .executeTakeFirst();
+    return row === undefined ? null : toPowerSource(row);
+  }
+
+  /** Refuses a location that does not exist with a `PowerSourceRuleError`. */
+  async create(input: NewPowerSource): Promise<PowerSource> {
+    return this.#db.transaction().execute(async (trx) => {
+      const location = await trx
+        .selectFrom('locations')
+        .select('id')
+        .where('id', '=', input.locationId)
+        .forShare()
+        .executeTakeFirst();
+      if (location === undefined) {
+        throw new PowerSourceRuleError('unknown_location', 'No such location');
+      }
+      const row = await trx
+        .insertInto('power_sources')
+        .values({ location_id: input.locationId, name: input.name, capacity: input.capacity })
+        .returningAll()
+        .executeTakeFirstOrThrow();
+      return toPowerSource(row);
+    });
+  }
+
+  /** Changes a source; null when there is none. */
+  async update(id: string, changes: PowerSourceChanges): Promise<PowerSource | null> {
+    const values: Partial<Selectable<PowerSourcesTable>> = {};
+    if (changes.name !== undefined) values.name = changes.name;
+    if (changes.capacity !== undefined) values.capacity = changes.capacity;
+    if (Object.keys(values).length === 0) return this.get(id);
+    const row = await this.#db
+      .updateTable('power_sources')
+      .set(values)
+      .where('id', '=', id)
+      .returningAll()
+      .executeTakeFirst();
+    return row === undefined ? null : toPowerSource(row);
+  }
+
+  /**
+   * Deletes a source. One that printers still draw from is refused, so no printer loses its limit
+   * unnoticed. Deleting one that does not exist does nothing.
+   */
+  async remove(id: string): Promise<void> {
+    await this.#db.transaction().execute(async (trx) => {
+      const source = await trx
+        .selectFrom('power_sources')
+        .select('name')
+        .where('id', '=', id)
+        .forUpdate()
+        .executeTakeFirst();
+      if (source === undefined) return;
+      const printer = await trx
+        .selectFrom('printers')
+        .select('name')
+        .where('power_source_id', '=', id)
+        .orderBy('name')
+        .executeTakeFirst();
+      if (printer !== undefined) {
+        throw new PowerSourceRuleError(
+          'in_use',
+          `${source.name} still powers printers, such as ${printer.name}; point them elsewhere first`,
+        );
+      }
+      await trx.deleteFrom('power_sources').where('id', '=', id).execute();
+    });
+  }
+}

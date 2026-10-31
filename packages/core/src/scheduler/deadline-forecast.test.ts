@@ -1,0 +1,200 @@
+import { describe, expect, it } from 'vitest';
+import { exampleTime, workedExample } from './fixtures/worked-example.ts';
+import { forecastDeadlines, nextAtRisk } from './forecast.ts';
+import type { PrintBlock, SchedulerInput } from './model.ts';
+
+/**
+ * The draft's simulation (scheduler draft 12.3) on the worked example's farm: 200 cat wand kits,
+ * 400 mouse shells and ten scratching post bases due at 20:00 on the second day; the operator works
+ * 08:00 to 18:00, drops by at 20:00 and 22:00 on the first evening and at 22:00 on the second.
+ */
+function draftScenario(): SchedulerInput {
+  const input = workedExample(exampleTime('08:00'));
+  const at = (from: string, to: string, days = 0) => ({
+    locationId: 'farm',
+    userId: 'whiskers',
+    from: exampleTime(from, days),
+    to: exampleTime(to, days),
+  });
+  return {
+    ...input,
+    orders: [
+      { ...(input.orders[0] as SchedulerInput['orders'][number]), remaining: { handle: 200 } },
+      {
+        ...(input.orders[1] as SchedulerInput['orders'][number]),
+        remaining: { 'mouse-shell': 400 },
+      },
+      {
+        ...(input.orders[2] as SchedulerInput['orders'][number]),
+        remaining: { 'post-base': 10 },
+        deadline: exampleTime('20:00', 1),
+      },
+    ],
+    presence: [
+      at('08:00', '18:00'),
+      at('20:00', '20:20'),
+      at('22:00', '22:20'),
+      at('08:00', '18:00', 1),
+      at('22:00', '22:20', 1),
+      at('08:00', '18:00', 2),
+      at('08:00', '18:00', 3),
+    ],
+  };
+}
+
+describe('the deadline forecast', () => {
+  it("the draft's scenario flags the scratching posts on the first morning", () => {
+    const forecast = forecastDeadlines(draftScenario());
+    expect(forecast.get('posts')?.misses).toBe(true);
+    expect(nextAtRisk(new Set(), forecast)).toEqual(new Set(['posts']));
+  });
+
+  it('three runs in a row give the same at-risk set', () => {
+    const input = draftScenario();
+    let atRisk = new Set<string>();
+    const sets: string[][] = [];
+    for (let i = 0; i < 3; i += 1) {
+      atRisk = nextAtRisk(atRisk, forecastDeadlines(input, { atRisk }));
+      sets.push([...atRisk].sort());
+    }
+    expect(sets).toEqual([['posts'], ['posts'], ['posts']]);
+  });
+
+  it('an order without a deadline is never flagged', () => {
+    const forecast = forecastDeadlines(draftScenario());
+    expect(forecast.has('wands')).toBe(false);
+    expect(forecast.has('mice')).toBe(false);
+  });
+
+  it('an order nothing can print is flagged with lastPartAt null', () => {
+    const input = draftScenario();
+    const forecast = forecastDeadlines({
+      ...input,
+      orders: [
+        {
+          id: 'gold',
+          name: 'Golden bells',
+          queueId: 'toys',
+          priority: 1,
+          deadline: exampleTime('20:00', 1),
+          remaining: { bell: 3 },
+        },
+      ],
+    });
+    expect(forecast.get('gold')).toEqual({
+      lastPartAt: null,
+      deadline: exampleTime('20:00', 1),
+      misses: true,
+    });
+  });
+
+  it('an order due in five days with ample capacity is not at risk', () => {
+    const input = draftScenario();
+    const presence = [0, 1, 2, 3, 4, 5].map((days) => ({
+      locationId: 'farm',
+      userId: 'whiskers',
+      from: exampleTime('08:00', days),
+      to: exampleTime('20:00', days),
+    }));
+    const forecast = forecastDeadlines({
+      ...input,
+      presence,
+      orders: [
+        {
+          ...(input.orders[2] as SchedulerInput['orders'][number]),
+          remaining: { 'post-base': 4 },
+          deadline: exampleTime('20:00', 5),
+        },
+      ],
+    });
+    expect(forecast.get('posts')?.misses).toBe(false);
+    expect(forecast.get('posts')?.lastPartAt).not.toBeNull();
+  });
+
+  it('the margin flags an order that would make it by an hour with 20% of a day of work left', () => {
+    const input = draftScenario();
+    // One post base on Socks alone, from 08:00: pre-heat 10 min, ends 18:10 — but nobody is there
+    // after 18:00, so it is cleared the next morning; the last part lands at 18:10.
+    const lone = {
+      ...input,
+      printers: input.printers.filter((printer) => printer.id === 'socks'),
+      orders: [
+        {
+          ...(input.orders[2] as SchedulerInput['orders'][number]),
+          remaining: { 'post-base': 1 },
+          deadline: exampleTime('19:10'),
+        },
+      ],
+    };
+    const tight = forecastDeadlines(lone).get('posts');
+    expect(tight?.lastPartAt).toEqual(exampleTime('18:10'));
+    // 10 h of work left, 20% of it is 2 h: landing an hour early is not enough.
+    expect(tight?.misses).toBe(true);
+    expect(forecastDeadlines({ ...lone, deadlineMarginShare: 0 }).get('posts')?.misses).toBe(false);
+  });
+
+  it('the replay ends at the latest deadline plus a day', () => {
+    const input = draftScenario();
+    const forecast = forecastDeadlines({
+      ...input,
+      orders: [
+        {
+          ...(input.orders[2] as SchedulerInput['orders'][number]),
+          remaining: { 'post-base': 400 },
+          deadline: exampleTime('20:00'),
+        },
+      ],
+    });
+    expect(forecast.get('posts')).toMatchObject({ lastPartAt: null, misses: true });
+  });
+
+  it.skipIf(process.env.CI !== undefined)(
+    'the forecast of the worked example runs under 200 ms',
+    () => {
+      const input = workedExample();
+      const timed = {
+        ...input,
+        orders: input.orders.map((order) => ({ ...order, deadline: exampleTime('20:00', 1) })),
+      };
+      const started = performance.now();
+      forecastDeadlines(timed);
+      expect(performance.now() - started).toBeLessThan(200);
+    },
+  );
+
+  it.skipIf(process.env.CI !== undefined)(
+    'the forecast with a nightly block on the whole farm runs under 200 ms',
+    () => {
+      const nightly: PrintBlock = {
+        id: 'nights',
+        scope: { kind: 'farm' },
+        note: 'neighbours sleep',
+        timing: {
+          kind: 'weekly',
+          stretches: ([1, 2, 3, 4, 5, 6, 7] as const).map((day) => ({
+            day,
+            from: '22:00',
+            to: '07:00',
+          })),
+        },
+        policy: {
+          overrunMin: 30,
+          preheatBeforeEndMin: 10,
+          autoStartAfter: true,
+          measurementsAllowed: false,
+        },
+        announce: { recipients: 'nobody', groupChats: false },
+        setById: null,
+        setBy: 'whiskers',
+        createdAt: exampleTime('08:00'),
+        liftedAt: null,
+        liftedBy: null,
+      };
+      const input = draftScenario();
+      forecastDeadlines({ ...input, blocks: [nightly] });
+      const started = performance.now();
+      forecastDeadlines({ ...input, blocks: [nightly] });
+      expect(performance.now() - started).toBeLessThan(200);
+    },
+  );
+});

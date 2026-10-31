@@ -1,5 +1,6 @@
 import type { Kysely, Selectable, Transaction } from 'kysely';
 import type { Database, PlacesTable } from './database.ts';
+import { hasOpenBlock } from './print-blocks.ts';
 
 export const PLACE_KINDS = ['rack', 'table', 'floor'] as const;
 /** How a place is drawn (spec 3.1a). */
@@ -14,6 +15,8 @@ export interface PlaceRecord {
   columns: number;
   /** Order in lists; lower comes first. */
   sort: number;
+  /** The location the place is at. */
+  locationId: string;
   createdAt: Date;
 }
 
@@ -24,6 +27,8 @@ export interface NewPlace {
   columns: number;
   /** Leave it out to put the place after every other one. */
   sort?: number;
+  /** The location the place is at; leave it out for the default location. */
+  locationId?: string;
 }
 
 export type PlaceChanges = Partial<NewPlace>;
@@ -35,7 +40,13 @@ export interface Placement {
   column: number;
 }
 
-export type PlaceRuleCode = 'unknown_place' | 'outside' | 'occupied' | 'shrink';
+export type PlaceRuleCode =
+  | 'unknown_place'
+  | 'unknown_location'
+  | 'outside'
+  | 'occupied'
+  | 'shrink'
+  | 'has_blocks';
 
 /** A change that would put printers where they cannot stand. The message says why, for people. */
 export class PlaceRuleError extends Error {
@@ -55,8 +66,20 @@ function toRecord(row: Selectable<PlacesTable>): PlaceRecord {
     rows: row.rows,
     columns: row.columns,
     sort: row.sort,
+    locationId: row.location_id,
     createdAt: row.created_at,
   };
+}
+
+/** Refuses a location that does not exist with a `PlaceRuleError`; inside a transaction the row stays locked. */
+async function checkLocation(db: Kysely<Database>, locationId: string): Promise<void> {
+  const location = await db
+    .selectFrom('locations')
+    .select('id')
+    .where('id', '=', locationId)
+    .forShare()
+    .executeTakeFirst();
+  if (location === undefined) throw new PlaceRuleError('unknown_location', 'No such location');
 }
 
 /**
@@ -121,7 +144,9 @@ export class PlaceRepository {
     return row === undefined ? null : toRecord(row);
   }
 
+  /** Refuses a location that does not exist with a `PlaceRuleError`. */
   async create(input: NewPlace): Promise<PlaceRecord> {
+    if (input.locationId !== undefined) await checkLocation(this.#db, input.locationId);
     const sort =
       input.sort ??
       ((
@@ -138,6 +163,9 @@ export class PlaceRepository {
         rows: input.rows,
         columns: input.columns,
         sort,
+        location_id:
+          input.locationId ??
+          ((eb) => eb.selectFrom('locations').select('id').where('is_default', '=', true)),
       })
       .returningAll()
       .executeTakeFirstOrThrow();
@@ -146,7 +174,7 @@ export class PlaceRepository {
 
   /**
    * Changes a place; null when there is none. Shrinking it under a printer is refused, so no printer
-   * ends up outside its place.
+   * ends up outside its place. A location that does not exist is refused too.
    */
   async update(id: string, changes: PlaceChanges): Promise<PlaceRecord | null> {
     return this.#db.transaction().execute(async (trx) => {
@@ -178,6 +206,10 @@ export class PlaceRepository {
       if (changes.rows !== undefined) values.rows = changes.rows;
       if (changes.columns !== undefined) values.columns = changes.columns;
       if (changes.sort !== undefined) values.sort = changes.sort;
+      if (changes.locationId !== undefined) {
+        await checkLocation(trx, changes.locationId);
+        values.location_id = changes.locationId;
+      }
       if (Object.keys(values).length === 0) return toRecord(place);
       const row = await trx
         .updateTable('places')
@@ -189,8 +221,12 @@ export class PlaceRepository {
     });
   }
 
-  /** Deletes a place; its printers stay and have no place. False when there was none. */
-  async delete(id: string): Promise<boolean> {
+  /**
+   * Deletes a place with its setting values; its printers stay and have no place. False when there
+   * was none. A place that an open print block (open at `now`) is set on is refused with a
+   * `PlaceRuleError`; lift the block first.
+   */
+  async delete(id: string, now: Date): Promise<boolean> {
     return this.#db.transaction().execute(async (trx) => {
       // The place first, then its printers: the order checkPlacement takes them in, so a delete and
       // a move into the same place wait for each other instead of deadlocking.
@@ -201,10 +237,21 @@ export class PlaceRepository {
         .forUpdate()
         .executeTakeFirst();
       if (place === undefined) return false;
+      if (await hasOpenBlock(trx, { kind: 'place', id }, now)) {
+        throw new PlaceRuleError(
+          'has_blocks',
+          'A print block is still set on this place; lift it first',
+        );
+      }
       await trx
         .updateTable('printers')
         .set({ place_id: null, place_row: null, place_column: null })
         .where('place_id', '=', id)
+        .execute();
+      await trx
+        .deleteFrom('setting_values')
+        .where('level', '=', 'place')
+        .where('target_id', '=', id)
         .execute();
       const result = await trx.deleteFrom('places').where('id', '=', id).executeTakeFirst();
       return result.numDeletedRows > 0n;

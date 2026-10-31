@@ -21,36 +21,68 @@ The server only sends; it ignores incoming messages. Every message is one JSON o
 | `printer` | principals with `printers.view` | `printer`: a `PrinterView`, the same shape as `GET /api/printers/{id}` |
 | `printer_removed` | principals with `printers.view` | `printerId`: the id of a printer that was deleted |
 | `hold` | principals with `printers.view` | `hold`: the clearing hold in force or `null`, the same shape as `GET /api/hold` |
-| `on_my_way` | principals with `printers.view` | `onMyWay`: who answered "I'm going" or `null`, the same shape as `onMyWay` in `GET /api/visit` |
-| `visit` | principals with `printers.view` | `visit`: the next visit plan, the same shape as `GET /api/visit` |
+| `blocks` | principals with `printers.view` | `blockId`: a print block was set, changed or lifted; the client fetches `GET /api/print-blocks` again |
+| `block_warnings` | principals with `printers.view` | `warnings`: the running prints that will not end before a print block's window plus its overrun, the same list as `warnings` in the answer of `POST /api/print-blocks` |
+| `on_my_way` | principals with `printers.view` | `locationId`, and `onMyWay`: who answered "I'm going" for that location or `null`, the same shape as `onMyWay` in a plan of `GET /api/visit` |
+| `visit` | principals with `printers.view` | `locationId`, and `visit`: that location's next visit plan, the same shape as a `plan` in `GET /api/visit` |
+| `rounds` | principals with `printers.view` | `forecast`: the rounds ahead per location, the same shape as `GET /api/rounds` |
+| `notification` | principals with `notifications.view` that it is for: everyone when `recipientIds` is null, else the people it names; an extension's token (with `channels.link`) gets every one so it can route them | `notification`: `{ id, kind, printerId, printerName, reason, hold, bed, recipientIds, toGroupChats, createdAt }` |
+| `presence` | principals with `printers.view` | `locationId`: a schedule, the staffed hours, an exception or an announced change was written at that location |
 | `notification` | principals with `notifications.view` | `notification`: `{ id, kind, printerId, printerName, reason, hold, bed, createdAt }` |
 | `notifications_changed` | principals with `notifications.view` | none |
 | `me_changed` | every principal | none |
 
-On connect the server sends one `printer` message per printer, one `hold` message, one `on_my_way`
-message, then one `visit` message. After that, `printer` messages for one printer are throttled to at most one per 500 ms per
+On connect the server sends one `printer` message per printer, one `hold` message, one
+`block_warnings` message, one `on_my_way` message per location, then one `visit` message per location and one `rounds` message. After that, `printer` messages for one printer are throttled to at most one per 500 ms per
 client; when updates arrive faster, the client gets the latest state at the end of each window.
 
 A `hold` message follows every time a clearing hold is set, changed or ended, by hand or at its end
 time; `hold: null` means the hold is over. Hold messages are not throttled.
 
-An `on_my_way` message follows every time someone answers "I'm going" (spec 4.8.6a) and every time
-that ends: a visit was recorded, they took it back, their time ran out or someone else answered.
-`onMyWay` is `{ userId, username, since, until }`, or `null` when nobody is on the way. These
-messages are not throttled, and each one is followed by a new `visit`.
+A `blocks` message follows every write of a print block (`POST`, `PUT` and `DELETE /api/print-blocks`),
+by whoever made it; it names the block and carries nothing else, so a client fetches the blocks again.
+A new `visit` follows for each location whose plan the change altered.
+
+A `block_warnings` message (scheduler spec 5.7) carries `warnings: [{ printerId, printerName, blockId,
+note, endsAt, limit }]`: each running print, whatever the printer's mode, whose expected end `endsAt` is
+later than `limit`, the start of the next window on that printer plus its overrun. A client shows
+each one as a large warning naming the printer and the block (`note`). The server sends it on connect,
+after every write of a block, and when a printer update changes the list: a print joins or leaves it, or
+its `endsAt` moves to another minute. An estimate that drifts by seconds sends nothing. An empty list
+means no warning. Messages are throttled to one per 500 ms per client.
+
+An `on_my_way` message follows every time someone answers "I'm going" for a location (spec 4.8.6a)
+and every time that ends: a visit was recorded at that location, they took it back, their time ran
+out or someone else answered for it. `onMyWay` is `{ locationId, userId, username, since, until }`,
+or `null` when nobody is on the way there. These messages are not throttled, and each one is
+followed by a new `visit` for the location.
+
+A `presence` message follows every write that can change who is at a location: a weekly schedule, the
+staffed hours, a date exception or an announced change (`POST /api/presence/changes`). It carries only
+the location; the client fetches `GET /api/presence` again. Messages for one location are throttled to
+at most one per 500 ms per client, so "nobody tomorrow" sends one, not one per person.
+
+A `rounds` message carries the whole forecast of `GET /api/rounds`: for every location with printers
+its rounds, each with the people present and the printers a person finds in walk order. It follows a
+printer update, a presence change or a settings change that alters what a client would see: a round
+moves to another minute, a printer joins or leaves one, someone joins or leaves it. A forecast that
+differs only by seconds, or in `computedAt`, is not sent. Messages are throttled to at most one per
+500 ms per client; the latest wins.
 
 `printer_removed` says that a printer is gone; the client drops it from its list. No `printer` message
 for that printer follows, not even one held back by the throttle. A `visit` message follows when the
 removal changes the client's plan. A printer deleted while a client was disconnected sends nothing, so
 a client fetches `GET /api/printers` again after every reconnect.
 
-Each client gets the plan made with its user's effective settings (`visitToleranceMin`,
+Each location has a plan of its own (H4), made from its printers, its last visit and the person on
+the way there; `locationId` says which. Each client gets the plans made with its user's effective
+settings (`visitToleranceMin`,
 `visitIntervalMin` and `visitIdleAllowance`; a token uses its owner's), so two people can see different
 visits. A `visit` message follows a printer update or a settings change that changes that client's plan:
 a printer joins or leaves a visit, is renamed, a can-go, should-go or ready time moves to another
 minute, a check is confirmed, a plate is cleared, or the tolerance, interval or idle allowance changes.
 An estimate that drifts by seconds does not send one. `visit` messages are throttled the same way, to
-one per 500 ms per client. The plan is
+one per 500 ms per client and location. The plan is
 `{ next, after, toleranceMin, intervalMin, idleAllowance, idleWithinAllowance, onHold, lastVisitAt, onMyWay }`, where
 `next` and `after` are each `null` or `{ canGoAt, shouldGoAt, printers: [{ id, name, readyAt }] }`.
 
@@ -70,7 +102,7 @@ Setting or ending a hold sends every client a new `visit`.
 
 `idleWithinAllowance` lists the waiting printers `[{ id, name, readyAt }]` of `next` when its
 `shouldGoAt` is `null`. `lastVisitAt` is the last time anyone confirmed a check or cleared a plate on a
-printer in service (`POST /api/printers/needs-check/clear`, `POST /api/printers/plate-cleared`), or
+printer in service at the location (`POST /api/printers/needs-check/clear`, `POST /api/printers/plate-cleared`), or
 `null` before the first one; work on an out-of-service printer is no visit. The server computes the
 plan with its own clock; clients show it as sent.
 
@@ -86,7 +118,8 @@ changed.
 Notification kinds: `print_finished`, `print_failed`, `print_cancelled`, `needs_check`,
 `printer_offline`, `printer_online`, `printer_warning`, `catalog_rate_limited` for an import from a
 printer database that the source's rate limit stopped, and for the clearing hold `clearing_hold_set`,
-`clearing_hold_changed` and `clearing_hold_ended`. The last four are about the farm: `printerId` is
+`clearing_hold_changed` and `clearing_hold_ended`, and for a print block `print_block_set`,
+`print_block_changed` and `print_block_lifted`. The last seven are about the farm: `printerId` is
 `null` and `printerName` is empty. A hold notification has `hold` set to `{ by, note, endsAt }`, where
 `by` is who set, changed or ended the hold, or `null` when it ran out at its end time. Every other
 kind has `hold: null`.
@@ -96,9 +129,9 @@ A `printer_warning` about a bed that deviates too much from level has `bed` set 
 it, `deviationMm` is how far the bed deviates and `limitMm` is the limit that kind is judged against,
 both in millimetres. Every other notification has `bed: null`.
 
-`reason` says why for three kinds. For `needs_check` it is the reason for the check, such as
+`reason` says why for four kinds. For `needs_check` it is the reason for the check, such as
 `first_connection` or `emergency_stop`. For `catalog_rate_limited` it is `token` or `anonymous`, for
-whether the refused requests carried a GitHub token. For `printer_warning` it is the condition the
+whether the refused requests carried a GitHub token. For the three `print_block_*` kinds it is the block's note. For `printer_warning` it is the condition the
 printer reported (spec 4.13): `host_under_voltage`, `host_under_voltage_since_boot`, `host_throttled`,
 `host_overheating`, `mcu_overheating`, `driver_overheating`, `driver_overheated`,
 `driver_short_circuit`, `software_warning` or `bed_out_of_level`. A warning notifies once, when it begins; it stays open
@@ -143,20 +176,43 @@ channels:
           properties:
             type: { const: hold }
             hold: { $ref: '/api/openapi.json#/paths/~1api~1hold/get/responses/200/content/application~1json/schema/properties/hold' }
+      blocks:
+        payload:
+          type: object
+          required: [type, blockId]
+          properties:
+            type: { const: blocks }
+            blockId: { type: string, format: uuid }
+      blockWarnings:
+        payload:
+          type: object
+          required: [type, warnings]
+          properties:
+            type: { const: block_warnings }
+            warnings: { $ref: '/api/openapi.json#/paths/~1api~1print-blocks/post/responses/201/content/application~1json/schema/properties/warnings' }
       onMyWay:
         payload:
           type: object
-          required: [type, onMyWay]
+          required: [type, locationId, onMyWay]
           properties:
             type: { const: on_my_way }
-            onMyWay: { $ref: '/api/openapi.json#/paths/~1api~1visit/get/responses/200/content/application~1json/schema/properties/onMyWay' }
+            locationId: { type: string }
+            onMyWay: { $ref: '/api/openapi.json#/paths/~1api~1visit/get/responses/200/content/application~1json/schema/properties/locations/items/properties/plan/properties/onMyWay' }
       visit:
         payload:
           type: object
-          required: [type, visit]
+          required: [type, locationId, visit]
           properties:
             type: { const: visit }
-            visit: { $ref: '/api/openapi.json#/paths/~1api~1visit/get/responses/200/content/application~1json/schema' }
+            locationId: { type: string }
+            visit: { $ref: '/api/openapi.json#/paths/~1api~1visit/get/responses/200/content/application~1json/schema/properties/locations/items/properties/plan' }
+      rounds:
+        payload:
+          type: object
+          required: [type, forecast]
+          properties:
+            type: { const: rounds }
+            forecast: { $ref: '/api/openapi.json#/paths/~1api~1rounds/get/responses/200/content/application~1json/schema' }
       notification:
         payload:
           type: object
@@ -169,12 +225,12 @@ channels:
               properties:
                 id: { type: string, format: uuid }
                 kind:
-                  enum: [print_finished, print_failed, print_cancelled, needs_check, printer_offline, printer_online, printer_warning, catalog_rate_limited, clearing_hold_set, clearing_hold_changed, clearing_hold_ended]
+                  enum: [print_finished, print_failed, print_cancelled, needs_check, printer_offline, printer_online, printer_warning, catalog_rate_limited, clearing_hold_set, clearing_hold_changed, clearing_hold_ended, print_block_set, print_block_changed, print_block_lifted]
                 printerId: { type: [string, 'null'], format: uuid }
                 printerName: { type: string }
                 reason:
                   type: [string, 'null']
-                  description: Why. For needs_check the reason for the check, such as first_connection; for printer_warning the condition, such as driver_overheated; token or anonymous for catalog_rate_limited; null for other kinds.
+                  description: Why. For needs_check the reason for the check, such as first_connection; for printer_warning the condition, such as driver_overheated; token or anonymous for catalog_rate_limited; the block's note for the print_block_* kinds; null for other kinds.
                 hold:
                   description: The clearing hold, for the clearing_hold_* kinds; null for other kinds.
                   oneOf:

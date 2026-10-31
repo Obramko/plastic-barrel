@@ -1,10 +1,12 @@
 /**
- * A person's answer "I'm going" to a visit reminder (spec 4.8.6a): who is on the way to the farm,
- * since when, and until when they have to record a visit before everyone is reminded again. The farm
- * has at most one at a time.
+ * A person's answer "I'm going" to a visit reminder (spec 4.8.6a): who is on the way to a location,
+ * since when, and until when they have to record a visit there before everyone is reminded again.
+ * Each location has at most one at a time (H4).
  */
 export interface OnMyWay {
   id: string;
+  /** The location they are on the way to. */
+  locationId: string;
   /** Who is on the way; null once that account is deleted. */
   userId: string | null;
   /** Their username at the time, kept after the account is gone. */

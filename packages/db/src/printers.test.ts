@@ -4,6 +4,7 @@ import { FakeClock, rectangleBed } from '@plastic-barrel/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FILE_GRACE_MS } from './files/index.ts';
 import { IMAGE_KIND } from './images.ts';
+import { LocationRepository } from './locations.ts';
 import { PlaceRepository } from './places.ts';
 import { PrinterModelRepository } from './printer-models.ts';
 import { PrinterRepository } from './printers.ts';
@@ -30,6 +31,8 @@ afterAll(async () => {
   await test?.drop();
   await storage?.remove();
 });
+
+const now = new Date('2026-10-26T12:00:00Z');
 
 describe('PrinterRepository', () => {
   it('stores a printer without exposing its key', async () => {
@@ -104,6 +107,23 @@ describe('PrinterRepository', () => {
     });
   });
 
+  it('keeps the Spoolman spool active on a printer', async () => {
+    const created = await printers.create({
+      name: 'Ginger',
+      adapter: 'moonraker',
+      baseUrl: 'http://ginger.local',
+      apiKey: null,
+    });
+    expect((await printers.get(created.id))?.spoolmanSpoolId).toBeNull();
+    expect(await printers.setSpoolmanSpool(created.id, '10')).toBe(true);
+    expect((await printers.get(created.id))?.spoolmanSpoolId).toBe('10');
+    await printers.setSpoolmanSpool(created.id, null);
+    expect((await printers.get(created.id))?.spoolmanSpoolId).toBeNull();
+    expect(await printers.setSpoolmanSpool('00000000-0000-4000-8000-000000000000', '1')).toBe(
+      false,
+    );
+  });
+
   it('rejects an unknown mode in the database', async () => {
     const created = await printers.create({
       name: 'Luna',
@@ -118,6 +138,44 @@ describe('PrinterRepository', () => {
         .where('id', '=', created.id)
         .execute(),
     ).rejects.toThrow();
+  });
+
+  it('a printer without a place is in the default location', async () => {
+    const farm = await new LocationRepository(test.db).default();
+    const created = await printers.create({
+      name: 'Luna',
+      adapter: 'moonraker',
+      baseUrl: 'http://luna.local',
+      apiKey: null,
+    });
+    expect(created.location).toEqual({ id: farm.id, name: farm.name });
+  });
+
+  it("a printer in a place is in the place's location", async () => {
+    const locations = new LocationRepository(test.db);
+    const annex = await locations.create({ name: 'Annex', timeZone: null });
+    const places = new PlaceRepository(test.db);
+    const post = await places.create({
+      name: 'Scratching post',
+      kind: 'rack',
+      rows: 1,
+      columns: 1,
+      locationId: annex.id,
+    });
+    const created = await printers.create({
+      name: 'Tiger',
+      adapter: 'moonraker',
+      baseUrl: 'http://tiger.local',
+      apiKey: null,
+      placement: { placeId: post.id, row: 0, column: 0 },
+    });
+    expect(created.location).toEqual({ id: annex.id, name: 'Annex' });
+    // Renaming the location shows in the printer; taking it out of the place puts it back.
+    await locations.update(annex.id, { name: 'Garage' });
+    expect((await printers.get(created.id))?.location).toEqual({ id: annex.id, name: 'Garage' });
+    await printers.update(created.id, { placement: null });
+    const farm = await locations.default();
+    expect((await printers.get(created.id))?.location).toEqual({ id: farm.id, name: farm.name });
   });
 
   it('updates and deletes a printer', async () => {
@@ -141,9 +199,9 @@ describe('PrinterRepository', () => {
     expect(await printers.getSecret(created.id)).toBe('new');
     await printers.update(created.id, { apiKey: null });
     expect(await printers.getSecret(created.id)).toBeNull();
-    expect(await printers.delete(created.id)).toBe(true);
+    expect(await printers.delete(created.id, now)).toBe(true);
     expect(await printers.get(created.id)).toBeNull();
-    expect(await printers.delete(created.id)).toBe(false);
+    expect(await printers.delete(created.id, now)).toBe(false);
   });
 
   /** Stores a picture and returns its hash. */
@@ -231,7 +289,7 @@ describe('PrinterRepository', () => {
     const printer = await newPrinter('Marmalade');
     await printers.setPhoto(printer.id, photo);
     clock.advance(FILE_GRACE_MS + 1000);
-    expect(await printers.delete(printer.id)).toBe(true);
+    expect(await printers.delete(printer.id, clock.now())).toBe(true);
     expect(await storage.files.stat(photo)).toBeNull();
   });
 

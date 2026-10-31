@@ -32,6 +32,17 @@ import * as m0026 from './migrations/0026-builtin-roles.ts';
 import * as m0027 from './migrations/0027-stored-files.ts';
 import * as m0028 from './migrations/0028-config-files.ts';
 import * as m0029 from './migrations/0029-image-files.ts';
+import * as m0030 from './migrations/0030-locations.ts';
+import * as m0031 from './migrations/0031-setting-levels.ts';
+import * as m0032 from './migrations/0032-on-my-way-location.ts';
+import * as m0033 from './migrations/0033-schedules.ts';
+import * as m0034 from './migrations/0034-print-blocks.ts';
+import * as m0035 from './migrations/0035-power-sources.ts';
+import * as m0036 from './migrations/0036-notification-recipients.ts';
+import * as m0037 from './migrations/0037-manual-filament.ts';
+import * as m0038 from './migrations/0038-hold-announce.ts';
+import * as m0039 from './migrations/0039-spoolman-spool.ts';
+import * as m0040 from './migrations/0040-needs-check-sight.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -74,6 +85,17 @@ const MIGRATIONS: Record<string, Migration> = {
   '0027-stored-files': m0027,
   '0028-config-files': m0028,
   '0029-image-files': m0029,
+  '0030-locations': m0030,
+  '0031-setting-levels': m0031,
+  '0032-on-my-way-location': m0032,
+  '0033-schedules': m0033,
+  '0034-print-blocks': m0034,
+  '0035-power-sources': m0035,
+  '0036-notification-recipients': m0036,
+  '0037-manual-filament': m0037,
+  '0038-hold-announce': m0038,
+  '0039-spoolman-spool': m0039,
+  '0040-needs-check-sight': m0040,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

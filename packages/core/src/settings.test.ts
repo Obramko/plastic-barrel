@@ -1,19 +1,25 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { DEFAULT_MEASUREMENT_COMMAND, parseMeasurementCommand } from './bed-command.ts';
 import { BED_SETTING_KEYS } from './bed-level-settings.ts';
+import type { RunoutPolicy, SwapStrategy } from './scheduler/model.ts';
 import {
   clearingRangeInverted,
   DEFAULT_SETTINGS,
   DISPLAY_STYLES,
+  EQUIPMENT,
   effectiveSettings,
   FILE_BACKENDS,
   isValidSetting,
   NO_OVERRIDES,
   PRINTER_SETTING_KEYS,
+  RUNOUT_POLICIES,
   readSettings,
   resolvePrinterSettings,
+  resolveSetting,
   SETTING_KEYS,
   SETTINGS,
+  SWAP_STRATEGIES,
+  spoolChangeRangeInverted,
   USER_SETTING_KEYS,
 } from './settings.ts';
 
@@ -62,6 +68,22 @@ describe('settings registry', () => {
       bedSoakMin: 20,
       bedNozzleTempC: 0,
       bedCommand: 'BED_MESH_CALIBRATE PROFILE=plastic_barrel',
+      swapThresholdMin: 120,
+      swapStrategy: 'step_by_step',
+      reservationMinSavingMin: 15,
+      runoutPolicy: 'product_first',
+      blockMarginPct: 5,
+      blockMarginMin: 10,
+      blockedPrintsCall: 'off',
+      deadlineWarningLeadH: 24,
+      deadlineMarginPct: 20,
+      preheatMin: 10,
+      startMeshMin: 3,
+      dropInMin: 20,
+      spoolChangeMinS: 120,
+      spoolChangeMaxS: 300,
+      fullSpoolG: 1000,
+      runoutIdleMaxMin: 120,
     });
   });
 
@@ -113,9 +135,10 @@ describe('settings registry', () => {
     expect(isValidSetting('onMyWayTimeoutMin', 241)).toBe(false);
   });
 
-  it('keeps the health limits for the farm and within sensible temperatures', () => {
-    expect(SETTINGS.hostTemperatureLimitC.scopes).toEqual(['farm']);
-    expect(SETTINGS.mcuTemperatureLimitC.scopes).toEqual(['farm']);
+  it('sets the health limits for the farm, a model, a profile and a printer, within sensible temperatures', () => {
+    expect(SETTINGS.hostTemperatureLimitC.scopes).toEqual(['farm', 'model', 'profile', 'printer']);
+    expect(SETTINGS.mcuTemperatureLimitC.scopes).toEqual(['farm', 'model', 'profile', 'printer']);
+
     expect(isValidSetting('hostTemperatureLimitC', 39)).toBe(false);
     expect(isValidSetting('mcuTemperatureLimitC', 150)).toBe(true);
   });
@@ -138,6 +161,8 @@ describe('settings registry', () => {
       'attentionGroupOrder',
       'animations',
       'tabBadge',
+      'spoolChangeMinS',
+      'spoolChangeMaxS',
     ]);
     expect(SETTINGS.telegramGroupS.scopes).toEqual(['farm']);
   });
@@ -164,8 +189,19 @@ describe('settings registry', () => {
     expect(isValidSetting('tabBadge', null)).toBe(false);
   });
 
-  it('lets a printer model, a profile and a printer override the cooling, offline and bed level settings', () => {
-    expect(PRINTER_SETTING_KEYS).toEqual(['coolingMin', 'offlineNotifyMin', ...BED_SETTING_KEYS]);
+  it('lets a printer model, a profile and a printer override the temperature limits, cooling, offline and bed level settings', () => {
+    expect(PRINTER_SETTING_KEYS).toEqual([
+      'hostTemperatureLimitC',
+      'mcuTemperatureLimitC',
+      'coolingMin',
+      'offlineNotifyMin',
+      ...BED_SETTING_KEYS,
+      'swapThresholdMin',
+      'swapStrategy',
+      'reservationMinSavingMin',
+      'preheatMin',
+      'startMeshMin',
+    ]);
     expect(SETTINGS.coolingMin.scopes).toEqual(['farm', 'model', 'profile', 'printer']);
     expect(SETTINGS.offlineNotifyMin.scopes).toEqual(['farm', 'model', 'profile', 'printer']);
     for (const key of SETTING_KEYS) {
@@ -382,6 +418,12 @@ describe('the bed level check settings', () => {
 });
 
 describe('readSettings', () => {
+  it('readSettings drops a key that may not be stored at the level', () => {
+    expect(readSettings({ coolingMin: 20, language: 'uk' }, 'place')).toEqual({});
+    expect(readSettings({ coolingMin: 20 }, 'location')).toEqual({});
+    expect(readSettings({ coolingMin: 20 }, 'order')).toEqual({});
+  });
+
   it('drops unknown keys, invalid values and keys outside the scope', () => {
     const stored = {
       language: 'uk',
@@ -404,6 +446,54 @@ describe('readSettings', () => {
     expect(readSettings(stored, 'model')).toEqual({ coolingMin: 10 });
     expect(readSettings(stored, 'profile')).toEqual({ coolingMin: 10 });
     expect(readSettings(stored, 'printer')).toEqual({ coolingMin: 10 });
+  });
+});
+
+describe('resolveSetting', () => {
+  const equipment = {
+    key: 'coolingMin',
+    scopes: ['farm', 'location', 'place', 'printer'],
+    default: 0,
+  } as const;
+  const catalog = {
+    key: 'coolingMin',
+    scopes: ['farm', 'model', 'profile', 'printer'],
+    default: 0,
+  } as const;
+  const values = {
+    farm: { farm: { coolingMin: 10 } },
+    location: { cattery: { coolingMin: 30 } },
+    place: { 'cat-tree': { coolingMin: 60 } },
+    model: { kitten: { coolingMin: 45 } },
+  };
+
+  it('the equipment chain walks printer, place, location, farm', () => {
+    const context = { printer: 'luna', place: 'cat-tree', location: 'cattery' };
+    expect(resolveSetting(equipment, values, context)).toEqual({ value: 60, from: 'place' });
+    expect(
+      resolveSetting(equipment, { ...values, printer: { luna: { coolingMin: 5 } } }, context),
+    ).toEqual({ value: 5, from: 'printer' });
+  });
+
+  it('a scope the context cannot reach is skipped', () => {
+    expect(resolveSetting(equipment, values, { printer: 'luna', location: 'cattery' })).toEqual({
+      value: 30,
+      from: 'location',
+    });
+    expect(resolveSetting(equipment, values, {})).toEqual({ value: 10, from: 'farm' });
+  });
+
+  it('the catalog chain ignores place and location', () => {
+    const context = { printer: 'luna', place: 'cat-tree', location: 'cattery', model: 'kitten' };
+    expect(resolveSetting(catalog, values, context)).toEqual({ value: 45, from: 'model' });
+    expect(resolveSetting(catalog, values, { place: 'cat-tree' })).toEqual({
+      value: 10,
+      from: 'farm',
+    });
+  });
+
+  it('takes the default, from the farm, when no level has a value', () => {
+    expect(resolveSetting(equipment, {}, { printer: 'luna' })).toEqual({ value: 0, from: 'farm' });
   });
 });
 
@@ -533,5 +623,68 @@ describe('the clearing time range', () => {
       false,
     );
     expect(clearingRangeInverted({}, { clearMaxS: 10 })).toBe(true);
+  });
+});
+
+describe('the scheduler settings', () => {
+  it('swapStrategy accepts priority_only', () => {
+    expect(isValidSetting('swapStrategy', 'priority_only')).toBe(true);
+    expect(isValidSetting('swapStrategy', 'random')).toBe(false);
+  });
+
+  it('keeps the value lists of the swap strategy and the runout policy equal to their types', () => {
+    expectTypeOf<(typeof SWAP_STRATEGIES)[number]>().toEqualTypeOf<SwapStrategy>();
+    expectTypeOf<(typeof RUNOUT_POLICIES)[number]>().toEqualTypeOf<RunoutPolicy>();
+    expect(SWAP_STRATEGIES).toEqual(['step_by_step', 'cheapest_saving', 'priority_only']);
+    expect(RUNOUT_POLICIES).toEqual(['product_first', 'spool_timing_first']);
+  });
+
+  it('sets the equipment settings at the levels where a printer stands', () => {
+    expect(EQUIPMENT).toEqual(['farm', 'location', 'place', 'printer']);
+    for (const key of ['swapThresholdMin', 'swapStrategy', 'reservationMinSavingMin'] as const) {
+      expect(SETTINGS[key].scopes, key).toEqual(EQUIPMENT);
+    }
+  });
+
+  it('deadlineMarginPct may be set on an order and not on a printer', () => {
+    expect(SETTINGS.deadlineMarginPct.scopes).toEqual(['farm', 'order']);
+    expect(isValidSetting('deadlineMarginPct', 80)).toBe(true);
+    expect(isValidSetting('deadlineMarginPct', 81)).toBe(false);
+  });
+
+  it('preheatMin may be set on a profile and not on a model', () => {
+    expect(SETTINGS.preheatMin.scopes).toEqual(['farm', 'profile', 'printer']);
+    expect(isValidSetting('preheatMin', 0)).toBe(false);
+    expect(isValidSetting('preheatMin', 60)).toBe(true);
+  });
+
+  it('spoolChangeMinS above spoolChangeMaxS is refused', () => {
+    expect(spoolChangeRangeInverted({ spoolChangeMinS: 400 }, {})).toBe(true);
+    expect(spoolChangeRangeInverted({ spoolChangeMinS: 400, spoolChangeMaxS: 500 }, {})).toBe(
+      false,
+    );
+    expect(spoolChangeRangeInverted({}, { spoolChangeMaxS: 60 })).toBe(true);
+    expect(clearingRangeInverted({ spoolChangeMinS: 400 }, {})).toBe(false);
+  });
+
+  it('lets a person’s own shortest spool change raise a lower farm longest', () => {
+    expect(effectiveSettings({ spoolChangeMaxS: 200 }, { spoolChangeMinS: 250 })).toMatchObject({
+      spoolChangeMinS: 250,
+      spoolChangeMaxS: 250,
+    });
+  });
+
+  it('lets a person’s own longest spool change lower a higher farm shortest', () => {
+    expect(effectiveSettings({ spoolChangeMinS: 400 }, { spoolChangeMaxS: 200 })).toMatchObject({
+      spoolChangeMinS: 200,
+      spoolChangeMaxS: 200,
+    });
+  });
+
+  it('keeps the shortest spool change when a single farm layer holds an inverted range', () => {
+    expect(effectiveSettings({ spoolChangeMinS: 500, spoolChangeMaxS: 400 }, {})).toMatchObject({
+      spoolChangeMinS: 500,
+      spoolChangeMaxS: 500,
+    });
   });
 });

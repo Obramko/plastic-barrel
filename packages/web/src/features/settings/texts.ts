@@ -1,6 +1,51 @@
-import { plural } from '@lingui/core/macro';
+import type { MessageDescriptor } from '@lingui/core';
+import { msg, plural } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 import { SETTINGS, type SettingKey } from '@plastic-barrel/core';
+
+/** The scheduler's settings, each with the description the screen shows next to its control. */
+export const SCHEDULER_SETTING_KEYS = [
+  'swapThresholdMin',
+  'swapStrategy',
+  'reservationMinSavingMin',
+  'runoutPolicy',
+  'blockMarginPct',
+  'blockMarginMin',
+  'blockedPrintsCall',
+  'deadlineWarningLeadH',
+  'deadlineMarginPct',
+  'preheatMin',
+  'startMeshMin',
+  'dropInMin',
+  'spoolChangeMinS',
+  'spoolChangeMaxS',
+  'fullSpoolG',
+  'runoutIdleMaxMin',
+] as const satisfies readonly SettingKey[];
+export type SchedulerSettingKey = (typeof SCHEDULER_SETTING_KEYS)[number];
+
+/**
+ * What each scheduler setting means, in plain words. The screen resolves each one with the app
+ * language (`i18n._`); the hook below gives them as text.
+ */
+export const SCHEDULER_HELP = {
+  swapThresholdMin: msg`How many minutes of idle time a plate with a lower priority must save to go ahead of the plate the scheduler would otherwise pick.`,
+  swapStrategy: msg`How the scheduler goes through the plates that could run next. Step by step checks each plate against the one before it. Cheapest saving takes the cheapest plate that saves enough against the top one, and skips the steps between. Priority only turns off the idle-time rule and keeps the order of priority.`,
+  reservationMinSavingMin: msg`How many minutes a new choice must save before it replaces a plate that is already reserved for a printer. A deadline or a change of presence replaces it anyway.`,
+  runoutPolicy: msg`What comes first when a spool runs out. Product first counts the wait for a spool change as idle time like any other. Spool timing first puts a plate that would run out with nobody there to change the spool last.`,
+  blockMarginPct: msg`The share of a plate’s duration, in percent, that must end before a print block starts, plus its overrun. The larger of this and the minimum margin applies.`,
+  blockMarginMin: msg`The shortest margin, in minutes, that a plate must end before a print block starts, plus its overrun.`,
+  blockedPrintsCall: msg`Whether a print that finishes on a blocked printer counts toward calling people to clear plates. Off means it does not count.`,
+  deadlineWarningLeadH: msg`How many hours before a forecast miss the owner is warned. An order may have its own value.`,
+  deadlineMarginPct: msg`How much of the work left on an order must finish ahead of its deadline, in percent, before the order counts as on time.`,
+  preheatMin: msg`How many minutes the bed takes to heat up for a print. This is a conservative value the printer is guaranteed to stay within, never less.`,
+  startMeshMin: msg`How many minutes the printer’s own bed mesh takes at the start of a print. The slicer’s estimate leaves it out, so it is added to every plate. This is a conservative value the printer is guaranteed to stay within, never less.`,
+  dropInMin: msg`How many minutes a drop-in lasts when the person does not say how long they will stay.`,
+  spoolChangeMinS: msg`The quickest a person changes a spool, in seconds. Together with the slowest time it forms one range.`,
+  spoolChangeMaxS: msg`The slowest a person changes a spool, in seconds. Together with the quickest time it forms one range.`,
+  fullSpoolG: msg`The weight in grams assumed for a new spool after a swap, when Spoolman does not say.`,
+  runoutIdleMaxMin: msg`The longest time, in minutes, a printer may stand idle after a spool runs out and still get advice about the runout.`,
+} satisfies Record<SchedulerSettingKey, MessageDescriptor>;
 
 /** The range a number setting accepts, from the registry the server validates with. */
 export function bounds(key: SettingKey): { minValue: number; maxValue: number } {
@@ -21,6 +66,9 @@ export function stepOf(key: SettingKey): number {
 /** What each setting means, in plain words, and how its values read. */
 export function useSettingTexts() {
   const { t } = useLingui();
+  const scheduler = Object.fromEntries(
+    SCHEDULER_SETTING_KEYS.map((key) => [key, t(SCHEDULER_HELP[key])]),
+  ) as Record<SchedulerSettingKey, string>;
   return {
     minutes: (count: number) =>
       t({ message: plural(count, { one: '# minute', other: '# minutes' }) }),
@@ -67,5 +115,6 @@ export function useSettingTexts() {
     onMyWayHelp: t`Someone who answers “I’m going” to a visit reminder has this long to clear a plate or confirm a check. After that, everyone is reminded again.`,
     backupIntervalHelp: t`How often each printer’s configuration files are checked for changes. A printer is also checked whenever it connects.`,
     backupKeepHelp: t`A new version is kept only when a file changes. Older ones are deleted at the next backup.`,
+    scheduler,
   };
 }

@@ -216,6 +216,21 @@ describe('Notifier', () => {
     }
   });
 
+  it("the Telegram notifier sends to the recipients' private chats and to the group chats when asked", async () => {
+    const named = await linkedChat();
+    const other = await linkedChat();
+    const group = await linkedChat({ chatKind: 'group' });
+    const n = notifier();
+    await n.push({ ...event('Mittens'), recipientIds: [named.userId], toGroupChats: true });
+    await n.push({ ...event('Socks'), recipientIds: [named.userId], toGroupChats: false });
+    await n.stop();
+    expect(sentTo(named.chatId).map((m) => m.text)).toEqual([
+      '2 notifications:\nMittens: print finished\nSocks: print finished',
+    ]);
+    expect(sentTo(other.chatId)).toEqual([]);
+    expect(sentTo(group.chatId).map((m) => m.text)).toEqual(['Mittens: print finished']);
+  });
+
   it('sends nothing to a user without notifications.view', async () => {
     const { chatId, userId } = await linkedChat();
     const n = notifier();
@@ -318,6 +333,32 @@ describe('Notifier', () => {
         'Clearing on hold until 17:00: visitors on site. Set by whiskers. ' +
           'Leave finished prints on the beds.',
         'Clearing hold changed: until 17:00, film crew! Changed by whiskers.',
+      ]);
+      await n.stop();
+    });
+
+    it("the hold's announce reaches only the chosen chats", async () => {
+      const named = await linkedChat({ roles: ['operator'] });
+      const other = await linkedChat({ roles: ['operator'] });
+      const group = await linkedChat({ chatKind: 'group', roles: ['operator'] });
+      const n = notifier();
+      await n.push({
+        ...holdEvent('clearing_hold_set', visitors),
+        recipientIds: [named.userId],
+        toGroupChats: false,
+      });
+      await n.push({
+        ...holdEvent('clearing_hold_changed', visitors),
+        recipientIds: [],
+        toGroupChats: true,
+      });
+      await settle();
+      expect(sentTo(named.chatId).map((m) => m.text.split('.')[0])).toEqual([
+        'Clearing on hold until 17:00: visitors on site',
+      ]);
+      expect(sentTo(other.chatId)).toEqual([]);
+      expect(sentTo(group.chatId).map((m) => m.text.split(':')[0])).toEqual([
+        'Clearing hold changed',
       ]);
       await n.stop();
     });

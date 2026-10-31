@@ -10,6 +10,7 @@ import { LinkCache } from './links.ts';
 import { Notifier } from './notifier.ts';
 import { botOutbox, VisitReminders } from './reminders.ts';
 import { announceBot } from './report.ts';
+import { plainOutbox, RoundAnnouncer } from './rounds.ts';
 
 /** Linked chats, their permissions and languages, and the group window are re-read at least this often. */
 const LINKS_TTL_MS = 60_000;
@@ -78,6 +79,12 @@ const reminders = new VisitReminders({
   pollMs: REMINDERS_POLL_MS,
   onError: (error) => log('could not send a visit reminder', error),
 });
+const rounds = new RoundAnnouncer({
+  client,
+  links,
+  ...plainOutbox(bot.api),
+  onError: (error) => log('could not announce a round', error),
+});
 const events = new EventsClient({
   baseUrl: config.apiUrl,
   token: config.apiToken,
@@ -87,6 +94,8 @@ const events = new EventsClient({
   },
   // Someone said they are on the way, maybe on the web: the reminders sent so far say so at once.
   onOnMyWay: () => void reminders.refresh(),
+  // The forecast of the rounds changed (and once on every connect): announce or edit the next rounds.
+  onRounds: (forecast) => void rounds.push(forecast),
   onError: (error) => log('event stream problem', error),
 });
 
@@ -99,6 +108,7 @@ async function shutdown(reason: string, exitCode: number): Promise<void> {
     ['polling', () => (bot.isRunning() ? bot.stop() : Promise.resolve())],
     ['event stream', () => events.stop()],
     ['visit reminders', () => reminders.stop()],
+    ['round announcements', () => rounds.stop()],
     ['notifications', () => notifier.stop()],
   ] as const) {
     try {

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
-import { MoonrakerSim } from './sim.ts';
+import { MoonrakerSim, type SimSpoolman } from './sim.ts';
 
 interface RpcError {
   code: number;
@@ -573,6 +573,149 @@ describe('MoonrakerSim', () => {
       });
       expect(query.result).toMatchObject({ status: {} });
       expect((query.result as { status: object }).status).not.toHaveProperty('bed_mesh');
+    });
+  });
+
+  describe('Spoolman', () => {
+    const SPOOLMAN: SimSpoolman = {
+      spools: [
+        { id: 7, material: 'PLA', colourHex: 'FF8800', remainingG: 640, initialG: 1000 },
+        { id: 8, material: 'PETG', colourHex: '2244AA', remainingG: 910, initialG: 1000 },
+      ],
+      activeId: 7,
+    };
+
+    async function withSpoolman(): Promise<{ sim: MoonrakerSim; client: TestClient }> {
+      sim = await MoonrakerSim.start({ apiKey: 'cat-key', spoolman: SPOOLMAN });
+      const client = await TestClient.open(sim);
+      clients.push(client);
+      await client.call('server.connection.identify', { api_key: 'cat-key' });
+      return { sim, client };
+    }
+
+    it('is listed in server.info only when enabled, and its methods do not exist without it', async () => {
+      const { client } = await setup();
+      await client.call('server.connection.identify', { api_key: 'cat-key' });
+      const plain = await client.call('server.info');
+      expect((plain.result as { components: string[] }).components).not.toContain('spoolman');
+      expect((await client.call('server.spoolman.get_spool_id')).error?.code).toBe(-32601);
+
+      await sim?.stop();
+      const { client: enabled } = await withSpoolman();
+      const info = await enabled.call('server.info');
+      expect((info.result as { components: string[] }).components).toContain('spoolman');
+    });
+
+    it('answers the active id and one spool through the proxy, in v2 only when asked', async () => {
+      const { client } = await withSpoolman();
+      expect((await client.call('server.spoolman.get_spool_id')).result).toEqual({ spool_id: 7 });
+      const raw = {
+        id: 7,
+        first_used: '2026-10-20T08:00:00Z',
+        remaining_weight: 640,
+        initial_weight: 1000,
+        used_weight: 360,
+        archived: false,
+        filament: { id: 1, material: 'PLA', color_hex: 'FF8800' },
+      };
+      const v2 = await client.call('server.spoolman.proxy', {
+        use_v2_response: true,
+        request_method: 'GET',
+        path: '/v1/spool/7',
+      });
+      expect(v2.result).toEqual({ response: raw, error: null });
+      // Moonraker's default, version 1, passes Spoolman's answer on as it is.
+      const v1 = await client.call('server.spoolman.proxy', {
+        request_method: 'GET',
+        path: '/v1/spool/7',
+      });
+      expect(v1.result).toEqual(raw);
+    });
+
+    it('lists the spools of one filament from the query, archived ones only when asked', async () => {
+      const { client } = await withSpoolman();
+      const ids = async (query: string) =>
+        (
+          (
+            await client.call('server.spoolman.proxy', {
+              use_v2_response: true,
+              request_method: 'GET',
+              path: '/v1/spool',
+              query,
+            })
+          ).result as { response: { id: number }[] }
+        ).response.map((spool) => spool.id);
+      expect(await ids('filament.id=1&allow_archived=false')).toEqual([7, 8]);
+      expect(await ids('filament.id=2&allow_archived=true')).toEqual([]);
+    });
+
+    it('refuses anything else through the proxy', async () => {
+      const { client } = await withSpoolman();
+      const deleted = await client.call('server.spoolman.proxy', {
+        request_method: 'DELETE',
+        path: '/v1/spool/7',
+      });
+      expect(deleted.error?.code).toBe(400);
+      const other = await client.call('server.spoolman.proxy', {
+        request_method: 'GET',
+        path: '/v1/vendor',
+      });
+      expect(other.error?.code).toBe(400);
+    });
+
+    it('reports a missing spool as Spoolman’s error, inside the v2 answer', async () => {
+      const { client } = await withSpoolman();
+      const v1 = await client.call('server.spoolman.proxy', {
+        request_method: 'GET',
+        path: '/v1/spool/99',
+      });
+      expect(v1.error?.code).toBe(404);
+      const v2 = await client.call('server.spoolman.proxy', {
+        use_v2_response: true,
+        request_method: 'GET',
+        path: '/v1/spool/99',
+      });
+      expect(v2.result).toEqual({
+        response: null,
+        error: { status_code: 404, message: 'No spool with ID 99 found.' },
+      });
+    });
+
+    it('sets the active spool and tells clients', async () => {
+      const { client } = await withSpoolman();
+      const reply = await client.call('server.spoolman.post_spool_id', { spool_id: 8 });
+      expect(reply.error).toBeUndefined();
+      expect((await client.call('server.spoolman.get_spool_id')).result).toEqual({ spool_id: 8 });
+      expect(client.notifications).toEqual([
+        { jsonrpc: '2.0', method: 'notify_active_spool_set', params: [{ spool_id: 8 }] },
+      ]);
+      expect(
+        (await client.call('server.spoolman.post_spool_id', { spool_id: 99 })).error?.code,
+      ).toBe(404);
+    });
+
+    it('changes the active spool by itself, tells clients, and can have none', async () => {
+      const { sim, client } = await withSpoolman();
+      sim.setActiveSpool(null);
+      expect((await client.call('server.spoolman.get_spool_id')).result).toEqual({
+        spool_id: null,
+      });
+      expect(client.notifications.at(-1)?.params).toEqual([{ spool_id: null }]);
+    });
+
+    it('changes the weight of a spool, and can be down', async () => {
+      const { sim, client } = await withSpoolman();
+      sim.setSpoolRemaining(7, 0);
+      const spool = await client.call('server.spoolman.proxy', {
+        request_method: 'GET',
+        path: '/v1/spool/7',
+      });
+      expect(spool.result).toMatchObject({ remaining_weight: 0 });
+
+      sim.setSpoolmanDown(true);
+      expect((await client.call('server.spoolman.get_spool_id')).error?.code).toBe(503);
+      sim.setSpoolmanDown(false);
+      expect((await client.call('server.spoolman.get_spool_id')).result).toEqual({ spool_id: 7 });
     });
   });
 });

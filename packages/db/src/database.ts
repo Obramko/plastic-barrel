@@ -25,8 +25,12 @@ export interface PrintersTable {
   finished_at: Date | null;
   profile_id: string | null;
   image_id: string | null;
+  power_source_id: string | null;
+  start_cost: Generated<number>;
   hidden_temperature_series: Generated<string[]>;
   hidden_cameras: Generated<string[]>;
+  manual_filament: unknown;
+  spoolman_spool_id: string | null;
   created_at: Generated<Date>;
 }
 
@@ -77,6 +81,25 @@ export interface PlacesTable {
   rows: number;
   columns: number;
   sort: Generated<number>;
+  location_id: string;
+  created_at: Generated<Date>;
+}
+
+export interface LocationsTable {
+  id: Generated<string>;
+  name: string;
+  time_zone: string | null;
+  is_default: Generated<boolean>;
+  sort: Generated<number>;
+  last_visit_at: Date | null;
+  created_at: Generated<Date>;
+}
+
+export interface PowerSourcesTable {
+  id: Generated<string>;
+  location_id: string;
+  name: string;
+  capacity: number;
   created_at: Generated<Date>;
 }
 
@@ -126,6 +149,8 @@ export interface NotificationsTable {
   hold_by: string | null;
   hold_ends_at: Date | null;
   bed: unknown;
+  recipient_ids: string[] | null;
+  to_group_chats: Generated<boolean>;
   created_at: Date;
 }
 
@@ -179,7 +204,7 @@ export interface UserSettingsTable {
 }
 
 export interface SettingValuesTable {
-  level: 'model' | 'profile' | 'printer';
+  level: 'location' | 'place' | 'printer' | 'model' | 'profile' | 'order';
   target_id: string;
   key: string;
   value: unknown;
@@ -223,12 +248,14 @@ export interface ClearingHoldsTable {
   set_by_name: string;
   started_at: Date;
   ends_at: Date | null;
+  announce: Json;
   ended_at: Date | null;
   ended_by_name: string | null;
 }
 
 export interface OnMyWayTable {
   id: Generated<string>;
+  location_id: string;
   user_id: string | null;
   username: string;
   since: Date;
@@ -271,9 +298,71 @@ export interface StoredFileBytesTable {
   bytes: Buffer;
 }
 
+export interface PersonSchedulesTable {
+  user_id: string;
+  location_id: string;
+  weekly: Json;
+  updated_at: Date;
+}
+
+export interface LocationHoursTable {
+  location_id: string;
+  weekly: Json;
+  updated_at: Date;
+}
+
+export interface ScheduleExceptionsTable {
+  id: Generated<string>;
+  location_id: string;
+  user_id: string | null;
+  date: ColumnType<Date, string, string>;
+  kind: 'off' | 'present';
+  from_hhmm: string | null;
+  to_hhmm: string | null;
+  avoid_runouts: Generated<boolean>;
+  created_at: Generated<Date>;
+}
+
+export interface PresenceChangesTable {
+  id: Generated<string>;
+  user_id: string | null;
+  location_id: string;
+  kind: 'stay_until' | 'leave_at' | 'not_coming' | 'coming';
+  at: Date | null;
+  from_at: Date | null;
+  to_at: Date | null;
+  said_at: Date;
+  said_by_id: string | null;
+  said_by_name: string;
+}
+
+export interface PrintBlocksTable {
+  id: Generated<string>;
+  scope_kind: 'farm' | 'location' | 'place' | 'printer';
+  scope_id: string | null;
+  note: string;
+  timing_kind: 'once' | 'weekly';
+  once_from: Date | null;
+  once_until: Date | null;
+  weekly: NullableJson;
+  overrun_min: number;
+  preheat_before_end_min: number;
+  auto_start_after: boolean;
+  measurements_allowed: boolean;
+  announce: Json;
+  set_by_id: string | null;
+  set_by: string;
+  created_at: Date;
+  updated_at: Date;
+  lifted_at: Date | null;
+  lifted_by: string | null;
+}
+
 export interface Database {
   printers: PrintersTable;
   places: PlacesTable;
+  locations: LocationsTable;
+  power_sources: PowerSourcesTable;
   users: UsersTable;
   roles: RolesTable;
   user_roles: UserRolesTable;
@@ -299,6 +388,11 @@ export interface Database {
   stored_files: StoredFilesTable;
   file_usage: FileUsageTable;
   stored_file_bytes: StoredFileBytesTable;
+  person_schedules: PersonSchedulesTable;
+  location_hours: LocationHoursTable;
+  schedule_exceptions: ScheduleExceptionsTable;
+  presence_changes: PresenceChangesTable;
+  print_blocks: PrintBlocksTable;
 }
 
 export function createDatabase(connectionString: string): Kysely<Database> {

@@ -43,12 +43,31 @@ function job(state: PrinterSnapshot['job']['state'], progress = 0.5): PrinterSna
 }
 
 function apply(runtime: PrinterRuntime, ...snapshots: PrinterSnapshot[]): PrinterRuntime {
-  return snapshots.reduce(applySnapshot, runtime);
+  return snapshots.reduce((folded, next) => applySnapshot(folded, next), runtime);
 }
 
 const connected = clearNeedsCheck(apply(initialRuntime, snapshot()));
 
 describe('needs check latch', () => {
+  it('latches on sight regained unless a print is running or paused', () => {
+    for (const regained of ['restart', 'reconnected'] as const) {
+      expect(applySnapshot(connected, snapshot(), regained).needsCheck).toEqual({
+        reason: regained,
+      });
+      expect(
+        applySnapshot(connected, snapshot({ klippy: 'startup' }), regained).needsCheck,
+      ).toEqual({ reason: regained });
+      for (const state of ['printing', 'paused'] as const) {
+        expect(
+          applySnapshot(connected, snapshot({ job: job(state) }), regained).needsCheck,
+        ).toBeNull();
+      }
+      expect(
+        applySnapshot(connected, snapshot({ connection: 'unreachable' }), regained).needsCheck,
+      ).toBeNull();
+    }
+  });
+
   it('first connection sets needs check once', () => {
     let runtime = apply(initialRuntime, snapshot({ connection: 'unreachable', klippy: null }));
     expect(runtime.needsCheck).toBeNull();

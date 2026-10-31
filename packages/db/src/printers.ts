@@ -1,16 +1,21 @@
 import type {
   JobState,
   KlippyState,
+  ManualFilament,
   NeedsCheckReason,
+  PrinterLocation,
   PrinterMode,
   PrinterPhoto,
   PrinterPlace,
+  PrinterPower,
   PrinterRuntime,
 } from '@plastic-barrel/core';
-import type { Kysely, Selectable } from 'kysely';
+import { type Kysely, type Selectable, sql } from 'kysely';
 import type { Database, PrintersTable } from './database.ts';
 import type { FileStore } from './files/index.ts';
 import { checkPlacement, type Placement } from './places.ts';
+import { checkPowerSource } from './power-sources.ts';
+import { hasOpenBlock } from './print-blocks.ts';
 import { lockProfile } from './printer-models.ts';
 import { decryptSecret, encryptSecret } from './secrets.ts';
 
@@ -24,6 +29,10 @@ export interface NewPrinter {
   placement?: Placement | null;
   /** The printer's profile (spec 3.2b); left out or null for none. */
   profileId?: string | null;
+  /** The power source the printer draws from; left out or null for none, which means no limit. */
+  powerSourceId?: string | null;
+  /** Units of the source the printer holds while it heats; 1 when left out. */
+  startCost?: number;
 }
 
 /** A stored printer. The API key is never part of it; use `getSecret` where the adapter needs it. */
@@ -34,6 +43,10 @@ export interface PrinterRecord {
   baseUrl: string;
   tags: string[];
   place: PrinterPlace | null;
+  /** The location of the printer's place; the default location for a printer without a place. */
+  location: PrinterLocation;
+  /** The printer's power source and start cost; null without a source. */
+  power: PrinterPower | null;
   profileId: string | null;
   /** The model of the printer's profile; null without a profile. */
   modelId: string | null;
@@ -49,6 +62,10 @@ export interface PrinterRecord {
   hiddenTemperatureSeries: string[];
   /** Cameras, by name, the printer page leaves out for everyone. */
   hiddenCameras: string[];
+  /** A filament a person entered by hand (I18); null for none. */
+  manualFilament: ManualFilament | null;
+  /** The Spoolman spool last active on the printer; null for none. */
+  spoolmanSpoolId: string | null;
   createdAt: Date;
 }
 
@@ -61,6 +78,9 @@ export interface PrinterChanges {
   placement?: Placement | null;
   /** A new profile, or null for none. */
   profileId?: string | null;
+  /** A new power source, or null for none. It must be in the printer's location. */
+  powerSourceId?: string | null;
+  startCost?: number;
 }
 
 /** Everything the printer reducer needs to resume after a restart. */
@@ -68,6 +88,9 @@ export type StoredRuntime = PrinterRuntime;
 
 type PrinterRow = Selectable<PrintersTable> & {
   place_name: string | null;
+  location_id: string;
+  location_name: string;
+  power_source_name: string | null;
   model_image_id: string | null;
   model_id: string | null;
 };
@@ -86,6 +109,15 @@ function toRecord(row: PrinterRow): PrinterRecord {
       row.place_column === null
         ? null
         : { id: row.place_id, name: row.place_name, row: row.place_row, column: row.place_column },
+    location: { id: row.location_id, name: row.location_name },
+    power:
+      row.power_source_id === null || row.power_source_name === null
+        ? null
+        : {
+            sourceId: row.power_source_id,
+            sourceName: row.power_source_name,
+            cost: row.start_cost,
+          },
     profileId: row.profile_id,
     modelId: row.model_id,
     photo:
@@ -106,8 +138,22 @@ function toRecord(row: PrinterRow): PrinterRecord {
     finishedAt: row.finished_at,
     hiddenTemperatureSeries: row.hidden_temperature_series,
     hiddenCameras: row.hidden_cameras,
+    manualFilament: (row.manual_filament ?? null) as ManualFilament | null,
+    spoolmanSpoolId: row.spoolman_spool_id,
     createdAt: row.created_at,
   };
+}
+
+export type PrinterRuleCode = 'has_blocks';
+
+/** A change the printer's records forbid. The message says why, for people. */
+export class PrinterRuleError extends Error {
+  readonly code: PrinterRuleCode;
+
+  constructor(code: PrinterRuleCode, message: string) {
+    super(message);
+    this.code = code;
+  }
 }
 
 export class PrinterRepository {
@@ -135,6 +181,10 @@ export class PrinterRepository {
       if (placement !== null) await checkPlacement(trx, null, placement);
       const profileId = input.profileId ?? null;
       if (profileId !== null) await lockProfile(trx, profileId);
+      const powerSourceId = input.powerSourceId ?? null;
+      if (powerSourceId !== null) {
+        await checkPowerSource(trx, powerSourceId, placement?.placeId ?? null);
+      }
       const row = await trx
         .insertInto('printers')
         .values({
@@ -147,6 +197,8 @@ export class PrinterRepository {
           place_row: placement?.row ?? null,
           place_column: placement?.column ?? null,
           profile_id: profileId,
+          power_source_id: powerSourceId,
+          ...(input.startCost === undefined ? {} : { start_cost: input.startCost }),
         })
         .returning('id')
         .executeTakeFirstOrThrow();
@@ -161,11 +213,20 @@ export class PrinterRepository {
     return this.#db
       .selectFrom('printers')
       .leftJoin('places', 'places.id', 'printers.place_id')
+      .innerJoin('locations', (join) =>
+        join.on(
+          sql<boolean>`locations.id = coalesce(places.location_id, (select id from locations where is_default))`,
+        ),
+      )
+      .leftJoin('power_sources', 'power_sources.id', 'printers.power_source_id')
       .leftJoin('printer_profiles', 'printer_profiles.id', 'printers.profile_id')
       .leftJoin('printer_models', 'printer_models.id', 'printer_profiles.model_id')
       .selectAll('printers')
       .select([
         'places.name as place_name',
+        'locations.id as location_id',
+        'locations.name as location_name',
+        'power_sources.name as power_source_name',
         'printer_models.image_id as model_image_id',
         'printer_profiles.model_id as model_id',
       ]);
@@ -232,10 +293,27 @@ export class PrinterRepository {
       values.place_column = changes.placement?.column ?? null;
     }
     if (changes.profileId !== undefined) values.profile_id = changes.profileId;
+    if (changes.powerSourceId !== undefined) values.power_source_id = changes.powerSourceId;
+    if (changes.startCost !== undefined) values.start_cost = changes.startCost;
     if (Object.keys(values).length === 0) return;
     await this.#db.transaction().execute(async (trx) => {
       if (changes.placement != null) await checkPlacement(trx, id, changes.placement);
       if (changes.profileId != null) await lockProfile(trx, changes.profileId);
+      if (changes.powerSourceId !== undefined || changes.placement !== undefined) {
+        const current = await trx
+          .selectFrom('printers')
+          .select(['place_id', 'power_source_id'])
+          .where('id', '=', id)
+          .forUpdate()
+          .executeTakeFirst();
+        const powerSourceId =
+          changes.powerSourceId !== undefined ? changes.powerSourceId : current?.power_source_id;
+        const placeId =
+          changes.placement !== undefined
+            ? (changes.placement?.placeId ?? null)
+            : (current?.place_id ?? null);
+        if (powerSourceId != null) await checkPowerSource(trx, powerSourceId, placeId);
+      }
       await trx.updateTable('printers').set(values).where('id', '=', id).execute();
     });
   }
@@ -245,6 +323,26 @@ export class PrinterRepository {
     const result = await this.#db
       .updateTable('printers')
       .set({ hidden_temperature_series: [...new Set(series)] })
+      .where('id', '=', id)
+      .executeTakeFirst();
+    return result.numUpdatedRows > 0n;
+  }
+
+  /** Keeps a filament entered by hand, or forgets it with null. False for no printer. */
+  async setManualFilament(id: string, filament: ManualFilament | null): Promise<boolean> {
+    const result = await this.#db
+      .updateTable('printers')
+      .set({ manual_filament: filament === null ? null : JSON.stringify(filament) })
+      .where('id', '=', id)
+      .executeTakeFirst();
+    return result.numUpdatedRows > 0n;
+  }
+
+  /** Keeps the Spoolman spool active on the printer, or null for none. False for no printer. */
+  async setSpoolmanSpool(id: string, spoolId: string | null): Promise<boolean> {
+    const result = await this.#db
+      .updateTable('printers')
+      .set({ spoolman_spool_id: spoolId })
       .where('id', '=', id)
       .executeTakeFirst();
     return result.numUpdatedRows > 0n;
@@ -288,11 +386,19 @@ export class PrinterRepository {
 
   /**
    * Deletes the printer, its setting values and the uses its configuration versions and photo hold
-   * on stored files; files nothing else uses are purged once the delete has committed.
+   * on stored files; files nothing else uses are purged once the delete has committed. False when
+   * there was none. A printer that an open print block (open at `now`) is set on is refused with a
+   * `PrinterRuleError`; lift the block first.
    */
-  async delete(id: string): Promise<boolean> {
+  async delete(id: string, now: Date): Promise<boolean> {
     const released: string[] = [];
     const deleted = await this.#db.transaction().execute(async (trx) => {
+      if (await hasOpenBlock(trx, { kind: 'printer', id }, now)) {
+        throw new PrinterRuleError(
+          'has_blocks',
+          'A print block is still set on this printer; lift it first',
+        );
+      }
       await trx
         .deleteFrom('setting_values')
         .where('level', '=', 'printer')

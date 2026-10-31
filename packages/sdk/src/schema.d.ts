@@ -93,7 +93,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -181,7 +181,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -276,7 +276,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -329,7 +329,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -384,7 +384,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -401,7 +401,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -501,7 +501,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -575,7 +575,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -592,7 +592,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -630,7 +630,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -694,7 +694,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -711,7 +711,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -769,7 +769,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         name: string;
-                        permissions: ("channels.link" | "clearing.hold" | "notifications.manage" | "notifications.view" | "printers.manage" | "printers.operate" | "printers.view" | "roles.manage" | "settings.manage" | "tokens.own" | "users.manage")[];
+                        permissions: ("blocks.manage" | "channels.link" | "clearing.hold" | "locations.manage" | "notifications.manage" | "notifications.view" | "power.manage" | "presence.manage" | "printers.manage" | "printers.operate" | "printers.view" | "roles.manage" | "settings.manage" | "tokens.own" | "users.manage")[];
                     };
                 };
             };
@@ -805,7 +805,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -822,7 +822,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -946,6 +946,16 @@ export interface paths {
                                 row: number;
                                 column: number;
                             } | null;
+                            /** @description The location the printer is in: the location of its place, or the default location for a printer without a place. */
+                            location: {
+                                id: string;
+                                name: string;
+                            };
+                            power: {
+                                sourceId: string;
+                                sourceName: string;
+                                cost: number;
+                            } | null;
                             profileId: string | null;
                             photo: {
                                 /** @description The picture, served at `GET /api/images/{id}`. */
@@ -1085,6 +1095,15 @@ export interface paths {
                                     } | null;
                                 };
                             };
+                            spool: {
+                                id: string | null;
+                                material: string;
+                                /** @description As Spoolman or the person gave it, such as `FF8800` or `orange`. */
+                                colour: string;
+                                remainingG: number | null;
+                                initialG: number | null;
+                                source: "spoolman" | "manual";
+                            } | null;
                         }[];
                     };
                 };
@@ -1113,6 +1132,10 @@ export interface paths {
                         } | null;
                         /** @description The printer’s profile (spec 3.2b); null for none. */
                         profileId?: string | null;
+                        /** @description The power source the printer draws from while it heats (`GET /api/power-sources`); null for none, which means no limit. It must be in the printer’s location (400 `power_source_other_location`). */
+                        powerSourceId?: null | string;
+                        /** @description Units of the power source the printer holds while it heats; 1 when left out. */
+                        startCost?: number;
                     };
                 };
             };
@@ -1132,6 +1155,16 @@ export interface paths {
                                 name: string;
                                 row: number;
                                 column: number;
+                            } | null;
+                            /** @description The location the printer is in: the location of its place, or the default location for a printer without a place. */
+                            location: {
+                                id: string;
+                                name: string;
+                            };
+                            power: {
+                                sourceId: string;
+                                sourceName: string;
+                                cost: number;
                             } | null;
                             profileId: string | null;
                             photo: {
@@ -1272,6 +1305,15 @@ export interface paths {
                                     } | null;
                                 };
                             };
+                            spool: {
+                                id: string | null;
+                                material: string;
+                                /** @description As Spoolman or the person gave it, such as `FF8800` or `orange`. */
+                                colour: string;
+                                remainingG: number | null;
+                                initialG: number | null;
+                                source: "spoolman" | "manual";
+                            } | null;
                         };
                     };
                 };
@@ -1288,7 +1330,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -1305,7 +1347,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -1322,7 +1364,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -1368,6 +1410,16 @@ export interface paths {
                                 row: number;
                                 column: number;
                             } | null;
+                            /** @description The location the printer is in: the location of its place, or the default location for a printer without a place. */
+                            location: {
+                                id: string;
+                                name: string;
+                            };
+                            power: {
+                                sourceId: string;
+                                sourceName: string;
+                                cost: number;
+                            } | null;
                             profileId: string | null;
                             photo: {
                                 /** @description The picture, served at `GET /api/images/{id}`. */
@@ -1507,6 +1559,15 @@ export interface paths {
                                     } | null;
                                 };
                             };
+                            spool: {
+                                id: string | null;
+                                material: string;
+                                /** @description As Spoolman or the person gave it, such as `FF8800` or `orange`. */
+                                colour: string;
+                                remainingG: number | null;
+                                initialG: number | null;
+                                source: "spoolman" | "manual";
+                            } | null;
                         };
                     };
                 };
@@ -1523,7 +1584,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -1531,6 +1592,7 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        /** @description Deletes a printer. A printer with an open print block cannot be deleted (409 `printer_has_blocks`); lift the block first. */
         delete: {
             parameters: {
                 query?: never;
@@ -1562,7 +1624,24 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -1594,6 +1673,10 @@ export interface paths {
                         } | null;
                         /** @description The printer’s profile (spec 3.2b); null for none. */
                         profileId?: string | null;
+                        /** @description The power source the printer draws from while it heats (`GET /api/power-sources`); null for none, which means no limit. It must be in the printer’s location (400 `power_source_other_location`). */
+                        powerSourceId?: null | string;
+                        /** @description Units of the power source the printer holds while it heats; 1 when left out. */
+                        startCost?: number;
                     };
                 };
             };
@@ -1613,6 +1696,16 @@ export interface paths {
                                 name: string;
                                 row: number;
                                 column: number;
+                            } | null;
+                            /** @description The location the printer is in: the location of its place, or the default location for a printer without a place. */
+                            location: {
+                                id: string;
+                                name: string;
+                            };
+                            power: {
+                                sourceId: string;
+                                sourceName: string;
+                                cost: number;
                             } | null;
                             profileId: string | null;
                             photo: {
@@ -1753,6 +1846,15 @@ export interface paths {
                                     } | null;
                                 };
                             };
+                            spool: {
+                                id: string | null;
+                                material: string;
+                                /** @description As Spoolman or the person gave it, such as `FF8800` or `orange`. */
+                                colour: string;
+                                remainingG: number | null;
+                                initialG: number | null;
+                                source: "spoolman" | "manual";
+                            } | null;
                         };
                     };
                 };
@@ -1769,7 +1871,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -1786,7 +1888,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -1803,7 +1905,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -1871,7 +1973,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -1949,7 +2051,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -2039,7 +2141,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -2100,7 +2202,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -2117,7 +2219,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -2179,7 +2281,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -2196,7 +2298,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -2213,7 +2315,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -2272,7 +2374,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -2329,6 +2431,16 @@ export interface paths {
                                 row: number;
                                 column: number;
                             } | null;
+                            /** @description The location the printer is in: the location of its place, or the default location for a printer without a place. */
+                            location: {
+                                id: string;
+                                name: string;
+                            };
+                            power: {
+                                sourceId: string;
+                                sourceName: string;
+                                cost: number;
+                            } | null;
                             profileId: string | null;
                             photo: {
                                 /** @description The picture, served at `GET /api/images/{id}`. */
@@ -2468,6 +2580,15 @@ export interface paths {
                                     } | null;
                                 };
                             };
+                            spool: {
+                                id: string | null;
+                                material: string;
+                                /** @description As Spoolman or the person gave it, such as `FF8800` or `orange`. */
+                                colour: string;
+                                remainingG: number | null;
+                                initialG: number | null;
+                                source: "spoolman" | "manual";
+                            } | null;
                         };
                     };
                 };
@@ -2484,7 +2605,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -2501,7 +2622,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -2518,7 +2639,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -2535,7 +2656,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -2552,7 +2673,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -2587,6 +2708,16 @@ export interface paths {
                                 row: number;
                                 column: number;
                             } | null;
+                            /** @description The location the printer is in: the location of its place, or the default location for a printer without a place. */
+                            location: {
+                                id: string;
+                                name: string;
+                            };
+                            power: {
+                                sourceId: string;
+                                sourceName: string;
+                                cost: number;
+                            } | null;
                             profileId: string | null;
                             photo: {
                                 /** @description The picture, served at `GET /api/images/{id}`. */
@@ -2726,6 +2857,15 @@ export interface paths {
                                     } | null;
                                 };
                             };
+                            spool: {
+                                id: string | null;
+                                material: string;
+                                /** @description As Spoolman or the person gave it, such as `FF8800` or `orange`. */
+                                colour: string;
+                                remainingG: number | null;
+                                initialG: number | null;
+                                source: "spoolman" | "manual";
+                            } | null;
                         };
                     };
                 };
@@ -2742,7 +2882,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -2794,6 +2934,16 @@ export interface paths {
                                 row: number;
                                 column: number;
                             } | null;
+                            /** @description The location the printer is in: the location of its place, or the default location for a printer without a place. */
+                            location: {
+                                id: string;
+                                name: string;
+                            };
+                            power: {
+                                sourceId: string;
+                                sourceName: string;
+                                cost: number;
+                            } | null;
                             profileId: string | null;
                             photo: {
                                 /** @description The picture, served at `GET /api/images/{id}`. */
@@ -2933,6 +3083,15 @@ export interface paths {
                                     } | null;
                                 };
                             };
+                            spool: {
+                                id: string | null;
+                                material: string;
+                                /** @description As Spoolman or the person gave it, such as `FF8800` or `orange`. */
+                                colour: string;
+                                remainingG: number | null;
+                                initialG: number | null;
+                                source: "spoolman" | "manual";
+                            } | null;
                         };
                     };
                 };
@@ -2949,7 +3108,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -3004,6 +3163,16 @@ export interface paths {
                                 row: number;
                                 column: number;
                             } | null;
+                            /** @description The location the printer is in: the location of its place, or the default location for a printer without a place. */
+                            location: {
+                                id: string;
+                                name: string;
+                            };
+                            power: {
+                                sourceId: string;
+                                sourceName: string;
+                                cost: number;
+                            } | null;
                             profileId: string | null;
                             photo: {
                                 /** @description The picture, served at `GET /api/images/{id}`. */
@@ -3143,6 +3312,15 @@ export interface paths {
                                     } | null;
                                 };
                             };
+                            spool: {
+                                id: string | null;
+                                material: string;
+                                /** @description As Spoolman or the person gave it, such as `FF8800` or `orange`. */
+                                colour: string;
+                                remainingG: number | null;
+                                initialG: number | null;
+                                source: "spoolman" | "manual";
+                            } | null;
                         };
                     };
                 };
@@ -3159,7 +3337,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -3214,6 +3392,16 @@ export interface paths {
                                 row: number;
                                 column: number;
                             } | null;
+                            /** @description The location the printer is in: the location of its place, or the default location for a printer without a place. */
+                            location: {
+                                id: string;
+                                name: string;
+                            };
+                            power: {
+                                sourceId: string;
+                                sourceName: string;
+                                cost: number;
+                            } | null;
                             profileId: string | null;
                             photo: {
                                 /** @description The picture, served at `GET /api/images/{id}`. */
@@ -3353,6 +3541,15 @@ export interface paths {
                                     } | null;
                                 };
                             };
+                            spool: {
+                                id: string | null;
+                                material: string;
+                                /** @description As Spoolman or the person gave it, such as `FF8800` or `orange`. */
+                                colour: string;
+                                remainingG: number | null;
+                                initialG: number | null;
+                                source: "spoolman" | "manual";
+                            } | null;
                         };
                     };
                 };
@@ -3369,7 +3566,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -3422,6 +3619,16 @@ export interface paths {
                                 row: number;
                                 column: number;
                             } | null;
+                            /** @description The location the printer is in: the location of its place, or the default location for a printer without a place. */
+                            location: {
+                                id: string;
+                                name: string;
+                            };
+                            power: {
+                                sourceId: string;
+                                sourceName: string;
+                                cost: number;
+                            } | null;
                             profileId: string | null;
                             photo: {
                                 /** @description The picture, served at `GET /api/images/{id}`. */
@@ -3561,6 +3768,15 @@ export interface paths {
                                     } | null;
                                 };
                             };
+                            spool: {
+                                id: string | null;
+                                material: string;
+                                /** @description As Spoolman or the person gave it, such as `FF8800` or `orange`. */
+                                colour: string;
+                                remainingG: number | null;
+                                initialG: number | null;
+                                source: "spoolman" | "manual";
+                            } | null;
                         }[];
                     };
                 };
@@ -3577,7 +3793,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -3630,6 +3846,16 @@ export interface paths {
                                 row: number;
                                 column: number;
                             } | null;
+                            /** @description The location the printer is in: the location of its place, or the default location for a printer without a place. */
+                            location: {
+                                id: string;
+                                name: string;
+                            };
+                            power: {
+                                sourceId: string;
+                                sourceName: string;
+                                cost: number;
+                            } | null;
                             profileId: string | null;
                             photo: {
                                 /** @description The picture, served at `GET /api/images/{id}`. */
@@ -3769,6 +3995,15 @@ export interface paths {
                                     } | null;
                                 };
                             };
+                            spool: {
+                                id: string | null;
+                                material: string;
+                                /** @description As Spoolman or the person gave it, such as `FF8800` or `orange`. */
+                                colour: string;
+                                remainingG: number | null;
+                                initialG: number | null;
+                                source: "spoolman" | "manual";
+                            } | null;
                         }[];
                     };
                 };
@@ -3785,7 +4020,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -3802,7 +4037,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -3879,7 +4114,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -3963,7 +4198,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -4017,7 +4252,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -4034,7 +4269,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -4100,7 +4335,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -4117,7 +4352,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -4215,7 +4450,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -4232,7 +4467,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -4249,7 +4484,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -4297,13 +4532,20 @@ export interface paths {
                                 startedAt: string;
                                 /** @description When the hold ends by itself; `null` when only a person ends it. */
                                 endsAt: string | null;
+                                /** @description Whom the hold tells when it is changed or runs out (scheduler spec 5.8). */
+                                announce: {
+                                    recipients: "nobody" | "on_shift" | "location" | "admins" | {
+                                        userIds: string[];
+                                    };
+                                    groupChats: boolean;
+                                };
                             } | null;
                         };
                     };
                 };
             };
         };
-        /** @description Puts the farm on hold, or changes the hold in force: the note and the end time are replaced, the caller becomes `setBy`, and `startedAt` stays. With `endsAt: null` the hold lasts until someone ends it; without `endsAt` a change keeps the current end and a new hold has none. The note is trimmed; an empty note or an end time that is not in the future answers 400. Setting and changing are announced as `clearing_hold_set` and `clearing_hold_changed` notifications. */
+        /** @description Puts the farm on hold, or changes the hold in force: the note and the end time are replaced, the caller becomes `setBy`, and `startedAt` stays. With `endsAt: null` the hold lasts until someone ends it; without `endsAt` a change keeps the current end and a new hold has none. The note is trimmed; an empty note or an end time that is not in the future answers 400. Setting and changing are announced as `clearing_hold_set` and `clearing_hold_changed` notifications as `announce` says: nobody unless it names someone. */
         put: {
             parameters: {
                 query?: never;
@@ -4317,6 +4559,14 @@ export interface paths {
                         note: string;
                         /** @description When the hold ends by itself, in the future; `null` for a hold only a person ends. Left out, the current end stays. */
                         endsAt?: string | null;
+                        /** @description Whom the author tells (scheduler spec 5.8): nobody, the people on shift while the hold lasts, everyone who works at any location, the admins, or `{ userIds }` picked by hand. The notification names the hold’s note. Left out, the hold keeps its own choice, which is nobody and no group chat for a new hold; the hold’s choice is the one used when it runs out. Given on a set or a change, it replaces the hold’s choice. */
+                        announce?: {
+                            recipients: "nobody" | "on_shift" | "location" | "admins" | {
+                                userIds: string[];
+                            };
+                            /** @description Whether the farm’s group chats get it too. */
+                            groupChats: boolean;
+                        };
                     };
                 };
             };
@@ -4338,6 +4588,13 @@ export interface paths {
                                 startedAt: string;
                                 /** @description When the hold ends by itself; `null` when only a person ends it. */
                                 endsAt: string | null;
+                                /** @description Whom the hold tells when it is changed or runs out (scheduler spec 5.8). */
+                                announce: {
+                                    recipients: "nobody" | "on_shift" | "location" | "admins" | {
+                                        userIds: string[];
+                                    };
+                                    groupChats: boolean;
+                                };
                             } | null;
                         };
                     };
@@ -4355,14 +4612,14 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
             };
         };
         post?: never;
-        /** @description Ends the hold in force; it is announced as a `clearing_hold_ended` notification. 404 when there is none. */
+        /** @description Ends the hold in force; it is announced as a `clearing_hold_ended` notification as `announce` in the body says, else as the hold’s own choice (nobody unless it was set to tell someone). 404 when there is none. */
         delete: {
             parameters: {
                 query?: never;
@@ -4370,7 +4627,20 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description Whom the author tells (scheduler spec 5.8): nobody, the people on shift while the hold lasts, everyone who works at any location, the admins, or `{ userIds }` picked by hand. The notification names the hold’s note. Left out, the hold keeps its own choice, which is nobody and no group chat for a new hold; the hold’s choice is the one used when it runs out. Given on a set or a change, it replaces the hold’s choice. */
+                        announce?: {
+                            recipients: "nobody" | "on_shift" | "location" | "admins" | {
+                                userIds: string[];
+                            };
+                            /** @description Whether the farm’s group chats get it too. */
+                            groupChats: boolean;
+                        };
+                    };
+                };
+            };
             responses: {
                 /** @description Default Response */
                 204: {
@@ -4392,7 +4662,534 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/print-blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The print blocks in force or scheduled: not lifted, and for a one-off block not over. `printers` lists each printer a block covers with its stretches over the next eight days, the windows of all blocks on its chain that overlap or touch merged into one with the strictest policy per field (spec 5.6); a stretch in force is cut at now. Printers no block covers are left out. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            blocks: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @description Where the block applies: the whole farm, one location, one place or one printer. A printer is covered by every block on its chain. */
+                                scope: {
+                                    /** @enum {string} */
+                                    kind: "farm";
+                                } | {
+                                    kind: "location" | "place" | "printer";
+                                    /** Format: uuid */
+                                    id: string;
+                                };
+                                /** @description Why, in the author’s words; people see it, the scheduler never reads it. */
+                                note: string;
+                                timing: {
+                                    /** @enum {string} */
+                                    kind: "once";
+                                    from: string | null;
+                                    until: string | null;
+                                } | {
+                                    /** @enum {string} */
+                                    kind: "weekly";
+                                    /** @description Stretches of local time in the scope’s time zone (the location’s; the farm’s for a farm-wide block, in force on every location at the same instants). A stretch whose end is at or before its start runs past midnight. */
+                                    stretches: {
+                                        /** @description The ISO weekday the stretch starts on: 1 is Monday, 7 is Sunday. */
+                                        day: number;
+                                        /** @description A local time, "HH:MM", in the location’s time zone. */
+                                        from: string;
+                                        /** @description A local time, "HH:MM"; at or before `from` it ends the next day. */
+                                        to: string;
+                                    }[];
+                                };
+                                policy: {
+                                    /** @description A print may still run this many minutes after the window begins; the scheduler starts no plate expected to end later. 0: prints must end before the window. */
+                                    overrunMin: number;
+                                    /** @description Pre-heat may begin this many minutes before the window ends, so the print begins as it ends. 0: no pre-heat inside the window. */
+                                    preheatBeforeEndMin: number;
+                                    /** @description Whether the scheduler starts reserved prints by itself when the window ends. false: each reserved print waits for a start confirmation. */
+                                    autoStartAfter: boolean;
+                                    /** @description Whether an automatic bed measurement may run inside the window. false: none inside it. */
+                                    measurementsAllowed: boolean;
+                                };
+                                /** @description Whom the author tells (scheduler spec 5.8): nobody, the people on shift during the window, everyone who works at the block’s location (every location for a farm-wide block), the admins, or `{ userIds }` picked by hand. Left out it means nobody and no group chat. The notification names the block’s note. */
+                                announce: {
+                                    recipients: "nobody" | "on_shift" | "location" | "admins" | {
+                                        userIds: string[];
+                                    };
+                                    /** @description Whether the farm’s group chats get it too. */
+                                    groupChats: boolean;
+                                };
+                                /** @description Who set or changed the block last; `null` once that account is deleted. */
+                                setById: string | null;
+                                /** @description Their username at the time. */
+                                setBy: string;
+                                /** Format: date-time */
+                                createdAt: string;
+                            }[];
+                            printers: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                stretches: {
+                                    /** Format: date-time */
+                                    from: string;
+                                    /** @description `null`: until someone lifts a block. */
+                                    to: string | null;
+                                    blockIds: string[];
+                                    /** @description The notes of those blocks, in the same order. */
+                                    notes: string[];
+                                    policy: {
+                                        /** @description A print may still run this many minutes after the window begins; the scheduler starts no plate expected to end later. 0: prints must end before the window. */
+                                        overrunMin: number;
+                                        /** @description Pre-heat may begin this many minutes before the window ends, so the print begins as it ends. 0: no pre-heat inside the window. */
+                                        preheatBeforeEndMin: number;
+                                        /** @description Whether the scheduler starts reserved prints by itself when the window ends. false: each reserved print waits for a start confirmation. */
+                                        autoStartAfter: boolean;
+                                        /** @description Whether an automatic bed measurement may run inside the window. false: none inside it. */
+                                        measurementsAllowed: boolean;
+                                    };
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** @description Sets a print block: a window in which no new print starts, whatever else is set. Overrun, pre-heat, start by itself and measurements default to 0 or `false` (spec 5.3). A one-off window without `from` begins now. 400 `unknown_block_target` when the location, place or printer does not exist, `invalid_request` for an empty note or a malformed window. Announced as `print_block_set` as `announce` says, and answered with the `warnings`: The running prints, whatever the printer’s mode, that will not end before a window’s start plus its overrun, with the print’s expected end and that limit; the same list the event `block_warnings` carries. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description Where the block applies: the whole farm, one location, one place or one printer. A printer is covered by every block on its chain. */
+                        scope: {
+                            /** @enum {string} */
+                            kind: "farm";
+                        } | {
+                            kind: "location" | "place" | "printer";
+                            /** Format: uuid */
+                            id: string;
+                        };
+                        note: string;
+                        timing: {
+                            /** @enum {string} */
+                            kind: "once";
+                            /** @description When the window begins; left out or `null` means now. */
+                            from?: string | null;
+                            /** @description When the window ends, in the future and after `from`; left out or `null` means until someone lifts the block. */
+                            until?: string | null;
+                        } | {
+                            /** @enum {string} */
+                            kind: "weekly";
+                            /** @description Stretches of local time in the scope’s time zone (the location’s; the farm’s for a farm-wide block, in force on every location at the same instants). A stretch whose end is at or before its start runs past midnight. */
+                            stretches: {
+                                /** @description The ISO weekday the stretch starts on: 1 is Monday, 7 is Sunday. */
+                                day: number;
+                                /** @description A local time, "HH:MM", in the location’s time zone. */
+                                from: string;
+                                /** @description A local time, "HH:MM"; at or before `from` it ends the next day. */
+                                to: string;
+                            }[];
+                        };
+                        /** @description Fields left out mean 0 or false on a new block, and stay as they are on a change. */
+                        policy?: {
+                            /** @description A print may still run this many minutes after the window begins; the scheduler starts no plate expected to end later. 0: prints must end before the window. */
+                            overrunMin?: number;
+                            /** @description Pre-heat may begin this many minutes before the window ends, so the print begins as it ends. 0: no pre-heat inside the window. */
+                            preheatBeforeEndMin?: number;
+                            /** @description Whether the scheduler starts reserved prints by itself when the window ends. false: each reserved print waits for a start confirmation. */
+                            autoStartAfter?: boolean;
+                            /** @description Whether an automatic bed measurement may run inside the window. false: none inside it. */
+                            measurementsAllowed?: boolean;
+                        };
+                        /** @description Whom the author tells (scheduler spec 5.8): nobody, the people on shift during the window, everyone who works at the block’s location (every location for a farm-wide block), the admins, or `{ userIds }` picked by hand. Left out it means nobody and no group chat. The notification names the block’s note. */
+                        announce?: {
+                            recipients: "nobody" | "on_shift" | "location" | "admins" | {
+                                userIds: string[];
+                            };
+                            /** @description Whether the farm’s group chats get it too. */
+                            groupChats: boolean;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            block: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @description Where the block applies: the whole farm, one location, one place or one printer. A printer is covered by every block on its chain. */
+                                scope: {
+                                    /** @enum {string} */
+                                    kind: "farm";
+                                } | {
+                                    kind: "location" | "place" | "printer";
+                                    /** Format: uuid */
+                                    id: string;
+                                };
+                                /** @description Why, in the author’s words; people see it, the scheduler never reads it. */
+                                note: string;
+                                timing: {
+                                    /** @enum {string} */
+                                    kind: "once";
+                                    from: string | null;
+                                    until: string | null;
+                                } | {
+                                    /** @enum {string} */
+                                    kind: "weekly";
+                                    /** @description Stretches of local time in the scope’s time zone (the location’s; the farm’s for a farm-wide block, in force on every location at the same instants). A stretch whose end is at or before its start runs past midnight. */
+                                    stretches: {
+                                        /** @description The ISO weekday the stretch starts on: 1 is Monday, 7 is Sunday. */
+                                        day: number;
+                                        /** @description A local time, "HH:MM", in the location’s time zone. */
+                                        from: string;
+                                        /** @description A local time, "HH:MM"; at or before `from` it ends the next day. */
+                                        to: string;
+                                    }[];
+                                };
+                                policy: {
+                                    /** @description A print may still run this many minutes after the window begins; the scheduler starts no plate expected to end later. 0: prints must end before the window. */
+                                    overrunMin: number;
+                                    /** @description Pre-heat may begin this many minutes before the window ends, so the print begins as it ends. 0: no pre-heat inside the window. */
+                                    preheatBeforeEndMin: number;
+                                    /** @description Whether the scheduler starts reserved prints by itself when the window ends. false: each reserved print waits for a start confirmation. */
+                                    autoStartAfter: boolean;
+                                    /** @description Whether an automatic bed measurement may run inside the window. false: none inside it. */
+                                    measurementsAllowed: boolean;
+                                };
+                                /** @description Whom the author tells (scheduler spec 5.8): nobody, the people on shift during the window, everyone who works at the block’s location (every location for a farm-wide block), the admins, or `{ userIds }` picked by hand. Left out it means nobody and no group chat. The notification names the block’s note. */
+                                announce: {
+                                    recipients: "nobody" | "on_shift" | "location" | "admins" | {
+                                        userIds: string[];
+                                    };
+                                    /** @description Whether the farm’s group chats get it too. */
+                                    groupChats: boolean;
+                                };
+                                /** @description Who set or changed the block last; `null` once that account is deleted. */
+                                setById: string | null;
+                                /** @description Their username at the time. */
+                                setBy: string;
+                                /** Format: date-time */
+                                createdAt: string;
+                            };
+                            /** @description The running prints, whatever the printer’s mode, that will not end before a window’s start plus its overrun, with the print’s expected end and that limit; the same list the event `block_warnings` carries. */
+                            warnings: {
+                                /** Format: uuid */
+                                printerId: string;
+                                printerName: string;
+                                /** Format: uuid */
+                                blockId: string;
+                                note: string;
+                                /** Format: date-time */
+                                endsAt: string;
+                                /** Format: date-time */
+                                limit: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/print-blocks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Changes a block in force or scheduled: the fields given are replaced (a `policy` changes only the fields it names) and the caller becomes `setBy`. A block that is lifted, over or unknown answers 404 `block_not_found`. Announced as `print_block_changed` as `announce` says (nobody when left out), and answered with the `warnings`: The running prints, whatever the printer’s mode, that will not end before a window’s start plus its overrun, with the print’s expected end and that limit; the same list the event `block_warnings` carries. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description Where the block applies: the whole farm, one location, one place or one printer. A printer is covered by every block on its chain. */
+                        scope?: {
+                            /** @enum {string} */
+                            kind: "farm";
+                        } | {
+                            kind: "location" | "place" | "printer";
+                            /** Format: uuid */
+                            id: string;
+                        };
+                        note?: string;
+                        timing?: {
+                            /** @enum {string} */
+                            kind: "once";
+                            /** @description When the window begins; left out or `null` means now. */
+                            from?: string | null;
+                            /** @description When the window ends, in the future and after `from`; left out or `null` means until someone lifts the block. */
+                            until?: string | null;
+                        } | {
+                            /** @enum {string} */
+                            kind: "weekly";
+                            /** @description Stretches of local time in the scope’s time zone (the location’s; the farm’s for a farm-wide block, in force on every location at the same instants). A stretch whose end is at or before its start runs past midnight. */
+                            stretches: {
+                                /** @description The ISO weekday the stretch starts on: 1 is Monday, 7 is Sunday. */
+                                day: number;
+                                /** @description A local time, "HH:MM", in the location’s time zone. */
+                                from: string;
+                                /** @description A local time, "HH:MM"; at or before `from` it ends the next day. */
+                                to: string;
+                            }[];
+                        };
+                        /** @description Fields left out mean 0 or false on a new block, and stay as they are on a change. */
+                        policy?: {
+                            /** @description A print may still run this many minutes after the window begins; the scheduler starts no plate expected to end later. 0: prints must end before the window. */
+                            overrunMin?: number;
+                            /** @description Pre-heat may begin this many minutes before the window ends, so the print begins as it ends. 0: no pre-heat inside the window. */
+                            preheatBeforeEndMin?: number;
+                            /** @description Whether the scheduler starts reserved prints by itself when the window ends. false: each reserved print waits for a start confirmation. */
+                            autoStartAfter?: boolean;
+                            /** @description Whether an automatic bed measurement may run inside the window. false: none inside it. */
+                            measurementsAllowed?: boolean;
+                        };
+                        /** @description Whom the author tells (scheduler spec 5.8): nobody, the people on shift during the window, everyone who works at the block’s location (every location for a farm-wide block), the admins, or `{ userIds }` picked by hand. Left out it means nobody and no group chat. The notification names the block’s note. */
+                        announce?: {
+                            recipients: "nobody" | "on_shift" | "location" | "admins" | {
+                                userIds: string[];
+                            };
+                            /** @description Whether the farm’s group chats get it too. */
+                            groupChats: boolean;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            block: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @description Where the block applies: the whole farm, one location, one place or one printer. A printer is covered by every block on its chain. */
+                                scope: {
+                                    /** @enum {string} */
+                                    kind: "farm";
+                                } | {
+                                    kind: "location" | "place" | "printer";
+                                    /** Format: uuid */
+                                    id: string;
+                                };
+                                /** @description Why, in the author’s words; people see it, the scheduler never reads it. */
+                                note: string;
+                                timing: {
+                                    /** @enum {string} */
+                                    kind: "once";
+                                    from: string | null;
+                                    until: string | null;
+                                } | {
+                                    /** @enum {string} */
+                                    kind: "weekly";
+                                    /** @description Stretches of local time in the scope’s time zone (the location’s; the farm’s for a farm-wide block, in force on every location at the same instants). A stretch whose end is at or before its start runs past midnight. */
+                                    stretches: {
+                                        /** @description The ISO weekday the stretch starts on: 1 is Monday, 7 is Sunday. */
+                                        day: number;
+                                        /** @description A local time, "HH:MM", in the location’s time zone. */
+                                        from: string;
+                                        /** @description A local time, "HH:MM"; at or before `from` it ends the next day. */
+                                        to: string;
+                                    }[];
+                                };
+                                policy: {
+                                    /** @description A print may still run this many minutes after the window begins; the scheduler starts no plate expected to end later. 0: prints must end before the window. */
+                                    overrunMin: number;
+                                    /** @description Pre-heat may begin this many minutes before the window ends, so the print begins as it ends. 0: no pre-heat inside the window. */
+                                    preheatBeforeEndMin: number;
+                                    /** @description Whether the scheduler starts reserved prints by itself when the window ends. false: each reserved print waits for a start confirmation. */
+                                    autoStartAfter: boolean;
+                                    /** @description Whether an automatic bed measurement may run inside the window. false: none inside it. */
+                                    measurementsAllowed: boolean;
+                                };
+                                /** @description Whom the author tells (scheduler spec 5.8): nobody, the people on shift during the window, everyone who works at the block’s location (every location for a farm-wide block), the admins, or `{ userIds }` picked by hand. Left out it means nobody and no group chat. The notification names the block’s note. */
+                                announce: {
+                                    recipients: "nobody" | "on_shift" | "location" | "admins" | {
+                                        userIds: string[];
+                                    };
+                                    /** @description Whether the farm’s group chats get it too. */
+                                    groupChats: boolean;
+                                };
+                                /** @description Who set or changed the block last; `null` once that account is deleted. */
+                                setById: string | null;
+                                /** @description Their username at the time. */
+                                setBy: string;
+                                /** Format: date-time */
+                                createdAt: string;
+                            };
+                            /** @description The running prints, whatever the printer’s mode, that will not end before a window’s start plus its overrun, with the print’s expected end and that limit; the same list the event `block_warnings` carries. */
+                            warnings: {
+                                /** Format: uuid */
+                                printerId: string;
+                                printerName: string;
+                                /** Format: uuid */
+                                blockId: string;
+                                note: string;
+                                /** Format: date-time */
+                                endsAt: string;
+                                /** Format: date-time */
+                                limit: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** @description Lifts a block: prints may start again at once. The row stays for the history. 404 `block_not_found` when it is unknown or already lifted. Announced as `print_block_lifted` as `announce` in the body says (nobody when the body or the field is left out). */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description Whom the author tells (scheduler spec 5.8): nobody, the people on shift during the window, everyone who works at the block’s location (every location for a farm-wide block), the admins, or `{ userIds }` picked by hand. Left out it means nobody and no group chat. The notification names the block’s note. */
+                        announce?: {
+                            recipients: "nobody" | "on_shift" | "location" | "admins" | {
+                                userIds: string[];
+                            };
+                            /** @description Whether the farm’s group chats get it too. */
+                            groupChats: boolean;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -4432,6 +5229,8 @@ export interface paths {
                             rows: number;
                             columns: number;
                             sort: number;
+                            /** @description The location the place is at. */
+                            locationId: string;
                             /** Format: date-time */
                             createdAt: string;
                         }[];
@@ -4456,6 +5255,11 @@ export interface paths {
                         columns: number;
                         /** @description Order in lists; lower comes first. A new place goes last when it is left out. */
                         sort?: number;
+                        /**
+                         * Format: uuid
+                         * @description The location the place is at; a new place goes to the default location when it is left out.
+                         */
+                        locationId?: string;
                     };
                 };
             };
@@ -4473,6 +5277,8 @@ export interface paths {
                             rows: number;
                             columns: number;
                             sort: number;
+                            /** @description The location the place is at. */
+                            locationId: string;
                             /** Format: date-time */
                             createdAt: string;
                         };
@@ -4491,7 +5297,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -4513,7 +5319,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** @description Deletes a place. Its printers stay and have no place until they are moved. */
+        /** @description Deletes a place. Its printers stay and have no place until they are moved. A place with an open print block cannot be deleted (409 `place_has_blocks`); lift the block first. */
         delete: {
             parameters: {
                 query?: never;
@@ -4545,7 +5351,24 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -4553,7 +5376,7 @@ export interface paths {
         };
         options?: never;
         head?: never;
-        /** @description Changes a place. Making it smaller than the cells its printers stand in is refused; move those printers first. */
+        /** @description Changes a place. Making it smaller than the cells its printers stand in is refused; move those printers first. Moving it to another location moves its printers with it. */
         patch: {
             parameters: {
                 query?: never;
@@ -4572,6 +5395,11 @@ export interface paths {
                         columns?: number;
                         /** @description Order in lists; lower comes first. A new place goes last when it is left out. */
                         sort?: number;
+                        /**
+                         * Format: uuid
+                         * @description The location the place is at; a new place goes to the default location when it is left out.
+                         */
+                        locationId?: string;
                     };
                 };
             };
@@ -4589,6 +5417,8 @@ export interface paths {
                             rows: number;
                             columns: number;
                             sort: number;
+                            /** @description The location the place is at. */
+                            locationId: string;
                             /** Format: date-time */
                             createdAt: string;
                         };
@@ -4607,7 +5437,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -4624,12 +5454,1948 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
             };
         };
+        trace?: never;
+    };
+    "/api/locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every location, in the order of `sort`. The default location is always there. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            /** @description An IANA zone such as `Europe/Paris`; `null` follows the farm time zone. */
+                            timeZone: string | null;
+                            /** @description The location new places and printers go to. Exactly one location has it. */
+                            isDefault: boolean;
+                            /** @description Order in lists; lower comes first. */
+                            sort: number;
+                            /** @description When someone last went to the farm at this location, or `null`. */
+                            lastVisitAt: string | null;
+                        }[];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** @description Adds a location. Without a `timeZone` it follows the farm time zone. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        /** @description An IANA zone such as `Europe/Paris`, checked like the `timeZone` setting (a UTC offset such as `+02:00` is refused); `null` follows the farm time zone. */
+                        timeZone?: null | string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            /** @description An IANA zone such as `Europe/Paris`; `null` follows the farm time zone. */
+                            timeZone: string | null;
+                            /** @description The location new places and printers go to. Exactly one location has it. */
+                            isDefault: boolean;
+                            /** @description Order in lists; lower comes first. */
+                            sort: number;
+                            /** @description When someone last went to the farm at this location, or `null`. */
+                            lastVisitAt: string | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/locations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Changes the fields that are sent and keeps the others. The default location can be renamed and given a time zone like any other. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name?: string;
+                        /** @description An IANA zone such as `Europe/Paris`, checked like the `timeZone` setting (a UTC offset such as `+02:00` is refused); `null` follows the farm time zone. */
+                        timeZone?: null | string;
+                        /** @description Order in lists; lower comes first. */
+                        sort?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            /** @description An IANA zone such as `Europe/Paris`; `null` follows the farm time zone. */
+                            timeZone: string | null;
+                            /** @description The location new places and printers go to. Exactly one location has it. */
+                            isDefault: boolean;
+                            /** @description Order in lists; lower comes first. */
+                            sort: number;
+                            /** @description When someone last went to the farm at this location, or `null`. */
+                            lastVisitAt: string | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** @description Deletes a location. The default location cannot be deleted (409 `location_is_default`), and neither can one that still has places (409 `location_has_places`); move or delete its places first, nor one whose power source a printer elsewhere still uses (409 `location_power_in_use`). The print blocks set on the location are lifted with it. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/power-sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every power source of every location, by name. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            locationId: string;
+                            name: string;
+                            /** @description How many units of start cost the printers on this source may hold at once while they heat. */
+                            capacity: number;
+                        }[];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** @description Adds a power source to a location. Printers of that location can then draw from it (`powerSourceId` on a printer). */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        locationId: string;
+                        name: string;
+                        /** @description Units of start cost that may be held at once; at least 1. */
+                        capacity: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            locationId: string;
+                            name: string;
+                            /** @description How many units of start cost the printers on this source may hold at once while they heat. */
+                            capacity: number;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/power-sources/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Changes the fields that are sent and keeps the others. A new capacity makes the scheduler plan again. A source stays in its location. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name?: string;
+                        /** @description Units of start cost that may be held at once; at least 1. */
+                        capacity?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            locationId: string;
+                            name: string;
+                            /** @description How many units of start cost the printers on this source may hold at once while they heat. */
+                            capacity: number;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** @description Deletes a power source. One that printers still draw from cannot be deleted (409 `power_source_in_use`); point them to another source or to none first. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/printers/{id}/spool-replaced": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Someone put a new, full spool of the same filament on the printer (spec 4.5.5). With Spoolman, the oldest unused spool of that filament that no other printer holds becomes the printer’s active spool in Spoolman, which tracks it from then on. A filament entered by hand counts as full: its initial weight when known, else the farm’s `fullSpoolG`. 409 `no_filament_known` when the printer has no Spoolman spool and no filament entered by hand; 409 `no_unused_spool` when Spoolman has no unused spool of the filament left; 503 `spoolman_unreachable` when Spoolman cannot be asked. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            name: string;
+                            tags: string[];
+                            place: {
+                                id: string;
+                                name: string;
+                                row: number;
+                                column: number;
+                            } | null;
+                            /** @description The location the printer is in: the location of its place, or the default location for a printer without a place. */
+                            location: {
+                                id: string;
+                                name: string;
+                            };
+                            power: {
+                                sourceId: string;
+                                sourceName: string;
+                                cost: number;
+                            } | null;
+                            profileId: string | null;
+                            photo: {
+                                /** @description The picture, served at `GET /api/images/{id}`. */
+                                id: string;
+                                /** @description True for the picture of the printer’s model, false for its own photo. */
+                                inherited: boolean;
+                            } | null;
+                            /** @description Cameras, by name, that the printer page leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-cameras`. */
+                            hiddenCameras: string[];
+                            /** @description Series of `GET /api/printers/{id}/temperatures`, by id, that the temperature chart leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-temperature-series`. */
+                            hiddenTemperatureSeries: string[];
+                            mode: "auto" | "manual" | "out_of_service";
+                            needsCheck: {
+                                reason: string;
+                            } | null;
+                            state: string;
+                            snapshot: {
+                                connection: string;
+                                klippy: string | null;
+                                stateMessage: string | null;
+                                job: {
+                                    state: string;
+                                    filename: string | null;
+                                    progress: number | null;
+                                    printDurationS: number | null;
+                                    estimatedTotalS: number | null;
+                                };
+                                heaters: {
+                                    id: string;
+                                    kind: string;
+                                    temperature: number;
+                                    target: number;
+                                    power: number | null;
+                                    maxPower: number | null;
+                                }[];
+                                sensors: {
+                                    id: string;
+                                    kind: "mcu" | "host" | "other";
+                                    temperature: number;
+                                }[];
+                                /** @description Sensors that tell whether filament is loaded, both switch and motion sensors; empty when the printer has none. */
+                                filamentSensors: {
+                                    /** @description The printer’s own name for the sensor. */
+                                    name: string;
+                                    /** @description Whether the sensor is switched on. Some firmwares switch it off outside prints, and an off sensor’s `filamentDetected` says nothing. */
+                                    enabled: boolean;
+                                    filamentDetected: boolean;
+                                }[];
+                                /** @description What the printer reports about its own hardware and software; `warnings` holds what the farm makes of it. `host` is null when the printer does not report on its host. */
+                                health: {
+                                    host: {
+                                        cpuTemperature: number | null;
+                                        /** @description Limits in force now. */
+                                        throttled: ("under_voltage" | "frequency_capped" | "throttled" | "temperature_limited")[];
+                                        /** @description Limits the host has run into since it started, those of now included. */
+                                        throttledSinceBoot: ("under_voltage" | "frequency_capped" | "throttled" | "temperature_limited")[];
+                                        bootedAtS: number | null;
+                                    } | null;
+                                    drivers: {
+                                        /** @description The stepper it drives, such as `stepper_x`. */
+                                        id: string;
+                                        temperature: number | null;
+                                        faults: ("overheating" | "overheated" | "short_circuit")[];
+                                    }[];
+                                    softwareWarnings: string[];
+                                };
+                            };
+                            capabilities: string[];
+                            /** @description The printer’s cameras as it lists them, disabled ones included. */
+                            cameras: {
+                                /** @description Unique per printer, such as `Whisker cam`. */
+                                name: string;
+                                /** @description False when the printer’s software says the camera is off; not shown then. */
+                                enabled: boolean;
+                                service: string | null;
+                                /** @description `mjpeg`: the stream shows as an image. `other`: it needs a player of its own (WebRTC, HLS and such), so the snapshot is shown instead. */
+                                streamFormat: "mjpeg" | "other";
+                                streamUrl: string | null;
+                                snapshotUrl: string | null;
+                                /** @description Clockwise rotation in degrees that makes the picture upright. */
+                                rotation: 0 | 90 | 180 | 270;
+                                flipHorizontal: boolean;
+                                flipVertical: boolean;
+                                aspectRatio: number | null;
+                            }[];
+                            remainingS: number | null;
+                            endsAt: string | null;
+                            waitingSince: string | null;
+                            coolingUntil: string | null;
+                            /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
+                            coolingS: number;
+                            /** @description Trouble the printer reports about itself that has not cleared yet, oldest first. */
+                            warnings: {
+                                /**
+                                 * Format: uuid
+                                 * @description The entry in the printer log.
+                                 */
+                                id: string;
+                                /**
+                                 * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
+                                 * @enum {string}
+                                 */
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level";
+                                subject: string | null;
+                                severity: "warning" | "critical";
+                                message: string | null;
+                                value: number | null;
+                                /** Format: date-time */
+                                raisedAt: string;
+                            }[];
+                            /** @description The bed level check for this printer. */
+                            bedLevel: {
+                                /** @description Whether the bed level check is on for this printer. */
+                                enabled: boolean;
+                                /** @description Whether the printer can take part: `no_bed_mesh` without a `bed_mesh` section, `no_probe` with one but without a probe, `unknown` until its capabilities are known. */
+                                availability: "available" | "no_bed_mesh" | "no_probe" | "unknown";
+                                /** @description The limit for a controlled measurement that applies to the printer, in mm. */
+                                limitMm: number;
+                                /** @description The limit for a quick mesh from a print that applies to the printer, in mm. */
+                                quickLimitMm: number;
+                                latest: {
+                                    quick: {
+                                        /** Format: date-time */
+                                        at: string;
+                                        /** @description The highest probed point minus the lowest. */
+                                        deviationMm: number;
+                                        /** @description The limit it was judged against when it was taken. */
+                                        limitMm: number;
+                                    } | null;
+                                    controlled: {
+                                        /** Format: date-time */
+                                        at: string;
+                                        /** @description The highest probed point minus the lowest. */
+                                        deviationMm: number;
+                                        /** @description The limit it was judged against when it was taken. */
+                                        limitMm: number;
+                                    } | null;
+                                };
+                            };
+                            spool: {
+                                id: string | null;
+                                material: string;
+                                /** @description As Spoolman or the person gave it, such as `FF8800` or `orange`. */
+                                colour: string;
+                                remainingG: number | null;
+                                initialG: number | null;
+                                source: "spoolman" | "manual";
+                            } | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/printers/{id}/filament": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Sets the filament loaded on a printer by hand, for a farm without Spoolman (I18): material, colour and, when known, the grams left and a full spool’s weight. It wins over the Spoolman spool. `filament: null` forgets it, so the Spoolman spool applies again. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        filament: {
+                            material: string;
+                            colour: string;
+                            remainingG: number | null;
+                            initialG?: number | null;
+                        } | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            name: string;
+                            tags: string[];
+                            place: {
+                                id: string;
+                                name: string;
+                                row: number;
+                                column: number;
+                            } | null;
+                            /** @description The location the printer is in: the location of its place, or the default location for a printer without a place. */
+                            location: {
+                                id: string;
+                                name: string;
+                            };
+                            power: {
+                                sourceId: string;
+                                sourceName: string;
+                                cost: number;
+                            } | null;
+                            profileId: string | null;
+                            photo: {
+                                /** @description The picture, served at `GET /api/images/{id}`. */
+                                id: string;
+                                /** @description True for the picture of the printer’s model, false for its own photo. */
+                                inherited: boolean;
+                            } | null;
+                            /** @description Cameras, by name, that the printer page leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-cameras`. */
+                            hiddenCameras: string[];
+                            /** @description Series of `GET /api/printers/{id}/temperatures`, by id, that the temperature chart leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-temperature-series`. */
+                            hiddenTemperatureSeries: string[];
+                            mode: "auto" | "manual" | "out_of_service";
+                            needsCheck: {
+                                reason: string;
+                            } | null;
+                            state: string;
+                            snapshot: {
+                                connection: string;
+                                klippy: string | null;
+                                stateMessage: string | null;
+                                job: {
+                                    state: string;
+                                    filename: string | null;
+                                    progress: number | null;
+                                    printDurationS: number | null;
+                                    estimatedTotalS: number | null;
+                                };
+                                heaters: {
+                                    id: string;
+                                    kind: string;
+                                    temperature: number;
+                                    target: number;
+                                    power: number | null;
+                                    maxPower: number | null;
+                                }[];
+                                sensors: {
+                                    id: string;
+                                    kind: "mcu" | "host" | "other";
+                                    temperature: number;
+                                }[];
+                                /** @description Sensors that tell whether filament is loaded, both switch and motion sensors; empty when the printer has none. */
+                                filamentSensors: {
+                                    /** @description The printer’s own name for the sensor. */
+                                    name: string;
+                                    /** @description Whether the sensor is switched on. Some firmwares switch it off outside prints, and an off sensor’s `filamentDetected` says nothing. */
+                                    enabled: boolean;
+                                    filamentDetected: boolean;
+                                }[];
+                                /** @description What the printer reports about its own hardware and software; `warnings` holds what the farm makes of it. `host` is null when the printer does not report on its host. */
+                                health: {
+                                    host: {
+                                        cpuTemperature: number | null;
+                                        /** @description Limits in force now. */
+                                        throttled: ("under_voltage" | "frequency_capped" | "throttled" | "temperature_limited")[];
+                                        /** @description Limits the host has run into since it started, those of now included. */
+                                        throttledSinceBoot: ("under_voltage" | "frequency_capped" | "throttled" | "temperature_limited")[];
+                                        bootedAtS: number | null;
+                                    } | null;
+                                    drivers: {
+                                        /** @description The stepper it drives, such as `stepper_x`. */
+                                        id: string;
+                                        temperature: number | null;
+                                        faults: ("overheating" | "overheated" | "short_circuit")[];
+                                    }[];
+                                    softwareWarnings: string[];
+                                };
+                            };
+                            capabilities: string[];
+                            /** @description The printer’s cameras as it lists them, disabled ones included. */
+                            cameras: {
+                                /** @description Unique per printer, such as `Whisker cam`. */
+                                name: string;
+                                /** @description False when the printer’s software says the camera is off; not shown then. */
+                                enabled: boolean;
+                                service: string | null;
+                                /** @description `mjpeg`: the stream shows as an image. `other`: it needs a player of its own (WebRTC, HLS and such), so the snapshot is shown instead. */
+                                streamFormat: "mjpeg" | "other";
+                                streamUrl: string | null;
+                                snapshotUrl: string | null;
+                                /** @description Clockwise rotation in degrees that makes the picture upright. */
+                                rotation: 0 | 90 | 180 | 270;
+                                flipHorizontal: boolean;
+                                flipVertical: boolean;
+                                aspectRatio: number | null;
+                            }[];
+                            remainingS: number | null;
+                            endsAt: string | null;
+                            waitingSince: string | null;
+                            coolingUntil: string | null;
+                            /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
+                            coolingS: number;
+                            /** @description Trouble the printer reports about itself that has not cleared yet, oldest first. */
+                            warnings: {
+                                /**
+                                 * Format: uuid
+                                 * @description The entry in the printer log.
+                                 */
+                                id: string;
+                                /**
+                                 * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
+                                 * @enum {string}
+                                 */
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level";
+                                subject: string | null;
+                                severity: "warning" | "critical";
+                                message: string | null;
+                                value: number | null;
+                                /** Format: date-time */
+                                raisedAt: string;
+                            }[];
+                            /** @description The bed level check for this printer. */
+                            bedLevel: {
+                                /** @description Whether the bed level check is on for this printer. */
+                                enabled: boolean;
+                                /** @description Whether the printer can take part: `no_bed_mesh` without a `bed_mesh` section, `no_probe` with one but without a probe, `unknown` until its capabilities are known. */
+                                availability: "available" | "no_bed_mesh" | "no_probe" | "unknown";
+                                /** @description The limit for a controlled measurement that applies to the printer, in mm. */
+                                limitMm: number;
+                                /** @description The limit for a quick mesh from a print that applies to the printer, in mm. */
+                                quickLimitMm: number;
+                                latest: {
+                                    quick: {
+                                        /** Format: date-time */
+                                        at: string;
+                                        /** @description The highest probed point minus the lowest. */
+                                        deviationMm: number;
+                                        /** @description The limit it was judged against when it was taken. */
+                                        limitMm: number;
+                                    } | null;
+                                    controlled: {
+                                        /** Format: date-time */
+                                        at: string;
+                                        /** @description The highest probed point minus the lowest. */
+                                        deviationMm: number;
+                                        /** @description The limit it was judged against when it was taken. */
+                                        limitMm: number;
+                                    } | null;
+                                };
+                            };
+                            spool: {
+                                id: string | null;
+                                material: string;
+                                /** @description As Spoolman or the person gave it, such as `FF8800` or `orange`. */
+                                colour: string;
+                                remainingG: number | null;
+                                initialG: number | null;
+                                source: "spoolman" | "manual";
+                            } | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/me/{locationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Your weekly schedule at a location; empty when you have none. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    locationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The stretches of a week; an empty list means none. */
+                            weekly: {
+                                /** @description The ISO weekday the stretch starts on: 1 is Monday, 7 is Sunday. */
+                                day: number;
+                                /** @description A local time, "HH:MM", in the location’s time zone. */
+                                from: string;
+                                /** @description A local time, "HH:MM"; at or before `from` it ends the next day. */
+                                to: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+            };
+        };
+        /** @description Sets your weekly schedule at a location, replacing the old one. Only people who can operate printers make presence, so the schedule of anyone else has no effect. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    locationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description The stretches of a week; an empty list means none. */
+                        weekly: {
+                            /** @description The ISO weekday the stretch starts on: 1 is Monday, 7 is Sunday. */
+                            day: number;
+                            /** @description A local time, "HH:MM", in the location’s time zone. */
+                            from: string;
+                            /** @description A local time, "HH:MM"; at or before `from` it ends the next day. */
+                            to: string;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The stretches of a week; an empty list means none. */
+                            weekly: {
+                                /** @description The ISO weekday the stretch starts on: 1 is Monday, 7 is Sunday. */
+                                day: number;
+                                /** @description A local time, "HH:MM", in the location’s time zone. */
+                                from: string;
+                                /** @description A local time, "HH:MM"; at or before `from` it ends the next day. */
+                                to: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/users/{userId}/{locationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Another person’s weekly schedule at a location; empty when they have none. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    userId: string;
+                    locationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The stretches of a week; an empty list means none. */
+                            weekly: {
+                                /** @description The ISO weekday the stretch starts on: 1 is Monday, 7 is Sunday. */
+                                day: number;
+                                /** @description A local time, "HH:MM", in the location’s time zone. */
+                                from: string;
+                                /** @description A local time, "HH:MM"; at or before `from` it ends the next day. */
+                                to: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+            };
+        };
+        /** @description Sets another person’s weekly schedule at a location, replacing the old one. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    userId: string;
+                    locationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description The stretches of a week; an empty list means none. */
+                        weekly: {
+                            /** @description The ISO weekday the stretch starts on: 1 is Monday, 7 is Sunday. */
+                            day: number;
+                            /** @description A local time, "HH:MM", in the location’s time zone. */
+                            from: string;
+                            /** @description A local time, "HH:MM"; at or before `from` it ends the next day. */
+                            to: string;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The stretches of a week; an empty list means none. */
+                            weekly: {
+                                /** @description The ISO weekday the stretch starts on: 1 is Monday, 7 is Sunday. */
+                                day: number;
+                                /** @description A local time, "HH:MM", in the location’s time zone. */
+                                from: string;
+                                /** @description A local time, "HH:MM"; at or before `from` it ends the next day. */
+                                to: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/locations/{id}/hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The staffed hours of a location: when someone is there, without saying who (scheduler spec 4.1a). Empty when none are set. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The stretches of a week; an empty list means none. */
+                            weekly: {
+                                /** @description The ISO weekday the stretch starts on: 1 is Monday, 7 is Sunday. */
+                                day: number;
+                                /** @description A local time, "HH:MM", in the location’s time zone. */
+                                from: string;
+                                /** @description A local time, "HH:MM"; at or before `from` it ends the next day. */
+                                to: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+            };
+        };
+        /** @description Sets the staffed hours of a location, replacing the old ones. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description The stretches of a week; an empty list means none. */
+                        weekly: {
+                            /** @description The ISO weekday the stretch starts on: 1 is Monday, 7 is Sunday. */
+                            day: number;
+                            /** @description A local time, "HH:MM", in the location’s time zone. */
+                            from: string;
+                            /** @description A local time, "HH:MM"; at or before `from` it ends the next day. */
+                            to: string;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The stretches of a week; an empty list means none. */
+                            weekly: {
+                                /** @description The ISO weekday the stretch starts on: 1 is Monday, 7 is Sunday. */
+                                day: number;
+                                /** @description A local time, "HH:MM", in the location’s time zone. */
+                                from: string;
+                                /** @description A local time, "HH:MM"; at or before `from` it ends the next day. */
+                                to: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/exceptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Date exceptions at a location on the local dates from `from` to `to`, both inclusive. With `presence.manage` or `locations.manage` every row is listed, the staffed hours’ too; otherwise only your own. */
+        get: {
+            parameters: {
+                query: {
+                    locationId: string;
+                    /** @description A local date, "YYYY-MM-DD", in the location’s time zone. */
+                    from: string;
+                    /** @description A local date, "YYYY-MM-DD", in the location’s time zone. */
+                    to: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            locationId: string;
+                            /** @description The person; `null` for the location’s staffed hours. */
+                            userId: string | null;
+                            /** @description A local date, "YYYY-MM-DD", in the location’s time zone. */
+                            date: string;
+                            /** @description `off`: nobody that day. `present`: an extra stretch from `from` to `to`. */
+                            kind: "off" | "present";
+                            from: string | null;
+                            to: string | null;
+                            /** @description On a row of the staffed hours: whether prints avoid running out that day. */
+                            avoidRunouts: boolean;
+                        }[];
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** @description Sets the exception of a person, or of the staffed hours, on a local date, replacing the one already there. Without `userId` it is yours (`printers.operate`); another person’s needs `presence.manage`; `userId: null` is the staffed hours and needs `presence.manage` or `locations.manage`. `kind: off` takes no times; `present` needs `from` and `to`. `avoidRunouts` counts on the staffed hours only. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        locationId: string;
+                        userId?: null | string;
+                        /** @description A local date, "YYYY-MM-DD", in the location’s time zone. */
+                        date: string;
+                        kind: "off" | "present";
+                        /** @description A local time, "HH:MM", in the location’s time zone. */
+                        from?: string;
+                        /** @description A local time, "HH:MM", in the location’s time zone. */
+                        to?: string;
+                        avoidRunouts?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            locationId: string;
+                            /** @description The person; `null` for the location’s staffed hours. */
+                            userId: string | null;
+                            /** @description A local date, "YYYY-MM-DD", in the location’s time zone. */
+                            date: string;
+                            /** @description `off`: nobody that day. `present`: an extra stretch from `from` to `to`. */
+                            kind: "off" | "present";
+                            from: string | null;
+                            to: string | null;
+                            /** @description On a row of the staffed hours: whether prints avoid running out that day. */
+                            avoidRunouts: boolean;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/exceptions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Removes an exception. The same permissions apply as for setting one: your own needs `printers.operate`, another person’s `presence.manage`, the staffed hours’ `presence.manage` or `locations.manage`. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/presence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The stretches during which someone is at a location between `from` and `to` (the next 48 hours by default; at most 14 days), earliest first: the staffed hours (`userId` null) and each person who can clear plates, from their weekly schedule, date exceptions and the changes announced so far. A stretch that reaches into the span is shown whole. Stretches of different people may overlap. */
+        get: {
+            parameters: {
+                query: {
+                    locationId: string;
+                    from?: string;
+                    to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The person; `null` for the location’s staffed hours. */
+                            userId: string | null;
+                            /** @description Their username; `null` for the staffed hours. */
+                            username: string | null;
+                            /** Format: date-time */
+                            from: string;
+                            /** Format: date-time */
+                            to: string;
+                        }[];
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/presence/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Announces a change of presence and records who said it. `stay_until` takes `until`, `leave_at` takes `at`, `not_coming` and `coming` take `from` and `to` (ISO 8601). A `coming` whose `to` equals `from` is a drop-in of the `dropInMin` setting. Without `userId` the change is yours (`printers.operate`); another person’s needs `presence.manage`, and so does `userId: null` (the staffed hours, `not_coming` only). `not_coming` with `nobody: true` writes one change for every person who works at the location and one for its staffed hours, and needs `presence.manage` too. Answers the ids of the changes written. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description What is said; the fields it takes are listed with the route. */
+                        kind: "stay_until" | "leave_at" | "not_coming" | "coming";
+                        /** Format: uuid */
+                        locationId: string;
+                        /** @description Whose presence changes; without it, yours. `null` is the location’s staffed hours and is allowed for `not_coming` only. */
+                        userId?: null | string;
+                        /** Format: date-time */
+                        until?: string;
+                        /** Format: date-time */
+                        at?: string;
+                        /** Format: date-time */
+                        from?: string;
+                        /** Format: date-time */
+                        to?: string;
+                        /** @description With `not_coming`: nobody, for everyone who works at the location and for its staffed hours. Takes no `userId`. */
+                        nobody?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ids: string[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/channel-links/{channel}/{address}/presence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description A channel extension announces a change of presence for a linked private chat: the chat’s user says it about themselves, with the same fields and meaning as `POST /api/presence/changes` (without `userId` and `nobody`). 404 for a chat that is not a linked private chat (a group is not one person), 403 when its user lacks `printers.operate`. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    channel: string;
+                    address: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description What is said; the fields it takes are listed with the route. */
+                        kind: "stay_until" | "leave_at" | "not_coming" | "coming";
+                        /** Format: uuid */
+                        locationId: string;
+                        /** Format: date-time */
+                        until?: string;
+                        /** Format: date-time */
+                        at?: string;
+                        /** Format: date-time */
+                        from?: string;
+                        /** Format: date-time */
+                        to?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ids: string[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/printer-models": {
@@ -4782,7 +7548,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -4836,7 +7602,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -4853,7 +7619,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -4949,7 +7715,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -4966,7 +7732,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -5059,7 +7825,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -5076,7 +7842,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -5093,7 +7859,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -5110,7 +7876,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -5127,7 +7893,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -5204,7 +7970,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -5367,7 +8133,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -5424,7 +8190,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -5441,7 +8207,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -5458,7 +8224,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -5554,7 +8320,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -5571,7 +8337,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -5622,7 +8388,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -5639,7 +8405,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -5711,7 +8477,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -5726,7 +8492,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                             error: string;
                             retryAt: string | null;
                             /** @description Whether the refused requests carried a token. */
@@ -5745,7 +8511,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                             error: string;
                             retryAt: string | null;
                             /** @description Whether the refused requests carried a token. */
@@ -5832,7 +8598,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -5847,7 +8613,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                             error: string;
                             retryAt: string | null;
                             /** @description Whether the refused requests carried a token. */
@@ -5866,7 +8632,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                             error: string;
                             retryAt: string | null;
                             /** @description Whether the refused requests carried a token. */
@@ -5928,7 +8694,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -5943,7 +8709,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                             error: string;
                             retryAt: string | null;
                             /** @description Whether the refused requests carried a token. */
@@ -5962,7 +8728,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                             error: string;
                             retryAt: string | null;
                             /** @description Whether the refused requests carried a token. */
@@ -6091,7 +8857,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -6106,7 +8872,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                             error: string;
                             retryAt: string | null;
                             /** @description Whether the refused requests carried a token. */
@@ -6125,7 +8891,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                             error: string;
                             retryAt: string | null;
                             /** @description Whether the refused requests carried a token. */
@@ -6210,7 +8976,7 @@ export interface paths {
                                  * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                                  * @enum {string}
                                  */
-                                code: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                                code: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                                 error: string;
                                 retryAt: string | null;
                                 /** @description Whether the refused requests carried a token. */
@@ -6232,7 +8998,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -6247,7 +9013,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                             error: string;
                             retryAt: string | null;
                             /** @description Whether the refused requests carried a token. */
@@ -6266,7 +9032,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                             error: string;
                             retryAt: string | null;
                             /** @description Whether the refused requests carried a token. */
@@ -6358,7 +9124,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -6378,7 +9144,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Notifications, newest first, with read state as the caller sees it: everyone reads for themselves, and an API token reads its owner’s state. To fetch everything, pass the id of the last notification of a page as `before` until a page comes back shorter than `limit`. */
+        /** @description Notifications, newest first, with read state as the caller sees it: everyone reads for themselves, and an API token reads its owner’s state. Those meant for named people are listed to them only, except to an extension’s token with `channels.link`, which lists them all to route them, as its event stream does. To fetch everything, pass the id of the last notification of a page as `before` until a page comes back shorter than `limit`. */
         get: {
             parameters: {
                 query?: {
@@ -6420,6 +9186,9 @@ export interface paths {
                                 /** @description The limit the deviation was judged against, in millimetres. */
                                 limitMm: number;
                             } | null;
+                            recipientIds: string[] | null;
+                            /** @description Whether the bots post it in the group chats too. */
+                            toGroupChats: boolean;
                             /** Format: date-time */
                             createdAt: string;
                             readAt: string | null;
@@ -6537,7 +9306,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -6599,7 +9368,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -6665,7 +9434,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -6849,7 +9618,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -6995,7 +9764,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -7127,6 +9896,10 @@ export interface paths {
                                 clearMinS: number;
                                 /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet. */
                                 clearMaxS: number;
+                                /** @description The shortest time a person takes to change a spool, in seconds. At most `spoolChangeMaxS` (`spool_change_range_inverted`). */
+                                spoolChangeMinS: number;
+                                /** @description The longest time a person takes to change a spool, in seconds. Kept for the scheduler, which will plan spool changes with it; nothing uses it yet. */
+                                spoolChangeMaxS: number;
                                 /** @description How long notifications are collected into one message in every linked chat, in seconds. */
                                 telegramGroupS: number;
                                 /** @description A printer's host board counts as overheating from this temperature, in °C (`printer_warning`). */
@@ -7185,6 +9958,43 @@ export interface paths {
                                 bedNozzleTempC: number;
                                 /** @description The commands of a controlled measurement, one command per line, at most 5 lines. Every line is a named command with `KEY=VALUE` parameters, such as `BED_MESH_CALIBRATE PROFILE=plastic_barrel`; commands that write the configuration or take over the heaters are refused. */
                                 bedCommand: string;
+                                /** @description How much idle time, in minutes, a lower-priority plate must save to go ahead of the plate the scheduler would otherwise pick. 1440 turns the saving rule off in practice. */
+                                swapThresholdMin: number;
+                                /**
+                                 * @description How the scheduler walks down its candidate plates: `step_by_step` (each step down must save the threshold against the current pick), `cheapest_saving` (the cheapest plate that saves it against the top pick) or `priority_only` (no saving rule, pure priority).
+                                 * @enum {string}
+                                 */
+                                swapStrategy: "step_by_step" | "cheapest_saving" | "priority_only";
+                                /** @description How many minutes a new choice must save to replace a plate already reserved for a printer. A deadline or a change of presence replaces it anyway. */
+                                reservationMinSavingMin: number;
+                                /**
+                                 * @description `product_first`: a wait for a spool swap counts as idle time like any other. `spool_timing_first`: a plate that would run out with nobody there to swap the spool is a last resort.
+                                 * @enum {string}
+                                 */
+                                runoutPolicy: "product_first" | "spool_timing_first";
+                                /** @description The share of a plate’s duration, in percent, that must end before a print block starts, plus its overrun. The larger of this and `blockMarginMin` applies. */
+                                blockMarginPct: number;
+                                /** @description The shortest margin, in minutes, that a plate must end before a print block starts, plus its overrun. */
+                                blockMarginMin: number;
+                                /**
+                                 * @description Whether a print that finishes on a blocked printer counts toward calling people to clear plates: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                blockedPrintsCall: "on" | "off";
+                                /** @description How many hours before a forecast miss the owner is warned. An order may have its own value. */
+                                deadlineWarningLeadH: number;
+                                /** @description How much of the work left an order must finish ahead of its deadline, in percent, before it counts as on time. An order may have its own value. */
+                                deadlineMarginPct: number;
+                                /** @description How many minutes the bed takes to heat for a print. A conservative value the printer is guaranteed to stay within, never less. */
+                                preheatMin: number;
+                                /** @description How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less. */
+                                startMeshMin: number;
+                                /** @description How many minutes a drop-in lasts when the person does not say. */
+                                dropInMin: number;
+                                /** @description The weight in grams assumed for a new spool after a swap, when Spoolman does not say. */
+                                fullSpoolG: number;
+                                /** @description The longest time, in minutes, a printer may stand idle after a spool runs out and still get advice about the runout. */
+                                runoutIdleMaxMin: number;
                                 /**
                                  * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
                                  * @enum {string}
@@ -7233,6 +10043,10 @@ export interface paths {
                                 clearMinS?: number;
                                 /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet. */
                                 clearMaxS?: number;
+                                /** @description The shortest time a person takes to change a spool, in seconds. At most `spoolChangeMaxS` (`spool_change_range_inverted`). */
+                                spoolChangeMinS?: number;
+                                /** @description The longest time a person takes to change a spool, in seconds. Kept for the scheduler, which will plan spool changes with it; nothing uses it yet. */
+                                spoolChangeMaxS?: number;
                                 /**
                                  * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
                                  * @enum {string}
@@ -7291,6 +10105,10 @@ export interface paths {
                                 clearMinS: number;
                                 /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet. */
                                 clearMaxS: number;
+                                /** @description The shortest time a person takes to change a spool, in seconds. At most `spoolChangeMaxS` (`spool_change_range_inverted`). */
+                                spoolChangeMinS: number;
+                                /** @description The longest time a person takes to change a spool, in seconds. Kept for the scheduler, which will plan spool changes with it; nothing uses it yet. */
+                                spoolChangeMaxS: number;
                                 /** @description How long notifications are collected into one message in every linked chat, in seconds. */
                                 telegramGroupS: number;
                                 /** @description A printer's host board counts as overheating from this temperature, in °C (`printer_warning`). */
@@ -7349,6 +10167,43 @@ export interface paths {
                                 bedNozzleTempC: number;
                                 /** @description The commands of a controlled measurement, one command per line, at most 5 lines. Every line is a named command with `KEY=VALUE` parameters, such as `BED_MESH_CALIBRATE PROFILE=plastic_barrel`; commands that write the configuration or take over the heaters are refused. */
                                 bedCommand: string;
+                                /** @description How much idle time, in minutes, a lower-priority plate must save to go ahead of the plate the scheduler would otherwise pick. 1440 turns the saving rule off in practice. */
+                                swapThresholdMin: number;
+                                /**
+                                 * @description How the scheduler walks down its candidate plates: `step_by_step` (each step down must save the threshold against the current pick), `cheapest_saving` (the cheapest plate that saves it against the top pick) or `priority_only` (no saving rule, pure priority).
+                                 * @enum {string}
+                                 */
+                                swapStrategy: "step_by_step" | "cheapest_saving" | "priority_only";
+                                /** @description How many minutes a new choice must save to replace a plate already reserved for a printer. A deadline or a change of presence replaces it anyway. */
+                                reservationMinSavingMin: number;
+                                /**
+                                 * @description `product_first`: a wait for a spool swap counts as idle time like any other. `spool_timing_first`: a plate that would run out with nobody there to swap the spool is a last resort.
+                                 * @enum {string}
+                                 */
+                                runoutPolicy: "product_first" | "spool_timing_first";
+                                /** @description The share of a plate’s duration, in percent, that must end before a print block starts, plus its overrun. The larger of this and `blockMarginMin` applies. */
+                                blockMarginPct: number;
+                                /** @description The shortest margin, in minutes, that a plate must end before a print block starts, plus its overrun. */
+                                blockMarginMin: number;
+                                /**
+                                 * @description Whether a print that finishes on a blocked printer counts toward calling people to clear plates: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                blockedPrintsCall: "on" | "off";
+                                /** @description How many hours before a forecast miss the owner is warned. An order may have its own value. */
+                                deadlineWarningLeadH: number;
+                                /** @description How much of the work left an order must finish ahead of its deadline, in percent, before it counts as on time. An order may have its own value. */
+                                deadlineMarginPct: number;
+                                /** @description How many minutes the bed takes to heat for a print. A conservative value the printer is guaranteed to stay within, never less. */
+                                preheatMin: number;
+                                /** @description How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less. */
+                                startMeshMin: number;
+                                /** @description How many minutes a drop-in lasts when the person does not say. */
+                                dropInMin: number;
+                                /** @description The weight in grams assumed for a new spool after a swap, when Spoolman does not say. */
+                                fullSpoolG: number;
+                                /** @description The longest time, in minutes, a printer may stand idle after a spool runs out and still get advice about the runout. */
+                                runoutIdleMaxMin: number;
                                 /**
                                  * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
                                  * @enum {string}
@@ -7413,7 +10268,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description Changes farm values. Keys left out keep their value; a farm value cannot be cleared, so null is refused, and so is a setting that only a person holds (`personal_setting`). A change of `clearMinS` or `clearMaxS` that leaves the shortest clearing time above the longest is refused (`clearing_range_inverted`); a person whose own value it inverts keeps theirs, and the other end moves to it in their effective settings. */
+        /** @description Changes farm values. Keys left out keep their value; a farm value cannot be cleared, so null is refused, and so is a setting that only a person holds (`personal_setting`). A change of `clearMinS` or `clearMaxS` that leaves the shortest clearing time above the longest is refused (`clearing_range_inverted`); a change of `spoolChangeMinS` or `spoolChangeMaxS` does the same for spool changes (`spool_change_range_inverted`). A person whose own value it inverts keeps theirs, and the other end moves to it in their effective settings. */
         put: {
             parameters: {
                 query?: never;
@@ -7438,6 +10293,10 @@ export interface paths {
                         clearMinS?: number | null;
                         /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet. */
                         clearMaxS?: number | null;
+                        /** @description The shortest time a person takes to change a spool, in seconds. At most `spoolChangeMaxS` (`spool_change_range_inverted`). */
+                        spoolChangeMinS?: number | null;
+                        /** @description The longest time a person takes to change a spool, in seconds. Kept for the scheduler, which will plan spool changes with it; nothing uses it yet. */
+                        spoolChangeMaxS?: number | null;
                         /** @description How long notifications are collected into one message in every linked chat, in seconds. */
                         telegramGroupS?: number | null;
                         /** @description A printer's host board counts as overheating from this temperature, in °C (`printer_warning`). */
@@ -7496,6 +10355,43 @@ export interface paths {
                         bedNozzleTempC?: number | null;
                         /** @description The commands of a controlled measurement, one command per line, at most 5 lines. Every line is a named command with `KEY=VALUE` parameters, such as `BED_MESH_CALIBRATE PROFILE=plastic_barrel`; commands that write the configuration or take over the heaters are refused. */
                         bedCommand?: string | null;
+                        /** @description How much idle time, in minutes, a lower-priority plate must save to go ahead of the plate the scheduler would otherwise pick. 1440 turns the saving rule off in practice. */
+                        swapThresholdMin?: number | null;
+                        /**
+                         * @description How the scheduler walks down its candidate plates: `step_by_step` (each step down must save the threshold against the current pick), `cheapest_saving` (the cheapest plate that saves it against the top pick) or `priority_only` (no saving rule, pure priority).
+                         * @enum {string|null}
+                         */
+                        swapStrategy?: "step_by_step" | "cheapest_saving" | "priority_only" | null;
+                        /** @description How many minutes a new choice must save to replace a plate already reserved for a printer. A deadline or a change of presence replaces it anyway. */
+                        reservationMinSavingMin?: number | null;
+                        /**
+                         * @description `product_first`: a wait for a spool swap counts as idle time like any other. `spool_timing_first`: a plate that would run out with nobody there to swap the spool is a last resort.
+                         * @enum {string|null}
+                         */
+                        runoutPolicy?: "product_first" | "spool_timing_first" | null;
+                        /** @description The share of a plate’s duration, in percent, that must end before a print block starts, plus its overrun. The larger of this and `blockMarginMin` applies. */
+                        blockMarginPct?: number | null;
+                        /** @description The shortest margin, in minutes, that a plate must end before a print block starts, plus its overrun. */
+                        blockMarginMin?: number | null;
+                        /**
+                         * @description Whether a print that finishes on a blocked printer counts toward calling people to clear plates: `on` or `off`.
+                         * @enum {string|null}
+                         */
+                        blockedPrintsCall?: "on" | "off" | null;
+                        /** @description How many hours before a forecast miss the owner is warned. An order may have its own value. */
+                        deadlineWarningLeadH?: number | null;
+                        /** @description How much of the work left an order must finish ahead of its deadline, in percent, before it counts as on time. An order may have its own value. */
+                        deadlineMarginPct?: number | null;
+                        /** @description How many minutes the bed takes to heat for a print. A conservative value the printer is guaranteed to stay within, never less. */
+                        preheatMin?: number | null;
+                        /** @description How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less. */
+                        startMeshMin?: number | null;
+                        /** @description How many minutes a drop-in lasts when the person does not say. */
+                        dropInMin?: number | null;
+                        /** @description The weight in grams assumed for a new spool after a swap, when Spoolman does not say. */
+                        fullSpoolG?: number | null;
+                        /** @description The longest time, in minutes, a printer may stand idle after a spool runs out and still get advice about the runout. */
+                        runoutIdleMaxMin?: number | null;
                         /**
                          * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
                          * @enum {string|null}
@@ -7554,6 +10450,10 @@ export interface paths {
                                 clearMinS: number;
                                 /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet. */
                                 clearMaxS: number;
+                                /** @description The shortest time a person takes to change a spool, in seconds. At most `spoolChangeMaxS` (`spool_change_range_inverted`). */
+                                spoolChangeMinS: number;
+                                /** @description The longest time a person takes to change a spool, in seconds. Kept for the scheduler, which will plan spool changes with it; nothing uses it yet. */
+                                spoolChangeMaxS: number;
                                 /** @description How long notifications are collected into one message in every linked chat, in seconds. */
                                 telegramGroupS: number;
                                 /** @description A printer's host board counts as overheating from this temperature, in °C (`printer_warning`). */
@@ -7612,6 +10512,43 @@ export interface paths {
                                 bedNozzleTempC: number;
                                 /** @description The commands of a controlled measurement, one command per line, at most 5 lines. Every line is a named command with `KEY=VALUE` parameters, such as `BED_MESH_CALIBRATE PROFILE=plastic_barrel`; commands that write the configuration or take over the heaters are refused. */
                                 bedCommand: string;
+                                /** @description How much idle time, in minutes, a lower-priority plate must save to go ahead of the plate the scheduler would otherwise pick. 1440 turns the saving rule off in practice. */
+                                swapThresholdMin: number;
+                                /**
+                                 * @description How the scheduler walks down its candidate plates: `step_by_step` (each step down must save the threshold against the current pick), `cheapest_saving` (the cheapest plate that saves it against the top pick) or `priority_only` (no saving rule, pure priority).
+                                 * @enum {string}
+                                 */
+                                swapStrategy: "step_by_step" | "cheapest_saving" | "priority_only";
+                                /** @description How many minutes a new choice must save to replace a plate already reserved for a printer. A deadline or a change of presence replaces it anyway. */
+                                reservationMinSavingMin: number;
+                                /**
+                                 * @description `product_first`: a wait for a spool swap counts as idle time like any other. `spool_timing_first`: a plate that would run out with nobody there to swap the spool is a last resort.
+                                 * @enum {string}
+                                 */
+                                runoutPolicy: "product_first" | "spool_timing_first";
+                                /** @description The share of a plate’s duration, in percent, that must end before a print block starts, plus its overrun. The larger of this and `blockMarginMin` applies. */
+                                blockMarginPct: number;
+                                /** @description The shortest margin, in minutes, that a plate must end before a print block starts, plus its overrun. */
+                                blockMarginMin: number;
+                                /**
+                                 * @description Whether a print that finishes on a blocked printer counts toward calling people to clear plates: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                blockedPrintsCall: "on" | "off";
+                                /** @description How many hours before a forecast miss the owner is warned. An order may have its own value. */
+                                deadlineWarningLeadH: number;
+                                /** @description How much of the work left an order must finish ahead of its deadline, in percent, before it counts as on time. An order may have its own value. */
+                                deadlineMarginPct: number;
+                                /** @description How many minutes the bed takes to heat for a print. A conservative value the printer is guaranteed to stay within, never less. */
+                                preheatMin: number;
+                                /** @description How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less. */
+                                startMeshMin: number;
+                                /** @description How many minutes a drop-in lasts when the person does not say. */
+                                dropInMin: number;
+                                /** @description The weight in grams assumed for a new spool after a swap, when Spoolman does not say. */
+                                fullSpoolG: number;
+                                /** @description The longest time, in minutes, a printer may stand idle after a spool runs out and still get advice about the runout. */
+                                runoutIdleMaxMin: number;
                                 /**
                                  * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
                                  * @enum {string}
@@ -7660,6 +10597,10 @@ export interface paths {
                                 clearMinS?: number;
                                 /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet. */
                                 clearMaxS?: number;
+                                /** @description The shortest time a person takes to change a spool, in seconds. At most `spoolChangeMaxS` (`spool_change_range_inverted`). */
+                                spoolChangeMinS?: number;
+                                /** @description The longest time a person takes to change a spool, in seconds. Kept for the scheduler, which will plan spool changes with it; nothing uses it yet. */
+                                spoolChangeMaxS?: number;
                                 /**
                                  * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
                                  * @enum {string}
@@ -7718,6 +10659,10 @@ export interface paths {
                                 clearMinS: number;
                                 /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet. */
                                 clearMaxS: number;
+                                /** @description The shortest time a person takes to change a spool, in seconds. At most `spoolChangeMaxS` (`spool_change_range_inverted`). */
+                                spoolChangeMinS: number;
+                                /** @description The longest time a person takes to change a spool, in seconds. Kept for the scheduler, which will plan spool changes with it; nothing uses it yet. */
+                                spoolChangeMaxS: number;
                                 /** @description How long notifications are collected into one message in every linked chat, in seconds. */
                                 telegramGroupS: number;
                                 /** @description A printer's host board counts as overheating from this temperature, in °C (`printer_warning`). */
@@ -7776,6 +10721,43 @@ export interface paths {
                                 bedNozzleTempC: number;
                                 /** @description The commands of a controlled measurement, one command per line, at most 5 lines. Every line is a named command with `KEY=VALUE` parameters, such as `BED_MESH_CALIBRATE PROFILE=plastic_barrel`; commands that write the configuration or take over the heaters are refused. */
                                 bedCommand: string;
+                                /** @description How much idle time, in minutes, a lower-priority plate must save to go ahead of the plate the scheduler would otherwise pick. 1440 turns the saving rule off in practice. */
+                                swapThresholdMin: number;
+                                /**
+                                 * @description How the scheduler walks down its candidate plates: `step_by_step` (each step down must save the threshold against the current pick), `cheapest_saving` (the cheapest plate that saves it against the top pick) or `priority_only` (no saving rule, pure priority).
+                                 * @enum {string}
+                                 */
+                                swapStrategy: "step_by_step" | "cheapest_saving" | "priority_only";
+                                /** @description How many minutes a new choice must save to replace a plate already reserved for a printer. A deadline or a change of presence replaces it anyway. */
+                                reservationMinSavingMin: number;
+                                /**
+                                 * @description `product_first`: a wait for a spool swap counts as idle time like any other. `spool_timing_first`: a plate that would run out with nobody there to swap the spool is a last resort.
+                                 * @enum {string}
+                                 */
+                                runoutPolicy: "product_first" | "spool_timing_first";
+                                /** @description The share of a plate’s duration, in percent, that must end before a print block starts, plus its overrun. The larger of this and `blockMarginMin` applies. */
+                                blockMarginPct: number;
+                                /** @description The shortest margin, in minutes, that a plate must end before a print block starts, plus its overrun. */
+                                blockMarginMin: number;
+                                /**
+                                 * @description Whether a print that finishes on a blocked printer counts toward calling people to clear plates: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                blockedPrintsCall: "on" | "off";
+                                /** @description How many hours before a forecast miss the owner is warned. An order may have its own value. */
+                                deadlineWarningLeadH: number;
+                                /** @description How much of the work left an order must finish ahead of its deadline, in percent, before it counts as on time. An order may have its own value. */
+                                deadlineMarginPct: number;
+                                /** @description How many minutes the bed takes to heat for a print. A conservative value the printer is guaranteed to stay within, never less. */
+                                preheatMin: number;
+                                /** @description How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less. */
+                                startMeshMin: number;
+                                /** @description How many minutes a drop-in lasts when the person does not say. */
+                                dropInMin: number;
+                                /** @description The weight in grams assumed for a new spool after a swap, when Spoolman does not say. */
+                                fullSpoolG: number;
+                                /** @description The longest time, in minutes, a printer may stand idle after a spool runs out and still get advice about the runout. */
+                                runoutIdleMaxMin: number;
                                 /**
                                  * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
                                  * @enum {string}
@@ -7835,7 +10817,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -7856,7 +10838,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description Changes your own overrides. Keys left out keep their value; null clears an override, so the farm value applies again. Farm-only settings are refused, and so is an API token: personal settings change from a signed-in session only. A change of `clearMinS` or `clearMaxS` that leaves your shortest clearing time above your longest, counting the farm values you follow, is refused (`clearing_range_inverted`). */
+        /** @description Changes your own overrides. Keys left out keep their value; null clears an override, so the farm value applies again. Farm-only settings are refused, and so is an API token: personal settings change from a signed-in session only. A change of `clearMinS` or `clearMaxS` that leaves your shortest clearing time above your longest, counting the farm values you follow, is refused (`clearing_range_inverted`); the same holds for `spoolChangeMinS` and `spoolChangeMaxS` (`spool_change_range_inverted`). */
         put: {
             parameters: {
                 query?: never;
@@ -7881,6 +10863,10 @@ export interface paths {
                         clearMinS?: number | null;
                         /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet. */
                         clearMaxS?: number | null;
+                        /** @description The shortest time a person takes to change a spool, in seconds. At most `spoolChangeMaxS` (`spool_change_range_inverted`). */
+                        spoolChangeMinS?: number | null;
+                        /** @description The longest time a person takes to change a spool, in seconds. Kept for the scheduler, which will plan spool changes with it; nothing uses it yet. */
+                        spoolChangeMaxS?: number | null;
                         /**
                          * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
                          * @enum {string|null}
@@ -7949,6 +10935,10 @@ export interface paths {
                                 clearMinS: number;
                                 /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet. */
                                 clearMaxS: number;
+                                /** @description The shortest time a person takes to change a spool, in seconds. At most `spoolChangeMaxS` (`spool_change_range_inverted`). */
+                                spoolChangeMinS: number;
+                                /** @description The longest time a person takes to change a spool, in seconds. Kept for the scheduler, which will plan spool changes with it; nothing uses it yet. */
+                                spoolChangeMaxS: number;
                                 /** @description How long notifications are collected into one message in every linked chat, in seconds. */
                                 telegramGroupS: number;
                                 /** @description A printer's host board counts as overheating from this temperature, in °C (`printer_warning`). */
@@ -8007,6 +10997,43 @@ export interface paths {
                                 bedNozzleTempC: number;
                                 /** @description The commands of a controlled measurement, one command per line, at most 5 lines. Every line is a named command with `KEY=VALUE` parameters, such as `BED_MESH_CALIBRATE PROFILE=plastic_barrel`; commands that write the configuration or take over the heaters are refused. */
                                 bedCommand: string;
+                                /** @description How much idle time, in minutes, a lower-priority plate must save to go ahead of the plate the scheduler would otherwise pick. 1440 turns the saving rule off in practice. */
+                                swapThresholdMin: number;
+                                /**
+                                 * @description How the scheduler walks down its candidate plates: `step_by_step` (each step down must save the threshold against the current pick), `cheapest_saving` (the cheapest plate that saves it against the top pick) or `priority_only` (no saving rule, pure priority).
+                                 * @enum {string}
+                                 */
+                                swapStrategy: "step_by_step" | "cheapest_saving" | "priority_only";
+                                /** @description How many minutes a new choice must save to replace a plate already reserved for a printer. A deadline or a change of presence replaces it anyway. */
+                                reservationMinSavingMin: number;
+                                /**
+                                 * @description `product_first`: a wait for a spool swap counts as idle time like any other. `spool_timing_first`: a plate that would run out with nobody there to swap the spool is a last resort.
+                                 * @enum {string}
+                                 */
+                                runoutPolicy: "product_first" | "spool_timing_first";
+                                /** @description The share of a plate’s duration, in percent, that must end before a print block starts, plus its overrun. The larger of this and `blockMarginMin` applies. */
+                                blockMarginPct: number;
+                                /** @description The shortest margin, in minutes, that a plate must end before a print block starts, plus its overrun. */
+                                blockMarginMin: number;
+                                /**
+                                 * @description Whether a print that finishes on a blocked printer counts toward calling people to clear plates: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                blockedPrintsCall: "on" | "off";
+                                /** @description How many hours before a forecast miss the owner is warned. An order may have its own value. */
+                                deadlineWarningLeadH: number;
+                                /** @description How much of the work left an order must finish ahead of its deadline, in percent, before it counts as on time. An order may have its own value. */
+                                deadlineMarginPct: number;
+                                /** @description How many minutes the bed takes to heat for a print. A conservative value the printer is guaranteed to stay within, never less. */
+                                preheatMin: number;
+                                /** @description How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less. */
+                                startMeshMin: number;
+                                /** @description How many minutes a drop-in lasts when the person does not say. */
+                                dropInMin: number;
+                                /** @description The weight in grams assumed for a new spool after a swap, when Spoolman does not say. */
+                                fullSpoolG: number;
+                                /** @description The longest time, in minutes, a printer may stand idle after a spool runs out and still get advice about the runout. */
+                                runoutIdleMaxMin: number;
                                 /**
                                  * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
                                  * @enum {string}
@@ -8055,6 +11082,10 @@ export interface paths {
                                 clearMinS?: number;
                                 /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet. */
                                 clearMaxS?: number;
+                                /** @description The shortest time a person takes to change a spool, in seconds. At most `spoolChangeMaxS` (`spool_change_range_inverted`). */
+                                spoolChangeMinS?: number;
+                                /** @description The longest time a person takes to change a spool, in seconds. Kept for the scheduler, which will plan spool changes with it; nothing uses it yet. */
+                                spoolChangeMaxS?: number;
                                 /**
                                  * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
                                  * @enum {string}
@@ -8113,6 +11144,10 @@ export interface paths {
                                 clearMinS: number;
                                 /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet. */
                                 clearMaxS: number;
+                                /** @description The shortest time a person takes to change a spool, in seconds. At most `spoolChangeMaxS` (`spool_change_range_inverted`). */
+                                spoolChangeMinS: number;
+                                /** @description The longest time a person takes to change a spool, in seconds. Kept for the scheduler, which will plan spool changes with it; nothing uses it yet. */
+                                spoolChangeMaxS: number;
                                 /** @description How long notifications are collected into one message in every linked chat, in seconds. */
                                 telegramGroupS: number;
                                 /** @description A printer's host board counts as overheating from this temperature, in °C (`printer_warning`). */
@@ -8171,6 +11206,43 @@ export interface paths {
                                 bedNozzleTempC: number;
                                 /** @description The commands of a controlled measurement, one command per line, at most 5 lines. Every line is a named command with `KEY=VALUE` parameters, such as `BED_MESH_CALIBRATE PROFILE=plastic_barrel`; commands that write the configuration or take over the heaters are refused. */
                                 bedCommand: string;
+                                /** @description How much idle time, in minutes, a lower-priority plate must save to go ahead of the plate the scheduler would otherwise pick. 1440 turns the saving rule off in practice. */
+                                swapThresholdMin: number;
+                                /**
+                                 * @description How the scheduler walks down its candidate plates: `step_by_step` (each step down must save the threshold against the current pick), `cheapest_saving` (the cheapest plate that saves it against the top pick) or `priority_only` (no saving rule, pure priority).
+                                 * @enum {string}
+                                 */
+                                swapStrategy: "step_by_step" | "cheapest_saving" | "priority_only";
+                                /** @description How many minutes a new choice must save to replace a plate already reserved for a printer. A deadline or a change of presence replaces it anyway. */
+                                reservationMinSavingMin: number;
+                                /**
+                                 * @description `product_first`: a wait for a spool swap counts as idle time like any other. `spool_timing_first`: a plate that would run out with nobody there to swap the spool is a last resort.
+                                 * @enum {string}
+                                 */
+                                runoutPolicy: "product_first" | "spool_timing_first";
+                                /** @description The share of a plate’s duration, in percent, that must end before a print block starts, plus its overrun. The larger of this and `blockMarginMin` applies. */
+                                blockMarginPct: number;
+                                /** @description The shortest margin, in minutes, that a plate must end before a print block starts, plus its overrun. */
+                                blockMarginMin: number;
+                                /**
+                                 * @description Whether a print that finishes on a blocked printer counts toward calling people to clear plates: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                blockedPrintsCall: "on" | "off";
+                                /** @description How many hours before a forecast miss the owner is warned. An order may have its own value. */
+                                deadlineWarningLeadH: number;
+                                /** @description How much of the work left an order must finish ahead of its deadline, in percent, before it counts as on time. An order may have its own value. */
+                                deadlineMarginPct: number;
+                                /** @description How many minutes the bed takes to heat for a print. A conservative value the printer is guaranteed to stay within, never less. */
+                                preheatMin: number;
+                                /** @description How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less. */
+                                startMeshMin: number;
+                                /** @description How many minutes a drop-in lasts when the person does not say. */
+                                dropInMin: number;
+                                /** @description The weight in grams assumed for a new spool after a swap, when Spoolman does not say. */
+                                fullSpoolG: number;
+                                /** @description The longest time, in minutes, a printer may stand idle after a spool runs out and still get advice about the runout. */
+                                runoutIdleMaxMin: number;
                                 /**
                                  * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
                                  * @enum {string}
@@ -8230,7 +11302,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -8247,7 +11319,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -8286,6 +11358,30 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description A printer's host board counts as overheating from this temperature, in °C (`printer_warning`). */
+                            hostTemperatureLimitC: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                                printer: number | null;
+                            };
+                            /** @description A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`). */
+                            mcuTemperatureLimitC: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                                printer: number | null;
+                            };
                             /** @description How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer). */
                             coolingMin: {
                                 /** @description What applies to the printer. */
@@ -8466,6 +11562,70 @@ export interface paths {
                                 profile: string | null;
                                 printer: string | null;
                             };
+                            /** @description How much idle time, in minutes, a lower-priority plate must save to go ahead of the plate the scheduler would otherwise pick. 1440 turns the saving rule off in practice. */
+                            swapThresholdMin: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "location" | "place" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                location: number | null;
+                                place: number | null;
+                                printer: number | null;
+                            };
+                            /** @description How the scheduler walks down its candidate plates: `step_by_step` (each step down must save the threshold against the current pick), `cheapest_saving` (the cheapest plate that saves it against the top pick) or `priority_only` (no saving rule, pure priority). */
+                            swapStrategy: {
+                                /**
+                                 * @description What applies to the printer.
+                                 * @enum {string}
+                                 */
+                                value: "step_by_step" | "cheapest_saving" | "priority_only";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "location" | "place" | "printer";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "step_by_step" | "cheapest_saving" | "priority_only";
+                                location: ("step_by_step" | "cheapest_saving" | "priority_only") | null;
+                                place: ("step_by_step" | "cheapest_saving" | "priority_only") | null;
+                                printer: ("step_by_step" | "cheapest_saving" | "priority_only") | null;
+                            };
+                            /** @description How many minutes a new choice must save to replace a plate already reserved for a printer. A deadline or a change of presence replaces it anyway. */
+                            reservationMinSavingMin: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "location" | "place" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                location: number | null;
+                                place: number | null;
+                                printer: number | null;
+                            };
+                            /** @description How many minutes the bed takes to heat for a print. A conservative value the printer is guaranteed to stay within, never less. */
+                            preheatMin: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                profile: number | null;
+                                printer: number | null;
+                            };
+                            /** @description How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less. */
+                            startMeshMin: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                profile: number | null;
+                                printer: number | null;
+                            };
                         };
                     };
                 };
@@ -8482,7 +11642,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -8501,6 +11661,10 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
+                        /** @description A printer's host board counts as overheating from this temperature, in °C (`printer_warning`). Null clears the override, so the next level up applies. */
+                        hostTemperatureLimitC?: number | null;
+                        /** @description A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`). Null clears the override, so the next level up applies. */
+                        mcuTemperatureLimitC?: number | null;
                         /** @description How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer). Null clears the override, so the next level up applies. */
                         coolingMin?: number | null;
                         /** @description How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. Null clears the override, so the next level up applies. */
@@ -8535,6 +11699,19 @@ export interface paths {
                         bedNozzleTempC?: number | null;
                         /** @description The commands of a controlled measurement, one command per line, at most 5 lines. Every line is a named command with `KEY=VALUE` parameters, such as `BED_MESH_CALIBRATE PROFILE=plastic_barrel`; commands that write the configuration or take over the heaters are refused. Null clears the override, so the next level up applies. */
                         bedCommand?: string | null;
+                        /** @description How much idle time, in minutes, a lower-priority plate must save to go ahead of the plate the scheduler would otherwise pick. 1440 turns the saving rule off in practice. Null clears the override, so the next level up applies. */
+                        swapThresholdMin?: number | null;
+                        /**
+                         * @description How the scheduler walks down its candidate plates: `step_by_step` (each step down must save the threshold against the current pick), `cheapest_saving` (the cheapest plate that saves it against the top pick) or `priority_only` (no saving rule, pure priority). Null clears the override, so the next level up applies.
+                         * @enum {string|null}
+                         */
+                        swapStrategy?: "step_by_step" | "cheapest_saving" | "priority_only" | null;
+                        /** @description How many minutes a new choice must save to replace a plate already reserved for a printer. A deadline or a change of presence replaces it anyway. Null clears the override, so the next level up applies. */
+                        reservationMinSavingMin?: number | null;
+                        /** @description How many minutes the bed takes to heat for a print. A conservative value the printer is guaranteed to stay within, never less. Null clears the override, so the next level up applies. */
+                        preheatMin?: number | null;
+                        /** @description How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less. Null clears the override, so the next level up applies. */
+                        startMeshMin?: number | null;
                     };
                 };
             };
@@ -8546,6 +11723,30 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description A printer's host board counts as overheating from this temperature, in °C (`printer_warning`). */
+                            hostTemperatureLimitC: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                                printer: number | null;
+                            };
+                            /** @description A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`). */
+                            mcuTemperatureLimitC: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                                printer: number | null;
+                            };
                             /** @description How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer). */
                             coolingMin: {
                                 /** @description What applies to the printer. */
@@ -8726,6 +11927,70 @@ export interface paths {
                                 profile: string | null;
                                 printer: string | null;
                             };
+                            /** @description How much idle time, in minutes, a lower-priority plate must save to go ahead of the plate the scheduler would otherwise pick. 1440 turns the saving rule off in practice. */
+                            swapThresholdMin: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "location" | "place" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                location: number | null;
+                                place: number | null;
+                                printer: number | null;
+                            };
+                            /** @description How the scheduler walks down its candidate plates: `step_by_step` (each step down must save the threshold against the current pick), `cheapest_saving` (the cheapest plate that saves it against the top pick) or `priority_only` (no saving rule, pure priority). */
+                            swapStrategy: {
+                                /**
+                                 * @description What applies to the printer.
+                                 * @enum {string}
+                                 */
+                                value: "step_by_step" | "cheapest_saving" | "priority_only";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "location" | "place" | "printer";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "step_by_step" | "cheapest_saving" | "priority_only";
+                                location: ("step_by_step" | "cheapest_saving" | "priority_only") | null;
+                                place: ("step_by_step" | "cheapest_saving" | "priority_only") | null;
+                                printer: ("step_by_step" | "cheapest_saving" | "priority_only") | null;
+                            };
+                            /** @description How many minutes a new choice must save to replace a plate already reserved for a printer. A deadline or a change of presence replaces it anyway. */
+                            reservationMinSavingMin: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "location" | "place" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                location: number | null;
+                                place: number | null;
+                                printer: number | null;
+                            };
+                            /** @description How many minutes the bed takes to heat for a print. A conservative value the printer is guaranteed to stay within, never less. */
+                            preheatMin: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                profile: number | null;
+                                printer: number | null;
+                            };
+                            /** @description How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less. */
+                            startMeshMin: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                profile: number | null;
+                                printer: number | null;
+                            };
                         };
                     };
                 };
@@ -8742,7 +12007,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -8759,7 +12024,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -8798,6 +12063,26 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description A printer's host board counts as overheating from this temperature, in °C (`printer_warning`). */
+                            hostTemperatureLimitC: {
+                                /** @description What applies. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                            };
+                            /** @description A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`). */
+                            mcuTemperatureLimitC: {
+                                /** @description What applies. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                            };
                             /** @description How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer). */
                             coolingMin: {
                                 /** @description What applies. */
@@ -8966,7 +12251,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -8985,6 +12270,10 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
+                        /** @description A printer's host board counts as overheating from this temperature, in °C (`printer_warning`). Null clears the override, so the next level up applies. */
+                        hostTemperatureLimitC?: number | null;
+                        /** @description A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`). Null clears the override, so the next level up applies. */
+                        mcuTemperatureLimitC?: number | null;
                         /** @description How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer). Null clears the override, so the next level up applies. */
                         coolingMin?: number | null;
                         /** @description How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. Null clears the override, so the next level up applies. */
@@ -9030,6 +12319,26 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description A printer's host board counts as overheating from this temperature, in °C (`printer_warning`). */
+                            hostTemperatureLimitC: {
+                                /** @description What applies. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                            };
+                            /** @description A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`). */
+                            mcuTemperatureLimitC: {
+                                /** @description What applies. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                            };
                             /** @description How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer). */
                             coolingMin: {
                                 /** @description What applies. */
@@ -9198,7 +12507,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -9215,7 +12524,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -9254,6 +12563,28 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description A printer's host board counts as overheating from this temperature, in °C (`printer_warning`). */
+                            hostTemperatureLimitC: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                            };
+                            /** @description A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`). */
+                            mcuTemperatureLimitC: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                            };
                             /** @description How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer). */
                             coolingMin: {
                                 /** @description What applies to the profile. */
@@ -9420,6 +12751,26 @@ export interface paths {
                                 model: string | null;
                                 profile: string | null;
                             };
+                            /** @description How many minutes the bed takes to heat for a print. A conservative value the printer is guaranteed to stay within, never less. */
+                            preheatMin: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                profile: number | null;
+                            };
+                            /** @description How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less. */
+                            startMeshMin: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                profile: number | null;
+                            };
                         };
                     };
                 };
@@ -9436,7 +12787,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -9455,6 +12806,10 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
+                        /** @description A printer's host board counts as overheating from this temperature, in °C (`printer_warning`). Null clears the override, so the next level up applies. */
+                        hostTemperatureLimitC?: number | null;
+                        /** @description A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`). Null clears the override, so the next level up applies. */
+                        mcuTemperatureLimitC?: number | null;
                         /** @description How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer). Null clears the override, so the next level up applies. */
                         coolingMin?: number | null;
                         /** @description How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. Null clears the override, so the next level up applies. */
@@ -9489,6 +12844,10 @@ export interface paths {
                         bedNozzleTempC?: number | null;
                         /** @description The commands of a controlled measurement, one command per line, at most 5 lines. Every line is a named command with `KEY=VALUE` parameters, such as `BED_MESH_CALIBRATE PROFILE=plastic_barrel`; commands that write the configuration or take over the heaters are refused. Null clears the override, so the next level up applies. */
                         bedCommand?: string | null;
+                        /** @description How many minutes the bed takes to heat for a print. A conservative value the printer is guaranteed to stay within, never less. Null clears the override, so the next level up applies. */
+                        preheatMin?: number | null;
+                        /** @description How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less. Null clears the override, so the next level up applies. */
+                        startMeshMin?: number | null;
                     };
                 };
             };
@@ -9500,6 +12859,28 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description A printer's host board counts as overheating from this temperature, in °C (`printer_warning`). */
+                            hostTemperatureLimitC: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                            };
+                            /** @description A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`). */
+                            mcuTemperatureLimitC: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                            };
                             /** @description How long a plate cools after a print ends before it is ready to clear, in minutes; 0 means no cooling. The next visit and its reminders count a printer as ready once it has cooled (`coolingUntil` on the printer). */
                             coolingMin: {
                                 /** @description What applies to the profile. */
@@ -9666,6 +13047,26 @@ export interface paths {
                                 model: string | null;
                                 profile: string | null;
                             };
+                            /** @description How many minutes the bed takes to heat for a print. A conservative value the printer is guaranteed to stay within, never less. */
+                            preheatMin: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                profile: number | null;
+                            };
+                            /** @description How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less. */
+                            startMeshMin: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                profile: number | null;
+                            };
                         };
                     };
                 };
@@ -9682,7 +13083,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -9699,7 +13100,411 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/location/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The settings a location may hold for the printers there (ADR 0013): the location’s own value, the farm value and which applies. A place’s or a printer’s own value wins over both. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description How much idle time, in minutes, a lower-priority plate must save to go ahead of the plate the scheduler would otherwise pick. 1440 turns the saving rule off in practice. */
+                            swapThresholdMin: {
+                                /** @description What applies to the location. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "location";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                location: number | null;
+                            };
+                            /** @description How the scheduler walks down its candidate plates: `step_by_step` (each step down must save the threshold against the current pick), `cheapest_saving` (the cheapest plate that saves it against the top pick) or `priority_only` (no saving rule, pure priority). */
+                            swapStrategy: {
+                                /**
+                                 * @description What applies to the location.
+                                 * @enum {string}
+                                 */
+                                value: "step_by_step" | "cheapest_saving" | "priority_only";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "location";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "step_by_step" | "cheapest_saving" | "priority_only";
+                                location: ("step_by_step" | "cheapest_saving" | "priority_only") | null;
+                            };
+                            /** @description How many minutes a new choice must save to replace a plate already reserved for a printer. A deadline or a change of presence replaces it anyway. */
+                            reservationMinSavingMin: {
+                                /** @description What applies to the location. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "location";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                location: number | null;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+            };
+        };
+        /** @description Changes the location’s own values, for every printer there; needs `locations.manage` or `settings.manage`. Keys left out keep their value; null clears one, so the farm value applies again. Other settings are refused (`not_overridable_setting`). The ranges are the farm setting’s. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description How much idle time, in minutes, a lower-priority plate must save to go ahead of the plate the scheduler would otherwise pick. 1440 turns the saving rule off in practice. Null clears the override, so the next level up applies. */
+                        swapThresholdMin?: number | null;
+                        /**
+                         * @description How the scheduler walks down its candidate plates: `step_by_step` (each step down must save the threshold against the current pick), `cheapest_saving` (the cheapest plate that saves it against the top pick) or `priority_only` (no saving rule, pure priority). Null clears the override, so the next level up applies.
+                         * @enum {string|null}
+                         */
+                        swapStrategy?: "step_by_step" | "cheapest_saving" | "priority_only" | null;
+                        /** @description How many minutes a new choice must save to replace a plate already reserved for a printer. A deadline or a change of presence replaces it anyway. Null clears the override, so the next level up applies. */
+                        reservationMinSavingMin?: number | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description How much idle time, in minutes, a lower-priority plate must save to go ahead of the plate the scheduler would otherwise pick. 1440 turns the saving rule off in practice. */
+                            swapThresholdMin: {
+                                /** @description What applies to the location. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "location";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                location: number | null;
+                            };
+                            /** @description How the scheduler walks down its candidate plates: `step_by_step` (each step down must save the threshold against the current pick), `cheapest_saving` (the cheapest plate that saves it against the top pick) or `priority_only` (no saving rule, pure priority). */
+                            swapStrategy: {
+                                /**
+                                 * @description What applies to the location.
+                                 * @enum {string}
+                                 */
+                                value: "step_by_step" | "cheapest_saving" | "priority_only";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "location";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "step_by_step" | "cheapest_saving" | "priority_only";
+                                location: ("step_by_step" | "cheapest_saving" | "priority_only") | null;
+                            };
+                            /** @description How many minutes a new choice must save to replace a plate already reserved for a printer. A deadline or a change of presence replaces it anyway. */
+                            reservationMinSavingMin: {
+                                /** @description What applies to the location. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "location";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                location: number | null;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/place/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The settings a place may hold for its printers (ADR 0013): the place’s own value, its location’s, the farm value and which applies. A printer’s own value wins over all of them. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description How much idle time, in minutes, a lower-priority plate must save to go ahead of the plate the scheduler would otherwise pick. 1440 turns the saving rule off in practice. */
+                            swapThresholdMin: {
+                                /** @description What applies to the place. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "location" | "place";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                location: number | null;
+                                place: number | null;
+                            };
+                            /** @description How the scheduler walks down its candidate plates: `step_by_step` (each step down must save the threshold against the current pick), `cheapest_saving` (the cheapest plate that saves it against the top pick) or `priority_only` (no saving rule, pure priority). */
+                            swapStrategy: {
+                                /**
+                                 * @description What applies to the place.
+                                 * @enum {string}
+                                 */
+                                value: "step_by_step" | "cheapest_saving" | "priority_only";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "location" | "place";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "step_by_step" | "cheapest_saving" | "priority_only";
+                                location: ("step_by_step" | "cheapest_saving" | "priority_only") | null;
+                                place: ("step_by_step" | "cheapest_saving" | "priority_only") | null;
+                            };
+                            /** @description How many minutes a new choice must save to replace a plate already reserved for a printer. A deadline or a change of presence replaces it anyway. */
+                            reservationMinSavingMin: {
+                                /** @description What applies to the place. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "location" | "place";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                location: number | null;
+                                place: number | null;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+            };
+        };
+        /** @description Changes the place’s own values, for every printer in it. Keys left out keep their value; null clears one, so the location’s or the farm value applies again. Other settings are refused (`not_overridable_setting`). The ranges are the farm setting’s. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description How much idle time, in minutes, a lower-priority plate must save to go ahead of the plate the scheduler would otherwise pick. 1440 turns the saving rule off in practice. Null clears the override, so the next level up applies. */
+                        swapThresholdMin?: number | null;
+                        /**
+                         * @description How the scheduler walks down its candidate plates: `step_by_step` (each step down must save the threshold against the current pick), `cheapest_saving` (the cheapest plate that saves it against the top pick) or `priority_only` (no saving rule, pure priority). Null clears the override, so the next level up applies.
+                         * @enum {string|null}
+                         */
+                        swapStrategy?: "step_by_step" | "cheapest_saving" | "priority_only" | null;
+                        /** @description How many minutes a new choice must save to replace a plate already reserved for a printer. A deadline or a change of presence replaces it anyway. Null clears the override, so the next level up applies. */
+                        reservationMinSavingMin?: number | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description How much idle time, in minutes, a lower-priority plate must save to go ahead of the plate the scheduler would otherwise pick. 1440 turns the saving rule off in practice. */
+                            swapThresholdMin: {
+                                /** @description What applies to the place. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "location" | "place";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                location: number | null;
+                                place: number | null;
+                            };
+                            /** @description How the scheduler walks down its candidate plates: `step_by_step` (each step down must save the threshold against the current pick), `cheapest_saving` (the cheapest plate that saves it against the top pick) or `priority_only` (no saving rule, pure priority). */
+                            swapStrategy: {
+                                /**
+                                 * @description What applies to the place.
+                                 * @enum {string}
+                                 */
+                                value: "step_by_step" | "cheapest_saving" | "priority_only";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "location" | "place";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "step_by_step" | "cheapest_saving" | "priority_only";
+                                location: ("step_by_step" | "cheapest_saving" | "priority_only") | null;
+                                place: ("step_by_step" | "cheapest_saving" | "priority_only") | null;
+                            };
+                            /** @description How many minutes a new choice must save to replace a plate already reserved for a printer. A deadline or a change of presence replaces it anyway. */
+                            reservationMinSavingMin: {
+                                /** @description What applies to the place. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "location" | "place";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                location: number | null;
+                                place: number | null;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -9719,7 +13524,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The visit each linked chat of a channel should be reminded of now (spec 4.8.6). A private chat is planned with its user’s effective settings, a group chat with the farm settings, as `GET /api/visit` would plan it. A chat is listed once the `shouldGoAt` of its next visit has come, with the printers that wait, unless that time is the last visit itself and every printer in it already waited then. Chats whose user cannot see printers are left out. The list says what is due; the extension sends each reminder once, keyed by the chat, the should-go minute, the printers and `repeatedAt`. While someone is on the way (`onMyWay`), the other chats are `quiet` (spec 4.8.6a). During a clearing hold nobody is called, so the list is empty. */
+        /** @description The visits each linked chat of a channel should be reminded of now (spec 4.8.6), one per location with a visit due (H4): each location is planned with its own printers, last visit and person on the way. A private chat is planned with its user’s effective settings, a group chat with the farm settings, as `GET /api/visit` would plan it. Every group chat is listed for a visit; a private chat only when its user is on shift at the visit’s `shouldGoAt`, or their shift ended no more than their `visitToleranceMin` before (spec 4.9). A round that belongs to the staffed hours alone, and every visit at a location without presence data (H5), reach the group chats only. A chat is listed once the `shouldGoAt` of its next visit has come, with the printers that wait, unless that time is the last visit itself and every printer in it already waited then. Chats whose user cannot see printers are left out. The list says what is due; the extension sends each reminder once, keyed by the chat, the location, the should-go minute, the printers and `repeatedAt`. While someone is on the way to the location (`onMyWay`), the other chats are `quiet` for it (spec 4.8.6a). During a clearing hold nobody is called, so the list is empty. */
         get: {
             parameters: {
                 query: {
@@ -9746,6 +13551,13 @@ export interface paths {
                              * @enum {string}
                              */
                             language: "en" | "uk";
+                            /** @description The location the visit is at (H4). */
+                            location: {
+                                id: string;
+                                name: string;
+                            };
+                            /** @description The farm has more than one location, so the reminder names this one; with one location it needs no name. */
+                            severalLocations: boolean;
                             visit: {
                                 /**
                                  * Format: date-time
@@ -9765,6 +13577,8 @@ export interface paths {
                                 }[];
                             };
                             onMyWay: {
+                                /** @description The location they are on the way to. */
+                                locationId: string;
                                 /** @description The person on the way; `null` once their account is deleted. */
                                 userId: string | null;
                                 username: string;
@@ -9800,7 +13614,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description When a person can and should next go to the printers and which printers need them then, followed by the visit after that (spec 2.1.8). Printers ready within the tolerance of the first one share a visit; a person can go (`canGoAt`) when the last of them is ready, earlier by `clearMinS` for each printer ready before the last one: the person clears those while the last print ends. The person is called (`shouldGoAt`) no earlier than the minimum interval after the previous visit; the first counts from `lastVisitAt`, the last check confirmed or plate cleared on a printer in service. A call needs more printers than the idle allowance: a smaller group counts the ones after it, and when it never has enough, `shouldGoAt` is `null` and its waiting printers are listed in `idleWithinAllowance`. The interval and the allowance never move `canGoAt`. Tolerance, interval, allowance and clearing time are the caller’s effective `visitToleranceMin`, `visitIntervalMin`, `visitIdleAllowance` and `clearMinS` settings. During a clearing hold (`onHold`) nobody is called: every `shouldGoAt` is `null`. `onMyWay` says who answered “I’m going”. With a cooling time (the printer’s `coolingS`) a printer is ready once its plate has cooled. */
+        /** @description For each location (H4), when a person can and should next go to its printers and which printers need them then, followed by the visit after that (spec 2.1.8). Each location is planned from its own printers, its own `lastVisitAt` and its own `onMyWay`; with one location the list has one entry. Printers ready within the tolerance of the first one share a visit; a person can go (`canGoAt`) when the last of them is ready, earlier by `clearMinS` for each printer ready before the last one: the person clears those while the last print ends. The person is called (`shouldGoAt`) no earlier than the minimum interval after the previous visit; the first counts from `lastVisitAt`, the last check confirmed or plate cleared on a printer in service. A call needs more printers than the idle allowance: a smaller group counts the ones after it, and when it never has enough, `shouldGoAt` is `null` and its waiting printers are listed in `idleWithinAllowance`. The interval and the allowance never move `canGoAt`. Tolerance, interval, allowance and clearing time are the caller’s effective `visitToleranceMin`, `visitIntervalMin`, `visitIdleAllowance` and `clearMinS` settings. During a clearing hold (`onHold`) nobody is called: every `shouldGoAt` is `null`. `onMyWay` says who answered “I’m going”. With a cooling time (the printer’s `coolingS`) a printer is ready once its plate has cooled. */
         get: {
             parameters: {
                 query?: never;
@@ -9817,74 +13631,94 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            next: {
-                                /**
-                                 * Format: date-time
-                                 * @description When a person can go: the last ready time in the visit, or now when every printer in it already waits; earlier by `clearMinS` for each printer ready before the last one, so the last print ends while the person clears the others. Never before now or the first ready time.
-                                 */
-                                canGoAt: string;
-                                /** @description When the person is called, never before `canGoAt` was due nor earlier than `intervalMin` after the previous visit; it stays put once passed. `null` when the visit, with the ones after it, holds no more printers than `idleAllowance`: nobody is called. */
-                                shouldGoAt: string | null;
-                                printers: {
+                            locations: {
+                                location: {
                                     id: string;
                                     name: string;
-                                    /**
-                                     * Format: date-time
-                                     * @description When the printer needs a person: since when it waits, or when its print ends. With a cooling time (`coolingS` on the printer) a finished plate is ready when cooling ends (`coolingUntil`), and a running print at its end plus the cooling time.
-                                     */
-                                    readyAt: string;
-                                }[];
-                            } | null;
-                            after: {
-                                /**
-                                 * Format: date-time
-                                 * @description When a person can go: the last ready time in the visit, or now when every printer in it already waits; earlier by `clearMinS` for each printer ready before the last one, so the last print ends while the person clears the others. Never before now or the first ready time.
-                                 */
-                                canGoAt: string;
-                                /** @description When the person is called, never before `canGoAt` was due nor earlier than `intervalMin` after the previous visit; it stays put once passed. `null` when the visit, with the ones after it, holds no more printers than `idleAllowance`: nobody is called. */
-                                shouldGoAt: string | null;
-                                printers: {
-                                    id: string;
-                                    name: string;
-                                    /**
-                                     * Format: date-time
-                                     * @description When the printer needs a person: since when it waits, or when its print ends. With a cooling time (`coolingS` on the printer) a finished plate is ready when cooling ends (`coolingUntil`), and a running print at its end plus the cooling time.
-                                     */
-                                    readyAt: string;
-                                }[];
-                            } | null;
-                            toleranceMin: number;
-                            intervalMin: number;
-                            idleAllowance: number;
-                            /** @description The shortest clearing time per printer, in seconds, the plan was made with. */
-                            clearMinS: number;
-                            /** @description The farm’s cooling time after a print ends, in minutes; 0 for none. A printer’s own or its model’s value takes precedence, and the plan counts each printer with its own (`coolingS` on the printer). */
-                            coolingMin: number;
-                            idleWithinAllowance: {
-                                id: string;
-                                name: string;
-                                /**
-                                 * Format: date-time
-                                 * @description When the printer needs a person: since when it waits, or when its print ends. With a cooling time (`coolingS` on the printer) a finished plate is ready when cooling ends (`coolingUntil`), and a running print at its end plus the cooling time.
-                                 */
-                                readyAt: string;
+                                };
+                                plan: {
+                                    next: {
+                                        /**
+                                         * Format: date-time
+                                         * @description When a person can go: the last ready time in the visit, or now when every printer in it already waits; earlier by `clearMinS` for each printer ready before the last one, so the last print ends while the person clears the others. Never before now or the first ready time.
+                                         */
+                                        canGoAt: string;
+                                        /** @description When the person is called, never before `canGoAt` was due nor earlier than `intervalMin` after the previous visit; it stays put once passed. `null` when the visit, with the ones after it, holds no more printers than `idleAllowance`: nobody is called. */
+                                        shouldGoAt: string | null;
+                                        printers: {
+                                            id: string;
+                                            name: string;
+                                            /**
+                                             * Format: date-time
+                                             * @description When the printer needs a person: since when it waits, or when its print ends. With a cooling time (`coolingS` on the printer) a finished plate is ready when cooling ends (`coolingUntil`), and a running print at its end plus the cooling time.
+                                             */
+                                            readyAt: string;
+                                        }[];
+                                    } | null;
+                                    after: {
+                                        /**
+                                         * Format: date-time
+                                         * @description When a person can go: the last ready time in the visit, or now when every printer in it already waits; earlier by `clearMinS` for each printer ready before the last one, so the last print ends while the person clears the others. Never before now or the first ready time.
+                                         */
+                                        canGoAt: string;
+                                        /** @description When the person is called, never before `canGoAt` was due nor earlier than `intervalMin` after the previous visit; it stays put once passed. `null` when the visit, with the ones after it, holds no more printers than `idleAllowance`: nobody is called. */
+                                        shouldGoAt: string | null;
+                                        printers: {
+                                            id: string;
+                                            name: string;
+                                            /**
+                                             * Format: date-time
+                                             * @description When the printer needs a person: since when it waits, or when its print ends. With a cooling time (`coolingS` on the printer) a finished plate is ready when cooling ends (`coolingUntil`), and a running print at its end plus the cooling time.
+                                             */
+                                            readyAt: string;
+                                        }[];
+                                    } | null;
+                                    toleranceMin: number;
+                                    intervalMin: number;
+                                    idleAllowance: number;
+                                    /** @description The shortest clearing time per printer, in seconds, the plan was made with. */
+                                    clearMinS: number;
+                                    /** @description The farm’s cooling time after a print ends, in minutes; 0 for none. A printer’s own or its model’s value takes precedence, and the plan counts each printer with its own (`coolingS` on the printer). */
+                                    coolingMin: number;
+                                    idleWithinAllowance: {
+                                        id: string;
+                                        name: string;
+                                        /**
+                                         * Format: date-time
+                                         * @description When the printer needs a person: since when it waits, or when its print ends. With a cooling time (`coolingS` on the printer) a finished plate is ready when cooling ends (`coolingUntil`), and a running print at its end plus the cooling time.
+                                         */
+                                        readyAt: string;
+                                    }[];
+                                    /** @description The printers that wait for a person but are left out of the visits because a print block is in force and the farm setting `blockedPrintsCall` is off; each `readyAt` says since when it waits. Empty without blocks. Once a block ends these printers are ordinary ready printers. */
+                                    blocked: {
+                                        id: string;
+                                        name: string;
+                                        /**
+                                         * Format: date-time
+                                         * @description When the printer needs a person: since when it waits, or when its print ends. With a cooling time (`coolingS` on the printer) a finished plate is ready when cooling ends (`coolingUntil`), and a running print at its end plus the cooling time.
+                                         */
+                                        readyAt: string;
+                                    }[];
+                                    /** @description A clearing hold is in force (`GET /api/hold`): nobody is called, so every `shouldGoAt` is `null`, while `canGoAt` still says when the printers are ready. */
+                                    onHold: boolean;
+                                    lastVisitAt: string | null;
+                                    /** @description Who said they are on their way (`POST /api/visit/on-my-way`), or `null`. It changes no time in the plan; a client says who is coming. */
+                                    onMyWay: {
+                                        /** @description The location they are on the way to. */
+                                        locationId: string;
+                                        /** @description The person on the way; `null` once their account is deleted. */
+                                        userId: string | null;
+                                        username: string;
+                                        /** Format: date-time */
+                                        since: string;
+                                        /**
+                                         * Format: date-time
+                                         * @description When everyone is reminded again if nobody has confirmed a check or cleared a plate on a printer in service by then.
+                                         */
+                                        until: string;
+                                    } | null;
+                                };
                             }[];
-                            /** @description A clearing hold is in force (`GET /api/hold`): nobody is called, so every `shouldGoAt` is `null`, while `canGoAt` still says when the printers are ready. */
-                            onHold: boolean;
-                            lastVisitAt: string | null;
-                            /** @description Who said they are on their way (`POST /api/visit/on-my-way`), or `null`. It changes no time in the plan; a client says who is coming. */
-                            onMyWay: {
-                                /** @description The person on the way; `null` once their account is deleted. */
-                                userId: string | null;
-                                username: string;
-                                /** Format: date-time */
-                                since: string;
-                                /**
-                                 * Format: date-time
-                                 * @description When everyone is reminded again if nobody has confirmed a check or cleared a plate on a printer in service by then.
-                                 */
-                                until: string;
-                            } | null;
                         };
                     };
                 };
@@ -9907,10 +13741,13 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Says the caller is on the way to the farm, for the farm’s `onMyWayTimeoutMin` (spec 4.8.6a). It ends when anyone confirms a check or clears a plate on a printer in service; if nobody does by `until`, everyone is reminded again. Answering while someone else is on the way replaces them. Every screen hears it on the event stream (`on_my_way`). 409 `no_visit_planned` when no visit is due or planned (`next` of `GET /api/visit` is null), so an old button cannot silence the next reminders. */
+        /** @description Says the caller is on the way to a location, for the farm’s `onMyWayTimeoutMin` (spec 4.8.6a). `locationId` names the location; it may be left out while the farm has one (400 `location_required` otherwise, 404 `location_not_found` for an unknown one). It ends when anyone confirms a check or clears a plate on a printer in service at that location; if nobody does by `until`, everyone is reminded again. Answering while someone else is on the way there replaces them; an answer for another location stays. Every screen hears it on the event stream (`on_my_way`). 409 `no_visit_planned` when no visit is due or planned at the location (its `next` in `GET /api/visit` is null), so an old button cannot silence the next reminders. */
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description The location; may be left out while the farm has one. */
+                    locationId?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -9925,6 +13762,8 @@ export interface paths {
                     content: {
                         "application/json": {
                             onMyWay: {
+                                /** @description The location they are on the way to. */
+                                locationId: string;
                                 /** @description The person on the way; `null` once their account is deleted. */
                                 userId: string | null;
                                 username: string;
@@ -9936,6 +13775,40 @@ export interface paths {
                                  */
                                 until: string;
                             } | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -9952,16 +13825,19 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
             };
         };
-        /** @description Takes back the caller’s “I’m going”; it needs no permission, so it works even after the caller lost `printers.operate`. Everyone is reminded again. 404 when the caller is not the one on the way. */
+        /** @description Takes back the caller’s “I’m going” for `locationId`, or for every location when it is left out; it needs no permission, so it works even after the caller lost `printers.operate`. Everyone is reminded again. 404 when the caller is not the one on the way there. */
         delete: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description Only the answer for this location; every one when left out. */
+                    locationId?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -9988,7 +13864,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -10008,10 +13884,13 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description A channel extension answers “I’m going” for a linked private chat: the chat’s user is on the way to the farm, for the farm’s `onMyWayTimeoutMin` (spec 4.8.6a). It ends when anyone confirms a check or clears a plate on a printer in service; if nobody does by `until`, everyone is reminded again. Answering while someone else is on the way replaces them. Every screen hears it on the event stream (`on_my_way`). 409 `no_visit_planned` when no visit is due or planned (`next` of `GET /api/visit` is null), so an old button cannot silence the next reminders. 404 for a chat that is not a linked private chat (a group is not one person), 403 when its user lacks `printers.operate`. */
+        /** @description A channel extension answers “I’m going” for a linked private chat: the chat’s user is on the way to a location, for the farm’s `onMyWayTimeoutMin` (spec 4.8.6a). `locationId` names the location; it may be left out while the farm has one (400 `location_required` otherwise, 404 `location_not_found` for an unknown one). It ends when anyone confirms a check or clears a plate on a printer in service at that location; if nobody does by `until`, everyone is reminded again. Answering while someone else is on the way there replaces them; an answer for another location stays. Every screen hears it on the event stream (`on_my_way`). 409 `no_visit_planned` when no visit is due or planned at the location (its `next` in `GET /api/visit` is null), so an old button cannot silence the next reminders. 404 for a chat that is not a linked private chat (a group is not one person), 403 when its user lacks `printers.operate`. */
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description The location; may be left out while the farm has one. */
+                    locationId?: string;
+                };
                 header?: never;
                 path: {
                     channel: string;
@@ -10029,6 +13908,8 @@ export interface paths {
                     content: {
                         "application/json": {
                             onMyWay: {
+                                /** @description The location they are on the way to. */
+                                locationId: string;
                                 /** @description The person on the way; `null` once their account is deleted. */
                                 userId: string | null;
                                 username: string;
@@ -10040,6 +13921,23 @@ export interface paths {
                                  */
                                 until: string;
                             } | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -10056,7 +13954,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -10073,7 +13971,7 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
@@ -10090,16 +13988,19 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
             };
         };
-        /** @description A channel extension takes back the “I’m going” of a linked chat’s user, also one who has lost `printers.operate` since. Everyone is reminded again. 404 for a chat that is not a linked private chat or whose user is not the one on the way. */
+        /** @description A channel extension takes back the “I’m going” of a linked chat’s user for `locationId`, or for every location when it is left out, also for one who has lost `printers.operate` since. Everyone is reminded again. 404 for a chat that is not a linked private chat or whose user is not the one on the way there. */
         delete: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description Only the answer for this location; every one when left out. */
+                    locationId?: string;
+                };
                 header?: never;
                 path: {
                     channel: string;
@@ -10129,12 +14030,89 @@ export interface paths {
                              * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
                              * @enum {string}
                              */
-                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "printer_not_started" | "plate_in_use" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "outside" | "occupied" | "shrink" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "printer_not_started" | "plate_in_use" | "printer_has_blocks" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
                         };
                     };
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rounds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The rounds ahead at every location with printers: when each begins, the latest time a print can end and still be cleared in it, who is present, and the printers a person finds there (the plates they clear or the spools they change) in walk order with when each is done. Built from the printers’ state and the presence of the next 48 hours; it holds no plates or orders yet. `onHold` says a clearing hold calls them off. The event stream sends a `rounds` message when it changes. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            locations: {
+                                locationId: string;
+                                rounds: {
+                                    locationId: string;
+                                    /** Format: date-time */
+                                    at: string;
+                                    /** Format: date-time */
+                                    latestAt: string;
+                                    /** @description The people present when the round begins; empty for a round of the staffed hours. */
+                                    userIds: string[];
+                                    /** @description What each printer needs in this round, in the order a person walks them. */
+                                    printers: {
+                                        printerId: string;
+                                        /** Format: date-time */
+                                        readyAt: string;
+                                        action: "clear" | "spool_change";
+                                        /** Format: date-time */
+                                        doneAt: string;
+                                        /** @description The plate the printer would take next; `null` until queued work exists. */
+                                        likelyNext: {
+                                            plateId: string;
+                                            orderId: string;
+                                            /** Format: date-time */
+                                            endsAt: string;
+                                        } | null;
+                                    }[];
+                                }[];
+                            }[];
+                            /** @description Runout advice by printer id. */
+                            advice: {
+                                [key: string]: {
+                                    advice: "change_now" | "leave_it" | "none";
+                                    idleS: number;
+                                    runoutAt: string | null;
+                                };
+                            };
+                            /** @description A clearing hold is in force: nobody is called to the farm, so the rounds are not walked until it ends (spec 4.2.15). */
+                            onHold: boolean;
+                            /** Format: date-time */
+                            computedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;

@@ -7,10 +7,14 @@ import type { Labels } from '@plastic-barrel/core';
  * other permission, so grant them only to people you would make admins. See docs/api/permissions.md.
  */
 export const PERMISSIONS = [
+  'blocks.manage',
   'channels.link',
   'clearing.hold',
+  'locations.manage',
   'notifications.manage',
   'notifications.view',
+  'power.manage',
+  'presence.manage',
   'printers.manage',
   'printers.operate',
   'printers.view',

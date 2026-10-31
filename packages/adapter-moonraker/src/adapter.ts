@@ -9,7 +9,10 @@ import {
   type PrinterAdapter,
   type PrinterFile,
   PrinterFileError,
+  type PrinterSnapshot,
   type SensorReading,
+  type SpoolmanSpool,
+  type SpoolReading,
 } from '@plastic-barrel/core';
 import {
   bedMeshFrom,
@@ -18,6 +21,7 @@ import {
   configFilesFrom,
   diskFrom,
   driverStepper,
+  filamentIdFrom,
   filamentSensorName,
   heaterKind,
   historyFrom,
@@ -31,11 +35,14 @@ import {
   type SystemFacts,
   savedProfilesFrom,
   sensorKinds,
+  spoolFrom,
+  spoolsFrom,
   systemFrom,
   throttleFlags,
   toSnapshot,
 } from './normalize.ts';
 import { RpcConnection, RpcError } from './rpc.ts';
+import { createWriteGuard, type WriteGuard } from './write-guard.ts';
 
 export interface MoonrakerConfig {
   /** Moonraker base URL, optionally with a route prefix, e.g. `http://printer.lan:7125`. */
@@ -84,6 +91,12 @@ export const READ_ONLY_HTTP_PATHS = ['/server/files/config/'] as const;
 
 type ReadOnlyMethod = (typeof READ_ONLY_METHODS)[number];
 
+/** The Spoolman methods; the write guard allows each of them only with the parameters it knows. */
+type SpoolmanMethod =
+  | 'server.spoolman.get_spool_id'
+  | 'server.spoolman.proxy'
+  | 'server.spoolman.post_spool_id';
+
 /** What `bed_mesh` tells besides the probed matrix; asked for when the matrix changes. */
 const BED_MESH_DETAILS = ['mesh_min', 'mesh_max', 'profile_name', 'profiles'];
 
@@ -126,6 +139,8 @@ class MoonrakerAdapter implements PrinterAdapter {
   readonly #livenessMs: number;
   readonly #onRawMessage: ((text: string) => void) | undefined;
   readonly #listeners = new Set<(event: AdapterEvent) => void>();
+  /** Every JSON-RPC call passes it first. */
+  readonly #guard: WriteGuard = createWriteGuard();
 
   #rpc: RpcConnection | null = null;
   #stopped = true;
@@ -163,6 +178,10 @@ class MoonrakerAdapter implements PrinterAdapter {
    * probed mesh into a profile at once, so an event is judged against what was saved before it.
    */
   #savedProfiles: Record<string, number[][]> | null = null;
+  /** Whether `server.info` listed the `spoolman` component on this connection. */
+  #hasSpoolman = false;
+  /** Spool reads run one after the other, so the events leave in the order the spools changed. */
+  #spoolQueue: Promise<void> = Promise.resolve();
 
   constructor(config: MoonrakerConfig, options: MoonrakerOptions) {
     this.#config = config;
@@ -263,6 +282,38 @@ class MoonrakerAdapter implements PrinterAdapter {
     return bedMeshFrom(record(mesh).probed_matrix, record(mesh));
   }
 
+  async setSpool(spoolId: string): Promise<void> {
+    if (!/^[1-9]\d*$/.test(spoolId) || !Number.isSafeInteger(Number(spoolId))) {
+      throw new RpcError(-1, `${spoolId} is not a spool id`);
+    }
+    await this.#call('server.spoolman.post_spool_id', { spool_id: Number(spoolId) });
+  }
+
+  async sameFilamentSpools(spoolId: string): Promise<SpoolmanSpool[]> {
+    if (!/^[1-9]\d*$/.test(spoolId) || !Number.isSafeInteger(Number(spoolId))) {
+      throw new RpcError(-1, `${spoolId} is not a spool id`);
+    }
+    const filamentId = filamentIdFrom(
+      await this.#call('server.spoolman.proxy', {
+        use_v2_response: true,
+        request_method: 'GET',
+        path: `/v1/spool/${spoolId}`,
+      }),
+    );
+    if (filamentId === null)
+      throw new RpcError(-1, `Spoolman has no filament for spool ${spoolId}`);
+    const spools = spoolsFrom(
+      await this.#call('server.spoolman.proxy', {
+        use_v2_response: true,
+        request_method: 'GET',
+        path: '/v1/spool',
+        query: `filament.id=${filamentId}&allow_archived=false`,
+      }),
+    );
+    if (spools === null) throw new RpcError(-1, 'Spoolman did not list the spools');
+    return spools;
+  }
+
   /** Sends the one kind of HTTP request this adapter makes (`READ_ONLY_HTTP_PATHS`). */
   #httpGet(path: string): Promise<Response> {
     if (
@@ -294,20 +345,21 @@ class MoonrakerAdapter implements PrinterAdapter {
     }
   }
 
-  #emitSnapshot(): void {
-    this.#emit({
-      type: 'snapshot',
-      snapshot: toSnapshot(this.#status, {
-        connection: this.#connection,
-        klippy: this.#klippy,
-        stateMessage: this.#stateMessage,
-        heaterMaxPower: this.#heaterMaxPower,
-        sensorKinds: this.#sensorKinds,
-        estimatedTotalS: this.#estimatedTotalS,
-        host: this.#host,
-        softwareWarnings: this.#softwareWarnings,
-      }),
+  #snapshot(): PrinterSnapshot {
+    return toSnapshot(this.#status, {
+      connection: this.#connection,
+      klippy: this.#klippy,
+      stateMessage: this.#stateMessage,
+      heaterMaxPower: this.#heaterMaxPower,
+      sensorKinds: this.#sensorKinds,
+      estimatedTotalS: this.#estimatedTotalS,
+      host: this.#host,
+      softwareWarnings: this.#softwareWarnings,
     });
+  }
+
+  #emitSnapshot(): void {
+    this.#emit({ type: 'snapshot', snapshot: this.#snapshot() });
   }
 
   #clearTimer(): void {
@@ -328,9 +380,14 @@ class MoonrakerAdapter implements PrinterAdapter {
     this.#livenessTimer = null;
   }
 
-  #call(method: ReadOnlyMethod, params: Record<string, unknown> = {}): Promise<unknown> {
-    if (!(READ_ONLY_METHODS as readonly string[]).includes(method)) {
-      return Promise.reject(new RpcError(-1, `Refusing non-read-only method ${method}`));
+  #call(
+    method: ReadOnlyMethod | SpoolmanMethod,
+    params: Record<string, unknown> = {},
+  ): Promise<unknown> {
+    try {
+      this.#guard.rpc(method, params);
+    } catch (error) {
+      return Promise.reject(error);
     }
     if (this.#rpc === null) return Promise.reject(new RpcError(-1, 'Not connected'));
     return this.#rpc.call(method, params);
@@ -501,6 +558,7 @@ class MoonrakerAdapter implements PrinterAdapter {
           this.#heaterMaxPower[name] = maxPower;
       }
       this.#sensorKinds = sensorKinds(objects, settings);
+      this.#hasSpoolman = components.includes('spoolman');
       const capabilities: Set<Capability> = capabilitiesFrom(
         objects,
         components,
@@ -544,6 +602,7 @@ class MoonrakerAdapter implements PrinterAdapter {
       await this.#readPrinterInfo(false);
       if (await this.#refreshHost(generation)) this.#emitSnapshot();
       await this.#backfillTemperatures(generation);
+      this.#refreshSpool();
     } catch (error) {
       this.#pendingUpdates = null;
       if (generation === this.#generation) this.#onRequestError(error);
@@ -719,6 +778,40 @@ class MoonrakerAdapter implements PrinterAdapter {
   }
 
   /**
+   * Reads the active spool and sends it; on a connection and on `notify_active_spool_set`. A printer
+   * without Spoolman is not asked. When Spoolman cannot be reached or answers with an error nothing
+   * is sent, so the last spool stays the one to go by. The answer counts for as long as its socket
+   * is the open one, however Klipper changes meanwhile.
+   */
+  #refreshSpool(): void {
+    if (!this.#hasSpoolman) return;
+    const rpc = this.#rpc;
+    this.#spoolQueue = this.#spoolQueue.then(async () => {
+      if (rpc !== this.#rpc || this.#stopped) return;
+      let spool: SpoolReading | null = null;
+      try {
+        const id = record(await this.#call('server.spoolman.get_spool_id')).spool_id;
+        if (id !== null && id !== undefined) {
+          if (typeof id !== 'number' || !Number.isInteger(id) || id < 1) return;
+          spool = spoolFrom(
+            await this.#call('server.spoolman.proxy', {
+              use_v2_response: true,
+              request_method: 'GET',
+              path: `/v1/spool/${id}`,
+            }),
+            this.#snapshot().filamentSensors.some((s) => s.enabled && s.filamentDetected),
+          );
+          if (spool === null) return;
+        }
+      } catch {
+        return;
+      }
+      if (rpc !== this.#rpc || this.#stopped) return;
+      this.#emit({ type: 'spool', spool });
+    });
+  }
+
+  /**
    * Sends what the printer's own temperature store holds (1 Hz, about 20 minutes), so the history has
    * no hole where the manager was away. A printer without it simply has none.
    */
@@ -823,6 +916,9 @@ class MoonrakerAdapter implements PrinterAdapter {
       }
       case 'notify_webcams_changed':
         this.#emit({ type: 'cameras', cameras: camerasFrom(params[0], this.#config.baseUrl) });
+        break;
+      case 'notify_active_spool_set':
+        this.#refreshSpool();
         break;
       case 'notify_gcode_response':
         if (typeof params[0] === 'string') this.#emit({ type: 'console', line: params[0] });

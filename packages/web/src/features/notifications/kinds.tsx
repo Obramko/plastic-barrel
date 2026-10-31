@@ -49,6 +49,14 @@ export function useKindLook(): (kind: string) => KindLook {
       tone: 'text-check',
     },
     clearing_hold_ended: { text: t`Clearing hold ended`, icon: PlayOutline, tone: 'text-done' },
+    print_block_set: { text: t`Print block set`, icon: PauseOutline, tone: 'text-check' },
+    print_block_changed: { text: t`Print block changed`, icon: PauseOutline, tone: 'text-check' },
+    print_block_lifted: { text: t`Print block lifted`, icon: PlayOutline, tone: 'text-done' },
+    deadline_at_risk: {
+      text: t`An order may miss its deadline`,
+      icon: WarningAlt,
+      tone: 'text-check',
+    },
   };
   return (kind) => looks[kind] ?? { text: kind, icon: NotificationIcon, tone: 'text-muted' };
 }
@@ -123,6 +131,8 @@ export function useNotificationText(): (
     print_cancelled: t`Needs a check after a cancelled print`,
     left_out_of_service: t`Needs a check: back from out of service`,
     unclean_shutdown: t`Needs a check: the server stopped unexpectedly`,
+    restart: t`Needs a check: the server restarted`,
+    reconnected: t`Needs a check: back after a lost connection`,
   };
   const warnings: Record<string, string> = {
     host_under_voltage: t`Low voltage on the host board`,

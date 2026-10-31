@@ -13,7 +13,7 @@ import {
   printerModel,
   printerProfile,
   TEST_NOW,
-  visitPlan,
+  visitResponse,
 } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
 import { PrinterTile } from '../farm/PrinterTile.tsx';
@@ -54,7 +54,7 @@ function serve() {
   return fakeFetch((method, path, body) => {
     if (path === '/api/auth/me') return { status: 200, body: manager };
     if (path === '/api/printers' && method === 'GET') return { status: 200, body: [current] };
-    if (path === '/api/visit') return { status: 200, body: visitPlan() };
+    if (path === '/api/visit') return { status: 200, body: visitResponse() };
     if (path === '/api/places') return { status: 200, body: [] };
     if (path === '/api/printer-models') return { status: 200, body: [mittens] };
     if (path === '/api/printer-profiles') return { status: 200, body: [nozzle06, nozzle04] };

@@ -1,4 +1,4 @@
-import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
+import type { createPlasticBarrelClient, paths } from '@plastic-barrel/sdk';
 import WebSocket from 'ws';
 
 type Client = ReturnType<typeof createPlasticBarrelClient>;
@@ -9,6 +9,10 @@ export interface BedNotice {
   deviationMm: number;
   limitMm: number;
 }
+
+/** The forecast of the farm's rounds, as `GET /api/rounds` and the `rounds` message carry it. */
+export type RoundForecast =
+  paths['/api/rounds']['get']['responses'][200]['content']['application/json'];
 
 /** A notification as the core's event stream and REST API carry it. */
 export interface FarmEvent {
@@ -25,6 +29,10 @@ export interface FarmEvent {
   hold?: { by: string | null; note: string; endsAt: string | null } | null;
   /** The bed numbers of a `printer_warning` about a bed out of level; null or missing otherwise. */
   bed?: BedNotice | null;
+  /** The people it is for; null or missing means everyone (H10). */
+  recipientIds?: string[] | null;
+  /** Whether the group chats get it too; missing from older servers means yes. */
+  toGroupChats?: boolean;
   createdAt: string;
 }
 
@@ -36,11 +44,16 @@ export interface EventsClientOptions {
   client: Client;
   onNotification: (event: FarmEvent) => void;
   /**
-   * Someone said they are on the way to the farm or stopped being on it (`on_my_way`, spec
-   * 4.8.6a). Also called once on every (re)connect, which sends the current state. Needs
-   * `printers.view`.
+   * Someone said they are on the way to a location of the farm or stopped being on it
+   * (`on_my_way`, spec 4.8.6a). Also called once per location on every (re)connect, which sends
+   * the current state. Needs `printers.view`.
    */
   onOnMyWay?: () => void;
+  /**
+   * The forecast of the rounds changed (`rounds`, scheduler spec 2.3). Also called once on every
+   * (re)connect with the current forecast. Needs `printers.view`.
+   */
+  onRounds?: (forecast: RoundForecast) => void;
   onError?: (error: unknown) => void;
   backoffInitialMs?: number;
   backoffMaxMs?: number;
@@ -61,8 +74,8 @@ const BACKFILL_LIMIT = 100;
  * stream was down. Notifications from before the first connection are never delivered.
  */
 export class EventsClient {
-  readonly #options: Required<Omit<EventsClientOptions, 'onError' | 'onOnMyWay'>> &
-    Pick<EventsClientOptions, 'onError' | 'onOnMyWay'>;
+  readonly #options: Required<Omit<EventsClientOptions, 'onError' | 'onOnMyWay' | 'onRounds'>> &
+    Pick<EventsClientOptions, 'onError' | 'onOnMyWay' | 'onRounds'>;
   readonly #seen = new Map<string, number>();
   /** Server time of the newest notification known; null until the first REST read succeeds. */
   #since: string | null = null;
@@ -125,7 +138,7 @@ export class EventsClient {
       onOpen?.();
     });
     socket.on('message', (data) => {
-      let message: { type?: string; notification?: FarmEvent };
+      let message: { type?: string; notification?: FarmEvent; forecast?: RoundForecast };
       try {
         message = JSON.parse(String(data));
       } catch (error) {
@@ -137,6 +150,12 @@ export class EventsClient {
       } else if (message.type === 'on_my_way') {
         try {
           this.#options.onOnMyWay?.();
+        } catch (error) {
+          this.#options.onError?.(error);
+        }
+      } else if (message.type === 'rounds' && message.forecast !== undefined) {
+        try {
+          this.#options.onRounds?.(message.forecast);
         } catch (error) {
           this.#options.onError?.(error);
         }

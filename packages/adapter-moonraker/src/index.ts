@@ -11,3 +11,12 @@ export {
   type ObjectState,
   toSnapshot,
 } from './normalize.ts';
+export {
+  createWriteGuard,
+  type GcodeStep,
+  type GuardedPrinter,
+  stepLine,
+  UPLOAD_PREFIX,
+  type WriteGuard,
+  WriteRefusedError,
+} from './write-guard.ts';

@@ -27,6 +27,9 @@ function view(name: string): PrinterView {
     name,
     tags: [],
     place: null,
+    location: { id: 'farm', name: 'Farm' },
+    power: null,
+    spool: null,
     profileId: null,
     photo: null,
     hiddenTemperatureSeries: [],
@@ -61,6 +64,8 @@ const notification: FarmNotification = {
   reason: null,
   hold: null,
   bed: null,
+  recipientIds: null,
+  toGroupChats: true,
   createdAt: new Date('2026-10-26T04:00:00Z'),
 };
 
@@ -121,6 +126,37 @@ describe('event stream', () => {
     );
     expect(messages).toContainEqual(expect.objectContaining({ type: 'notification' }));
     socket.close();
+  });
+
+  it('streams a notification for named people only to them and to extension tokens', async () => {
+    const socks = await t.accounts.findUserByUsername('socks');
+    const socksStream = await open({ cookie: `pb_session=${await t.login('socks', 'meow-meow')}` });
+    const tigerStream = await open({ cookie: `pb_session=${await t.login('tiger', 'roar-roar')}` });
+    const created = await t.app.inject({
+      method: 'POST',
+      url: '/api/tokens',
+      cookies: {
+        pb_session: await (async () => {
+          await t.createUser('bell-admin', 'boss-boss', ['admin']);
+          return t.login('bell-admin', 'boss-boss');
+        })(),
+      },
+      payload: { name: 'cat-bot', permissions: ['notifications.view', 'channels.link'] },
+    });
+    const botStream = await open({ authorization: `Bearer ${created.json().token}` });
+    await t.hooks.notification.promise({
+      ...notification,
+      kind: 'print_block_set',
+      recipientIds: [socks?.id ?? ''],
+      toGroupChats: false,
+    });
+    await settle();
+    const got = (messages: unknown[]) =>
+      messages.some((m) => (m as { type: string }).type === 'notification');
+    expect(got(socksStream.messages)).toBe(true);
+    expect(got(tigerStream.messages)).toBe(false);
+    expect(got(botStream.messages)).toBe(true);
+    for (const stream of [socksStream, tigerStream, botStream]) stream.socket.close();
   });
 
   it('tells only my own streams when I read notifications', async () => {
@@ -327,7 +363,7 @@ describe('event stream', () => {
       await t.farm.clearNeedsCheck([created.id]);
       await waitFor(() => visits(messages).length === 1, 'the emptied visit');
       expect(visits(messages)[0]?.visit.next).toBeNull();
-      await t.printers.delete(created.id);
+      await t.printers.delete(created.id, t.clock.now());
       await t.farm.reload(created.id);
     } finally {
       socket.close();
@@ -535,5 +571,107 @@ describe('event stream', () => {
     await waitFor(() => ways(messages).length === 3, 'on my way ending');
     expect(ways(messages)[2]?.onMyWay).toBeNull();
     socket.close();
+  });
+
+  it('sends a presence message to those who see printers whenever presence at a location changes', async () => {
+    const farm = (await t.locations.list())[0]?.id ?? '';
+    const presence = (messages: unknown[]) =>
+      messages.filter((m) => (m as { type: string }).type === 'presence');
+    const viewer = await open({ cookie: `pb_session=${await t.login('socks', 'meow-meow')}` });
+    const blind = await t.app.inject({
+      method: 'POST',
+      url: '/api/tokens',
+      cookies: { pb_session: await t.login('tiger', 'roar-roar') },
+      payload: { name: 'presence-blind', permissions: ['notifications.view'] },
+    });
+    const without = await open({ authorization: `Bearer ${blind.json().token}` });
+    await settle();
+    expect(presence(viewer.messages)).toEqual([]);
+
+    await t.app.inject({
+      method: 'POST',
+      url: '/api/presence/changes',
+      cookies: { pb_session: await t.login('tiger', 'roar-roar') },
+      payload: { kind: 'stay_until', locationId: farm, until: '2026-10-26T20:00:00Z' },
+    });
+    await waitFor(() => presence(viewer.messages).length === 1, 'the presence message');
+    expect(presence(viewer.messages)[0]).toEqual({ type: 'presence', locationId: farm });
+    await settle();
+    expect(presence(without.messages)).toEqual([]);
+    viewer.socket.close();
+    without.socket.close();
+  });
+  it('sends blocks after every block write and block_warnings when the list of late prints changes', async () => {
+    await t.createUser('whiskers', 'purr-purr', ['admin']);
+    const admin = await t.login('whiskers', 'purr-purr');
+    const sim = await MoonrakerSim.start({ apiKey: 'cat-key' });
+    onTestFinished(() => sim.stop());
+    const created = await t.printers.create({
+      adapter: 'moonraker',
+      name: 'Pumpkin',
+      baseUrl: sim.url,
+      apiKey: 'cat-key',
+    });
+    await t.farm.reload(created.id);
+    await waitFor(() => t.farm.view(created.id)?.needsCheck !== null, 'Pumpkin online');
+    await t.farm.clearNeedsCheck([created.id]);
+    sim.setFileMetadata('laser-mouse.gcode', { estimated_time: 6 * 3600 + 60 });
+    sim.setStatus({
+      print_stats: { state: 'printing', filename: 'laser-mouse.gcode', print_duration: 60 },
+      virtual_sdcard: { progress: 0.01 },
+    });
+    await waitFor(() => t.farm.view(created.id)?.remainingS === 6 * 3600, 'Pumpkin ETA');
+
+    const blocks = (messages: unknown[]) =>
+      messages.filter((m) => (m as { type: string }).type === 'blocks');
+    const warnings = (messages: unknown[]) =>
+      messages.filter((m) => (m as { type: string }).type === 'block_warnings') as Array<{
+        warnings: Array<{ printerName: string; blockId: string }>;
+      }>;
+    const { socket, messages } = await open({
+      cookie: `pb_session=${await t.login('socks', 'meow-meow')}`,
+    });
+    await waitFor(() => warnings(messages).length === 1, 'the warnings on connect');
+    expect(warnings(messages)[0]?.warnings).toEqual([]);
+    expect(blocks(messages)).toEqual([]);
+
+    // The print ends at 09:00; a cut from 08:00 without overrun is a warning.
+    const set = await t.app.inject({
+      method: 'POST',
+      url: '/api/print-blocks',
+      cookies: { pb_session: admin },
+      payload: {
+        scope: { kind: 'farm' },
+        note: 'planned power cut',
+        timing: { kind: 'once', from: '2026-10-26T08:00:00Z', until: '2026-10-26T10:00:00Z' },
+      },
+    });
+    const blockId = set.json().block.id;
+    await waitFor(() => warnings(messages).length === 2, 'the warning being sent');
+    expect(blocks(messages)).toEqual([{ type: 'blocks', blockId }]);
+    expect(warnings(messages)[1]?.warnings).toMatchObject([{ printerName: 'Pumpkin', blockId }]);
+
+    await t.app.inject({
+      method: 'DELETE',
+      url: `/api/print-blocks/${blockId}`,
+      cookies: { pb_session: admin },
+    });
+    await waitFor(() => warnings(messages).length === 3, 'the warning being cleared');
+    expect(blocks(messages)).toHaveLength(2);
+    expect(warnings(messages)[2]?.warnings).toEqual([]);
+
+    const blind = await t.app.inject({
+      method: 'POST',
+      url: '/api/tokens',
+      cookies: { pb_session: await t.login('tiger', 'roar-roar') },
+      payload: { name: 'block-blind', permissions: ['notifications.view'] },
+    });
+    const without = await open({ authorization: `Bearer ${blind.json().token}` });
+    await settle();
+    expect(
+      without.messages.some((m) => /blocks|block_warnings/.test((m as { type: string }).type)),
+    ).toBe(false);
+    socket.close();
+    without.socket.close();
   });
 });

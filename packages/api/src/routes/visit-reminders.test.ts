@@ -67,8 +67,17 @@ async function reminders(): Promise<Reminder[]> {
 beforeAll(async () => {
   t = await createTestApp();
   await t.createUser('whiskers', 'purr-purr', ['admin']);
-  await t.createUser('socks', 'meow-meow', ['viewer']);
+  // Socks is on shift all Monday (the clock stands on a Monday, the farm's zone is UTC), so their
+  // private chat is reminded; the group chat is reminded whoever is on shift.
+  const socksUser = await t.createUser('socks', 'meow-meow', ['operator']);
   await t.createUser('stray', 'hiss-hiss', []);
+  const farmId = (await t.locations.list())[0]?.id ?? '';
+  await t.schedules.setPersonSchedule(
+    socksUser.id,
+    farmId,
+    [{ day: 1, from: '00:00', to: '23:59' }],
+    t.clock.now(),
+  );
   const admin = await t.login('whiskers', 'purr-purr');
   socks = await t.login('socks', 'meow-meow');
   const token = await t.app.inject({
@@ -110,6 +119,8 @@ describe('GET /api/channel-links/visit-reminders', () => {
         address: '-3002',
         chatKind: 'group',
         language: 'en',
+        location: { id: expect.any(String), name: 'Farm' },
+        severalLocations: false,
         visit: {
           canGoAt: '2026-10-26T03:01:00.000Z',
           shouldGoAt: '2026-10-26T03:01:00.000Z',

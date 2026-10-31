@@ -10,6 +10,18 @@ export const GOING = 'on_my_way';
 /** Callback data of the "Not going" button the person on the way gets. */
 export const NOT_GOING = 'on_my_way_cancel';
 
+/**
+ * The callback data of a button of one location's reminder: the kind, a colon and the location id,
+ * 47 and 53 bytes with a UUID, within Telegram's limit of 64. Buttons on messages from before
+ * locations carry the kind alone; the core takes that for the only location.
+ */
+export function buttonData(kind: typeof GOING | typeof NOT_GOING, locationId: string): string {
+  return `${kind}:${locationId}`;
+}
+
+/** Matches the callback data of both buttons; group 1 is `_cancel` for "Not going", group 2 the location. */
+export const BUTTON_DATA = /^on_my_way(_cancel)?(?::(.+))?$/;
+
 /** An inline button: what it says and the callback data it sends. */
 export interface ReminderButton {
   text: string;
@@ -48,12 +60,15 @@ export function botOutbox(api: Bot['api']): Pick<VisitRemindersOptions, 'send' |
   };
 }
 
+/** What the core says is due for a chat: one per location, a chat may have several at once. */
 type Reminder =
   paths['/api/channel-links/visit-reminders']['get']['responses'][200]['content']['application/json'][number];
 
 /** A reminder message the bot sent and may still edit. */
 interface SentMessage {
   id: number;
+  /** The location's name when the farm has several, else null; the message names it. */
+  location: string | null;
   names: string[];
   /** The text and buttons it shows now, so an unchanged message is not edited again. */
   shown: string;
@@ -61,6 +76,7 @@ interface SentMessage {
 
 /** What a chat was last reminded of, and the message that reminded it. */
 interface Sent {
+  address: string;
   shouldGoMinute: number;
   printerIds: Set<string>;
   repeatedAt: string | null;
@@ -80,10 +96,15 @@ const showKey = (view: View) => JSON.stringify(view);
 /** Bot API refusals that say a message will never be editable again. */
 const NOT_EDITABLE = /message to edit not found|message can't be edited|message_id_invalid/i;
 
-function cannotEdit(error: unknown): boolean {
+export function cannotEdit(error: unknown): boolean {
   return (
     error instanceof GrammyError && error.error_code === 400 && NOT_EDITABLE.test(error.description)
   );
+}
+
+/** The location a reminder names: only when the farm has several, so one location reads as ever. */
+function locationName(reminder: Reminder): string | null {
+  return reminder.severalLocations ? reminder.location.name : null;
 }
 
 /**
@@ -94,23 +115,26 @@ function cannotEdit(error: unknown): boolean {
  */
 function viewOf(
   names: string[],
+  location: string | null,
   language: Language,
   link: TelegramLink,
   reminder: Reminder | null,
 ): View {
   const texts = text(language);
-  const base = texts.visitReminder(names);
+  const base = texts.visitReminder(names, location);
   if (reminder === null) return { text: base, buttons: [] };
   const way = reminder.onMyWay;
+  const locationId = reminder.location.id;
   if (way === null) {
     const canAnswer = link.chatKind === 'group' || link.permissions.includes(PRINTERS_OPERATE);
-    return { text: base, buttons: canAnswer ? [{ text: texts.goingButton, data: GOING }] : [] };
+    const going = { text: texts.goingButton, data: buttonData(GOING, locationId) };
+    return { text: base, buttons: canAnswer ? [going] : [] };
   }
   const time = (at: string) => endTime(language, link.timeZone, at, way.since);
   if (!reminder.quiet) {
     return {
       text: `${base}\n\n${texts.youAreOnYourWay(time(way.until))}`,
-      buttons: [{ text: texts.notGoingButton, data: NOT_GOING }],
+      buttons: [{ text: texts.notGoingButton, data: buttonData(NOT_GOING, locationId) }],
     };
   }
   return { text: `${base}\n\n${texts.onTheWay(way.username, time(way.since))}`, buttons: [] };
@@ -119,9 +143,10 @@ function viewOf(
 /**
  * Reminds linked chats when it is time to go to the farm (spec 4.8.6). The core works out which
  * visits are due for which chat, with the chat's settings (`GET /api/channel-links/visit-reminders`);
- * this asks every `pollMs` and sends each reminder once. A reminder with the same should-go minute,
- * any of the same printers and the same `repeatedAt` as the last one sent to that chat is the same
- * visit, so printers that join it later send nothing more; the reminder sent is edited to name them. What is already due at the first poll
+ * this asks every `pollMs` and sends each reminder once. A chat gets one reminder per location, each
+ * remembered, edited and replaced on its own; the text names the location only when the farm has
+ * several. A reminder with the same should-go minute, any of the same printers and the same
+ * `repeatedAt` as the last one sent to that chat for that location is the same visit, so printers that join it later send nothing more; the reminder sent is edited to name them. What is already due at the first poll
  * counts as sent, so a restart does not repeat it. Only chats whose user may see notifications get
  * reminders.
  *
@@ -190,10 +215,11 @@ export class VisitReminders {
     for (const reminder of data) {
       const { address, visit } = reminder;
       if (visit.shouldGoAt === null) continue;
-      due.add(address);
+      const key = `${address}|${reminder.location.id}`;
+      due.add(key);
       const shouldGoMinute = Math.floor(Date.parse(visit.shouldGoAt) / 60_000);
       const printerIds = new Set(visit.printers.map((printer) => printer.id));
-      const last = this.#sent.get(address);
+      const last = this.#sent.get(key);
       const same =
         last !== undefined &&
         last.shouldGoMinute === shouldGoMinute &&
@@ -202,12 +228,13 @@ export class VisitReminders {
       const entry: Sent = same
         ? last
         : {
+            address,
             shouldGoMinute,
             printerIds,
             repeatedAt: reminder.repeatedAt,
             message: last?.message ?? null,
           };
-      this.#sent.set(address, entry);
+      this.#sent.set(key, entry);
       const link = await this.#options.links.get(address);
       if (link === null || !link.permissions.includes(NOTIFICATIONS_VIEW)) continue;
       const language = languageOf(reminder.language);
@@ -216,17 +243,20 @@ export class VisitReminders {
       } else if (entry.message !== null) {
         // The message the chat has stands for the visit due now, so it names its printers.
         entry.message.names = reminder.visit.printers.map((printer) => printer.name);
-        const view = viewOf(entry.message.names, language, link, reminder);
+        entry.message.location = locationName(reminder);
+        const view = viewOf(entry.message.names, entry.message.location, language, link, reminder);
         if (!(await this.#show(entry.message, link, view))) entry.message = null;
       }
     }
-    for (const [address, entry] of this.#sent) {
-      if (due.has(address) || entry.message === null) continue;
+    for (const [key, entry] of this.#sent) {
+      if (due.has(key) || entry.message === null) continue;
       const message = entry.message;
       entry.message = null;
-      const link = await this.#options.links.get(address);
-      if (link !== null)
-        await this.#show(message, link, viewOf(message.names, link.language, link, null));
+      const link = await this.#options.links.get(entry.address);
+      if (link !== null) {
+        const view = viewOf(message.names, message.location, link.language, link, null);
+        await this.#show(message, link, view);
+      }
     }
   }
 
@@ -240,13 +270,15 @@ export class VisitReminders {
     const previous = entry.message;
     entry.message = null;
     if (previous !== null) {
-      await this.#show(previous, link, viewOf(previous.names, language, link, null));
+      const view = viewOf(previous.names, previous.location, language, link, null);
+      await this.#show(previous, link, view);
     }
     const names = reminder.visit.printers.map((printer) => printer.name);
-    const view = viewOf(names, language, link, reminder);
+    const location = locationName(reminder);
+    const view = viewOf(names, location, language, link, reminder);
     try {
       const id = await this.#options.send(link.address, view.text, view.buttons);
-      entry.message = { id, names, shown: showKey(view) };
+      entry.message = { id, location, names, shown: showKey(view) };
     } catch (error) {
       this.#options.onError?.(error);
     }

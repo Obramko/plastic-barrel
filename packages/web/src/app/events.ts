@@ -1,7 +1,7 @@
 import { type Clock, systemClock } from '@plastic-barrel/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import type { ClearingHold, HoldBody, PrinterView, VisitPlan } from './api.ts';
+import type { ClearingHold, HoldBody, PrinterView, VisitPlan, VisitResponse } from './api.ts';
 import { HOLD_KEY } from './hold.ts';
 import { connectionKey, NOTIFICATIONS_KEY, PRINTERS_KEY, VISIT_KEY } from './printers.ts';
 import { ME_KEY } from './session.ts';
@@ -32,7 +32,8 @@ export interface EventSocket {
 export type EventMessage =
   | { type: 'printer'; printer: PrinterView }
   | { type: 'printer_removed'; printerId: string }
-  | { type: 'visit'; visit: VisitPlan }
+  | { type: 'visit'; locationId: string; visit: VisitPlan }
+  | { type: 'on_my_way'; locationId: string; onMyWay: VisitPlan['onMyWay'] }
   | { type: 'hold'; hold: ClearingHold | null }
   | { type: 'notification'; notification: { id: string } }
   | { type: 'notifications_changed' }
@@ -42,6 +43,7 @@ const TYPES = new Set<unknown>([
   'printer',
   'printer_removed',
   'visit',
+  'on_my_way',
   'hold',
   'notification',
   'notifications_changed',
@@ -72,6 +74,25 @@ export function mergePrinter(
   return list.map((existing, i) => (i === index ? printer : existing));
 }
 
+/**
+ * Puts a location's plan into the visit response: replaces the plan of that location. A response that
+ * has not loaded yet stays unloaded; the first fetch brings every location. A location the response
+ * does not know (just added) returns null: the caller fetches it again to learn its name.
+ */
+export function mergeVisit(
+  current: VisitResponse | undefined,
+  locationId: string,
+  change: (plan: VisitPlan) => VisitPlan,
+): VisitResponse | undefined | null {
+  if (current === undefined) return undefined;
+  if (!current.locations.some((entry) => entry.location.id === locationId)) return null;
+  return {
+    locations: current.locations.map((entry) =>
+      entry.location.id === locationId ? { ...entry, plan: change(entry.plan) } : entry,
+    ),
+  };
+}
+
 export function backoffMs(failures: number): number {
   return Math.min(BACKOFF_INITIAL_MS * 2 ** Math.max(0, failures - 1), BACKOFF_MAX_MS);
 }
@@ -98,8 +119,8 @@ export interface UseEventsOptions {
 
 /**
  * Follows `GET /api/events` and keeps the query cache live: printer messages update the
- * `['printers']` list and printer_removed messages take a printer out of it, visit messages replace
- * `['visit']`, hold messages replace `['hold']`, notification and notifications_changed messages
+ * `['printers']` list and printer_removed messages take a printer out of it, visit and on_my_way
+ * messages replace one location's plan in `['visit']`, hold messages replace `['hold']`, notification and notifications_changed messages
  * (someone read or deleted notifications) make `['notifications']` stale, and me_changed (the
  * user's roles or permissions changed) makes everything stale. Every new connection refetches the
  * printer list, since a printer removed while the stream was down sends nothing. A dropped stream
@@ -161,8 +182,15 @@ export function useEvents(options: UseEventsOptions = {}): LiveState {
         } else if (message.type === 'me_changed') {
           // What the user may see has changed: who they are, and every answer made for them.
           void queryClient.invalidateQueries();
-        } else if (message.type === 'visit') {
-          queryClient.setQueryData<VisitPlan>(VISIT_KEY, message.visit);
+        } else if (message.type === 'visit' || message.type === 'on_my_way') {
+          const replaced = mergeVisit(
+            queryClient.getQueryData<VisitResponse>(VISIT_KEY),
+            message.locationId,
+            (plan) =>
+              message.type === 'visit' ? message.visit : { ...plan, onMyWay: message.onMyWay },
+          );
+          if (replaced === null) void queryClient.invalidateQueries({ queryKey: VISIT_KEY });
+          else queryClient.setQueryData<VisitResponse>(VISIT_KEY, replaced);
         } else if (message.type === 'hold') {
           queryClient.setQueryData<HoldBody>(HOLD_KEY, { hold: message.hold });
         } else {

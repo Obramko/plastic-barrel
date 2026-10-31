@@ -27,6 +27,10 @@ export interface NotificationRecord {
   hold: NotificationHold | null;
   /** The bed numbers, for a `printer_warning` about a bed out of level; null for every other kind. */
   bed: NotificationBed | null;
+  /** The people it is for; null means everyone (H10). */
+  recipientIds: string[] | null;
+  /** Whether the group chats get it too. */
+  toGroupChats: boolean;
   createdAt: Date;
   /** When the person the list was read for marked it read; null while it is unread for them. */
   readAt: Date | null;
@@ -40,6 +44,8 @@ export interface NotificationListOptions {
   unreadOnly: boolean;
   /** Only those listed after this notification, newest first: the next page. */
   before?: string | undefined;
+  /** Also those meant for other people, for a caller that routes them; read state stays `userId`'s. */
+  everyone?: boolean;
 }
 
 /**
@@ -54,9 +60,16 @@ export class NotificationRepository {
   }
 
   async add(
-    input: Omit<NotificationRecord, 'id' | 'readAt' | 'hold' | 'bed'> & {
+    input: Omit<
+      NotificationRecord,
+      'id' | 'readAt' | 'hold' | 'bed' | 'recipientIds' | 'toGroupChats'
+    > & {
       hold?: NotificationHold | null;
       bed?: NotificationBed | null;
+      /** Everyone when left out. */
+      recipientIds?: string[] | null;
+      /** True when left out. */
+      toGroupChats?: boolean;
     },
   ): Promise<NotificationRecord> {
     const hold = input.hold ?? null;
@@ -72,6 +85,8 @@ export class NotificationRepository {
         hold_by: hold?.by ?? null,
         hold_ends_at: hold?.endsAt ?? null,
         bed: bed === null ? null : JSON.stringify(bed),
+        recipient_ids: input.recipientIds ?? null,
+        to_group_chats: input.toGroupChats ?? true,
         created_at: input.createdAt,
       })
       .returningAll()
@@ -79,7 +94,7 @@ export class NotificationRepository {
     return toRecord({ ...row, read_at: null });
   }
 
-  /** Newest first (ties by id), with the read state of `userId`. */
+  /** Newest first (ties by id), with the read state of `userId`; only those for `userId` (H10). */
   async list(options: NotificationListOptions): Promise<NotificationRecord[]> {
     let query = this.#db
       .selectFrom('notifications')
@@ -90,6 +105,7 @@ export class NotificationRepository {
       )
       .selectAll('notifications')
       .select('notification_reads.read_at')
+      .where(options.everyone === true ? sql<boolean>`true` : forUser(options.userId))
       .orderBy('notifications.created_at', 'desc')
       .orderBy('notifications.id', 'desc')
       .limit(options.limit);
@@ -103,10 +119,11 @@ export class NotificationRepository {
     return (await query.execute()).map(toRecord);
   }
 
-  /** How many notifications `userId` has not read. */
+  /** How many of the notifications for `userId` they have not read. */
   async countUnread(userId: string): Promise<number> {
     const row = await this.#db
       .selectFrom('notifications')
+      .where(forUser(userId))
       .where(({ not, exists, selectFrom }) =>
         not(
           exists(
@@ -145,6 +162,11 @@ export class NotificationRepository {
   }
 }
 
+/** The notifications for everyone and those that name the person (H10). */
+function forUser(userId: string) {
+  return sql<boolean>`(notifications.recipient_ids is null or ${userId}::uuid = any(notifications.recipient_ids))`;
+}
+
 function toRecord(row: {
   id: string;
   kind: string;
@@ -155,6 +177,8 @@ function toRecord(row: {
   hold_by: string | null;
   hold_ends_at: Date | null;
   bed: unknown;
+  recipient_ids: string[] | null;
+  to_group_chats: boolean;
   created_at: Date;
   read_at: Date | null;
 }): NotificationRecord {
@@ -169,6 +193,8 @@ function toRecord(row: {
         ? null
         : { by: row.hold_by, note: row.hold_note, endsAt: row.hold_ends_at },
     bed: row.bed as NotificationBed | null,
+    recipientIds: row.recipient_ids,
+    toGroupChats: row.to_group_chats,
     createdAt: row.created_at,
     readAt: row.read_at,
   };

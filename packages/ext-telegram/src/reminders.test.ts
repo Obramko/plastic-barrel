@@ -81,8 +81,16 @@ beforeAll(async () => {
   api = new Bot('123:test', { client: { apiRoot: telegram.apiRoot } }).api;
 
   // Socks reads Ukrainian and wants to be called at most every 30 minutes; the farm calls at once.
-  await t.createUser('socks', 'meow-meow', ['operator']);
+  const socksUser = await t.createUser('socks', 'meow-meow', ['operator']);
   const socks = await t.login('socks', 'meow-meow');
+  // Socks is on shift all Monday (the clock stands on a Monday, the zone is UTC): a private chat is
+  // reminded only for the people on shift; the group chat whoever is.
+  await t.schedules.setPersonSchedule(
+    socksUser.id,
+    (await t.locations.default()).id,
+    [{ day: 1, from: '00:00', to: '23:59' }],
+    t.clock.now(),
+  );
   await t.app.inject({
     method: 'PUT',
     url: '/api/settings/mine',
@@ -174,6 +182,25 @@ describe('the reminder text', () => {
     const names = Array.from({ length: count }, (_, i) => `Kitten ${i + 1}`);
     expect(text('uk').visitReminder(names)).toBe(
       `Пора йти на ферму: ${names.join(', ')} (${printers})`,
+    );
+  });
+});
+
+describe('the reminder text with locations', () => {
+  it('with one location the bot says no location name', () => {
+    expect(text('en').visitReminder(['Luna'])).toBe('Time to go to the farm: Luna (1 printer)');
+    expect(text('en').visitReminder(['Luna'], null)).toBe(
+      'Time to go to the farm: Luna (1 printer)',
+    );
+    expect(text('uk').visitReminder(['Luna'], null)).toBe('Пора йти на ферму: Luna (1 принтер)');
+  });
+
+  it('names the location when the farm has several', () => {
+    expect(text('en').visitReminder(['Smokey'], 'Home')).toBe(
+      'Time to go to the farm (Home): Smokey (1 printer)',
+    );
+    expect(text('uk').visitReminder(['Smokey'], 'Home')).toBe(
+      'Пора йти на ферму (Home): Smokey (1 принтер)',
     );
   });
 });

@@ -19,6 +19,14 @@ export interface Principal {
 }
 
 /**
+ * Whether the principal is an extension's token that links chats, which is handed every
+ * notification so it can route them to the right people itself (H10).
+ */
+export function routesNotifications(principal: Principal): boolean {
+  return principal.via === 'token' && principal.permissions.has('channels.link');
+}
+
+/**
  * A route needs a specific permission, any one of several permissions, any signed-in principal, or
  * nothing (`null`, public).
  */

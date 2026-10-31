@@ -22,18 +22,41 @@ export const ERROR_CODES = [
   'not_overridable_setting',
   'invalid_setting',
   'clearing_range_inverted',
+  'spool_change_range_inverted',
   // Printers
   'printer_not_found',
+  'no_filament_known',
+  'no_unused_spool',
+  'spoolman_unreachable',
   'printer_not_started',
   'plate_in_use',
+  'printer_has_blocks',
   'config_version_not_found',
   'diff_too_large',
   // Places and placement rules
   'place_not_found',
   'unknown_place',
+  'unknown_location',
   'outside',
   'occupied',
   'shrink',
+  'place_has_blocks',
+  // Locations
+  'location_not_found',
+  'location_has_places',
+  'location_is_default',
+  'location_power_in_use',
+  'location_required',
+  // Power sources
+  'power_source_not_found',
+  'power_source_in_use',
+  'power_source_other_location',
+  'unknown_power_source',
+  // Schedules
+  'exception_not_found',
+  // Print blocks
+  'block_not_found',
+  'unknown_block_target',
   // Printer models, profiles and pictures
   'model_not_found',
   'profile_not_found',

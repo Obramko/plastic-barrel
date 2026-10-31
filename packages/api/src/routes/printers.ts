@@ -1,5 +1,6 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import {
+  type Clock,
   CONFIG_FILE_MAX_BYTES,
   type FarmRuntime,
   PlateInUseError,
@@ -11,8 +12,10 @@ import {
   IMAGE_KIND,
   ModelRuleError,
   PlaceRuleError,
+  PowerSourceRuleError,
   type PrinterLogRepository,
   type PrinterRepository,
+  PrinterRuleError,
 } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
@@ -37,13 +40,27 @@ import {
   TemperatureHistory,
   TemperatureSeriesId,
 } from '../schemas.ts';
-import { placeRuleStatus } from './places.ts';
+import { placeRuleCode, placeRuleStatus } from './places.ts';
+import { powerSourceRuleBody, powerSourceRuleStatus } from './power-sources.ts';
 import { modelRuleStatus } from './printer-models.ts';
 
 const NotFound = fail('printer_not_found', 'No such printer');
 
 const ProfileId = Type.Union([Type.String({ format: 'uuid' }), Type.Null()], {
   description: 'The printer’s profile (spec 3.2b); null for none.',
+});
+
+// `null` comes first: the body parser coerces a `null` to "" for a string branch that is tried before it.
+const PowerSourceId = Type.Union([Type.Null(), Type.String({ format: 'uuid' })], {
+  description:
+    'The power source the printer draws from while it heats (`GET /api/power-sources`); null for ' +
+    'none, which means no limit. It must be in the printer’s location (400 `power_source_other_location`).',
+});
+
+const StartCost = Type.Integer({
+  minimum: 1,
+  maximum: 1_000_000,
+  description: 'Units of the power source the printer holds while it heats; 1 when left out.',
 });
 
 const FILE_PROBLEM_STATUS = { not_found: 404, too_large: 413, unavailable: 503 } as const;
@@ -56,6 +73,7 @@ const FILE_PROBLEM_TEXT = {
 export function printerRoutes(
   app: FastifyInstance,
   deps: {
+    clock: Clock;
     farm: FarmRuntime;
     printers: PrinterRepository;
     printerLog: PrinterLogRepository;
@@ -264,6 +282,8 @@ export function printerRoutes(
           tags: Type.Optional(Tags),
           placement: Type.Optional(Type.Union([Placement, Type.Null()])),
           profileId: Type.Optional(ProfileId),
+          powerSourceId: Type.Optional(PowerSourceId),
+          startCost: Type.Optional(StartCost),
         }),
         response: { 201: PrinterView, 400: ErrorBody, 409: ErrorBody, 500: ErrorBody },
       },
@@ -274,9 +294,11 @@ export function printerRoutes(
         created = await deps.printers.create({ adapter: 'moonraker', ...request.body });
       } catch (error) {
         if (error instanceof PlaceRuleError)
-          return reply.code(placeRuleStatus(error)).send(fail(error.code, error.message));
+          return reply.code(placeRuleStatus(error)).send(fail(placeRuleCode(error), error.message));
         if (error instanceof ModelRuleError)
           return reply.code(modelRuleStatus(error)).send(fail(error.code, error.message));
+        if (error instanceof PowerSourceRuleError)
+          return reply.code(powerSourceRuleStatus(error)).send(powerSourceRuleBody(error));
         throw error;
       }
       await deps.farm.reload(created.id);
@@ -303,6 +325,8 @@ export function printerRoutes(
           tags: Type.Optional(Tags),
           placement: Type.Optional(Type.Union([Placement, Type.Null()])),
           profileId: Type.Optional(ProfileId),
+          powerSourceId: Type.Optional(PowerSourceId),
+          startCost: Type.Optional(StartCost),
         }),
         response: { 200: PrinterView, 400: ErrorBody, 404: ErrorBody, 409: ErrorBody },
       },
@@ -314,9 +338,11 @@ export function printerRoutes(
         await deps.printers.update(request.params.id, request.body);
       } catch (error) {
         if (error instanceof PlaceRuleError)
-          return reply.code(placeRuleStatus(error)).send(fail(error.code, error.message));
+          return reply.code(placeRuleStatus(error)).send(fail(placeRuleCode(error), error.message));
         if (error instanceof ModelRuleError)
           return reply.code(modelRuleStatus(error)).send(fail(error.code, error.message));
+        if (error instanceof PowerSourceRuleError)
+          return reply.code(powerSourceRuleStatus(error)).send(powerSourceRuleBody(error));
         throw error;
       }
       // Only a new address or key needs a new connection; a move or a rename keeps it online.
@@ -333,10 +359,26 @@ export function printerRoutes(
     '/api/printers/:id',
     {
       config: { permission: 'printers.manage' },
-      schema: { tags, params: IdParams, response: { 204: Type.Null(), 404: ErrorBody } },
+      schema: {
+        tags,
+        description:
+          'Deletes a printer. A printer with an open print block cannot be deleted ' +
+          '(409 `printer_has_blocks`); lift the block first.',
+        params: IdParams,
+        response: { 204: Type.Null(), 404: ErrorBody, 409: ErrorBody },
+      },
     },
     async (request, reply) => {
-      if (!(await deps.printers.delete(request.params.id))) return reply.code(404).send(NotFound);
+      try {
+        if (!(await deps.printers.delete(request.params.id, deps.clock.now()))) {
+          return reply.code(404).send(NotFound);
+        }
+      } catch (error) {
+        if (error instanceof PrinterRuleError) {
+          return reply.code(409).send(fail(`printer_${error.code}`, error.message));
+        }
+        throw error;
+      }
       await deps.farm.reload(request.params.id);
       return reply.code(204).send(null);
     },

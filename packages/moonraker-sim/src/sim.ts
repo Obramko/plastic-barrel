@@ -67,7 +67,45 @@ const METHODS = new Set([
   'machine.system_info',
   'server.files.list',
   'server.files.get_directory',
+  'server.spoolman.get_spool_id',
+  'server.spoolman.proxy',
+  'server.spoolman.post_spool_id',
 ]);
+
+/** A spool in the simulated Spoolman, with the fields of Spoolman's spool the adapter reads. */
+export interface SimSpool {
+  id: number;
+  /** Spoolman's filament id; 1 when left out. */
+  filamentId?: number;
+  material: string;
+  /** Hex digits without `#`, as Spoolman keeps them. */
+  colourHex: string;
+  remainingG: number;
+  initialG: number;
+  /** Archived spools are left out of a list unless it asks for them. */
+  archived?: boolean;
+}
+
+/** What the simulated Spoolman starts with. */
+export interface SimSpoolman {
+  spools: SimSpool[];
+  /** The active spool's id, or null for none. */
+  activeId: number | null;
+}
+
+/** A spool as Spoolman answers it; a spool with less than its initial weight has been used. */
+function spoolmanSpool(spool: SimSpool): Record<string, unknown> {
+  const used = Math.max(0, spool.initialG - spool.remainingG);
+  return {
+    id: spool.id,
+    first_used: used > 0 ? '2026-10-20T08:00:00Z' : null,
+    remaining_weight: spool.remainingG,
+    initial_weight: spool.initialG,
+    used_weight: used,
+    archived: spool.archived === true,
+    filament: { id: spool.filamentId ?? 1, material: spool.material, color_hex: spool.colourHex },
+  };
+}
 
 /** When every simulated config file was last changed, in Unix seconds. */
 const CONFIG_MODIFIED_S = 1_793_000_000;
@@ -310,6 +348,9 @@ export class MoonrakerSim {
   #webcams: Record<string, unknown>[] = [];
   /** The mesh the next print start probes, or null for a start that probes nothing. */
   #meshOnPrintStart: MeshMatrix | null = null;
+  /** The simulated Spoolman; null while the printer has none. */
+  #spoolman: { spools: Map<number, SimSpool>; activeId: number | null } | null = null;
+  #spoolmanDown = false;
   /** Open MJPEG streams, so `stop` can end them. */
   #streams = new Set<ServerResponse>();
 
@@ -324,12 +365,24 @@ export class MoonrakerSim {
   }
 
   static async start(
-    options: { apiKey?: string; port?: number; lenientIdentify?: boolean } = {},
+    options: {
+      apiKey?: string;
+      port?: number;
+      lenientIdentify?: boolean;
+      /** Gives the printer a Spoolman: `server.info` lists the component and the spoolman methods answer. */
+      spoolman?: SimSpoolman;
+    } = {},
   ): Promise<MoonrakerSim> {
     const server = createServer((req, res) => sim.#serveHttp(req, res));
     const wss = new WebSocketServer({ noServer: true });
     const sim = new MoonrakerSim(server, wss, options.apiKey ?? null);
     sim.#lenientIdentify = options.lenientIdentify ?? false;
+    if (options.spoolman !== undefined) {
+      sim.#spoolman = {
+        spools: new Map(options.spoolman.spools.map((spool) => [spool.id, { ...spool }])),
+        activeId: options.spoolman.activeId,
+      };
+    }
     server.on('upgrade', (req, socket, head) => {
       if (req.url !== '/websocket') {
         socket.destroy();
@@ -558,6 +611,27 @@ export class MoonrakerSim {
     this.#broadcast('notify_webcams_changed', [{ webcams: structuredClone(this.#webcams) }]);
   }
 
+  /** Changes the grams left on a spool of the simulated Spoolman. */
+  setSpoolRemaining(id: number, remainingG: number): void {
+    const spool = this.#spoolman?.spools.get(id);
+    if (spool === undefined) throw new Error(`No simulated spool ${id}`);
+    spool.remainingG = remainingG;
+  }
+
+  /** Makes a spool the active one, as a person does in Spoolman or on the printer's screen, and tells clients. */
+  setActiveSpool(id: number | null): void {
+    const spoolman = this.#spoolman;
+    if (spoolman === null) throw new Error('The simulated printer has no Spoolman');
+    if (id !== null && !spoolman.spools.has(id)) throw new Error(`No simulated spool ${id}`);
+    spoolman.activeId = id;
+    this.#broadcast('notify_active_spool_set', [{ spool_id: id }]);
+  }
+
+  /** Makes every Spoolman call fail, as Moonraker does while Spoolman cannot be reached. */
+  setSpoolmanDown(down: boolean): void {
+    this.#spoolmanDown = down;
+  }
+
   /**
    * Loads filament into the runout sensor or runs out. Running out while a print runs pauses it, as
    * Klipper's `pause_on_runout` does, unless the sensor is switched off.
@@ -707,7 +781,12 @@ export class MoonrakerSim {
         return {
           klippy_connected: this.#klippy !== 'disconnected',
           klippy_state: this.#klippy,
-          components: ['webcam', 'history', 'file_manager'],
+          components: [
+            'webcam',
+            'history',
+            'file_manager',
+            ...(this.#spoolman === null ? [] : ['spoolman']),
+          ],
           failed_components: [],
           warnings: [...this.#warnings],
           moonraker_version: 'v0.9.3-sim',
@@ -783,8 +862,63 @@ export class MoonrakerSim {
           system_uptime: UPTIME_S,
           websocket_connections: this.#connections.size,
         };
+      case 'server.spoolman.get_spool_id':
+      case 'server.spoolman.proxy':
+      case 'server.spoolman.post_spool_id':
+        return this.#spoolmanCall(method, params);
       default:
         throw new RpcError(-32601, `Method not found: ${method}`);
+    }
+  }
+
+  #spoolmanCall(method: string, params: Record<string, unknown>): unknown {
+    const spoolman = this.#spoolman;
+    if (spoolman === null) throw new RpcError(-32601, `Method not found: ${method}`);
+    if (this.#spoolmanDown) throw new RpcError(503, 'Spoolman is not reachable');
+    switch (method) {
+      case 'server.spoolman.get_spool_id':
+        return { spool_id: spoolman.activeId };
+      case 'server.spoolman.post_spool_id': {
+        const id = params.spool_id;
+        if (typeof id !== 'number' || !spoolman.spools.has(id)) {
+          throw new RpcError(404, `No spool ${String(id)}`);
+        }
+        this.setActiveSpool(id);
+        return { spool_id: id };
+      }
+      default: {
+        if (params.request_method !== 'GET') {
+          throw new RpcError(400, 'The simulated Spoolman answers only GET');
+        }
+        // Version 1, Moonraker's default, passes Spoolman's answer and errors on as they are;
+        // version 2 wraps both in `{ response, error }`.
+        const v2 = params.use_v2_response === true;
+        const answer = (response: unknown) => (v2 ? { response, error: null } : response);
+        const path = String(params.path);
+        const query =
+          params.query === undefined || params.query === null ? '' : String(params.query);
+        const one = /^\/v1\/spool\/(\d+)$/.exec(path);
+        if (one !== null && query === '') {
+          const spool = spoolman.spools.get(Number(one[1]));
+          if (spool !== undefined) return answer(spoolmanSpool(spool));
+          const message = `No spool with ID ${one[1]} found.`;
+          if (v2) return { response: null, error: { status_code: 404, message } };
+          throw new RpcError(404, message);
+        }
+        const list = /^filament\.id=(\d+)&allow_archived=(true|false)$/.exec(query);
+        if (path !== '/v1/spool' || list === null) {
+          throw new RpcError(
+            400,
+            'The simulated Spoolman answers GET /v1/spool/<id> and GET /v1/spool with the query filament.id=<id>&allow_archived=<bool>',
+          );
+        }
+        const spools = [...spoolman.spools.values()].filter(
+          (spool) =>
+            (spool.filamentId ?? 1) === Number(list[1]) &&
+            (list[2] === 'true' || spool.archived !== true),
+        );
+        return answer(spools.map(spoolmanSpool));
+      }
     }
   }
 

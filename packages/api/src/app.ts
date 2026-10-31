@@ -17,11 +17,15 @@ import {
   type FarmSecretRepository,
   type FileStore,
   IMAGE_MEDIA_TYPES,
+  type LocationRepository,
   type NotificationRepository,
   type PlaceRepository,
+  type PowerSourceRepository,
+  type PrintBlockRepository,
   type PrinterLogRepository,
   type PrinterModelRepository,
   type PrinterRepository,
+  type ScheduleRepository,
   type SettingsRepository,
 } from '@plastic-barrel/db';
 import Fastify, { type FastifyInstance } from 'fastify';
@@ -34,6 +38,8 @@ import { registerEvents } from './events.ts';
 import { registerUploadParsers } from './files.ts';
 import { NotificationChanges } from './notification-changes.ts';
 import type { PermissionRegistry } from './permissions.ts';
+import { PrintBlocks } from './print-blocks.ts';
+import { holdAudience } from './recipients.ts';
 import { authRoutes } from './routes/auth.ts';
 import { bedMeasurementRoutes } from './routes/bed-measurements.ts';
 import { catalogRoutes } from './routes/catalog.ts';
@@ -42,17 +48,25 @@ import { configBackupRoutes } from './routes/config-backups.ts';
 import { githubTokenRoutes } from './routes/github-token.ts';
 import { holdRoutes } from './routes/hold.ts';
 import { imageRoutes } from './routes/images.ts';
+import { locationRoutes } from './routes/locations.ts';
 import { notificationRoutes } from './routes/notifications.ts';
 import { permissionRoutes } from './routes/permissions.ts';
 import { placeRoutes } from './routes/places.ts';
+import { powerSourceRoutes } from './routes/power-sources.ts';
+import { presenceRoutes } from './routes/presence.ts';
+import { printBlockRoutes } from './routes/print-blocks.ts';
 import { printerModelRoutes } from './routes/printer-models.ts';
 import { printerRoutes } from './routes/printers.ts';
 import { roleRoutes } from './routes/roles.ts';
+import { roundRoutes } from './routes/rounds.ts';
+import { scheduleRoutes } from './routes/schedules.ts';
 import { settingOverrideRoutes } from './routes/setting-overrides.ts';
 import { settingsRoutes } from './routes/settings.ts';
+import { spoolRoutes } from './routes/spools.ts';
 import { tokenRoutes } from './routes/tokens.ts';
 import { userRoutes } from './routes/users.ts';
 import { visitRoutes } from './routes/visit.ts';
+import { SchedulerInputs } from './scheduler-input.ts';
 import { registerSecurityHeaders } from './security-headers.ts';
 import { SettingsService } from './settings.ts';
 import { registerWebApp } from './static.ts';
@@ -66,6 +80,10 @@ export interface AppDeps {
   channels: ChannelRepository;
   printers: PrinterRepository;
   places: PlaceRepository;
+  locations: LocationRepository;
+  powerSources: PowerSourceRepository;
+  printBlocks: PrintBlockRepository;
+  schedules: ScheduleRepository;
   models: PrinterModelRepository;
   /** Stored files (file storage design); routes that take or send files use it. */
   files: FileStore;
@@ -92,8 +110,8 @@ export interface AppDeps {
 }
 
 /**
- * Keeps the farm's health limits and the farm values of the settings a model and a printer may
- * override equal to the farm settings, now and after every change.
+ * Keeps the farm values of the settings a model and a printer may override equal to the farm
+ * settings, now and after every change.
  */
 async function followFarmSettings(
   app: FastifyInstance,
@@ -102,10 +120,6 @@ async function followFarmSettings(
 ): Promise<void> {
   const apply = async () => {
     const effective = effectiveSettings(await settings.farm(), {});
-    farm.setHealthLimits({
-      hostTemperatureC: effective.hostTemperatureLimitC,
-      mcuTemperatureC: effective.mcuTemperatureLimitC,
-    });
     await farm.setFarmSettings(
       Object.fromEntries(PRINTER_SETTING_KEYS.map((key) => [key, effective[key]])),
     );
@@ -171,6 +185,27 @@ async function startConfigBackups(
   return backups;
 }
 
+/**
+ * Keeps the open print blocks and the farm settings they depend on in memory (scheduler spec 5):
+ * read now and again after every change of the farm settings.
+ */
+async function followPrintBlocks(
+  app: FastifyInstance,
+  blocks: PrintBlocks,
+  settings: SettingsService,
+): Promise<void> {
+  await blocks.load();
+  const stop = settings.onChange((change) => {
+    if (change.userId !== null) return;
+    blocks.load().then(
+      () => blocks.schedule.refresh(),
+      (error: unknown) =>
+        app.log.warn({ error }, 'Could not apply the new farm settings to blocks'),
+    );
+  });
+  app.addHook('onClose', async () => stop());
+}
+
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const app = Fastify({ logger: deps.logger ?? false });
   const settings = new SettingsService(deps.settings, deps.clock);
@@ -194,9 +229,21 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   registerErrorHandler(app);
   registerSecurityHeaders(app);
   registerAuth(app, deps.accounts, deps.clock);
+  const rounds = new SchedulerInputs({ ...deps, settings });
+  app.addHook('onClose', async () => rounds.close());
   await followFarmSettings(app, deps.farm, settings);
   const backups = await startConfigBackups(app, deps, settings);
   registerUploadParsers(app, IMAGE_MEDIA_TYPES);
+  const blocks = new PrintBlocks({
+    repository: deps.printBlocks,
+    farm: deps.farm,
+    settings,
+    clock: deps.clock,
+    hooks: deps.hooks,
+    onError: (error, tap) => app.log.warn({ err: error, tap }, 'blockChanged listener failed'),
+  });
+  await followPrintBlocks(app, blocks, settings);
+  deps.farm.setAudienceResolver(holdAudience({ ...deps, settings }));
 
   app.get(
     '/api/health',
@@ -219,7 +266,13 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   bedMeasurementRoutes(app, deps);
   configBackupRoutes(app, { ...deps, backups });
   holdRoutes(app, deps);
+  printBlockRoutes(app, { ...deps, settings, blocks });
   placeRoutes(app, deps);
+  locationRoutes(app, { ...deps, blocks });
+  powerSourceRoutes(app, deps);
+  spoolRoutes(app, { ...deps, settings });
+  scheduleRoutes(app, deps);
+  presenceRoutes(app, { ...deps, settings });
   printerModelRoutes(app, deps);
   imageRoutes(app, deps);
   catalogRoutes(app, { catalog, clock: deps.clock });
@@ -228,8 +281,16 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   channelRoutes(app, { ...deps, settings });
   settingsRoutes(app, { settings });
   settingOverrideRoutes(app, { ...deps, settings });
-  visitRoutes(app, { ...deps, settings });
-  await registerEvents(app, { ...deps, settings, notificationChanges, accountChanges });
+  visitRoutes(app, { ...deps, settings, blocks, rounds });
+  roundRoutes(app, { rounds, farm: deps.farm });
+  await registerEvents(app, {
+    ...deps,
+    settings,
+    rounds,
+    notificationChanges,
+    accountChanges,
+    blocks,
+  });
   if (deps.webDist != null) await registerWebApp(app, deps.webDist);
   return app;
 }

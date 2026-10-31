@@ -111,7 +111,15 @@ export type NeedsCheckReason =
   | 'print_failed'
   | 'print_cancelled'
   | 'left_out_of_service'
-  | 'unclean_shutdown';
+  | 'unclean_shutdown'
+  | 'restart'
+  | 'reconnected';
+
+/**
+ * Why the manager could not see the printer before its first snapshot online: the manager started
+ * again, or the connection to the printer was lost (spec 4.1.4, H11).
+ */
+export type SightRegained = 'restart' | 'reconnected';
 
 /** The farm-side state of a printer that survives restarts (spec 4.1). */
 export interface PrinterRuntime {
@@ -200,9 +208,22 @@ const FINISHED_JOB_STATES: ReadonlySet<JobState> = new Set(['complete', 'cancell
 /**
  * Folds a new adapter snapshot into the runtime state: the needs-check latch (spec 4.1.4) and whether
  * the plate is cleared (spec 4.2.5, 4.2.12). Snapshots taken while offline carry stale data and change
- * nothing, so a network or Moonraker drop never looks like a job transition.
+ * nothing, so a network or Moonraker drop never looks like a job transition. `regained` is set on the
+ * first snapshot online after the manager could not see the printer: then a printer that is not
+ * printing or paused is latched, since someone may have printed on it, cleared it or taken it apart
+ * meanwhile, and one printing or paused is adopted as it is.
  */
-export function applySnapshot(runtime: PrinterRuntime, snapshot: PrinterSnapshot): PrinterRuntime {
+export function applySnapshot(
+  runtime: PrinterRuntime,
+  snapshot: PrinterSnapshot,
+  regained: SightRegained | null = null,
+): PrinterRuntime {
+  const next = foldSnapshot(runtime, snapshot);
+  if (regained === null || snapshot.connection !== 'online' || plateInUse(snapshot)) return next;
+  return latchEvent(next, regained);
+}
+
+function foldSnapshot(runtime: PrinterRuntime, snapshot: PrinterSnapshot): PrinterRuntime {
   if (snapshot.connection !== 'online') {
     return runtime;
   }

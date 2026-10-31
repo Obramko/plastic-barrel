@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "sim": "node scheduler-sim/sim.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {

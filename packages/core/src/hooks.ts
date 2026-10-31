@@ -6,6 +6,7 @@ import type { OpenWarning } from './health.ts';
 import type { ClearingHold } from './hold.ts';
 import type { OnMyWay } from './on-my-way.ts';
 import type { NeedsCheckReason, PrinterMode, PrinterSnapshot, TechnicalState } from './printer.ts';
+import type { PresenceChange, Spool } from './scheduler/model.ts';
 
 /** The cell a printer stands in (spec 3.1a); `row` and `column` count from 0. */
 export interface PrinterPlace {
@@ -14,6 +15,42 @@ export interface PrinterPlace {
   name: string;
   row: number;
   column: number;
+}
+
+/** The location a printer is in (spec 3.1, 5.1.7), with its name so a client need not ask for it. */
+export interface PrinterLocation {
+  id: string;
+  name: string;
+}
+
+/**
+ * The power source a printer draws from while it heats and what that costs (spec 4.4, scheduler spec
+ * 7), with the source's name so a client need not ask for it. A printer without one has no limit.
+ */
+export interface PrinterPower {
+  sourceId: string;
+  sourceName: string;
+  /** Units of the source's capacity the printer holds while it heats. */
+  cost: number;
+}
+
+/** Who is on the way to one location after a change (spec 4.8.6a). */
+export interface OnMyWayChange {
+  locationId: string;
+  /** The answer in force there now, or null when nobody is on the way. */
+  onMyWay: OnMyWay | null;
+}
+
+/** A power source whose capacity changed (spec 4.4); the plan that counted on the old one is stale. */
+export interface PowerChange {
+  sourceId: string;
+}
+
+/** Presence at one location changed (scheduler spec 4.1, 4.2). */
+export interface PresenceChanged {
+  locationId: string;
+  /** The announced change that caused it, or null for a schedule, hours or exception write. */
+  change: PresenceChange | null;
 }
 
 /**
@@ -58,6 +95,10 @@ export interface PrinterView {
   name: string;
   tags: string[];
   place: PrinterPlace | null;
+  /** The location of the printer's place; the default location for a printer without a place. */
+  location: PrinterLocation;
+  /** The printer's power source and start cost; null without a source, which means no limit. */
+  power: PrinterPower | null;
   /** The printer's profile (spec 3.2b), or null for none. */
   profileId: string | null;
   photo: PrinterPhoto | null;
@@ -106,6 +147,11 @@ export interface PrinterView {
   warnings: OpenWarning[];
   /** The bed level check for this printer (bed level spec 3 and 10.1). */
   bedLevel: BedLevelView;
+  /**
+   * The filament loaded (scheduler spec 8.1): the active Spoolman spool, or a filament a person
+   * entered by hand (I18), which wins; null when neither is known.
+   */
+  spool: Spool | null;
 }
 
 export type NotificationKind =
@@ -120,7 +166,13 @@ export type NotificationKind =
   | 'catalog_rate_limited'
   | 'clearing_hold_set'
   | 'clearing_hold_changed'
-  | 'clearing_hold_ended';
+  | 'clearing_hold_ended'
+  /** A print block was set, changed or lifted (scheduler spec 5.8); about the farm, not a printer. */
+  | 'print_block_set'
+  | 'print_block_changed'
+  | 'print_block_lifted'
+  /** An order's forecast misses its deadline (scheduler spec 6.8). */
+  | 'deadline_at_risk';
 
 /** What a notification about the clearing hold says (spec 4.2.15). */
 export interface HoldNotice {
@@ -153,13 +205,20 @@ export interface FarmNotification {
   /**
    * Why: for `needs_check` the reason for the check, for `printer_warning` the condition; for
    * `catalog_rate_limited`, `token` when the refused requests carried a token and `anonymous` when
-   * not; null for every other kind.
+   * not; for the `print_block_*` kinds the block's note; null for every other kind.
    */
   reason: string | null;
   /** The hold, for the `clearing_hold_*` kinds; null for every other kind. */
   hold: HoldNotice | null;
   /** The bed numbers, for a `printer_warning` about a bed out of level; null for every other kind. */
   bed: BedNotice | null;
+  /**
+   * The people it is for (H10): the centre, its badge, the event stream and the bots show it only to
+   * them. Null means everyone, as for every notification before recipients existed.
+   */
+  recipientIds: string[] | null;
+  /** Whether the group chats get it too: every group chat whose binding covers its subject. */
+  toGroupChats: boolean;
   createdAt: Date;
 }
 
@@ -182,8 +241,24 @@ export interface FarmHooks {
   notification: AsyncParallelHook<[FarmNotification]>;
   /** The clearing hold was set, changed or ended; carries the hold now in force, or null. */
   holdChanged: AsyncParallelHook<[ClearingHold | null]>;
-  /** Someone said they are on their way, or stopped being on it; carries who is now, or null. */
-  onMyWayChanged: AsyncParallelHook<[OnMyWay | null]>;
+  /** A print block was set, changed or lifted; carries its id. The blocks in force are read afresh. */
+  blockChanged: AsyncParallelHook<[{ blockId: string }]>;
+  /**
+   * Someone said they are on their way to a location, or stopped being on it; carries the location
+   * and who is on the way there now, or null.
+   */
+  onMyWayChanged: AsyncParallelHook<[OnMyWayChange]>;
+  /** The capacity of a power source changed; carries the source. A change of name raises nothing. */
+  powerChanged: AsyncParallelHook<[PowerChange]>;
+  /** Units of a power source became free (scheduler spec 3.1 `power_freed`); carries the source. */
+  powerFreed: AsyncParallelHook<[PowerChange]>;
+  /** Someone replaced the spool on a printer (spec 4.5.5); the plan that ran it out is stale. */
+  spoolReplaced: AsyncParallelHook<[{ printerId: string }]>;
+  /**
+   * A schedule, the staffed hours, an exception or an announced change was written at a location;
+   * carries the location and, for an announced change, the change.
+   */
+  presenceChanged: AsyncParallelHook<[PresenceChanged]>;
   beforeStart: AsyncSeriesBailHook<[GuardContext], GuardVerdict | undefined>;
 }
 
@@ -193,7 +268,12 @@ export function createFarmHooks(): FarmHooks {
     printerRemoved: new AsyncParallelHook(['printer']),
     notification: new AsyncParallelHook(['notification']),
     holdChanged: new AsyncParallelHook(['hold']),
-    onMyWayChanged: new AsyncParallelHook(['onMyWay']),
+    blockChanged: new AsyncParallelHook(['change']),
+    onMyWayChanged: new AsyncParallelHook(['change']),
+    powerChanged: new AsyncParallelHook(['change']),
+    powerFreed: new AsyncParallelHook(['change']),
+    spoolReplaced: new AsyncParallelHook(['change']),
+    presenceChanged: new AsyncParallelHook(['change']),
     beforeStart: new AsyncSeriesBailHook(['context']),
   };
 }

@@ -68,6 +68,7 @@ erDiagram
     timestamptz ends_at
     timestamptz ended_at
     text ended_by_name
+    jsonb announce
   }
   config_blobs {
     uuid printer_id PK,FK
@@ -106,6 +107,20 @@ erDiagram
     bytea bytes
     timestamptz created_at
   }
+  location_hours {
+    uuid location_id PK,FK
+    jsonb weekly
+    timestamptz updated_at
+  }
+  locations {
+    uuid id PK
+    text name
+    text time_zone
+    boolean is_default
+    integer sort
+    timestamptz last_visit_at
+    timestamptz created_at
+  }
   notification_reads {
     uuid user_id PK,FK
     uuid notification_id PK,FK
@@ -122,6 +137,8 @@ erDiagram
     text hold_by
     timestamptz hold_ends_at
     jsonb bed
+    uuid__ recipient_ids
+    boolean to_group_chats
   }
   on_my_way {
     uuid id PK
@@ -132,6 +149,13 @@ erDiagram
     timestamptz ended_at
     text end_reason
     boolean reminds_again
+    uuid location_id FK
+  }
+  person_schedules {
+    uuid user_id PK,FK
+    uuid location_id PK,FK
+    jsonb weekly
+    timestamptz updated_at
   }
   places {
     uuid id PK
@@ -141,6 +165,47 @@ erDiagram
     integer columns
     integer sort
     timestamptz created_at
+    uuid location_id FK
+  }
+  power_sources {
+    uuid id PK
+    uuid location_id FK
+    text name
+    integer capacity
+    timestamptz created_at
+  }
+  presence_changes {
+    uuid id PK
+    uuid user_id FK
+    uuid location_id FK
+    text kind
+    timestamptz at
+    timestamptz from_at
+    timestamptz to_at
+    timestamptz said_at
+    uuid said_by_id FK
+    text said_by_name
+  }
+  print_blocks {
+    uuid id PK
+    text scope_kind
+    uuid scope_id
+    text note
+    text timing_kind
+    timestamptz once_from
+    timestamptz once_until
+    jsonb weekly
+    integer overrun_min
+    integer preheat_before_end_min
+    boolean auto_start_after
+    boolean measurements_allowed
+    jsonb announce
+    uuid set_by_id FK
+    text set_by
+    timestamptz created_at
+    timestamptz updated_at
+    timestamptz lifted_at
+    text lifted_by
   }
   printer_log {
     uuid id PK
@@ -207,12 +272,27 @@ erDiagram
     timestamptz finished_at
     text_array hidden_temperature_series
     text_array hidden_cameras
+    uuid power_source_id FK
+    integer start_cost
+    jsonb manual_filament
+    text spoolman_spool_id
   }
   roles {
     text name PK
     text_array permissions
     jsonb labels
     boolean is_admin
+  }
+  schedule_exceptions {
+    uuid id PK
+    uuid location_id FK
+    uuid user_id FK
+    date date
+    text kind
+    text from_hhmm
+    text to_hhmm
+    boolean avoid_runouts
+    timestamptz created_at
   }
   sessions {
     text id PK
@@ -266,16 +346,29 @@ erDiagram
   printers ||--o{ config_versions : "printer_id"
   stored_files |o--o{ config_versions : "sha256"
   stored_files ||--o{ file_usage : "sha256"
+  locations ||--o{ location_hours : "location_id"
   notifications ||--o{ notification_reads : "notification_id"
   users ||--o{ notification_reads : "user_id"
   printers |o--o{ notifications : "printer_id"
+  locations ||--o{ on_my_way : "location_id"
   users |o--o{ on_my_way : "user_id"
+  locations ||--o{ person_schedules : "location_id"
+  users ||--o{ person_schedules : "user_id"
+  locations ||--o{ places : "location_id"
+  locations ||--o{ power_sources : "location_id"
+  locations ||--o{ presence_changes : "location_id"
+  users |o--o{ presence_changes : "said_by_id"
+  users |o--o{ presence_changes : "user_id"
+  users |o--o{ print_blocks : "set_by_id"
   printers ||--o{ printer_log : "printer_id"
   stored_files |o--o{ printer_models : "image_id"
   printer_models ||--o{ printer_profiles : "model_id"
   stored_files |o--o{ printers : "image_id"
   places |o--o{ printers : "place_id"
+  power_sources |o--o{ printers : "power_source_id"
   printer_profiles |o--o{ printers : "profile_id"
+  locations ||--o{ schedule_exceptions : "location_id"
+  users |o--o{ schedule_exceptions : "user_id"
   users ||--o{ sessions : "user_id"
   stored_files ||--o{ stored_file_bytes : "sha256"
   roles ||--o{ user_roles : "role"
@@ -390,6 +483,7 @@ Clearing holds (spec 4.2.15): while one is open and its end time has not come, p
 | `ends_at` | `timestamp with time zone` | yes |  | When the hold ends by itself; null when only a person ends it. |
 | `ended_at` | `timestamp with time zone` | yes |  | When the hold was ended, by hand or at its end time; null while it is open. |
 | `ended_by_name` | `text` | yes |  | The username of whoever ended it by hand; null while open and when it ran out at its end time. |
+| `announce` | `jsonb` | no | `'{"groupChats": false, "recipients": "nobody"}'::jsonb` | Whom the hold’s changes are told to, the same choice a print block offers: recipients (nobody, on_shift, location, admins or userIds) and groupChats. The end of a hold that ran out uses it; nobody for holds that had ended before this existed, everyone at a location and the group chats for one still open then. |
 
 - Primary key: `id`
 - `set_by_id` → [`users`](#users)`.id` (on delete set null)
@@ -479,6 +573,36 @@ Pictures from before file storage: a read-only copy of what migration 0029 moved
 - Check: `CHECK ((id ~ '^[0-9a-f]{64}$'::text))`
 - Check: `CHECK ((media_type = ANY (ARRAY['image/png'::text, 'image/jpeg'::text, 'image/webp'::text])))`
 
+## location_hours
+
+A location's staffed hours (scheduler spec 4.1a): when someone is there, without saying who.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `location_id` | `uuid` | no |  | The location. |
+| `weekly` | `jsonb` | no | `'[]'::jsonb` | Array of stretches in the same shape as person_schedules.weekly. |
+| `updated_at` | `timestamp with time zone` | no |  | When the hours were last set. |
+
+- Primary key: `location_id`
+- `location_id` → [`locations`](#locations)`.id` (on delete cascade)
+
+## locations
+
+Sites of the farm (spec 3.1, 5.1.7), each with its own places, printers, schedule and time zone. One default location exists from the start and cannot be deleted.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
+| `name` | `text` | no |  | Name shown to people, such as "Farm" or "Home". |
+| `time_zone` | `text` | yes |  | IANA time zone the location's wall times are read in; null uses the farm's. |
+| `is_default` | `boolean` | no | `false` | Whether this is the default location: printers without a place belong to it. Exactly one row has it. |
+| `sort` | `integer` | no | `0` | Order in lists; lower comes first. |
+| `last_visit_at` | `timestamp with time zone` | yes |  | The last time a person acted at this location (spec 2.1.8); null before the first visit. |
+| `created_at` | `timestamp with time zone` | no | `now()` | When the location was created. |
+
+- Primary key: `id`
+- Referenced by: [`location_hours`](#location_hours)`.location_id`, [`on_my_way`](#on_my_way)`.location_id`, [`person_schedules`](#person_schedules)`.location_id`, [`places`](#places)`.location_id`, [`power_sources`](#power_sources)`.location_id`, [`presence_changes`](#presence_changes)`.location_id`, [`schedule_exceptions`](#schedule_exceptions)`.location_id`
+
 ## notification_reads
 
 Which notifications each person has read; a notification without a row is unread for them.
@@ -509,6 +633,8 @@ Events shown in the notification centre and sent to channels.
 | `hold_by` | `text` | yes |  | For the clearing hold kinds: who set, changed or ended the hold; null for other kinds and when the hold ran out at its end time. |
 | `hold_ends_at` | `timestamp with time zone` | yes |  | For the clearing hold kinds: when the hold ends or ended by itself; null for other kinds and for a hold without an end time. |
 | `bed` | `jsonb` | yes |  | For a `printer_warning` about a bed out of level: `{ kind, deviationMm, limitMm }`, the kind of measurement (`quick` or `controlled`), how far the bed deviates and the limit it was judged against, in millimetres; null for other kinds. |
+| `recipient_ids` | `uuid[]` | yes |  | The people the notification is for (H10); the centre, the event stream and the bots show it only to them. Null means everyone, as for every notification before recipients existed. |
+| `to_group_chats` | `boolean` | no | `true` | Whether the group chats get it too: every group chat whose binding covers its subject. |
 
 - Primary key: `id`
 - `printer_id` → [`printers`](#printers)`.id` (on delete set null)
@@ -516,7 +642,7 @@ Events shown in the notification centre and sent to channels.
 
 ## on_my_way
 
-Answers of "I'm going" to visit reminders (spec 4.8.6a): who is on the way to the farm, since when and until when. Ended ones stay as history; at most one is open.
+Answers of "I'm going" to visit reminders (spec 4.8.6a): who is on the way to a location, since when and until when. Ended ones stay as history; at most one is open per location.
 
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
@@ -528,12 +654,29 @@ Answers of "I'm going" to visit reminders (spec 4.8.6a): who is on the way to th
 | `ended_at` | `timestamp with time zone` | yes |  | When it ended; for a timeout, the time it ran out. Null while it is open. |
 | `end_reason` | `text` | yes |  | Why it ended: visit (a visit was recorded), cancelled (they took it back), timed_out (the time ran out) or replaced (someone else answered). Null while it is open. |
 | `reminds_again` | `boolean` | no | `false` | Whether its end reminded everyone again: a cancel or a timeout, but not a cancel within two minutes of answering, and at most once in five minutes. |
+| `location_id` | `uuid` | no |  | The location they are on the way to. Deleting the location deletes its rows. |
 
 - Primary key: `id`
+- `location_id` → [`locations`](#locations)`.id` (on delete cascade)
 - `user_id` → [`users`](#users)`.id` (on delete set null)
 - Check: `CHECK (((ended_at IS NULL) = (end_reason IS NULL)))`
 - Check: `CHECK ((end_reason = ANY (ARRAY['visit'::text, 'cancelled'::text, 'timed_out'::text, 'replaced'::text])))`
 - Check: `CHECK ((until > since))`
+
+## person_schedules
+
+A person's weekly schedule at one location (scheduler spec 4.1): the stretches they are usually there.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `user_id` | `uuid` | no |  | The person. |
+| `location_id` | `uuid` | no |  | The location the schedule is for. |
+| `weekly` | `jsonb` | no | `'[]'::jsonb` | Array of stretches, each with day (ISO weekday, 1 is Monday), from and to (local "HH:MM"; a to at or before from ends the next day). |
+| `updated_at` | `timestamp with time zone` | no |  | When the schedule was last set. |
+
+- Primary key: `user_id`, `location_id`
+- `location_id` → [`locations`](#locations)`.id` (on delete cascade)
+- `user_id` → [`users`](#users)`.id` (on delete cascade)
 
 ## places
 
@@ -548,12 +691,89 @@ A named spot where printers stand: a rack, a table or the floor, with a grid of 
 | `columns` | `integer` | no |  | Number of columns in the grid, 1 to 20. |
 | `sort` | `integer` | no | `0` | Order of the place in lists; lower comes first. |
 | `created_at` | `timestamp with time zone` | no | `now()` | When the place was added. |
+| `location_id` | `uuid` | no |  | The location the place is at; its printers belong to that location. |
 
 - Primary key: `id`
+- `location_id` → [`locations`](#locations)`.id` (on delete no action)
 - Check: `CHECK (((columns >= 1) AND (columns <= 20)))`
 - Check: `CHECK ((kind = ANY (ARRAY['rack'::text, 'table'::text, 'floor'::text])))`
 - Check: `CHECK (((rows >= 1) AND (rows <= 20)))`
 - Referenced by: [`printers`](#printers)`.place_id`
+
+## power_sources
+
+A circuit or outlet group of a location that limits how many printers heat at once (spec 4.4, scheduler spec 7). The limit is in abstract units; each printer draws its start cost from it while it heats.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
+| `location_id` | `uuid` | no |  | The location the source is at; its printers stand there. Deleting the location deletes its sources. |
+| `name` | `text` | no |  | Name shown to people, such as "Shelf circuit". |
+| `capacity` | `integer` | no |  | How many units of start cost may be held at once; at least 1. |
+| `created_at` | `timestamp with time zone` | no | `now()` | When the source was created. |
+
+- Primary key: `id`
+- `location_id` → [`locations`](#locations)`.id` (on delete cascade)
+- Check: `CHECK ((capacity > 0))`
+- Referenced by: [`printers`](#printers)`.power_source_id`
+
+## presence_changes
+
+Changes of presence announced during the day (scheduler spec 4.2): "I stay until 23:00", "I leave at 18:00", "nobody tomorrow", "I come at 14:00". Old ones are pruned.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
+| `user_id` | `uuid` | yes |  | Whose presence changes; null means the location's staffed hours. |
+| `location_id` | `uuid` | no |  | The location. |
+| `kind` | `text` | no |  | stay_until, leave_at, not_coming or coming. |
+| `at` | `timestamp with time zone` | yes |  | The time for stay_until (until when) and leave_at (when they leave); null for the others. |
+| `from_at` | `timestamp with time zone` | yes |  | Start of the span for not_coming and coming; null for the others. |
+| `to_at` | `timestamp with time zone` | yes |  | End of the span for not_coming and coming; null for the others. |
+| `said_at` | `timestamp with time zone` | no |  | When the change was announced; changes apply in this order. |
+| `said_by_id` | `uuid` | yes |  | Who announced it; null once that account is deleted. |
+| `said_by_name` | `text` | no |  | Their username at the time. |
+
+- Primary key: `id`
+- `location_id` → [`locations`](#locations)`.id` (on delete cascade)
+- `said_by_id` → [`users`](#users)`.id` (on delete set null)
+- `user_id` → [`users`](#users)`.id` (on delete cascade)
+- Check: `CHECK ((kind = ANY (ARRAY['stay_until'::text, 'leave_at'::text, 'not_coming'::text, 'coming'::text])))`
+
+## print_blocks
+
+A window in which no new print starts, set on the farm, a location, a place or one printer (scheduler spec 5). Lifting a block keeps the row, so the history shows who set and lifted what.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
+| `scope_kind` | `text` | no |  | Where the block applies: farm, location, place or printer. |
+| `scope_id` | `uuid` | yes |  | The location, place or printer the block is on; null for the whole farm. It has no foreign key: deleting a place or a printer with an open block is refused, and deleting a location lifts its blocks. |
+| `note` | `text` | no |  | Why, in the author's words, such as "neighbours sleep". People read it; the scheduler never does. |
+| `timing_kind` | `text` | no |  | once (one span, from once_from until once_until) or weekly (stretches every week). |
+| `once_from` | `timestamp with time zone` | yes |  | Start of a one-off block; null means "already in force". Null for weekly ones. |
+| `once_until` | `timestamp with time zone` | yes |  | End of a one-off block; null means "until someone lifts it". Null for weekly ones. |
+| `weekly` | `jsonb` | yes |  | For a weekly block, an array of stretches, each with day (ISO weekday, 1 is Monday), from and to (local "HH:MM"; a to at or before from ends the next day); null for one-off ones. |
+| `overrun_min` | `integer` | no |  | A print may still run this many minutes after the window begins; 0 means prints end before it. |
+| `preheat_before_end_min` | `integer` | no |  | Pre-heat may begin this many minutes before the window ends; 0 means no pre-heat inside the window. |
+| `auto_start_after` | `boolean` | no |  | Whether the scheduler starts reserved prints by itself when the window ends; false waits for a start confirmation. |
+| `measurements_allowed` | `boolean` | no |  | Whether an automatic bed measurement may run inside the window. |
+| `announce` | `jsonb` | no |  | Whom the author told when they set, changed or lifted the block: recipients (nobody, on_shift, location, admins or userIds) and groupChats. |
+| `set_by_id` | `uuid` | yes |  | Who set or last changed the block; null once that account is deleted. |
+| `set_by` | `text` | no |  | Their username at the time. |
+| `created_at` | `timestamp with time zone` | no |  | When the block was created. |
+| `updated_at` | `timestamp with time zone` | no |  | When the block was last changed or lifted. |
+| `lifted_at` | `timestamp with time zone` | yes |  | When someone lifted the block; null while it is in force or scheduled. |
+| `lifted_by` | `text` | yes |  | Who lifted it, as a username; null while it is not lifted. |
+
+- Primary key: `id`
+- `set_by_id` → [`users`](#users)`.id` (on delete set null)
+- Check: `CHECK ((overrun_min >= 0))`
+- Check: `CHECK ((preheat_before_end_min >= 0))`
+- Check: `CHECK ((scope_kind = ANY (ARRAY['farm'::text, 'location'::text, 'place'::text, 'printer'::text])))`
+- Check: `CHECK (((scope_kind = 'farm'::text) = (scope_id IS NULL)))`
+- Check: `CHECK ((timing_kind = ANY (ARRAY['once'::text, 'weekly'::text])))`
+- Check: `CHECK ((((timing_kind = 'weekly'::text) = (weekly IS NOT NULL)) AND ((timing_kind = 'once'::text) OR ((once_from IS NULL) AND (once_until IS NULL)))))`
 
 ## printer_log
 
@@ -646,7 +866,7 @@ A printer the farm manages, reached through one adapter.
 | `api_key_encrypted` | `text` | yes |  | Printer API key encrypted with AES-256-GCM (`PB_SECRET_KEY`); never returned by the API. |
 | `tags` | `text[]` | no | `'{}'::text[]` | Free-form tags used to match plates and queues to printers. |
 | `mode` | `text` | no | `'auto'::text` | Set by people: `auto` (the scheduler may use it), `manual`, `out_of_service`. |
-| `needs_check_reason` | `text` | yes |  | Why the printer needs a check by a person before it may run again; null when it does not. |
+| `needs_check_reason` | `text` | yes |  | Why the printer needs a check by a person before it may run again; null when it does not. `restart` and `reconnected`: the manager started again, or lost and regained the connection, while the printer was not printing or paused (spec 4.1.4). |
 | `ever_connected` | `boolean` | no | `false` | Whether the manager has ever reached the printer; the first connection sets a check. |
 | `plate_cleared` | `boolean` | no | `true` | Whether the bed is known to be empty and ready for the next print. |
 | `last_job_state` | `text` | yes |  | Last job state seen, so a restart does not replay an old job as a new transition. |
@@ -660,17 +880,23 @@ A printer the farm manages, reached through one adapter.
 | `finished_at` | `timestamp with time zone` | yes |  | When the manager saw the last print end and leave its plate to clear, so cooling before clearing survives a restart; null when no end is known, as for prints that ended before it was recorded. |
 | `hidden_temperature_series` | `text[]` | no | `'{}'::text[]` | Heaters and sensors, by their key in the temperature history (such as heater_bed or mcu), that the printer page leaves off its temperature chart for everyone; empty to show all. |
 | `hidden_cameras` | `text[]` | no | `'{}'::text[]` | Cameras, by the name the printer gives them, that the printer page leaves out for everyone; empty to show all. A camera the printer adds later is shown. |
+| `power_source_id` | `uuid` | yes |  | The power source the printer draws from while it heats; null for none, and the printer then has no power limit. A source in use cannot be deleted. |
+| `start_cost` | `integer` | no | `1` | Units of the power source the printer holds while it heats (spec 4.4); at least 1. |
+| `manual_filament` | `jsonb` | yes |  | A filament a person entered by hand for a printer without Spoolman (I18): `{ material, colour, remainingG, initialG }`, grams null when unknown; it wins over the Spoolman spool. Null for none. |
+| `spoolman_spool_id` | `text` | yes |  | The Spoolman spool last active on the printer, as the manager bound it ("spool replaced", spec 4.5.5) or Spoolman reported it; kept so no other printer is given that spool while this one is away. Null for none. |
 
 - Primary key: `id`
 - Unique: `place_id`, `place_row`, `place_column`
 - `image_id` → [`stored_files`](#stored_files)`.sha256` (on delete restrict)
 - `place_id` → [`places`](#places)`.id` (on delete set null)
+- `power_source_id` → [`power_sources`](#power_sources)`.id` (on delete no action)
 - `profile_id` → [`printer_profiles`](#printer_profiles)`.id` (on delete restrict)
 - Check: `CHECK ((mode = ANY (ARRAY['auto'::text, 'manual'::text, 'out_of_service'::text])))`
-- Check: `CHECK (((needs_check_reason IS NULL) OR (needs_check_reason = ANY (ARRAY['first_connection'::text, 'klipper_error'::text, 'emergency_stop'::text, 'print_failed'::text, 'print_cancelled'::text, 'left_out_of_service'::text, 'unclean_shutdown'::text]))))`
+- Check: `CHECK (((needs_check_reason IS NULL) OR (needs_check_reason = ANY (ARRAY['first_connection'::text, 'klipper_error'::text, 'emergency_stop'::text, 'print_failed'::text, 'print_cancelled'::text, 'left_out_of_service'::text, 'unclean_shutdown'::text, 'restart'::text, 'reconnected'::text]))))`
 - Check: `CHECK ((place_column >= 0))`
 - Check: `CHECK ((place_row >= 0))`
 - Check: `CHECK ((((place_row IS NULL) = (place_column IS NULL)) AND ((place_id IS NULL) OR (place_row IS NOT NULL))))`
+- Check: `CHECK ((start_cost > 0))`
 - Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`
 
 ## roles
@@ -687,6 +913,28 @@ A named set of permissions (Drupal-style RBAC). A role is built-in when the code
 - Primary key: `name`
 - Referenced by: [`user_roles`](#user_roles)`.role`
 
+## schedule_exceptions
+
+A day that differs from the weekly schedule (scheduler spec 4.1): a person's day off or an extra stretch, or the same for the location's staffed hours.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
+| `location_id` | `uuid` | no |  | The location the exception is at. |
+| `user_id` | `uuid` | yes |  | The person; null means the location's staffed hours. |
+| `date` | `date` | no |  | The local date in the location's time zone. |
+| `kind` | `text` | no |  | off (nobody that day) or present (an extra stretch from from_hhmm to to_hhmm). |
+| `from_hhmm` | `text` | yes |  | Local start "HH:MM" of a present stretch; null for off. |
+| `to_hhmm` | `text` | yes |  | Local end "HH:MM" of a present stretch; null for off. |
+| `avoid_runouts` | `boolean` | no | `false` | On a location row: whether prints are planned to avoid running out of staffed time that day. Not read on a person row. |
+| `created_at` | `timestamp with time zone` | no | `now()` | When the exception was added. |
+
+- Primary key: `id`
+- Unique: `location_id`, `user_id`, `date`
+- `location_id` → [`locations`](#locations)`.id` (on delete cascade)
+- `user_id` → [`users`](#users)`.id` (on delete cascade)
+- Check: `CHECK ((kind = ANY (ARRAY['off'::text, 'present'::text])))`
+
 ## sessions
 
 Browser sign-in sessions behind the `pb_session` cookie.
@@ -702,18 +950,18 @@ Browser sign-in sessions behind the `pb_session` cookie.
 
 ## setting_values
 
-Setting values of a printer model, a printer profile or a printer, over the farm value (ADR 0013); a missing row means the next level up applies.
+Setting values of a location, a place, a printer, a printer model, a printer profile or an order, over the farm value (ADR 0013); a missing row means the next level up applies.
 
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
-| `level` | `text` | no |  | What the value is set for: `model`, `profile` or `printer`. |
-| `target_id` | `uuid` | no |  | The id of that printer model, printer profile or printer. Deleting it deletes its rows in the same transaction. |
+| `level` | `text` | no |  | What the value is set for: `location`, `place`, `printer`, `model`, `profile` or `order`. |
+| `target_id` | `uuid` | no |  | The id of that location, place, printer, printer model, printer profile or order. Deleting it deletes its rows in the same transaction. |
 | `key` | `text` | no |  | Setting name, for example `coolingMin`. |
 | `value` | `jsonb` | no |  | JSON value; ignored when it is no longer valid for the setting or the level. |
 | `updated_at` | `timestamp with time zone` | no |  | When the value was last changed. |
 
 - Primary key: `level`, `target_id`, `key`
-- Check: `CHECK ((level = ANY (ARRAY['model'::text, 'profile'::text, 'printer'::text])))`
+- Check: `CHECK ((level = ANY (ARRAY['location'::text, 'place'::text, 'printer'::text, 'model'::text, 'profile'::text, 'order'::text])))`
 
 ## stored_file_bytes
 
@@ -795,4 +1043,4 @@ A person who can sign in.
 
 - Primary key: `id`
 - Unique: `username`
-- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.user_id`, [`sessions`](#sessions)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`
+- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.user_id`, [`person_schedules`](#person_schedules)`.user_id`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`sessions`](#sessions)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`

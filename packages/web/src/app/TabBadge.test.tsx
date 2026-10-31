@@ -3,7 +3,7 @@ import { createMemoryHistory } from '@tanstack/react-router';
 import { render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { activateLocale } from '../i18n/i18n.ts';
-import { fakeFetch, me, printer, TEST_NOW, visitPlan } from '../test/fixtures.ts';
+import { fakeFetch, me, printer, TEST_NOW, visitPlan, visitResponse } from '../test/fixtures.ts';
 import { renderInApp } from '../test/render.tsx';
 import { App } from './App.tsx';
 import type { Visit } from './api.ts';
@@ -53,7 +53,7 @@ function serve({ printers = [], plan = visitPlan(), settings = {}, visitStatus =
     if (path === '/api/printers') return { status: 200, body: printers };
     if (path === '/api/visit') {
       return visitStatus === 200
-        ? { status: 200, body: plan }
+        ? { status: 200, body: visitResponse(plan) }
         : { status: visitStatus, body: { error: 'Forbidden' } };
     }
     return { status: 404, body: { error: 'Not found' } };
@@ -208,7 +208,7 @@ describe('the signed-in shell', () => {
         return { status: 200, body: { farm: settings, mine: {}, effective: settings } };
       }
       if (path === '/api/printers') return { status: 200, body: [] };
-      if (path === '/api/visit') return { status: 200, body: visitPlan() };
+      if (path === '/api/visit') return { status: 200, body: visitResponse() };
       if (path === '/api/places' || path === '/api/notifications') {
         return { status: 200, body: [] };
       }

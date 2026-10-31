@@ -3,7 +3,8 @@ import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import { Bot, type Context } from 'grammy';
 import type { LinkCache } from './links.ts';
 import { languageOf, statusText, text } from './messages.ts';
-import { GOING, NOT_GOING } from './reminders.ts';
+import { addPresenceCommands } from './presence-commands.ts';
+import { BUTTON_DATA } from './reminders.ts';
 
 type Client = ReturnType<typeof createPlasticBarrelClient>;
 
@@ -31,6 +32,8 @@ function answerText(
   if (result.code === 'link_not_found') return texts.notLinked;
   if (result.code === 'not_on_my_way') return texts.notOnYourWay;
   if (result.code === 'no_visit_planned') return texts.noVisit;
+  if (result.code === 'location_required') return texts.locationRequired;
+  if (result.code === 'location_not_found') return texts.locationGone;
   return texts.apiDown;
 }
 
@@ -40,10 +43,12 @@ function answerText(
  * messages and channel posts with media get no answer at all. A chat links as `private` or `group`
  * from its Telegram chat type.
  *
+ * Presence commands (/leaving, /staying, /skip, /coming, /dropby) are in `presence-commands.ts`.
+ *
  * The "I'm going" and "Not going" buttons under visit reminders (spec 4.8.6a) answer for the chat's
  * user in a private chat and for the person who pressed in a group, found by their own private chat
- * with the bot (a private chat's id is the Telegram user id). Presses in chats that are not linked
- * get an empty answer and change nothing.
+ * with the bot (a private chat's id is the Telegram user id), and for the location in the button's
+ * data. Presses in chats that are not linked get an empty answer and change nothing.
  */
 export function createBot(deps: BotDeps): Bot {
   const bot = new Bot(
@@ -105,7 +110,7 @@ export function createBot(deps: BotDeps): Bot {
     return ctx.reply(statusText(language, link.timeZone, data, now));
   });
 
-  bot.callbackQuery([GOING, NOT_GOING], async (ctx) => {
+  bot.callbackQuery(BUTTON_DATA, async (ctx) => {
     const chat = await deps.links.get(address(ctx));
     if (chat === null) return ctx.answerCallbackQuery();
     const sender = ctx.chat?.type === 'private' ? chat : await deps.links.get(String(ctx.from.id));
@@ -117,15 +122,17 @@ export function createBot(deps: BotDeps): Bot {
     }
     const texts = text(sender.language);
     const path = { channel: 'telegram', address: sender.address };
-    const going = ctx.callbackQuery.data === GOING;
+    const going = ctx.match[1] === undefined;
+    // A button from before locations has none; the core takes that for the only location.
+    const query = ctx.match[2] === undefined ? {} : { locationId: ctx.match[2] };
     let result: { ok: boolean; status: number; code: string | undefined };
     try {
       const { response, error } = going
         ? await deps.client.POST('/api/channel-links/{channel}/{address}/on-my-way', {
-            params: { path },
+            params: { path, query },
           })
         : await deps.client.DELETE('/api/channel-links/{channel}/{address}/on-my-way', {
-            params: { path },
+            params: { path, query },
           });
       result = { ok: response.ok, status: response.status, code: error?.code };
     } catch (error) {
@@ -135,6 +142,12 @@ export function createBot(deps: BotDeps): Bot {
     }
     await ctx.answerCallbackQuery({ text: answerText(texts, going, result) });
     if (result.ok) await deps.onOnMyWayChange?.();
+  });
+
+  addPresenceCommands(bot, {
+    client: deps.client,
+    links: deps.links,
+    clock: deps.clock ?? systemClock,
   });
 
   // Any other text gets the help text. Photos, stickers, voice, video and documents get nothing,

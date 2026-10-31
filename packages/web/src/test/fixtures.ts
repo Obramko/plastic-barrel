@@ -6,12 +6,16 @@ import type {
   PrinterProfile,
   PrinterView,
   VisitPlan,
+  VisitResponse,
 } from '../app/api.ts';
 
 /** The time the web tests run at; views built here are as the server sent them at this moment. */
 export const TEST_NOW = new Date('2026-10-26T23:43:00Z');
 
 export const CAT_TOWER_ID = '00000000-0000-4000-8000-0000000000c1';
+
+/** The location the fixture printers and places are in. */
+export const FARM_LOCATION = { id: '00000000-0000-4000-8000-0000000000a1', name: 'Farm' };
 
 /** A rack of three rows and four columns, where the default printer stands at A1. */
 export function place(overrides: Partial<Place> = {}): Place {
@@ -22,6 +26,7 @@ export function place(overrides: Partial<Place> = {}): Place {
     rows: 3,
     columns: 4,
     sort: 0,
+    locationId: FARM_LOCATION.id,
     createdAt: '2026-10-01T00:00:00.000Z',
     ...overrides,
   };
@@ -38,6 +43,9 @@ export function printer(overrides: Partial<PrinterView> = {}): PrinterView {
     name: 'Mittens',
     tags: ['small-bed'],
     place: cell(0, 0),
+    location: FARM_LOCATION,
+    power: null,
+    spool: null,
     profileId: null,
     photo: null,
     hiddenTemperatureSeries: [],
@@ -112,11 +120,17 @@ export function visitPlan(overrides: Partial<VisitPlan> = {}): VisitPlan {
     clearMinS: 15,
     coolingMin: 0,
     idleWithinAllowance: [],
+    blocked: [],
     onHold: false,
     lastVisitAt: null,
     onMyWay: null,
     ...overrides,
   };
+}
+
+/** `GET /api/visit` for a farm of one location: the plan of the fixture location. */
+export function visitResponse(plan: VisitPlan = visitPlan()): VisitResponse {
+  return { locations: [{ location: FARM_LOCATION, plan }] };
 }
 
 export function me(overrides: Partial<Me> = {}): Me {
@@ -138,6 +152,8 @@ export function notification(overrides: Partial<Notification> = {}): Notificatio
     reason: null,
     hold: null,
     bed: null,
+    recipientIds: null,
+    toGroupChats: true,
     createdAt: '2026-10-26T23:10:00.000Z',
     readAt: null,
     ...overrides,

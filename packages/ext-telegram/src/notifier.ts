@@ -24,6 +24,16 @@ function canReceive(link: TelegramLink | null): link is TelegramLink {
   return link?.permissions.includes(NOTIFICATIONS_VIEW) === true;
 }
 
+/**
+ * Whether the notification is for this chat (H10): a private chat of one of its recipients, or of
+ * anyone when it names nobody; a group chat when it goes to the group chats.
+ */
+function addressedTo(event: FarmEvent, link: TelegramLink): boolean {
+  if (link.chatKind === 'group') return event.toGroupChats ?? true;
+  const recipients = event.recipientIds ?? null;
+  return recipients === null || recipients.includes(link.userId);
+}
+
 function canReceiveHold(link: TelegramLink): boolean {
   return [NOTIFICATIONS_VIEW, PRINTERS_OPERATE].some((name) => link.permissions.includes(name));
 }
@@ -38,9 +48,9 @@ function retryAfterS(error: unknown): number | null {
  * the farm's group window (setting `telegramGroupS`) and sent as one message in the link's language.
  * Permissions are checked when a notification arrives and again right before sending, so a user who
  * loses `notifications.view` stops getting messages. A clearing hold is announced at once, outside
- * the window, to every chat whose user has `notifications.view` or `printers.operate`, with times
- * in the link's time zone (spec 4.2.15). A chat that fails (blocked bot, rate limit) never holds up
- * the others.
+ * the window, to every chat the hold is addressed to (those it names, else all) whose user has
+ * `notifications.view` or `printers.operate`, with times in the link's time zone (spec 4.2.15). A
+ * chat that fails (blocked bot, rate limit) never holds up the others.
  */
 export class Notifier {
   readonly #options: NotifierOptions;
@@ -54,13 +64,17 @@ export class Notifier {
 
   async push(event: FarmEvent): Promise<void> {
     if (isHoldKind(event.kind) && event.hold != null) {
-      await this.#announceHold({ kind: event.kind, hold: event.hold, createdAt: event.createdAt });
+      await this.#announceHold(event, {
+        kind: event.kind,
+        hold: event.hold,
+        createdAt: event.createdAt,
+      });
       return;
     }
     const links = await this.#options.links.all();
     const groupMs = (await this.#options.links.groupS()) * 1000;
     for (const link of links) {
-      if (!canReceive(link)) continue;
+      if (!canReceive(link) || !addressedTo(event, link)) continue;
       const pending = this.#pending.get(link.address);
       if (pending !== undefined) {
         pending.events.push(event);
@@ -91,9 +105,9 @@ export class Notifier {
     void sending.finally(() => this.#sending.delete(sending));
   }
 
-  async #announceHold(message: Parameters<typeof holdText>[2]): Promise<void> {
+  async #announceHold(event: FarmEvent, message: Parameters<typeof holdText>[2]): Promise<void> {
     for (const link of await this.#options.links.all()) {
-      if (!canReceiveHold(link)) continue;
+      if (!canReceiveHold(link) || !addressedTo(event, link)) continue;
       const text = holdText(link.language, link.timeZone, message);
       // Announcements to one chat go out in order: set, then changed, then ended.
       const previous = this.#announcing.get(link.address) ?? Promise.resolve();

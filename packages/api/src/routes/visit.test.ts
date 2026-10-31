@@ -66,13 +66,16 @@ describe('GET /api/visit', () => {
       cookies: { pb_session: viewer },
     });
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({
+    const [farm] = response.json().locations;
+    expect(farm.location).toEqual({ id: expect.any(String), name: 'Farm' });
+    expect(farm.plan).toEqual({
       toleranceMin: 20,
       intervalMin: 0,
       idleAllowance: 0,
       clearMinS: 15,
       coolingMin: 0,
       idleWithinAllowance: [],
+      blocked: [],
       onHold: false,
       onMyWay: null,
       // Starting the prints confirmed their first checks.
@@ -101,7 +104,7 @@ describe('GET /api/visit', () => {
       url: '/api/visit',
       cookies: { pb_session: viewer },
     });
-    expect(visit.json().next.printers[0]).toEqual({
+    expect(visit.json().locations[0].plan.next.printers[0]).toEqual({
       id: ids.Mittens,
       name: 'Mittens',
       readyAt: '2026-10-26T03:00:00.000Z',
@@ -136,8 +139,10 @@ describe('GET /api/visit', () => {
       url: '/api/visit',
       cookies: { pb_session: viewer },
     });
-    expect(response.json().toleranceMin).toBe(0);
-    expect(response.json().next.printers.map((p: { name: string }) => p.name)).toEqual(['Mittens']);
+    expect(response.json().locations[0].plan.toleranceMin).toBe(0);
+    expect(
+      response.json().locations[0].plan.next.printers.map((p: { name: string }) => p.name),
+    ).toEqual(['Mittens']);
   });
 
   it('keeps each person’s minimum interval since the last visit for the should-go time', async () => {
@@ -152,8 +157,10 @@ describe('GET /api/visit', () => {
       t.app.inject({ method: 'GET', url: '/api/visit', cookies: { pb_session: session } });
 
     // 03:05 now; the last visit was at 03:00. Socks is ready at 03:15, Tiger at 04:05.
-    expect((await visit(viewer)).json().next.canGoAt).toBe('2026-10-26T03:05:00.000Z');
-    const plan = (await visit(pumpkin)).json();
+    expect((await visit(viewer)).json().locations[0].plan.next.canGoAt).toBe(
+      '2026-10-26T03:05:00.000Z',
+    );
+    const plan = (await visit(pumpkin)).json().locations[0].plan;
     expect(plan.intervalMin).toBe(60);
     expect(plan.next).toEqual({
       canGoAt: '2026-10-26T03:14:45.000Z',
@@ -179,7 +186,7 @@ describe('GET /api/visit', () => {
     const visit = async () =>
       (
         await t.app.inject({ method: 'GET', url: '/api/visit', cookies: { pb_session: ginger } })
-      ).json();
+      ).json().locations[0].plan;
 
     // 03:05 now: Mittens waits since 03:00, Socks is ready at 03:15 and Tiger at 04:05.
     // Mittens and Socks alone are within an allowance of 2: a person can go just before 03:15, and
@@ -222,7 +229,7 @@ describe('GET /api/visit', () => {
         url: '/api/visit',
         cookies: { pb_session: biscuit },
       });
-      return response.json();
+      return response.json().locations[0].plan;
     };
     // 03:05 now: Mittens waits since 03:00 and Socks is ready at 03:15.
     const slow = await plan(300);
@@ -237,7 +244,7 @@ describe('GET /api/visit', () => {
     const visit = async () =>
       (
         await t.app.inject({ method: 'GET', url: '/api/visit', cookies: { pb_session: viewer } })
-      ).json();
+      ).json().locations[0].plan;
     const before = await visit();
     expect(before.next.shouldGoAt).not.toBeNull();
     await t.farm.setHold({ note: 'visitors on site', endsAt: null, by });
@@ -265,7 +272,7 @@ describe('GET /api/visit', () => {
         url: '/api/visit',
         cookies: { pb_session: viewer },
       });
-      const body = response.json();
+      const body = response.json().locations[0].plan;
       const printers = [...(body.next?.printers ?? []), ...(body.after?.printers ?? [])];
       return { coolingMin: body.coolingMin, socks: printers.find((p) => p.name === 'Socks') };
     };

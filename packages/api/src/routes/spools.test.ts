@@ -1,0 +1,86 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createTestApp, type TestApp } from '../test-app.ts';
+
+let t: TestApp;
+let operator: string;
+let viewer: string;
+let printerId: string;
+
+beforeAll(async () => {
+  t = await createTestApp();
+  await t.createUser('whiskers', 'purr-purr', ['admin']);
+  await t.createUser('socks', 'meow-meow', ['operator']);
+  await t.createUser('nala', 'mew-mew-mew', ['viewer']);
+  const admin = await t.login('whiskers', 'purr-purr');
+  operator = await t.login('socks', 'meow-meow');
+  viewer = await t.login('nala', 'mew-mew-mew');
+  // Nothing listens on the discard port, so the printer stays offline and no real printer is asked.
+  const created = await t.app.inject({
+    method: 'POST',
+    url: '/api/printers',
+    cookies: { pb_session: admin },
+    payload: { name: 'Pumpkin', baseUrl: 'http://127.0.0.1:9', apiKey: null },
+  });
+  printerId = created.json().id;
+});
+
+afterAll(async () => {
+  await t?.close();
+});
+
+const call = (session: string, method: 'POST' | 'PUT', url: string, payload?: unknown) =>
+  t.app.inject({
+    method,
+    url,
+    cookies: { pb_session: session },
+    ...(payload === undefined ? {} : { payload: payload as object }),
+  });
+
+describe('spools', () => {
+  it('a manual filament makes the printer show its spool without Spoolman', async () => {
+    const response = await call(operator, 'PUT', `/api/printers/${printerId}/filament`, {
+      filament: { material: 'PLA', colour: 'orange', remainingG: 120 },
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json().spool).toEqual({
+      id: null,
+      material: 'PLA',
+      colour: 'orange',
+      remainingG: 120,
+      initialG: null,
+      source: 'manual',
+    });
+    expect(t.farm.view(printerId)?.spool?.remainingG).toBe(120);
+  });
+
+  it('spool replaced counts the filament as full by the farm setting', async () => {
+    const response = await call(operator, 'POST', `/api/printers/${printerId}/spool-replaced`);
+    expect(response.statusCode).toBe(200);
+    expect(response.json().spool.remainingG).toBe(1000);
+  });
+
+  it('forgetting the filament leaves nothing to replace', async () => {
+    expect(
+      (
+        await call(operator, 'PUT', `/api/printers/${printerId}/filament`, { filament: null })
+      ).json().spool,
+    ).toBeNull();
+    const response = await call(operator, 'POST', `/api/printers/${printerId}/spool-replaced`);
+    expect(response.statusCode).toBe(409);
+    expect(response.json().code).toBe('no_filament_known');
+  });
+
+  it('needs printers.operate and a known printer', async () => {
+    expect(
+      (await call(viewer, 'POST', `/api/printers/${printerId}/spool-replaced`)).statusCode,
+    ).toBe(403);
+    const unknown = '00000000-0000-4000-8000-000000000000';
+    expect(
+      (await call(operator, 'POST', `/api/printers/${unknown}/spool-replaced`)).statusCode,
+    ).toBe(404);
+    expect(
+      (await call(operator, 'PUT', `/api/printers/${unknown}/filament`, { filament: null }))
+        .statusCode,
+    ).toBe(404);
+  });
+});

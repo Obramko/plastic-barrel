@@ -1,0 +1,165 @@
+import type { Location } from '@plastic-barrel/core';
+import type { Kysely, Selectable } from 'kysely';
+import type { Database, LocationsTable } from './database.ts';
+import { liftBlocksOn } from './print-blocks.ts';
+
+export interface NewLocation {
+  name: string;
+  timeZone: string | null;
+}
+
+export type LocationChanges = Partial<{ name: string; timeZone: string | null; sort: number }>;
+
+export type LocationRuleCode = 'has_places' | 'is_default' | 'power_in_use';
+
+/** A change that would leave places without a location or the farm without its default one. */
+export class LocationRuleError extends Error {
+  readonly code: LocationRuleCode;
+
+  constructor(code: LocationRuleCode, message: string) {
+    super(message);
+    this.code = code;
+  }
+}
+
+function toLocation(row: Selectable<LocationsTable>): Location {
+  return {
+    id: row.id,
+    name: row.name,
+    timeZone: row.time_zone,
+    isDefault: row.is_default,
+    sort: row.sort,
+    lastVisitAt: row.last_visit_at,
+  };
+}
+
+export class LocationRepository {
+  readonly #db: Kysely<Database>;
+
+  constructor(db: Kysely<Database>) {
+    this.#db = db;
+  }
+
+  async list(): Promise<Location[]> {
+    const rows = await this.#db
+      .selectFrom('locations')
+      .selectAll()
+      .orderBy('sort')
+      .orderBy('name')
+      .orderBy('id')
+      .execute();
+    return rows.map(toLocation);
+  }
+
+  async get(id: string): Promise<Location | null> {
+    const row = await this.#db
+      .selectFrom('locations')
+      .selectAll()
+      .where('id', '=', id)
+      .executeTakeFirst();
+    return row === undefined ? null : toLocation(row);
+  }
+
+  /** The default location; the migration creates it and it can never be deleted. */
+  async default(): Promise<Location> {
+    const row = await this.#db
+      .selectFrom('locations')
+      .selectAll()
+      .where('is_default', '=', true)
+      .executeTakeFirstOrThrow();
+    return toLocation(row);
+  }
+
+  /** Adds a location after every other one. */
+  async create(input: NewLocation): Promise<Location> {
+    const last = await this.#db
+      .selectFrom('locations')
+      .select((eb) => eb.fn.max('sort').as('last'))
+      .executeTakeFirst();
+    const row = await this.#db
+      .insertInto('locations')
+      .values({ name: input.name, time_zone: input.timeZone, sort: (last?.last ?? -1) + 1 })
+      .returningAll()
+      .executeTakeFirstOrThrow();
+    return toLocation(row);
+  }
+
+  /** Changes a location; null when there is none. */
+  async update(id: string, changes: LocationChanges): Promise<Location | null> {
+    const values: Partial<Selectable<LocationsTable>> = {};
+    if (changes.name !== undefined) values.name = changes.name;
+    if (changes.timeZone !== undefined) values.time_zone = changes.timeZone;
+    if (changes.sort !== undefined) values.sort = changes.sort;
+    if (Object.keys(values).length === 0) return this.get(id);
+    const row = await this.#db
+      .updateTable('locations')
+      .set(values)
+      .where('id', '=', id)
+      .returningAll()
+      .executeTakeFirst();
+    return row === undefined ? null : toLocation(row);
+  }
+
+  /**
+   * Deletes a location. The default location and a location that still has places are refused, so
+   * no place and no printer is left without one, and so is one whose power source a printer
+   * elsewhere still uses. Its setting values and power sources go with it, and the print blocks on
+   * it are lifted at `now`. Answers the ids of the blocks lifted; deleting one that does not exist
+   * does nothing.
+   */
+  async remove(id: string, now: Date): Promise<string[]> {
+    return this.#db.transaction().execute(async (trx) => {
+      const location = await trx
+        .selectFrom('locations')
+        .select(['name', 'is_default'])
+        .where('id', '=', id)
+        .forUpdate()
+        .executeTakeFirst();
+      if (location === undefined) return [];
+      if (location.is_default) {
+        throw new LocationRuleError('is_default', 'The default location cannot be deleted');
+      }
+      const place = await trx
+        .selectFrom('places')
+        .select('name')
+        .where('location_id', '=', id)
+        .orderBy('name')
+        .executeTakeFirst();
+      if (place !== undefined) {
+        throw new LocationRuleError(
+          'has_places',
+          `${location.name} still has places, such as ${place.name}; move or delete them first`,
+        );
+      }
+      const powered = await trx
+        .selectFrom('printers')
+        .innerJoin('power_sources', 'power_sources.id', 'printers.power_source_id')
+        .select(['printers.name as printer', 'power_sources.name as source'])
+        .where('power_sources.location_id', '=', id)
+        .orderBy('printers.name')
+        .executeTakeFirst();
+      if (powered !== undefined) {
+        throw new LocationRuleError(
+          'power_in_use',
+          `${powered.printer} still uses ${powered.source} of ${location.name}; give it another power source first`,
+        );
+      }
+      await trx
+        .deleteFrom('setting_values')
+        .where('level', '=', 'location')
+        .where('target_id', '=', id)
+        .execute();
+      const lifted = await liftBlocksOn(trx, { id }, now);
+      await trx.deleteFrom('locations').where('id', '=', id).execute();
+      return lifted;
+    });
+  }
+
+  async saveLastVisitAt(id: string, at: Date): Promise<void> {
+    await this.#db
+      .updateTable('locations')
+      .set({ last_visit_at: at })
+      .where('id', '=', id)
+      .execute();
+  }
+}

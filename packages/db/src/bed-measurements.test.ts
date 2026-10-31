@@ -11,6 +11,8 @@ import {
   type TestFiles,
 } from './test-db.ts';
 
+const now = new Date('2026-10-26T12:00:00Z');
+
 let test: TestDatabase;
 
 let storage: TestFiles;
@@ -210,7 +212,7 @@ describe('BedMeasurementRepository', () => {
       })
     ).id;
     await measurements.add(measurement(pounce));
-    await printers.delete(pounce);
+    await printers.delete(pounce, now);
     expect(await measurements.list(pounce, { since: at('00:00'), limit: 10 })).toEqual([]);
     expect(await measurements.latest(pounce)).toEqual({
       quick: null,

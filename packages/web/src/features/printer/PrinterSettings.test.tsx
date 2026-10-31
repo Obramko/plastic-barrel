@@ -14,7 +14,7 @@ import {
   me,
   printer,
   TEST_NOW,
-  visitPlan,
+  visitResponse,
 } from '../../test/fixtures.ts';
 
 const clock = new FakeClock(TEST_NOW);
@@ -97,7 +97,7 @@ function serve(
     }
     if (path === '/api/auth/me') return { status: 200, body: user };
     if (path === '/api/printers' && method === 'GET') return { status: 200, body: [current] };
-    if (path === '/api/visit') return { status: 200, body: visitPlan() };
+    if (path === '/api/visit') return { status: 200, body: visitResponse() };
     if (path === '/api/places') return { status: 200, body: [] };
     if (path === `/api/printers/${current.id}/connection`) {
       return {

@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App.tsx';
 import { activateLocale } from '../../i18n/i18n.ts';
-import { fakeFetch, me, notification, TEST_NOW, visitPlan } from '../../test/fixtures.ts';
+import { fakeFetch, me, notification, TEST_NOW, visitResponse } from '../../test/fixtures.ts';
 
 const clock = new FakeClock(TEST_NOW);
 
@@ -40,7 +40,7 @@ function serve(configured = false, language = 'en') {
       return { status: 200, body: { farm, mine: {}, effective: farm } };
     }
     if (path === '/api/printers') return { status: 200, body: [] };
-    if (path === '/api/visit') return { status: 200, body: visitPlan() };
+    if (path === '/api/visit') return { status: 200, body: visitResponse() };
     if (path === '/api/notifications/unread-count') return { status: 200, body: { count: 1 } };
     if (path === '/api/notifications') {
       return {

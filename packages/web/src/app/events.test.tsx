@@ -3,8 +3,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { printer, visitPlan } from '../test/fixtures.ts';
-import type { PrinterView } from './api.ts';
+import { FARM_LOCATION, printer, visitPlan, visitResponse } from '../test/fixtures.ts';
+import type { PrinterView, VisitResponse } from './api.ts';
 import { backoffMs, type EventSocket, mergePrinter, useEvents } from './events.ts';
 import { HOLD_KEY } from './hold.ts';
 import { connectionKey, PRINTERS_KEY, VISIT_KEY } from './printers.ts';
@@ -76,7 +76,7 @@ describe('useEvents', () => {
     vi.useRealTimers();
   });
 
-  function render() {
+  function mountHook() {
     const wrapper = ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     );
@@ -97,7 +97,7 @@ describe('useEvents', () => {
   it('opens the stream on this origin and merges printer messages into the list', () => {
     const mittens = printer();
     queryClient.setQueryData<PrinterView[]>(PRINTERS_KEY, [mittens]);
-    const { result } = render();
+    const { result } = mountHook();
     expect(sockets[0]?.url).toBe(`ws://${location.host}/api/events`);
     expect(result.current.status).toBe('connecting');
 
@@ -113,7 +113,7 @@ describe('useEvents', () => {
     const socks = printer({ id: '00000000-0000-4000-8000-000000000002', name: 'Socks' });
     queryClient.setQueryData<PrinterView[]>(PRINTERS_KEY, [mittens, socks]);
     queryClient.setQueryData(connectionKey(mittens.id), { adapter: 'moonraker' });
-    render();
+    mountHook();
     act(() => sockets[0]?.open());
     act(() => sockets[0]?.send({ type: 'printer_removed', printerId: mittens.id }));
     await act(() => vi.advanceTimersByTimeAsync(0));
@@ -125,7 +125,7 @@ describe('useEvents', () => {
     const mittens = printer();
     const socks = printer({ id: '00000000-0000-4000-8000-000000000002', name: 'Socks' });
     queryClient.setQueryData<PrinterView[]>(PRINTERS_KEY, [mittens, socks]);
-    render();
+    mountHook();
     act(() => sockets[0]?.open());
     const { promise: oldList, resolve: answer } = Promise.withResolvers<PrinterView[]>();
     const fetching = queryClient
@@ -142,23 +142,61 @@ describe('useEvents', () => {
     expect(queryClient.getQueryState(PRINTERS_KEY)?.isInvalidated).toBe(true);
   });
 
-  it('puts the visit plan from a visit message into the visit query', () => {
-    queryClient.setQueryData(VISIT_KEY, visitPlan());
-    render();
-    act(() => sockets[0]?.open());
-    const plan = visitPlan({
-      next: {
-        canGoAt: '2026-10-26T23:43:00.000Z',
-        shouldGoAt: '2026-10-26T23:43:00.000Z',
-        printers: [{ id: 'a', name: 'Luna', readyAt: '2026-10-26T23:43:00.000Z' }],
-      },
+  const yard = { id: '00000000-0000-4000-8000-0000000000a2', name: 'Yard' };
+  const sooner = visitPlan({
+    next: {
+      canGoAt: '2026-10-26T23:43:00.000Z',
+      shouldGoAt: '2026-10-26T23:43:00.000Z',
+      printers: [{ id: 'a', name: 'Luna', readyAt: '2026-10-26T23:43:00.000Z' }],
+    },
+  });
+
+  it('puts the plan from a visit message into its location of the visit query', () => {
+    queryClient.setQueryData<VisitResponse>(VISIT_KEY, {
+      locations: [
+        { location: FARM_LOCATION, plan: visitPlan() },
+        { location: yard, plan: visitPlan() },
+      ],
     });
-    act(() => sockets[0]?.send({ type: 'visit', visit: plan }));
-    expect(queryClient.getQueryData(VISIT_KEY)).toEqual(plan);
+    mountHook();
+    act(() => sockets[0]?.open());
+    act(() => sockets[0]?.send({ type: 'visit', locationId: yard.id, visit: sooner }));
+    expect(queryClient.getQueryData<VisitResponse>(VISIT_KEY)).toEqual({
+      locations: [
+        { location: FARM_LOCATION, plan: visitPlan() },
+        { location: yard, plan: sooner },
+      ],
+    });
+  });
+
+  it('puts who is on the way into the plan of its location', () => {
+    queryClient.setQueryData<VisitResponse>(VISIT_KEY, visitResponse());
+    mountHook();
+    act(() => sockets[0]?.open());
+    const onMyWay = {
+      locationId: FARM_LOCATION.id,
+      userId: null,
+      username: 'socks',
+      since: '2026-10-26T23:40:00.000Z',
+      until: '2026-10-27T00:10:00.000Z',
+    };
+    act(() => sockets[0]?.send({ type: 'on_my_way', locationId: FARM_LOCATION.id, onMyWay }));
+    expect(queryClient.getQueryData<VisitResponse>(VISIT_KEY)).toEqual(
+      visitResponse(visitPlan({ onMyWay })),
+    );
+  });
+
+  it('fetches the visits again for a location it does not know', () => {
+    queryClient.setQueryData<VisitResponse>(VISIT_KEY, visitResponse());
+    mountHook();
+    act(() => sockets[0]?.open());
+    act(() => sockets[0]?.send({ type: 'visit', locationId: yard.id, visit: sooner }));
+    expect(queryClient.getQueryData<VisitResponse>(VISIT_KEY)).toEqual(visitResponse());
+    expect(queryClient.getQueryState(VISIT_KEY)?.isInvalidated).toBe(true);
   });
 
   it('puts the clearing hold from a hold message into the hold query', () => {
-    render();
+    mountHook();
     act(() => sockets[0]?.open());
     const hold = {
       id: 'h1',
@@ -175,7 +213,7 @@ describe('useEvents', () => {
 
   it('makes notifications stale on a notification message', () => {
     queryClient.setQueryData(['notifications'], []);
-    render();
+    mountHook();
     act(() => sockets[0]?.open());
     act(() =>
       sockets[0]?.send({ type: 'notification', notification: { id: 'n1', kind: 'needs_check' } }),
@@ -184,7 +222,7 @@ describe('useEvents', () => {
   });
 
   it('makes notifications stale when someone read or deleted some', () => {
-    render();
+    mountHook();
     act(() => sockets[0]?.open());
     // Opening refetches everything; only the message may make the fresh data stale again.
     queryClient.setQueryData(['notifications'], []);
@@ -236,14 +274,14 @@ describe('useEvents', () => {
   });
 
   it('says it reconnects only once a first attempt has failed', () => {
-    const { result } = render();
+    const { result } = mountHook();
     expect(result.current).toEqual({ status: 'connecting', lastMessageAt: null });
     act(() => sockets[0]?.drop());
     expect(result.current.status).toBe('reconnecting');
   });
 
   it('reconnects with backoff and reports offline when the stream stays down', () => {
-    const { result } = render();
+    const { result } = mountHook();
     act(() => sockets[0]?.open());
     act(() => sockets[0]?.drop());
     expect(result.current.status).toBe('reconnecting');
@@ -264,7 +302,7 @@ describe('useEvents', () => {
   });
 
   it('closes the stream when unmounted and does not reconnect', () => {
-    const { unmount } = render();
+    const { unmount } = mountHook();
     act(() => sockets[0]?.open());
     unmount();
     expect(sockets[0]?.closed).toBe(true);

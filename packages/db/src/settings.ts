@@ -1,9 +1,12 @@
 import {
+  FARM_TARGET,
   NO_OVERRIDES,
   type PrinterOverrides,
   type PrinterSettings,
   readSettings,
+  type SettingContext,
   type Settings,
+  type SettingValues,
   type UserSettings,
 } from '@plastic-barrel/core';
 import type { Kysely } from 'kysely';
@@ -14,11 +17,20 @@ export type UserSettingChanges = { [K in keyof UserSettings]?: UserSettings[K] |
 /** Changes to a model's, a profile's or a printer's values; `null` clears one, so it inherits again. */
 export type PrinterSettingChanges = { [K in keyof PrinterSettings]?: PrinterSettings[K] | null };
 /** What a setting value can be set for besides the farm and a person. */
-export type OverrideLevel = 'model' | 'profile' | 'printer';
+export type OverrideLevel = 'location' | 'place' | 'printer' | 'model' | 'profile' | 'order';
+
+const OVERRIDE_LEVELS: readonly OverrideLevel[] = [
+  'location',
+  'place',
+  'printer',
+  'model',
+  'profile',
+  'order',
+];
 
 /**
- * The storage layers of settings: the farm and a person (ADR 0011), a printer model, a printer
- * profile and a printer (ADR 0013). Values are validated before they are stored; what is read back is
+ * The storage layers of settings: the farm and a person (ADR 0011), a location, a place, a printer,
+ * a printer model, a printer profile and an order (ADR 0013). Values are validated before they are stored; what is read back is
  * filtered again, so a value that a newer rule rejects falls back to the default.
  */
 export class SettingsRepository {
@@ -87,6 +99,39 @@ export class SettingsRepository {
           .execute();
       }
     });
+  }
+
+  /**
+   * Every stored value the context reaches, by level and target id, for `resolveSetting`: the farm's
+   * under `FARM_TARGET`, and one entry for each level the context names, empty when it holds none.
+   */
+  async valuesFor(context: SettingContext): Promise<SettingValues> {
+    const wanted = OVERRIDE_LEVELS.flatMap((level) => {
+      const target = context[level];
+      return target === undefined ? [] : [{ level, target }];
+    });
+    const values: SettingValues = { farm: { [FARM_TARGET]: await this.farm() } };
+    if (wanted.length === 0) return values;
+    const rows = await this.#db
+      .selectFrom('setting_values')
+      .select(['level', 'target_id', 'key', 'value'])
+      .where((eb) =>
+        eb.or(
+          wanted.map(({ level, target }) =>
+            eb.and([eb('level', '=', level), eb('target_id', '=', target)]),
+          ),
+        ),
+      )
+      .execute();
+    for (const { level, target } of wanted) {
+      const stored = Object.fromEntries(
+        rows
+          .filter((row) => row.level === level && row.target_id === target)
+          .map((row) => [row.key, row.value]),
+      );
+      values[level] = { [target]: readSettings(stored, level) };
+    }
+    return values;
   }
 
   /** A model's, a profile's or a printer's own values, filtered like every other layer. */

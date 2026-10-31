@@ -1,4 +1,4 @@
-import type { ClearingHold, HoldChanges } from '@plastic-barrel/core';
+import type { Announcement, ClearingHold, HoldChanges } from '@plastic-barrel/core';
 import type { Kysely, Selectable } from 'kysely';
 import type { ClearingHoldsTable, Database } from './database.ts';
 
@@ -30,6 +30,7 @@ export class HoldRepository {
         set_by_name: hold.setBy,
         started_at: hold.startedAt,
         ends_at: hold.endsAt,
+        announce: JSON.stringify(hold.announce),
       })
       .returningAll()
       .executeTakeFirstOrThrow();
@@ -44,6 +45,7 @@ export class HoldRepository {
         ends_at: changes.endsAt,
         set_by_id: changes.setById,
         set_by_name: changes.setBy,
+        announce: JSON.stringify(changes.announce),
       })
       .where('id', '=', id)
       .returningAll()
@@ -70,5 +72,6 @@ function toHold(row: Selectable<ClearingHoldsTable>): ClearingHold {
     setBy: row.set_by_name,
     startedAt: row.started_at,
     endsAt: row.ends_at,
+    announce: row.announce as Announcement,
   };
 }

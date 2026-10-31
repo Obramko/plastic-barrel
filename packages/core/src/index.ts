@@ -17,8 +17,12 @@ export * from './health.ts';
 export * from './hold.ts';
 export * from './hooks.ts';
 export * from './host.ts';
+export * from './location.ts';
 export * from './on-my-way.ts';
+export * from './power-budget.ts';
 export * from './printer.ts';
+export * from './recipients.ts';
+export * from './scheduler/index.ts';
 export * from './settings.ts';
 export * from './temperatures.ts';
 export {

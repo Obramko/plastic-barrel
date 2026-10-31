@@ -43,7 +43,7 @@ const visit = async (username = 'pumpkin') =>
       url: '/api/visit',
       cookies: { pb_session: sessions[username] as string },
     })
-  ).json();
+  ).json().locations[0].plan;
 
 type Reminder = {
   address: string;
@@ -73,6 +73,17 @@ beforeAll(async () => {
     const user = await t.createUser(username, password, [role]);
     userIds[username] = user.id;
     sessions[username] = await t.login(username, password);
+  }
+  // Socks and mittens are on shift all Monday (the farm's zone is UTC), so their private chats are
+  // reminded; pumpkin cannot operate printers, so never is, and the group chat always is.
+  const farmId = (await t.locations.list())[0]?.id ?? '';
+  for (const username of ['socks', 'mittens']) {
+    await t.schedules.setPersonSchedule(
+      userIds[username] as string,
+      farmId,
+      [{ day: 1, from: '00:00', to: '23:59' }],
+      t.clock.now(),
+    );
   }
   const token = await t.app.inject({
     method: 'POST',
@@ -121,6 +132,7 @@ describe('POST and DELETE /api/visit/on-my-way', () => {
     const response = await asUser('socks', 'POST');
     expect(response.statusCode).toBe(200);
     const onMyWay = {
+      locationId: expect.any(String),
       userId: userIds.socks,
       username: 'socks',
       since: at('03:00:00'),
@@ -182,7 +194,6 @@ describe('POST and DELETE /api/channel-links/{channel}/{address}/on-my-way', () 
       ['-5003', true, 'mittens', missed],
       ['5001', true, 'mittens', missed],
       ['5002', false, 'mittens', missed],
-      ['5004', true, 'mittens', missed],
     ]);
   });
 
@@ -195,7 +206,6 @@ describe('POST and DELETE /api/channel-links/{channel}/{address}/on-my-way', () 
       ['-5003', false, null, at('03:10:00')],
       ['5001', false, null, at('03:10:00')],
       ['5002', false, null, at('03:10:00')],
-      ['5004', false, null, at('03:10:00')],
     ]);
   });
 
@@ -203,10 +213,10 @@ describe('POST and DELETE /api/channel-links/{channel}/{address}/on-my-way', () 
     t.clock.advance(5 * MIN);
     await forChat('5001', 'POST');
     t.clock.advance(44 * MIN);
-    expect((await reminders()).map((r) => r.repeatedAt)).toEqual(Array(4).fill(at('03:10:00')));
+    expect((await reminders()).map((r) => r.repeatedAt)).toEqual(Array(3).fill(at('03:10:00')));
     t.clock.advance(MIN);
     expect((await reminders()).map((r) => [r.quiet, r.onMyWay, r.repeatedAt])).toEqual(
-      Array(4).fill([false, null, at('04:00:00')]),
+      Array(3).fill([false, null, at('04:00:00')]),
     );
   });
 });

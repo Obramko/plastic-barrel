@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createBot } from './bot.ts';
 import { FakeTelegram, type SentButton } from './fake-telegram.ts';
 import { LinkCache } from './links.ts';
-import { botOutbox, GOING, NOT_GOING, VisitReminders } from './reminders.ts';
+import { botOutbox, buttonData, GOING, NOT_GOING, VisitReminders } from './reminders.ts';
 
 let t: TestApp;
 let telegram: FakeTelegram;
@@ -21,9 +21,13 @@ const MIN = 60_000;
 /** How the answer routes fail for the bot: not at all, not reachable, or the chat not linked. */
 let onMyWayFails: 'unreachable' | 'not_linked' | null = null;
 
-const going: SentButton[] = [{ text: 'I’m going', data: GOING }];
-const goingUk: SentButton[] = [{ text: 'Я йду', data: GOING }];
-const notGoing: SentButton[] = [{ text: 'Not going', data: NOT_GOING }];
+/** The farm's only location; the buttons carry its id. */
+let farmId = '';
+const going = (): SentButton[] => [{ text: 'I’m going', data: buttonData(GOING, farmId) }];
+const goingUk = (): SentButton[] => [{ text: 'Я йду', data: buttonData(GOING, farmId) }];
+const notGoing = (): SentButton[] => [{ text: 'Not going', data: buttonData(NOT_GOING, farmId) }];
+const pressGoing = () => buttonData(GOING, farmId);
+const pressNotGoing = () => buttonData(NOT_GOING, farmId);
 
 async function waitFor(check: () => boolean, what: string): Promise<void> {
   for (let i = 0; i < 300; i++) {
@@ -98,10 +102,25 @@ async function link(cookie: string, chatId: number, chatKind: 'private' | 'group
 
 beforeAll(async () => {
   t = await createTestApp();
+  farmId = (await t.locations.default()).id;
   await t.createUser('whiskers', 'purr-purr', ['admin']);
-  await t.createUser('socks', 'meow-meow', ['operator']);
-  await t.createUser('mittens', 'mrrp-mrrp', ['operator']);
+  const socksUser = await t.createUser('socks', 'meow-meow', ['operator']);
+  const mittensUser = await t.createUser('mittens', 'mrrp-mrrp', ['operator']);
   await t.createUser('pumpkin', 'prrr-prrr', ['viewer']);
+  // Socks and mittens are on shift all Monday (the clock stands on a Monday, the zone is UTC): a
+  // private chat is reminded only for the people on shift; the group chat whoever is.
+  await t.schedules.setPersonSchedule(
+    socksUser.id,
+    farmId,
+    [{ day: 1, from: '00:00', to: '23:59' }],
+    t.clock.now(),
+  );
+  await t.schedules.setPersonSchedule(
+    mittensUser.id,
+    farmId,
+    [{ day: 1, from: '00:00', to: '23:59' }],
+    t.clock.now(),
+  );
   const admin = await t.login('whiskers', 'purr-purr');
   const created = await t.app.inject({
     method: 'POST',
@@ -171,27 +190,25 @@ describe('"I’m going" on visit reminders', () => {
   it('puts the button on reminders of people who can clear plates, and in groups', () => {
     expect(shown(SOCKS)).toEqual({
       text: 'Time to go to the farm: Tiger (1 printer)',
-      buttons: going,
+      buttons: going(),
     });
     expect(shown(MITTENS)).toEqual({
       text: 'Пора йти на ферму: Tiger (1 принтер)',
-      buttons: goingUk,
+      buttons: goingUk(),
     });
-    expect(shown(GROUP)?.buttons).toEqual(going);
-    expect(shown(PUMPKIN)).toEqual({
-      text: 'Time to go to the farm: Tiger (1 printer)',
-      buttons: [],
-    });
+    expect(shown(GROUP)?.buttons).toEqual(going());
+    // Pumpkin cannot clear plates, so is never on shift: their private chat is not reminded.
+    expect(shown(PUMPKIN)).toBeUndefined();
   });
 
   it('tells everyone else who is on the way, in each chat’s language', async () => {
-    const answer = await press(SOCKS, GOING);
+    const answer = await press(SOCKS, pressGoing());
     expect(answer.text).toBe('Everyone else now sees that you are on your way.');
     expect(shown(SOCKS)).toEqual({
       text:
         'Time to go to the farm: Tiger (1 printer)\n\nYou are on your way. If nobody confirms a ' +
         'check or clears a plate by 03:30, everyone is reminded again.',
-      buttons: notGoing,
+      buttons: notGoing(),
     });
     expect(shown(MITTENS)).toEqual({
       text: 'Пора йти на ферму: Tiger (1 принтер)\n\nsocks уже в дорозі (з 03:00).',
@@ -201,7 +218,7 @@ describe('"I’m going" on visit reminders', () => {
       text: 'Time to go to the farm: Tiger (1 printer)\n\nsocks is on the way (since 03:00).',
       buttons: [],
     });
-    expect(shown(PUMPKIN)?.text).toContain('socks is on the way');
+    expect(shown(PUMPKIN)).toBeUndefined();
   });
 
   it('names a printer that joins the same visit in every reminder, without a new message', async () => {
@@ -220,16 +237,18 @@ describe('"I’m going" on visit reminders', () => {
   });
 
   it('lets someone in a group take over, as the person who pressed', async () => {
-    const answer = await press(GROUP, GOING, { chatType: 'group', fromId: MITTENS });
+    const answer = await press(GROUP, pressGoing(), { chatType: 'group', fromId: MITTENS });
     expect(answer.text).toBe('Усі інші тепер бачать, що ви в дорозі.');
-    expect(shown(MITTENS)?.buttons).toEqual([{ text: 'Не йду', data: NOT_GOING }]);
+    expect(shown(MITTENS)?.buttons).toEqual([
+      { text: 'Не йду', data: buttonData(NOT_GOING, farmId) },
+    ]);
     expect(shown(SOCKS)).toMatchObject({ buttons: [] });
     expect(shown(SOCKS)?.text).toContain('mittens is on the way (since 03:01).');
     expect(shown(GROUP)?.text).toContain('mittens is on the way (since 03:01).');
   });
 
   it('asks a group member without a linked chat of their own to link one first', async () => {
-    const answer = await press(GROUP, GOING, { chatType: 'group', fromId: 555 });
+    const answer = await press(GROUP, pressGoing(), { chatType: 'group', fromId: 555 });
     expect(answer).toEqual({
       text: 'Link your own chat with this bot first, then press the button again.',
       alert: true,
@@ -239,7 +258,7 @@ describe('"I’m going" on visit reminders', () => {
 
   it('ignores presses from chats that are not linked', async () => {
     const edits = telegram.edits.length;
-    const answer = await press(999, GOING);
+    const answer = await press(999, pressGoing());
     expect(answer).toEqual({ text: null, alert: false });
     expect(telegram.edits).toHaveLength(edits);
   });
@@ -247,11 +266,11 @@ describe('"I’m going" on visit reminders', () => {
   it('answers when plastic-barrel cannot be reached, or no longer knows the chat', async () => {
     onMyWayFails = 'unreachable';
     try {
-      expect((await press(SOCKS, GOING)).text).toBe(
+      expect((await press(SOCKS, pressGoing())).text).toBe(
         'plastic-barrel did not answer. Try again later.',
       );
       onMyWayFails = 'not_linked';
-      expect((await press(SOCKS, GOING)).text).toBe(
+      expect((await press(SOCKS, pressGoing())).text).toBe(
         'This chat is no longer linked. Link it again in plastic-barrel.',
       );
     } finally {
@@ -261,7 +280,7 @@ describe('"I’m going" on visit reminders', () => {
   });
 
   it('tells a person who cannot clear plates that they cannot answer', async () => {
-    const answer = await press(PUMPKIN, GOING);
+    const answer = await press(PUMPKIN, pressGoing());
     expect(answer.text).toBe('Your account cannot clear plates or confirm checks.');
   });
 
@@ -269,28 +288,28 @@ describe('"I’m going" on visit reminders', () => {
     // A cancel right after answering reminds nobody, so this one comes a little later.
     t.clock.advance(2 * MIN);
     const before = telegram.sent.length;
-    const answer = await press(MITTENS, NOT_GOING);
+    const answer = await press(MITTENS, pressNotGoing());
     expect(answer.text).toBe('Скасовано. Нагадування отримають усі знову.');
     expect(
       telegram.sent
         .slice(before)
         .map((m) => m.chatId)
         .sort(),
-    ).toEqual([SOCKS, MITTENS, GROUP, PUMPKIN].sort());
+    ).toEqual([SOCKS, MITTENS, GROUP].sort());
     expect(shown(SOCKS)).toEqual({
       text: 'Time to go to the farm: Tiger, Luna (2 printers)',
-      buttons: going,
+      buttons: going(),
     });
   });
 
   it('reminds everyone again when the person on the way does not come in time', async () => {
-    await press(SOCKS, GOING);
+    await press(SOCKS, pressGoing());
     const old = lastSent(MITTENS);
     t.clock.advance(30 * MIN);
     await t.farm.expireOnMyWay();
     const before = telegram.sent.length;
     await reminders.refresh();
-    expect(telegram.sent.slice(before)).toHaveLength(4);
+    expect(telegram.sent.slice(before)).toHaveLength(3);
     // The reminder they had says nothing about anyone on the way any more.
     const edited = telegram.edits.filter((e) => e.messageId === old?.messageId).at(-1);
     expect(edited).toMatchObject({
@@ -300,10 +319,10 @@ describe('"I’m going" on visit reminders', () => {
   });
 
   it('stops editing a reminder that was deleted', async () => {
-    const gone = lastSent(PUMPKIN)?.messageId ?? 0;
+    const gone = lastSent(MITTENS)?.messageId ?? 0;
     telegram.uneditable.set(gone, 'Bad Request: message to edit not found');
-    await press(SOCKS, GOING);
-    await press(SOCKS, NOT_GOING);
+    await press(SOCKS, pressGoing());
+    await press(SOCKS, pressNotGoing());
     await reminders.refresh();
     expect(telegram.failedEdits.filter((e) => e.messageId === gone)).toHaveLength(1);
   });
@@ -311,12 +330,14 @@ describe('"I’m going" on visit reminders', () => {
   it('takes the buttons off once the printers are seen to', async () => {
     await t.farm.clearNeedsCheck([ids.Tiger as string, ids.Luna as string]);
     await reminders.refresh();
-    for (const chat of [SOCKS, MITTENS, GROUP, PUMPKIN]) expect(shown(chat)?.buttons).toEqual([]);
+    // Mittens' reminder was deleted above, so the bot no longer edits it.
+    for (const chat of [SOCKS, GROUP]) expect(shown(chat)?.buttons).toEqual([]);
     expect(errors).toEqual([]);
   });
 
   it('puts nobody on the way from an old button when no visit is due', async () => {
-    // A bot that restarted forgets which buttons it took off, so an old one can still be pressed.
+    // A bot that restarted forgets which buttons it took off, so an old one can still be pressed;
+    // one from before locations carries no location, which the core takes for the only one.
     expect((await press(SOCKS, GOING)).text).toBe('The farm needs no visit right now.');
     expect((await press(MITTENS, GOING)).text).toBe('Зараз на ферму йти не потрібно.');
     expect(t.farm.onMyWay()).toBeNull();

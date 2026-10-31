@@ -4,10 +4,11 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App.tsx';
-import type { Me, Place, PrinterView, VisitPlan } from '../../app/api.ts';
+import type { Me, Place, PrinterView, VisitPlan, VisitResponse } from '../../app/api.ts';
 import { activateLocale } from '../../i18n/i18n.ts';
 import {
   cell,
+  FARM_LOCATION,
   fakeFetch,
   me,
   place,
@@ -15,6 +16,7 @@ import {
   printing,
   TEST_NOW,
   visitPlan,
+  visitResponse,
 } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
 import { FarmOverview } from './FarmOverview.tsx';
@@ -157,6 +159,8 @@ function serve(
   options: {
     places?: Place[];
     visit?: VisitPlan;
+    /** The whole answer of `GET /api/visit`, for a farm of several locations. */
+    visits?: VisitResponse | undefined;
     clearFails?: boolean;
     /** What applies to the user; the server answers no settings without it. */
     settings?: Record<string, unknown>;
@@ -169,7 +173,8 @@ function serve(
       return { status: 200, body: { farm: DEFAULT_SETTINGS, mine: {}, effective } };
     }
     if (path === '/api/printers' && method === 'GET') return { status: 200, body: printers };
-    if (path === '/api/visit') return { status: 200, body: options.visit ?? visitPlan() };
+    if (path === '/api/visit')
+      return { status: 200, body: options.visits ?? visitResponse(options.visit) };
     if (path === '/api/places') {
       return { status: 200, body: options.places ?? [tower, sunnyTable, byTheDoor] };
     }
@@ -197,7 +202,7 @@ function serve(
   });
 }
 
-function renderFarm(fetch: typeof globalThis.fetch, path = '/') {
+function openFarm(fetch: typeof globalThis.fetch, path = '/') {
   return render(
     <App fetch={fetch} clock={clock} history={createMemoryHistory({ initialEntries: [path] })} />,
   );
@@ -221,7 +226,7 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
   });
 
   it('says Go now when a person can go, naming the waiting printers', async () => {
-    renderFarm(
+    openFarm(
       serve(operator, [luna, felix], {
         visit: visitPlan({
           next: {
@@ -249,7 +254,7 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
   });
 
   it('counts a visit due within a minute as now', async () => {
-    renderFarm(
+    openFarm(
       serve(operator, [patches], {
         visit: visitPlan({
           next: {
@@ -264,7 +269,7 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
   });
 
   it('gives a later visit as a large clock time and how long until it', async () => {
-    renderFarm(
+    openFarm(
       serve(operator, [patches], {
         visit: visitPlan({
           next: {
@@ -327,7 +332,7 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
   });
 
   it('says when it will call you when that is later than you can go', async () => {
-    renderFarm(
+    openFarm(
       serve(operator, [patches], {
         visit: visitPlan({
           intervalMin: 15,
@@ -364,7 +369,7 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
   });
 
   it('says Time to go once the should-go time has passed, still naming the printers', async () => {
-    renderFarm(
+    openFarm(
       serve(operator, [luna, felix], {
         visit: visitPlan({
           next: {
@@ -388,7 +393,7 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
   });
 
   it('says how late a visit is next to Time to go, counted from the should-go time', async () => {
-    renderFarm(
+    openFarm(
       serve(operator, [felix], {
         visit: visitPlan({
           next: {
@@ -405,7 +410,7 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
   });
 
   it('says nothing about lateness for less than a minute late', async () => {
-    renderFarm(
+    openFarm(
       serve(operator, [felix], {
         visit: visitPlan({
           next: {
@@ -456,7 +461,7 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
   });
 
   it('names the visit after it, smaller', async () => {
-    renderFarm(
+    openFarm(
       serve(operator, [patches], {
         visit: visitPlan({
           next: {
@@ -486,7 +491,7 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
 
   it('says there is nothing to collect, with the earliest print end', async () => {
     const tiger = printing({ id: 't', name: 'Tiger', place: cell(0, 1) }, 3600);
-    renderFarm(serve(operator, [tiger, patches], { visit: visitPlan() }));
+    openFarm(serve(operator, [tiger, patches], { visit: visitPlan() }));
     const header = await visitHeader();
     await waitFor(() => expect(header).toHaveTextContent('Nothing to collect'));
     expect(header).toHaveTextContent('The first print ends at 23:52');
@@ -494,7 +499,7 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
   });
 
   it('says only that there is nothing to collect when nothing prints', async () => {
-    renderFarm(serve(operator, [printer()], { visit: visitPlan() }));
+    openFarm(serve(operator, [printer()], { visit: visitPlan() }));
     const header = await visitHeader();
     await waitFor(() => expect(header).toHaveTextContent('Nothing to collect'));
     expect(header).not.toHaveTextContent('print ends');
@@ -505,7 +510,7 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
       { id: felix.id, name: 'Felix', readyAt: ago(30) },
       { id: luna.id, name: 'Luna', readyAt: ago(12) },
     ];
-    renderFarm(
+    openFarm(
       serve(operator, [felix, luna], {
         visit: visitPlan({
           idleAllowance: 2,
@@ -522,8 +527,18 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
     expect(header).not.toHaveTextContent('remind');
   });
 
+  it('names the printers left out of the visit by a print block', async () => {
+    openFarm(
+      serve(operator, [luna], {
+        visit: visitPlan({ blocked: [{ id: luna.id, name: 'Luna', readyAt: ago(30) }] }),
+      }),
+    );
+    const header = await visitHeader();
+    await waitFor(() => expect(header).toHaveTextContent('Blocked: Luna'));
+  });
+
   it('calls nobody for printers within the allowance that are not ready yet', async () => {
-    renderFarm(
+    openFarm(
       serve(operator, [patches], {
         visit: visitPlan({
           idleAllowance: 2,
@@ -603,7 +618,7 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
   });
 
   it('comes first, before Needs you and the places, so a phone opens on it', async () => {
-    renderFarm(serve(operator, [luna, patches]));
+    openFarm(serve(operator, [luna, patches]));
     const header = await visitHeader();
     const list = await needsYou();
     const places = screen.getByRole('region', { name: 'Places' });
@@ -622,7 +637,7 @@ describe('farm page: what needs you', () => {
   });
 
   it('groups what needs you by what to do, each row with its details', async () => {
-    renderFarm(serve(operator, [whiskers, patches, tabby, felix, biscuit, oreo, luna]));
+    openFarm(serve(operator, [whiskers, patches, tabby, felix, biscuit, oreo, luna]));
     const list = await needsYou();
     const groups = within(list).getAllByRole('list');
     expect(groups.map(accessibleName)).toEqual([
@@ -668,7 +683,7 @@ describe('farm page: what needs you', () => {
   });
 
   it('lists the groups in the order the person’s settings give', async () => {
-    renderFarm(
+    openFarm(
       serve(operator, [whiskers, tabby, felix, luna], {
         settings: { attentionGroupOrder: ['overrun', 'paused', 'load_filament', 'clear', 'check'] },
       }),
@@ -685,7 +700,7 @@ describe('farm page: what needs you', () => {
   });
 
   it('hides the groups nobody is in', async () => {
-    renderFarm(serve(operator, [felix, tabby]));
+    openFarm(serve(operator, [felix, tabby]));
     const list = await needsYou();
     expect(within(list).getAllByRole('list').map(accessibleName)).toEqual([
       'Clear the plate',
@@ -727,7 +742,7 @@ describe('farm page: what needs you', () => {
       },
       { calls: server.calls },
     );
-    renderFarm(fetch);
+    openFarm(fetch);
     const user = userEvent.setup();
 
     const list = await needsYou();
@@ -755,7 +770,7 @@ describe('farm page: what needs you', () => {
 
   it('marks every waiting check at once after asking, in one request (spec 4.2.13)', async () => {
     const fetch = serve(operator, [luna, oreo, felix]);
-    renderFarm(fetch);
+    openFarm(fetch);
     const user = userEvent.setup();
 
     const list = await needsYou();
@@ -782,7 +797,7 @@ describe('farm page: what needs you', () => {
   });
 
   it('keeps the dialog open with the error when marking all fails', async () => {
-    renderFarm(serve(operator, [luna, oreo], { clearFails: true }));
+    openFarm(serve(operator, [luna, oreo], { clearFails: true }));
     const user = userEvent.setup();
 
     await user.click(
@@ -796,13 +811,13 @@ describe('farm page: what needs you', () => {
   });
 
   it('offers marking all only for two checks or more, and only to an operator', async () => {
-    const { unmount } = renderFarm(serve(operator, [luna, felix]));
+    const { unmount } = openFarm(serve(operator, [luna, felix]));
     await needsYou();
     expect(screen.getByRole('button', { name: 'Mark Luna as checked' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Mark all/ })).toBeNull();
     unmount();
 
-    renderFarm(serve(viewer, [luna, oreo]));
+    openFarm(serve(viewer, [luna, oreo]));
     await needsYou();
     expect(screen.queryByRole('button', { name: /Mark all/ })).toBeNull();
   });
@@ -833,7 +848,7 @@ describe('farm page: what needs you', () => {
       state: 'paused',
       waitingSince: ago(2),
     });
-    renderFarm(serve(operator, [paused]));
+    openFarm(serve(operator, [paused]));
     const list = await needsYou();
     expect(within(list).getByRole('link', { name: 'Open Tiger' })).toHaveAttribute(
       'href',
@@ -844,7 +859,7 @@ describe('farm page: what needs you', () => {
 
   it('marks a plate as cleared from its row, and the row leaves Needs you', async () => {
     const fetch = serve(operator, [felix, oreo]);
-    renderFarm(fetch);
+    openFarm(fetch);
     const user = userEvent.setup();
 
     const list = await needsYou();
@@ -864,14 +879,14 @@ describe('farm page: what needs you', () => {
   });
 
   it('asks for the check first when a printer also has a plate to clear', async () => {
-    renderFarm(serve(operator, [{ ...felix, needsCheck: { reason: 'print_failed' } }]));
+    openFarm(serve(operator, [{ ...felix, needsCheck: { reason: 'print_failed' } }]));
     const list = await needsYou();
     expect(within(list).getByRole('button', { name: 'Mark Felix as checked' })).toBeInTheDocument();
     expect(within(list).queryByRole('button', { name: 'Mark Felix as cleared' })).toBeNull();
   });
 
   it('says so when clearing a plate fails, and keeps the row', async () => {
-    renderFarm(serve(operator, [felix], { clearFails: true }));
+    openFarm(serve(operator, [felix], { clearFails: true }));
     const user = userEvent.setup();
     const list = await needsYou();
     await user.click(within(list).getByRole('button', { name: 'Mark Felix as cleared' }));
@@ -890,7 +905,7 @@ describe('farm page: what needs you', () => {
       waitingSince: ago(3),
       coolingUntil: at(12),
     });
-    renderFarm(serve(operator, [kitty, felix]));
+    openFarm(serve(operator, [kitty, felix]));
     const list = await needsYou();
     const rows = within(list).getAllByRole('listitem');
     expect(rows.map((row) => within(row).getAllByRole('link')[0]?.textContent)).toEqual([
@@ -910,12 +925,12 @@ describe('farm page: what needs you', () => {
   });
 
   it('says so when nothing needs you', async () => {
-    renderFarm(serve(operator, [patches]));
+    openFarm(serve(operator, [patches]));
     expect(await needsYou()).toHaveTextContent('No printer needs you right now.');
   });
 
   it('leaves the visit to the header and repeats none of it under the list', async () => {
-    renderFarm(
+    openFarm(
       serve(operator, [whiskers, patches], {
         visit: visitPlan({
           next: {
@@ -943,7 +958,7 @@ describe('farm page: what needs you', () => {
 
   it('keeps every printer in Needs you while a tag narrows the places', async () => {
     const tagged = { ...luna, tags: ['cat-wand'] };
-    renderFarm(serve(operator, [tagged, oreo, patches]));
+    openFarm(serve(operator, [tagged, oreo, patches]));
     const user = userEvent.setup();
 
     const list = await needsYou();
@@ -967,7 +982,7 @@ describe('farm page: what needs you', () => {
       waitingSince: ago(4),
       mode: 'out_of_service',
     });
-    renderFarm(serve(operator, [luna, oreo, cleo, away]));
+    openFarm(serve(operator, [luna, oreo, cleo, away]));
     const list = await needsYou();
     expect(within(list).getByRole('button', { name: 'Mark all 2 as checked' })).toBeInTheDocument();
     expect(within(list).queryByText('Felix')).toBeNull();
@@ -977,7 +992,7 @@ describe('farm page: what needs you', () => {
   });
 
   it('shows a viewer the reasons without buttons', async () => {
-    renderFarm(serve(viewer, [luna, felix]));
+    openFarm(serve(viewer, [luna, felix]));
     const list = await needsYou();
     expect(within(list).getByText('Luna')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /checked/ })).toBeNull();
@@ -986,7 +1001,7 @@ describe('farm page: what needs you', () => {
   });
 
   it('comes first, before the places, so a phone opens on it', async () => {
-    renderFarm(serve(operator, [luna, patches]));
+    openFarm(serve(operator, [luna, patches]));
     const list = await needsYou();
     const places = screen.getByRole('region', { name: 'Places' });
     expect(list.compareDocumentPosition(places) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -1003,7 +1018,7 @@ describe('farm page: places', () => {
   });
 
   it('draws one block per place by its kind, under the owner’s names', async () => {
-    renderFarm(serve(operator, [luna, patches, felix, whiskers]));
+    openFarm(serve(operator, [luna, patches, felix, whiskers]));
     const places = await screen.findByRole('region', { name: 'Places' });
     const rack = within(places).getByRole('region', { name: 'Cat tower' });
     const table = within(places).getByRole('region', { name: 'Sunny table' });
@@ -1017,7 +1032,7 @@ describe('farm page: places', () => {
   });
 
   it('keeps the tiles at least 12rem wide, one per row on a phone, and empty cells as tall', async () => {
-    renderFarm(serve(operator, [luna, patches]));
+    openFarm(serve(operator, [luna, patches]));
     const rack = await screen.findByRole('region', { name: 'Cat tower' });
     const grid = rack.querySelector('[data-kind="rack"]');
     expect(grid?.className).toContain('grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]');
@@ -1026,7 +1041,7 @@ describe('farm page: places', () => {
   });
 
   it('puts each printer in its cell, with empty cells kept', async () => {
-    renderFarm(serve(operator, [luna, patches]));
+    openFarm(serve(operator, [luna, patches]));
     const rack = await screen.findByRole('region', { name: 'Cat tower' });
     const cellOf = (name: string) =>
       within(rack).getByRole('link', { name }).closest('[data-cell]') as HTMLElement;
@@ -1037,7 +1052,7 @@ describe('farm page: places', () => {
 
   it('labels the rows only when a place has more than one', async () => {
     const pip = printer({ id: 'pip', name: 'Pip', place: on(lowShelf, 0, 1) });
-    renderFarm(serve(operator, [luna, pip], { places: [tower, lowShelf] }));
+    openFarm(serve(operator, [luna, pip], { places: [tower, lowShelf] }));
     const tall = await screen.findByRole('region', { name: 'Cat tower' });
     const low = screen.getByRole('region', { name: 'Low shelf' });
     expect([...tall.querySelectorAll('[data-row-label]')].map((el) => el.textContent)).toEqual([
@@ -1049,7 +1064,7 @@ describe('farm page: places', () => {
   });
 
   it('makes the whole tile the way into the printer, with two lines of state', async () => {
-    renderFarm(serve(operator, [patches, luna]));
+    openFarm(serve(operator, [patches, luna]));
     const rack = await screen.findByRole('region', { name: 'Cat tower' });
     const tile = within(rack).getByRole('link', { name: 'Patches' });
     expect(tile).toHaveAttribute('href', `/printers/${patches.id}`);
@@ -1061,7 +1076,7 @@ describe('farm page: places', () => {
   });
 
   it('lists printers without a place under Unplaced, without buttons', async () => {
-    renderFarm(serve(manager, [luna, oreo]));
+    openFarm(serve(manager, [luna, oreo]));
     const unplaced = await screen.findByRole('region', { name: 'Unplaced' });
     expect(within(unplaced).getByRole('link', { name: 'Oreo' })).toBeInTheDocument();
     expect(within(unplaced).queryByRole('link', { name: 'Luna' })).toBeNull();
@@ -1073,7 +1088,7 @@ describe('farm page: places', () => {
   it('collapses each place on a phone with how many printers it holds and how many need you', async () => {
     stubPhone();
     const mittens = printer({ id: 'm', name: 'Mittens', place: on(sunnyTable, 1, 0) });
-    renderFarm(serve(operator, [felix, mittens, luna]));
+    openFarm(serve(operator, [felix, mittens, luna]));
     const table = await screen.findByRole('region', { name: 'Sunny table' });
     const toggle = within(table).getByRole('button', {
       name: 'Sunny table · 2 printers, 1 needs you',
@@ -1089,7 +1104,7 @@ describe('farm page: places', () => {
   });
 
   it('keeps every place open on a computer, each folding from its heading', async () => {
-    renderFarm(serve(operator, [felix, luna]));
+    openFarm(serve(operator, [felix, luna]));
     const table = await screen.findByRole('region', { name: 'Sunny table' });
     const toggle = within(table).getByRole('button', { name: 'Sunny table' });
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
@@ -1102,14 +1117,14 @@ describe('farm page: places', () => {
   });
 
   it('keeps setup off the page: no Add printer, no Set position', async () => {
-    renderFarm(serve(manager, [luna, oreo]));
+    openFarm(serve(manager, [luna, oreo]));
     await needsYou();
     expect(screen.queryByRole('button', { name: 'Add printer' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Set position/ })).toBeNull();
   });
 
   it('gives a manager a quiet Edit farm entry in the page menu', async () => {
-    renderFarm(serve(manager, [luna]));
+    openFarm(serve(manager, [luna]));
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Farm menu' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Edit farm' }));
@@ -1117,7 +1132,7 @@ describe('farm page: places', () => {
   });
 
   it('offers no farm menu to whoever cannot manage printers', async () => {
-    renderFarm(serve(operator, [luna]));
+    openFarm(serve(operator, [luna]));
     await needsYou();
     expect(screen.queryByRole('button', { name: 'Farm menu' })).toBeNull();
   });
@@ -1192,7 +1207,7 @@ describe('farm page: access and staleness', () => {
 
   it('tells a user without printers.view that they have no access, without asking for printers', async () => {
     const fetch = serve(me({ roles: ['cat-sitter'], permissions: ['notifications.view'] }), [luna]);
-    renderFarm(fetch);
+    openFarm(fetch);
     expect(await screen.findByText('You do not have access to printers.')).toBeInTheDocument();
     expect(fetch.calls.some((call) => call.path === '/api/printers')).toBe(false);
     expect(fetch.calls.some((call) => call.path === '/api/visit')).toBe(false);
@@ -1204,13 +1219,13 @@ describe('farm page: access and staleness', () => {
         ? { status: 200, body: me() }
         : { status: 403, body: { error: 'Forbidden' } },
     );
-    renderFarm(refusing);
+    openFarm(refusing);
     expect(await screen.findByText('You do not have access to printers.')).toBeInTheDocument();
     expect(refusing.calls.filter((call) => call.path === '/api/printers')).toHaveLength(1);
   });
 
   it('points a manager of an empty farm to Edit farm', async () => {
-    renderFarm(serve(manager, []));
+    openFarm(serve(manager, []));
     expect(await screen.findByText('No printers yet')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Edit farm' })).toHaveAttribute('href', '/farm/edit');
   });
@@ -1232,23 +1247,34 @@ describe('farm page: on my way (spec 4.8.6a)', () => {
     printers: [{ id: felix.id, name: 'Felix', readyAt: ago(30) }],
   };
   const socksOnTheWay = {
+    locationId: FARM_LOCATION.id,
     userId: '00000000-0000-4000-8000-0000000000bb',
     username: 'socks',
     since: ago(3),
     until: at(27),
   };
   const mine = { ...socksOnTheWay, userId: operator.id, username: operator.username };
+  const yard = { id: '00000000-0000-4000-8000-0000000000a2', name: 'Yard' };
 
   /** The farm with a visit due, answering "I'm going" as the server would. */
-  function serveGoing(user: Me, onMyWay: VisitPlan['onMyWay']) {
-    const base = serve(user, [felix], { visit: visitPlan({ next: due, onMyWay }) });
+  function serveGoing(user: Me, onMyWay: VisitPlan['onMyWay'], visits?: VisitResponse) {
+    const base = serve(user, [felix], {
+      visit: visitPlan({ next: due, onMyWay }),
+      visits,
+    });
     return Object.assign(
       async (input: RequestInfo | URL, init?: RequestInit) => {
         const request = input instanceof Request ? input : new Request(input, init);
-        if (new URL(request.url).pathname === '/api/visit/on-my-way') {
-          base.calls.push({ method: request.method, path: '/api/visit/on-my-way', body: null });
+        const url = new URL(request.url);
+        if (url.pathname === '/api/visit/on-my-way') {
+          base.calls.push({
+            method: request.method,
+            path: `${url.pathname}${url.search}`,
+            body: null,
+          });
           if (request.method === 'POST') {
-            return Response.json({ onMyWay: { ...mine, since: at(0), until: at(30) } });
+            const locationId = url.searchParams.get('locationId');
+            return Response.json({ onMyWay: { ...mine, locationId, since: at(0), until: at(30) } });
           }
           return new Response(null, { status: 204 });
         }
@@ -1259,7 +1285,7 @@ describe('farm page: on my way (spec 4.8.6a)', () => {
   }
 
   it('says who is on the way and since when', async () => {
-    renderFarm(serveGoing(viewer, socksOnTheWay));
+    openFarm(serveGoing(viewer, socksOnTheWay));
     const header = await visitHeader();
     await waitFor(() => expect(header).toHaveTextContent('socks is on the way since 23:40'));
     expect(within(header).queryByRole('button', { name: 'I’m going' })).toBeNull();
@@ -1267,7 +1293,7 @@ describe('farm page: on my way (spec 4.8.6a)', () => {
 
   it('lets someone who can clear plates say they are going', async () => {
     const fetch = serveGoing(operator, null);
-    renderFarm(fetch);
+    openFarm(fetch);
     const header = await visitHeader();
     const user = userEvent.setup();
     await user.click(await within(header).findByRole('button', { name: 'I’m going' }));
@@ -1275,21 +1301,21 @@ describe('farm page: on my way (spec 4.8.6a)', () => {
     expect(header).toHaveTextContent('Everyone is reminded again at 00:13 if nobody comes by then');
     expect(fetch.calls).toContainEqual({
       method: 'POST',
-      path: '/api/visit/on-my-way',
+      path: `/api/visit/on-my-way?locationId=${FARM_LOCATION.id}`,
       body: null,
     });
   });
 
   it('lets the person on the way take it back', async () => {
     const fetch = serveGoing(operator, mine);
-    renderFarm(fetch);
+    openFarm(fetch);
     const header = await visitHeader();
     const user = userEvent.setup();
     await user.click(await within(header).findByRole('button', { name: 'Not going' }));
     await waitFor(() =>
       expect(fetch.calls).toContainEqual({
         method: 'DELETE',
-        path: '/api/visit/on-my-way',
+        path: `/api/visit/on-my-way?locationId=${FARM_LOCATION.id}`,
         body: null,
       }),
     );
@@ -1299,7 +1325,7 @@ describe('farm page: on my way (spec 4.8.6a)', () => {
 
   it('lets the person on the way take it back after losing the right to clear plates', async () => {
     const watcher = me({ roles: ['viewer'], permissions: ['printers.view'] });
-    renderFarm(serveGoing(watcher, { ...mine, userId: watcher.id }));
+    openFarm(serveGoing(watcher, { ...mine, userId: watcher.id }));
     const header = await visitHeader();
     expect(await within(header).findByRole('button', { name: 'Not going' })).toBeInTheDocument();
   });
@@ -1316,7 +1342,7 @@ describe('farm page: on my way (spec 4.8.6a)', () => {
       },
       { calls: base.calls },
     );
-    renderFarm(offline);
+    openFarm(offline);
     const header = await visitHeader();
     const user = userEvent.setup();
     const button = await within(header).findByRole('button', { name: 'I’m going' });
@@ -1325,6 +1351,76 @@ describe('farm page: on my way (spec 4.8.6a)', () => {
       'Could not reach the server. Try again.',
     );
     expect(button).not.toHaveAttribute('data-pending');
+  });
+
+  it('shows one block per location, named only when there are several', async () => {
+    const yardPrinter = printer({
+      id: '00000000-0000-4000-8000-000000000042',
+      name: 'Ginger',
+      location: yard,
+    });
+    const yardDue = {
+      canGoAt: ago(5),
+      shouldGoAt: ago(5),
+      printers: [{ id: yardPrinter.id, name: 'Ginger', readyAt: ago(30) }],
+    };
+    const one = openFarm(serveGoing(operator, null));
+    const alone = await visitHeader();
+    expect(alone.querySelector('h2')).toHaveTextContent(/^Next visit$/);
+    expect(screen.getAllByRole('region', { name: /Next visit/ })).toHaveLength(1);
+    one.unmount();
+
+    const visits = {
+      locations: [
+        { location: FARM_LOCATION, plan: visitPlan({ next: due }) },
+        { location: yard, plan: visitPlan({ next: yardDue }) },
+      ],
+    };
+    openFarm(serve(operator, [felix, yardPrinter], { visits }));
+    await waitFor(() =>
+      expect(screen.getAllByRole('region', { name: /Next visit/ })).toHaveLength(2),
+    );
+    const blocks = screen.getAllByRole('region', { name: /Next visit/ });
+    expect(blocks).toHaveLength(2);
+    expect(blocks[0]).toHaveAccessibleName('Next visit · Farm');
+    expect(blocks[0]).toHaveTextContent('Felix');
+    expect(blocks[1]).toHaveAccessibleName('Next visit · Yard');
+    expect(blocks[1]).toHaveTextContent('Ginger');
+  });
+
+  it('answers for the location of the block where “I’m going” is pressed', async () => {
+    const yardDue = {
+      canGoAt: ago(5),
+      shouldGoAt: ago(5),
+      printers: [{ id: felix.id, name: 'Ginger', readyAt: ago(30) }],
+    };
+    const visits = {
+      locations: [
+        { location: FARM_LOCATION, plan: visitPlan({ next: due }) },
+        { location: yard, plan: visitPlan({ next: yardDue }) },
+      ],
+    };
+    const fetch = serveGoing(operator, null, visits);
+    openFarm(fetch);
+    await waitFor(() =>
+      expect(screen.getAllByRole('region', { name: /Next visit/ })).toHaveLength(2),
+    );
+    const blocks = screen.getAllByRole('region', { name: /Next visit/ });
+    const user = userEvent.setup();
+    const second = blocks[1] as HTMLElement;
+    await user.click(await within(second).findByRole('button', { name: 'I’m going' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'POST',
+        path: `/api/visit/on-my-way?locationId=${yard.id}`,
+        body: null,
+      }),
+    );
+    await waitFor(() => expect(second).toHaveTextContent('You’re on your way'));
+    // The other location's block is untouched.
+    expect(
+      within(blocks[0] as HTMLElement).getByRole('button', { name: 'I’m going' }),
+    ).toBeVisible();
   });
 
   it('says it in Ukrainian', async () => {

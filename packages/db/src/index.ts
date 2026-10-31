@@ -39,6 +39,13 @@ export {
   IMAGE_MEDIA_TYPES,
   type ImageMediaType,
 } from './images.ts';
+export {
+  type LocationChanges,
+  LocationRepository,
+  type LocationRuleCode,
+  LocationRuleError,
+  type NewLocation,
+} from './locations.ts';
 export { type MigrateOptions, migrateToLatest } from './migrations.ts';
 export {
   type NotificationBed,
@@ -58,6 +65,18 @@ export {
   type PlaceRuleCode,
   PlaceRuleError,
 } from './places.ts';
+export {
+  type NewPowerSource,
+  type PowerSourceChanges,
+  PowerSourceRepository,
+  type PowerSourceRuleCode,
+  PowerSourceRuleError,
+} from './power-sources.ts';
+export {
+  type NewPrintBlock,
+  type PrintBlockChanges,
+  PrintBlockRepository,
+} from './print-blocks.ts';
 export {
   type OpenLogWarning,
   type PrinterLogEntry,
@@ -84,8 +103,17 @@ export {
   type PrinterChanges,
   type PrinterRecord,
   PrinterRepository,
+  type PrinterRuleCode,
+  PrinterRuleError,
   type StoredRuntime,
 } from './printers.ts';
+export {
+  type LocatedScheduleException,
+  type ScheduleChange,
+  type ScheduleException,
+  type ScheduleExceptionInput,
+  ScheduleRepository,
+} from './schedules.ts';
 export { decryptSecret, encryptSecret, secretKeyFromEnv } from './secrets.ts';
 export {
   type OverrideLevel,

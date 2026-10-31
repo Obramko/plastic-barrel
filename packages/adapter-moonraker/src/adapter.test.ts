@@ -6,7 +6,7 @@ import {
   PrinterFileError,
   type PrinterSnapshot,
 } from '@plastic-barrel/core';
-import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
+import { MoonrakerSim, type SimSpoolman } from '@plastic-barrel/moonraker-sim';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createMoonrakerAdapter, READ_ONLY_HTTP_PATHS, READ_ONLY_METHODS } from './adapter.ts';
 
@@ -41,8 +41,12 @@ interface Harness {
 async function connect(
   apiKey = 'cat-key',
   configure?: (sim: MoonrakerSim) => void,
+  spoolman?: SimSpoolman,
 ): Promise<Harness> {
-  sim = await MoonrakerSim.start({ apiKey: 'cat-key' });
+  sim = await MoonrakerSim.start({
+    apiKey: 'cat-key',
+    ...(spoolman === undefined ? {} : { spoolman }),
+  });
   configure?.(sim);
   const events: AdapterEvent[] = [];
   adapter = createMoonrakerAdapter(
@@ -833,5 +837,192 @@ describe('Moonraker adapter host details and config files', () => {
     await waitFor(online, 'online');
     await adapter?.stop();
     expect(await problemOf(adapter?.configFiles() ?? Promise.resolve())).toBe('unavailable');
+  });
+
+  describe('Spoolman', () => {
+    const SPOOLMAN: SimSpoolman = {
+      spools: [
+        { id: 7, material: 'PLA', colourHex: 'FF8800', remainingG: 640, initialG: 1000 },
+        { id: 8, material: 'PLA', colourHex: 'FF8800', remainingG: 910, initialG: 1000 },
+      ],
+      activeId: 7,
+    };
+
+    const spoolEvents = (events: AdapterEvent[]) =>
+      events.flatMap((e) => (e.type === 'spool' ? [e.spool] : []));
+
+    async function until(condition: () => boolean, what: string): Promise<void> {
+      for (let i = 0; i < 200; i++) {
+        if (condition()) return;
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      throw new Error(`Timed out waiting for ${what}`);
+    }
+
+    it('the active spool arrives with material, colour, remaining and initial weight', async () => {
+      const { sim, events, waitFor } = await connect('cat-key', undefined, SPOOLMAN);
+      await waitFor(online, 'online');
+      await until(() => spoolEvents(events).length > 0, 'a spool');
+      expect(spoolEvents(events)).toEqual([
+        { id: '7', material: 'PLA', colour: 'FF8800', remainingG: 640, initialG: 1000 },
+      ]);
+      expect(sim.received.map((r) => r.method)).toContain('server.spoolman.get_spool_id');
+      expect(sim.received.filter((r) => r.method === 'server.spoolman.proxy')).toEqual([
+        {
+          method: 'server.spoolman.proxy',
+          params: { use_v2_response: true, request_method: 'GET', path: '/v1/spool/7' },
+        },
+      ]);
+    });
+
+    it('follows the active spool when it is set elsewhere', async () => {
+      const { sim, events, waitFor } = await connect('cat-key', undefined, SPOOLMAN);
+      await waitFor(online, 'online');
+      await until(() => spoolEvents(events).length === 1, 'the first spool');
+      sim.setActiveSpool(8);
+      await until(() => spoolEvents(events).length === 2, 'the second spool');
+      expect(spoolEvents(events)[1]).toMatchObject({ id: '8', remainingG: 910 });
+    });
+
+    it('0 g with filament present is unknown remaining', async () => {
+      const { events, waitFor } = await connect(
+        'cat-key',
+        (s) => s.setSpoolRemaining(7, 0),
+        SPOOLMAN,
+      );
+      await waitFor((s) => online(s) && s.filamentSensors.length > 0, 'sensor');
+      await until(() => spoolEvents(events).length > 0, 'a spool');
+      expect(spoolEvents(events)[0]).toMatchObject({ id: '7', remainingG: null, initialG: 1000 });
+    });
+
+    it('0 g with the sensor seeing nothing is 0 g', async () => {
+      const { events, waitFor } = await connect(
+        'cat-key',
+        (s) => {
+          s.setSpoolRemaining(7, 0);
+          s.setFilament(false);
+        },
+        SPOOLMAN,
+      );
+      await waitFor(online, 'online');
+      await until(() => spoolEvents(events).length > 0, 'a spool');
+      expect(spoolEvents(events)[0]).toMatchObject({ remainingG: 0 });
+    });
+
+    it('Spoolman down keeps the last spool', async () => {
+      const { sim, events, waitFor } = await connect('cat-key', undefined, SPOOLMAN);
+      await waitFor(online, 'online');
+      await until(() => spoolEvents(events).length === 1, 'the first spool');
+      sim.setSpoolmanDown(true);
+      const before = sim.received.length;
+      sim.setActiveSpool(8);
+      await until(
+        () => sim.received.slice(before).some((r) => r.method === 'server.spoolman.get_spool_id'),
+        'a failed read',
+      );
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(spoolEvents(events)).toHaveLength(1);
+      sim.setSpoolmanDown(false);
+      sim.setActiveSpool(7);
+      await until(() => spoolEvents(events).length === 2, 'the spool again');
+      expect(spoolEvents(events)[1]).toMatchObject({ id: '7' });
+    });
+
+    it('setSpool sends post_spool_id and nothing else', async () => {
+      const { sim, events, waitFor } = await connect('cat-key', undefined, SPOOLMAN);
+      await waitFor(online, 'online');
+      await until(() => spoolEvents(events).length === 1, 'the first spool');
+      const before = sim.received.length;
+      await adapter?.setSpool?.('8');
+      await until(() => spoolEvents(events).length === 2, 'the second spool');
+      const methods = sim.received.slice(before).map((r) => r.method);
+      expect(methods[0]).toBe('server.spoolman.post_spool_id');
+      expect(sim.received[before]?.params).toEqual({ spool_id: 8 });
+      expect(methods.filter((m) => m !== 'server.spoolman.post_spool_id')).toEqual([
+        'server.spoolman.get_spool_id',
+        'server.spoolman.proxy',
+      ]);
+      expect(spoolEvents(events)[1]).toMatchObject({ id: '8' });
+    });
+
+    it('lists the spools of the active spool’s filament, archived ones left out', async () => {
+      const { sim, events, waitFor } = await connect('cat-key', undefined, {
+        spools: [
+          ...SPOOLMAN.spools,
+          { id: 9, material: 'PLA', colourHex: 'FF8800', remainingG: 1000, initialG: 1000 },
+          {
+            id: 10,
+            material: 'PLA',
+            colourHex: 'FF8800',
+            remainingG: 1000,
+            initialG: 1000,
+            archived: true,
+          },
+          {
+            id: 11,
+            filamentId: 2,
+            material: 'PETG',
+            colourHex: '000000',
+            remainingG: 1000,
+            initialG: 1000,
+          },
+        ],
+        activeId: 7,
+      });
+      await waitFor(online, 'online');
+      await until(() => spoolEvents(events).length === 1, 'the first spool');
+      const before = sim.received.length;
+      const spools = await adapter?.sameFilamentSpools?.('7');
+      expect(spools?.map((spool) => [spool.id, spool.remainingG, spool.unused])).toEqual([
+        ['7', 640, false],
+        ['8', 910, false],
+        ['9', 1000, true],
+      ]);
+      // Other calls, such as the temperature backfill, may land in between under load.
+      const spoolman = sim.received
+        .slice(before)
+        .filter((r) => r.method.startsWith('server.spoolman.'));
+      expect(spoolman).toEqual([
+        {
+          method: 'server.spoolman.proxy',
+          params: { use_v2_response: true, request_method: 'GET', path: '/v1/spool/7' },
+        },
+        {
+          method: 'server.spoolman.proxy',
+          params: {
+            use_v2_response: true,
+            request_method: 'GET',
+            path: '/v1/spool',
+            query: 'filament.id=1&allow_archived=false',
+          },
+        },
+      ]);
+    });
+
+    it('listing spools while Spoolman is down rejects', async () => {
+      const { sim, waitFor } = await connect('cat-key', undefined, SPOOLMAN);
+      await waitFor(online, 'online');
+      sim.setSpoolmanDown(true);
+      await expect(adapter?.sameFilamentSpools?.('7')).rejects.toThrow();
+    });
+
+    it('setSpool refuses an id that is not a positive whole number', async () => {
+      const { sim, events, waitFor } = await connect('cat-key', undefined, SPOOLMAN);
+      await waitFor(online, 'online');
+      await until(() => spoolEvents(events).length === 1, 'the first spool');
+      for (const bad of ['', '0', '-1', '7.5', '7; DROP', 'cat', ' 7']) {
+        await expect(adapter?.setSpool?.(bad)).rejects.toThrow();
+      }
+      expect(sim.received.some((r) => r.method === 'server.spoolman.post_spool_id')).toBe(false);
+    });
+
+    it('a printer without Spoolman sends no spool', async () => {
+      const { sim, events, waitFor } = await connect();
+      await waitFor(online, 'online');
+      await until(() => events.some((e) => e.type === 'temperature_history'), 'the history');
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(spoolEvents(events)).toEqual([]);
+      expect(sim.received.some((r) => r.method.startsWith('server.spoolman.'))).toBe(false);
+    });
   });
 });

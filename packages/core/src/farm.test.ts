@@ -4,6 +4,7 @@ import {
   type Capability,
   emptySnapshot,
   type PrinterAdapter,
+  type SpoolmanSpool,
 } from './adapter.ts';
 import type { BedMeasurement, BedMeshReading } from './bed-level.ts';
 import type { Camera } from './camera.ts';
@@ -13,6 +14,7 @@ import {
   type FarmStore,
   type HoldChanges,
   type LatestBedMeasurements,
+  type ManualFilament,
   PlateInUseError,
   type StoredPrinter,
   type StoredRuntime,
@@ -21,8 +23,10 @@ import { type OpenWarning, type PrinterWarning, WARNING_QUIET_S } from './health
 import { type ClearingHold, HoldRuleError } from './hold.ts';
 import { createFarmHooks, type FarmNotification, type PrinterView } from './hooks.ts';
 import { emptyHostInfo, type HostInfo, type PrinterFile, PrinterFileError } from './host.ts';
+import type { Location } from './location.ts';
 import type { OnMyWay, OnMyWayEnd } from './on-my-way.ts';
 import type { JobState, PrinterSnapshot } from './printer.ts';
+import type { Announcement } from './scheduler/model.ts';
 import { NO_OVERRIDES } from './settings.ts';
 import { nextVisits } from './visit.ts';
 
@@ -50,6 +54,19 @@ class FakeAdapter implements PrinterAdapter {
   async bedMesh(): Promise<BedMeshReading | null> {
     return null;
   }
+  /** The spools of the active spool's filament in the printer's Spoolman, as it lists them. */
+  spoolmanSpools: SpoolmanSpool[] = [];
+  /** The spools made active through `setSpool`, in order. */
+  boundSpools: string[] = [];
+  spoolmanDown = false;
+  async sameFilamentSpools(): Promise<SpoolmanSpool[]> {
+    if (this.spoolmanDown) throw new Error('Spoolman is not reachable');
+    return this.spoolmanSpools;
+  }
+  async setSpool(spoolId: string): Promise<void> {
+    if (this.spoolmanDown) throw new Error('Spoolman is not reachable');
+    this.boundSpools.push(spoolId);
+  }
   #listeners = new Set<(event: AdapterEvent) => void>();
   start(): void {
     this.started = true;
@@ -75,7 +92,8 @@ class MemoryStore implements FarmStore {
   notifications: FarmNotification[] = [];
   previousRunUnclean = false;
   stoppedCleanly = false;
-  lastVisit: Date | null = null;
+  /** The last visit of each location, by location id. */
+  visits = new Map<string, Date>();
   holds: Array<ClearingHold & { endedAt: Date | null; endedBy: string | null }> = [];
 
   async listPrinters(): Promise<StoredPrinter[]> {
@@ -93,11 +111,29 @@ class MemoryStore implements FarmStore {
   async markStopped(): Promise<void> {
     this.stoppedCleanly = true;
   }
-  async lastVisitAt(): Promise<Date | null> {
-    return this.lastVisit;
+  /** The latest visit over all locations. */
+  get lastVisit(): Date | null {
+    const times = [...this.visits.values()].map((at) => at.getTime());
+    return times.length === 0 ? null : new Date(Math.max(...times));
   }
-  async saveLastVisitAt(at: Date): Promise<void> {
-    this.lastVisit = at;
+  /** Sets the visit of the farm location. */
+  set lastVisit(at: Date | null) {
+    if (at === null) this.visits.delete(FARM.id);
+    else this.visits.set(FARM.id, at);
+  }
+  async lastVisits(): Promise<Map<string, Date>> {
+    return new Map(this.visits);
+  }
+  async saveLastVisitAt(locationId: string, at: Date): Promise<void> {
+    this.visits.set(locationId, at);
+  }
+  filaments = new Map<string, ManualFilament | null>();
+  async saveManualFilament(printerId: string, filament: ManualFilament | null): Promise<void> {
+    this.filaments.set(printerId, filament);
+  }
+  spoolmanSpools = new Map<string, string | null>();
+  async saveSpoolmanSpool(printerId: string, spoolId: string | null): Promise<void> {
+    this.spoolmanSpools.set(printerId, spoolId);
   }
   async openHold(): Promise<ClearingHold | null> {
     const open = this.holds.find((hold) => hold.endedAt === null);
@@ -121,15 +157,24 @@ class MemoryStore implements FarmStore {
   ways: Array<
     OnMyWay & { endedAt: Date | null; endReason: OnMyWayEnd | null; remindsAgain: boolean }
   > = [];
-  async openOnMyWay(): Promise<OnMyWay | null> {
-    const open = this.ways.find((way) => way.endedAt === null);
-    return open === undefined ? null : wayOf(open);
+  locations: Location[] = [
+    { ...FARM, timeZone: null, isDefault: true, sort: 0, lastVisitAt: null },
+    { ...ANNEX, timeZone: null, isDefault: false, sort: 1, lastVisitAt: null },
+  ];
+  async listLocations(): Promise<Location[]> {
+    return this.locations;
   }
-  async lastMissedOnMyWayAt(): Promise<Date | null> {
-    const missed = this.ways.flatMap((way) =>
-      way.endedAt !== null && way.remindsAgain ? [way.endedAt.getTime()] : [],
-    );
-    return missed.length === 0 ? null : new Date(Math.max(...missed));
+  async openOnMyWay(): Promise<OnMyWay[]> {
+    return this.ways.filter((way) => way.endedAt === null).map(wayOf);
+  }
+  async lastMissedOnMyWayAt(): Promise<Map<string, Date>> {
+    const missed = new Map<string, Date>();
+    for (const way of this.ways) {
+      if (way.endedAt === null || !way.remindsAgain) continue;
+      const last = missed.get(way.locationId);
+      if (last === undefined || way.endedAt > last) missed.set(way.locationId, way.endedAt);
+    }
+    return missed;
   }
   async startOnMyWay(way: Omit<OnMyWay, 'id'>): Promise<OnMyWay> {
     const stored = {
@@ -201,18 +246,24 @@ function holdOf(stored: ClearingHold): ClearingHold {
     setBy: stored.setBy,
     startedAt: stored.startedAt,
     endsAt: stored.endsAt,
+    announce: stored.announce,
   };
 }
 
 function wayOf(stored: OnMyWay): OnMyWay {
   return {
     id: stored.id,
+    locationId: stored.locationId,
     userId: stored.userId,
     username: stored.username,
     since: stored.since,
     until: stored.until,
   };
 }
+
+/** The location a printer is in unless a test says otherwise. */
+const FARM = { id: 'farm', name: 'Farm' };
+const ANNEX = { id: 'annex', name: 'Annex' };
 
 function printer(id: string, overrides: Partial<StoredPrinter> = {}): StoredPrinter {
   return {
@@ -221,7 +272,11 @@ function printer(id: string, overrides: Partial<StoredPrinter> = {}): StoredPrin
     adapter: 'moonraker',
     baseUrl: `http://${id}.local`,
     tags: [],
+    manualFilament: null,
+    spoolmanSpoolId: null,
     place: null,
+    location: FARM,
+    power: null,
     profileId: null,
     photo: null,
     hiddenTemperatureSeries: [],
@@ -241,6 +296,22 @@ function printer(id: string, overrides: Partial<StoredPrinter> = {}): StoredPrin
 function online(job: JobState = 'standby'): PrinterSnapshot {
   const snapshot = emptySnapshot('online');
   return { ...snapshot, klippy: 'ready', job: { ...snapshot.job, state: job } };
+}
+
+/**
+ * A printer the manager latched at an earlier restart and nobody has checked yet: a later restart
+ * or reconnect changes nothing, so tests about other things are not drowned in latches.
+ */
+const awaitingCheck: Partial<StoredPrinter> = {
+  everConnected: true,
+  needsCheck: { reason: 'restart' },
+};
+
+/** The fake adapter the farm started for a printer. */
+function fakeAdapter(adapters: Map<string, FakeAdapter>, id: string): FakeAdapter {
+  const adapter = adapters.get(id);
+  if (adapter === undefined) throw new Error(`No adapter for ${id}`);
+  return adapter;
 }
 
 async function setup(printers: StoredPrinter[], configure?: (store: MemoryStore) => void) {
@@ -296,6 +367,21 @@ describe('FarmRuntime', () => {
     expect(heard).toEqual([announced]);
   });
 
+  it('announces to the people named, and to the group chats only when asked', async () => {
+    const { store, farm } = await setup([]);
+    const named = await farm.announce('print_block_set', 'neighbours sleep', {
+      recipientIds: ['u1', 'u2'],
+      toGroupChats: false,
+    });
+    const chats = await farm.announce('print_block_lifted', null, {
+      recipientIds: [],
+      toGroupChats: true,
+    });
+    expect(named).toMatchObject({ recipientIds: ['u1', 'u2'], toGroupChats: false });
+    expect(chats).toMatchObject({ recipientIds: [], toGroupChats: true });
+    expect(store.notifications).toEqual([named, chats]);
+  });
+
   it('says in a check notification why the printer needs a check', async () => {
     const { store, adapters, farm } = await setup([printer('a', { everConnected: true })]);
     adapters.get('a')?.push(online('printing'));
@@ -316,6 +402,65 @@ describe('FarmRuntime', () => {
     );
     expect(store.saved.get('a')?.needsCheck).toEqual({ reason: 'unclean_shutdown' });
     expect(farm.view('b')?.needsCheck).toEqual({ reason: 'unclean_shutdown' });
+  });
+
+  it('latches an idle printer after a clean restart and adopts one printing or paused', async () => {
+    const known = {
+      everConnected: true,
+      lastJobState: 'standby' as const,
+      lastKlippy: 'ready' as const,
+    };
+    const { store, adapters, farm } = await setup([
+      printer('a', known),
+      printer('b', known),
+      printer('c', known),
+    ]);
+    adapters.get('a')?.push(emptySnapshot('connecting'));
+    adapters.get('a')?.push(online());
+    adapters.get('b')?.push(online('printing'));
+    adapters.get('c')?.push(online('paused'));
+    await farm.whenIdle();
+    expect(farm.view('a')?.needsCheck).toEqual({ reason: 'restart' });
+    expect(store.saved.get('a')?.needsCheck).toEqual({ reason: 'restart' });
+    expect(farm.view('b')?.needsCheck).toBeNull();
+    expect(farm.view('c')?.needsCheck).toBeNull();
+  });
+
+  it('latches a printer that comes back after a lost connection, unless it prints', async () => {
+    const known = {
+      everConnected: true,
+      lastJobState: 'standby' as const,
+      lastKlippy: 'ready' as const,
+    };
+    const { adapters, farm } = await setup([printer('a', known), printer('b', known)]);
+    adapters.get('a')?.push(online('printing'));
+    adapters.get('b')?.push(online('printing'));
+    await farm.whenIdle();
+    expect(farm.view('a')?.needsCheck).toBeNull();
+    // Both drop off the network; a finishes meanwhile and comes back idle, b is still printing.
+    adapters.get('a')?.push(emptySnapshot('unreachable'));
+    adapters.get('b')?.push(emptySnapshot('unreachable'));
+    adapters.get('a')?.push(online('complete'));
+    adapters.get('b')?.push(online('printing'));
+    await farm.whenIdle();
+    expect(farm.view('a')?.needsCheck).toEqual({ reason: 'reconnected' });
+    expect(farm.view('b')?.needsCheck).toBeNull();
+  });
+
+  it('does not latch a Klipper restart over a live connection', async () => {
+    const known = {
+      everConnected: true,
+      lastJobState: 'printing' as const,
+      lastKlippy: 'ready' as const,
+    };
+    const { adapters, farm } = await setup([printer('a', known)]);
+    adapters.get('a')?.push(online('printing'));
+    await farm.whenIdle();
+    adapters.get('a')?.push({ ...online('printing'), klippy: 'startup' });
+    adapters.get('a')?.push(online('standby'));
+    await farm.whenIdle();
+    // The print disappearing is a failed print, not a reconnect.
+    expect(farm.view('a')?.needsCheck).toEqual({ reason: 'print_failed' });
   });
 
   it('marks a clean stop and stops adapters', async () => {
@@ -376,12 +521,17 @@ describe('FarmRuntime', () => {
     adapter?.push(emptySnapshot('unreachable'));
     adapter?.push(online());
     await farm.whenIdle();
-    expect(store.notifications.map((n) => n.kind)).toEqual(['printer_offline', 'printer_online']);
+    // The restart latches the idle printer once; coming back finds it still latched.
+    expect(store.notifications.map((n) => [n.kind, n.reason])).toEqual([
+      ['needs_check', 'restart'],
+      ['printer_offline', null],
+      ['printer_online', null],
+    ]);
   });
 
   describe('with an offline notification delay', () => {
     it('reports a printer offline only once it stays unreachable for the delay', async () => {
-      const { store, adapters, farm, clock } = await setup([printer('a', { everConnected: true })]);
+      const { store, adapters, farm, clock } = await setup([printer('a', awaitingCheck)]);
       await farm.setFarmSettings({ coolingMin: 0, offlineNotifyMin: 5 });
       const adapter = adapters.get('a');
       adapter?.push(online());
@@ -400,7 +550,7 @@ describe('FarmRuntime', () => {
     });
 
     it('says nothing about a printer that comes back within the delay', async () => {
-      const { store, adapters, farm, clock } = await setup([printer('a', { everConnected: true })]);
+      const { store, adapters, farm, clock } = await setup([printer('a', awaitingCheck)]);
       await farm.setFarmSettings({ coolingMin: 0, offlineNotifyMin: 5 });
       const adapter = adapters.get('a');
       adapter?.push(online());
@@ -446,7 +596,7 @@ describe('FarmRuntime', () => {
     });
 
     it('counts the delay from the first unreachable snapshot', async () => {
-      const { store, adapters, farm, clock } = await setup([printer('a', { everConnected: true })]);
+      const { store, adapters, farm, clock } = await setup([printer('a', awaitingCheck)]);
       await farm.setFarmSettings({ coolingMin: 0, offlineNotifyMin: 5 });
       const adapter = adapters.get('a');
       adapter?.push(online());
@@ -557,6 +707,20 @@ describe('FarmRuntime', () => {
     expect(published.map((view) => view.id)).toEqual(['a', 'b']);
   });
 
+  it("shows a printer's location and publishes it again when the location changes", async () => {
+    const { store, hooks, farm } = await setup([printer('a'), printer('b', { location: ANNEX })]);
+    expect(farm.view('a')?.location).toEqual(FARM);
+    expect(farm.view('b')?.location).toEqual(ANNEX);
+    const published: PrinterView[] = [];
+    hooks.printerUpdated.tapPromise('test', async (view) => {
+      published.push(view);
+    });
+    store.printers = [printer('a'), printer('b', { location: { ...ANNEX, name: 'Garage' } })];
+    await farm.refreshAll();
+    expect(farm.view('b')?.location).toEqual({ id: 'annex', name: 'Garage' });
+    expect(published.map((view) => view.id)).toEqual(['b']);
+  });
+
   it('re-reads a renamed, retagged or moved printer without restarting its adapter', async () => {
     const rack = { id: 'rack', name: 'Cat tower', row: 0, column: 0 };
     const { store, adapters, hooks, farm } = await setup([printer('a', { place: rack })]);
@@ -580,6 +744,33 @@ describe('FarmRuntime', () => {
       snapshot: { klippy: 'ready' },
     });
     expect(published.map((view) => view.name)).toEqual(['Mittens']);
+  });
+
+  it('publishes a printer again when its power source or start cost changes', async () => {
+    const { store, hooks, farm } = await setup([printer('a')]);
+    expect(farm.view('a')?.power).toBeNull();
+    const published: PrinterView[] = [];
+    hooks.printerUpdated.tapPromise('test', async (view) => {
+      published.push(view);
+    });
+    const power = { sourceId: 's1', sourceName: 'Shelf circuit', cost: 2 };
+    store.printers = [printer('a', { power })];
+    await farm.refresh('a');
+    expect(farm.view('a')?.power).toEqual(power);
+    store.printers = [printer('a', { power: { ...power, sourceName: 'Cat shelf' } })];
+    await farm.refresh('a');
+    await farm.refresh('a');
+    expect(published.map((view) => view.power?.sourceName)).toEqual(['Shelf circuit', 'Cat shelf']);
+  });
+
+  it('tells the power listeners which source got a new capacity', async () => {
+    const { hooks, farm } = await setup([printer('a')]);
+    const seen: string[] = [];
+    hooks.powerChanged.tapPromise('test', async ({ sourceId }) => {
+      seen.push(sourceId);
+    });
+    await farm.announcePowerChanged('s1');
+    expect(seen).toEqual(['s1']);
   });
 
   it('does not leak an adapter when one printer reloads twice at once', async () => {
@@ -645,7 +836,10 @@ describe('FarmRuntime', () => {
     adapters.get('a')?.push(online('complete'));
     await farm.whenIdle();
     expect(farm.view('a')?.state).toBe('idle');
-    expect(store.notifications).toEqual([]);
+    // The restart latches the printer, but no finished print is announced again.
+    expect(store.notifications.map((n) => [n.kind, n.reason])).toEqual([
+      ['needs_check', 'restart'],
+    ]);
   });
 
   it('remembers since when a printer waits and forgets it once it stops waiting', async () => {
@@ -667,11 +861,12 @@ describe('FarmRuntime', () => {
     await farm.whenIdle();
     expect(farm.view('a')?.waitingSince).toEqual(since);
 
-    // A connection blip says nothing about the plate, so the wait goes on.
+    // A connection blip latches the printer (H11) and the wait goes on.
     adapter?.push(emptySnapshot('unreachable'));
     adapter?.push(online('complete'));
     await farm.whenIdle();
     expect(farm.view('a')?.waitingSince).toEqual(since);
+    expect(farm.view('a')?.needsCheck).toEqual({ reason: 'reconnected' });
 
     // Renaming or moving the printer reloads it; that does not restart the wait either.
     await farm.reload('a');
@@ -679,6 +874,7 @@ describe('FarmRuntime', () => {
     await farm.whenIdle();
     expect(farm.view('a')?.waitingSince).toEqual(since);
 
+    await farm.clearNeedsCheck(['a']);
     adapters.get('a')?.push(online('printing'));
     await farm.whenIdle();
     expect(farm.view('a')?.waitingSince).toBeNull();
@@ -771,6 +967,8 @@ describe('FarmRuntime', () => {
       adapters.get('a')?.push(online('complete'));
       adapters.get('b')?.push(online('complete'));
       await farm.whenIdle();
+      // The restart latches both; once checked, cooling counts from the stored end.
+      await farm.clearNeedsCheck(['a', 'b']);
       expect(farm.view('a')?.coolingUntil).toEqual(at('01:05:00'));
       // Nobody knows when this one ended, so it counts as cooled.
       expect(farm.view('b')?.coolingUntil).toBeNull();
@@ -811,6 +1009,7 @@ describe('FarmRuntime', () => {
       await farm.setFarmSettings({ coolingMin: 15, offlineNotifyMin: 0 });
       for (const id of ['a', 'b', 'c']) adapters.get(id)?.push(online('complete'));
       await farm.whenIdle();
+      await farm.clearNeedsCheck(['a', 'b', 'c']);
       expect(farm.view('a')).toMatchObject({ coolingS: 1800, coolingUntil: at('01:20:00') });
       expect(farm.view('b')).toMatchObject({ coolingS: 0, coolingUntil: null });
       expect(farm.view('c')).toMatchObject({ coolingS: 900, coolingUntil: at('01:05:00') });
@@ -832,6 +1031,7 @@ describe('FarmRuntime', () => {
       await farm.setFarmSettings({ coolingMin: 15, offlineNotifyMin: 0 });
       for (const id of ['a', 'b']) adapters.get(id)?.push(online('complete'));
       await farm.whenIdle();
+      await farm.clearNeedsCheck(['a', 'b']);
       expect(farm.view('a')).toMatchObject({ coolingS: 2700, coolingUntil: at('01:35:00') });
       expect(farm.view('b')).toMatchObject({ coolingS: 0, coolingUntil: null });
     });
@@ -969,6 +1169,23 @@ describe('FarmRuntime', () => {
     await farm.clearNeedsCheck(['a']);
     expect(farm.lastVisitAt()).toEqual(new Date('2026-10-26T01:05:00Z'));
     expect(store.lastVisit).toEqual(new Date('2026-10-26T01:05:00Z'));
+  });
+
+  it("records a confirmed check on the printer's location only", async () => {
+    const { store, farm, clock } = await setup([
+      printer('a', { everConnected: true, needsCheck: { reason: 'print_failed' } }),
+      printer('b', {
+        everConnected: true,
+        location: ANNEX,
+        needsCheck: { reason: 'print_failed' },
+      }),
+    ]);
+    clock.advance(5 * 60_000);
+    await farm.clearNeedsCheck(['b']);
+    const visit = new Date('2026-10-26T01:05:00Z');
+    expect(farm.lastVisitAt(ANNEX.id)).toEqual(visit);
+    expect(farm.lastVisitAt(FARM.id)).toBeNull();
+    expect(store.visits).toEqual(new Map([[ANNEX.id, visit]]));
   });
 
   it('does not count a check confirmed on an out-of-service printer as a visit', async () => {
@@ -1120,7 +1337,7 @@ describe('FarmRuntime', () => {
     }
 
     it('logs and notifies a warning once, and clears it after a quiet period', async () => {
-      const { store, adapters, farm, clock } = await setup([printer('a', { everConnected: true })]);
+      const { store, adapters, farm, clock } = await setup([printer('a', awaitingCheck)]);
       const adapter = adapters.get('a');
       adapter?.push(hot(85));
       adapter?.push(hot(86));
@@ -1217,22 +1434,19 @@ describe('FarmRuntime', () => {
     });
 
     it('does not raise a warning again after a restart', async () => {
-      const { store, adapters, farm } = await setup(
-        [printer('a', { everConnected: true })],
-        (s) => {
-          s.log.push({
-            id: 'w1',
-            printerId: 'a',
-            condition: 'host_overheating',
-            subject: null,
-            severity: 'warning',
-            message: null,
-            value: 85,
-            raisedAt: new Date('2026-10-25T22:00:00Z'),
-            clearedAt: null,
-          });
-        },
-      );
+      const { store, adapters, farm } = await setup([printer('a', awaitingCheck)], (s) => {
+        s.log.push({
+          id: 'w1',
+          printerId: 'a',
+          condition: 'host_overheating',
+          subject: null,
+          severity: 'warning',
+          message: null,
+          value: 85,
+          raisedAt: new Date('2026-10-25T22:00:00Z'),
+          clearedAt: null,
+        });
+      });
       expect(farm.view('a')?.warnings.map((warning) => warning.id)).toEqual(['w1']);
       adapters.get('a')?.push(hot(85));
       await farm.whenIdle();
@@ -1241,7 +1455,7 @@ describe('FarmRuntime', () => {
     });
 
     it('logs and notifies a dip since boot once, without showing it as active', async () => {
-      const { store, adapters, farm, clock } = await setup([printer('a', { everConnected: true })]);
+      const { store, adapters, farm, clock } = await setup([printer('a', awaitingCheck)]);
       const dipped: PrinterSnapshot = {
         ...online(),
         health: {
@@ -1267,12 +1481,57 @@ describe('FarmRuntime', () => {
       expect(farm.view('a')?.warnings).toEqual([]);
     });
 
-    it('judges against the limits it is given', async () => {
+    it('judges against the farm limits it is given', async () => {
       const { store, adapters, farm } = await setup([printer('a', { everConnected: true })]);
-      farm.setHealthLimits({ hostTemperatureC: 90, mcuTemperatureC: 90 });
+      await farm.setFarmSettings({ hostTemperatureLimitC: 90 });
       adapters.get('a')?.push(hot(85));
       await farm.whenIdle();
       expect(store.log).toEqual([]);
+    });
+
+    it('uses the printer’s limit in a warning', async () => {
+      const { store, adapters, farm } = await setup([
+        printer('a', {
+          everConnected: true,
+          overrides: { model: {}, profile: {}, printer: { hostTemperatureLimitC: 70 } },
+        }),
+        printer('b', { everConnected: true }),
+      ]);
+      await farm.setFarmSettings({ hostTemperatureLimitC: 90 });
+      adapters.get('a')?.push(hot(75));
+      adapters.get('b')?.push(hot(75));
+      await farm.whenIdle();
+      expect(store.log).toMatchObject([{ printerId: 'a', condition: 'host_overheating' }]);
+    });
+
+    it('lets a printer’s own MCU limit win over the farm’s', async () => {
+      const { adapters, farm } = await setup([
+        printer('a', {
+          everConnected: true,
+          overrides: { model: { mcuTemperatureLimitC: 100 }, profile: {}, printer: {} },
+        }),
+        printer('b', {
+          everConnected: true,
+          overrides: {
+            model: { mcuTemperatureLimitC: 100 },
+            profile: {},
+            printer: { mcuTemperatureLimitC: 60 },
+          },
+        }),
+        printer('c', { everConnected: true }),
+      ]);
+      await farm.setFarmSettings({ mcuTemperatureLimitC: 70 });
+      const mcuAt75: PrinterSnapshot = {
+        ...online(),
+        sensors: [{ id: 'mcu', kind: 'mcu', temperature: 75 }],
+      };
+      for (const id of ['a', 'b', 'c']) adapters.get(id)?.push(mcuAt75);
+      await farm.whenIdle();
+      const overheating = (id: string) =>
+        farm.view(id)?.warnings.map((warning) => warning.condition) ?? [];
+      expect(overheating('a')).toEqual([]);
+      expect(overheating('b')).toEqual(['mcu_overheating']);
+      expect(overheating('c')).toEqual(['mcu_overheating']);
     });
 
     it('keeps open warnings when a printer reconnects with a new address', async () => {
@@ -1366,6 +1625,59 @@ describe('FarmRuntime', () => {
       expect(seen).toEqual([visit]);
     });
 
+    it("records the visit of a cleared plate on the printer's location only", async () => {
+      const { store, adapters, farm, clock } = await setup([
+        finished('a'),
+        finished('b', { location: ANNEX }),
+      ]);
+      adapters.get('a')?.push(online('complete'));
+      adapters.get('b')?.push(online('complete'));
+      await farm.whenIdle();
+      clock.advance(5 * 60_000);
+
+      await farm.clearPlates(['b']);
+      const visit = new Date('2026-10-26T01:05:00Z');
+      expect(farm.lastVisitAt(ANNEX.id)).toEqual(visit);
+      expect(farm.lastVisitAt(FARM.id)).toBeNull();
+      expect(farm.lastVisitAt()).toEqual(visit);
+      expect(store.visits).toEqual(new Map([[ANNEX.id, visit]]));
+    });
+
+    it('records a bulk clear across two locations as a visit on each', async () => {
+      const { store, adapters, farm, clock } = await setup([
+        finished('a'),
+        finished('b', { location: ANNEX }),
+        // Already clear, in a third location: nobody came for it.
+        printer('c', { location: { id: 'barn', name: 'Barn' }, everConnected: true }),
+      ]);
+      for (const id of ['a', 'b']) adapters.get(id)?.push(online('complete'));
+      adapters.get('c')?.push(online());
+      await farm.whenIdle();
+      clock.advance(5 * 60_000);
+
+      await farm.clearPlates(['a', 'b', 'c']);
+      const visit = new Date('2026-10-26T01:05:00Z');
+      expect(store.visits).toEqual(
+        new Map([
+          [FARM.id, visit],
+          [ANNEX.id, visit],
+        ]),
+      );
+      expect(farm.lastVisitAt('barn')).toBeNull();
+    });
+
+    it("keeps each location's last visit after a restart", async () => {
+      const farmVisit = new Date('2026-10-26T00:40:00Z');
+      const annexVisit = new Date('2026-10-26T00:50:00Z');
+      const { farm } = await setup([], (s) => {
+        s.visits.set(FARM.id, farmVisit);
+        s.visits.set(ANNEX.id, annexVisit);
+      });
+      expect(farm.lastVisitAt(FARM.id)).toEqual(farmVisit);
+      expect(farm.lastVisitAt(ANNEX.id)).toEqual(annexVisit);
+      expect(farm.lastVisitAt()).toEqual(annexVisit);
+    });
+
     describe('the next visit after a plate is cleared in the evening', () => {
       const evening = (time: string) => new Date(`2026-10-26T${time}Z`);
       const waiting = ['mittens', 'socks', 'tiger', 'luna', 'nala'];
@@ -1402,6 +1714,8 @@ describe('FarmRuntime', () => {
           });
         }
         await farm.farm.whenIdle();
+        // The person who clears Oreo also checks it after the restart.
+        await farm.farm.clearNeedsCheck(['oreo']);
         await farm.farm.clearPlates(['oreo']);
         return farm;
       }
@@ -1455,6 +1769,7 @@ describe('FarmRuntime', () => {
 });
 
 describe('clearing hold', () => {
+  const NOBODY: Announcement = { recipients: 'nobody', groupChats: false };
   const whiskers = { userId: 'u-whiskers', username: 'whiskers' };
   const mittens = { userId: 'u-mittens', username: 'mittens' };
   const at = (time: string) => new Date(`2026-10-26T${time}Z`);
@@ -1500,6 +1815,7 @@ describe('clearing hold', () => {
       setBy: 'whiskers',
       startedAt: at('01:00:00'),
       endsAt: at('03:00:00'),
+      announce: NOBODY,
     });
     expect(farm.hold()).toEqual(hold);
     expect(store.holds).toHaveLength(1);
@@ -1606,6 +1922,7 @@ describe('clearing hold', () => {
         setBy: 'whiskers',
         startedAt: at('00:00:00'),
         endsAt: null,
+        announce: NOBODY,
         endedAt: null,
         endedBy: null,
       });
@@ -1620,12 +1937,126 @@ describe('clearing hold', () => {
         setBy: 'whiskers',
         startedAt: at('00:00:00'),
         endsAt: at('00:30:00'),
+        announce: NOBODY,
         endedAt: null,
         endedBy: null,
       });
     });
     expect(ran.farm.hold()).toBeNull();
     expect(ran.store.holds[0]).toMatchObject({ endedAt: at('00:30:00'), endedBy: null });
+  });
+
+  describe('announcement', () => {
+    const picked: Announcement = { recipients: { userIds: ['u-tiger'] }, groupChats: false };
+
+    it('the default is nobody: the hold is stored and published, no notification is', async () => {
+      const { store, farm, hooks } = await setup([]);
+      const seen: Array<ClearingHold | null> = [];
+      hooks.holdChanged.tap('test', (hold) => {
+        seen.push(hold);
+      });
+      const hold = await farm.setHold({ note: 'visitors on site', endsAt: null, by: whiskers });
+      expect(hold.announce).toEqual(NOBODY);
+      expect(store.holds[0]?.announce).toEqual(NOBODY);
+      await farm.setHold({ note: 'film crew', by: mittens });
+      await farm.endHold(mittens);
+      expect(seen).toHaveLength(3);
+      expect(store.notifications).toEqual([]);
+    });
+
+    it('tells the chosen people and chats, and stores the choice', async () => {
+      const { store, farm } = await setup([]);
+      const hold = await farm.setHold({
+        note: 'visitors on site',
+        endsAt: null,
+        announce: picked,
+        by: whiskers,
+      });
+      expect(hold.announce).toEqual(picked);
+      expect(store.holds[0]?.announce).toEqual(picked);
+      expect(store.notifications).toMatchObject([
+        { kind: 'clearing_hold_set', recipientIds: ['u-tiger'], toGroupChats: false },
+      ]);
+    });
+
+    it('asks for the people of a group once for the whole hold', async () => {
+      const { store, farm, clock } = await setup([]);
+      const asked: Array<{ announcement: Announcement; from: Date; to: Date | null }> = [];
+      farm.setAudienceResolver(async (announcement, window) => {
+        asked.push({ announcement, ...window });
+        return { onShift: ['u-tiger'], atLocation: ['u-tiger', 'u-nala'], admins: [] };
+      });
+      const shift: Announcement = { recipients: 'on_shift', groupChats: true };
+      await farm.setHold({
+        note: 'visitors',
+        endsAt: at('03:00:00'),
+        announce: shift,
+        by: whiskers,
+      });
+      expect(asked).toEqual([{ announcement: shift, from: at('01:00:00'), to: at('03:00:00') }]);
+      expect(store.notifications).toMatchObject([
+        { recipientIds: ['u-tiger'], toGroupChats: true },
+      ]);
+      clock.advance(60_000);
+      await farm.setHold({
+        note: 'visitors',
+        announce: { recipients: 'location', groupChats: false },
+        by: mittens,
+      });
+      expect(store.notifications[1]).toMatchObject({
+        kind: 'clearing_hold_changed',
+        recipientIds: ['u-tiger', 'u-nala'],
+        toGroupChats: false,
+      });
+    });
+
+    it('keeps the stored choice on a change that gives none, and ends by hand with one given', async () => {
+      const { store, farm } = await setup([]);
+      await farm.setHold({ note: 'visitors', endsAt: null, announce: picked, by: whiskers });
+      await farm.setHold({ note: 'film crew', by: mittens });
+      expect(store.holds[0]?.announce).toEqual(picked);
+      expect(store.notifications.map((n) => n.recipientIds)).toEqual([['u-tiger'], ['u-tiger']]);
+      await farm.endHold(mittens, { recipients: { userIds: ['u-nala'] }, groupChats: true });
+      expect(store.notifications[2]).toMatchObject({
+        kind: 'clearing_hold_ended',
+        recipientIds: ['u-nala'],
+        toGroupChats: true,
+      });
+      await farm.setHold({ note: 'open day', endsAt: null, announce: picked, by: whiskers });
+      await farm.endHold(mittens);
+      expect(store.notifications[4]).toMatchObject({
+        kind: 'clearing_hold_ended',
+        recipientIds: ['u-tiger'],
+        toGroupChats: false,
+      });
+    });
+
+    it('a hold that runs out announces with its stored choice', async () => {
+      const { store, farm, clock } = await setup([]);
+      await farm.setHold({
+        note: 'visitors',
+        endsAt: at('02:00:00'),
+        announce: picked,
+        by: whiskers,
+      });
+      store.notifications.length = 0;
+      clock.set(at('02:00:00'));
+      await farm.expireHold();
+      expect(store.notifications).toMatchObject([
+        {
+          kind: 'clearing_hold_ended',
+          recipientIds: ['u-tiger'],
+          toGroupChats: false,
+          hold: { by: null },
+        },
+      ]);
+
+      await farm.setHold({ note: 'film crew', endsAt: at('03:00:00'), by: whiskers });
+      store.notifications.length = 0;
+      clock.set(at('03:00:00'));
+      await farm.expireHold();
+      expect(store.notifications).toEqual([]);
+    });
   });
 
   it('records a plate cleared during a hold, as a visit: the hold warns, it does not refuse', async () => {
@@ -1652,17 +2083,23 @@ describe('clearing hold', () => {
     expect(farm.lastVisitAt()).toEqual(at('01:00:00'));
   });
 
-  it('announces setting, changing and ending a hold as farm notifications', async () => {
+  it('announces setting, changing and ending a hold as farm notifications to the chosen audience', async () => {
     const { store, farm, hooks, clock } = await setup([]);
     const published: string[] = [];
     hooks.notification.tap('test', (notification) => {
       published.push(notification.kind);
     });
-    await farm.setHold({ note: 'visitors on site', endsAt: at('03:00:00'), by: whiskers });
+    const announce: Announcement = { recipients: { userIds: ['u-tiger'] }, groupChats: true };
+    await farm.setHold({
+      note: 'visitors on site',
+      endsAt: at('03:00:00'),
+      announce,
+      by: whiskers,
+    });
     await farm.setHold({ note: 'film crew', endsAt: at('04:00:00'), by: mittens });
     clock.advance(60_000);
     await farm.endHold(whiskers);
-    await farm.setHold({ note: 'open day', endsAt: at('02:00:00'), by: mittens });
+    await farm.setHold({ note: 'open day', endsAt: at('02:00:00'), announce, by: mittens });
     clock.set(at('02:00:00'));
     await farm.expireHold();
 
@@ -1676,6 +2113,9 @@ describe('clearing hold', () => {
     ]);
     expect(published).toHaveLength(5);
     expect(store.notifications.every((n) => n.reason === null)).toBe(true);
+    expect(store.notifications.map((n) => [n.recipientIds, n.toGroupChats])).toEqual(
+      Array(5).fill([['u-tiger'], true]),
+    );
   });
 
   it('gives printer notifications no hold', async () => {
@@ -1711,8 +2151,8 @@ describe('on my way', () => {
 
   function watch(hooks: ReturnType<typeof createFarmHooks>): Array<OnMyWay | null> {
     const seen: Array<OnMyWay | null> = [];
-    hooks.onMyWayChanged.tap('test', (way) => {
-      seen.push(way);
+    hooks.onMyWayChanged.tap('test', ({ onMyWay }) => {
+      seen.push(onMyWay);
     });
     return seen;
   }
@@ -1729,6 +2169,7 @@ describe('on my way', () => {
     const way = await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S });
     expect(way).toEqual({
       id: 'w1',
+      locationId: FARM.id,
       userId: 'u-whiskers',
       username: 'whiskers',
       since: at('01:00:00'),
@@ -1755,12 +2196,12 @@ describe('on my way', () => {
     const { store, farm, hooks, clock } = await setup([]);
     await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S });
     const seen = watch(hooks);
-    expect(await farm.cancelOnMyWay(mittens.userId)).toBeNull();
+    expect(await farm.cancelOnMyWay(mittens.userId)).toEqual([]);
     expect(farm.onMyWay()?.username).toBe('whiskers');
 
     clock.advance(10 * 60_000);
     const ended = await farm.cancelOnMyWay(whiskers.userId);
-    expect(ended?.id).toBe('w1');
+    expect(ended.map((way) => way.id)).toEqual(['w1']);
     expect(farm.onMyWay()).toBeNull();
     expect(farm.lastMissedAt()).toEqual(at('01:10:00'));
     expect(store.ways[0]).toMatchObject({
@@ -1769,7 +2210,7 @@ describe('on my way', () => {
       remindsAgain: true,
     });
     expect(seen).toEqual([null]);
-    expect(await farm.cancelOnMyWay(whiskers.userId)).toBeNull();
+    expect(await farm.cancelOnMyWay(whiskers.userId)).toEqual([]);
   });
 
   it('does not count a cancel within two minutes of answering as a miss', async () => {
@@ -1866,7 +2307,7 @@ describe('on my way', () => {
     adapters.get('b')?.push(online('complete'));
     await farm.whenIdle();
     const seen: unknown[] = [];
-    hooks.onMyWayChanged.tap('test', (way) => {
+    hooks.onMyWayChanged.tap('test', ({ onMyWay: way }) => {
       if (way === null) seen.push([farm.view('a')?.needsCheck, farm.view('b')?.state]);
     });
     await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S });
@@ -1908,9 +2349,50 @@ describe('on my way', () => {
     expect(seen).toEqual([null]);
   });
 
+  it('keeps one person on the way per location, two across locations', async () => {
+    const { store, farm, hooks, clock } = await setup([]);
+    const seen: unknown[] = [];
+    hooks.onMyWayChanged.tap('test', ({ locationId, onMyWay }) => {
+      seen.push([locationId, onMyWay?.username ?? null]);
+    });
+    await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S, locationId: FARM.id });
+    await farm.goOnMyWay({ by: mittens, forS: HALF_HOUR_S, locationId: ANNEX.id });
+    expect(farm.onMyWay(FARM.id)?.username).toBe('whiskers');
+    expect(farm.onMyWay(ANNEX.id)?.username).toBe('mittens');
+    expect(store.ways.filter((way) => way.endedAt === null)).toHaveLength(2);
+
+    await farm.goOnMyWay({ by: mittens, forS: HALF_HOUR_S, locationId: FARM.id });
+    expect(farm.onMyWay(FARM.id)?.username).toBe('mittens');
+    expect(farm.onMyWay(ANNEX.id)?.username).toBe('mittens');
+    expect(seen).toEqual([
+      [FARM.id, 'whiskers'],
+      [ANNEX.id, 'mittens'],
+      [FARM.id, 'mittens'],
+    ]);
+    clock.advance(5 * 60_000);
+    expect(await farm.cancelOnMyWay(mittens.userId, ANNEX.id)).toHaveLength(1);
+    expect(farm.onMyWay(FARM.id)?.username).toBe('mittens');
+    expect(farm.lastMissedAt(ANNEX.id)).toEqual(at('01:05:00'));
+    expect(farm.lastMissedAt(FARM.id)).toBeNull();
+  });
+
+  it('a visit at the farm does not end an "on my way" at the annex', async () => {
+    const { adapters, farm } = await setup([
+      printer('a', { everConnected: true, needsCheck: { reason: 'print_failed' } }),
+    ]);
+    adapters.get('a')?.push(online());
+    await farm.whenIdle();
+    await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S, locationId: FARM.id });
+    await farm.goOnMyWay({ by: mittens, forS: HALF_HOUR_S, locationId: ANNEX.id });
+    await farm.clearNeedsCheck(['a']);
+    expect(farm.onMyWay(FARM.id)).toBeNull();
+    expect(farm.onMyWay(ANNEX.id)?.username).toBe('mittens');
+  });
+
   it('keeps the state across a restart and ends one that ran out while the manager was down', async () => {
     const stored = (until: string) => ({
       id: 'w1',
+      locationId: FARM.id,
       userId: null,
       username: 'whiskers',
       since: at('00:00:00'),
@@ -2419,5 +2901,179 @@ describe('bed level check', () => {
     expect(store.log).toMatchObject([{ id: 'w1', subject: 'controlled', clearedAt: null }]);
     expect(farm.view('a')?.warnings.map((warning) => warning.subject)).toEqual(['controlled']);
     expect(store.notifications).toEqual([]);
+  });
+});
+
+describe('spools', () => {
+  const spool = {
+    id: '7',
+    material: 'PLA',
+    colour: 'FF8800',
+    remainingG: 40,
+    initialG: 750,
+  };
+
+  it('shows the Spoolman spool the adapter reports', async () => {
+    const { adapters, farm } = await setup([printer('a')]);
+    adapters.get('a')?.emit({ type: 'spool', spool });
+    await farm.whenIdle();
+    expect(farm.view('a')?.spool).toEqual({ ...spool, source: 'spoolman' });
+  });
+
+  it('a manual filament makes the printer a candidate without Spoolman', async () => {
+    const { store, farm } = await setup([printer('a')]);
+    expect(farm.view('a')?.spool).toBeNull();
+    const filament = { material: 'PETG', colour: 'black', remainingG: 300, initialG: null };
+    await farm.changeFilament('a', filament);
+    expect(farm.view('a')?.spool).toEqual({ id: null, ...filament, source: 'manual' });
+    expect(store.filaments.get('a')).toEqual(filament);
+    await farm.changeFilament('a', null);
+    expect(farm.view('a')?.spool).toBeNull();
+  });
+
+  /** A spool of the same filament in Spoolman: `used` means someone printed from it. */
+  const listed = (id: string, remainingG: number, unused: boolean): SpoolmanSpool => ({
+    ...spool,
+    id,
+    remainingG,
+    initialG: 750,
+    unused,
+  });
+
+  it('spool replaced makes the oldest unused spool of the filament active in Spoolman', async () => {
+    const { adapters, farm, hooks } = await setup([printer('a')]);
+    const replaced: string[] = [];
+    hooks.spoolReplaced.tap('test', ({ printerId }) => {
+      replaced.push(printerId);
+    });
+    const adapter = fakeAdapter(adapters, 'a');
+    adapter.emit({ type: 'spool', spool });
+    adapter.spoolmanSpools = [
+      listed('7', 40, false),
+      listed('12', 750, true),
+      listed('9', 300, false),
+      listed('10', 750, true),
+    ];
+    await farm.whenIdle();
+    const result = await farm.replaceSpool('a', 1000);
+    expect(adapter.boundSpools).toEqual(['10']);
+    expect(result).toMatchObject({ ok: true, view: { spool: { id: '10', remainingG: 750 } } });
+    expect(replaced).toEqual(['a']);
+  });
+
+  it('spool replaced never hands one spool to two printers', async () => {
+    const { adapters, farm } = await setup([printer('a'), printer('b'), printer('c')]);
+    const fresh = [listed('10', 750, true), listed('11', 750, true), listed('12', 750, true)];
+    for (const id of ['a', 'b', 'c']) {
+      fakeAdapter(adapters, id).emit({ type: 'spool', spool });
+      fakeAdapter(adapters, id).spoolmanSpools = fresh;
+    }
+    // Another person already put spool 10 on printer c.
+    adapters.get('c')?.emit({ type: 'spool', spool: { ...spool, id: '10' } });
+    await farm.whenIdle();
+    await Promise.all([farm.replaceSpool('a', 1000), farm.replaceSpool('b', 1000)]);
+    expect([adapters.get('a')?.boundSpools, adapters.get('b')?.boundSpools]).toEqual([
+      ['11'],
+      ['12'],
+    ]);
+  });
+
+  it('spool replaced remembers the bound spool, and a spool Spoolman reports replaces it', async () => {
+    const { adapters, farm, store } = await setup([printer('a')]);
+    const adapter = fakeAdapter(adapters, 'a');
+    adapter.emit({ type: 'spool', spool });
+    adapter.spoolmanSpools = [listed('10', 750, true)];
+    await farm.whenIdle();
+    expect(store.spoolmanSpools.get('a')).toBe('7');
+    await farm.replaceSpool('a', 1000);
+    expect(store.spoolmanSpools.get('a')).toBe('10');
+    adapter.emit({ type: 'spool', spool: { ...spool, id: '12' } });
+    await farm.whenIdle();
+    expect(store.spoolmanSpools.get('a')).toBe('12');
+  });
+
+  it('spool replaced skips a spool bound to a printer that has not reported since a restart', async () => {
+    const { adapters, farm } = await setup([printer('a'), printer('b', { spoolmanSpoolId: '10' })]);
+    const adapter = fakeAdapter(adapters, 'a');
+    adapter.emit({ type: 'spool', spool });
+    adapter.spoolmanSpools = [listed('10', 750, true), listed('11', 750, true)];
+    await farm.whenIdle();
+    await farm.replaceSpool('a', 1000);
+    expect(adapter.boundSpools).toEqual(['11']);
+  });
+
+  it('spool replaced with no unused spool of the filament changes nothing', async () => {
+    const { adapters, farm, hooks } = await setup([printer('a')]);
+    const replaced: string[] = [];
+    hooks.spoolReplaced.tap('test', ({ printerId }) => {
+      replaced.push(printerId);
+    });
+    const adapter = fakeAdapter(adapters, 'a');
+    adapter.emit({ type: 'spool', spool });
+    adapter.spoolmanSpools = [listed('7', 40, false), listed('9', 300, false)];
+    await farm.whenIdle();
+    expect(await farm.replaceSpool('a', 1000)).toEqual({ ok: false, reason: 'no_unused_spool' });
+    expect(adapter.boundSpools).toEqual([]);
+    expect(farm.view('a')?.spool?.id).toBe('7');
+    expect(replaced).toEqual([]);
+  });
+
+  it('spool replaced while Spoolman cannot be reached changes nothing', async () => {
+    const { adapters, farm } = await setup([printer('a')]);
+    const adapter = fakeAdapter(adapters, 'a');
+    adapter.emit({ type: 'spool', spool });
+    adapter.spoolmanSpools = [listed('10', 750, true)];
+    adapter.spoolmanDown = true;
+    await farm.whenIdle();
+    expect(await farm.replaceSpool('a', 1000)).toEqual({
+      ok: false,
+      reason: 'spoolman_unreachable',
+    });
+    expect(farm.view('a')?.spool?.id).toBe('7');
+  });
+
+  it('spool replaced on a manual filament counts it as full', async () => {
+    const { farm } = await setup([printer('b')]);
+    await farm.changeFilament('b', {
+      material: 'PLA',
+      colour: 'orange',
+      remainingG: 5,
+      initialG: null,
+    });
+    expect(await farm.replaceSpool('b', 1000)).toMatchObject({
+      ok: true,
+      view: { spool: { remainingG: 1000, source: 'manual' } },
+    });
+  });
+
+  it('spool replaced on a printer with no known filament changes nothing', async () => {
+    const { farm } = await setup([printer('a')]);
+    expect(await farm.replaceSpool('a', 1000)).toEqual({ ok: false, reason: 'no_filament_known' });
+    expect(await farm.replaceSpool('nobody', 1000)).toBeNull();
+  });
+});
+
+describe('observing snapshots', () => {
+  it('hands every snapshot to the observer, such as the power budget', async () => {
+    const store = new MemoryStore();
+    store.printers = [printer('a')];
+    const adapters = new Map<string, FakeAdapter>();
+    const seen: Array<[string, string]> = [];
+    const farm = new FarmRuntime({
+      store,
+      hooks: createFarmHooks(),
+      clock: new FakeClock(new Date('2026-10-26T01:00:00Z')),
+      adapters: (stored) => {
+        const adapter = new FakeAdapter();
+        adapters.set(stored.id, adapter);
+        return adapter;
+      },
+      observeSnapshot: (printerId, snapshot) => seen.push([printerId, snapshot.connection]),
+    });
+    await farm.start();
+    adapters.get('a')?.push(online());
+    await farm.whenIdle();
+    expect(seen).toEqual([['a', 'online']]);
+    await farm.stop();
   });
 });

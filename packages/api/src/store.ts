@@ -7,6 +7,7 @@ import {
 import type {
   BedMeasurementRepository,
   HoldRepository,
+  LocationRepository,
   NotificationRepository,
   OnMyWayRepository,
   PrinterLogRepository,
@@ -19,6 +20,7 @@ import type {
 export function createFarmStore(deps: {
   bedMeasurements: BedMeasurementRepository;
   printers: PrinterRepository;
+  locations: LocationRepository;
   notifications: NotificationRepository;
   system: SystemStateRepository;
   printerLog: PrinterLogRepository;
@@ -36,11 +38,24 @@ export function createFarmStore(deps: {
       }));
     },
     getSecret: (id) => deps.printers.getSecret(id),
+    async saveManualFilament(printerId, filament) {
+      await deps.printers.setManualFilament(printerId, filament);
+    },
+    async saveSpoolmanSpool(printerId, spoolId) {
+      await deps.printers.setSpoolmanSpool(printerId, spoolId);
+    },
     saveRuntime: (id, runtime) => deps.printers.updateRuntime(id, runtime),
     markRunning: () => deps.system.markRunning(),
     markStopped: () => deps.system.markStopped(),
-    lastVisitAt: () => deps.system.lastVisitAt(),
-    saveLastVisitAt: (at) => deps.system.saveLastVisitAt(at),
+    async lastVisits() {
+      const visits = new Map<string, Date>();
+      for (const location of await deps.locations.list()) {
+        if (location.lastVisitAt !== null) visits.set(location.id, location.lastVisitAt);
+      }
+      return visits;
+    },
+    saveLastVisitAt: (locationId, at) => deps.locations.saveLastVisitAt(locationId, at),
+    listLocations: () => deps.locations.list(),
     openWarnings: () => deps.printerLog.open(),
     addWarning: (printerId, warning, raisedAt) => deps.printerLog.add(printerId, warning, raisedAt),
     clearWarning: (id, clearedAt) => deps.printerLog.clear(id, clearedAt),
@@ -63,6 +78,8 @@ export function createFarmStore(deps: {
         reason: notification.reason,
         hold: notification.hold,
         bed: notification.bed,
+        recipientIds: notification.recipientIds,
+        toGroupChats: notification.toGroupChats,
         createdAt: notification.createdAt,
       });
       return {
@@ -73,6 +90,8 @@ export function createFarmStore(deps: {
         reason: notification.reason,
         hold: stored.hold,
         bed: stored.bed,
+        recipientIds: stored.recipientIds,
+        toGroupChats: stored.toGroupChats,
         createdAt: stored.createdAt,
       };
     },

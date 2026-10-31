@@ -2,7 +2,7 @@ import type { OnMyWay, OnMyWayEnd } from '@plastic-barrel/core';
 import type { Kysely, Selectable } from 'kysely';
 import type { Database, OnMyWayTable } from './database.ts';
 
-/** Answers of "I'm going" (spec 4.8.6a): the open one and the history of ended ones. */
+/** Answers of "I'm going" (spec 4.8.6a): the open ones, one per location, and the ended ones. */
 export class OnMyWayRepository {
   readonly #db: Kysely<Database>;
 
@@ -10,31 +10,39 @@ export class OnMyWayRepository {
     this.#db = db;
   }
 
-  /** The one not ended yet, even when its time has run out; null without one. */
-  async open(): Promise<OnMyWay | null> {
-    const row = await this.#db
+  /** The ones not ended yet, even when their time has run out; at most one per location. */
+  async open(): Promise<OnMyWay[]> {
+    const rows = await this.#db
       .selectFrom('on_my_way')
       .selectAll()
       .where('ended_at', 'is', null)
-      .executeTakeFirst();
-    return row === undefined ? null : toOnMyWay(row);
+      .orderBy('since')
+      .execute();
+    return rows.map(toOnMyWay);
   }
 
-  /** When the last one ended that reminded everyone again; null for none. */
-  async lastMissedAt(): Promise<Date | null> {
-    const row = await this.#db
+  /** When the last one that reminded everyone again ended, by location id; none for none. */
+  async lastMissedAt(): Promise<Map<string, Date>> {
+    const rows = await this.#db
       .selectFrom('on_my_way')
-      .select((eb) => eb.fn.max('ended_at').as('at'))
+      .select(['location_id', (eb) => eb.fn.max('ended_at').as('at')])
       .where('reminds_again', '=', true)
-      .executeTakeFirst();
-    return row?.at ?? null;
+      .groupBy('location_id')
+      .execute();
+    return new Map(rows.flatMap((row) => (row.at === null ? [] : [[row.location_id, row.at]])));
   }
 
-  /** Opens one; fails while another one is open. */
+  /** Opens one; fails while another one is open at the same location. */
   async start(way: Omit<OnMyWay, 'id'>): Promise<OnMyWay> {
     const row = await this.#db
       .insertInto('on_my_way')
-      .values({ user_id: way.userId, username: way.username, since: way.since, until: way.until })
+      .values({
+        location_id: way.locationId,
+        user_id: way.userId,
+        username: way.username,
+        since: way.since,
+        until: way.until,
+      })
       .returningAll()
       .executeTakeFirstOrThrow();
     return toOnMyWay(row);
@@ -61,6 +69,7 @@ export class OnMyWayRepository {
 function toOnMyWay(row: Selectable<OnMyWayTable>): OnMyWay {
   return {
     id: row.id,
+    locationId: row.location_id,
     userId: row.user_id,
     username: row.username,
     since: row.since,

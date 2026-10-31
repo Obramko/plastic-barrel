@@ -1,4 +1,10 @@
-import { type Capability, emptySnapshot, type PrinterAdapter } from './adapter.ts';
+import {
+  type Capability,
+  emptySnapshot,
+  type PrinterAdapter,
+  type SpoolmanSpool,
+  type SpoolReading,
+} from './adapter.ts';
 import {
   type BedLimits,
   type BedMeasurement,
@@ -14,7 +20,6 @@ import { type Camera, sameCameras } from './camera.ts';
 import type { Clock } from './clock.ts';
 import { estimateRemainingS } from './eta.ts';
 import {
-  DEFAULT_HEALTH_LIMITS,
   detectWarnings,
   type HealthLimits,
   type OpenWarning,
@@ -24,6 +29,7 @@ import {
   WarningTracker,
 } from './health.ts';
 import {
+  ANNOUNCE_NOBODY,
   type ClearingHold,
   HOLD_NOTE_MAX,
   type HoldActor,
@@ -39,11 +45,14 @@ import {
   type FarmHooks,
   type FarmNotification,
   type NotificationKind,
+  type PrinterLocation,
   type PrinterPhoto,
   type PrinterPlace,
+  type PrinterPower,
   type PrinterView,
 } from './hooks.ts';
 import type { HostInfo, PrinterFile } from './host.ts';
+import type { Location } from './location.ts';
 import { type OnMyWay, type OnMyWayEnd, onMyWayActive, remindsAgain } from './on-my-way.ts';
 import {
   applySnapshot,
@@ -56,9 +65,12 @@ import {
   type PrinterRuntime,
   type PrinterSnapshot,
   plateInUse,
+  type SightRegained,
   setMode,
   technicalState,
 } from './printer.ts';
+import { announcesNothing, type RecipientContext, recipientsOf } from './recipients.ts';
+import type { Announcement, Spool } from './scheduler/model.ts';
 import {
   PRINTER_SETTING_KEYS,
   type PrinterOverrides,
@@ -70,6 +82,12 @@ import {
 import { TemperatureHistory, type TemperatureHistoryView } from './temperatures.ts';
 import { waitsForPerson } from './visit.ts';
 
+/** Why "spool replaced" changed nothing. */
+export type SpoolRefusal = 'no_filament_known' | 'no_unused_spool' | 'spoolman_unreachable';
+
+/** What "spool replaced" did: the printer as it is now, or why nothing changed. */
+export type SpoolReplaced = { ok: true; view: PrinterView } | { ok: false; reason: SpoolRefusal };
+
 /** A printer as storage knows it. The API key is fetched separately and only for the adapter. */
 export interface StoredPrinter {
   id: string;
@@ -78,6 +96,10 @@ export interface StoredPrinter {
   baseUrl: string;
   tags: string[];
   place: PrinterPlace | null;
+  /** The location the printer is in: its place's, else the default one. */
+  location: PrinterLocation;
+  /** The power source the printer draws from and its start cost; null without a source. */
+  power: PrinterPower | null;
   profileId: string | null;
   photo: PrinterPhoto | null;
   mode: PrinterMode;
@@ -93,6 +115,22 @@ export interface StoredPrinter {
   hiddenCameras: string[];
   /** The setting values of the printer, its profile and the profile's model; see `PrinterOverrides`. */
   overrides: PrinterOverrides;
+  /** A filament a person entered by hand for a printer without Spoolman (I18); null for none. */
+  manualFilament: ManualFilament | null;
+  /**
+   * The Spoolman spool last active on the printer, as the manager bound it or Spoolman reported
+   * it; kept so no other printer is given it while this one is away. Null for none.
+   */
+  spoolmanSpoolId: string | null;
+}
+
+/** A filament entered by hand (I18): what is loaded and, when known, how much is left. */
+export interface ManualFilament {
+  material: string;
+  colour: string;
+  remainingG: number | null;
+  /** The weight of a full spool of it, when known. */
+  initialG: number | null;
 }
 
 /** The whole printer runtime is stored, so a restart does not replay old jobs as new ones. */
@@ -105,9 +143,14 @@ export interface FarmStore {
   /** Records that the manager is running; true when the previous run never stopped cleanly. */
   markRunning(): Promise<boolean>;
   markStopped(): Promise<void>;
-  /** The last time a person acted on the farm, kept across restarts. */
-  lastVisitAt(): Promise<Date | null>;
-  saveLastVisitAt(at: Date): Promise<void>;
+  /** Keeps a printer's hand-entered filament, or forgets it with null. */
+  saveManualFilament(printerId: string, filament: ManualFilament | null): Promise<void>;
+  /** Keeps the Spoolman spool active on a printer, or null for none. */
+  saveSpoolmanSpool(printerId: string, spoolId: string | null): Promise<void>;
+  /** The last time a person acted at each location, by location id; none for a location never visited. */
+  lastVisits(): Promise<Map<string, Date>>;
+  /** Keeps the last visit of a location across restarts. */
+  saveLastVisitAt(locationId: string, at: Date): Promise<void>;
   addNotification(notification: Omit<FarmNotification, 'id'>): Promise<FarmNotification>;
   /** Warnings of every printer that have not cleared, so a restart does not raise them again. */
   openWarnings(): Promise<Array<OpenWarning & { printerId: string }>>;
@@ -126,10 +169,12 @@ export interface FarmStore {
   changeHold(id: string, changes: HoldChanges): Promise<ClearingHold>;
   /** Closes the hold; `endedBy` is null when it ran out at its end time. */
   endHold(id: string, ended: { endedAt: Date; endedBy: string | null }): Promise<void>;
-  /** The "on my way" not ended yet, even when its time has run out; null without one. */
-  openOnMyWay(): Promise<OnMyWay | null>;
-  /** When the last "on my way" ended that reminded everyone again; null for none. */
-  lastMissedOnMyWayAt(): Promise<Date | null>;
+  /** The locations of the farm, the default one among them. */
+  listLocations(): Promise<Location[]>;
+  /** Each "on my way" not ended yet, even when its time has run out; at most one per location. */
+  openOnMyWay(): Promise<OnMyWay[]>;
+  /** When the last "on my way" that reminded everyone again ended, by location id; none for none. */
+  lastMissedOnMyWayAt(): Promise<Map<string, Date>>;
   startOnMyWay(way: Omit<OnMyWay, 'id'>): Promise<OnMyWay>;
   endOnMyWay(
     id: string,
@@ -148,12 +193,14 @@ export interface LatestBedMeasurements {
 /** What a person says when they answer "I'm going" (spec 4.8.6a). */
 export interface OnMyWayRequest {
   by: HoldActor;
+  /** The location they are on the way to; the default location when left out. */
+  locationId?: string;
   /** How long they have to record a visit before everyone is reminded again, in seconds. */
   forS: number;
 }
 
 /** What changing a hold replaces; the start time stays. */
-export type HoldChanges = Pick<ClearingHold, 'note' | 'endsAt' | 'setById' | 'setBy'>;
+export type HoldChanges = Pick<ClearingHold, 'note' | 'endsAt' | 'setById' | 'setBy' | 'announce'>;
 
 /** What a person asks for when they set or change the hold. */
 export interface HoldRequest {
@@ -163,8 +210,31 @@ export interface HoldRequest {
    * end of the hold in force, and a new hold has none.
    */
   endsAt?: Date | null;
+  /**
+   * Whom to tell (scheduler spec 5.8); it is stored with the hold. Left out, a change keeps the
+   * hold's choice and a new hold tells nobody.
+   */
+  announce?: Announcement;
   by: HoldActor;
 }
+
+/** The time a hold's announcement is about; `to` is null for a hold only a person ends. */
+export interface HoldWindow {
+  from: Date;
+  to: Date | null;
+}
+
+/**
+ * Works out the people an announcement of the hold names for the window, such as who is on shift
+ * during it; the server supplies it, since the farm knows no schedules or accounts.
+ */
+export type AudienceResolver = (
+  announcement: Announcement,
+  window: HoldWindow,
+) => Promise<RecipientContext>;
+
+/** How long after a hold ends "on shift" looks ahead, in milliseconds. */
+const HOLD_ENDED_WINDOW_MS = 60_000;
 
 /** Refuses to clear plates that hold a running or paused print; nothing was cleared. */
 export class PlateInUseError extends Error {
@@ -187,9 +257,19 @@ export interface FarmDeps {
   onHookError?: (error: unknown, tapName: string) => void;
   /** How often a hold and an "on my way" are checked for having run out; 15 s by default. */
   holdCheckMs?: number;
+  /**
+   * Hears every printer snapshot as it arrives, such as the power budget, which counts a bed heating
+   * outside the scheduler against its source (spec 4.4.3).
+   */
+  observeSnapshot?: (printerId: string, snapshot: PrinterSnapshot) => void;
 }
 
 const DEFAULT_HOLD_CHECK_MS = 15_000;
+
+/** The window a hold's end is about: from now, a minute on. */
+function endedWindow(now: Date): HoldWindow {
+  return { from: now, to: new Date(now.getTime() + HOLD_ENDED_WINDOW_MS) };
+}
 
 interface Entry {
   printer: StoredPrinter;
@@ -202,11 +282,15 @@ interface Entry {
   offlineNotified: boolean;
   /** Since when an online printer has been unreachable; null while it is online. */
   unreachableSince: Date | null;
+  /** Why the manager has not seen the printer online since it last could; null while it can. */
+  regained: SightRegained | null;
   /** Since when the printer waits for a person; see `PrinterView.waitingSince`. */
   waitingSince: Date | null;
   temperatures: TemperatureHistory;
   warnings: WarningTracker;
   bed: BedState;
+  /** The active Spoolman spool as the adapter last reported it; null when none is known. */
+  spoolman: SpoolReading | null;
   queue: Promise<void>;
 }
 
@@ -255,8 +339,21 @@ function samePlace(a: PrinterPlace | null, b: PrinterPlace | null): boolean {
   return a.id === b.id && a.name === b.name && a.row === b.row && a.column === b.column;
 }
 
+function samePower(a: PrinterPower | null, b: PrinterPower | null): boolean {
+  if (a === null || b === null) return a === b;
+  return a.sourceId === b.sourceId && a.sourceName === b.sourceName && a.cost === b.cost;
+}
+
+/** The filament loaded: one entered by hand wins over the Spoolman spool (I18). */
+function spoolOf(entry: Entry): Spool | null {
+  const manual = entry.printer.manualFilament;
+  if (manual !== null) return { id: null, ...manual, source: 'manual' };
+  const reading = entry.spoolman;
+  return reading === null ? null : { ...reading, source: 'spoolman' };
+}
+
 /**
- * Whether two records agree on what `refresh` re-reads: name, tags, place, profile, photo, the
+ * Whether two records agree on what `refresh` re-reads: name, tags, place, location, power, profile, photo, the
  * hidden temperature series and cameras, and the setting overrides.
  */
 function sameDescription(a: StoredPrinter, b: StoredPrinter): boolean {
@@ -265,11 +362,15 @@ function sameDescription(a: StoredPrinter, b: StoredPrinter): boolean {
     a.tags.length === b.tags.length &&
     a.tags.every((tag, index) => tag === b.tags[index]) &&
     samePlace(a.place, b.place) &&
+    a.location.id === b.location.id &&
+    a.location.name === b.location.name &&
+    samePower(a.power, b.power) &&
     a.profileId === b.profileId &&
     a.photo?.id === b.photo?.id &&
     a.photo?.inherited === b.photo?.inherited &&
     a.hiddenTemperatureSeries.join('\n') === b.hiddenTemperatureSeries.join('\n') &&
     a.hiddenCameras.join('\n') === b.hiddenCameras.join('\n') &&
+    JSON.stringify(a.manualFilament) === JSON.stringify(b.manualFilament) &&
     sameOverrides(a.overrides, b.overrides)
   );
 }
@@ -322,19 +423,27 @@ function sameStored(a: PrinterRuntime, b: PrinterRuntime): boolean {
 export class FarmRuntime {
   readonly #deps: FarmDeps;
   readonly #entries = new Map<string, Entry>();
+  /** Spools "spool replaced" is making active right now, so no second printer gets them. */
+  readonly #spoolsBeingHanded = new Set<string>();
   /** Reloads and runtime changes of one printer run one at a time, in call order. */
   readonly #exclusive = new Map<string, Promise<void>>();
   #onHookError: ((error: unknown, tapName: string) => void) | undefined;
-  #lastVisitAt: Date | null = null;
-  #limits: HealthLimits = DEFAULT_HEALTH_LIMITS;
+  #audience: AudienceResolver | undefined;
+  /** The last visit of each location, by location id. */
+  #lastVisits = new Map<string, Date>();
   /** The farm values of the settings a model and a printer may override. */
   #farmSettings: PrinterSettings = INITIAL_FARM_SETTINGS;
   /** The hold not ended yet; it may have run out by the clock before `expireHold` records that. */
   #hold: ClearingHold | null = null;
-  /** Who is on the way; their time may have run out before `expireOnMyWay` records that. */
-  #onMyWay: OnMyWay | null = null;
-  /** When the last "on my way" ended as a miss, as stored. */
-  #lastMissedAt: Date | null = null;
+  /** The farm's locations, in list order, as of the last start or refresh. */
+  #locations: Location[] = [];
+  /**
+   * Who is on the way, by location id; their time may have run out before `expireOnMyWay` records
+   * that.
+   */
+  #onMyWay = new Map<string, OnMyWay>();
+  /** When the last "on my way" ended as a miss, by location id, as stored. */
+  #lastMissedAt = new Map<string, Date>();
   /** Changes of the hold and of "on my way" run one at a time, in call order. */
   #stateQueue: Promise<void> = Promise.resolve();
   #holdTimer: ReturnType<typeof setInterval> | null = null;
@@ -346,10 +455,13 @@ export class FarmRuntime {
 
   async start(): Promise<void> {
     const previousRunUnclean = await this.#deps.store.markRunning();
-    this.#lastVisitAt = await this.#deps.store.lastVisitAt();
+    this.#lastVisits = await this.#deps.store.lastVisits();
     this.#hold = await this.#deps.store.openHold();
     await this.expireHold();
-    this.#onMyWay = await this.#deps.store.openOnMyWay();
+    this.#locations = await this.#deps.store.listLocations();
+    this.#onMyWay = new Map(
+      (await this.#deps.store.openOnMyWay()).map((way) => [way.locationId, way]),
+    );
     this.#lastMissedAt = await this.#deps.store.lastMissedOnMyWayAt();
     await this.expireOnMyWay();
     const open = new Map<string, OpenWarning[]>();
@@ -360,6 +472,7 @@ export class FarmRuntime {
     for (const printer of await this.#deps.store.listPrinters()) {
       const entry = await this.#open(
         printer,
+        'restart',
         null,
         new WarningTracker(open.get(printer.id) ?? [], startedAt),
       );
@@ -451,7 +564,8 @@ export class FarmRuntime {
         (candidate) => candidate.id === id,
       );
       if (printer !== undefined) {
-        await this.#open(printer, waitingSince, warnings, bedBefore);
+        // A new adapter: the manager does not know what happened while it reconnects.
+        await this.#open(printer, 'reconnected', waitingSince, warnings, bedBefore);
       } else if (existing !== undefined) {
         await callSafely(this.#deps.hooks.printerRemoved, { id }, (error, tap) =>
           this.#hookError(error, tap),
@@ -477,10 +591,21 @@ export class FarmRuntime {
    * changed are published again.
    */
   async refreshAll(): Promise<void> {
+    this.#locations = await this.#deps.store.listLocations();
     const stored = new Map(
       (await this.#deps.store.listPrinters()).map((printer) => [printer.id, printer]),
     );
     for (const [id, printer] of stored) await this.#refreshEntry(id, printer);
+  }
+
+  /**
+   * Tells the `powerChanged` listeners that a power source got a new capacity. The farm keeps no
+   * capacity itself; whoever plans reads it again when told.
+   */
+  async announcePowerChanged(sourceId: string): Promise<void> {
+    await callSafely(this.#deps.hooks.powerChanged, { sourceId }, (error, tap) =>
+      this.#hookError(error, tap),
+    );
   }
 
   async #refreshEntry(id: string, stored: StoredPrinter): Promise<void> {
@@ -495,11 +620,14 @@ export class FarmRuntime {
           name: stored.name,
           tags: stored.tags,
           place: stored.place,
+          location: stored.location,
+          power: stored.power,
           profileId: stored.profileId,
           photo: stored.photo,
           hiddenTemperatureSeries: stored.hiddenTemperatureSeries,
           hiddenCameras: stored.hiddenCameras,
           overrides: stored.overrides,
+          manualFilament: stored.manualFilament,
         };
         await this.#applyBedSettings(entry);
         await this.#publish(entry);
@@ -512,12 +640,17 @@ export class FarmRuntime {
   }
 
   /**
-   * The last time a person acted on the farm: confirmed a check or cleared a plate on a printer in
-   * service (spec 2.1.8, ADR 0011). The next visit's should-go time keeps the minimum interval from
-   * here.
+   * The last time a person acted at a location: confirmed a check or cleared a plate on a printer
+   * in service there (spec 2.1.8, ADR 0011). Without a location, the latest over all of them. The
+   * next visit's should-go time keeps the minimum interval from here.
    */
-  lastVisitAt(): Date | null {
-    return this.#lastVisitAt;
+  lastVisitAt(locationId?: string): Date | null {
+    if (locationId !== undefined) return this.#lastVisits.get(locationId) ?? null;
+    let latest: Date | null = null;
+    for (const at of this.#lastVisits.values()) {
+      if (latest === null || at.getTime() > latest.getTime()) latest = at;
+    }
+    return latest;
   }
 
   /**
@@ -526,13 +659,14 @@ export class FarmRuntime {
    * Work on a printer out of service is no visit: it calls nobody, so nobody came for it.
    */
   async clearNeedsCheck(ids: string[]): Promise<PrinterView[]> {
-    const visit = this.#inService(ids).some((entry) => entry.runtime.needsCheck !== null);
-    if (visit) await this.#recordVisit();
+    const visited = this.#inService(ids).filter((entry) => entry.runtime.needsCheck !== null);
+    const visit = visited.length > 0;
+    if (visit) await this.#recordVisit(visited.map((entry) => entry.printer.location.id));
     const views: PrinterView[] = [];
     try {
       for (const id of ids) views.push(await this.#update(id, clearNeedsCheck));
     } finally {
-      if (visit) await this.#cameOnMyWay();
+      if (visit) await this.#cameOnMyWay(visited.map((entry) => entry.printer.location.id));
     }
     return views;
   }
@@ -553,128 +687,270 @@ export class FarmRuntime {
         : [];
     });
     if (inUse.length > 0) throw new PlateInUseError(inUse);
-    const visit = this.#inService(ids).some((entry) => !entry.runtime.plateCleared);
-    if (visit) await this.#recordVisit();
+    const visited = this.#inService(ids).filter((entry) => !entry.runtime.plateCleared);
+    const visit = visited.length > 0;
+    if (visit) await this.#recordVisit(visited.map((entry) => entry.printer.location.id));
     const views: PrinterView[] = [];
     try {
       for (const id of ids) views.push(await this.#update(id, clearPlate));
     } finally {
-      if (visit) await this.#cameOnMyWay();
+      if (visit) await this.#cameOnMyWay(visited.map((entry) => entry.printer.location.id));
     }
     return views;
   }
 
-  /** Records a visit now, before the printers are published, so listeners plan from it. */
-  async #recordVisit(): Promise<void> {
-    this.#lastVisitAt = this.#deps.clock.now();
-    await this.#deps.store.saveLastVisitAt(this.#lastVisitAt);
+  /**
+   * Records a visit now at each of these locations, before the printers are published, so listeners
+   * plan from it.
+   */
+  async #recordVisit(locationIds: string[]): Promise<void> {
+    const at = this.#deps.clock.now();
+    for (const locationId of new Set(locationIds)) {
+      this.#lastVisits.set(locationId, at);
+      await this.#deps.store.saveLastVisitAt(locationId, at);
+    }
   }
 
   /**
-   * Ends the "on my way" after a visit: whoever was on the way has come, or someone else came for
-   * them. It runs once the visit's printers are published, so nobody hears that nobody is on the way
-   * while those printers still seem to wait.
+   * Ends the "on my way" at these locations after a visit there: whoever was on the way has come,
+   * or someone else came for them. It runs once the visit's printers are published, so nobody hears
+   * that nobody is on the way while those printers still seem to wait. A visit at one location
+   * leaves the others' answers alone.
    */
-  async #cameOnMyWay(): Promise<void> {
+  async #cameOnMyWay(locationIds: string[]): Promise<void> {
     await this.#runState(async () => {
       const now = this.#deps.clock.now();
-      await this.#expireOnMyWay(now);
-      await this.#endOnMyWay(now, 'visit');
+      for (const locationId of new Set(locationIds)) {
+        await this.#expireOnMyWay(locationId, now);
+        await this.#endOnMyWay(locationId, now, 'visit');
+      }
     });
   }
 
   /**
-   * Who is on the way to the farm now (spec 4.8.6a), or null. Their answer stops at its end time by
-   * the clock, even before `expireOnMyWay` has recorded that.
+   * Records that someone put a new, full spool of the same filament on the printer (spec 4.5.5).
+   * With Spoolman, the oldest unused spool of that filament that no other printer holds becomes the
+   * active one in Spoolman, so Spoolman keeps tracking it; nothing else reaches the printer. A
+   * filament entered by hand counts as full instead: its initial weight when known, else `fullG`.
+   * Null for an unknown printer.
    */
-  onMyWay(): OnMyWay | null {
-    return onMyWayActive(this.#onMyWay, this.#deps.clock.now()) ? this.#onMyWay : null;
+  async replaceSpool(printerId: string, fullG: number): Promise<SpoolReplaced | null> {
+    const entry = this.#entries.get(printerId);
+    if (entry === undefined) return null;
+    // The printer's event queue as well, so a spool report cannot land between the bind and the
+    // record of it.
+    const refused = await this.#runExclusive(printerId, () =>
+      this.#enqueue(entry, async (): Promise<SpoolRefusal | null> => {
+        const manual = entry.printer.manualFilament;
+        if (manual !== null) {
+          const filament = { ...manual, remainingG: manual.initialG ?? fullG };
+          await this.#deps.store.saveManualFilament(printerId, filament);
+          entry.printer = { ...entry.printer, manualFilament: filament };
+        } else if (entry.spoolman !== null) {
+          const reason = await this.#bindUnusedSpool(entry, entry.spoolman);
+          if (reason !== null) return reason;
+        } else {
+          return 'no_filament_known';
+        }
+        await this.#publish(entry);
+        return null;
+      }),
+    );
+    if (refused !== null) return { ok: false, reason: refused };
+    await callSafely(this.#deps.hooks.spoolReplaced, { printerId }, (error, tap) =>
+      this.#hookError(error, tap),
+    );
+    return { ok: true, view: this.#view(entry) };
   }
 
   /**
-   * When everyone was last reminded again because the person on the way did not come: they took it
-   * back (not within `CANCEL_GRACE_S` of answering) or ran out of time, counted from the end time
-   * even before that is recorded. It moves at most once in `REMIND_AGAIN_EVERY_S`. Null when no
-   * answer has reminded anyone again.
+   * Makes the oldest unused spool of `current`'s filament the printer's active spool in Spoolman.
+   * A spool another printer holds, or one being handed to another printer right now, is skipped.
    */
-  lastMissedAt(): Date | null {
-    const way = this.#onMyWay;
+  async #bindUnusedSpool(entry: Entry, current: SpoolReading): Promise<SpoolRefusal | null> {
+    const { adapter } = entry;
+    if (adapter.sameFilamentSpools === undefined || adapter.setSpool === undefined) {
+      return 'spoolman_unreachable';
+    }
+    let spools: SpoolmanSpool[];
+    try {
+      spools = await adapter.sameFilamentSpools(current.id);
+    } catch {
+      return 'spoolman_unreachable';
+    }
+    // A printer's stored spool counts too, so a printer that has not reported since a restart
+    // keeps the spool it was given.
+    const taken = new Set(this.#spoolsBeingHanded);
+    for (const other of this.#entries.values()) {
+      if (other === entry) continue;
+      if (other.spoolman !== null) taken.add(other.spoolman.id);
+      if (other.printer.spoolmanSpoolId !== null) taken.add(other.printer.spoolmanSpoolId);
+    }
+    const chosen = spools
+      .filter((spool) => spool.unused && spool.id !== current.id && !taken.has(spool.id))
+      .sort((a, b) => Number(a.id) - Number(b.id))[0];
+    if (chosen === undefined) return 'no_unused_spool';
+    this.#spoolsBeingHanded.add(chosen.id);
+    try {
+      await adapter.setSpool(chosen.id);
+    } catch {
+      return 'spoolman_unreachable';
+    } finally {
+      this.#spoolsBeingHanded.delete(chosen.id);
+    }
+    const { unused: _, ...reading } = chosen;
+    entry.spoolman = reading;
+    await this.#rememberSpool(entry, reading.id);
+    return null;
+  }
+
+  /** Keeps the Spoolman spool active on the printer across restarts, when it changed. */
+  async #rememberSpool(entry: Entry, spoolId: string | null): Promise<void> {
+    if (entry.printer.spoolmanSpoolId === spoolId) return;
+    await this.#deps.store.saveSpoolmanSpool(entry.printer.id, spoolId);
+    entry.printer = { ...entry.printer, spoolmanSpoolId: spoolId };
+  }
+
+  /**
+   * Sets the filament a person entered by hand (I18), or forgets it with null so the Spoolman spool
+   * applies again. Null for an unknown printer.
+   */
+  async changeFilament(
+    printerId: string,
+    filament: ManualFilament | null,
+  ): Promise<PrinterView | null> {
+    const entry = this.#entries.get(printerId);
+    if (entry === undefined) return null;
+    await this.#runExclusive(printerId, async () => {
+      await this.#deps.store.saveManualFilament(printerId, filament);
+      entry.printer = { ...entry.printer, manualFilament: filament };
+      await this.#publish(entry);
+    });
+    return this.#view(entry);
+  }
+
+  /** The farm's locations, the default one among them, in list order. */
+  locations(): Location[] {
+    return this.#locations;
+  }
+
+  /** The default location's id; printers without a place belong to it. */
+  #defaultLocationId(): string {
+    const found = this.#locations.find((location) => location.isDefault) ?? this.#locations[0];
+    if (found === undefined) throw new Error('The farm has no location');
+    return found.id;
+  }
+
+  /**
+   * Who is on the way to a location now (spec 4.8.6a), or null; the default location when left
+   * out. Their answer stops at its end time by the clock, even before `expireOnMyWay` has recorded
+   * that.
+   */
+  onMyWay(locationId: string = this.#defaultLocationId()): OnMyWay | null {
+    const way = this.#onMyWay.get(locationId) ?? null;
+    return onMyWayActive(way, this.#deps.clock.now()) ? way : null;
+  }
+
+  /**
+   * When everyone at a location was last reminded again because the person on the way did not
+   * come: they took it back (not within `CANCEL_GRACE_S` of answering) or ran out of time, counted
+   * from the end time even before that is recorded. It moves at most once in
+   * `REMIND_AGAIN_EVERY_S`. Null when no answer has reminded anyone again there.
+   */
+  lastMissedAt(locationId: string = this.#defaultLocationId()): Date | null {
+    const way = this.#onMyWay.get(locationId) ?? null;
+    const lastAt = this.#lastMissedAt.get(locationId) ?? null;
     const ranOut = way !== null && !onMyWayActive(way, this.#deps.clock.now());
-    if (ranOut && remindsAgain(way, 'timed_out', way.until, this.#lastMissedAt)) return way.until;
-    return this.#lastMissedAt;
+    if (ranOut && remindsAgain(way, 'timed_out', way.until, lastAt)) return way.until;
+    return lastAt;
   }
 
   /**
-   * Records that a person is on their way, for `forS` seconds from now. Whoever was on the way
-   * before is replaced, which is no miss: the latest answer is the one people rely on.
+   * Records that a person is on their way to a location, for `forS` seconds from now. Whoever was
+   * on the way there before is replaced, which is no miss: the latest answer is the one people rely
+   * on. An answer for another location stays.
    */
   async goOnMyWay(request: OnMyWayRequest): Promise<OnMyWay> {
     if (!(request.forS > 0)) throw new RangeError('An "on my way" needs a time to arrive');
+    const locationId = request.locationId ?? this.#defaultLocationId();
     return this.#runState(async () => {
       const now = this.#deps.clock.now();
-      await this.#expireOnMyWay(now);
-      if (this.#onMyWay !== null) {
-        await this.#deps.store.endOnMyWay(this.#onMyWay.id, {
+      await this.#expireOnMyWay(locationId, now);
+      const previous = this.#onMyWay.get(locationId);
+      if (previous !== undefined) {
+        await this.#deps.store.endOnMyWay(previous.id, {
           endedAt: now,
           reason: 'replaced',
           remindsAgain: false,
         });
       }
       const way = await this.#deps.store.startOnMyWay({
+        locationId,
         userId: request.by.userId,
         username: request.by.username,
         since: now,
         until: new Date(now.getTime() + request.forS * 1000),
       });
-      this.#onMyWay = way;
-      await this.#publishOnMyWay();
+      this.#onMyWay.set(locationId, way);
+      await this.#publishOnMyWay(locationId);
       return way;
     });
   }
 
   /**
-   * Takes back the answer of the person with `userId`, which counts as a miss. Returns what ended,
-   * or null when they are not the one on the way.
+   * Takes back the answer of the person with `userId` at a location, or at every location when
+   * left out; each counts as a miss. Returns what ended, empty when they are not on the way there.
    */
-  async cancelOnMyWay(userId: string): Promise<OnMyWay | null> {
+  async cancelOnMyWay(userId: string, locationId?: string): Promise<OnMyWay[]> {
     return this.#runState(async () => {
       const now = this.#deps.clock.now();
-      await this.#expireOnMyWay(now);
-      const way = this.#onMyWay;
-      if (way === null || way.userId !== userId) return null;
-      await this.#endOnMyWay(now, 'cancelled');
-      return way;
+      const ended: OnMyWay[] = [];
+      for (const [id, way] of [...this.#onMyWay]) {
+        if (locationId !== undefined && id !== locationId) continue;
+        await this.#expireOnMyWay(id, now);
+        if (this.#onMyWay.get(id) !== way || way.userId !== userId) continue;
+        await this.#endOnMyWay(id, now, 'cancelled');
+        ended.push(way);
+      }
+      return ended;
     });
   }
 
   /**
-   * Records the end of an "on my way" whose time has run out and publishes it. The runtime calls
+   * Records the end of every "on my way" whose time has run out and publishes it. The runtime calls
    * this on start and every `holdCheckMs`; calling it again does nothing.
    */
   async expireOnMyWay(): Promise<void> {
-    await this.#runState(() => this.#expireOnMyWay(this.#deps.clock.now()));
+    await this.#runState(async () => {
+      const now = this.#deps.clock.now();
+      for (const locationId of [...this.#onMyWay.keys()]) {
+        await this.#expireOnMyWay(locationId, now);
+      }
+    });
   }
 
-  async #expireOnMyWay(now: Date): Promise<void> {
-    const way = this.#onMyWay;
-    if (way === null || onMyWayActive(way, now)) return;
-    await this.#endOnMyWay(way.until, 'timed_out');
+  async #expireOnMyWay(locationId: string, now: Date): Promise<void> {
+    const way = this.#onMyWay.get(locationId);
+    if (way === undefined || onMyWayActive(way, now)) return;
+    await this.#endOnMyWay(locationId, way.until, 'timed_out');
   }
 
-  /** Ends the "on my way" in force, if any, at `at` and publishes that nobody is on the way. */
-  async #endOnMyWay(at: Date, reason: OnMyWayEnd): Promise<void> {
-    const way = this.#onMyWay;
-    if (way === null) return;
-    const again = remindsAgain(way, reason, at, this.#lastMissedAt);
+  /** Ends the "on my way" in force at a location, if any, at `at` and publishes that. */
+  async #endOnMyWay(locationId: string, at: Date, reason: OnMyWayEnd): Promise<void> {
+    const way = this.#onMyWay.get(locationId);
+    if (way === undefined) return;
+    const again = remindsAgain(way, reason, at, this.#lastMissedAt.get(locationId) ?? null);
     await this.#deps.store.endOnMyWay(way.id, { endedAt: at, reason, remindsAgain: again });
-    this.#onMyWay = null;
-    if (again) this.#lastMissedAt = at;
-    await this.#publishOnMyWay();
+    this.#onMyWay.delete(locationId);
+    if (again) this.#lastMissedAt.set(locationId, at);
+    await this.#publishOnMyWay(locationId);
   }
 
-  async #publishOnMyWay(): Promise<void> {
-    await callSafely(this.#deps.hooks.onMyWayChanged, this.onMyWay(), (error, tap) =>
-      this.#hookError(error, tap),
+  async #publishOnMyWay(locationId: string): Promise<void> {
+    await callSafely(
+      this.#deps.hooks.onMyWayChanged,
+      { locationId, onMyWay: this.onMyWay(locationId) },
+      (error, tap) => this.#hookError(error, tap),
     );
   }
 
@@ -689,7 +965,7 @@ export class FarmRuntime {
   /**
    * Puts the farm on hold, or changes the hold in force: the note and end time are replaced and the
    * person changing it becomes the one who set it; the start time stays. Without `endsAt` a change
-   * keeps the end it had. The note is trimmed and must not be empty; an end time must be in the
+   * keeps the end it had, and without `announce` the choice of whom to tell. The note is trimmed and must not be empty; an end time must be in the
    * future.
    */
   async setHold(request: HoldRequest): Promise<ClearingHold> {
@@ -709,6 +985,7 @@ export class FarmRuntime {
         endsAt: request.endsAt === undefined ? (this.#hold?.endsAt ?? null) : request.endsAt,
         setById: request.by.userId,
         setBy: request.by.username,
+        announce: request.announce ?? this.#hold?.announce ?? ANNOUNCE_NOBODY,
       };
       const changing = this.#hold !== null;
       const hold =
@@ -721,13 +998,17 @@ export class FarmRuntime {
         changing ? 'clearing_hold_changed' : 'clearing_hold_set',
         hold,
         request.by.username,
+        { from: now, to: hold.endsAt },
       );
       return hold;
     });
   }
 
-  /** Ends the hold in force by hand; returns the hold that ended, or null when there was none. */
-  async endHold(by: HoldActor): Promise<ClearingHold | null> {
+  /**
+   * Ends the hold in force by hand; returns the hold that ended, or null when there was none. It is
+   * told as `announce` says, else as the hold's own choice.
+   */
+  async endHold(by: HoldActor, announce?: Announcement): Promise<ClearingHold | null> {
     return this.#runState(async () => {
       const now = this.#deps.clock.now();
       await this.#expire(now);
@@ -736,7 +1017,7 @@ export class FarmRuntime {
       await this.#deps.store.endHold(hold.id, { endedAt: now, endedBy: by.username });
       this.#hold = null;
       await this.#publishHold();
-      await this.#notifyHold('clearing_hold_ended', hold, by.username);
+      await this.#notifyHold('clearing_hold_ended', hold, by.username, endedWindow(now), announce);
       return hold;
     });
   }
@@ -756,7 +1037,7 @@ export class FarmRuntime {
     await this.#deps.store.endHold(hold.id, { endedAt: hold.endsAt, endedBy: null });
     this.#hold = null;
     await this.#publishHold();
-    await this.#notifyHold('clearing_hold_ended', hold, null);
+    await this.#notifyHold('clearing_hold_ended', hold, null, endedWindow(now));
   }
 
   #runState<T>(task: () => Promise<T>): Promise<T> {
@@ -774,8 +1055,25 @@ export class FarmRuntime {
     );
   }
 
-  /** Announces a set, changed or ended hold to everyone, as a notification about the whole farm. */
-  async #notifyHold(kind: NotificationKind, hold: ClearingHold, by: string | null): Promise<void> {
+  /**
+   * Announces a set, changed or ended hold as a notification about the whole farm, to the people
+   * and chats `announce` names, else the hold's own choice; nothing is stored for "nobody".
+   */
+  async #notifyHold(
+    kind: NotificationKind,
+    hold: ClearingHold,
+    by: string | null,
+    window: HoldWindow,
+    announce: Announcement = hold.announce,
+  ): Promise<void> {
+    if (announcesNothing(announce)) return;
+    let context: RecipientContext = { onShift: [], atLocation: [], admins: [] };
+    try {
+      if (this.#audience !== undefined) context = await this.#audience(announce, window);
+    } catch (error) {
+      this.#hookError(error, 'hold-audience');
+      return;
+    }
     const notification = await this.#deps.store.addNotification({
       kind,
       printerId: null,
@@ -783,6 +1081,8 @@ export class FarmRuntime {
       reason: null,
       hold: { by, note: hold.note, endsAt: hold.endsAt },
       bed: null,
+      recipientIds: recipientsOf(announce, context),
+      toGroupChats: announce.groupChats,
       createdAt: this.#deps.clock.now(),
     });
     await callSafely(this.#deps.hooks.notification, notification, (error, tap) =>
@@ -799,19 +1099,11 @@ export class FarmRuntime {
   }
 
   /**
-   * The temperatures at which a printer's boards count as overheating; they apply from the next
-   * snapshot on.
-   */
-  setHealthLimits(limits: HealthLimits): void {
-    this.#limits = limits;
-  }
-
-  /**
    * Sets the farm values of the settings a model and a printer may override, such as the cooling
    * time (spec 4.1.8) and the offline delay; a printer's own value or its model's takes precedence
    * (`StoredPrinter.overrides`). A key left out falls back to its starting value. A new cooling
    * time republishes every printer, so clients and the next visit see the new end of cooling. A new
-   * offline delay applies from the next check. A change of the bed level switch or limits judges
+   * offline delay or health limit applies from the next check or snapshot. A change of the bed level switch or limits judges
    * each printer's latest bed measurement again (bed level spec 9.1).
    */
   async setFarmSettings(values: Partial<PrinterSettings>): Promise<void> {
@@ -831,6 +1123,15 @@ export class FarmRuntime {
   /** What applies to the printer: its own value, else its model's, else the farm's. */
   #settings(entry: Entry): ResolvedPrinterSettings {
     return resolvePrinterSettings(this.#farmSettings, entry.printer.overrides);
+  }
+
+  /** The temperatures at which the printer's boards count as overheating. */
+  #healthLimits(entry: Entry): HealthLimits {
+    const resolved = this.#settings(entry);
+    return {
+      hostTemperatureC: resolved.hostTemperatureLimitC.value,
+      mcuTemperatureC: resolved.mcuTemperatureLimitC.value,
+    };
   }
 
   /** The switch and limits of the printer's bed level check. */
@@ -868,6 +1169,7 @@ export class FarmRuntime {
 
   async #open(
     printer: StoredPrinter,
+    regained: SightRegained,
     waitingSince: Date | null = null,
     warnings: WarningTracker = new WarningTracker(),
     bedBefore?: BedState['applied'],
@@ -896,9 +1198,11 @@ export class FarmRuntime {
       cameras: [],
       offlineNotified: false,
       unreachableSince: null,
+      regained,
       waitingSince,
       temperatures: new TemperatureHistory(),
       warnings,
+      spoolman: null,
       queue: Promise.resolve(),
     };
     this.#trackWaiting(entry);
@@ -912,6 +1216,7 @@ export class FarmRuntime {
     entry.unsubscribe = adapter.subscribe((event) => {
       this.#enqueue(entry, async () => {
         if (event.type === 'snapshot') {
+          this.#deps.observeSnapshot?.(entry.printer.id, event.snapshot);
           await this.#onSnapshot(entry, event.snapshot);
         } else if (event.type === 'capabilities') {
           entry.capabilities = [...event.capabilities].sort();
@@ -925,6 +1230,10 @@ export class FarmRuntime {
           entry.temperatures.backfill(this.#deps.clock.now(), event.intervalS, event.series);
         } else if (event.type === 'bed_mesh') {
           await this.#onBedMesh(entry, event.reading);
+        } else if (event.type === 'spool') {
+          entry.spoolman = event.spool;
+          await this.#rememberSpool(entry, event.spool?.id ?? null);
+          await this.#publish(entry);
         }
       }).catch((error: unknown) => this.#hookError(error, 'farm-runtime'));
     });
@@ -941,7 +1250,9 @@ export class FarmRuntime {
   async #onSnapshot(entry: Entry, snapshot: PrinterSnapshot): Promise<void> {
     const previous = entry.runtime;
     const previousConnection = entry.snapshot.connection;
-    let next = applySnapshot(previous, snapshot);
+    let next = applySnapshot(previous, snapshot, entry.regained);
+    if (snapshot.connection === 'online') entry.regained = null;
+    else if (previousConnection === 'online') entry.regained = 'reconnected';
     // A plate that stops being clear holds a print that has just ended (spec 4.1.8).
     if (previous.plateCleared && !next.plateCleared) {
       next = { ...next, finishedAt: this.#deps.clock.now() };
@@ -963,10 +1274,10 @@ export class FarmRuntime {
     // without saying so in the app. On a printer in service that is a visit (2.1.8), which also
     // ends "on my way" (4.8.6a), as pressing "Cleared" would.
     const visit = !previous.plateCleared && next.plateCleared && next.mode !== 'out_of_service';
-    if (visit) await this.#recordVisit();
+    if (visit) await this.#recordVisit([entry.printer.location.id]);
     const raised = await this.#trackWarnings(entry, snapshot);
     await this.#publish(entry);
-    if (visit) await this.#cameOnMyWay();
+    if (visit) await this.#cameOnMyWay([entry.printer.location.id]);
 
     if (previous.needsCheck === null && next.needsCheck !== null) {
       await this.#notify(entry, 'needs_check');
@@ -1004,7 +1315,7 @@ export class FarmRuntime {
    */
   async #trackWarnings(entry: Entry, snapshot: PrinterSnapshot): Promise<PrinterWarning[]> {
     const now = this.#deps.clock.now();
-    const change = entry.warnings.update(now, detectWarnings(snapshot, this.#limits));
+    const change = entry.warnings.update(now, detectWarnings(snapshot, this.#healthLimits(entry)));
     for (const warning of change.cleared) {
       try {
         await this.#deps.store.clearWarning(warning.id, now);
@@ -1254,6 +1565,8 @@ export class FarmRuntime {
       name: entry.printer.name,
       tags: entry.printer.tags,
       place: entry.printer.place,
+      location: entry.printer.location,
+      power: entry.printer.power,
       profileId: entry.printer.profileId,
       photo: entry.printer.photo,
       hiddenTemperatureSeries: entry.printer.hiddenTemperatureSeries,
@@ -1272,6 +1585,7 @@ export class FarmRuntime {
       coolingS,
       warnings: entry.warnings.list(),
       bedLevel: this.#bedLevelView(entry),
+      spool: spoolOf(entry),
     };
   }
 
@@ -1306,6 +1620,8 @@ export class FarmRuntime {
       reason: kind === 'needs_check' ? (entry.runtime.needsCheck?.reason ?? null) : condition,
       hold: null,
       bed,
+      recipientIds: null,
+      toGroupChats: true,
       createdAt: this.#deps.clock.now(),
     });
     await callSafely(this.#deps.hooks.notification, notification, (error, tap) =>
@@ -1315,9 +1631,17 @@ export class FarmRuntime {
 
   /**
    * Stores and publishes a notification about the farm rather than one printer, such as a printer
-   * database refusing an import.
+   * database refusing an import. Without `audience` it goes to everyone and the group chats; a
+   * print block names its recipients (H10).
    */
-  async announce(kind: NotificationKind, reason: string | null = null): Promise<FarmNotification> {
+  async announce(
+    kind: NotificationKind,
+    reason: string | null = null,
+    audience: { recipientIds: string[] | null; toGroupChats: boolean } = {
+      recipientIds: null,
+      toGroupChats: true,
+    },
+  ): Promise<FarmNotification> {
     const notification = await this.#deps.store.addNotification({
       kind,
       printerId: null,
@@ -1325,6 +1649,8 @@ export class FarmRuntime {
       reason,
       hold: null,
       bed: null,
+      recipientIds: audience.recipientIds,
+      toGroupChats: audience.toGroupChats,
       createdAt: this.#deps.clock.now(),
     });
     await callSafely(this.#deps.hooks.notification, notification, (error, tap) =>
@@ -1335,6 +1661,11 @@ export class FarmRuntime {
 
   #hookError(error: unknown, tapName: string): void {
     this.#onHookError?.(error, tapName);
+  }
+
+  /** Sets who works out the people a hold's announcement names; see `AudienceResolver`. */
+  setAudienceResolver(resolver: AudienceResolver): void {
+    this.#audience = resolver;
   }
 
   /** Where errors from hook listeners go; usually the server log. */

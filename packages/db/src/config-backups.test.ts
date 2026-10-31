@@ -20,6 +20,8 @@ import {
   type TestFiles,
 } from './test-db.ts';
 
+const now = new Date('2026-10-26T12:00:00Z');
+
 let test: TestDatabase;
 let storage: TestFiles;
 const clock = new FakeClock(new Date('2026-10-27T00:00:00Z'));
@@ -206,7 +208,7 @@ describe('ConfigBackupRepository', () => {
     );
     clock.advance(FILE_GRACE_MS + 1000);
 
-    await printers.delete(tom);
+    await printers.delete(tom, now);
 
     expect(await backups.files(tom)).toEqual([]);
     expect(await stored(await sha256Hex('tom\n'))).toBe(false);

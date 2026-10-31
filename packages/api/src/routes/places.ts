@@ -1,16 +1,24 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import type { FarmRuntime } from '@plastic-barrel/core';
+import type { Clock, FarmRuntime } from '@plastic-barrel/core';
 import { type PlaceRepository, PlaceRuleError } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
-import { fail } from '../errors.ts';
+import { type ErrorCode, fail } from '../errors.ts';
 import { DisplayName, ErrorBody, IdParams, MAX_PLACE_SIZE, Place, PlaceKind } from '../schemas.ts';
 
 const NotFound = fail('place_not_found', 'No such place');
 
-/** An occupied cell is a conflict with another printer; every other placement problem is the request's. */
+/**
+ * An occupied cell is a conflict with another printer and a place with an open print block cannot be
+ * deleted; every other placement problem is the request's.
+ */
 export function placeRuleStatus(error: PlaceRuleError): 400 | 409 {
-  return error.code === 'occupied' ? 409 : 400;
+  return error.code === 'occupied' || error.code === 'has_blocks' ? 409 : 400;
+}
+
+/** The API code of a placement rule; `has_blocks` is the only one named for what it refuses. */
+export function placeRuleCode(error: PlaceRuleError): ErrorCode {
+  return error.code === 'has_blocks' ? 'place_has_blocks' : error.code;
 }
 
 const Size = Type.Integer({ minimum: 1, maximum: MAX_PLACE_SIZE });
@@ -20,10 +28,16 @@ const Sort = Type.Integer({
   description: 'Order in lists; lower comes first. A new place goes last when it is left out.',
 });
 
+const LocationId = Type.String({
+  format: 'uuid',
+  description:
+    'The location the place is at; a new place goes to the default location when it is left out.',
+});
+
 /** Named spots where printers stand: racks, tables, the floor (spec 3.1a, ADR 0011). */
 export function placeRoutes(
   app: FastifyInstance,
-  deps: { farm: FarmRuntime; places: PlaceRepository },
+  deps: { clock: Clock; farm: FarmRuntime; places: PlaceRepository },
 ): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
   const tags = ['places'];
@@ -49,11 +63,22 @@ export function placeRoutes(
           rows: Size,
           columns: Size,
           sort: Type.Optional(Sort),
+          locationId: Type.Optional(LocationId),
         }),
         response: { 201: Place, 400: ErrorBody },
       },
     },
-    async (request, reply) => reply.code(201).send(await deps.places.create(request.body)),
+    async (request, reply) => {
+      try {
+        return reply.code(201).send(await deps.places.create(request.body));
+      } catch (error) {
+        // A rule refuses only a location that does not exist.
+        if (error instanceof PlaceRuleError) {
+          return reply.code(400).send(fail(placeRuleCode(error), error.message));
+        }
+        throw error;
+      }
+    },
   );
 
   api.patch(
@@ -64,7 +89,7 @@ export function placeRoutes(
         tags,
         description:
           'Changes a place. Making it smaller than the cells its printers stand in is refused; ' +
-          'move those printers first.',
+          'move those printers first. Moving it to another location moves its printers with it.',
         params: IdParams,
         body: Type.Object({
           name: Type.Optional(DisplayName),
@@ -72,6 +97,7 @@ export function placeRoutes(
           rows: Type.Optional(Size),
           columns: Type.Optional(Size),
           sort: Type.Optional(Sort),
+          locationId: Type.Optional(LocationId),
         }),
         response: { 200: Place, 400: ErrorBody, 404: ErrorBody },
       },
@@ -83,9 +109,9 @@ export function placeRoutes(
         await deps.farm.refreshAll();
         return place;
       } catch (error) {
-        // A rule refuses only a resize that would leave a printer outside the place.
+        // A rule refuses a resize that would leave a printer outside the place, or an unknown location.
         if (error instanceof PlaceRuleError) {
-          return reply.code(400).send(fail(error.code, error.message));
+          return reply.code(400).send(fail(placeRuleCode(error), error.message));
         }
         throw error;
       }
@@ -98,13 +124,24 @@ export function placeRoutes(
       config: { permission: 'printers.manage' },
       schema: {
         tags,
-        description: 'Deletes a place. Its printers stay and have no place until they are moved.',
+        description:
+          'Deletes a place. Its printers stay and have no place until they are moved. A place with ' +
+          'an open print block cannot be deleted (409 `place_has_blocks`); lift the block first.',
         params: IdParams,
-        response: { 204: Type.Null(), 404: ErrorBody },
+        response: { 204: Type.Null(), 404: ErrorBody, 409: ErrorBody },
       },
     },
     async (request, reply) => {
-      if (!(await deps.places.delete(request.params.id))) return reply.code(404).send(NotFound);
+      try {
+        if (!(await deps.places.delete(request.params.id, deps.clock.now()))) {
+          return reply.code(404).send(NotFound);
+        }
+      } catch (error) {
+        if (error instanceof PlaceRuleError) {
+          return reply.code(409).send(fail(placeRuleCode(error), error.message));
+        }
+        throw error;
+      }
       await deps.farm.refreshAll();
       return reply.code(204).send(null);
     },

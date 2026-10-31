@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { LocationRepository } from './locations.ts';
 import { migrateToLatest } from './migrations.ts';
 import { checkPlacement, PlaceRepository, PlaceRuleError } from './places.ts';
 import { PrinterRepository } from './printers.ts';
@@ -10,6 +11,8 @@ import {
   type TestDatabase,
   type TestFiles,
 } from './test-db.ts';
+
+const now = new Date('2026-10-26T12:00:00Z');
 
 describe('the places migration', () => {
   let old: TestDatabase;
@@ -124,6 +127,42 @@ describe('PlaceRepository', () => {
     ]);
   });
 
+  it('puts a place in the default location, or in the one it is given, and moves it', async () => {
+    const locations = new LocationRepository(test.db);
+    const farm = await locations.default();
+    const annex = await locations.create({ name: 'Annex', timeZone: null });
+    const shelf = await places.create({ name: 'Cat bed', kind: 'rack', rows: 1, columns: 1 });
+    expect(shelf.locationId).toBe(farm.id);
+    const post = await places.create({
+      name: 'Climbing post',
+      kind: 'rack',
+      rows: 1,
+      columns: 1,
+      locationId: annex.id,
+    });
+    expect(post.locationId).toBe(annex.id);
+    const moved = await places.update(post.id, { locationId: farm.id });
+    expect(moved?.locationId).toBe(farm.id);
+    expect((await places.get(post.id))?.locationId).toBe(farm.id);
+  });
+
+  it('refuses a place in an unknown location', async () => {
+    const unknown = '00000000-0000-4000-8000-000000000000';
+    const refused = places.create({
+      name: 'Nowhere',
+      kind: 'rack',
+      rows: 1,
+      columns: 1,
+      locationId: unknown,
+    });
+    await expect(refused).rejects.toMatchObject({ code: 'unknown_location' });
+    const shelf = await places.create({ name: 'Cat shelf', kind: 'rack', rows: 1, columns: 1 });
+    const moved = places.update(shelf.id, { locationId: unknown });
+    await expect(moved).rejects.toThrow(PlaceRuleError);
+    await expect(moved).rejects.toMatchObject({ code: 'unknown_location' });
+    expect((await places.get(shelf.id))?.locationId).not.toBe(unknown);
+  });
+
   it('puts a printer in a free cell and names the place', async () => {
     const shelf = await places.create({ name: 'Left rack', kind: 'rack', rows: 3, columns: 4 });
     const luna = await printers.create({
@@ -203,10 +242,10 @@ describe('PlaceRepository', () => {
       ...printer('Ginger'),
       placement: { placeId: shelf.id, row: 0, column: 0 },
     });
-    expect(await places.delete(shelf.id)).toBe(true);
+    expect(await places.delete(shelf.id, now)).toBe(true);
     expect(await places.get(shelf.id)).toBeNull();
     expect((await printers.get(ginger.id))?.place).toBeNull();
-    expect(await places.delete(shelf.id)).toBe(false);
+    expect(await places.delete(shelf.id, now)).toBe(false);
   });
 
   it('deletes a place while a printer moves inside it, without a deadlock', async () => {
@@ -224,7 +263,7 @@ describe('PlaceRepository', () => {
     // A move locks the place first (checkPlacement), then updates the printer.
     await test.db.transaction().execute(async (trx) => {
       await checkPlacement(trx, pumpkin.id, { placeId: post.id, row: 0, column: 1 });
-      deleted = places.delete(post.id);
+      deleted = places.delete(post.id, now);
       await untilSomeoneWaitsForALock();
       await trx
         .updateTable('printers')

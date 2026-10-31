@@ -1,0 +1,734 @@
+import { describe, expect, it } from 'vitest';
+import { busyEnd, decide } from './decide.ts';
+import { exampleTime, workedExample } from './fixtures/worked-example.ts';
+import type {
+  Decision,
+  PrintBlock,
+  PrintBlockPolicy,
+  SchedulerInput,
+  SchedulerPrinter,
+  SchedulerPrinterState,
+  StartDecision,
+  WaitDecision,
+} from './model.ts';
+
+const MIN = 60;
+const byPrinter = (decisions: Decision[]) =>
+  new Map(decisions.map((decision) => [decision.printerId, decision]));
+const start = (decision: Decision | undefined) => decision as StartDecision;
+const time = (at: Date | null | undefined) =>
+  at == null
+    ? null
+    : new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Europe/Paris',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+      }).format(at);
+
+/** The worked example with only the named printers, the others left out of the farm. */
+function only(input: SchedulerInput, ids: string[]): SchedulerInput {
+  return { ...input, printers: input.printers.filter((printer) => ids.includes(printer.id)) };
+}
+
+function withPrinter(
+  input: SchedulerInput,
+  id: string,
+  change: Partial<SchedulerPrinter>,
+): SchedulerInput {
+  return {
+    ...input,
+    printers: input.printers.map((printer) =>
+      printer.id === id ? { ...printer, ...change } : printer,
+    ),
+  };
+}
+
+const policy = (overrunMin: number, preheatBeforeEndMin: number, autoStartAfter: boolean) =>
+  ({
+    overrunMin,
+    preheatBeforeEndMin,
+    autoStartAfter,
+    measurementsAllowed: false,
+  }) satisfies PrintBlockPolicy;
+
+function block(
+  from: Date,
+  until: Date | null,
+  rules: PrintBlockPolicy,
+  note = 'neighbours sleep',
+): PrintBlock {
+  return {
+    id: note,
+    scope: { kind: 'farm' },
+    note,
+    timing: { kind: 'once', from, until },
+    policy: rules,
+    announce: { recipients: 'nobody', groupChats: false },
+    setById: null,
+    setBy: 'whiskers',
+    createdAt: exampleTime('08:00'),
+    liftedAt: null,
+    liftedBy: null,
+  };
+}
+
+describe('decide on the worked example', () => {
+  it('the worked example at 20:00 gives the table of spec 10.6', () => {
+    const decisions = byPrinter(decide(workedExample()));
+    const row = (id: string) => {
+      const decision = start(decisions.get(id));
+      return [
+        decision.chosen.plateId,
+        time(decision.chosen.heatAt),
+        time(decision.chosen.endsAt),
+        time(decision.chosen.clearAt),
+        decision.chosen.followUp?.plateId ?? null,
+      ];
+    };
+    for (const id of ['ginger', 'nala', 'pumpkin', 'smokey']) {
+      expect(row(id), id).toEqual(['mice', '20:00', '21:40', '22:00', 'handles']);
+    }
+    for (const id of ['luna', 'mittens']) {
+      expect(row(id), id).toEqual(['mice', '20:10', '21:50', '22:00', 'post']);
+    }
+    for (const id of ['socks', 'tiger']) {
+      expect(row(id), id).toEqual(['post', '20:10', '06:20', '08:00', 'handles']);
+    }
+    // Small printers choose first and take the four power units at 20:00.
+    expect(start(decisions.get('luna')).powerWaitS).toBe(10 * MIN);
+  });
+
+  it("Ginger's free swap (10.4)", () => {
+    const ginger = start(byPrinter(decide(workedExample())).get('ginger'));
+    expect(ginger.rule).toBe('free_swap');
+    expect(ginger.chosen.idleS).toBe(20 * MIN);
+    expect(ginger.chosen.followUp).toMatchObject({
+      plateId: 'handles',
+      idleS: (6 * 60 + 35) * MIN,
+    });
+    expect(time(ginger.chosen.followUp?.endsAt)).toBe('01:25');
+    const handles = ginger.passedOver.find((entry) => entry.option.plateId === 'handles');
+    expect(handles?.option.idleS).toBe((8 * 60 + 35) * MIN);
+    expect(handles?.reason).toBe('swapped_out');
+  });
+
+  it("Luna's idle swap saves 8 h 15 min (10.5)", () => {
+    const luna = start(byPrinter(decide(workedExample())).get('luna'));
+    expect(luna.rule).toBe('idle_swap');
+    expect(luna.chosen.costS).toBe(10 * MIN);
+    const handles = luna.passedOver.find((entry) => entry.option.plateId === 'handles');
+    expect(handles).toMatchObject({ reason: 'swapped_out', savedS: (8 * 60 + 15) * MIN });
+    expect(time(luna.chosen.followUp?.heatAt)).toBe('22:10');
+    expect(time(luna.chosen.followUp?.endsAt)).toBe('08:20');
+  });
+
+  it('priority_only leaves the handles everywhere', () => {
+    const input = workedExample();
+    const decisions = decide({
+      ...input,
+      printers: input.printers.map((printer) => ({
+        ...printer,
+        settings: { ...printer.settings, swapStrategy: 'priority_only' as const },
+      })),
+    });
+    expect(decisions.map((decision) => start(decision).chosen.plateId)).toEqual(
+      Array(8).fill('handles'),
+    );
+  });
+
+  it('the same input twice gives equal decisions', () => {
+    expect(decide(workedExample())).toEqual(decide(workedExample()));
+  });
+
+  it('the ranking callback reorders within a priority', () => {
+    const decisions = decide(only(workedExample(), ['ginger']), {
+      rank: (_printerId, options) => [...options].reverse(),
+    });
+    // Reversed, the mouse shells rank first and stay: nothing below saves the threshold.
+    expect(start(decisions[0]).chosen.plateId).toBe('mice');
+    expect(start(decisions[0]).rule).toBe('priority');
+  });
+
+  it('the allowed mask removes a candidate from the lookahead too', () => {
+    const decisions = decide(only(workedExample(), ['ginger']), {
+      allowed: (_printerId, plateId) => plateId !== 'handles',
+    });
+    const ginger = start(decisions[0]);
+    expect(ginger.chosen.plateId).toBe('mice');
+    expect(ginger.chosen.followUp?.plateId).toBe('mice');
+    expect(ginger.rule).toBe('only_option');
+  });
+
+  it.each([
+    ['offline', { kind: 'unavailable', reason: 'offline' }],
+    ['manual', { kind: 'unavailable', reason: 'manual' }],
+    ['out_of_service', { kind: 'unavailable', reason: 'out_of_service' }],
+    ['needs_check', { kind: 'unavailable', reason: 'needs_check' }],
+    ['not_cleared', { kind: 'unavailable', reason: 'not_cleared' }],
+    ['cooling', { kind: 'unavailable', reason: 'cooling' }],
+    ['heating_by_hand', { kind: 'unavailable', reason: 'heating_by_hand' }],
+    ['error', { kind: 'unavailable', reason: 'error' }],
+    ['measuring', { kind: 'measuring', endsAt: exampleTime('20:35') }],
+    [
+      'busy',
+      { kind: 'busy', endsAt: exampleTime('21:00'), plateId: null, parts: [], paused: false },
+    ],
+  ] satisfies Array<[string, SchedulerPrinterState]>)(
+    'an unavailable printer gets no decision: %s',
+    (_name, state) => {
+      const input = withPrinter(only(workedExample(), ['tiger']), 'tiger', { state });
+      expect(decide(input)).toEqual([]);
+    },
+  );
+
+  it('a printer without a spool waits for filament', () => {
+    const input = withPrinter(only(workedExample(), ['tiger']), 'tiger', { spool: null });
+    expect(decide(input)).toEqual([{ printerId: 'tiger', kind: 'wait', reason: 'no_filament' }]);
+  });
+});
+
+describe('decide under print blocks', () => {
+  /** Spec 10.8 reads its numbers with nobody at 22:00 and someone from 07:00, when the block ends. */
+  const nightInput = (now: Date) => {
+    const input = only(workedExample(now), ['tiger']);
+    return {
+      ...input,
+      presence: [
+        {
+          locationId: 'farm',
+          userId: 'whiskers',
+          from: exampleTime('20:00'),
+          to: exampleTime('20:20'),
+        },
+        {
+          locationId: 'farm',
+          userId: 'whiskers',
+          from: exampleTime('07:00', 1),
+          to: exampleTime('20:00', 1),
+        },
+      ],
+    };
+  };
+
+  it("blocked time is not idle: Tiger's 9 h 20 min costs 20 min (10.8)", () => {
+    const input = nightInput(exampleTime('20:00'));
+    const decisions = decide({
+      ...input,
+      blocks: [block(exampleTime('22:00'), exampleTime('07:00', 1), policy(0, 0, true))],
+    });
+    const tiger = start(decisions[0]);
+    expect(tiger.chosen.plateId).toBe('mice');
+    expect(time(tiger.chosen.endsAt)).toBe('21:40');
+    expect(time(tiger.chosen.clearAt)).toBe('07:00');
+    expect(tiger.chosen.idleS).toBe(20 * MIN);
+    expect(tiger.skipped.map((plate) => [plate.plateId, time(plate.endsAt)])).toEqual([
+      ['handles', '23:25'],
+      ['post', '06:10'],
+    ]);
+  });
+
+  it('at 21:00 nothing ends before 22:00, so a plate is reserved for 07:00 (10.8)', () => {
+    const input = nightInput(exampleTime('21:00'));
+    const tiger = start(
+      decide({
+        ...input,
+        blocks: [block(exampleTime('22:00'), exampleTime('07:00', 1), policy(0, 0, true))],
+      })[0],
+    );
+    // Alone on the farm Tiger takes the handles; the spec's post base comes from the demand the
+    // other seven printers have already taken.
+    expect(tiger.chosen.plateId).toBe('handles');
+    expect(time(tiger.chosen.heatAt)).toBe('07:00');
+    expect(tiger.awaitsConfirmation).toBe(false);
+  });
+
+  it('a window without an end reserves nothing (5.5)', () => {
+    const input = only(workedExample(), ['tiger']);
+    const [decision] = decide({
+      ...input,
+      blocks: [block(exampleTime('19:00'), null, policy(0, 0, false), 'power outage')],
+    });
+    expect(decision).toMatchObject({ kind: 'wait', reason: 'print_block' });
+    expect((decision as WaitDecision).stretch?.to).toBeNull();
+  });
+
+  it('the wait for a confirmation counts as idle from the window end (5.4)', () => {
+    const input = only(workedExample(exampleTime('21:00')), ['tiger']);
+    const tiger = start(
+      decide({
+        ...input,
+        blocks: [
+          block(
+            exampleTime('21:30'),
+            exampleTime('08:00', 1),
+            policy(0, 0, false),
+            'planned power cut',
+          ),
+        ],
+      })[0],
+    );
+    expect(tiger.awaitsConfirmation).toBe(true);
+    expect(time(tiger.chosen.heatAt)).toBe('08:00');
+    // Planned from the window's end, with no idle counted inside it.
+    expect(time(tiger.chosen.printAt)).toBe('08:10');
+  });
+});
+
+describe('decide with cooling, pauses, locations and presence', () => {
+  const someone = (from: Date, to: Date, locationId = 'farm') => ({
+    locationId,
+    userId: 'whiskers',
+    from,
+    to,
+  });
+
+  it('cooling moves the clearing round', () => {
+    // Luna alone: mouse shells from 20:10 end 21:50; someone drops in 22:00 to 22:05, then 08:00.
+    const input = {
+      ...only(workedExample(exampleTime('20:10')), ['luna']),
+      presence: [
+        someone(exampleTime('22:00'), exampleTime('22:05')),
+        someone(exampleTime('08:00', 1), exampleTime('20:00', 1)),
+      ],
+    };
+    const shells = (decisions: Decision[]) =>
+      start(decisions[0])
+        .passedOver.concat([
+          { option: start(decisions[0]).chosen, reason: 'same_priority', savedS: 0 },
+        ])
+        .find((entry) => entry.option.plateId === 'mice')?.option;
+    expect(time(shells(decide(input))?.clearAt)).toBe('22:00');
+    const cooled = shells(decide(withPrinter(input, 'luna', { coolingS: 20 * MIN })));
+    expect(time(cooled?.endsAt)).toBe('21:50');
+    expect(time(cooled?.clearAt)).toBe('08:00');
+  });
+
+  it('startMeshS is added to every plate duration', () => {
+    const input = withPrinter(only(workedExample(), ['luna']), 'luna', { startMeshS: 3 * MIN });
+    const luna = start(decide(input)[0]);
+    const all = [luna.chosen, ...luna.passedOver.map((entry) => entry.option)];
+    expect(time(all.find((o) => o.plateId === 'mice')?.endsAt)).toBe('21:43');
+    expect(time(all.find((o) => o.plateId === 'handles')?.endsAt)).toBe('23:28');
+  });
+
+  it('a paused printer ends after its spool change in the walk', () => {
+    // At 20:30 Tiger is paused for a spool with an hour left; the 22:00 round swaps it in 5 minutes.
+    const input = withPrinter(only(workedExample(exampleTime('20:30')), ['tiger']), 'tiger', {
+      state: {
+        kind: 'busy',
+        endsAt: exampleTime('21:30'),
+        plateId: 'handles',
+        parts: ['handle'],
+        paused: true,
+      },
+    });
+    expect(time(busyEnd(input.printers[0] as SchedulerPrinter, input))).toBe('23:05');
+  });
+
+  it('two locations keep their own rounds', () => {
+    const input = workedExample();
+    const lid = {
+      ...input.plates[1],
+      id: 'lid',
+      name: 'Litter box lid',
+      durationS: 170 * MIN,
+      yields: { lid: 1 },
+    };
+    const printers = input.printers
+      .filter((printer) => ['tiger', 'smokey'].includes(printer.id))
+      .map((printer) => ({
+        ...printer,
+        power: null,
+        locationId: printer.id === 'smokey' ? 'home' : 'farm',
+      }));
+    const decisions = byPrinter(
+      decide({
+        ...input,
+        printers,
+        plates: [lid as SchedulerInput['plates'][number]],
+        orders: [
+          {
+            id: 'lids',
+            name: 'Lids',
+            queueId: 'toys',
+            priority: 1,
+            deadline: null,
+            remaining: { lid: 10 },
+          },
+        ],
+        presence: [
+          someone(exampleTime('20:00'), exampleTime('23:00')),
+          someone(exampleTime('08:00', 1), exampleTime('20:00', 1), 'home'),
+        ],
+        lastVisitAt: { farm: null, home: null },
+        zones: { farm: 'Europe/Paris', home: 'Europe/Paris' },
+      }),
+    );
+    const tiger = start(decisions.get('tiger'));
+    const smokey = start(decisions.get('smokey'));
+    expect(time(tiger.chosen.endsAt)).toBe('23:00');
+    expect(tiger.chosen.idleS).toBe(0);
+    expect(time(smokey.chosen.endsAt)).toBe('23:00');
+    expect(time(smokey.chosen.clearAt)).toBe('08:00');
+    expect(smokey.chosen.idleS).toBe(9 * 3600);
+  });
+});
+
+describe('reservations and replanning', () => {
+  /**
+   * Tiger alone with two plates of the same order: "Wand handles x4" (60 minutes, cleared 8 minutes
+   * after it ends) and "Wand handles x4, slow" (68 minutes, cleared as it ends at the 21:18 drop-in).
+   */
+  function farm(
+    reserved: Partial<Extract<SchedulerPrinter['state'], { kind: 'reserved' }>> | null = {},
+  ) {
+    const input = only(workedExample(), ['tiger']);
+    const fast = { ...input.plates[0], id: 'fast', name: 'Wand handles x4', durationS: 60 * MIN };
+    const slow = {
+      ...input.plates[0],
+      id: 'slow',
+      name: 'Wand handles x4, slow',
+      durationS: 68 * MIN,
+    };
+    const state =
+      reserved === null
+        ? ({ kind: 'ready' } as const)
+        : ({
+            kind: 'reserved',
+            plateId: 'fast',
+            orderId: 'wands',
+            heatAt: exampleTime('20:01'),
+            printAt: exampleTime('20:11'),
+            endsAt: exampleTime('21:11'),
+            awaitsConfirmation: false,
+            confirmedAt: null,
+            preheatSentAt: null,
+            ...reserved,
+          } as const);
+    return withPrinter(
+      {
+        ...input,
+        plates: [fast, slow] as SchedulerInput['plates'],
+        orders: [input.orders[0] as SchedulerInput['orders'][number]],
+        presence: [
+          {
+            locationId: 'farm',
+            userId: 'whiskers',
+            from: exampleTime('20:00'),
+            to: exampleTime('20:20'),
+          },
+          {
+            locationId: 'farm',
+            userId: 'whiskers',
+            from: exampleTime('21:18'),
+            to: exampleTime('21:30'),
+          },
+        ],
+      },
+      'tiger',
+      { state },
+    );
+  }
+  const decideTiger = (input: SchedulerInput, options = {}) =>
+    start(decide(input, { lookahead: false, ...options })[0]);
+
+  it('a reservation gives its parts back before the step', () => {
+    const input = farm();
+    // One plate's worth of handles is left, and the reservation's own plate may take it.
+    const tiger = decideTiger({
+      ...input,
+      orders: input.orders.map((order) => ({ ...order, remaining: { handle: 4 } })),
+    });
+    expect(tiger.chosen.plateId).toBe('fast');
+  });
+
+  it('a reservation stays below the minimum saving', () => {
+    const tiger = decideTiger(farm());
+    expect(tiger.rule).toBe('kept_reservation');
+    expect(tiger.chosen.plateId).toBe('fast');
+    expect(tiger.replaces).toBeNull();
+    expect(tiger.passedOver).toContainEqual(
+      expect.objectContaining({ reason: 'kept_reservation', savedS: 8 * MIN }),
+    );
+  });
+
+  it('it switches with the setting at 0', () => {
+    const input = farm();
+    const tiger = decideTiger(
+      withPrinter(input, 'tiger', {
+        settings: { ...(input.printers[0] as SchedulerPrinter).settings, reservationMinSavingS: 0 },
+      }),
+    );
+    expect(tiger.chosen.plateId).toBe('slow');
+    expect(tiger.replaces).toEqual({ plateId: 'fast', orderId: 'wands' });
+  });
+
+  it('a presence change switches it whatever the saving', () => {
+    const change = {
+      kind: 'coming' as const,
+      userId: 'whiskers',
+      locationId: 'farm',
+      from: exampleTime('21:18'),
+      to: exampleTime('21:30'),
+    };
+    const tiger = decideTiger(farm(), { presenceChange: change });
+    expect(tiger.chosen.plateId).toBe('slow');
+    expect(tiger.presenceChange).toEqual(change);
+  });
+
+  it('a presence change at another location leaves the minimum saving in force', () => {
+    const change = {
+      kind: 'coming' as const,
+      userId: 'whiskers',
+      locationId: 'home',
+      from: exampleTime('21:18'),
+      to: exampleTime('21:30'),
+    };
+    const tiger = decideTiger(farm(), { presenceChange: change });
+    expect(tiger.chosen.plateId).toBe('fast');
+  });
+
+  it('a deadline at risk switches it', () => {
+    const input = farm();
+    const urgent = {
+      ...(input.orders[0] as SchedulerInput['orders'][number]),
+      id: 'urgent',
+      priority: 2,
+    };
+    const slow = input.plates.find((plate) => plate.id === 'slow');
+    const tiger = decideTiger(
+      {
+        ...input,
+        orders: [...input.orders, urgent],
+        plates: input.plates.map((plate) =>
+          plate.id === 'slow'
+            ? { ...(slow as SchedulerInput['plates'][number]), yields: { wand: 4 } }
+            : plate,
+        ),
+      },
+      { atRisk: new Set(['urgent']) },
+    );
+    // The slow plate makes the urgent order's part only; the deadline wins over the reservation.
+    expect(tiger.chosen.plateId).toBe('fast');
+    const withUrgentPart = {
+      ...input,
+      orders: [...input.orders, { ...urgent, remaining: { handle: 8 } }],
+    };
+    const switched = decideTiger(withUrgentPart, { atRisk: new Set(['urgent']) });
+    expect(switched.chosen.orderId).toBe('urgent');
+    expect(switched.rule).toBe('deadline');
+  });
+
+  it('a locked reservation is busy and holds its power', () => {
+    const input = workedExample();
+    const locked = {
+      ...input,
+      printers: input.printers
+        .filter((printer) => ['tiger', 'luna'].includes(printer.id))
+        .map((printer) =>
+          printer.id === 'tiger'
+            ? {
+                ...printer,
+                state: {
+                  kind: 'reserved' as const,
+                  plateId: 'post',
+                  orderId: 'posts',
+                  heatAt: exampleTime('20:00'),
+                  printAt: exampleTime('20:10'),
+                  endsAt: exampleTime('06:10', 1),
+                  awaitsConfirmation: false,
+                  confirmedAt: null,
+                  preheatSentAt: exampleTime('20:00'),
+                },
+              }
+            : printer,
+        ),
+      powerSources: [{ id: 'inverter', locationId: 'farm', name: 'Inverter', capacity: 1 }],
+    };
+    const decisions = decide(locked);
+    expect(decisions.map((decision) => decision.printerId)).toEqual(['luna']);
+    expect(time(start(decisions[0]).chosen.heatAt)).toBe('20:10');
+  });
+
+  it('a block that forbids heating now stops a pre-heat whose print was not sent', () => {
+    const night = block(exampleTime('22:00'), exampleTime('07:00', 1), policy(0, 10, true));
+    const heating = (now: string, heatAt: string) => {
+      const input = only(workedExample(exampleTime(now, 1)), ['tiger']);
+      return {
+        ...withPrinter(input, 'tiger', {
+          state: {
+            kind: 'reserved',
+            plateId: 'handles',
+            orderId: 'wands',
+            heatAt: exampleTime(heatAt, 1),
+            printAt: exampleTime('07:00', 1),
+            endsAt: exampleTime('10:15', 1),
+            awaitsConfirmation: false,
+            confirmedAt: null,
+            preheatSentAt: exampleTime(heatAt, 1),
+          },
+        }),
+        blocks: [night],
+      };
+    };
+    const stopped = decide(heating('06:45', '06:45'));
+    expect(stopped[0]).toMatchObject({ printerId: 'tiger', cancelsPreheat: true });
+    expect(decide(heating('06:50', '06:50'))).toEqual([]);
+  });
+
+  it('a reservation past its heat time whose pre-heat was never sent is decided again', () => {
+    // The power slot was refused at 19:30 (C1): the printer waits and the next run replans.
+    const waiting = decide(farm({ heatAt: exampleTime('19:30') }), { lookahead: false });
+    expect(waiting.map((decision) => decision.printerId)).toEqual(['tiger']);
+    const heating = decide(
+      farm({ heatAt: exampleTime('19:30'), preheatSentAt: exampleTime('19:30') }),
+      { lookahead: false },
+    );
+    expect(heating).toEqual([]);
+  });
+
+  it('a reservation awaiting confirmation is not locked and does not pre-heat', () => {
+    const tiger = decide(farm({ heatAt: exampleTime('19:30'), awaitsConfirmation: true }), {
+      lookahead: false,
+    });
+    expect(tiger).toHaveLength(1);
+    expect(tiger[0]?.kind).toBe('start');
+  });
+
+  it('a confirmed reservation is frozen: a better plate gives rule frozen, the plate stays', () => {
+    const tiger = decideTiger(farm({ confirmedAt: exampleTime('19:55') }), {
+      presenceChange: {
+        kind: 'coming',
+        userId: 'whiskers',
+        locationId: 'farm',
+        from: exampleTime('21:18'),
+        to: exampleTime('21:30'),
+      },
+    });
+    expect(tiger.rule).toBe('frozen');
+    expect(tiger.frozen).toBe(true);
+    expect(tiger.chosen.plateId).toBe('fast');
+    expect(tiger.replaces).toBeNull();
+    expect(tiger.passedOver).toContainEqual(
+      expect.objectContaining({
+        reason: 'kept_reservation',
+        option: expect.objectContaining({ plateId: 'slow' }),
+      }),
+    );
+  });
+});
+
+describe('bed measurements in free time', () => {
+  const need = (minutes: number, forced = false) => ({
+    due: true,
+    forced,
+    expectedS: (minutes - 10) * MIN,
+    heatUpS: 10 * MIN,
+  });
+  const mittens = (minutes: number, forced = false, now = exampleTime('20:00')) =>
+    withPrinter(only(workedExample(now), ['mittens']), 'mittens', {
+      measurement: need(minutes, forced),
+    });
+  const run = (input: SchedulerInput, options = {}) => start(decide(input, options)[0]);
+
+  it('a 35-minute measurement before mouse shells keeps the 22:00 round', () => {
+    const decision = run(mittens(35));
+    expect(decision.measurementFirst).toEqual({
+      at: exampleTime('20:00'),
+      endsAt: exampleTime('20:35'),
+    });
+    expect(decision.chosen.plateId).toBe('mice');
+    expect(time(decision.chosen.heatAt)).toBe('20:35');
+    expect(time(decision.chosen.endsAt)).toBe('22:15');
+    expect(time(decision.chosen.clearAt)).toBe('22:15');
+    expect(decision.measurementSkipped).toBeNull();
+  });
+
+  it('it is skipped would_add_idle when the plate would slip to 08:00', () => {
+    const decision = run(mittens(90));
+    expect(decision.measurementFirst).toBeNull();
+    expect(decision.measurementSkipped).toBe('would_add_idle');
+    expect(time(decision.chosen.endsAt)).toBe('21:40');
+  });
+
+  it('nothing to print measures now', () => {
+    const input = mittens(35);
+    const decisions = decide({
+      ...input,
+      orders: input.orders.map((order) => ({ ...order, remaining: {} })),
+    });
+    expect(decisions).toEqual([
+      {
+        printerId: 'mittens',
+        kind: 'measure',
+        at: exampleTime('20:00'),
+        endsAt: exampleTime('20:35'),
+        reason: 'nothing_to_print',
+      },
+    ]);
+  });
+
+  it('forced measures even when the plate slips', () => {
+    const decision = run(mittens(90, true));
+    expect(decision.measurementFirst).toEqual({
+      at: exampleTime('20:00'),
+      endsAt: exampleTime('21:30'),
+    });
+    expect(time(decision.chosen.clearAt)).toBe('08:00');
+  });
+
+  it('an order at risk skips deadline_at_risk unless forced', () => {
+    expect(
+      run(mittens(35), { atRisk: new Set(['mice', 'wands', 'posts']) }).measurementSkipped,
+    ).toBe('deadline_at_risk');
+    expect(
+      run(mittens(35, true), { atRisk: new Set(['mice', 'wands', 'posts']) }).measurementFirst,
+    ).not.toBeNull();
+  });
+
+  const quiet = (
+    from: string,
+    to: string,
+    measurementsAllowed: boolean,
+    note: string,
+  ): PrintBlock => ({
+    ...block(
+      exampleTime(from),
+      exampleTime(to),
+      { ...policy(180, 0, true), measurementsAllowed },
+      note,
+    ),
+  });
+
+  it('a block that forbids measurements skips block', () => {
+    const input = { ...mittens(35), blocks: [quiet('20:20', '20:40', false, 'nap time')] };
+    const decision = run(input);
+    expect(decision.measurementSkipped).toBe('block');
+    expect(time(decision.chosen.heatAt)).toBe('20:00');
+  });
+
+  it('two overlapping blocks: strictest wins', () => {
+    const input = {
+      ...mittens(35),
+      blocks: [
+        quiet('20:10', '20:30', true, 'vacuuming'),
+        quiet('20:20', '20:40', false, 'nap time'),
+      ],
+    };
+    expect(run(input).measurementSkipped).toBe('block');
+  });
+
+  it('one heater of capacity and Luna pre-heating: waiting_for_power', () => {
+    const input = {
+      ...mittens(35),
+      powerSources: [{ id: 'inverter', locationId: 'farm', name: 'Inverter', capacity: 1 }],
+      powerHolds: [
+        { sourceId: 'inverter', cost: 1, from: exampleTime('19:55'), to: exampleTime('20:05') },
+      ],
+    };
+    const decision = run(input);
+    expect(decision.measurementSkipped).toBe('waiting_for_power');
+    expect(time(decision.chosen.heatAt)).toBe('20:05');
+  });
+});

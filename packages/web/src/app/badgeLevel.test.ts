@@ -17,7 +17,7 @@ function visit(canGoS: number, shouldGoS: number | null): Visit {
 const level = (
   plan: ReturnType<typeof visitPlan> | undefined,
   printers: ReturnType<typeof printer>[] = [],
-) => badgeLevel(printers, plan, TEST_NOW);
+) => badgeLevel(printers, plan === undefined ? undefined : [plan], TEST_NOW);
 
 describe('badgeLevel', () => {
   it('is quiet with no data', () => {
@@ -39,6 +39,17 @@ describe('badgeLevel', () => {
   it('is time to go within a minute before the should-go time and long after it', () => {
     expect(level(visitPlan({ next: visit(-600, 30) }))).toBe('timeToGo');
     expect(level(visitPlan({ next: visit(-900, -300) }))).toBe('timeToGo');
+  });
+
+  it('takes the most urgent of several locations', () => {
+    const plans = [
+      visitPlan({ next: visit(-60, 1200) }),
+      visitPlan({ next: visit(-900, -300) }),
+      visitPlan(),
+    ];
+    expect(badgeLevel([], plans, TEST_NOW)).toBe('timeToGo');
+    expect(badgeLevel([], plans.slice(0, 1), TEST_NOW)).toBe('canGo');
+    expect(badgeLevel([], [visitPlan(), visitPlan()], TEST_NOW)).toBe('quiet');
   });
 
   it('stays can-go during a clearing hold, which calls nobody', () => {

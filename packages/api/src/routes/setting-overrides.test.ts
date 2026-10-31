@@ -98,6 +98,22 @@ describe('model, profile and printer setting overrides', () => {
     const response = await request(viewer, 'GET', printerUrl());
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({
+      hostTemperatureLimitC: {
+        value: 80,
+        from: 'farm',
+        farm: 80,
+        model: null,
+        profile: null,
+        printer: null,
+      },
+      mcuTemperatureLimitC: {
+        value: 80,
+        from: 'farm',
+        farm: 80,
+        model: null,
+        profile: null,
+        printer: null,
+      },
       coolingMin: { value: 0, from: 'farm', farm: 0, model: null, profile: null, printer: null },
       offlineNotifyMin: {
         value: 5,
@@ -107,14 +123,46 @@ describe('model, profile and printer setting overrides', () => {
         profile: null,
         printer: null,
       },
+      swapThresholdMin: {
+        value: 120,
+        from: 'farm',
+        farm: 120,
+        location: null,
+        place: null,
+        printer: null,
+      },
+      swapStrategy: {
+        value: 'step_by_step',
+        from: 'farm',
+        farm: 'step_by_step',
+        location: null,
+        place: null,
+        printer: null,
+      },
+      reservationMinSavingMin: {
+        value: 15,
+        from: 'farm',
+        farm: 15,
+        location: null,
+        place: null,
+        printer: null,
+      },
+      preheatMin: { value: 10, from: 'farm', farm: 10, profile: null, printer: null },
+      startMeshMin: { value: 3, from: 'farm', farm: 3, profile: null, printer: null },
       ...BED_AT_FARM_DEFAULTS.printer,
     });
     expect((await request(viewer, 'GET', profileUrl())).json()).toEqual({
+      hostTemperatureLimitC: { value: 80, from: 'farm', farm: 80, model: null, profile: null },
+      mcuTemperatureLimitC: { value: 80, from: 'farm', farm: 80, model: null, profile: null },
       coolingMin: { value: 0, from: 'farm', farm: 0, model: null, profile: null },
       offlineNotifyMin: { value: 5, from: 'farm', farm: 5, model: null, profile: null },
+      preheatMin: { value: 10, from: 'farm', farm: 10, profile: null },
+      startMeshMin: { value: 3, from: 'farm', farm: 3, profile: null },
       ...BED_AT_FARM_DEFAULTS.profile,
     });
     expect((await request(viewer, 'GET', modelUrl())).json()).toEqual({
+      hostTemperatureLimitC: { value: 80, from: 'farm', farm: 80, model: null },
+      mcuTemperatureLimitC: { value: 80, from: 'farm', farm: 80, model: null },
       coolingMin: { value: 0, from: 'farm', farm: 0, model: null },
       offlineNotifyMin: { value: 5, from: 'farm', farm: 5, model: null },
       ...BED_AT_FARM_DEFAULTS.model,
@@ -214,6 +262,21 @@ describe('model, profile and printer setting overrides', () => {
       printer: null,
     });
     expect(t.farm.view(printerId)?.coolingS).toBe(1800);
+  });
+
+  it('sets a temperature limit for a printer, within sensible temperatures', async () => {
+    const set = await request(admin, 'PUT', printerUrl(), { mcuTemperatureLimitC: 65 });
+    expect(set.statusCode).toBe(200);
+    expect(set.json().mcuTemperatureLimitC).toEqual({
+      value: 65,
+      from: 'printer',
+      farm: 80,
+      model: null,
+      profile: null,
+      printer: 65,
+    });
+    const tooLow = await request(admin, 'PUT', printerUrl(), { mcuTemperatureLimitC: 39 });
+    expect(tooLow.statusCode).toBe(400);
   });
 
   it('takes a profile’s value over its model’s, for the printers of that profile', async () => {
@@ -348,6 +411,96 @@ describe('model, profile and printer setting overrides', () => {
     ]) {
       expect((await request(viewer, 'GET', url)).statusCode).toBe(404);
       expect((await request(admin, 'PUT', url, { coolingMin: 1 })).statusCode).toBe(404);
+    }
+  });
+});
+
+describe('location and place values', () => {
+  let locationId: string;
+  let placeId: string;
+
+  beforeAll(async () => {
+    locationId = (await t.locations.default()).id;
+    placeId = (await t.places.create({ name: 'Cat tree', kind: 'rack', rows: 1, columns: 2 })).id;
+  });
+
+  it('shows the settings a location and a place may hold', async () => {
+    const location = await request(viewer, 'GET', `/api/settings/location/${locationId}`);
+    expect(location.statusCode).toBe(200);
+    expect(location.json()).toEqual({
+      swapThresholdMin: { value: 120, from: 'farm', farm: 120, location: null },
+      swapStrategy: { value: 'step_by_step', from: 'farm', farm: 'step_by_step', location: null },
+      reservationMinSavingMin: { value: 15, from: 'farm', farm: 15, location: null },
+    });
+    const place = await request(viewer, 'GET', `/api/settings/place/${placeId}`);
+    expect(place.statusCode).toBe(200);
+    expect(place.json()).toEqual({
+      swapThresholdMin: { value: 120, from: 'farm', farm: 120, location: null, place: null },
+      swapStrategy: {
+        value: 'step_by_step',
+        from: 'farm',
+        farm: 'step_by_step',
+        location: null,
+        place: null,
+      },
+      reservationMinSavingMin: {
+        value: 15,
+        from: 'farm',
+        farm: 15,
+        location: null,
+        place: null,
+      },
+    });
+  });
+
+  it('refuses a catalog setting at a location or a place', async () => {
+    for (const url of [`/api/settings/location/${locationId}`, `/api/settings/place/${placeId}`]) {
+      const response = await request(admin, 'PUT', url, { coolingMin: 1 });
+      expect(response.statusCode).toBe(400);
+      expect(response.json().code).toBe('not_overridable_setting');
+    }
+  });
+
+  it('lets either locations.manage or settings.manage change a location', async () => {
+    await t.accounts.createRole('cattery_keeper', {
+      labels: { en: 'Cattery keeper' },
+      permissions: ['printers.view', 'locations.manage'],
+    });
+    await t.accounts.createRole('settings_cat', {
+      labels: { en: 'Settings cat' },
+      permissions: ['printers.view', 'settings.manage'],
+    });
+    await t.createUser('barsik', 'barsik-pass', ['cattery_keeper']);
+    await t.createUser('murka', 'murka-pass', ['settings_cat']);
+    const url = `/api/settings/location/${locationId}`;
+    for (const session of [
+      await t.login('barsik', 'barsik-pass'),
+      await t.login('murka', 'murka-pass'),
+    ]) {
+      expect((await request(session, 'PUT', url, {})).statusCode).toBe(200);
+    }
+  });
+
+  it('lets settings.manage change a location and printers.manage a place', async () => {
+    expect(
+      (await request(viewer, 'PUT', `/api/settings/location/${locationId}`, {})).statusCode,
+    ).toBe(403);
+    expect((await request(viewer, 'PUT', `/api/settings/place/${placeId}`, {})).statusCode).toBe(
+      403,
+    );
+    expect(
+      (await request(admin, 'PUT', `/api/settings/location/${locationId}`, {})).statusCode,
+    ).toBe(200);
+    expect((await request(admin, 'PUT', `/api/settings/place/${placeId}`, {})).statusCode).toBe(
+      200,
+    );
+  });
+
+  it('answers 404 for an unknown location or place', async () => {
+    const unknown = '00000000-0000-4000-8000-000000000000';
+    for (const url of [`/api/settings/location/${unknown}`, `/api/settings/place/${unknown}`]) {
+      expect((await request(viewer, 'GET', url)).statusCode).toBe(404);
+      expect((await request(admin, 'PUT', url, {})).statusCode).toBe(404);
     }
   });
 });

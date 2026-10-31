@@ -1,0 +1,397 @@
+import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
+import type { FarmHooks, WeeklyStretch } from '@plastic-barrel/core';
+import type { AccountRepository, LocationRepository, ScheduleRepository } from '@plastic-barrel/db';
+import type { FastifyInstance } from 'fastify';
+import Type from 'typebox';
+import type { Principal } from '../auth/plugin.ts';
+import { fail } from '../errors.ts';
+import { announcePresence } from '../presence.ts';
+import { ErrorBody, IdParams } from '../schemas.ts';
+
+const LocationNotFound = fail('location_not_found', 'No such location');
+const UserNotFound = fail('user_not_found', 'No such user');
+const ExceptionNotFound = fail('exception_not_found', 'No such schedule exception');
+
+const HHMM = '^([01][0-9]|2[0-3]):[0-5][0-9]$';
+
+const Hhmm = Type.String({
+  pattern: HHMM,
+  description: 'A local time, "HH:MM", in the location’s time zone.',
+});
+
+const LocalDate = Type.String({
+  pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}$',
+  description: 'A local date, "YYYY-MM-DD", in the location’s time zone.',
+});
+
+export const Stretch = Type.Object({
+  day: Type.Unsafe<WeeklyStretch['day']>({
+    type: 'integer',
+    minimum: 1,
+    maximum: 7,
+    description: 'The ISO weekday the stretch starts on: 1 is Monday, 7 is Sunday.',
+  }),
+  from: Hhmm,
+  to: Type.String({
+    pattern: HHMM,
+    description: 'A local time, "HH:MM"; at or before `from` it ends the next day.',
+  }),
+});
+
+/** Weekly stretches as the API sends and takes them (scheduler spec 4.1). */
+const Weekly = Type.Object({
+  weekly: Type.Array(Stretch, {
+    maxItems: 56,
+    description: 'The stretches of a week; an empty list means none.',
+  }),
+});
+
+const UserLocationParams = Type.Object({
+  userId: Type.String({ format: 'uuid' }),
+  locationId: Type.String({ format: 'uuid' }),
+});
+const LocationParams = Type.Object({ locationId: Type.String({ format: 'uuid' }) });
+
+const ExceptionSchema = Type.Object({
+  id: Type.String({ format: 'uuid' }),
+  locationId: Type.String({ format: 'uuid' }),
+  userId: Type.Union([Type.String({ format: 'uuid' }), Type.Null()], {
+    description: 'The person; `null` for the location’s staffed hours.',
+  }),
+  date: LocalDate,
+  kind: Type.Union([Type.Literal('off'), Type.Literal('present')], {
+    description: '`off`: nobody that day. `present`: an extra stretch from `from` to `to`.',
+  }),
+  from: Type.Union([Hhmm, Type.Null()]),
+  to: Type.Union([Hhmm, Type.Null()]),
+  avoidRunouts: Type.Boolean({
+    description: 'On a row of the staffed hours: whether prints avoid running out that day.',
+  }),
+});
+
+/** Whether `date` is a real calendar date written "YYYY-MM-DD". */
+function isRealDate(date: string): boolean {
+  const [year, month, day] = date.split('-').map(Number);
+  const parsed = new Date(Date.UTC(year ?? 0, (month ?? 1) - 1, day ?? 1));
+  return parsed.toISOString().slice(0, 10) === date;
+}
+
+const holds = (principal: Principal, permission: string) => principal.permissions.has(permission);
+
+/**
+ * Weekly schedules, staffed hours and date exceptions (scheduler spec 4.1, 4.1a). Everyone who can
+ * operate printers edits their own schedule and exceptions; `presence.manage` edits anyone's, and
+ * `locations.manage` the staffed hours of a location.
+ */
+export function scheduleRoutes(
+  app: FastifyInstance,
+  deps: {
+    accounts: AccountRepository;
+    locations: LocationRepository;
+    schedules: ScheduleRepository;
+    hooks: FarmHooks;
+    clock: { now(): Date };
+  },
+): void {
+  const api = app.withTypeProvider<TypeBoxTypeProvider>();
+  const tags = ['schedules'];
+  const announce = (locationId: string) =>
+    announcePresence({ hooks: deps.hooks, log: app.log }, locationId, null);
+
+  api.get(
+    '/api/schedules/me/:locationId',
+    {
+      config: { permission: 'printers.operate' },
+      schema: {
+        tags,
+        description: 'Your weekly schedule at a location; empty when you have none.',
+        params: LocationParams,
+        response: { 200: Weekly, 404: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const { locationId } = request.params;
+      if ((await deps.locations.get(locationId)) === null) {
+        return reply.code(404).send(LocationNotFound);
+      }
+      const userId = request.principal?.userId ?? '';
+      return { weekly: await deps.schedules.personSchedule(userId, locationId) };
+    },
+  );
+
+  api.put(
+    '/api/schedules/me/:locationId',
+    {
+      config: { permission: 'printers.operate' },
+      schema: {
+        tags,
+        description:
+          'Sets your weekly schedule at a location, replacing the old one. Only people who can ' +
+          'operate printers make presence, so the schedule of anyone else has no effect.',
+        params: LocationParams,
+        body: Weekly,
+        response: { 200: Weekly, 404: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const { locationId } = request.params;
+      if ((await deps.locations.get(locationId)) === null) {
+        return reply.code(404).send(LocationNotFound);
+      }
+      const userId = request.principal?.userId ?? '';
+      await deps.schedules.setPersonSchedule(
+        userId,
+        locationId,
+        request.body.weekly,
+        deps.clock.now(),
+      );
+      await announce(locationId);
+      return { weekly: request.body.weekly };
+    },
+  );
+
+  api.get(
+    '/api/schedules/users/:userId/:locationId',
+    {
+      config: { permission: 'presence.manage' },
+      schema: {
+        tags,
+        description: 'Another person’s weekly schedule at a location; empty when they have none.',
+        params: UserLocationParams,
+        response: { 200: Weekly, 404: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const { userId, locationId } = request.params;
+      if ((await deps.locations.get(locationId)) === null) {
+        return reply.code(404).send(LocationNotFound);
+      }
+      if ((await deps.accounts.getUser(userId)) === null) return reply.code(404).send(UserNotFound);
+      return { weekly: await deps.schedules.personSchedule(userId, locationId) };
+    },
+  );
+
+  api.put(
+    '/api/schedules/users/:userId/:locationId',
+    {
+      config: { permission: 'presence.manage' },
+      schema: {
+        tags,
+        description: 'Sets another person’s weekly schedule at a location, replacing the old one.',
+        params: UserLocationParams,
+        body: Weekly,
+        response: { 200: Weekly, 404: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const { userId, locationId } = request.params;
+      if ((await deps.locations.get(locationId)) === null) {
+        return reply.code(404).send(LocationNotFound);
+      }
+      if ((await deps.accounts.getUser(userId)) === null) return reply.code(404).send(UserNotFound);
+      await deps.schedules.setPersonSchedule(
+        userId,
+        locationId,
+        request.body.weekly,
+        deps.clock.now(),
+      );
+      await announce(locationId);
+      return { weekly: request.body.weekly };
+    },
+  );
+
+  api.get(
+    '/api/locations/:id/hours',
+    {
+      config: { permission: 'locations.manage' },
+      schema: {
+        tags,
+        description:
+          'The staffed hours of a location: when someone is there, without saying who ' +
+          '(scheduler spec 4.1a). Empty when none are set.',
+        params: IdParams,
+        response: { 200: Weekly, 404: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      if ((await deps.locations.get(request.params.id)) === null) {
+        return reply.code(404).send(LocationNotFound);
+      }
+      return { weekly: await deps.schedules.locationHours(request.params.id) };
+    },
+  );
+
+  api.put(
+    '/api/locations/:id/hours',
+    {
+      config: { permission: 'locations.manage' },
+      schema: {
+        tags,
+        description: 'Sets the staffed hours of a location, replacing the old ones.',
+        params: IdParams,
+        body: Weekly,
+        response: { 200: Weekly, 404: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      if ((await deps.locations.get(request.params.id)) === null) {
+        return reply.code(404).send(LocationNotFound);
+      }
+      await deps.schedules.setLocationHours(
+        request.params.id,
+        request.body.weekly,
+        deps.clock.now(),
+      );
+      await announce(request.params.id);
+      return { weekly: request.body.weekly };
+    },
+  );
+
+  /**
+   * Whether the caller may change the exception of `userId` (null: the staffed hours). Your own needs
+   * `printers.operate`; another person's `presence.manage`; the hours' `presence.manage` or
+   * `locations.manage`.
+   */
+  function mayChange(principal: Principal, userId: string | null): boolean {
+    if (userId === null) {
+      return holds(principal, 'presence.manage') || holds(principal, 'locations.manage');
+    }
+    if (userId === principal.userId) return holds(principal, 'printers.operate');
+    return holds(principal, 'presence.manage');
+  }
+  const anyOf = ['printers.operate', 'presence.manage', 'locations.manage'] as const;
+  const refuse = fail('missing_permission', 'Missing permission for that schedule');
+
+  api.get(
+    '/api/schedules/exceptions',
+    {
+      config: { permission: anyOf },
+      schema: {
+        tags,
+        description:
+          'Date exceptions at a location on the local dates from `from` to `to`, both inclusive. ' +
+          'With `presence.manage` or `locations.manage` every row is listed, the staffed hours’ ' +
+          'too; otherwise only your own.',
+        querystring: Type.Object({
+          locationId: Type.String({ format: 'uuid' }),
+          from: LocalDate,
+          to: LocalDate,
+        }),
+        response: {
+          200: Type.Array(ExceptionSchema),
+          400: ErrorBody,
+          403: ErrorBody,
+          404: ErrorBody,
+        },
+      },
+    },
+    async (request, reply) => {
+      const principal = request.principal;
+      const { locationId, from, to } = request.query;
+      if (principal === null) return reply.code(403).send(refuse);
+      if (!isRealDate(from) || !isRealDate(to)) {
+        return reply.code(400).send(fail('invalid_request', 'Not a calendar date'));
+      }
+      if ((await deps.locations.get(locationId)) === null) {
+        return reply.code(404).send(LocationNotFound);
+      }
+      const all = holds(principal, 'presence.manage') || holds(principal, 'locations.manage');
+      const rows = await deps.schedules.exceptions(locationId, from, to);
+      return rows
+        .filter((row) => all || row.userId === principal.userId)
+        .map((row) => ({ ...row, locationId }));
+    },
+  );
+
+  api.post(
+    '/api/schedules/exceptions',
+    {
+      config: { permission: anyOf },
+      schema: {
+        tags,
+        description:
+          'Sets the exception of a person, or of the staffed hours, on a local date, replacing ' +
+          'the one already there. Without `userId` it is yours (`printers.operate`); another ' +
+          'person’s needs `presence.manage`; `userId: null` is the staffed hours and needs ' +
+          '`presence.manage` or `locations.manage`. `kind: off` takes no times; `present` needs ' +
+          '`from` and `to`. `avoidRunouts` counts on the staffed hours only.',
+        body: Type.Object({
+          locationId: Type.String({ format: 'uuid' }),
+          // `null` first: the body parser would coerce it to "" for a string branch tried before it.
+          userId: Type.Optional(Type.Union([Type.Null(), Type.String({ format: 'uuid' })])),
+          date: LocalDate,
+          kind: Type.Union([Type.Literal('off'), Type.Literal('present')]),
+          from: Type.Optional(Hhmm),
+          to: Type.Optional(Hhmm),
+          avoidRunouts: Type.Optional(Type.Boolean()),
+        }),
+        response: { 201: ExceptionSchema, 400: ErrorBody, 403: ErrorBody, 404: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const principal = request.principal;
+      if (principal === null) return reply.code(403).send(refuse);
+      const body = request.body;
+      const userId = body.userId === undefined ? principal.userId : body.userId;
+      if (!mayChange(principal, userId)) return reply.code(403).send(refuse);
+      if (!isRealDate(body.date)) {
+        return reply.code(400).send(fail('invalid_request', 'Not a calendar date'));
+      }
+      const timed = body.kind === 'present';
+      if (timed !== (body.from !== undefined && body.to !== undefined)) {
+        return reply
+          .code(400)
+          .send(
+            fail(
+              'invalid_request',
+              'A `present` exception needs `from` and `to`; `off` takes none',
+            ),
+          );
+      }
+      if ((await deps.locations.get(body.locationId)) === null) {
+        return reply.code(404).send(LocationNotFound);
+      }
+      if (userId !== null && (await deps.accounts.getUser(userId)) === null) {
+        return reply.code(404).send(UserNotFound);
+      }
+      const exception = {
+        userId,
+        date: body.date,
+        kind: body.kind,
+        from: body.from ?? null,
+        to: body.to ?? null,
+        avoidRunouts: userId === null && body.avoidRunouts === true,
+      };
+      const id = await deps.schedules.setException(body.locationId, exception);
+      await announce(body.locationId);
+      return reply.code(201).send({ id, locationId: body.locationId, ...exception });
+    },
+  );
+
+  api.delete(
+    '/api/schedules/exceptions/:id',
+    {
+      config: { permission: anyOf },
+      schema: {
+        tags,
+        description:
+          'Removes an exception. The same permissions apply as for setting one: your own needs ' +
+          '`printers.operate`, another person’s `presence.manage`, the staffed hours’ ' +
+          '`presence.manage` or `locations.manage`.',
+        params: IdParams,
+        response: { 204: Type.Null(), 403: ErrorBody, 404: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const principal = request.principal;
+      const exception = await deps.schedules.exception(request.params.id);
+      if (exception === null) return reply.code(404).send(ExceptionNotFound);
+      if (principal === null || !mayChange(principal, exception.userId)) {
+        return reply.code(403).send(refuse);
+      }
+      await deps.schedules.removeException(exception.id);
+      await announce(exception.locationId);
+      return reply.code(204).send(null);
+    },
+  );
+}

@@ -1,3 +1,5 @@
+import type { Announcement } from './scheduler/model.ts';
+
 /**
  * A clearing hold (spec 4.2.15): while it lasts, people are told to leave finished prints on the
  * bed and nobody is called to the farm. A plate someone cleared anyway is still recorded. It covers
@@ -14,7 +16,15 @@ export interface ClearingHold {
   startedAt: Date;
   /** When the hold ends by itself, or null when only a person ends it. */
   endsAt: Date | null;
+  /**
+   * Whom the hold's changes are told to (scheduler spec 5.8), the same choice a print block offers.
+   * Every notice of the hold uses it, the one when the hold runs out included.
+   */
+  announce: Announcement;
 }
+
+/** The choice nobody has made: nobody is told, and no group chat. */
+export const ANNOUNCE_NOBODY: Announcement = { recipients: 'nobody', groupChats: false };
 
 /** The person who sets, changes or ends a hold. */
 export interface HoldActor {

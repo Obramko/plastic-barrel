@@ -29,6 +29,18 @@ export interface VisitOptions {
    * so the last print ends while the person clears the others. It moves both times.
    */
   clearMinS?: number;
+  /**
+   * Print blocks by printer id (spec 5.12): the printer starts no print until `until`, or until the
+   * block is lifted when `until` is null. A block that has ended (`until` not after now) changes
+   * nothing.
+   */
+  blocks?: Record<string, { until: Date | null }>;
+  /**
+   * Whether a finished print on a blocked printer counts toward calling people, from the moment it
+   * is ready. False, the default, leaves it out of the visits until the block ends and lists it in
+   * `VisitPlan.blocked`.
+   */
+  blockedPrintsCall?: boolean;
 }
 
 export interface VisitPrinter {
@@ -74,6 +86,12 @@ export interface VisitPlan {
    * allowance); empty whenever someone is called for them.
    */
   idleWithinAllowance: VisitPrinter[];
+  /**
+   * The printers that wait for a person but are left out of the visits because a print block is in
+   * force and `blockedPrintsCall` is off (spec 5.12); empty without blocks. Once the block ends they
+   * are ordinary ready printers.
+   */
+  blocked: VisitPrinter[];
 }
 
 /** Whether the printer waits for a person now: a check, a plate to clear or a paused print. */
@@ -112,21 +130,36 @@ export function waitsForPerson(printer: Pick<PrinterView, 'needsCheck' | 'state'
  * call nobody (`shouldGoAt` null), and those of them already waiting are `idleWithinAllowance`.
  * During a clearing hold (`onHold`) nobody is called at all: every `shouldGoAt` is null and
  * `idleWithinAllowance` is empty.
+ *
+ * A printer under a print block (`blocks`, spec 5.12) does not count while the block is in force
+ * unless `blockedPrintsCall` is set: a plate to clear or a check, which could not start a print
+ * before the block ends anyway, is listed in `blocked` instead, and a printing one only comes back
+ * once its block has ended. A paused print still counts: it is a running print waiting for a spool,
+ * which a block leaves alone (5.11). A block that has ended changes nothing.
  */
 export function nextVisits(views: PrinterView[], now: Date, options: VisitOptions): VisitPlan {
   const ready: VisitPrinter[] = [];
+  const blocked: VisitPrinter[] = [];
   for (const printer of views) {
     // Out of service calls nobody; leaving it latches a check (spec 4.1), and then it counts again.
     if (printer.mode === 'out_of_service') continue;
+    const block = options.blocks?.[printer.id];
+    const leftOut =
+      block !== undefined &&
+      options.blockedPrintsCall !== true &&
+      (block.until === null || block.until.getTime() > now.getTime());
     if (waitsForPerson(printer)) {
       const since = (printer.waitingSince ?? now).getTime();
       const cooled = printer.coolingUntil?.getTime() ?? since;
-      ready.push({ printer, readyAt: new Date(Math.max(since, cooled)) });
-    } else if (printer.state === 'printing' && printer.remainingS !== null) {
+      const entry = { printer, readyAt: new Date(Math.max(since, cooled)) };
+      // A paused print is a running one waiting for a spool, which a block leaves alone (5.11).
+      (leftOut && printer.state !== 'paused' ? blocked : ready).push(entry);
+    } else if (printer.state === 'printing' && printer.remainingS !== null && !leftOut) {
       const end = now.getTime() + printer.remainingS * 1000;
       ready.push({ printer, readyAt: new Date(end + printer.coolingS * 1000) });
     }
   }
+  blocked.sort((a, b) => a.readyAt.getTime() - b.readyAt.getTime());
   ready.sort((a, b) => a.readyAt.getTime() - b.readyAt.getTime());
 
   const toleranceMs = options.toleranceS * 1000;
@@ -177,7 +210,7 @@ export function nextVisits(views: PrinterView[], now: Date, options: VisitOption
     };
   };
 
-  if (ready.length === 0) return { next: null, after: null, idleWithinAllowance: [] };
+  if (ready.length === 0) return { next: null, after: null, idleWithinAllowance: [], blocked };
   const earliest =
     options.lastVisitAt === null
       ? Number.NEGATIVE_INFINITY
@@ -195,6 +228,7 @@ export function nextVisits(views: PrinterView[], now: Date, options: VisitOption
       called === null && !onHold
         ? first.visit.printers.filter((entry) => entry.readyAt.getTime() <= now.getTime())
         : [],
+    blocked,
   };
 }
 

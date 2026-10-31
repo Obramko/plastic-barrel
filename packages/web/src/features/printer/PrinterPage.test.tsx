@@ -14,7 +14,7 @@ import {
   place,
   printer,
   printing,
-  visitPlan,
+  visitResponse,
 } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
 import { PrinterDetail } from './PrinterDetail.tsx';
@@ -56,7 +56,7 @@ function serve(
   const fetch = fakeFetch((method, path, body) => {
     if (path === '/api/auth/me') return { status: 200, body: user };
     if (path === '/api/printers' && method === 'GET') return { status: 200, body: [current] };
-    if (path === '/api/visit') return { status: 200, body: visitPlan() };
+    if (path === '/api/visit') return { status: 200, body: visitResponse() };
     if (path === '/api/places') return { status: 200, body: [place(), doorway] };
     if (path === '/api/notifications') return { status: 200, body: notifications };
     if (path === `/api/printers/${current.id}/connection`) {

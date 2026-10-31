@@ -1,0 +1,536 @@
+/**
+ * The scheduler's model (scheduler spec section 2): every type the decision engine reads and writes.
+ * Instants are `Date`s and durations are seconds ending in `S`, as elsewhere in core. M2 builds
+ * the input from its entities; the types it must provide are marked "From M2".
+ */
+
+/** How the idle-versus-priority rule walks the options (scheduler spec 6.3, 12.1). */
+export type SwapStrategy = 'step_by_step' | 'cheapest_saving' | 'priority_only';
+
+/** How a predicted runout weighs against priority (scheduler spec 8.4, 12.1). */
+export type RunoutPolicy = 'product_first' | 'spool_timing_first';
+
+/** A plate as the engine sees it (spec 3.8, 4.6.3). From M2a and M2b. */
+export interface SchedulerPlate {
+  id: string;
+  /** The immutable file version queued work refers to (spec 4.6.1). */
+  versionId: string;
+  name: string;
+  /** The printer profile the file was sliced for (spec 3.8). A plate without one never fits a printer. */
+  profileId: string;
+  /** Tags a printer must have, such as a bed size class. */
+  requiredTags: string[];
+  material: string;
+  colour: string;
+  durationS: number;
+  filamentG: number;
+  /** First-layer bed temperature, what pre-heat targets (spec 4.10.1). */
+  bedTempC: number;
+  /** Parts one print yields, by part id. */
+  yields: Record<string, number>;
+}
+
+/** An order with the demand of its open batch (spec 3.9, 4.3.13 to 4.3.15). From M2a. */
+export interface SchedulerOrder {
+  id: string;
+  name: string;
+  queueId: string;
+  /** 1 is the highest, within the queue. */
+  priority: number;
+  deadline: Date | null;
+  /**
+   * Parts still to print: demand minus stock minus every plate running. M3's own reservations are
+   * NOT subtracted here; the engine subtracts and gives back its own (I17).
+   */
+  remaining: Record<string, number>;
+}
+
+/** A queue and the printers that serve it (spec 3.4, 4.3.7). From M2c. */
+export interface SchedulerQueue {
+  id: string;
+  name: string;
+  /** 1 is the highest. */
+  priority: number;
+  partsOrder: 'balanced_kits' | 'part_by_part';
+  printerIds: string[];
+}
+
+/** What a busy printer prints, for rounds and same-part rounds (spec 4.2.4). From M2b. */
+export interface RunningPrint {
+  printerId: string;
+  plateId: string | null;
+  parts: string[];
+  endsAt: Date;
+  /** Grams the running print still needs, from gcode metadata and progress; null when unknown. */
+  filamentRemainingG: number | null;
+}
+
+/** What a dispatch job asks a printer to do (spec 4.2.1 to 4.2.3). From M2b, except the last two. */
+export interface Dispatcher {
+  /** Puts the plate's file on the printer when a file of its unique name is not there; resolves when it is. */
+  uploadPlate(printerId: string, plate: SchedulerPlate, signal: AbortSignal): Promise<void>;
+  /** Heats every bed zone to `bedTempC` (clamped to each heater's max_temp) with non-blocking commands; resolves on the acknowledgement. */
+  preheat(printerId: string, bedTempC: number, signal: AbortSignal): Promise<void>;
+  /** Resolves when every bed zone is within tolerance of its target, or rejects on `signal`. */
+  waitForBed(printerId: string, bedTempC: number, signal: AbortSignal): Promise<void>;
+  cancelPreheat(printerId: string): Promise<void>;
+  /** Sends the print; resolves once Moonraker reports it running (spec 4.4.2); rejects with `StartRefused` on a definite refusal, `StartUnclear` otherwise (spec 4.2.3). */
+  startPrint(printerId: string, plate: SchedulerPlate): Promise<void>;
+  /** Switches off the heaters the farm turned on; a no-op when a job runs or the targets are not ours (I3). */
+  heatersOff(printerId: string): Promise<void>;
+  /** Bed level 5.3 to 5.5; the bed plan implements it. Resolves once the run is under way. */
+  runMeasurement(
+    printerId: string,
+    options: { thenPlate: SchedulerPlate | null; preheatAt: Date | null },
+  ): Promise<void>;
+}
+
+/** One weekly stretch in a location's local time (scheduler spec 4.1, 5.2). */
+export interface WeeklyStretch {
+  /** ISO weekday the stretch starts on: 1 is Monday, 7 is Sunday. */
+  day: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  /** Local start, "HH:MM". */
+  from: string;
+  /** Local end, "HH:MM"; at or before `from` it ends the next day. */
+  to: string;
+}
+
+/**
+ * A span during which someone is at a location and can clear plates (scheduler spec 4.1). `userId`
+ * null is the location's staffed hours: "someone", with the farm's round values (H3).
+ */
+export interface Presence {
+  locationId: string;
+  userId: string | null;
+  from: Date;
+  to: Date;
+}
+
+/**
+ * A change someone announces during the day (scheduler spec 4.2). `stay_until`: "today I'll stay
+ * until 23:00", also when it is earlier than planned. `leave_at`: "I'm leaving at 18:00"; at now it
+ * is "leaving now". `not_coming`: removes presence between `from` and `to`; `userId` null is the
+ * location's staffed hours ("nobody tomorrow"). `coming`: "tomorrow I'll be here 10 to 20", also a
+ * drop-in.
+ */
+export type PresenceChange =
+  | { kind: 'stay_until'; userId: string; locationId: string; until: Date }
+  | { kind: 'leave_at'; userId: string; locationId: string; at: Date }
+  | { kind: 'not_coming'; userId: string | null; locationId: string; from: Date; to: Date }
+  | { kind: 'coming'; userId: string; locationId: string; from: Date; to: Date };
+
+/** How rounds are spaced and how long a round's actions take (scheduler spec 4.3, H13). */
+export interface RoundValues {
+  /** The shortest time between two rounds inside a stretch of presence. */
+  intervalS: number;
+  /** How long a round may wait for a print that ends just after it. */
+  toleranceS: number;
+  /** The longest time a person needs to clear one printer; start planning uses the longest. */
+  clearMaxS: number;
+  /** The longest time a person needs to change a spool. */
+  spoolChangeMaxS: number;
+}
+
+/**
+ * A planned visit at one location (spec 3.12, scheduler spec 4.3). A print that ends by `latestAt`
+ * is cleared at this round, at `at` or when it ends, whichever is later.
+ */
+export interface Round {
+  locationId: string;
+  at: Date;
+  latestAt: Date;
+  /** The people present when the round begins; empty for a round of the staffed hours (H33). */
+  userIds: string[];
+}
+
+/** How a print block behaves (scheduler spec 5.3). New prints never start inside a block. */
+export interface PrintBlockPolicy {
+  /** Prints may run on into the block for at most this many minutes; 0 means they end before it. */
+  overrunMin: number;
+  /** Pre-heat may begin this many minutes before the block ends, so the print begins as it ends. */
+  preheatBeforeEndMin: number;
+  /**
+   * Whether the scheduler starts prints by itself when the block ends. When false, a plate reserved
+   * for after the block waits for a start confirmation (scheduler spec 5.4).
+   */
+  autoStartAfter: boolean;
+  /** Whether bed measurements may run inside the block (bed level 13.6). */
+  measurementsAllowed: boolean;
+}
+
+/** Where a print block applies, from the broadest level to the narrowest (scheduler spec 5.1). */
+export type BlockScope =
+  | { kind: 'farm' }
+  | { kind: 'location'; id: string }
+  | { kind: 'place'; id: string }
+  | { kind: 'printer'; id: string };
+
+/** When a print block is in force (scheduler spec 5.2). */
+export type BlockTiming =
+  /** From `from` (null: already) until `until` (null: until someone lifts it). */
+  | { kind: 'once'; from: Date | null; until: Date | null }
+  /** Every week, in the scope's time zone; a farm-wide block uses the farm's (H15). */
+  | { kind: 'weekly'; stretches: WeeklyStretch[] };
+
+/**
+ * Whom the author of a block or a clearing hold tells when they set, change or lift it (scheduler
+ * spec 5.9): nobody, the people on shift during the window, everyone who works at the location, the
+ * admins, or people picked by hand; and whether the group chats get it too.
+ */
+export interface Announcement {
+  recipients: 'nobody' | 'on_shift' | 'location' | 'admins' | { userIds: string[] };
+  groupChats: boolean;
+}
+
+/** A window in which no new prints start, on the farm, a location, a place or a printer (section 5). */
+export interface PrintBlock {
+  id: string;
+  scope: BlockScope;
+  /** Why, in the author's words: "neighbours sleep", "planned power cut". */
+  note: string;
+  timing: BlockTiming;
+  policy: PrintBlockPolicy;
+  announce: Announcement;
+  /** Who set the block; null once that account is deleted. */
+  setById: string | null;
+  /** Their username at the time. */
+  setBy: string;
+  createdAt: Date;
+  /** When someone lifted it; null while it is in force or scheduled. */
+  liftedAt: Date | null;
+  liftedBy: string | null;
+}
+
+/**
+ * A span in which a printer may not start: the blocks on its chain that overlap, merged, with the
+ * strictest policy per field (scheduler spec 5.16). `to` null means until someone lifts it.
+ */
+export interface BlockedStretch {
+  from: Date;
+  to: Date | null;
+  blockIds: string[];
+  notes: string[];
+  policy: PrintBlockPolicy;
+}
+
+/** A power source of a location, in abstract units (scheduler spec 7.1). */
+export interface PowerSource {
+  id: string;
+  locationId: string;
+  name: string;
+  capacity: number;
+}
+
+/** Power held by one heating printer, from the start of pre-heat until the bed stops drawing. */
+export interface PowerHold {
+  sourceId: string;
+  cost: number;
+  from: Date;
+  to: Date;
+}
+
+/** The filament loaded on a printer (scheduler spec 8.1). */
+export interface Spool {
+  /** The Spoolman spool id; null for a manual filament (I18). */
+  id: string | null;
+  material: string;
+  colour: string;
+  /** The low end of the remaining-weight estimate; null when unknown (spec 4.5.4). */
+  remainingG: number | null;
+  /** The spool's weight when full, from Spoolman; null when unknown (H18). */
+  initialG: number | null;
+  source: 'spoolman' | 'manual';
+}
+
+/** What the scheduler advises about a spool that will run out (scheduler spec 8.3). */
+export interface RunoutAdvice {
+  advice: 'change_now' | 'leave_it' | 'none';
+  /** The idle time the runout would cause if the spool is left. */
+  idleS: number;
+  runoutAt: Date | null;
+}
+
+/** A bed measurement the printer needs (bed level 6.1, 6.5); null when the feature is off or there is no probe. */
+export interface MeasurementNeed {
+  /** The interval has passed. */
+  due: boolean;
+  /** The forced interval has passed: it may add idle time. */
+  forced: boolean;
+  /** How long the measurement takes once the bed is hot. */
+  expectedS: number;
+  /** How long the bed takes to heat for it. */
+  heatUpS: number;
+}
+
+/** A printer's state as the engine sees it (scheduler spec 3.2). */
+export type SchedulerPrinterState =
+  /** In auto, idle and cleared (spec 4.1.3): the engine may give it a plate. */
+  | { kind: 'ready' }
+  /** Printing, or paused for a spool swap (H13). `parts` are what the plate on it yields. */
+  | { kind: 'busy'; endsAt: Date; plateId: string | null; parts: string[]; paused: boolean }
+  /** A bed measurement runs (bed level): busy for the rounds, never ready. */
+  | { kind: 'measuring'; endsAt: Date }
+  /**
+   * A start decided earlier (scheduler spec 3.5). Until pre-heat begins a later run may change it;
+   * once `preheatSentAt` is set it is locked and counts as busy.
+   */
+  | {
+      kind: 'reserved';
+      plateId: string;
+      orderId: string;
+      heatAt: Date;
+      printAt: Date;
+      endsAt: Date;
+      /** The plate waits for a start confirmation after a block that does not start by itself. */
+      awaitsConfirmation: boolean;
+      /** When someone confirmed the start; a confirmation freezes the plate (H12). */
+      confirmedAt: Date | null;
+      /** When the heater command was acknowledged (H11); null before pre-heat. */
+      preheatSentAt: Date | null;
+    }
+  /** The engine leaves it alone, for this reason. */
+  | {
+      kind: 'unavailable';
+      reason:
+        | 'offline'
+        | 'manual'
+        | 'out_of_service'
+        | 'needs_check'
+        | 'not_cleared'
+        | 'cooling'
+        | 'heating_by_hand'
+        | 'error';
+    };
+
+/** A printer as the engine sees it. */
+export interface SchedulerPrinter {
+  id: string;
+  name: string;
+  locationId: string;
+  placeId: string | null;
+  tags: string[];
+  /** The printer profile it prints with; a printer without one has no candidates (I21). */
+  profileId: string | null;
+  /** The queues it serves (spec 3.4). */
+  queueIds: string[];
+  /** Its power source and start cost; null means no limit. */
+  power: { sourceId: string; cost: number } | null;
+  /** How long its bed takes to heat for a print, the conservative `preheatMin` (H9). */
+  preheatS: number;
+  /** How long its own mesh at the start of a print takes, the conservative `startMeshMin` (H9). */
+  startMeshS: number;
+  /** How long a finished print cools before it can be taken off (spec 4.1.8, H23). */
+  coolingS: number;
+  spool: Spool | null;
+  state: SchedulerPrinterState;
+  settings: {
+    /** How much idle time a lower-priority plate has to save to go first ("N", scheduler spec 6.2). */
+    swapThresholdS: number;
+    swapStrategy: SwapStrategy;
+    /** How much a new choice must save to replace a reservation (scheduler spec 3.5). */
+    reservationMinSavingS: number;
+  };
+  measurement: MeasurementNeed | null;
+}
+
+/** Everything one decision run reads (scheduler spec 2.1), as a snapshot taken at `now`. */
+export interface SchedulerInput {
+  now: Date;
+  printers: SchedulerPrinter[];
+  plates: SchedulerPlate[];
+  queues: SchedulerQueue[];
+  orders: SchedulerOrder[];
+  powerSources: PowerSource[];
+  /** Power already held, such as printers heating outside the scheduler (scheduler spec 7.3). */
+  powerHolds: PowerHold[];
+  /** Expanded to the replay horizon (I11); people without printers.operate are left out (I13). */
+  presence: Presence[];
+  /** Each person's own round values and name, by user id; values they leave out come from the farm. */
+  people: Record<string, Partial<RoundValues> & { name: string }>;
+  farmValues: RoundValues;
+  /** The last visit per location id. */
+  lastVisitAt: Record<string, Date | null>;
+  /** Each location's time zone, by location id. */
+  zones: Record<string, string>;
+  farmZone: string;
+  blocks: PrintBlock[];
+  runoutPolicy: RunoutPolicy;
+  /** Days flagged "avoid runouts", as local dates ("2026-11-06"), by location id (H31). */
+  avoidRunoutsOn: Record<string, string[]>;
+  /** A plate starts before a block only if it ends this margin before the block's start plus its overrun. */
+  blockMargin: { share: number; minS: number };
+  /** The weight of a full spool when Spoolman does not know it (H18). */
+  fullSpoolG: number;
+  /** The share of the work left that an order's last part must land before its deadline (H16). */
+  deadlineMarginShare: number;
+}
+
+/** A plate after the chosen one, as the lookahead expects it. Not a commitment. */
+export interface FollowUp {
+  plateId: string;
+  orderId: string;
+  heatAt: Date;
+  endsAt: Date;
+  clearAt: Date | null;
+  /** When the round that clears it begins, or null after the last known round. */
+  roundAt: Date | null;
+  idleS: number;
+}
+
+/** One plate considered for a printer, with what the engine expects from it. */
+export interface Option {
+  plateId: string;
+  orderId: string;
+  queuePriority: number;
+  orderPriority: number;
+  /** The order's forecast misses its deadline, so it ranks above every priority. */
+  deadlineAtRisk: boolean;
+  heatAt: Date;
+  printAt: Date;
+  /** When the spool is expected to run out mid-print, or null. */
+  runoutAt: Date | null;
+  endsAt: Date;
+  /** The round that clears it, or null when it ends after the last known round. */
+  clearAt: Date | null;
+  /** When the round that clears it begins, or null after the last known round. */
+  roundAt: Date | null;
+  /** Idle time of this plate: waiting for a clear, plus waiting for a spool swap. */
+  idleS: number;
+  followUp: FollowUp | null;
+  /** What the choice compares: `idleS` plus the follow-up's idle time. */
+  costS: number;
+  /** Another printer finishes the same part in the same round (spec 4.3.16). */
+  samePartInRound: boolean;
+  /** Parts beyond the order's remaining demand (spec 4.3.6). */
+  surplus: number;
+}
+
+/** Why the chosen option won (scheduler spec 11.1). */
+export type Rule =
+  /** Nothing else could print. */
+  | 'only_option'
+  /** The highest-priority option won. */
+  | 'priority'
+  /** A lower-priority option saved at least the printer's threshold of idle time. */
+  | 'idle_swap'
+  /** A lower-priority option went first for free: the plate it passed over still clears at the same round. */
+  | 'free_swap'
+  /** An order whose forecast misses its deadline went first. */
+  | 'deadline'
+  /** The reserved plate stayed: the new pick saves less than the minimum to replace it. */
+  | 'kept_reservation'
+  /** A bed measurement went in front of the plate without adding idle time (scheduler spec 3.4.5). */
+  | 'measurement_first'
+  /** A start confirmation froze the reserved plate (H12). */
+  | 'frozen';
+
+/** An option the chosen one won against, and why (scheduler spec 11.1). */
+export interface PassedOver {
+  option: Option;
+  /**
+   * `swapped_out`: ranked higher, but the chosen option saves `savedS` of idle time against it.
+   * `same_priority`: more idle time (`savedS` more) or a weaker tie-break. `lower_priority`: it
+   * would save `savedS` (negative: cost more), short of the threshold. `runout_unattended`: its
+   * spool would run out when nobody is there to swap it, and spool timing comes first; `savedS` is
+   * 0. `kept_reservation`: it saves only `savedS` against the reserved plate, less than the minimum.
+   */
+  reason:
+    | 'swapped_out'
+    | 'same_priority'
+    | 'lower_priority'
+    | 'runout_unattended'
+    | 'kept_reservation';
+  savedS: number;
+}
+
+/** A plate left out because it would still print too far into the next blocked stretch. */
+export interface SkippedPlate {
+  plateId: string;
+  orderId: string;
+  endsAt: Date;
+}
+
+/** What one decision run may be told besides the input (scheduler spec 3.4, H7). */
+export interface DecideOptions {
+  /** Look one plate ahead (spec 4.3.5). On by default. */
+  lookahead?: boolean;
+  /** The presence change that caused this run, so changed decisions can say so and bypass the minimum saving. */
+  presenceChange?: PresenceChange;
+  /** Which plates a printer may consider, from the `filterCandidates` hook (H7). */
+  allowed?: (printerId: string, plateId: string) => boolean;
+  /** Reorders a printer's options before the swap rule, from the `rankCandidates` hook (H7). */
+  rank?: (printerId: string, options: Option[]) => Option[];
+  /** Orders whose forecast misses their deadline (H16). */
+  atRisk?: Set<string>;
+}
+
+/** A printer gets a plate (scheduler spec 2.2). */
+export interface StartDecision {
+  printerId: string;
+  kind: 'start';
+  chosen: Option;
+  rule: Rule;
+  passedOver: PassedOver[];
+  /** Seconds between now and the power slot (scheduler spec 7). */
+  powerWaitS: number;
+  thresholdS: number;
+  /** The printer's minimum saving to replace a reservation (scheduler spec 3.5). */
+  minReplaceSavingS: number;
+  /** The start waits for a confirmation after a block that does not start by itself (scheduler spec 5.4). */
+  awaitsConfirmation: boolean;
+  /** A confirmation froze the plate; a better one only produces a hint (H12). */
+  frozen: boolean;
+  /** The reserved plate this decision replaces, or null when it is new or unchanged. */
+  replaces: { plateId: string; orderId: string } | null;
+  /** The presence change that caused this run, when it changed the plate. */
+  presenceChange: PresenceChange | null;
+  /** The bed was heating for an earlier plate inside a block; that pre-heat stops first. */
+  cancelsPreheat: boolean;
+  /** The next blocked stretch that limited the choice, if a plate was left out for it. */
+  stretch: BlockedStretch | null;
+  /** Plates left out because they would print too far into `stretch`. */
+  skipped: SkippedPlate[];
+  /** A bed measurement in front of the plate (scheduler spec 3.4.5), or null. */
+  measurementFirst: { at: Date; endsAt: Date } | null;
+  /** Why a due measurement was not placed in front of the plate, or null. */
+  measurementSkipped: 'would_add_idle' | 'deadline_at_risk' | 'block' | 'waiting_for_power' | null;
+}
+
+/** Why a ready printer gets no plate (scheduler spec 2.2, 11.2). */
+export type WaitReason =
+  | 'no_queue'
+  | 'no_filament'
+  | 'no_matching_plate'
+  | 'no_demand'
+  | 'over_power_capacity'
+  | 'print_block'
+  | 'guard_vetoed'
+  | 'cancelled_by_person'
+  | 'better_plate_available';
+
+/** A ready printer waits, for one reason. */
+export interface WaitDecision {
+  printerId: string;
+  kind: 'wait';
+  reason: WaitReason;
+  /** The blocked stretch for `print_block`. */
+  stretch?: BlockedStretch;
+  /** The bed was pre-heating for a reserved plate; the pre-heat stops and the plate goes back. */
+  cancelsPreheat?: boolean;
+  /** Plates that matched but would print too far into the stretch. */
+  skipped?: SkippedPlate[];
+  /** Free text, such as a guard's veto (H32). */
+  text?: string;
+}
+
+/** A printer with nothing to print, or a forced one, measures its bed (scheduler spec 2.2, bed level 6.2). */
+export interface MeasureDecision {
+  printerId: string;
+  kind: 'measure';
+  at: Date;
+  endsAt: Date;
+  reason: 'nothing_to_print' | 'forced';
+}
+
+/** One output per ready printer (scheduler spec 2.2). */
+export type Decision = StartDecision | WaitDecision | MeasureDecision;

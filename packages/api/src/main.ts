@@ -19,14 +19,18 @@ import {
   FarmSecretRepository,
   FileStore,
   HoldRepository,
+  LocationRepository,
   migrateToLatest,
   NotificationRepository,
   OnMyWayRepository,
   PlaceRepository,
+  PowerSourceRepository,
+  PrintBlockRepository,
   PrinterLogRepository,
   PrinterModelRepository,
   PrinterRepository,
   refillFromOldPictures,
+  ScheduleRepository,
   SettingsRepository,
   SystemStateRepository,
 } from '@plastic-barrel/db';
@@ -71,6 +75,7 @@ await accounts.deliverBuiltinRoles(BUILTIN_ROLES, { warn: (message) => console.w
 const channels = new ChannelRepository(db);
 const printers = new PrinterRepository(db, config.secretKey, files);
 const notifications = new NotificationRepository(db);
+const locations = new LocationRepository(db);
 const system = new SystemStateRepository(db);
 const printerLog = new PrinterLogRepository(db);
 const bedMeasurements = new BedMeasurementRepository(db);
@@ -105,6 +110,7 @@ const farm = new FarmRuntime({
     bedMeasurements,
     printers,
     notifications,
+    locations,
     system,
     printerLog,
     holds,
@@ -126,6 +132,10 @@ const app = await buildApp({
   places: new PlaceRepository(db),
   models: new PrinterModelRepository(db, files),
   files,
+  locations,
+  powerSources: new PowerSourceRepository(db),
+  printBlocks: new PrintBlockRepository(db),
+  schedules: new ScheduleRepository(db),
   secrets,
   catalogs: [orca],
   notifications,

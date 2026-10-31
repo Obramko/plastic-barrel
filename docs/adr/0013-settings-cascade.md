@@ -47,8 +47,11 @@ sees nothing change usually has a more specific value set elsewhere.
   setting, the levels where it can be set, as a row of icons. The level being edited is highlighted. If a
   more specific level already has a value, the row says so, with a link to it. Each level has a "use the inherited value"
   action that deletes its row.
-- **Permissions follow the level.** `farm` and `location` need `settings.manage`. `place`, `printer`,
-  `model`, `profile` and `order` need the permission for that kind of thing. `user` is the person's own.
+- **Permissions follow the level.** `farm` needs `settings.manage`. `location` takes either
+  `locations.manage` or `settings.manage`: whoever looks after the locations tunes them, and whoever may
+  change the farm's values may also change them for one location. `place`, `printer`, `model`, `profile`
+  and `order` need the permission for that kind of thing. `user` is the person's own.
+  (Amended 2026-10-31: `locations.manage` came with the scheduler, after this record was accepted.)
 - **Not settings.** Print blocks merge by the strictest value per field (scheduler draft 4b.4). That is a
   different rule and stays outside the cascade.
 

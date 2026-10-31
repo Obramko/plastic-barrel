@@ -95,8 +95,12 @@ zone; a group chat gets the farm's. Setting, changing and ending a clearing hold
 without the grouping window, and also reaches chats whose user has `printers.operate` without
 `notifications.view`.
 
-When the should-go time of the next visit comes, each linked chat gets one "Time to go to the farm"
-reminder naming the waiting printers (spec 4.8.6). The bot asks the server every 30 seconds
+When the should-go time of the next visit comes, each group chat and each private chat of a person on
+shift gets one "Time to go to the farm" reminder naming the waiting printers (spec 4.8.6 and 4.9). A
+person is on shift when their schedule, an exception or an announced change puts them at the location
+at that time, or their shift ended no more than their `visitToleranceMin` before. A round that belongs
+to the staffed hours alone, and every visit at a location with no staffed hours, schedules or
+announced changes, reaches the group chats only. The bot asks the server every 30 seconds
 (`GET /api/channel-links/visit-reminders`), which plans a private chat with its user's settings and a
 group chat with the farm settings, and only lists chats whose user has `printers.view`. Reminders that
 are already due when the bot starts are not sent again.
@@ -109,6 +113,39 @@ reminder for that visit. If nobody confirms a check or clears a plate within `on
 setting, 30 minutes by default), or the person takes it back, every chat is reminded again (at most
 once in five minutes; taking it back within two minutes of pressing reminds nobody). The bot
 keeps the ids of the reminders it sent in memory, so after a restart it does not edit older ones.
+
+The bot also announces the next round at each location (spec 4.3.12, scheduler spec 4.9), for
+example "Round at 14:30 at Farm: Luna, Mittens (5 printers), change the spool on Tiger". It follows the
+`rounds` message of the event stream, which carries the forecast of `GET /api/rounds`, so the token
+needs `printers.view`; the printer and location names come from `GET /api/printers` and
+`GET /api/locations`. The message lists up to six printers to clear in walk order and counts the rest,
+names the printers that need a spool change apart, and names the location only when the farm has more
+than one. It goes to the private chats of the people on shift and to every group chat; a round of the
+staffed hours, which names nobody, goes to the group chats only. Chats need `notifications.view` and
+`printers.view` for their user. Forecasts are collected for the grouping window (`telegramGroupS`) and
+the latest one is announced. A chat gets a round once: when the round's time or printers change, the
+bot edits that message, and when the round has passed the next one is a new message. Times are in the
+chat's time zone, and message ids are kept in memory, so after a restart the current rounds are
+announced again. The runout advice lines of the scheduler are not part of the message yet.
+
+In a private chat, people tell the scheduler about their own presence (scheduler spec 4.2). The bot
+posts to `POST /api/channel-links/{channel}/{address}/presence`, so the chat's user needs
+`printers.operate`; a group chat is refused. The commands:
+
+| Command | Says |
+|---|---|
+| `/leaving` or `/leaving 18:00` | you leave now, or at that time |
+| `/staying 23:00` | you stay until that time |
+| `/skip tomorrow`, `/skip tomorrow morning`, `/skip tomorrow afternoon` | you do not come that day, 00:00 to 12:00, or 12:00 to 24:00 |
+| `/coming tomorrow 10:00-20:00` | you come at those hours |
+| `/dropby 20:00 22:00` or `/dropby 20:00-20:45` | you drop by within those hours |
+
+`today` works wherever `tomorrow` does, and `/coming` and `/dropby` mean today without a day word. A
+time that has passed today in `/leaving` and `/staying` means the next time it is that time. With
+several locations the location name is the last word (`/leaving 18:00 Home`, any case); the bot
+refuses an unknown name or a missing one and lists the locations. Times are read in the location's time
+zone, and the answer repeats them in the person's own zone when it writes them differently. The
+command words are English in every language.
 
 ## Commit messages
 
