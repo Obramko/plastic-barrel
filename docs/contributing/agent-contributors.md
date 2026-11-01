@@ -109,7 +109,9 @@ from the reason, not from the name.
 
 - Never edit `packages/sdk/openapi.json`, `docs/schema.md` or the message catalogs in
   `packages/web/src/i18n/locales` by hand. Regenerate them after every rebase with `pnpm api:generate`,
-  `pnpm docs:schema` and `pnpm i18n:extract`.
+  `pnpm docs:schema` and `pnpm i18n:extract`. One exception: after `pnpm i18n:extract`, fill in the
+  Ukrainian translation (`msgstr`) of a new message in `packages/web/src/i18n/locales/uk/messages.po`
+  when the plan gives its exact text. Change nothing else in the catalogs.
 - A new migration in `packages/db/src/migrations/` takes the next free number on `main` when you open the
   pull request. If another pull request takes that number first, renumber yours while rebasing. Numbered
   items in specs, such as a new backlog item `{12.4f}`, work the same way.

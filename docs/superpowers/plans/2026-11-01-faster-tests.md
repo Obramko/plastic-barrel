@@ -1,0 +1,425 @@
+# Faster test suite: design and plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** `pnpm test` takes less time on the same machine, with every test kept as it is: same
+assertions, same tests, same timeouts.
+
+**Architecture:** Two phases, one issue and one pull request each. Phase 1 measures the suite and makes
+each test database a copy of a migrated template instead of running all migrations again. Phase 2 tries
+two cheaper settings for the web tests and keeps only the ones that pay off. Design and plan share this
+file because each phase is small (contributor agent workflow design, "What can become an issue").
+
+**Tech Stack:** TypeScript, Vitest 5 (projects mode), PostgreSQL 18 (the development database from
+`pnpm db:up`), Kysely migrations, jsdom with Testing Library in `packages/web`.
+
+**Spec:** this file. Background: `AGENTS.md`, section "Checks while you work" (the test queue).
+
+**Checked against main at:** `48759fc`
+
+## Global Constraints
+
+- Never weaken a test to make it faster. No assertion is removed or loosened, no test is skipped,
+  deleted, merged into another or marked `todo`, and no `testTimeout`, `hookTimeout` or
+  `asyncUtilTimeout` is raised. A change that needs any of these is out of scope.
+- Prefer config and setup changes over edits to test files. Phase 2, Task 5 is the one place that edits
+  test files, and only the line that creates the user-event instance.
+- Every speed-up task ends with a before/after number from the same machine, measured the same way
+  (Task 1). If a change does not reach its acceptance number, revert it and record the numbers in
+  "Rulings". A trial that fails is a valid result.
+- Run every full measurement through the test queue (`node tools/test-queue/run.ts ...`), never around
+  it. Write output to `.local-data/` (gitignored), never to the terminal in full.
+- Measure on a quiet machine: before each full run, `uptime` must show a 1-minute load average below a
+  quarter of the core count (`nproc`). Record both numbers next to the result.
+- A new dev dependency is allowed only where this plan names it **[default]**.
+- `Date.now()` and `new Date()` are rejected in package sources (Biome plugin
+  `tools/biome/no-direct-time.grit`). Test helpers count as package sources.
+- Examples use cats and cat toys. No Russian. Commits end with the `Co-Authored-By` trailer
+  (`AGENTS.md`).
+
+## What the suite does today
+
+Root `vitest.config.ts` has only `projects: ['packages/*', 'tools']`, so pool, worker count and
+isolation are Vitest's defaults. Two packages have their own config:
+
+- `packages/db/vitest.config.ts`: `testTimeout` 15 s, `hookTimeout` 30 s.
+- `packages/web/vitest.config.ts`: `environment: 'jsdom'`, setup file `src/test/setup.ts`, the Lingui
+  macro plugin and the React plugin, `testTimeout` 15 s.
+
+`packages/api` and `packages/ext-telegram` have no config, so their hooks time out after Vitest's
+default 10 s.
+
+### Databases
+
+Every database test gets a new database from `createTestDatabase` in `packages/db/src/test-db.ts`
+(exported to other packages as `@plastic-barrel/db/testing`). It runs `create database pb_test_<random>`
+and then runs all 45 migrations, or the ones up to `migrateTo`. `drop()` waits until the pool's
+connections are gone and drops the database.
+
+- 32 files in `packages/db` call it, many in `beforeEach` or once per test through a local helper (for
+  example `fresh()` in `packages/db/src/roles.test.ts`, 30 tests).
+- `createTestApp` in `packages/api/src/test-app.ts` calls it once per file, in `beforeAll`. 52 files in
+  `packages/api` and the files in `packages/ext-telegram` use it.
+- 26 calls pass `migrateTo`, with 8 distinct targets: `0004-settings`, `0005-places`,
+  `0007-notification-reason`, `0025-profile-setting-values`, `0026-builtin-roles`,
+  `0031-setting-levels`, `0037-manual-filament`, `0042-printer-archive`.
+
+A quick check by the plan writer on the development database at `48759fc`, on a loaded machine:
+
+| Step | Time |
+|---|---|
+| `create database` (empty) | 85-95 ms |
+| all 45 migrations on it | 670-840 ms |
+| `create database ... template <migrated database>` (default `wal_log` strategy) | 105-110 ms |
+| the same with `strategy file_copy` | 725-1060 ms |
+
+So a copy of a migrated template costs about one seventh of a fresh migration. `file_copy` is slower
+here because it forces a checkpoint.
+
+### Web tests
+
+70 files on jsdom. Most of them render a large part of the app and click through it with
+`@testing-library/user-event`. There are 274 `userEvent.setup()` calls in 36 files, all with the default
+`delay: 0`, which waits for a timer between every two keystrokes or clicks.
+
+### Baseline measured by the plan writer
+
+One full run at `48759fc` with the JSON reporter. The machine was busy with other work: load average
+about 40 on 16 cores and swap in use. Absolute numbers are inflated, and 19 files failed from load
+(9 failed tests; 11 files in `packages/api` hit the 10 s hook timeout inside `createTestApp`, which
+skipped their 202 tests). The ranking is still useful. Task 1 replaces this table with a measurement on
+a quiet machine.
+
+Wall clock 296 s, CPU 463 %, 231 files, 3066 tests.
+
+Top 15 files by duration (file start to end, as the JSON reporter gives it):
+
+| # | File | Seconds | Tests |
+|---|---|---|---|
+| 1 | `packages/web/src/features/settings/Settings.test.tsx` | 128.6 | 31 |
+| 2 | `packages/db/src/roles.test.ts` | 124.2 | 30 |
+| 3 | `packages/web/src/features/models/PrinterModels.test.tsx` | 117.6 | 23 |
+| 4 | `packages/web/src/features/access/Access.test.tsx` | 92.1 | 40 |
+| 5 | `packages/db/src/migrations/image-files.test.ts` | 85.3 | 9 |
+| 6 | `packages/web/src/features/printer/PrinterSettings.test.tsx` | 81.6 | 35 |
+| 7 | `packages/web/src/features/settings/Personalisation.test.tsx` | 77.8 | 17 |
+| 8 | `packages/ext-telegram/src/notifier.test.ts` | 69.5 | 25 |
+| 9 | `packages/web/src/features/farm/FarmOverview.test.tsx` | 63.8 | 77 |
+| 10 | `packages/web/src/features/settings/BedLevelSettings.test.tsx` | 60.8 | 29 |
+| 11 | `packages/web/src/features/account/Account.test.tsx` | 60.7 | 39 |
+| 12 | `packages/web/src/features/settings/LightsTab.test.tsx` | 57.0 | 10 |
+| 13 | `packages/web/src/features/farm/Hold.test.tsx` | 55.9 | 19 |
+| 14 | `packages/web/src/features/farm/FarmEdit.test.tsx` | 55.4 | 19 |
+| 15 | `packages/web/src/features/models/LightsBlock.test.tsx` | 46.4 | 15 |
+
+Per project (sum of file durations; files run in parallel, so the sum is larger than the wall clock):
+
+| Project | Files | Tests | Sum of file durations, s |
+|---|---|---|---|
+| web | 70 | 895 | 1193.0 |
+| db | 34 | 317 | 510.9 |
+| ext-telegram | 12 | 132 | 128.6 |
+| api | 52 | 598 | 68.8 (11 files ended early in `beforeAll`) |
+| tools | 6 | 39 | 8.4 |
+| adapter-moonraker | 5 | 150 | 6.9 |
+| moonraker-sim | 1 | 35 | 3.9 |
+| adapter-wled | 1 | 32 | 3.3 |
+| core | 45 | 829 | 3.1 |
+| catalog-orca | 4 | 37 | 0.5 |
+| sdk | 1 | 2 | 0.2 |
+
+Web and database tests make up more than 90 % of the summed time. The development database also held
+48 leftover `pb_*` databases after the run, from files whose hooks timed out before `drop()`.
+
+## Design
+
+### Template databases (Phase 1)
+
+`createTestDatabase` copies a template instead of migrating. Its signature and behaviour stay the same
+for every caller, so no test file changes.
+
+- Template name: `pb_tpl_<key>_<target>`, where `<key>` is the first 12 hex digits of a SHA-256 over
+  the names and source text of `packages/db/src/migrations.ts` and every
+  `packages/db/src/migrations/NNNN-*.ts` file (test files excluded), and `<target>` is `latest` or the
+  `migrateTo` name with every character other than `[a-z0-9]` turned into `_`. A change to any
+  migration gives a new key, so a stale template is never used.
+- Building, once per key and target: take `pg_advisory_lock` on one fixed key for all template builds,
+  on the admin connection. If the template exists, release the lock. Otherwise drop any leftover
+  `pb_tpl_*_build_*` databases (safe, because only the lock holder builds), create
+  `pb_tpl_<key>_<target>_build_<random>`, migrate it as today, destroy its pool, wait for its connections
+  to go (the same loop `drop()` uses), rename it to the template name, set
+  `is_template true, allow_connections false`, release the lock. A crash mid-build leaves only a
+  `_build_` database, never a half-migrated template.
+- Copying: `create database pb_test_<random> template pb_tpl_<key>_<target>` with the default
+  strategy.
+- Templates stay between runs. Worktrees on the same commit share them; worktrees on different
+  migrations get their own **[default]**.
+- A new option `fromScratch: true` keeps today's path (create, then migrate). The helper's own test uses
+  it as the reference, and a test that must watch a fresh migration run can ask for it.
+- `migrateToLatest` on a fresh database needs no files folder and writes no per-database random value
+  (the `files_volume` row is only written when a files folder is given or `system_state` already
+  exists), so copies of one template are as independent as fresh databases. Task 2 checks this instead
+  of trusting it.
+
+### Worker count (Phase 1)
+
+Vitest's default worker count follows the core count. Web workers each hold a jsdom and the database
+tests load PostgreSQL in the same machine, so fewer workers can finish sooner. Task 3 tries a few values
+and keeps one only if it is clearly faster.
+
+### Web environment (Phase 2)
+
+- `happy-dom` instead of `jsdom` for `packages/web`. It is often faster to start and to query. React Aria
+  and Testing Library may depend on details where the two differ, so this is a trial with a hard gate:
+  every web test must pass without edits.
+- `userEvent.setup({ delay: null })` through one shared helper. It removes the timer between every two
+  input events. It changes how events are spread over time, so it is a trial with the same gate.
+
+## Phase 1: measure, template databases, worker count
+
+### Task 1: Measure the baseline
+
+**Delegate:** sonnet - runs commands and writes a table; needs judgment about machine load, no code.
+
+**Files:**
+- Modify: `docs/superpowers/plans/2026-11-01-faster-tests.md` (this file, "Rulings")
+
+- [ ] **Step 1:** Check the database and the machine:
+  `docker ps | grep plastic-barrel-db` (start it with `pnpm db:up` if missing), `nproc`, `uptime`.
+  Expected: the container is healthy and the load average is below `nproc / 4`. If not, wait.
+- [ ] **Step 2:** Write the summary script to `.local-data/durations.mjs` (gitignored, not committed):
+
+  ```js
+  import { readFileSync } from 'node:fs';
+  const report = JSON.parse(readFileSync(process.argv[2], 'utf8'));
+  const root = `${process.cwd()}/`;
+  const files = report.testResults.map((f) => ({
+    name: f.name.replace(root, ''),
+    seconds: (f.endTime - f.startTime) / 1000,
+    tests: f.assertionResults.length,
+    failed: f.status !== 'passed',
+  }));
+  files.sort((a, b) => b.seconds - a.seconds);
+  console.log('| # | File | Seconds | Tests |\n|---|---|---|---|');
+  files.slice(0, 15).forEach((f, i) =>
+    console.log(`| ${i + 1} | \`${f.name}\` | ${f.seconds.toFixed(1)} | ${f.tests} |`));
+  const projects = new Map();
+  for (const f of files) {
+    const p = f.name.startsWith('packages/') ? f.name.split('/')[1] : 'tools';
+    const row = projects.get(p) ?? { files: 0, tests: 0, seconds: 0 };
+    row.files += 1; row.tests += f.tests; row.seconds += f.seconds;
+    projects.set(p, row);
+  }
+  console.log('\n| Project | Files | Tests | Sum, s |\n|---|---|---|---|');
+  for (const [p, r] of [...projects].sort((a, b) => b[1].seconds - a[1].seconds))
+    console.log(`| ${p} | ${r.files} | ${r.tests} | ${r.seconds.toFixed(1)} |`);
+  console.log(`\nTests: ${report.numTotalTests}, failed: ${report.numFailedTests}, ` +
+    `failed files: ${files.filter((f) => f.failed).map((f) => f.name).join(', ') || 'none'}`);
+  ```
+
+- [ ] **Step 3:** Run the suite once, through the queue, with wall time:
+
+  ```bash
+  /usr/bin/time -f 'wall %e s, cpu %P' node tools/test-queue/run.ts pnpm exec vitest run \
+    --reporter=default --reporter=json --outputFile.json=.local-data/vitest-before.json \
+    > .local-data/vitest-before.log 2>&1
+  tail -n 12 .local-data/vitest-before.log
+  node .local-data/durations.mjs .local-data/vitest-before.json > .local-data/durations-before.md
+  ```
+
+  Expected: the tail shows Vitest's `Duration` line (with its transform, setup, collect, tests,
+  environment and prepare parts) and the `wall ... s, cpu ...` line. All tests pass. If any fail, run
+  the failing file alone; if it passes alone, it was load (`AGENTS.md`) and the run must be repeated on
+  a quieter machine. Do not fix it here.
+- [ ] **Step 4:** Time the database step alone. Write `.local-data/db-bench.ts` (not committed). It
+  imports only `../packages/db/src/test-db.ts` (so `pg` resolves from that package) and
+  `node:perf_hooks`, calls `createTestDatabase()` and `drop()` 10 times in a row, and prints the median
+  time of `createTestDatabase()`. Run it from the repository root: `node .local-data/db-bench.ts`.
+  Expected: a number near the 800 ms in "What the suite does today", lower on a quiet machine.
+- [ ] **Step 5:** Under "Rulings", add "Baseline at `<commit>`" with: `nproc`, the load average, the
+  wall time and CPU line, Vitest's `Duration` line, the median from Step 4, and the two tables from
+  `.local-data/durations-before.md`. This replaces the plan writer's loaded baseline for every
+  acceptance check below.
+- [ ] **Step 6:** Commit: `docs(plans): record the test suite baseline`.
+
+### Task 2: Copy test databases from a migrated template
+
+**Delegate:** strong - concurrent template builds across workers and worktrees, PostgreSQL locking, and
+a helper that every database test depends on.
+
+**Files:**
+- Modify: `packages/db/src/test-db.ts`
+- Test: `packages/db/src/test-db.test.ts` (new)
+
+- [ ] **Step 1:** Write the failing tests in `packages/db/src/test-db.test.ts`:
+  1. a database from `createTestDatabase()` has the same schema and migration records as one from
+     `createTestDatabase({ fromScratch: true })`. Compare, ordered:
+     `select table_name, column_name, data_type, column_default, is_nullable from information_schema.columns where table_schema = 'public'`,
+     `select indexname, indexdef from pg_indexes where schemaname = 'public'`,
+     `select conname, pg_get_constraintdef(oid) from pg_constraint where connamespace = 'public'::regnamespace`,
+     `select name from kysely_migration`, and the full rows of every table that has rows right after
+     migrating (find them with a count per table in the test);
+  2. the same with `migrateTo: '0026-builtin-roles'`;
+  3. four `createTestDatabase()` calls under `Promise.all` all succeed, and a printer named
+     "Whiskers" inserted into one is not in the others;
+  4. the template name changes when one migration source changes and stays the same otherwise. Export
+     the pure name function (for example `templateName(sources, target)`) from `test-db.ts` for this;
+     it is not part of `@plastic-barrel/db/testing`'s documented use.
+
+  Run `pnpm exec vitest run packages/db/src/test-db.test.ts`. Expected: tests 1, 2 and 4 fail
+  (`fromScratch` and the name function do not exist yet); test 3 may pass already.
+- [ ] **Step 2:** Implement the template path and `fromScratch` as in "Design". Keep `TestDatabase` and
+  the existing options unchanged. Use the existing admin client; take the lock with
+  `select pg_advisory_lock($1)` and always release it in `finally`.
+- [ ] **Step 3:** Run `pnpm exec vitest run packages/db/src/test-db.test.ts`. Expected: all pass. Run it
+  again. Expected: all pass, and the second run builds no template (check with
+  `select datname from pg_database where datname like 'pb_tpl_%'` before and after: the same list).
+- [ ] **Step 4:** Run the database and server tests:
+  `pnpm exec vitest run packages/db packages/api packages/ext-telegram`. Expected: all pass, with no test
+  file changed. `git diff --stat` lists only `packages/db/src/test-db.ts` and the new test file.
+- [ ] **Step 5:** Repeat Task 1, Steps 1, 3 and 4, writing `vitest-after-2.*` and
+  `durations-after-2.md`. Acceptance:
+  - the median of `createTestDatabase()` is at most 25 % of the baseline median;
+  - the `db` project's sum of file durations is at least 40 % lower than the baseline;
+  - the `api` and `ext-telegram` sums are at least 20 % lower;
+  - the wall time is lower than the baseline;
+  - all tests pass.
+  Record the numbers under "Rulings" as "After Task 2". If an acceptance number is missed, record it,
+  say which one, and ask in the issue before going on.
+- [ ] **Step 6:** Commit: `test(db): copy test databases from a migrated template`.
+
+### Task 3: Try a lower worker count
+
+**Delegate:** sonnet - a one-line config change and three measured runs; the work is reading numbers
+fairly.
+
+**Files:**
+- Modify: `vitest.config.ts` (root), only if a value wins
+
+- [ ] **Step 1:** On top of Task 2, run the full suite three more times through the queue, each with
+  one value: `--maxWorkers=75%`, `--maxWorkers=50%`, `--maxWorkers=25%`. Use Task 1, Step 3's command
+  with the flag added and files named `vitest-workers-<value>.*`. Check the load average before each
+  run.
+- [ ] **Step 2:** Under "Rulings", add a table: value, wall time, CPU, failed tests. Include the
+  "After Task 2" run as the default row.
+- [ ] **Step 3:** If one value has a wall time at least 10 % lower than the default row and no failed
+  tests, set it in the root config as `maxWorkers: '<value>'` under `test`, with a one-line comment that
+  points to this plan's Rulings. Otherwise change nothing and say so in "Rulings" **[default]**.
+- [ ] **Step 4:** If the config changed, run the suite once more with Task 1, Step 3's command (no
+  flag). Expected: wall time within 5 % of the winning row, all tests pass.
+- [ ] **Step 5:** Commit, only if the config changed: `build: run tests on fewer workers`.
+
+### Task 4: Hand over Phase 1
+
+**Delegate:** haiku - runs the full check and writes a short summary.
+
+**Files:**
+- Modify: `docs/superpowers/plans/2026-11-01-faster-tests.md` ("Rulings")
+
+- [ ] **Step 1:** Run `pnpm check`. Expected: it passes.
+- [ ] **Step 2:** Under "Rulings", add "Phase 1 result": baseline wall time, final wall time, and the
+  per-project sums before and after, in one table.
+- [ ] **Step 3:** Commit: `docs(plans): record the phase 1 test timings`.
+
+## Phase 2: web test environment
+
+Starts after Phase 1 is merged. Its baseline is the "Phase 1 result", re-measured with Task 1, Step 3
+on the contributor's machine if it is a different machine.
+
+### Task 5: Try user-event without delays
+
+**Delegate:** sonnet - a mechanical change in many files, but the trial and its gate need judgment.
+
+**Files:**
+- Create: `packages/web/src/test/user.ts`
+- Modify: the 36 web test files that call `userEvent.setup(` (only that call and its import)
+
+- [ ] **Step 1:** Measure the two slowest web files from the current "Rulings" alone, three times each:
+  `pnpm exec vitest run <file>`. Record the median `Duration`.
+- [ ] **Step 2:** Add `packages/web/src/test/user.ts` that exports `setupUser(options?)`, returning
+  `userEvent.setup({ delay: null, ...options })`. Callers that pass their own options (for example
+  `advanceTimers` with fake timers) keep them.
+- [ ] **Step 3:** In those two files only, replace `userEvent.setup(` with `setupUser(`. Run each three
+  times. Gate: every test passes with no other edit, and the median `Duration` drops by at least 15 %.
+  If the gate fails, revert, record the numbers in "Rulings" and skip to Task 6.
+- [ ] **Step 4:** Replace the remaining calls in the other web test files. Run
+  `pnpm exec vitest run packages/web`. Expected: all pass. `git diff` shows no change other than the
+  setup call and its import.
+- [ ] **Step 5:** Measure the full suite with Task 1, Step 3's command. Acceptance: the `web` project
+  sum is at least 10 % lower than the Phase 2 baseline. If not, revert and record it.
+- [ ] **Step 6:** Commit: `test(web): run user events without delays`.
+
+### Task 6: Try happy-dom for the web tests
+
+**Delegate:** sonnet - one config line and a dependency, with a strict pass-or-revert gate.
+
+**Files:**
+- Modify: `packages/web/vitest.config.ts`, `packages/web/package.json`, `pnpm-lock.yaml`
+
+- [ ] **Step 1:** Add `happy-dom` as a dev dependency of `packages/web` **[default]**, pinned to an
+  exact version that is at least two weeks old. Keep `jsdom` installed for now.
+- [ ] **Step 2:** Set `environment: 'happy-dom'`. Keep `src/test/setup.ts` unchanged unless a line in it
+  only works around jsdom (the `window.scrollTo` stub); keep that line if happy-dom also needs it.
+- [ ] **Step 3:** Run `pnpm exec vitest run packages/web`. Gate: all 895 or more web tests pass with no
+  test file edited. Do not edit tests to fit happy-dom and do not add per-file environment comments
+  **[default]**. If the gate fails, record which files fail and why under "Rulings", restore jsdom, and
+  skip to Task 7.
+- [ ] **Step 4:** Measure the full suite with Task 1, Step 3's command. Acceptance: the `web` project
+  sum is at least 20 % lower than before this task. If not, restore jsdom and record the numbers.
+- [ ] **Step 5:** If kept, remove `jsdom` from `packages/web/package.json`, run `pnpm install` and
+  `pnpm exec vitest run packages/web` once more. Expected: all pass.
+- [ ] **Step 6:** Commit: `test(web): run web tests on happy-dom`.
+
+### Task 7: Hand over Phase 2
+
+**Delegate:** haiku - runs the full check and writes a short summary.
+
+- [ ] **Step 1:** Run `pnpm check`. Expected: it passes.
+- [ ] **Step 2:** Under "Rulings", add "Phase 2 result" as in Task 4, including the trials that were
+  reverted.
+- [ ] **Step 3:** Commit: `docs(plans): record the phase 2 test timings`.
+
+## Considered and left out
+
+- `isolate: false` for the web project. It would save the jsdom start per file, but the Lingui `i18n`
+  object and other module state would then carry over between files. Revisit only if Task 1's
+  `environment` part of the `Duration` line is a large share of the web time.
+- Cheaper password hashing in tests. One argon2id hash at the production settings took 35-55 ms on the
+  plan writer's machine; about 155 test users plus their logins add up to around 15 s of CPU over the
+  whole suite. Not worth a test-only path in the password code.
+- Removing fixed waits such as `settle()` in `packages/ext-telegram/src/notifier.test.ts` and
+  `packages/api/src/events.test.ts`. Many of them check that nothing happens within a time, so removing
+  them changes what the test proves.
+- One shared database per worker with truncation between files. Many database tests migrate down and
+  up, or stop at an older migration, so they need a database of their own.
+
+## Review Focus
+
+- Any change to a test's assertions, its skip state or its timeouts. The Global Constraints forbid all
+  three.
+- Template building under concurrency: two workers that start together must not both build, a crash
+  mid-build must not leave a template that later runs copy, and the lock is released on every error.
+- The template key: a changed migration must give a new template. A key built only from migration
+  names would miss an edited migration.
+- Numbers measured on a loaded machine, or before/after pairs from different machines.
+- `happy-dom` or the user-event change kept even though some test needed an edit to pass.
+
+## Rulings
+
+The owner confirmed every **[default]** in this file on 2026-11-01.
+
+The pull request adds its own rulings here, each with a link to the owner's comment when it records a
+decision.
+
+## Open questions for the owner
+
+1. Where does the measurement go? **[default]** this file's "Rulings". The other option is a note in
+   `docs/research/test-durations.md` that later measurements update.
+2. Do old templates and leftover `pb_test_*` databases get cleaned up? **[default]** no cleanup in this
+   plan; templates are small and keyed by the migration sources. The other option is a
+   `pnpm db:clean-tests` command that drops every `pb_test_*` and every `pb_tpl_*` not matching the
+   current key.
+3. Should a winning worker count go into the shared root config? **[default]** yes, as a percentage,
+   only if it wins by 10 % or more. The other option is to leave the default and document the flag.
+4. May `happy-dom` replace `jsdom` if all tests pass? **[default]** yes, as one trial in Phase 2, with no
+   test edits and no per-file environment overrides.
