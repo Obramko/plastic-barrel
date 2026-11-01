@@ -705,6 +705,11 @@ the light off. Lighting differs per printer (a Klipper pin or LED, a macro, a Mo
 strip, WLED over HTTP), a printer can have several lights, and one shared light can serve several printers.
 Every command goes through the write guard. Designed in `2026-10-31-camera-light-design.md`.
 
+{4.9.5} A full-screen walk-through shows the farm's printers one after another, each with its camera and state,
+and the printer page has previous and next buttons. An optional slideshow turns the pages by itself, and a
+setting keeps the light lease on the neighbours of the printer on screen so the next picture is already bright.
+Designed in `2026-11-01-farm-walkthrough-design.md`; backlog {12.4bd}.
+
 ### 4.10 Findings from a real farm
 
 A read-only survey of a real mixed farm (mainline Klipper, a vendor display fork
@@ -1411,6 +1416,17 @@ or dropping files nobody printed for 90 days.
 start such plates without a person confirming each one.
 
 {12.4bc} Print block notifications that close. A notification that a print block was set or changed stays open after the block is lifted, because it does not record which block it is about while several can be in force. Storing the block on the notification lets it close when that block is lifted or runs out, as clearing hold notifications already do.
+
+{12.4bd} Farm walk-through (see 4.9.5): actions on a slide. Go to the printer page, start, stop and pause, and
+the "Cleared" and "Checked" buttons. Start, stop and pause wait for printer control, since the app sends
+printers no print commands yet. Designed in `2026-11-01-farm-walkthrough-design.md`, which has the rest of
+its backlog.
+
+{12.4be} A dashboard display style of very large tiles with cameras, so that one or two printers fill the
+screen. Only the cameras inside the browser's viewport open their streams.
+
+{12.4bf} Filters on the dashboard page beyond the tag (by state, by model and the like, and by place). A
+walk-through or a printer page opened from a filtered page inherits the filter.
 
 {12.5} Doubtful: a customer portal.
 
