@@ -38,6 +38,8 @@ export interface SnapshotMeta {
   host: HostHealth | null;
   /** `server.info` warnings. */
   softwareWarnings: string[];
+  /** Filament sensors that ran out during the current job, from `ranOutSensors`. */
+  ranOut: ReadonlySet<string>;
 }
 
 /** Status updates carry only changed fields, so they are merged field by field. */
@@ -57,6 +59,61 @@ const JOB_STATES: ReadonlySet<string> = new Set([
   'cancelled',
   'error',
 ]);
+
+function jobFile(status: ObjectState): unknown {
+  return status.print_stats?.filename;
+}
+
+/** Klipper's print time without pauses: it stands still while paused and starts at 0 for each print. */
+function printTime(status: ObjectState): number | null {
+  return num(status.print_stats?.print_duration);
+}
+
+/** The filament sensors in a status that report no filament, and whether each is switched on. */
+function filamentReadings(status: ObjectState): Map<string, { on: boolean; empty: boolean }> {
+  const readings = new Map<string, { on: boolean; empty: boolean }>();
+  for (const [id, fields] of Object.entries(status)) {
+    const name = filamentSensorName(id);
+    if (name === null || typeof fields.filament_detected !== 'boolean') continue;
+    readings.set(name, { on: fields.enabled !== false, empty: !fields.filament_detected });
+  }
+  return readings;
+}
+
+/**
+ * The filament sensors that ran out during the current job, after one status change (spec 4.5.10).
+ * A sensor ran out when it reports no filament during a job while it was switched on in this update
+ * or the one before, so a PAUSE macro that turns it off in the same update still counts. The marks
+ * stay while the job is paused, whatever the sensor reads. While the print runs only the sensors that
+ * read empty now stay marked, so a sensor that saw filament again as the print ran on is forgotten.
+ * Every mark goes when the job ends or another print starts. After a reconnect the status before can
+ * be old, so the print time tells a resume or a new print of the same file that happened in between.
+ */
+export function ranOutSensors(
+  ranOut: ReadonlySet<string>,
+  before: ObjectState,
+  after: ObjectState,
+): Set<string> {
+  const state = after.print_stats?.state;
+  if (state !== 'printing' && state !== 'paused') return new Set();
+  const timeBefore = printTime(before);
+  const timeAfter = printTime(after);
+  const sameJob =
+    jobFile(before) === jobFile(after) &&
+    !(timeBefore !== null && timeAfter !== null && timeAfter < timeBefore);
+  const ranOnSincePause =
+    before.print_stats?.state === 'paused' &&
+    timeBefore !== null &&
+    timeAfter !== null &&
+    timeAfter > timeBefore;
+  const marks = new Set(state === 'paused' && sameJob && !ranOnSincePause ? ranOut : []);
+  // A state from another print says nothing about this one's sensors.
+  const earlier = sameJob ? filamentReadings(before) : new Map();
+  for (const [name, reading] of filamentReadings(after)) {
+    if (reading.empty && (reading.on || earlier.get(name)?.on === true)) marks.add(name);
+  }
+  return marks;
+}
 
 function num(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
@@ -264,6 +321,7 @@ export function toSnapshot(status: ObjectState, meta: SnapshotMeta): PrinterSnap
       progress,
       printDurationS: num(printStats.print_duration),
       estimatedTotalS: meta.estimatedTotalS,
+      pauseCause: rawState === 'paused' && meta.ranOut.size > 0 ? 'runout' : null,
     },
     heaters,
     sensors,

@@ -23,6 +23,7 @@ function snapshot(overrides: Partial<PrinterSnapshot> = {}): PrinterSnapshot {
       progress: null,
       printDurationS: null,
       estimatedTotalS: null,
+      pauseCause: null,
     },
     heaters: [],
     sensors: [],
@@ -39,6 +40,7 @@ function job(state: PrinterSnapshot['job']['state'], progress = 0.5): PrinterSna
     progress,
     printDurationS: 600,
     estimatedTotalS: 3600,
+    pauseCause: null,
   };
 }
 

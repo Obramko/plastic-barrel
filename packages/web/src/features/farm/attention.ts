@@ -4,8 +4,8 @@ import type { PrinterView } from '../../app/api.ts';
 export type { AttentionGroup };
 
 /**
- * Why a printer is on the "Needs you" list. `runout` is a pause while a filament sensor sees no
- * filament; `paused` is any other pause.
+ * Why a printer is on the "Needs you" list. `runout` is a pause without filament (see
+ * `pausedWithoutFilament`); `paused` is any other pause.
  */
 export type AttentionReason =
   | 'check'
@@ -85,14 +85,16 @@ export function overrunS(printer: PrinterView, now: Date): number | null {
 }
 
 /**
- * Whether a printer is paused while an enabled filament sensor sees no filament: it needs a spool.
- * An off sensor's reading says nothing (spec 4.10.7), and a print that runs on is left alone
- * whatever its sensor says.
+ * Whether a printer is paused for want of filament: it needs a spool. Either the printer reports a
+ * runout as the pause cause, which stays until the print resumes even when a PAUSE macro has turned
+ * the sensor off, or an enabled filament sensor sees no filament now. An off sensor's reading says
+ * nothing (spec 4.10.7), and a print that runs on is left alone whatever its sensor says.
  */
 export function pausedWithoutFilament(printer: PrinterView): boolean {
   return (
     printer.state === 'paused' &&
-    printer.snapshot.filamentSensors.some((sensor) => sensor.enabled && !sensor.filamentDetected)
+    (printer.snapshot.job.pauseCause === 'runout' ||
+      printer.snapshot.filamentSensors.some((sensor) => sensor.enabled && !sensor.filamentDetected))
   );
 }
 

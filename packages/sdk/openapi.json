@@ -2974,7 +2974,8 @@
                               "filename",
                               "progress",
                               "printDurationS",
-                              "estimatedTotalS"
+                              "estimatedTotalS",
+                              "pauseCause"
                             ],
                             "properties": {
                               "state": {
@@ -3014,6 +3015,24 @@
                                 "anyOf": [
                                   {
                                     "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "pauseCause": {
+                                "anyOf": [
+                                  {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "runout"
+                                        ]
+                                      }
+                                    ],
+                                    "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament sensor that was switched on saw the filament end during this job and the print has not resumed since. Null while the job is not paused or the cause is unknown."
                                   },
                                   {
                                     "type": "null"
@@ -4171,7 +4190,8 @@
                             "filename",
                             "progress",
                             "printDurationS",
-                            "estimatedTotalS"
+                            "estimatedTotalS",
+                            "pauseCause"
                           ],
                           "properties": {
                             "state": {
@@ -4211,6 +4231,24 @@
                               "anyOf": [
                                 {
                                   "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "pauseCause": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "runout"
+                                      ]
+                                    }
+                                  ],
+                                  "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament sensor that was switched on saw the filament end during this job and the print has not resumed since. Null while the job is not paused or the cause is unknown."
                                 },
                                 {
                                   "type": "null"
@@ -5593,7 +5631,8 @@
                             "filename",
                             "progress",
                             "printDurationS",
-                            "estimatedTotalS"
+                            "estimatedTotalS",
+                            "pauseCause"
                           ],
                           "properties": {
                             "state": {
@@ -5633,6 +5672,24 @@
                               "anyOf": [
                                 {
                                   "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "pauseCause": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "runout"
+                                      ]
+                                    }
+                                  ],
+                                  "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament sensor that was switched on saw the filament end during this job and the print has not resumed since. Null while the job is not paused or the cause is unknown."
                                 },
                                 {
                                   "type": "null"
@@ -6902,7 +6959,8 @@
                             "filename",
                             "progress",
                             "printDurationS",
-                            "estimatedTotalS"
+                            "estimatedTotalS",
+                            "pauseCause"
                           ],
                           "properties": {
                             "state": {
@@ -6942,6 +7000,24 @@
                               "anyOf": [
                                 {
                                   "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "pauseCause": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "runout"
+                                      ]
+                                    }
+                                  ],
+                                  "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament sensor that was switched on saw the filament end during this job and the print has not resumed since. Null while the job is not paused or the cause is unknown."
                                 },
                                 {
                                   "type": "null"
@@ -10316,7 +10392,8 @@
                             "filename",
                             "progress",
                             "printDurationS",
-                            "estimatedTotalS"
+                            "estimatedTotalS",
+                            "pauseCause"
                           ],
                           "properties": {
                             "state": {
@@ -10356,6 +10433,24 @@
                               "anyOf": [
                                 {
                                   "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "pauseCause": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "runout"
+                                      ]
+                                    }
+                                  ],
+                                  "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament sensor that was switched on saw the filament end during this job and the print has not resumed since. Null while the job is not paused or the cause is unknown."
                                 },
                                 {
                                   "type": "null"
@@ -11951,7 +12046,8 @@
                             "filename",
                             "progress",
                             "printDurationS",
-                            "estimatedTotalS"
+                            "estimatedTotalS",
+                            "pauseCause"
                           ],
                           "properties": {
                             "state": {
@@ -11991,6 +12087,24 @@
                               "anyOf": [
                                 {
                                   "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "pauseCause": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "runout"
+                                      ]
+                                    }
+                                  ],
+                                  "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament sensor that was switched on saw the filament end during this job and the print has not resumed since. Null while the job is not paused or the cause is unknown."
                                 },
                                 {
                                   "type": "null"
@@ -13196,7 +13310,8 @@
                             "filename",
                             "progress",
                             "printDurationS",
-                            "estimatedTotalS"
+                            "estimatedTotalS",
+                            "pauseCause"
                           ],
                           "properties": {
                             "state": {
@@ -13236,6 +13351,24 @@
                               "anyOf": [
                                 {
                                   "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "pauseCause": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "runout"
+                                      ]
+                                    }
+                                  ],
+                                  "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament sensor that was switched on saw the filament end during this job and the print has not resumed since. Null while the job is not paused or the cause is unknown."
                                 },
                                 {
                                   "type": "null"
@@ -14430,7 +14563,8 @@
                             "filename",
                             "progress",
                             "printDurationS",
-                            "estimatedTotalS"
+                            "estimatedTotalS",
+                            "pauseCause"
                           ],
                           "properties": {
                             "state": {
@@ -14470,6 +14604,24 @@
                               "anyOf": [
                                 {
                                   "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "pauseCause": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "runout"
+                                      ]
+                                    }
+                                  ],
+                                  "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament sensor that was switched on saw the filament end during this job and the print has not resumed since. Null while the job is not paused or the cause is unknown."
                                 },
                                 {
                                   "type": "null"
@@ -15664,7 +15816,8 @@
                             "filename",
                             "progress",
                             "printDurationS",
-                            "estimatedTotalS"
+                            "estimatedTotalS",
+                            "pauseCause"
                           ],
                           "properties": {
                             "state": {
@@ -15704,6 +15857,24 @@
                               "anyOf": [
                                 {
                                   "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "pauseCause": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "runout"
+                                      ]
+                                    }
+                                  ],
+                                  "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament sensor that was switched on saw the filament end during this job and the print has not resumed since. Null while the job is not paused or the cause is unknown."
                                 },
                                 {
                                   "type": "null"
@@ -16887,7 +17058,8 @@
                               "filename",
                               "progress",
                               "printDurationS",
-                              "estimatedTotalS"
+                              "estimatedTotalS",
+                              "pauseCause"
                             ],
                             "properties": {
                               "state": {
@@ -16927,6 +17099,24 @@
                                 "anyOf": [
                                   {
                                     "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "pauseCause": {
+                                "anyOf": [
+                                  {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "runout"
+                                        ]
+                                      }
+                                    ],
+                                    "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament sensor that was switched on saw the filament end during this job and the print has not resumed since. Null while the job is not paused or the cause is unknown."
                                   },
                                   {
                                     "type": "null"
@@ -18112,7 +18302,8 @@
                               "filename",
                               "progress",
                               "printDurationS",
-                              "estimatedTotalS"
+                              "estimatedTotalS",
+                              "pauseCause"
                             ],
                             "properties": {
                               "state": {
@@ -18152,6 +18343,24 @@
                                 "anyOf": [
                                   {
                                     "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "pauseCause": {
+                                "anyOf": [
+                                  {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "runout"
+                                        ]
+                                      }
+                                    ],
+                                    "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament sensor that was switched on saw the filament end during this job and the print has not resumed since. Null while the job is not paused or the cause is unknown."
                                   },
                                   {
                                     "type": "null"
@@ -19957,7 +20166,8 @@
                             "filename",
                             "progress",
                             "printDurationS",
-                            "estimatedTotalS"
+                            "estimatedTotalS",
+                            "pauseCause"
                           ],
                           "properties": {
                             "state": {
@@ -19997,6 +20207,24 @@
                               "anyOf": [
                                 {
                                   "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "pauseCause": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "runout"
+                                      ]
+                                    }
+                                  ],
+                                  "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament sensor that was switched on saw the filament end during this job and the print has not resumed since. Null while the job is not paused or the cause is unknown."
                                 },
                                 {
                                   "type": "null"
@@ -35087,7 +35315,8 @@
                             "filename",
                             "progress",
                             "printDurationS",
-                            "estimatedTotalS"
+                            "estimatedTotalS",
+                            "pauseCause"
                           ],
                           "properties": {
                             "state": {
@@ -35127,6 +35356,24 @@
                               "anyOf": [
                                 {
                                   "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "pauseCause": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "runout"
+                                      ]
+                                    }
+                                  ],
+                                  "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament sensor that was switched on saw the filament end during this job and the print has not resumed since. Null while the job is not paused or the cause is unknown."
                                 },
                                 {
                                   "type": "null"
@@ -36576,7 +36823,8 @@
                             "filename",
                             "progress",
                             "printDurationS",
-                            "estimatedTotalS"
+                            "estimatedTotalS",
+                            "pauseCause"
                           ],
                           "properties": {
                             "state": {
@@ -36616,6 +36864,24 @@
                               "anyOf": [
                                 {
                                   "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "pauseCause": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "runout"
+                                      ]
+                                    }
+                                  ],
+                                  "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament sensor that was switched on saw the filament end during this job and the print has not resumed since. Null while the job is not paused or the cause is unknown."
                                 },
                                 {
                                   "type": "null"

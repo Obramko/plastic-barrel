@@ -31,6 +31,7 @@ function replay(name: string): PrinterSnapshot[] {
         estimatedTotalS: null,
         host: null,
         softwareWarnings: [],
+        ranOut: new Set(),
       }),
     );
   }

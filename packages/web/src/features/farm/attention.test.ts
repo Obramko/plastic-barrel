@@ -27,6 +27,7 @@ function overrun(overrides: Partial<PrinterView>, overMin: number): PrinterView 
         progress: 1,
         printDurationS: 3600 + overMin * 60,
         estimatedTotalS: 3600,
+        pauseCause: null,
       },
     },
     remainingS: 0,
@@ -51,6 +52,12 @@ function pausedWith(
 }
 
 const EMPTY = { enabled: true, filamentDetected: false };
+/** A sensor that a PAUSE macro, or a person, has turned off. */
+const OFF_EMPTY = { enabled: false, filamentDetected: false };
+
+function withPauseCause(view: PrinterView, pauseCause: 'runout' | null): PrinterView {
+  return { ...view, snapshot: { ...view.snapshot, job: { ...view.snapshot.job, pauseCause } } };
+}
 
 describe('attentionList', () => {
   it('leaves out a printer whose only trouble is an open bed warning (spec 9.1)', () => {
@@ -208,6 +215,14 @@ describe('load filament', () => {
     expect(item?.since).toEqual(new Date(ago(4)));
   });
 
+  it('lists a runout pause as no filament even after the sensor was turned off', () => {
+    const view = withPauseCause(
+      pausedWith({ name: 'Murka', waitingSince: ago(2) }, OFF_EMPTY),
+      'runout',
+    );
+    expect(attentionList([view], TEST_NOW)[0]?.reason).toBe('runout');
+  });
+
   it('keeps any other pause a plain pause', () => {
     const list = attentionList(
       [
@@ -262,6 +277,13 @@ describe('pausedWithoutFilament', () => {
     expect(pausedWithoutFilament(pausedWith({}, { enabled: false, filamentDetected: false }))).toBe(
       false,
     );
+  });
+
+  it('follows the pause cause the printer reports', () => {
+    expect(pausedWithoutFilament(withPauseCause(pausedWith({}, OFF_EMPTY), 'runout'))).toBe(true);
+    expect(pausedWithoutFilament(withPauseCause(pausedWith({}, OFF_EMPTY), null))).toBe(false);
+    const runOut = withPauseCause(pausedWith({}, OFF_EMPTY), 'runout');
+    expect(pausedWithoutFilament({ ...runOut, state: 'printing' })).toBe(false);
   });
 
   it('is false for a print that runs on, whatever its sensor says', () => {

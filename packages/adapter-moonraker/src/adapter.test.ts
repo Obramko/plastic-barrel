@@ -587,6 +587,101 @@ describe('Moonraker adapter', () => {
     await waitFor((s) => s.filamentSensors[0]?.enabled === false, 'sensor off');
   });
 
+  /** A print of Murka's wand handle that runs out, on a printer whose PAUSE macro turns the sensor off. */
+  async function runOutBehindPauseMacro() {
+    const harness = await connect('cat-key', (s) => s.setPauseMacroDisablesSensor(true));
+    const { sim, waitFor } = harness;
+    await waitFor((s) => online(s) && s.filamentSensors.length > 0, 'sensor');
+    sim.setStatus({ print_stats: { state: 'printing', filename: 'murka-wand-handle.gcode' } });
+    await waitFor((s) => s.job.state === 'printing', 'printing');
+    sim.setFilament(false);
+    const off = await waitFor((s) => s.filamentSensors[0]?.enabled === false, 'sensor off');
+    return { ...harness, off };
+  }
+
+  it('reports a runout pause after the PAUSE macro turns the sensor off', async () => {
+    const { off } = await runOutBehindPauseMacro();
+    expect(off.job.state).toBe('paused');
+    expect(off.job.pauseCause).toBe('runout');
+  });
+
+  it('does not call a pause with the sensor turned off a runout', async () => {
+    const { sim, waitFor } = await connect();
+    await waitFor((s) => online(s) && s.filamentSensors.length > 0, 'sensor');
+    sim.setStatus({ print_stats: { state: 'printing', filename: 'murka-wand-handle.gcode' } });
+    sim.setFilamentSensorEnabled(false);
+    sim.setStatus({ print_stats: { state: 'paused' } });
+    const paused = await waitFor(
+      (s) => s.job.state === 'paused' && s.filamentSensors[0]?.enabled === false,
+      'paused',
+    );
+    expect(paused.job.pauseCause).toBeNull();
+    sim.setFilament(false);
+    const empty = await waitFor((s) => s.filamentSensors[0]?.filamentDetected === false, 'empty');
+    expect(empty.job.pauseCause).toBeNull();
+  });
+
+  it('keeps the runout until the print resumes', async () => {
+    const { sim, waitFor } = await runOutBehindPauseMacro();
+    sim.setFilament(true);
+    const loaded = await waitFor((s) => s.filamentSensors[0]?.filamentDetected === true, 'loaded');
+    expect(loaded.job.state).toBe('paused');
+    expect(loaded.job.pauseCause).toBe('runout');
+    sim.setStatus({ print_stats: { state: 'printing' } });
+    const resumed = await waitFor((s) => s.job.state === 'printing', 'resumed');
+    expect(resumed.job.pauseCause).toBeNull();
+  });
+
+  it('still finds a runout that happened while the connection was down', async () => {
+    const { sim, waitFor } = await connect('cat-key', (s) => s.setPauseMacroDisablesSensor(true));
+    await waitFor((s) => online(s) && s.filamentSensors.length > 0, 'sensor');
+    sim.setStatus({ print_stats: { state: 'printing', filename: 'murka-wand-handle.gcode' } });
+    await waitFor((s) => s.job.state === 'printing', 'printing');
+    sim.dropConnections();
+    sim.setFilament(false);
+    await waitFor((s) => s.connection === 'unreachable', 'unreachable');
+    const back = await waitFor((s) => online(s) && s.job.state === 'paused', 'reconnected');
+    expect(back.filamentSensors[0]?.enabled).toBe(false);
+    expect(back.job.pauseCause).toBe('runout');
+  });
+
+  it('drops a runout that a resume ended while the connection was down', async () => {
+    const { sim, waitFor } = await runOutBehindPauseMacro();
+    sim.dropConnections();
+    // While the manager is away a person loads a spool, resumes, and later pauses by hand.
+    sim.setFilament(true);
+    sim.setFilamentSensorEnabled(true);
+    sim.setStatus({ print_stats: { state: 'printing', print_duration: 900 } });
+    sim.setStatus({ print_stats: { state: 'paused' } });
+    sim.setFilamentSensorEnabled(false);
+    await waitFor((s) => s.connection === 'unreachable', 'unreachable');
+    const back = await waitFor(
+      (s) => online(s) && s.job.printDurationS === 900,
+      'reconnected after the resume',
+    );
+    expect(back.job.state).toBe('paused');
+    expect(back.job.pauseCause).toBeNull();
+  });
+
+  it('does not call a pause in a reprint of the same file a runout after a reconnect', async () => {
+    const { sim, waitFor } = await connect();
+    await waitFor((s) => online(s) && s.filamentSensors.length > 0, 'sensor');
+    const file = 'barsik-laser-mouse.gcode';
+    sim.setStatus({ print_stats: { state: 'printing', filename: file, print_duration: 3000 } });
+    await waitFor((s) => s.job.printDurationS === 3000, 'printing');
+    sim.dropConnections();
+    // While the manager is away the print ends and starts again; a person turns a faulty sensor
+    // off, it reads no filament, and the person pauses the new print.
+    sim.setStatus({ print_stats: { state: 'complete' } });
+    sim.setStatus({ print_stats: { state: 'printing', print_duration: 0 } });
+    sim.setFilamentSensorEnabled(false);
+    sim.setFilament(false);
+    sim.setStatus({ print_stats: { state: 'paused', print_duration: 60 } });
+    await waitFor((s) => s.connection === 'unreachable', 'unreachable');
+    const back = await waitFor((s) => online(s) && s.job.state === 'paused', 'reconnected');
+    expect(back.job.pauseCause).toBeNull();
+  });
+
   it('sends the temperatures the printer kept after it connects', async () => {
     const { sim, events, waitFor } = await connect('cat-key', (s) =>
       s.setTemperatureStore({

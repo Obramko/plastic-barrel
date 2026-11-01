@@ -204,6 +204,16 @@ describe('PrinterTile', () => {
     expect(screen.getByText('No filament').parentElement).toHaveClass('text-body');
   });
 
+  it('shows a runout pause as no filament when the sensor is off', async () => {
+    const view = paused({ enabled: false, filamentDetected: false });
+    const link = await tile({
+      ...view,
+      snapshot: { ...view.snapshot, job: { ...view.snapshot.job, pauseCause: 'runout' } },
+    });
+    expect(link).toHaveAccessibleDescription('Paused, no filament');
+    expect(link).toHaveTextContent(/^MittensPaused64%No filament/);
+  });
+
   it('keeps any other pause on two lines, as before', async () => {
     for (const view of [
       paused({ enabled: true, filamentDetected: true }),

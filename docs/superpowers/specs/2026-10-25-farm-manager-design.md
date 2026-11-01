@@ -531,7 +531,10 @@ adapter reports each switch and motion sensor alike: its name, whether it is swi
 sees filament. The printer page shows each one as "Filament present", "No filament" or "Sensor off";
 an off sensor's reading is not shown (4.10.7). A printer paused while any switched-on sensor sees no
 filament is in the "Load filament" group of the overview (4.1.9), and its tile reads "No filament"
-under the state. A printer that keeps printing shows nothing, whatever its sensor says.
+under the state. So is a printer that paused while a switched-on sensor saw the filament end, even if
+its PAUSE macro then turns the sensor off; the mark stays until the print resumes or the job ends, and
+loading a new spool alone does not clear it. A printer that keeps printing shows nothing, whatever its
+sensor says.
 
 {4.5.11} Spoolman is an external service (5.4). A farm may use several Spoolman instances, and each
 printer is bound to one of them.
@@ -737,8 +740,9 @@ cancel, so the live state shows standby instead of cancelled.
 (for example `action:plastic_barrel:plate_cleared`), and the adapter ignores everything else.
 
 {4.10.7} Some firmwares disable filament sensors outside prints, so filament presence on an idle printer may
-be unknown. The adapter verifies whether `filament_detected` is reliable while a sensor is disabled. One
-firmware calls `M600` from its sensor; the adapter treats that as a runout pause.
+be unknown. Klipper reports no reason for a pause, so the adapter remembers a sensor that saw the
+filament end while it was switched on and reports the pause as a runout (4.5.10). One firmware calls
+`M600` from its sensor; the adapter treats that as a runout pause.
 
 {4.10.8} Printers behind a proxy such as Cloudflare may reject default HTTP client user agents. The adapter
 sends its own `User-Agent`.

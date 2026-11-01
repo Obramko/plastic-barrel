@@ -982,6 +982,7 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
+                                    pauseCause: "runout" | null;
                                 };
                                 heaters: {
                                     id: string;
@@ -1192,6 +1193,7 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
+                                    pauseCause: "runout" | null;
                                 };
                                 heaters: {
                                     id: string;
@@ -1446,6 +1448,7 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
+                                    pauseCause: "runout" | null;
                                 };
                                 heaters: {
                                     id: string;
@@ -1733,6 +1736,7 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
+                                    pauseCause: "runout" | null;
                                 };
                                 heaters: {
                                     id: string;
@@ -2467,6 +2471,7 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
+                                    pauseCause: "runout" | null;
                                 };
                                 heaters: {
                                     id: string;
@@ -2744,6 +2749,7 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
+                                    pauseCause: "runout" | null;
                                 };
                                 heaters: {
                                     id: string;
@@ -2970,6 +2976,7 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
+                                    pauseCause: "runout" | null;
                                 };
                                 heaters: {
                                     id: string;
@@ -3199,6 +3206,7 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
+                                    pauseCause: "runout" | null;
                                 };
                                 heaters: {
                                     id: string;
@@ -3428,6 +3436,7 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
+                                    pauseCause: "runout" | null;
                                 };
                                 heaters: {
                                     id: string;
@@ -3655,6 +3664,7 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
+                                    pauseCause: "runout" | null;
                                 };
                                 heaters: {
                                     id: string;
@@ -3882,6 +3892,7 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
+                                    pauseCause: "runout" | null;
                                 };
                                 heaters: {
                                     id: string;
@@ -4286,6 +4297,7 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
+                                    pauseCause: "runout" | null;
                                 };
                                 heaters: {
                                     id: string;
@@ -8070,6 +8082,7 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
+                                    pauseCause: "runout" | null;
                                 };
                                 heaters: {
                                     id: string;
@@ -8337,6 +8350,7 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
+                                    pauseCause: "runout" | null;
                                 };
                                 heaters: {
                                     id: string;

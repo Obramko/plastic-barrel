@@ -36,6 +36,7 @@ import {
   type ObjectState,
   type ProcStats,
   procStatsFrom,
+  ranOutSensors,
   type SystemFacts,
   savedProfilesFrom,
   sensorKinds,
@@ -206,6 +207,8 @@ class MoonrakerAdapter implements PrinterAdapter {
   #klippy: KlippyState | null = null;
   #stateMessage: string | null = null;
   #status: ObjectState = {};
+  /** Filament sensors that ran out during the current job (spec 4.5.10). */
+  #ranOut: Set<string> = new Set();
   #heaterMaxPower: Record<string, number> = {};
   #sensorKinds: Record<string, SensorReading['kind']> = {};
   #filename: string | null = null;
@@ -525,7 +528,14 @@ class MoonrakerAdapter implements PrinterAdapter {
       estimatedTotalS: this.#estimatedTotalS,
       host: this.#host,
       softwareWarnings: this.#softwareWarnings,
+      ranOut: this.#ranOut,
     });
+  }
+
+  /** Takes a new status; the one before it tells whether a sensor ran out in between. */
+  #setStatus(status: ObjectState): void {
+    this.#ranOut = ranOutSensors(this.#ranOut, this.#status, status);
+    this.#status = status;
   }
 
   #emitSnapshot(): void {
@@ -769,7 +779,8 @@ class MoonrakerAdapter implements PrinterAdapter {
       this.#pendingUpdates = null;
       if (generation !== this.#generation || this.#stopped) return;
 
-      this.#status = pending.reduce(mergeStatus, record(subscribed.status) as ObjectState);
+      // After a reconnect the state cached before it counts as the update before this one.
+      this.#setStatus(pending.reduce(mergeStatus, record(subscribed.status) as ObjectState));
       this.#klippy = 'ready';
       this.#stateMessage = null;
       this.#emit({ type: 'capabilities', capabilities });
@@ -1034,7 +1045,7 @@ class MoonrakerAdapter implements PrinterAdapter {
           this.#pendingUpdates.push(record(params[0]) as ObjectState);
           break;
         }
-        this.#status = mergeStatus(this.#status, record(params[0]) as ObjectState);
+        this.#setStatus(mergeStatus(this.#status, record(params[0]) as ObjectState));
         this.#takeWebhooks(record(record(params[0]).webhooks));
         this.#emitSnapshot();
         this.#takeBedMesh(record(record(params[0]).bed_mesh));

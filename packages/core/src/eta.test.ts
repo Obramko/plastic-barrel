@@ -9,6 +9,7 @@ function job(overrides: Partial<JobSnapshot>): JobSnapshot {
     progress: null,
     printDurationS: null,
     estimatedTotalS: null,
+    pauseCause: null,
     ...overrides,
   };
 }

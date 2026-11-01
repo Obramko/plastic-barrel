@@ -138,6 +138,7 @@ export function emptySnapshot(connection: ConnectionState = 'connecting'): Print
       progress: null,
       printDurationS: null,
       estimatedTotalS: null,
+      pauseCause: null,
     },
     heaters: [],
     sensors: [],

@@ -13,6 +13,7 @@ describe('emptySnapshot', () => {
         progress: null,
         printDurationS: null,
         estimatedTotalS: null,
+        pauseCause: null,
       },
       heaters: [],
       sensors: [],

@@ -381,6 +381,8 @@ export class MoonrakerSim {
   /** The simulated Spoolman; null while the printer has none. */
   #spoolman: { spools: Map<number, SimSpool>; activeId: number | null } | null = null;
   #spoolmanDown = false;
+  /** Whether the PAUSE macro turns the runout sensor off, as set by `setPauseMacroDisablesSensor`. */
+  #pauseMacroDisablesSensor = false;
   #lights: SimLightState | null = null;
   /** Messages that methods fail with, by method, as set by `fail`. */
   #failures = new Map<string, string>();
@@ -682,6 +684,15 @@ export class MoonrakerSim {
       [FILAMENT_SENSOR]: { filament_detected: present },
       ...(runout ? { print_stats: { state: 'paused' } } : {}),
     });
+    if (runout && this.#pauseMacroDisablesSensor) this.setFilamentSensorEnabled(false);
+  }
+
+  /**
+   * Makes the printer's PAUSE macro turn the runout sensor off, as some printers do with
+   * `SET_FILAMENT_SENSOR ENABLE=0`; a runout pause then switches the sensor off in a later update.
+   */
+  setPauseMacroDisablesSensor(on: boolean): void {
+    this.#pauseMacroDisablesSensor = on;
   }
 
   /** Switches the runout sensor on or off, as `SET_FILAMENT_SENSOR ENABLE=` does. */

@@ -10,6 +10,7 @@ import {
   hostInfoFrom,
   mergeStatus,
   procStatsFrom,
+  ranOutSensors,
   sensorKinds,
   systemFrom,
   toSnapshot,
@@ -24,6 +25,7 @@ const meta = {
   estimatedTotalS: null,
   host: null,
   softwareWarnings: [],
+  ranOut: new Set<string>(),
 };
 
 describe('mergeStatus', () => {
@@ -60,7 +62,23 @@ describe('toSnapshot', () => {
       progress: 0.25,
       printDurationS: 600,
       estimatedTotalS: 3600,
+      pauseCause: null,
     });
+  });
+
+  it('reports a runout as the pause cause only while the job is paused', () => {
+    const ranOut = new Set(['runout']);
+    const job = (state: string, marks: ReadonlySet<string>) =>
+      toSnapshot(
+        { print_stats: { state, filename: 'murka-wand-handle.gcode' } },
+        {
+          ...meta,
+          ranOut: marks,
+        },
+      ).job;
+    expect(job('paused', ranOut).pauseCause).toBe('runout');
+    expect(job('printing', ranOut).pauseCause).toBeNull();
+    expect(job('paused', new Set()).pauseCause).toBeNull();
   });
 
   it('treats an empty filename and unknown states as idle', () => {
@@ -133,6 +151,135 @@ describe('temperature sensors', () => {
       { id: 'temperature_sensor mcu_temp', kind: 'mcu', temperature: 41.5 },
       { id: 'temperature_fan chamber', kind: 'other', temperature: 30 },
     ]);
+  });
+});
+
+describe('ranOutSensors', () => {
+  const SENSOR = 'filament_switch_sensor runout';
+  const FILE = 'murka-wand-handle.gcode';
+  const none: ReadonlySet<string> = new Set();
+  const marked: ReadonlySet<string> = new Set(['runout']);
+  function status(
+    state: string,
+    sensor: { enabled: boolean; filament_detected: boolean },
+    filename = FILE,
+  ) {
+    return { print_stats: { state, filename }, [SENSOR]: sensor };
+  }
+  const onFull = { enabled: true, filament_detected: true };
+  const onEmpty = { enabled: true, filament_detected: false };
+  const offFull = { enabled: false, filament_detected: true };
+  const offEmpty = { enabled: false, filament_detected: false };
+
+  it('marks a sensor that sees no filament while it is on during a job', () => {
+    expect(ranOutSensors(none, status('printing', onFull), status('printing', onEmpty))).toEqual(
+      new Set(['runout']),
+    );
+    expect(ranOutSensors(none, status('printing', onEmpty), status('paused', onEmpty))).toEqual(
+      new Set(['runout']),
+    );
+  });
+
+  it('marks a sensor that is turned off in the same update as the runout', () => {
+    expect(ranOutSensors(none, status('printing', onFull), status('paused', offEmpty))).toEqual(
+      new Set(['runout']),
+    );
+  });
+
+  it('keeps the mark after a PAUSE macro turns the sensor off', () => {
+    expect(ranOutSensors(marked, status('paused', onEmpty), status('paused', offEmpty))).toEqual(
+      new Set(['runout']),
+    );
+  });
+
+  it('does not mark a sensor that was already off', () => {
+    expect(ranOutSensors(none, status('printing', offFull), status('paused', offEmpty))).toEqual(
+      new Set(),
+    );
+    expect(ranOutSensors(none, status('paused', offFull), status('paused', offEmpty))).toEqual(
+      new Set(),
+    );
+  });
+
+  it('keeps the mark when the sensor sees filament again while paused', () => {
+    expect(ranOutSensors(marked, status('paused', offEmpty), status('paused', offFull))).toEqual(
+      new Set(['runout']),
+    );
+    expect(ranOutSensors(marked, status('paused', onEmpty), status('paused', onFull))).toEqual(
+      new Set(['runout']),
+    );
+  });
+
+  it('drops the mark when the job goes from paused back to printing', () => {
+    expect(ranOutSensors(marked, status('paused', offFull), status('printing', onFull))).toEqual(
+      new Set(),
+    );
+    expect(ranOutSensors(none, status('paused', onFull), status('printing', onEmpty))).toEqual(
+      new Set(['runout']),
+    );
+  });
+
+  it('drops the mark of a sensor that sees filament again while the print runs on', () => {
+    const flickered = ranOutSensors(none, status('printing', onFull), status('printing', onEmpty));
+    expect(flickered).toEqual(new Set(['runout']));
+    const runsOn = ranOutSensors(
+      flickered,
+      status('printing', onEmpty),
+      status('printing', onFull),
+    );
+    expect(runsOn).toEqual(new Set());
+    // A pause by hand later on is a plain pause.
+    expect(ranOutSensors(runsOn, status('printing', onFull), status('paused', offFull))).toEqual(
+      new Set(),
+    );
+  });
+
+  it('forgets every mark when no job runs or another file starts', () => {
+    for (const state of ['standby', 'complete', 'cancelled', 'error']) {
+      expect(ranOutSensors(marked, status('paused', offEmpty), status(state, offEmpty))).toEqual(
+        new Set(),
+      );
+    }
+    expect(
+      ranOutSensors(
+        marked,
+        status('paused', offEmpty),
+        status('printing', offEmpty, 'barsik-laser-mouse.gcode'),
+      ),
+    ).toEqual(new Set());
+  });
+
+  it('does not mark a new file from a sensor that was on in an older job', () => {
+    expect(
+      ranOutSensors(
+        none,
+        status('printing', onFull),
+        status('paused', offEmpty, 'barsik-laser-mouse.gcode'),
+      ),
+    ).toEqual(new Set());
+  });
+
+  it('drops the mark when the print ran on between two paused states, as after a reconnect', () => {
+    const before = mergeStatus(status('paused', offFull), { print_stats: { print_duration: 600 } });
+    const after = mergeStatus(status('paused', offEmpty), { print_stats: { print_duration: 900 } });
+    expect(ranOutSensors(marked, before, after)).toEqual(new Set());
+    // A pause keeps the print time still, so the mark stays without a resume in between.
+    expect(ranOutSensors(marked, before, { ...before, [SENSOR]: offEmpty })).toEqual(marked);
+  });
+
+  it('does not take an earlier print of the same file for this one', () => {
+    const before = mergeStatus(status('printing', onFull), {
+      print_stats: { print_duration: 3000 },
+    });
+    const after = mergeStatus(status('paused', offEmpty), { print_stats: { print_duration: 60 } });
+    expect(ranOutSensors(none, before, after)).toEqual(new Set());
+    expect(ranOutSensors(marked, before, after)).toEqual(new Set());
+  });
+
+  it('marks nothing outside a job', () => {
+    expect(ranOutSensors(none, status('standby', onFull), status('standby', onEmpty))).toEqual(
+      new Set(),
+    );
   });
 });
 

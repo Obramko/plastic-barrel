@@ -72,12 +72,17 @@ export interface PrinterHealth {
   softwareWarnings: string[];
 }
 
+/** Why a job is paused, as far as the printer's readings show (spec 4.5.10). */
+export type PauseCause = 'runout';
+
 export interface JobSnapshot {
   state: JobState;
   filename: string | null;
   progress: number | null;
   printDurationS: number | null;
   estimatedTotalS: number | null;
+  /** Null while the job is not paused or the readings do not show why. */
+  pauseCause: PauseCause | null;
 }
 
 /** What an adapter knows about a printer right now, in our own terms. */

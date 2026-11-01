@@ -427,6 +427,14 @@ export const PrinterView = Type.Object({
       progress: Nullable(Type.Number()),
       printDurationS: Nullable(Type.Number()),
       estimatedTotalS: Nullable(Type.Number()),
+      pauseCause: Nullable(
+        Type.Union([Type.Literal('runout')], {
+          description:
+            "Why the job is paused, when the printer's readings show it: `runout` when a filament " +
+            'sensor that was switched on saw the filament end during this job and the print has ' +
+            'not resumed since. Null while the job is not paused or the cause is unknown.',
+        }),
+      ),
     }),
     heaters: Type.Array(
       Type.Object({

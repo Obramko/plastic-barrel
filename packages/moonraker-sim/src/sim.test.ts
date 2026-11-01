@@ -384,6 +384,38 @@ describe('MoonrakerSim', () => {
     });
   });
 
+  it('turns the runout sensor off after a runout pause when its PAUSE macro does so', async () => {
+    const { sim, client } = await setup();
+    await client.call('server.connection.identify', { api_key: 'cat-key' });
+    const sensor = 'filament_switch_sensor runout';
+    await client.call('printer.objects.subscribe', {
+      objects: { [sensor]: null, print_stats: ['state'] },
+    });
+    sim.setPauseMacroDisablesSensor(true);
+    sim.setStatus({ print_stats: { state: 'printing' } });
+    await client.flush();
+    client.notifications.length = 0;
+
+    sim.setFilament(false);
+    await client.flush();
+    const updates = client.notifications
+      .filter((n) => n.method === 'notify_status_update')
+      .map((n) => n.params[0]);
+    expect(updates).toEqual([
+      { [sensor]: { filament_detected: false }, print_stats: { state: 'paused' } },
+      { [sensor]: { enabled: false } },
+    ]);
+    const query = await client.call('printer.objects.query', {
+      objects: { [sensor]: null, print_stats: ['state'] },
+    });
+    expect(query.result).toMatchObject({
+      status: {
+        [sensor]: { filament_detected: false, enabled: false },
+        print_stats: { state: 'paused' },
+      },
+    });
+  });
+
   describe('bed mesh', () => {
     const FRESH = [
       [0.01, 0.02, 0.03],

@@ -3,6 +3,7 @@
  * Ports 17101-17104, API key `dev-key`. One prints, one heats, one idles with its filament sensor
  * switched off and one prints into hardware trouble every few minutes: a hot host, an overheating
  * stepper driver, low voltage, and a filament runout that pauses the print until a new spool goes in.
+ * Its PAUSE macro turns the runout sensor off, as some printers' macros do, and RESUME turns it on.
  * Each lists a camera that the simulator serves at `/webcam/`: a live MJPEG stream, a snapshot of a
  * stream the browser cannot play, one the browser cannot reach, and a stream turned on its side.
  */
@@ -43,6 +44,8 @@ troubled.setWebcams([
     flip_horizontal: true,
   },
 ]);
+// Its PAUSE macro turns the runout sensor off; the RESUME below turns it back on (spec 4.5.10).
+troubled.setPauseMacroDisablesSensor(true);
 troubled.setWarnings(['Unparsed config option "purr" detected in section [server]']);
 
 printing.setFileMetadata('cat-wand-handle.gcode', { estimated_time: 3600 });
@@ -79,10 +82,12 @@ setInterval(() => {
     throttledBits: phase >= 300 && phase < 360 ? 0x50005 : tick >= 300 ? 0x50000 : 0,
   });
   troubled.setDriverStatus('stepper_x', phase >= 180 && phase < 240 ? { otpw: 1 } : {});
-  // The spool runs out and the print pauses; two minutes later a new spool goes in and it resumes.
+  // The spool runs out and the print pauses; a new spool goes in after 90 s and a person resumes the
+  // print 30 s later. RESUME turns the sensor back on.
   if (phase === 420) troubled.setFilament(false);
+  if (phase === 510) troubled.setFilament(true);
   if (phase === 540) {
-    troubled.setFilament(true);
+    troubled.setFilamentSensorEnabled(true);
     troubled.setStatus({ print_stats: { state: 'printing' } });
   }
   if (phase < 420 || phase >= 540) {
