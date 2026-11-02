@@ -1,6 +1,7 @@
 # plastic-barrel: scheduler
 
 Design for M3, 28 October 2026. The owner settled every decision in it on 27 and 28 October 2026.
+Revised on 2 November 2026 for plates that serve several orders (9.5 to 9.8, spec 4.3.18).
 
 Every statement has a number, as in the farm manager design (`2026-10-25-farm-manager-design.md`, "the
 spec" below). This document works out the spec's sections 4.3 (scheduling), 4.4 (power budget) and
@@ -51,7 +52,8 @@ scheduler never stops a running print.
 
 {2.2} One output per ready printer:
 
-- `start`: the plate and the order it serves, when pre-heat begins, when the print is sent, the
+- `start`: the plate and its allocation, the orders it serves and the parts each gets (9.5), when
+  pre-heat begins, when the print is sent, the
   expected end, the round that clears it, the expected idle time, the plate likely to follow it, and
   the reasons (section 11);
 - `wait`: one reason, such as "no plate matches its tags, loaded filament and queues" or "print block
@@ -81,8 +83,9 @@ interface (spec 4.3.9) if the simulation on real history shows it matters.
 
 {3.4} For each printer the step:
 
-1. lists the candidates: plates of orders with remaining demand, from queues the printer serves, that
-   match its tags and loaded filament (spec 4.3.1);
+1. lists the candidates: plates that yield a part an order with remaining demand needs, where the
+   order comes from a queue the printer serves, that match its tags and loaded filament (spec 4.3.1),
+   each with its allocation (9.5);
 2. finds the earliest power slot for its pre-heat (section 7);
 3. plays every candidate forward: pre-heat, print, a spool swap if the spool runs out, the round that
    clears it, then the plate likely to follow (6.6);
@@ -97,7 +100,8 @@ interface (spec 4.3.9) if the simulation on real history shows it matters.
 {3.5} A start with a pre-heat in the future reserves the printer. Later runs may change the plate until
 pre-heat begins, but only when the new choice saves at least the minimum saving to replace a
 reservation (`reservationMinSavingMin`, 15 minutes by default). When the run was caused by a deadline at
-risk or a presence change, that limit does not apply (SQ19). Once the bed heats, the choice holds, and
+risk or a presence change, that limit does not apply (SQ19). A reservation keeps the allocation it was
+chosen with, and its parts lower the demand of every order in it (9.5). Once the bed heats, the choice holds, and
 only a person can switch or cancel it (spec 4.2.11).
 
 Example: Tiger holds a reservation for a scratching post base. After an unrelated event, a run finds
@@ -390,11 +394,13 @@ Blocked time is not part of it either (5.5).
 
 {6.2} Ranking, highest first:
 
-1. an order whose forecast misses its deadline (6.8);
-2. queue priority, then order priority (1 is highest);
+1. a plate that serves an order whose forecast misses its deadline (6.8); among these, a plate whose
+   every part goes to orders at risk first (9.7);
+2. queue priority, then order priority (1 is highest), of the highest-priority order the plate serves
+   from the printer's queues (9.6);
 3. cost;
 4. a part that another printer finishes in the same round (spec 4.3.16), as a tie-break only (SQ11);
-5. the smallest surplus over the remaining demand (spec 4.3.6);
+5. the smallest surplus over the remaining demand of every order the plate serves (spec 4.3.6, 9.2);
 6. the plate id, so the result is stable.
 
 {6.3} The rule. A lower-priority candidate replaces the current pick when it saves at least N of idle
@@ -442,7 +448,9 @@ real start. Only one plate is looked at
 - A swap that looks like a big saving can turn out small once the next plate is counted. In section 10
   the small printers save 1 h 40 min, not 8 h 15 min.
 
-{6.7} Nothing replaces an order whose deadline is at risk, except another order at risk (SQ3). N set to
+{6.7} Nothing replaces an order whose deadline is at risk, except another order at risk (SQ3). Between
+two plates that both serve an order at risk, the one that ranks lower by 9.7 replaces the other only by
+saving N, as a step down in priority does. N set to
 infinity turns the rule off and leaves pure priority; N set to 0 makes the scheduler minimise idle time
 and use priority only to break ties.
 
@@ -453,7 +461,8 @@ order can override; it absorbs a printer failing along the way. It warns the own
 `deadlineWarningLeadH` (24 hours by default, D6), which the farm sets and an order can override. Each
 order's verdict is computed without the boost its own flag would give it, so a flag does not flap; a
 flag stays until the order is done or its deadline has passed, and clears only when the replay without
-the boost makes it with the margin.
+the boost makes it with the margin. The replay allocates every plate as 9.5 does, so a combined plate
+brings each order it serves closer to done.
 Spreading the remaining work evenly over the fitting printers is not enough: in the draft's
 simulation such a forecast flagged an order only after a day of other work and the order missed its
 deadline.
@@ -511,12 +520,58 @@ cost, the plate whose parts another printer finishes in the same round wins. In 
 someone clears every finish within the tolerance, most costs are zero, and this tie-break decides often.
 
 {9.2} Surplus (spec 4.3.6) is the next tie-break: a plate of two mouse shells beats a plate of eight
-when two are left.
+when two are left. Surplus is what the plate's allocation leaves to no order (9.5).
 
-{9.3} Each choice consumes the order's remaining demand at once, so the next printer in the same run
-sees what is left (spec 4.3.13: work in progress counts).
+{9.3} Each choice consumes the remaining demand of every order in its allocation at once, so the next
+printer in the same run sees what is left (spec 4.3.13: work in progress counts).
 
 {9.4} Balanced kits and part by part (spec 4.3.7) are one more ranking key, between priority and cost.
+
+{9.5} Allocation. People print in kits, so one plate may yield parts that several orders need: a cat
+wand handle and a scratching post base on one bed (spec 4.3.18). For a candidate on a printer, the
+engine hands out each part the plate yields, count by count:
+
+1. to orders from the queues the printer serves, then to the other orders of the farm;
+2. within each group, to orders whose deadline is at risk first, then by queue priority, order
+   priority and the order's age, the order in which batches take stock (spec 4.3.15);
+3. each order taking at most its remaining demand of that part, and only parts its colour rules accept
+   for the loaded spool (M2a design 7).
+
+A part may split: of six A clips, two go to the cat wands and four to the next order that needs them.
+What is left goes to no order and is the plate's surplus. A plate whose allocation gives nothing to an
+order of the printer's queues is no candidate. Orders outside the printer's queues take parts only so
+that no other printer prints them again; they never make a plate a candidate or set its rank. Example:
+Luna serves only the queue "Wands". The plate "handle + post base" gives its handle to the cat wand
+order and its base to the scratching post order in the queue "Posts", which Tiger prints, so Tiger does
+not print that base a second time.
+
+The allocation is fixed when the start is chosen. A reservation keeps it, and the dispatch job turns it
+into batches when it creates the run (M2b design 11.1). A busy printer's run carries its allocation, and
+M2a counts it in each order's demand as running work (M2a design 3.1), so the engine never consumes a
+running print again.
+
+{9.6} A plate that serves several orders ranks by the highest priority among the orders of the
+printer's queues it serves (owner, 2 November 2026). Example: "handle + post base" serves the cat wands
+(priority 1.1) and the scratching posts (2.1), so it ranks as 1.1, level with "Wand handles x4". Cost,
+same-part rounds and surplus then decide between them as for any two plates of one priority. When an
+order the plate serves is at risk, that order ranks it, as the allocation order of 9.5 already puts it
+first; explanations call the order that ranks a plate its lead order.
+
+{9.7} When an order's forecast misses its deadline, a plate whose every part goes to orders at risk
+ranks above a plate that spends part of its bed on orders that are on time or on no order (owner, 2
+November 2026). Surplus counts of a part the late order needs do not spoil it: "Wand handles x4" when
+two handles are left still counts. With two orders at risk, a plate that serves only those two counts
+too. The plate has to fit the printer now; the printer does not wait for it. Both plates still rank
+above every plate that serves no order at risk, and the lower one replaces the higher one only by
+saving N (6.7).
+
+Example: the cat wands are at risk. On Luna, "Wand handles x4" ends at 23:15 and idles until 08:00
+(8 h 45 min); "handle + post base" ends at 22:40 and is cleared in the 23:00 round. Handles x4 ranks
+first. The combined plate saves 8 h 25 min, more than N of 2 hours, so it goes first. With N at 10
+hours, handles x4 prints.
+
+{9.8} Explanations name every order a plate serves and what each gets. The order that set the rank
+comes first.
 
 ## 10. Worked example
 
@@ -616,6 +671,14 @@ Ginger: Laser mouse shells x8 (Laser mice, priority 2.1), pre-heat at 20:00
 ends 21:40, cleared 22:00 (idle 20 min)
 then likely Wand handles x4 until 01:25 (idle 6 h 35 min)
 skipped Wand handles x4 (Cat wands, priority 1.1): still cleared at 08:00 after this plate
+```
+
+A plate for two orders:
+
+```text
+Luna: Handle + post base (Cat wands, priority 1.1: 1 handle; Scratching posts, priority 2.1: 1 base), pre-heat at 19:40
+ends 22:40, cleared 23:00 (idle 20 min)
+passed over Wand handles x4 (Cat wands at risk, priority 1.1): would end at 23:15 and idle 8 h 45 min; this choice saves 8 h 25 min
 ```
 
 A changed reservation and a block read:
@@ -740,6 +803,12 @@ not on shift gets none (4.9).
 (4.1a), the drop-in and spool change settings (4.2, 4.13), the farm block's zone (5.1), the frozen
 confirmation (5.4), the deadline margin (6.8), the settings of 12.1 added that day, the permissions of
 13.1, and the latch after any restart or reconnect (spec 4.1.4).
+
+{D9} On 2 November 2026 the owner settled plates for several orders (9.5 to 9.8) and accepted these
+calls of the designer: orders outside the printer's queues take parts but never set a rank (9.5); a
+plate counts as one for the late order when every part type goes to orders at risk, surplus counts
+allowed (9.7); a lower-ranked plate at risk replaces a higher one only by saving N (6.7); and no new
+ranking key: cost, same-part rounds and surplus decide between plates of one priority (9.6).
 
 ## 16. Left to the builder
 

@@ -161,7 +161,8 @@ one feather clip A and one feather clip B. A BOM line may carry a spare margin, 
 {3.8} **Plate.** A gcode file for a printer profile (required tags, nozzle, material, colour) that yields
 a set of parts: one handle plus one of each clip, or six A clips. Slicer metadata fills in the
 requirements, and the user can adjust them. A plate maps the object names in its gcode
-(`EXCLUDE_OBJECT_DEFINE`) to parts. Several plates may produce the same part.
+(`EXCLUDE_OBJECT_DEFINE`) to parts. Several plates may produce the same part. A plate may yield parts of
+different products, and one print of it may serve several orders (4.3.18).
 
 {3.9} **Order.** N products (or N loose parts) in a queue, with a priority, an optional deadline, a
 total quantity and a batch size. Example: 100 kits per box out of several thousand. An order turns into
@@ -174,7 +175,8 @@ wands"). Where the items came from does not matter; the counter only tells the s
 to print.
 
 {3.11} **Print run.** One plate printed on one printer. It has a lifecycle (4.2), its own clear token,
-an ETA and a good/rejected count per part.
+an ETA, a good/rejected count per part and an allocation: how many of each part go to which batch, of
+one order or several. Parts it allocates to no batch go to stock (4.3.18).
 
 {3.12} **Round.** A planned operator visit at which several printers are expected to be ready. The
 scheduler forms rounds as it goes (4.3.4).
@@ -381,9 +383,9 @@ history. A hold covers the whole farm; holding chosen printers only stays in the
 The M3 scheduler design (`2026-10-28-scheduler-design.md`) works out this section, 4.4 and 4.5.7 in
 detail, together with print blocks. Where they disagree, that document wins.
 
-{4.3.1} Candidates. When a printer becomes available, the candidates are plates that belong to an order
-with remaining demand in an open batch, come from a queue this printer serves, match the printer's tags,
-nozzle and loaded filament, and pass every guard. Batches open and close as described in 4.3.13 to
+{4.3.1} Candidates. When a printer becomes available, the candidates are plates that yield a part an
+order with remaining demand in an open batch needs, where that order comes from a queue this printer
+serves, that match the printer's tags, nozzle and loaded filament, and pass every guard. Batches open and close as described in 4.3.13 to
 4.3.15.
 
 {4.3.2} Idle cost. For each candidate the scheduler computes the expected idle time: from the plate's
@@ -399,7 +401,8 @@ Delay is measured at the round that clears the higher-priority parts: a lower-pr
 first for free when they still reach the same round. A second setting chooses whether each step down
 the list pays N on its own or the cheapest candidate that saves N against the top one wins. An order
 whose forecast misses its deadline moves above all priorities, and only another such order can replace
-it; otherwise a low-priority queue with an urgent deadline would never run.
+it; otherwise a low-priority queue with an urgent deadline would never run. A plate that serves several
+orders ranks as 4.3.18 says.
 
 {4.3.4} Rounds. The scheduler groups predicted finishes into rounds, inside the stretches when people
 are at the farm. Rounds are at least a minimum interval apart (for example 90 minutes), and a round
@@ -421,8 +424,8 @@ first and last round. There are no fixed round times.
 of the day. With closing at 23:00 and opening at 08:00, a 2-hour plate at 20:00 followed by a 10-hour
 plate at 22:00 beats a 3¼-hour plate that ends at 23:15 and then idles all night.
 
-{4.3.6} Overproduction. The scheduler prefers plates whose output fits the remaining demand, and uses a
-larger plate when nothing else closes the gap. The surplus goes to stock.
+{4.3.6} Overproduction. The scheduler prefers plates whose output fits the remaining demand of the
+orders they serve, and uses a larger plate when nothing else closes the gap. The surplus goes to stock.
 
 {4.3.7} Order of parts within a batch is a queue setting. "Balanced kits" prefers plates that move
 complete kits forward, so the farm does not print every clip before the first handle. "Part by part"
@@ -465,6 +468,28 @@ on the farm, a location, a place or a printer, with a note and a policy: how lon
 into it, whether pre-heat may begin before it ends, and whether prints start by themselves after it or
 wait for a person to confirm the start. The scheduler never stops a running print; it warns instead.
 The scheduler design covers blocks in its section 5.
+
+{4.3.18} Plates for several orders. People print in kits: one cat wand handle and one scratching post
+base on one bed, often for different products and orders. One print of such a plate serves every order
+that needs its parts. The owner settled this on 2 November 2026 (Q6).
+
+- When a print is created, its parts are allocated. Orders from the queues the printer serves come
+  first, then the other orders of the farm. Within each group, orders whose deadline is at risk come
+  first, then queue priority, order priority and the order's age, the order in which batches take
+  stock (4.3.15). A part may split: two of six A clips go to the cat wands, four to another order. An
+  order gets only the parts its colour rules accept (M2a design). Parts no order needs go to stock.
+- While the print runs, its allocation lowers the demand of every order in it, so no other printer
+  prints those parts again. The allocation is fixed when the run is created; when its parts land, a
+  finished batch passes them on as M2a 3.4 says.
+- Only orders from the printer's queues make a plate a candidate. A plate ranks by the highest
+  priority among those of them it serves.
+- When an order's forecast misses its deadline, a plate whose every part goes to orders at risk ranks
+  above a plate that spends part of its bed on other orders. So when a sliced plate with only the parts
+  the late order needs fits the printer, the scheduler takes it to make the deadline, and combined
+  plates rank lower. A combined plate that also serves the late order may still go first when it
+  saves the idle-time threshold of 4.3.3, like any step down in priority.
+
+The scheduler design works this out in its section 9.
 
 ### 4.4 Power budget
 
@@ -1491,3 +1516,6 @@ Spoolman instances), 4.10 (findings from the printer survey).
 {Q4} "Needs check" latch: 4.1.4 and 4.1.6.
 
 {Q5} Licence: 9.8.
+
+{Q6} Plates for several orders: 3.8, 3.11, 4.3.18. The owner answered on 2 November 2026 and accepted
+the designer's defaults that came with the question.

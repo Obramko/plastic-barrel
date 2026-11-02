@@ -61,6 +61,13 @@ end time of a run before it prints, confirming from the console and the bot, the
 write guard and the candidates by feed. The tasks below point there. M2c still needs the same pass
 once its spec is approved.
 
+**Checked against plates for several orders (2 November 2026).** One print may now serve several
+orders (spec {4.3.18}, scheduler spec 9.5 to 9.8, M2a spec 3.8). The engine change is its own plan,
+`docs/superpowers/plans/2026-11-02-multi-order-plates.md`: a candidate carries an allocation of the
+plate's parts to orders, a reservation keeps it, and ranking follows the owner's two rules. Below,
+`RunningPrint`, `Dispatcher.openRun`, the reservations table and Task 7.4's tests take the allocation
+where they took one order.
+
 An independent review of the first version of this plan (30 October 2026) found 5 critical, 21
 important and 15 minor issues. The section "Review" at the end says what happened to each; the
 resolutions are folded into the holes and tasks below.
@@ -359,8 +366,8 @@ export interface RunningPrint {
   /** Null for an external print with no known version. */
   plateId: string | null;
   versionId: string | null;
-  orderId: string | null;
-  batchId: string | null;
+  /** Where the parts go (M2a spec 3.8): one line per batch and part; empty when no batch takes them. */
+  allocation: Array<{ orderId: string; batchId: string; partId: string; count: number }>;
   /** Parts the print will deliver, by part id; empty for an external print. */
   yields: Record<string, number>;
   /** Kept for the rounds' same-part rule: the keys of `yields`. */
@@ -369,18 +376,19 @@ export interface RunningPrint {
   endsAt: Date;
   /** Grams the running print still needs, from the file and progress; null when unknown. */
   filamentRemainingG: number | null;
-  /** The slot printing now, the filament on it and the order's rules for the roles it prints. */
-  slot: { slot: number; filamentId: string | null; roles: Array<{ partId: string; rule: RoleRule }> } | null;
+  /** The slot printing now, the filament on it and each allocated order's rules for the roles it prints. */
+  slot: { slot: number; filamentId: string | null; roles: Array<{ orderId: string; partId: string; rule: RoleRule }> } | null;
 }
 
 /** What a dispatch job asks a printer to do (spec 4.2.1 to 4.2.3). Built by M2b in `packages/api/src/dispatcher.ts`, except `runMeasurement`. */
 export interface Dispatcher {
   /**
-   * Creates the printer's run before the first step, for `orderId`, with the oldest open batch of that
-   * order that needs a part the plate yields and accepts the loaded filament; null when no batch does
-   * (M2b 4.1, 11.1 item 1). The later methods act on this run. The M2b plan names the run methods.
+   * Creates the printer's run before the first step, turning the reservation's allocation to orders
+   * into batches by M2a spec 3.8: within each order, its oldest open batches that need the part and
+   * accept the loaded filament. Null when the order that set the plate's rank (`leadOrderId`) gets
+   * nothing (M2b 4.1, 11.1 item 1). The later methods act on this run. The M2b plan names the run methods.
    */
-  openRun(printerId: string, plate: SchedulerPlate, orderId: string): Promise<{ runId: string; batchId: string } | null>;
+  openRun(printerId: string, plate: SchedulerPlate, allocation: Allocation, leadOrderId: string): Promise<{ runId: string; allocation: RunningPrint['allocation'] } | null>;
   /** Ends the printer's open run before its print starts, `cancelled` or `error` with the reason. */
   endRun(printerId: string, outcome: 'cancelled' | 'error', reason: string): Promise<void>;
   /**
@@ -444,8 +452,8 @@ Settled by M2b:
   M2b. A plate with a `pause` slot starts only after a person confirms (6.1); a plate for several tools
   or a multi-material unit is never a candidate and starts by hand (6.2). Spools per tool and per
   lane, and the scheduler planning with them, are the owner's backlog item {12.4ay} (M2b section 15).
-- **What a running print delivers.** `RunningPrint` carries `runId`, `versionId`, `orderId`, `batchId`
-  and `yields` (section 11). `RunningWork` is implemented from runs (4.3). An external print has
+- **What a running print delivers.** `RunningPrint` carries `runId`, `versionId`, `allocation` and
+  `yields` (section 11). `RunningWork` is implemented from runs (4.3). An external print has
   `plateId: null` and empty `yields` (4.4).
 - **Runout advice and mixing.** `RunningPrint.slot` carries the filament on the printing slot and the
   rules of the roles it prints (section 11), so the advice of Phase 6 reads `mixing`: without it, a
@@ -1490,7 +1498,7 @@ pause-change plate and a two-tool plate.
 
 ### Task 7.1: The input builder
 
-**Files:** Modify `packages/api/src/scheduler-input.ts` to produce the whole `SchedulerInput`: plates and orders from M2a's `CatalogInputSource` (M2a plan Task 15), spare spools from M2a's Spoolman directory (`spareSpoolsOf`), each printer's spool with its `filamentId` (6.3, M2a plan Task 6), queues (M2c), running prints (from M2b's runs: `RunningPrint` with its `runId`, `versionId`, `orderId`, `batchId`, `yields` and `slot`; a `printing` run of an external file has `plateId: null`; a printer with a run before `printing`, or `unclear`, is busy and never ready, with `endsAt` estimated as M2b 11.1 item 2 says: now, plus what is left of `preheatS`, plus `startMeshS`, plus the plate's `durationS`, an invalid `Date` when that is unknown; a printer whose dispatch job has opened its run is busy with that run, not `reserved`, so its parts count once, through `RunningWork` (I17)), spools (6.3), power holds (6.2), blocks (4.1), presence expanded to the replay horizon (2.3), people with `printers.operate` only (I13), values (1.1), measurements from `bedLevel` (`measuring` when `bedLevel.running` is set), `allowed` from the `filterCandidates` hook.
+**Files:** Modify `packages/api/src/scheduler-input.ts` to produce the whole `SchedulerInput`: plates and orders from M2a's `CatalogInputSource` (M2a plan Task 15), spare spools from M2a's Spoolman directory (`spareSpoolsOf`), each printer's spool with its `filamentId` (6.3, M2a plan Task 6), queues (M2c), running prints (from M2b's runs: `RunningPrint` with its `runId`, `versionId`, `allocation`, `yields` and `slot`; a `printing` run of an external file has `plateId: null`; a printer with a run before `printing`, or `unclear`, is busy and never ready, with `endsAt` estimated as M2b 11.1 item 2 says: now, plus what is left of `preheatS`, plus `startMeshS`, plus the plate's `durationS`, an invalid `Date` when that is unknown; a printer whose dispatch job has opened its run is busy with that run, not `reserved`, so its parts count once, through `RunningWork` (I17)), spools (6.3), power holds (6.2), blocks (4.1), presence expanded to the replay horizon (2.3), people with `printers.operate` only (I13), values (1.1), measurements from `bedLevel` (`measuring` when `bedLevel.running` is set), `allowed` from the `filterCandidates` hook.
 
 **Delegate:** strong. Every "never heat this printer" rule is decided where this task maps views to states (I2).
 
@@ -1503,7 +1511,7 @@ pause-change plate and a two-tool plate.
 
 ### Task 7.2: Reservations in the database
 
-**Files:** Create `packages/db/src/reservations.ts`, tests, `migrations/00NN-scheduler-reservations.ts` (`scheduler_reservations(printer_id pk, plate_id, plate_version_id, order_id, heat_at, print_at, ends_at, awaits_confirmation, confirmed_at, confirmed_by, frozen, preheat_sent_at, decision jsonb, created_at)`).
+**Files:** Create `packages/db/src/reservations.ts`, tests, `migrations/00NN-scheduler-reservations.ts` (`scheduler_reservations(printer_id pk, plate_id, plate_version_id, order_id (the order that set the rank), allocation jsonb (the `Allocation` of the multi-order plan), heat_at, print_at, ends_at, awaits_confirmation, confirmed_at, confirmed_by, frozen, preheat_sent_at, decision jsonb, created_at)`).
 
 A reservation has an order and no batch; the run gets its batch when the job opens it (M2b 11.1, item 1).
 
@@ -1594,7 +1602,8 @@ A reservation has an order and no batch; the run gets its batch when the job ope
   `a cancel during the bed wait never sends the print`, `a cancel after startPrint was sent sends no
   heater command`, `an external print on a reserved printer keeps its heaters` (I3), `a pre-heat that
   never reaches temperature times out, switches off and latches the printer`, `the run gets the oldest
-  open batch of the reserved order that needs the plate`, `a reservation whose order no longer needs
+  open batches of each reserved order that need the plate's parts`, `a "handle + post base" reservation
+  opens a run with a batch of each order`, `a reservation whose lead order no longer needs
   the plate opens no run and decides again`, `a target dropped by the firmware ends the
   job`, `nothing is sent to a measuring printer` (C4), `no pre-heat before a confirmation`, `a refused
   start switches off and waits without a latch`, `an upload is skipped when the manager's record shows this

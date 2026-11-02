@@ -7,11 +7,14 @@ milestone M2 ({11.3} of the main design, `2026-10-25-farm-manager-design.md`), a
 
 M2b takes gcode files in, reads them, turns them into plate versions, puts them on printers and
 starts prints, by hand from the manager and later for the M3 scheduler. It records each print as a
-run that knows its plate version, order, batch and filaments. It stores files with the file storage
+run that knows its plate version, the batches its parts go to and its filaments. It stores files with the file storage
 layer (`2026-10-30-file-storage-design.md`, F21). It does not mark rejects, repeat prints, clear with
 a token or recover after a restart; section 13 lists what M2c must know.
 
 Values the owner did not rule on are marked **[default]** and listed in section 16.
+
+Revised on 2026-11-02: a run allocates its parts to batches of one order or several (M2a decision 13,
+M2a 3.8), where it used to print for one order and one batch.
 
 Where this document and the main design disagree, this document wins. It replaces the path template
 of {4.6.4} and the "only under its configured paths" rule of {4.6.6} (decisions 7 and 8), and it adds
@@ -49,8 +52,9 @@ the confirmation step to {4.11.3} (decisions 3 and 4).
    are not supported in M2b.
 10. A plate version keeps its file as long as the version exists. A person may delete the file of an
     old version that no queued or running work uses. Automatic cleanup goes to the backlog.
-11. A manual start proposes the open batch that needs the plate, in the order M2a uses for stock; a
-    person may pick another batch or none.
+11. A manual start proposes which open batches get the plate's parts, in the order M2a uses for stock;
+    a person may pick another batch or none for each part. (Revised on 2026-11-02 from one batch per
+    run, M2a 3.8.)
 12. A manual start never refuses because of the spool. It warns about an incompatible filament, a colour
     the batch does not accept and a spool that may run short, and lets the person decide.
 13. A print block and the power budget can both be overridden at a manual start, after a warning. For
@@ -285,8 +289,9 @@ A print run ({3.11}) is one print on one printer. It records:
 
 - the printer with a copy of its name, so the run survives deleting an archived printer (printer archive
   design), and the plate version when the file is known;
-- the order and the batch it prints for, both optional (decision 11); a start by the scheduler gets
-  its batch when the run is created (11.1, item 1);
+- its allocation: how many of each part go to which batch, of one order or several, or to none
+  (decision 11, M2a 3.8); a start by the scheduler gets its batches when the run is created (11.1,
+  item 1);
 - the yields of the version at the time, so that later version changes do not alter it;
 - its source: `manager` (started from the manager), `printer` (a file of the manager's started from the
   printer's screen or another client, 4.4) or `external` (a file the manager does not know);
@@ -318,8 +323,8 @@ one id, or several when the slot changed filament during the print (M2a decision
 ### 4.3 What a run delivers
 
 M2a counts parts that running prints will deliver as `running` (M2a 3.1) through its `RunningWork` port,
-which returns nothing until M2b. M2b implements it: a run that has a batch counts the version's yields
-for that batch from the moment it is created, waiting for power included, until its parts land or it
+which returns nothing until M2b. M2b implements it: each line of a run's allocation counts for its
+batch from the moment the run is created, waiting for power included, until its parts land or the run
 ends without parts. **[default]**
 
 Until M2c adds outcomes, M2b settles runs this way:
@@ -335,8 +340,8 @@ M2c replaces this with the clearing outcome, rejects and `exclude_object` (secti
 When a print starts without the manager, the adapter sees the file name in `print_stats.filename`.
 
 - A path the manager recorded (3.2), with the same size and time, or a print that announces the
-  version through the marker: the run's source is `printer` and its version is known. It has no order
-  or batch, so its parts go to free stock (M2a 9.2).
+  version through the marker: the run's source is `printer` and its version is known. It has no
+  allocation, so its parts go to free stock (M2a 9.2).
 - Anything else is an `external` run with no version. M2c lets a person map it later (M2a 9.2).
 
 ## 5. Starting a print by hand
@@ -355,10 +360,12 @@ either way (decision 13).
 ### 5.2 What the start dialog chooses
 
 - Plate: only plates whose newest version is printable and whose profile is the printer's.
-- Batch: the dialog proposes the open batch that has demand for a part the plate yields, taking
-  queue priority, then order priority, then the order's age, as M2a 3.3 does for stock. The person may
-  pick another open batch that needs one of the plate's parts, or "no order", in which case the parts
-  go to free stock.
+- Allocation: the dialog proposes, for each part the plate yields, the open batches that get it, by
+  M2a 3.8 with orders in the order of M2a 3.3 (queue priority, order priority, the order's age). A
+  plate of a cat wand handle and a scratching post base shows two lines: "1 handle: batch 2 of Cat
+  wands" and "1 base: batch 1 of Scratching posts". The person may pick another open batch that needs
+  the part, or "no order", in which case that part goes to free stock. Started from an order's page,
+  the dialog puts that order first.
 - Spools: for a plate with one slot, the printer's loaded spool. For several tools, one spool
   per tool (6.2). Each choice uses the spool picker of M2a decision 2: compatible spools first, then
   unknown and incompatible ones, marked.
@@ -386,9 +393,10 @@ The dialog never refuses because of a spool (decision 12). For each slot it may 
 
 - The spool's filament is not linked to the slot's filament profile. The person
   chooses "save this compatibility" (`filaments.map`) or "this time only" (M2a decision 2).
-- The batch's colour rule does not accept the filament. The dialog says
+- A batch's colour rule does not accept the filament. The dialog says
   "pink ears will not count for batch 2 of Cat Café" and offers another batch that accepts it, "no
-  order", or starting anyway; then the parts land as M2a 3.4 says.
+  order", or starting anyway; then the parts land as M2a 3.4 says. The proposal of 5.2 already skips
+  such batches; the warning comes when the person picks one.
 - Spoolman's remaining weight is below the slot's grams: "about 30 g left, the plate
   needs 45 g: a spool change during the print". Spoolman tends to overcount use ({4.5.4}), and the
   filament sensor, not the estimate, says whether filament is there.
@@ -405,7 +413,7 @@ The dialog never refuses because of a spool (decision 12). For each slot it may 
 ### 5.7 The start sequence
 
 A start, by hand or later by M3, runs these steps for one printer under one lock. The run is created
-first, with its order and batch (4.1).
+first, with its allocation (4.1).
 
 1. Upload the file when the printer lacks it (3.2).
 2. Claim the power slot, or wait for one, unless overridden (5.6).
@@ -485,7 +493,7 @@ tool or per multi-material lane, and the scheduler's use of them, are backlog it
 | `files.upload` | uploading gcode from the browser or the API | admin, operator |
 | `files.confirm` | confirming or discarding uploads, deleting an old version's file | admin, operator |
 | `files.distribute` | "Distribute to printers" | admin, operator |
-| `prints.start` | starting a print by hand, choosing its batch and its spools | admin, operator |
+| `prints.start` | starting a print by hand, choosing its allocation and its spools | admin, operator |
 | `prints.override` | starting through a print block or over the power budget | admin |
 | `slicer.keys` | creating, showing and replacing slicer endpoint keys | admin |
 
@@ -517,7 +525,8 @@ Each is a route of the public API and a function in core.
 - Distribute a plate's newest version to printers; read which printers have which version.
 - List the plates a printer can print now, with the reasons for the others; list the printers that can
   print a plate.
-- Start a print by hand with a plate version, a batch or none, spools per slot and the overrides;
+- Start a print by hand with a plate version, an allocation (possibly empty), spools per slot and the
+  overrides;
   cancel a start that has not reached the printer.
 - Read runs: by printer, by order, by batch, by plate version; read one with its filaments and changes.
 - Pick a spool for the next slot of a paused pause-change run.
@@ -559,8 +568,8 @@ export interface RunningPrint {
   /** Null for an external print with no known version. */
   plateId: string | null;
   versionId: string | null;
-  orderId: string | null;
-  batchId: string | null;
+  /** Where the parts go (M2a 3.8): one line per batch and part; empty when no batch takes them. */
+  allocation: Array<{ orderId: string; batchId: string; partId: string; count: number }>;
   /** Parts the print will deliver, by part id; empty for an external print. */
   yields: Record<string, number>;
   /** Kept for the rounds' same-part rule: the keys of `yields`. */
@@ -572,8 +581,15 @@ export interface RunningPrint {
   endsAt: Date;
   /** Grams the running print still needs, from the file and progress; null when unknown. */
   filamentRemainingG: number | null;
-  /** The slot printing now, the filament on it and the order's rules for the roles it prints. */
-  slot: { slot: number; filamentId: string | null; roles: Array<{ partId: string; rule: RoleRule }> } | null;
+  /**
+   * The slot printing now, the filament on it and, for every order in the allocation, that order's
+   * rules for the roles the slot prints.
+   */
+  slot: {
+    slot: number;
+    filamentId: string | null;
+    roles: Array<{ orderId: string; partId: string; rule: RoleRule }>;
+  } | null;
 }
 ```
 
@@ -589,20 +605,23 @@ What Phase 7 of M3 changes:
   than one `tool` slot, or any `unit` slot, is never a candidate in M2b. This replaces M2a plan R24's
   rule of "more than one slot needs a person" (11.1, item 6).
 - The runout advice of Phase 6 reads `RunningPrint.slot`: without mixing, a replacement must be in the
-  same group as `slot.filamentId`.
+  same group as `slot.filamentId`. With several orders in the allocation, a replacement must suit the
+  rule of each of them; when none suits all, the advice names the one that suits the order that comes
+  first in the allocation. **[default]**
 
 ### 11.1 What the M2b plan must carry
 
 Checking the M3 plan against this spec left six points open. The owner settled them on 31 October
 2026; the M2b plan carries each one.
 
-1. A start by the scheduler gets its batch when the run is created. The scheduler reserves a plate
-   for an order and knows no batches. Its dispatch job creates the run when it begins, after any
-   confirmation and before the upload, and picks the batch by the rule of 5.2 within the reserved
-   order: the oldest open batch of that order that needs a part the plate yields and accepts the
-   loaded spool's filament. When no open batch of the order needs those parts any more, for example
-   because stock covered them, the job stops and the scheduler decides again. The `Dispatcher` gains a
-   step that creates the run with its order and batch and one that ends it before the print starts;
+1. A start by the scheduler gets its batches when the run is created. The scheduler reserves a plate
+   with an allocation to orders (scheduler design 9.5) and knows no batches. Its dispatch job creates
+   the run when it begins, after any confirmation and before the upload, and turns the allocation into
+   batches by M2a 3.8: within each order, its oldest open batches that need the part and accept the
+   loaded spool's filament. Parts an order no longer needs, for example because stock covered them, go
+   to none. When the order that set the plate's rank gets nothing, the job stops and the scheduler
+   decides again. (Revised on 2026-11-02 from one order and one batch.) The `Dispatcher` gains a
+   step that creates the run with its allocation and one that ends it before the print starts;
    its other methods act on the printer's open run. The method names are the plan's.
 2. Before `printing`, a run's `RunningPrint.endsAt` is an estimate, recomputed at every decision run:
    now, plus what is left of the printer's `preheatMin`, plus its `startMeshMin`, plus the version's
@@ -646,6 +665,7 @@ New tables, each with `describeTable` in its migration:
 - `slicer_endpoints`: profile, address segment, key hash, created and replaced at;
 - `printer_files`: printer, path, version, hash, size, modification time, uploaded at (3.2);
 - `print_runs`: the run of 4.1;
+- `print_run_allocations`: run, batch, part and count, one row per line of the allocation (M2a 3.8);
 - `print_run_slots` and `print_run_spool_changes`: the filaments of 4.2.
 
 `stock_movements.run_id` gets its foreign key to `print_runs` (M2a plan R15). `docs/schema.md` is
@@ -660,7 +680,7 @@ regenerated with them.
 - Service files ("Plate cleared", "Spool replaced", {4.2.8}) go to printers through M2b's upload, at a
   fixed path in the root, and are recorded in `printer_files` so they are never taken for external
   prints.
-- "Repeat" ({4.2.10}) is a start of the same version through 5.7 with no batch (M2a 9.2).
+- "Repeat" ({4.2.10}) is a start of the same version through 5.7 with an empty allocation (M2a 9.2).
 - Reconciliation ({4.7}) finds runs by Moonraker job id and path, closes those that ended while the
   manager was away, and adopts a running print as a `printer` or `external` run (4.4).
 - Queues decide which printers the scheduler uses. A manual start ignores queues: any printer of the
@@ -682,7 +702,7 @@ regenerated with them.
   timeout, a refused start, an unclear start, a cancel during pre-heat, a pause change with a spool
   picked for the next slot, a start on Twins with a spool per tool.
 - `RunningWork` is tested with M2a's order book: a run waiting for power counts, a cancelled run stops
-  counting, a cleared run lands its parts.
+  counting, a cleared run lands its parts, a "handle + post base" run counts for two orders' batches.
 - Memory stays flat while a large file is uploaded and while it goes to a printer (F21 section 4).
 
 ## 15. Backlog items
@@ -711,7 +731,8 @@ Each of these is **[default]** and can be changed.
 | Waiting uploads | wait until confirmed or discarded, never expire (2.4) |
 | Path template | `{customer}/{plate} v{version}`, shared folder "Shared" (3.1) |
 | Uploads to printers | 2 at a time, one retry after a checksum failure (3.3) |
-| Running work | a run with a batch counts from its creation, waiting for power included (4.3) |
+| Running work | each allocation line counts for its batch from the run's creation, waiting for power included (4.3) |
+| Runout advice for several orders | a replacement suits every order's rule, else the first order's (11) |
 | Settling a run before M2c | complete: every part good when the plate is cleared; cancelled or error: nothing (4.3) |
 | Pre-heat with several slots | the highest first-layer bed temperature (5.7) |
 | `fileBackendGcode` | `disk` (section 7) |

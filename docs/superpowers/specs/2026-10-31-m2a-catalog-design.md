@@ -1,6 +1,7 @@
 # M2a catalog: design
 
-Status: designed with the owner on 2026-10-31. Nothing here is built yet. It is the first third of
+Status: designed with the owner on 2026-10-31 and revised on 2026-11-02 for prints that serve
+several orders (decision 13, 3.8). Nothing here is built yet. It is the first third of
 milestone M2 ({11.3} of the main design, `2026-10-25-farm-manager-design.md`), which is split into M2a
 catalog, M2b files and printing, and M2c queues and their consequences. Backlog item {12.4ar} points here.
 
@@ -51,6 +52,9 @@ counter of complete kits in {3.10} and {4.11.2} (decision 10) and adds colour to
 11. An order has one deadline, as `SchedulerOrder.deadline` has. An early first box is a separate order.
 12. There is no stock of complete kits. "There are 10 spare cat wands" adds 10 handles, 10 feather clips
     A and 10 feather clips B to part stock.
+13. One print may deliver parts to batches of several orders: people print in kits, a cat wand handle
+    and a scratching post base on one bed (2 November 2026, main design {4.3.18}). A run carries an
+    allocation of its parts to batches (3.8).
 
 Backlog items that came up: an order group (12.4as), creating several orders at once with a date and a
 quantity each (12.4at), and an integration with the Orca slicer's cloud (12.4au).
@@ -213,8 +217,7 @@ For an open batch B and a part P:
 
 - need = required + margin;
 - have = the parts in lots held by B;
-- running = parts of P that prints in progress will deliver to B (the run says which batch it prints
-  for, see 9.1);
+- running = parts of P that prints in progress allocate to B (3.8, 9.1);
 - remaining(B, P) = max(0, need − have − running).
 
 A complete or closed batch has no remaining. The order's demand for P is the sum over its open batches.
@@ -236,9 +239,11 @@ within a batch, older lots go first. **[default]**
 
 ### 3.4 Good parts landing
 
-A print run delivers its good parts to the batch it was printing for. When that batch is complete or
-closed, they go to the next open batch of the same order that needs that part and accepts the
-filament; when there is none, to free stock. **[default]**
+A print run delivers its good parts by its allocation (3.8): each line to its batch. When that batch is
+complete or closed, the line's parts go to the next open batch of the same order that needs that part
+and accepts the filament; when there is none, to free stock. **[default]** Parts the run allocated to no
+batch land in free stock, and 3.3 hands them on. When a run delivers fewer good parts than it
+allocated, the lines lose parts as 9.2 says for rejects.
 
 ### 3.5 Closing a batch
 
@@ -265,6 +270,28 @@ not stopped ({4.3.17}); their parts go to free stock when they land. **[default]
 Parts, products, plates and customers that anything refers to (a BOM line, a plate version, an order, a
 lot, a movement, a run) are archived, never deleted ({4.11.6}). Anything nothing refers to can be
 deleted. Archived parts and products cannot be put in new orders; an archived plate gives M3 nothing.
+
+### 3.8 Allocating a run's parts
+
+When a run is created, every part the plate version yields is allocated to batches, count by count.
+Orders take parts in a given preference order, and within an order its open batches take them oldest
+first. A batch takes at most its remaining (3.1), and only parts whose filament its colour rules accept
+for the spool the run starts with. A part may split between batches and orders: of six A clips, two go
+to batch 2 of the cat wands and four to batch 1 of another order. What no batch takes is allocated to
+none and lands in free stock.
+
+The preference order comes from whoever starts the run:
+
+- A start by the scheduler brings the orders and the parts each gets (scheduler design 9.5). The
+  dispatch job turns them into batches when it creates the run (M2b design 11.1). Demand may have
+  dropped since the decision, for example because stock covered it; parts an order no longer needs go
+  to none. When the order that set the plate's rank gets nothing, the job stops and the scheduler
+  decides again.
+- A manual start proposes the allocation with orders in the order of 3.3, and a person may change the
+  batch of each part or choose none (M2b design 5.2).
+
+The allocation is fixed once the run exists. It is what `running` counts (3.1) and what landing
+follows (3.4). **[default]**
 
 ## 4. Settings
 
@@ -305,7 +332,10 @@ The API names capabilities, not screens. Each one is a route in the public API a
 - Read stock per part, per lot and per filament; correct a lot or add one by hand, with a note; add
   stock as kits of a product ("10 spare cat wands" adds the BOM quantities of each part).
 - Read the movements of a part, a lot, a batch or an order.
-- Record good parts from a print run against a batch, and take them back (for M2c's rejects).
+- Propose the allocation of a plate version's parts for a spool, by the preference order of 3.3 or one
+  the caller gives (3.8).
+- Record good parts from a print run against the batches of its allocation, and take them back (for
+  M2c's rejects).
 - Build M3's catalog input: printable plates and the demand of active orders (section 7).
 
 Events on the event stream: `order_changed` with the order id, raised on creating, changing, pausing,
@@ -396,8 +426,15 @@ person: it may reserve such a plate only for a start that a person confirms, whe
 decision 2 runs. **[default]** Without mixing, a predicted runout needs a replacement spool in the same
 group; with mixing, any group will do.
 
+A plate may serve several orders (decision 13). The types above do not change for it: the engine
+allocates a plate's parts across `SchedulerOrder.demand` (scheduler design 9.5), and a part goes to an
+order only when the loaded spool suits that order's rule for every role of the part. The allocation
+travels with the reservation to the dispatch job, which turns it into batches (3.8).
+
 What Phase 7 of M3 changes in code: `model.ts` takes the types above; `candidates.ts` (`fits`,
-`consume`, `surplus`) matches spools against slots and role rules and counts demand per `PartDemand`;
+`consume`, `surplus`, and the allocation of the engine plan for plates that serve several orders,
+`docs/superpowers/plans/2026-11-02-multi-order-plates.md`) matches spools against slots and role rules
+and counts demand per `PartDemand`;
 the runout advice of Phase 6 reads `mixing`; the explanations gain "no loaded filament matches the
 order's colours" and "filament profile has no compatible filaments yet".
 
@@ -421,8 +458,8 @@ New tables, each with `describeTable` in its migration: `customers`, `parts`, `p
   the yields follow), and how each slot is fed when the file says so (tool, multi-material lane, pause
   change). It creates filament profiles it has not seen.
 - The role map of 2.5 is part of confirming an upload, next to the object-to-part map.
-- A print run records the plate version, the order and the batch it prints for, and its yields, so 3.1
-  can count running work. `RunningPrint` alone does not carry the order.
+- A print run records the plate version, its allocation (3.8) and its yields, so 3.1 can count running
+  work. `RunningPrint` carries the allocation too.
 - A run records the filament of every slot it printed with, and every spool change during the print,
   so the parts it delivers carry the right filament per role (one id, or several when mixed).
 - The spool picker of decision 2 lives where spools are chosen: loading, a spool swap, a start
@@ -435,7 +472,9 @@ New tables, each with `describeTable` in its migration: `customers`, `parts`, `p
   the printers that serve it, the parts order (`balanced_kits` or `part_by_part`), the customer and the
   location.
 - Clearing records good parts through "record good parts from a run"; a reject marked at clearing or
-  later takes parts back through the same capability, which may reopen a complete batch (2.7). A reject
+  later takes parts back through the same capability, which may reopen a complete batch (2.7). When a
+  run allocated one part to several batches, a reject takes the part from the batch whose order came
+  last in the allocation, so the order that set the plate's rank keeps its parts. **[default]** A reject
   on a run whose batch is closed changes only stock: if the parts went to stock, the lot shrinks; if they
   went into the box, nothing changes. **[default]**
 - Rejects go back into demand by themselves, because a lower `have` raises `remaining` (3.1), unless
@@ -443,15 +482,18 @@ New tables, each with `describeTable` in its migration: `customers`, `parts`, `p
 - A repeat outside the queue ({4.2.10}) has no batch; its good parts go to free stock and from there to
   any batch that matches (3.3). **[default]**
 - An adopted external print with no known plate delivers no parts when it ends. A person can map it
-  later from the printer's history: pick the plate version, and optionally the order and batch, and
-  confirm the good parts; they land as in 3.4, or in free stock without a batch. A print recognised by
+  later from the printer's history: pick the plate version, and optionally an allocation (proposed as
+  in 3.8), and confirm the good parts; they land as in 3.4, or in free stock without a batch. A print recognised by
   its file delivers parts like any run, to free stock when no batch is known. **[default]**
 - `exclude_object` counts excluded objects as rejects of the parts they map to.
 
 ## 10. Testing
 
-- 3.1 to 3.4 are pure functions in core, tested with a fixed `Clock`: batch k+1 opening while prints
-  run, a failed print reopening demand, stock taken by priority, extras landing after a batch closed.
+- 3.1 to 3.4 and 3.8 are pure functions in core, tested with a fixed `Clock`: batch k+1 opening while
+  prints run, a failed print reopening demand, stock taken by priority, extras landing after a batch
+  closed, a "handle + post base" run counting as running work for a cat wand batch and a scratching
+  post batch, six A clips split two and four between two orders, a part whose filament one order's rule
+  refuses going to the next order, and a reject on a split run taken from the last order.
 - The colour match table of 2.8 is tested row by row, including a mixed lot against an order without
   mixing.
 - Resolving modes into filament ids is tested with a fake Spoolman filament list: a named colour with
@@ -462,7 +504,8 @@ New tables, each with `describeTable` in its migration: `customers`, `parts`, `p
 ## 11. Values the owner did not rule on
 
 Each of these is **[default]** and can be changed. The owner approved all of them on 2026-10-31, adding
-the rule preview to `colourMatchDeltaE` and the later mapping of external prints.
+the rule preview to `colourMatchDeltaE` and the later mapping of external prints. The rows on a run's
+allocation and rejects on a split run came with decision 13; the owner approved them on 2026-11-02.
 
 | Topic | Value |
 |---|---|
@@ -477,6 +520,8 @@ the rule preview to `colourMatchDeltaE` and the later mapping of external prints
 | Open batches | no limit beyond the covering rule (3.2) |
 | Who takes free stock first | queue priority, then order priority, then order age; older lots first (3.3) |
 | Parts landing on a finished batch | next open batch of the order that accepts them, else free stock (3.4) |
+| A run's allocation | fixed when the run is created; parts no batch takes go to none and land in free stock (3.8) |
+| Rejects on a split run | taken from the batch whose order came last in the allocation (9.2) |
 | Extras choice | preselected "back to stock"; extras leave from the newest lots (3.5) |
 | Closing an open batch | allowed after a confirmation (3.5) |
 | Order changes | quantity not below closed batches; batch size applies to unopened batches; a colour change releases lots that no longer match (3.6) |
