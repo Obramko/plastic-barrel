@@ -72,6 +72,7 @@ import {
   clearPlate,
   type JobState,
   type KlippyState,
+  latchNeedsCheck,
   type NeedsCheckReason,
   type PrinterMode,
   type PrinterRuntime,
@@ -448,6 +449,11 @@ function printerState(entry: Entry): PrinterState {
   };
 }
 
+/** Whether the printer needs a check it did not need before, or for another reason than before. */
+function newCheck(previous: PrinterRuntime, next: PrinterRuntime): boolean {
+  return next.needsCheck !== null && next.needsCheck.reason !== previous.needsCheck?.reason;
+}
+
 function storedRuntime(runtime: PrinterRuntime): StoredRuntime {
   return { ...runtime };
 }
@@ -533,8 +539,11 @@ export class FarmRuntime {
         null,
         new WarningTracker(open.get(printer.id) ?? [], startedAt),
       );
-      if (previousRunUnclean && entry.runtime.needsCheck === null) {
-        entry.runtime = { ...entry.runtime, needsCheck: { reason: 'unclean_shutdown' } };
+      const latched = previousRunUnclean
+        ? latchNeedsCheck(entry.runtime, 'unclean_shutdown')
+        : entry.runtime;
+      if (latched !== entry.runtime) {
+        entry.runtime = latched;
         this.#trackWaiting(entry);
         await this.#deps.store.saveRuntime(printer.id, storedRuntime(entry.runtime));
       }
@@ -1462,7 +1471,7 @@ export class FarmRuntime {
     await this.#publish(entry);
     if (visit) await this.#cameOnMyWay([entry.printer.location.id]);
 
-    if (previous.needsCheck === null && next.needsCheck !== null) {
+    if (newCheck(previous, next)) {
       await this.#notify(entry, 'needs_check');
     }
     const finished =
@@ -1715,7 +1724,7 @@ export class FarmRuntime {
         entry.runtime = change(previous);
         await this.#deps.store.saveRuntime(id, storedRuntime(entry.runtime));
         await this.#publish(entry);
-        if (previous.needsCheck === null && entry.runtime.needsCheck !== null) {
+        if (newCheck(previous, entry.runtime)) {
           await this.#notify(entry, 'needs_check');
         }
         return this.#view(entry);

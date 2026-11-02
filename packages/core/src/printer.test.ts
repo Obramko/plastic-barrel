@@ -5,6 +5,7 @@ import {
   clearNeedsCheck,
   clearPlate,
   initialRuntime,
+  type NeedsCheckReason,
   type PrinterRuntime,
   type PrinterSnapshot,
   plateInUse,
@@ -140,6 +141,67 @@ describe('needs check latch', () => {
       snapshot({ klippy: 'shutdown', job: job('cancelled') }),
     );
     expect(after.needsCheck).toEqual({ reason: 'print_cancelled' });
+  });
+
+  describe('a print started after the manager lost sight', () => {
+    const latched = (reason: NeedsCheckReason): PrinterRuntime => ({
+      ...connected,
+      needsCheck: { reason },
+      lastJobState: 'standby',
+    });
+
+    it('clears a restart or reconnected latch, since a person was at the printer', () => {
+      for (const regained of ['restart', 'reconnected'] as const) {
+        const seen = applySnapshot(connected, snapshot(), regained);
+        expect(seen.needsCheck).toEqual({ reason: regained });
+        const started = apply(seen, snapshot({ job: job('printing', 0) }));
+        expect(started.needsCheck).toBeNull();
+        expect(started.plateCleared).toBe(true);
+      }
+    });
+
+    it('clears a latch kept from before on the snapshot that regains sight', () => {
+      const started = applySnapshot(
+        latched('restart'),
+        snapshot({ job: job('printing') }),
+        'restart',
+      );
+      expect(started.needsCheck).toBeNull();
+    });
+
+    it('keeps every other reason until a person returns the printer', () => {
+      const kept: NeedsCheckReason[] = [
+        'first_connection',
+        'klipper_error',
+        'emergency_stop',
+        'print_failed',
+        'print_cancelled',
+        'left_out_of_service',
+        'unclean_shutdown',
+      ];
+      for (const reason of kept) {
+        expect(apply(latched(reason), snapshot({ job: job('printing') })).needsCheck).toEqual({
+          reason,
+        });
+      }
+    });
+
+    it('does not count a resume from pause as a start', () => {
+      const paused = { ...latched('restart'), lastJobState: 'paused' as const };
+      expect(apply(paused, snapshot({ job: job('printing') })).needsCheck).toEqual({
+        reason: 'restart',
+      });
+    });
+
+    it('gives way to a later event that a print start does not clear', () => {
+      const stopped = apply(latched('reconnected'), snapshot({ klippy: 'shutdown' }), snapshot());
+      expect(stopped.needsCheck).toEqual({ reason: 'emergency_stop' });
+      expect(apply(stopped, snapshot({ job: job('printing') })).needsCheck).toEqual({
+        reason: 'emergency_stop',
+      });
+      const repaired = setMode(setMode(latched('restart'), 'out_of_service'), 'auto');
+      expect(repaired.needsCheck).toEqual({ reason: 'left_out_of_service' });
+    });
   });
 
   describe('while out of service', () => {

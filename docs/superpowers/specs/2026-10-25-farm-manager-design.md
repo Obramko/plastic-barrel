@@ -198,7 +198,8 @@ service covers both broken and under maintenance and takes an optional reason.
 
 {4.1.3} The scheduler dispatches only to a printer that is in auto, idle and cleared.
 
-{4.1.4} A safety latch, "needs check", keeps a printer out of auto until a person explicitly returns it.
+{4.1.4} A safety latch, "needs check", keeps a printer out of auto until a person explicitly returns it
+(after a lost sight alone, until a print starts on it).
 It is set by a Klipper error or shutdown, an emergency stop, a failed or cancelled print, the printer's
 first connection, leaving out of service, any restart of the manager, and any lost and regained
 connection between the manager and the printer, in each case for a printer that is not printing or
@@ -208,6 +209,14 @@ neither the printer's state nor Moonraker's job history (which not every printer
 otherwise. A routine `FIRMWARE_RESTART` or `SAVE_CONFIG` over a live connection does not set the latch:
 the manager watched the whole time. The owner chose this over the earlier exemptions for clean restarts
 and short drops on 30 October 2026; a screen that makes the walk after a latch quick is in the backlog.
+
+After a restart of the manager or a lost connection, nothing is known to be wrong with the printer; it
+was only out of sight. A print that starts on it then clears the latch. The manager sends nothing to a
+latched printer, so whoever started the print took the printer on, and most of the time stood at it.
+Every other reason stays until a person returns the printer, because a print started from a slicer
+elsewhere says nothing about a failure, an emergency stop or a repair. Resuming a paused print is no
+start. When another reason comes up while the latch holds only a lost sight, it takes that reason's
+place and notifies again, so a print start cannot clear it. The owner chose this on 2 November 2026.
 
 While a printer is out of service, a Klipper error or shutdown and a failed or cancelled print set nothing: it
 is switched off, repaired and test-printed on purpose, and leaving that mode sets the latch with its own reason.

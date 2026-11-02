@@ -318,7 +318,8 @@ function online(job: JobState = 'standby'): PrinterSnapshot {
 
 /**
  * A printer the manager latched at an earlier restart and nobody has checked yet: a later restart
- * or reconnect changes nothing, so tests about other things are not drowned in latches.
+ * or reconnect changes nothing, so tests about other things are not drowned in latches. A print
+ * start clears it (spec 4.1.4).
  */
 const awaitingCheck: Partial<StoredPrinter> = {
   everConnected: true,
@@ -420,6 +421,23 @@ describe('FarmRuntime', () => {
     );
     expect(store.saved.get('a')?.needsCheck).toEqual({ reason: 'unclean_shutdown' });
     expect(farm.view('b')?.needsCheck).toEqual({ reason: 'unclean_shutdown' });
+  });
+
+  it('names an unclean shutdown over a check kept from a lost sight', async () => {
+    const { farm } = await setup([printer('a', awaitingCheck)], (s) => {
+      s.previousRunUnclean = true;
+    });
+    expect(farm.view('a')?.needsCheck).toEqual({ reason: 'unclean_shutdown' });
+  });
+
+  it('notifies again when an event takes over a check from a lost sight', async () => {
+    const { store, adapters, farm } = await setup([printer('a', awaitingCheck)]);
+    adapters.get('a')?.push({ ...online(), klippy: 'shutdown' });
+    await farm.whenIdle();
+    expect(farm.view('a')?.needsCheck).toEqual({ reason: 'emergency_stop' });
+    expect(store.notifications.map((n) => [n.kind, n.reason])).toEqual([
+      ['needs_check', 'emergency_stop'],
+    ]);
   });
 
   it('latches an idle printer after a clean restart and adopts one printing or paused', async () => {
@@ -3180,6 +3198,20 @@ describe('closing notifications', () => {
       ['cat-a', 'printer_offline', 'online'],
       ['cat-a', 'printer_online', null],
     ]);
+  });
+
+  it('closes a check after a lost sight once a print starts by hand', async () => {
+    const { store, adapters, farm } = await setup([
+      printer('a', { everConnected: true, lastJobState: 'standby', lastKlippy: 'ready' }),
+    ]);
+    adapters.get('a')?.push(online());
+    await farm.whenIdle();
+    expect(closings(store)).toEqual([['cat-a', 'needs_check', null]]);
+    adapters.get('a')?.push(online('printing'));
+    await farm.whenIdle();
+    expect(farm.view('a')?.needsCheck).toBeNull();
+    expect(store.saved.get('a')?.needsCheck).toBeNull();
+    expect(closings(store)).toEqual([['cat-a', 'needs_check', 'checked']]);
   });
 
   it('closes a light warning once the light is off', async () => {

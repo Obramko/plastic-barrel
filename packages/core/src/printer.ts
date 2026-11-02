@@ -185,8 +185,25 @@ export function technicalState(snapshot: PrinterSnapshot, runtime: PrinterRuntim
   return 'idle';
 }
 
-function latch(runtime: PrinterRuntime, reason: NeedsCheckReason): PrinterRuntime {
-  return runtime.needsCheck === null ? { ...runtime, needsCheck: { reason } } : runtime;
+/**
+ * Whether a print started on the printer clears a check with this reason (spec 4.1.4). Only a check
+ * for a lost sight does: the printer was not seen to fail, and a start the manager did not send
+ * means a person was there. Any other reason waits for a person to return the printer, since a
+ * start may also come from a slicer far away.
+ */
+function clearedByPrintStart(reason: NeedsCheckReason): boolean {
+  return reason === 'restart' || reason === 'reconnected';
+}
+
+/**
+ * Sets the check, keeping the first reason. A check for a lost sight gives way to any other reason,
+ * so a print start cannot clear what came after it.
+ */
+export function latchNeedsCheck(runtime: PrinterRuntime, reason: NeedsCheckReason): PrinterRuntime {
+  const current = runtime.needsCheck?.reason;
+  return current === undefined || (clearedByPrintStart(current) && !clearedByPrintStart(reason))
+    ? { ...runtime, needsCheck: { reason } }
+    : runtime;
 }
 
 /**
@@ -195,7 +212,7 @@ function latch(runtime: PrinterRuntime, reason: NeedsCheckReason): PrinterRuntim
  * a cancelled print on the way would only keep the first, stale reason and hide `left_out_of_service`.
  */
 function latchEvent(runtime: PrinterRuntime, reason: NeedsCheckReason): PrinterRuntime {
-  return runtime.mode === 'out_of_service' ? runtime : latch(runtime, reason);
+  return runtime.mode === 'out_of_service' ? runtime : latchNeedsCheck(runtime, reason);
 }
 
 const KLIPPY_LATCHES: Partial<Record<KlippyState, NeedsCheckReason>> = {
@@ -234,7 +251,7 @@ function foldSnapshot(runtime: PrinterRuntime, snapshot: PrinterSnapshot): Print
   }
   let next = runtime;
   if (!next.everConnected) {
-    next = latch({ ...next, everConnected: true }, 'first_connection');
+    next = latchNeedsCheck({ ...next, everConnected: true }, 'first_connection');
   }
 
   if (snapshot.klippy !== next.lastKlippy) {
@@ -266,7 +283,10 @@ function foldSnapshot(runtime: PrinterRuntime, snapshot: PrinterSnapshot): Print
       // whatever was printed so far.
       next = latchEvent({ ...next, plateCleared: false }, 'print_failed');
     } else if (jobState === 'printing' && previous !== 'paused') {
-      next = { ...next, plateCleared: true };
+      // The manager dispatches nothing to a latched printer, so this start came from elsewhere.
+      const reason = next.needsCheck?.reason;
+      const checked = reason !== undefined && clearedByPrintStart(reason);
+      next = { ...next, plateCleared: true, needsCheck: checked ? null : next.needsCheck };
     }
     next = { ...next, lastJobState: jobState };
   }
@@ -276,7 +296,7 @@ function foldSnapshot(runtime: PrinterRuntime, snapshot: PrinterSnapshot): Print
 export function setMode(runtime: PrinterRuntime, mode: PrinterMode): PrinterRuntime {
   const next = { ...runtime, mode };
   return runtime.mode === 'out_of_service' && mode !== 'out_of_service'
-    ? latch(next, 'left_out_of_service')
+    ? latchNeedsCheck(next, 'left_out_of_service')
     : next;
 }
 
