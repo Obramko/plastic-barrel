@@ -483,6 +483,149 @@ describe('FarmRuntime', () => {
     expect(farm.view('b')?.needsCheck).toBeNull();
   });
 
+  describe('when sight comes back', () => {
+    const printingBefore = {
+      everConnected: true,
+      lastJobState: 'printing' as const,
+      lastKlippy: 'ready' as const,
+    };
+    /** Online, but Klipper has not answered yet: the adapter has just identified itself. */
+    const notReadyYet: PrinterSnapshot = { ...emptySnapshot('online'), klippy: null };
+
+    /** A ready snapshot of a host that started at a fixed time. */
+    function seen(job: JobState, filename: string | null = null): PrinterSnapshot {
+      const snapshot = online(job);
+      return {
+        ...snapshot,
+        job: { ...snapshot.job, filename },
+        health: {
+          ...snapshot.health,
+          host: {
+            cpuTemperature: 45,
+            throttled: [],
+            throttledSinceBoot: [],
+            bootedAtS: 1_790_000_000,
+          },
+        },
+      };
+    }
+
+    it('adopts a printing printer after a restart once Klipper answers', async () => {
+      const { adapters, farm } = await setup([printer('a', printingBefore)]);
+      adapters.get('a')?.push(emptySnapshot('connecting'));
+      adapters.get('a')?.push(notReadyYet);
+      adapters.get('a')?.push(online('printing'));
+      await farm.whenIdle();
+      expect(farm.view('a')?.needsCheck).toBeNull();
+    });
+
+    it('adopts a printing printer after a short drop once Klipper answers', async () => {
+      const { adapters, farm, clock } = await setup([printer('a', printingBefore)]);
+      const adapter = fakeAdapter(adapters, 'a');
+      adapter.push(online('printing'));
+      await farm.whenIdle();
+      adapter.push(emptySnapshot('unreachable'));
+      clock.advance(5_000);
+      adapter.push(notReadyYet);
+      adapter.push({ ...notReadyYet, klippy: 'startup' });
+      adapter.push(online('printing'));
+      await farm.whenIdle();
+      expect(farm.view('a')?.needsCheck).toBeNull();
+    });
+
+    it('times the loss up to the snapshot that decides, by the clock', async () => {
+      const { adapters, farm, clock } = await setup([
+        printer('a', printingBefore),
+        printer('b', printingBefore),
+      ]);
+      for (const id of ['a', 'b']) fakeAdapter(adapters, id).push(online('printing'));
+      await farm.whenIdle();
+      for (const id of ['a', 'b']) fakeAdapter(adapters, id).push(emptySnapshot('unreachable'));
+      await farm.whenIdle();
+      clock.advance(9 * 60_000);
+      for (const id of ['a', 'b']) fakeAdapter(adapters, id).push(notReadyYet);
+      await farm.whenIdle();
+      clock.advance(60_000);
+      fakeAdapter(adapters, 'a').push(online('printing'));
+      await farm.whenIdle();
+      clock.advance(1_000);
+      fakeAdapter(adapters, 'b').push(online('printing'));
+      await farm.whenIdle();
+      expect(farm.view('a')?.needsCheck).toBeNull();
+      expect(farm.view('b')?.needsCheck).toEqual({ reason: 'reconnected' });
+    });
+
+    it('times a loss across a reload of the printer from when it began', async () => {
+      const { adapters, farm, clock } = await setup([printer('a', printingBefore)]);
+      fakeAdapter(adapters, 'a').push(online('printing'));
+      fakeAdapter(adapters, 'a').push(emptySnapshot('unreachable'));
+      await farm.whenIdle();
+      clock.advance(9 * 60_000);
+      await farm.reload('a');
+      clock.advance(2 * 60_000);
+      fakeAdapter(adapters, 'a').push(online('printing'));
+      await farm.whenIdle();
+      expect(farm.view('a')?.needsCheck).toEqual({ reason: 'reconnected' });
+    });
+
+    it('does not latch an idle printer after a drop of up to a minute with nothing changed', async () => {
+      const known = {
+        everConnected: true,
+        lastJobState: 'complete' as const,
+        lastKlippy: 'ready' as const,
+      };
+      const { adapters, farm, clock } = await setup([printer('a', known), printer('b', known)]);
+      // Both are seen once after the restart, which latches them; the check is then confirmed.
+      for (const id of ['a', 'b'])
+        fakeAdapter(adapters, id).push(seen('complete', 'cat-wand.gcode'));
+      await farm.whenIdle();
+      await farm.clearNeedsCheck(['a', 'b']);
+      for (const id of ['a', 'b']) fakeAdapter(adapters, id).push(emptySnapshot('unreachable'));
+      await farm.whenIdle();
+      clock.advance(60_000);
+      fakeAdapter(adapters, 'a').push(notReadyYet);
+      fakeAdapter(adapters, 'a').push(seen('complete', 'cat-wand.gcode'));
+      await farm.whenIdle();
+      clock.advance(1_000);
+      fakeAdapter(adapters, 'b').push(seen('complete', 'cat-wand.gcode'));
+      await farm.whenIdle();
+      expect(farm.view('a')?.needsCheck).toBeNull();
+      expect(farm.view('b')?.needsCheck).toEqual({ reason: 'reconnected' });
+    });
+
+    it('latches an idle printer after a short drop when its file or its host changed', async () => {
+      const known = {
+        everConnected: true,
+        lastJobState: 'complete' as const,
+        lastKlippy: 'ready' as const,
+      };
+      const { adapters, farm, clock } = await setup([printer('a', known), printer('b', known)]);
+      for (const id of ['a', 'b'])
+        fakeAdapter(adapters, id).push(seen('complete', 'cat-wand.gcode'));
+      await farm.whenIdle();
+      await farm.clearNeedsCheck(['a', 'b']);
+      for (const id of ['a', 'b']) fakeAdapter(adapters, id).push(emptySnapshot('unreachable'));
+      clock.advance(5_000);
+      fakeAdapter(adapters, 'a').push(seen('complete', 'laser-mouse.gcode'));
+      const rebooted = seen('complete', 'cat-wand.gcode');
+      fakeAdapter(adapters, 'b').push({
+        ...rebooted,
+        health: {
+          ...rebooted.health,
+          host: {
+            cpuTemperature: 45,
+            throttled: [],
+            throttledSinceBoot: [],
+            bootedAtS: 1_790_003_600,
+          },
+        },
+      });
+      await farm.whenIdle();
+      expect(farm.view('a')?.needsCheck).toEqual({ reason: 'reconnected' });
+      expect(farm.view('b')?.needsCheck).toEqual({ reason: 'reconnected' });
+    });
+  });
+
   it('does not latch a Klipper restart over a live connection', async () => {
     const known = {
       everConnected: true,
@@ -3207,6 +3350,30 @@ describe('closing notifications', () => {
     adapters.get('a')?.push(online());
     await farm.whenIdle();
     expect(closings(store)).toEqual([['cat-a', 'needs_check', null]]);
+    adapters.get('a')?.push(online('printing'));
+    await farm.whenIdle();
+    expect(farm.view('a')?.needsCheck).toBeNull();
+    expect(store.saved.get('a')?.needsCheck).toBeNull();
+    expect(closings(store)).toEqual([['cat-a', 'needs_check', 'checked']]);
+  });
+
+  it('closes a check left from a lost sight once the printer is found printing', async () => {
+    const { store, adapters, farm } = await setup(
+      [
+        printer('a', {
+          everConnected: true,
+          needsCheck: { reason: 'reconnected' },
+          lastJobState: 'printing',
+          lastKlippy: 'ready',
+        }),
+      ],
+      (s) => {
+        s.notifications = [{ ...stored('needs_check', { reason: 'reconnected' }), id: 'n1' }];
+      },
+    );
+    adapters.get('a')?.push({ ...emptySnapshot('online'), klippy: null });
+    await farm.whenIdle();
+    expect(farm.view('a')?.needsCheck).toEqual({ reason: 'reconnected' });
     adapters.get('a')?.push(online('printing'));
     await farm.whenIdle();
     expect(farm.view('a')?.needsCheck).toBeNull();

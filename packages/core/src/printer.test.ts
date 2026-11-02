@@ -4,11 +4,14 @@ import {
   canDispatch,
   clearNeedsCheck,
   clearPlate,
+  decidesSight,
   initialRuntime,
+  type LostSight,
   type NeedsCheckReason,
   type PrinterRuntime,
   type PrinterSnapshot,
   plateInUse,
+  type SightRegained,
   setMode,
   technicalState,
 } from './printer.ts';
@@ -51,24 +54,159 @@ function apply(runtime: PrinterRuntime, ...snapshots: PrinterSnapshot[]): Printe
 
 const connected = clearNeedsCheck(apply(initialRuntime, snapshot()));
 
+/** A regained sight whose loss the manager could not time, as after its own restart. */
+function unseen(reason: SightRegained): LostSight {
+  return { reason, lostMs: null, before: null };
+}
+
+/** The host the printer software runs on, started at the given Unix second. */
+function bootedAt(bootedAtS: number | null): PrinterSnapshot['health'] {
+  return {
+    host: { cpuTemperature: 45, throttled: [], throttledSinceBoot: [], bootedAtS },
+    drivers: [],
+    softwareWarnings: [],
+  };
+}
+
 describe('needs check latch', () => {
   it('latches on sight regained unless a print is running or paused', () => {
     for (const regained of ['restart', 'reconnected'] as const) {
-      expect(applySnapshot(connected, snapshot(), regained).needsCheck).toEqual({
+      expect(applySnapshot(connected, snapshot(), unseen(regained)).needsCheck).toEqual({
         reason: regained,
       });
-      expect(
-        applySnapshot(connected, snapshot({ klippy: 'startup' }), regained).needsCheck,
-      ).toEqual({ reason: regained });
       for (const state of ['printing', 'paused'] as const) {
         expect(
-          applySnapshot(connected, snapshot({ job: job(state) }), regained).needsCheck,
+          applySnapshot(connected, snapshot({ job: job(state) }), unseen(regained)).needsCheck,
         ).toBeNull();
       }
-      expect(
-        applySnapshot(connected, snapshot({ connection: 'unreachable' }), regained).needsCheck,
-      ).toBeNull();
     }
+  });
+
+  it('decides a regained sight only on a snapshot from a ready Klipper', () => {
+    const notReady = [
+      snapshot({ klippy: null }),
+      snapshot({ klippy: 'startup' }),
+      snapshot({ klippy: 'disconnected' }),
+      snapshot({ connection: 'unreachable', klippy: null }),
+    ];
+    for (const regained of ['restart', 'reconnected'] as const) {
+      for (const seen of notReady) {
+        expect(decidesSight(seen)).toBe(false);
+        expect(applySnapshot(connected, seen, unseen(regained)).needsCheck).toBeNull();
+      }
+    }
+    expect(decidesSight(snapshot())).toBe(true);
+  });
+
+  describe('a printer found printing or paused', () => {
+    const printing = apply(connected, snapshot({ job: job('printing') }));
+    const lost = (lostMs: number | null): LostSight => ({
+      reason: 'reconnected',
+      lostMs,
+      before: snapshot({ job: job('printing') }),
+    });
+
+    it('is adopted after a loss of up to ten minutes, and latched after a longer one', () => {
+      for (const state of ['printing', 'paused'] as const) {
+        const seen = snapshot({ job: job(state) });
+        expect(applySnapshot(printing, seen, lost(10 * 60_000)).needsCheck).toBeNull();
+        expect(applySnapshot(printing, seen, lost(10 * 60_000 + 1)).needsCheck).toEqual({
+          reason: 'reconnected',
+        });
+      }
+    });
+
+    it('is adopted after a restart of the manager, which cannot time the loss', () => {
+      expect(
+        applySnapshot(printing, snapshot({ job: job('printing') }), unseen('restart')).needsCheck,
+      ).toBeNull();
+    });
+
+    it('loses a check kept from an earlier lost sight', () => {
+      for (const reason of ['restart', 'reconnected'] as const) {
+        const stuck = { ...printing, needsCheck: { reason } };
+        expect(
+          applySnapshot(stuck, snapshot({ job: job('printing') }), unseen('restart')).needsCheck,
+        ).toBeNull();
+        expect(
+          applySnapshot(stuck, snapshot({ job: job('paused') }), lost(5_000)).needsCheck,
+        ).toBeNull();
+      }
+    });
+
+    it('keeps a check for any other reason', () => {
+      const failed = { ...printing, needsCheck: { reason: 'print_failed' as const } };
+      expect(
+        applySnapshot(failed, snapshot({ job: job('printing') }), unseen('restart')).needsCheck,
+      ).toEqual({ reason: 'print_failed' });
+    });
+
+    it('keeps a check from an earlier lost sight while the snapshot cannot decide', () => {
+      const stuck = { ...printing, needsCheck: { reason: 'reconnected' as const } };
+      expect(
+        applySnapshot(stuck, snapshot({ klippy: null }), unseen('restart')).needsCheck,
+      ).toEqual({ reason: 'reconnected' });
+    });
+  });
+
+  describe('an idle printer after a short loss', () => {
+    const idle = snapshot({ job: job('complete'), health: bootedAt(1_790_000_000) });
+    const finished = apply(connected, snapshot({ job: job('printing') }), idle);
+    const lost = (lostMs: number, before: PrinterSnapshot = idle): LostSight => ({
+      reason: 'reconnected',
+      lostMs,
+      before,
+    });
+
+    it('is not latched after up to a minute when nothing changed', () => {
+      expect(applySnapshot(finished, idle, lost(60_000)).needsCheck).toBeNull();
+      expect(applySnapshot(finished, idle, lost(60_001)).needsCheck).toEqual({
+        reason: 'reconnected',
+      });
+    });
+
+    it('is latched when the job state or the file changed', () => {
+      const cleared = snapshot({ job: { ...job('standby'), filename: null }, health: idle.health });
+      expect(applySnapshot(finished, cleared, lost(5_000)).needsCheck).toEqual({
+        reason: 'reconnected',
+      });
+      const other = snapshot({
+        job: { ...job('complete'), filename: 'laser-mouse.gcode' },
+        health: idle.health,
+      });
+      expect(applySnapshot(finished, other, lost(5_000)).needsCheck).toEqual({
+        reason: 'reconnected',
+      });
+    });
+
+    it('is latched when the host rebooted or does not say when it started', () => {
+      const rebooted = { ...idle, health: bootedAt(1_790_000_000 + 3_600) };
+      expect(applySnapshot(finished, rebooted, lost(5_000)).needsCheck).toEqual({
+        reason: 'reconnected',
+      });
+      const unknown = { ...idle, health: bootedAt(null) };
+      expect(applySnapshot(finished, unknown, lost(5_000, unknown)).needsCheck).toEqual({
+        reason: 'reconnected',
+      });
+    });
+
+    it('takes a boot time a second off, as the host reports it, for the same boot', () => {
+      const jitter = { ...idle, health: bootedAt(1_790_000_001) };
+      expect(applySnapshot(finished, jitter, lost(5_000)).needsCheck).toBeNull();
+    });
+
+    it('is latched when what it showed before the loss was not from a ready Klipper', () => {
+      const starting = { ...idle, klippy: 'startup' as const };
+      expect(applySnapshot(finished, idle, lost(5_000, starting)).needsCheck).toEqual({
+        reason: 'reconnected',
+      });
+    });
+
+    it('is latched after a restart of the manager, which cannot time the loss', () => {
+      expect(
+        applySnapshot(finished, idle, { reason: 'restart', lostMs: null, before: idle }).needsCheck,
+      ).toEqual({ reason: 'restart' });
+    });
   });
 
   it('first connection sets needs check once', () => {
@@ -152,7 +290,7 @@ describe('needs check latch', () => {
 
     it('clears a restart or reconnected latch, since a person was at the printer', () => {
       for (const regained of ['restart', 'reconnected'] as const) {
-        const seen = applySnapshot(connected, snapshot(), regained);
+        const seen = applySnapshot(connected, snapshot(), unseen(regained));
         expect(seen.needsCheck).toEqual({ reason: regained });
         const started = apply(seen, snapshot({ job: job('printing', 0) }));
         expect(started.needsCheck).toBeNull();
@@ -164,7 +302,7 @@ describe('needs check latch', () => {
       const started = applySnapshot(
         latched('restart'),
         snapshot({ job: job('printing') }),
-        'restart',
+        unseen('restart'),
       );
       expect(started.needsCheck).toBeNull();
     });

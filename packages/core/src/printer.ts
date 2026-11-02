@@ -126,6 +126,39 @@ export type NeedsCheckReason =
  */
 export type SightRegained = 'restart' | 'reconnected';
 
+/**
+ * What the manager knows of the time it could not see a printer, handed to the snapshot that decides
+ * whether the printer needs a check (spec 4.1.4, H11).
+ */
+export interface LostSight {
+  reason: SightRegained;
+  /**
+   * How long the manager could not see the printer, from the snapshot where the connection stopped
+   * being online to this one; null when nobody timed it, as after a restart of the manager.
+   */
+  lostMs: number | null;
+  /** The printer's last snapshot online before the loss; null when there is none. */
+  before: PrinterSnapshot | null;
+}
+
+/**
+ * The longest loss after which a printer found printing or paused is adopted as it is (spec 4.1.4).
+ * The owner chose the value on 2 November 2026; it becomes a setting later.
+ */
+export const ADOPT_PRINTING_MAX_MS = 10 * 60_000;
+
+/**
+ * The longest loss after which an idle printer that nothing changed on needs no check (spec 4.1.4).
+ * The owner chose the value on 2 November 2026; it becomes a setting later.
+ */
+export const IDLE_UNCHANGED_MAX_MS = 60_000;
+
+/**
+ * How far apart two boot times of a host may be and still be the same boot: the host gives its boot
+ * time as a sample time less its uptime, rounded to the second, so it moves by a second or so.
+ */
+const SAME_BOOT_TOLERANCE_S = 5;
+
 /** The farm-side state of a printer that survives restarts (spec 4.1). */
 export interface PrinterRuntime {
   mode: PrinterMode;
@@ -228,21 +261,65 @@ const JOB_LATCHES: Partial<Record<JobState, NeedsCheckReason>> = {
 const FINISHED_JOB_STATES: ReadonlySet<JobState> = new Set(['complete', 'cancelled', 'error']);
 
 /**
+ * Whether a snapshot can decide a regained sight (spec 4.1.4): only a ready Klipper's job data means
+ * something. Until such a snapshot arrives the regained sight waits; a Klipper found in shutdown or
+ * error latches with its own reason meanwhile.
+ */
+export function decidesSight(snapshot: PrinterSnapshot): boolean {
+  return snapshot.connection === 'online' && snapshot.klippy === 'ready';
+}
+
+/**
  * Folds a new adapter snapshot into the runtime state: the needs-check latch (spec 4.1.4) and whether
  * the plate is cleared (spec 4.2.5, 4.2.12). Snapshots taken while offline carry stale data and change
- * nothing, so a network or Moonraker drop never looks like a job transition. `regained` is set on the
- * first snapshot online after the manager could not see the printer: then a printer that is not
- * printing or paused is latched, since someone may have printed on it, cleared it or taken it apart
- * meanwhile, and one printing or paused is adopted as it is.
+ * nothing, so a network or Moonraker drop never looks like a job transition. `lost` is set while the
+ * manager has not seen the printer since it lost sight of it, and only a snapshot that `decidesSight`
+ * acts on it. A printer found printing or paused after a loss of at most `ADOPT_PRINTING_MAX_MS`, or
+ * after a restart of the manager, is adopted as it is, and a check kept from an earlier lost sight
+ * goes. An idle printer is let be after a loss of at most `IDLE_UNCHANGED_MAX_MS` when nothing changed
+ * meanwhile. Any other printer is latched, since someone may have printed on it, cleared it or taken
+ * it apart while the manager could not see it.
  */
 export function applySnapshot(
   runtime: PrinterRuntime,
   snapshot: PrinterSnapshot,
-  regained: SightRegained | null = null,
+  lost: LostSight | null = null,
 ): PrinterRuntime {
   const next = foldSnapshot(runtime, snapshot);
-  if (regained === null || snapshot.connection !== 'online' || plateInUse(snapshot)) return next;
-  return latchEvent(next, regained);
+  if (lost === null || !decidesSight(snapshot)) return next;
+  if (plateInUse(snapshot)) {
+    if (lost.lostMs === null || lost.lostMs <= ADOPT_PRINTING_MAX_MS) return clearLostSight(next);
+  } else if (unchangedAfterShortLoss(lost, snapshot)) {
+    return next;
+  }
+  return latchEvent(next, lost.reason);
+}
+
+/** Drops a check that only says the manager could not see the printer. */
+function clearLostSight(runtime: PrinterRuntime): PrinterRuntime {
+  const reason = runtime.needsCheck?.reason;
+  return reason !== undefined && clearedByPrintStart(reason)
+    ? { ...runtime, needsCheck: null }
+    : runtime;
+}
+
+/**
+ * Whether an idle printer came back from a short loss as it was: the same job state and file as
+ * before, on a host that did not boot meanwhile. A host that does not say when it booted may have.
+ */
+function unchangedAfterShortLoss(lost: LostSight, snapshot: PrinterSnapshot): boolean {
+  const { before } = lost;
+  if (lost.lostMs === null || lost.lostMs > IDLE_UNCHANGED_MAX_MS) return false;
+  if (before === null || !decidesSight(before)) return false;
+  const bootBefore = before.health.host?.bootedAtS ?? null;
+  const bootNow = snapshot.health.host?.bootedAtS ?? null;
+  return (
+    before.job.state === snapshot.job.state &&
+    before.job.filename === snapshot.job.filename &&
+    bootBefore !== null &&
+    bootNow !== null &&
+    Math.abs(bootNow - bootBefore) <= SAME_BOOT_TOLERANCE_S
+  );
 }
 
 function foldSnapshot(runtime: PrinterRuntime, snapshot: PrinterSnapshot): PrinterRuntime {

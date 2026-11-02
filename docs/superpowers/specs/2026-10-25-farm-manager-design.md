@@ -203,7 +203,8 @@ service covers both broken and under maintenance and takes an optional reason.
 It is set by a Klipper error or shutdown, an emergency stop, a failed or cancelled print, the printer's
 first connection, leaving out of service, any restart of the manager, and any lost and regained
 connection between the manager and the printer, in each case for a printer that is not printing or
-paused at that moment; a printer found printing or paused is adopted as a known state (4.2.12). While
+paused at that moment; a printer found printing or paused is adopted as a known state (4.2.12). The
+rules for a regained sight, with their time limits, follow below. While
 the manager could not see a printer, someone may have printed on it, cleared it or taken it apart, and
 neither the printer's state nor Moonraker's job history (which not every printer offers) can prove
 otherwise. A routine `FIRMWARE_RESTART` or `SAVE_CONFIG` over a live connection does not set the latch:
@@ -217,6 +218,19 @@ Every other reason stays until a person returns the printer, because a print sta
 elsewhere says nothing about a failure, an emergency stop or a repair. Resuming a paused print is no
 start. When another reason comes up while the latch holds only a lost sight, it takes that reason's
 place and notifies again, so a print start cannot clear it. The owner chose this on 2 November 2026.
+
+The first snapshot with Klipper ready decides a regained sight, since only then does the job data mean
+anything. Until it arrives the decision waits; a Klipper found in shutdown or error is latched for that
+reason meanwhile. The manager times the loss by its own clock, from the snapshot where the connection
+stopped being online to the snapshot that decides. A printer found printing or paused is adopted as it
+is after a loss of at most 10 minutes, and after a restart of the manager, which cannot time the loss.
+A latch that holds only an earlier lost sight is then lifted and its notification closes. After a
+longer loss a printing or paused printer is latched like an idle one. An idle printer is not latched
+after a loss of at most 1 minute when nothing changed meanwhile: it shows the same job state and file
+as before the loss, and its host reports the same boot time. A host that does not report its boot time
+may have rebooted, so that printer is latched. After a restart of the manager, a longer loss or any
+change, an idle printer is latched. The owner chose these rules and the 1 and 10 minute limits on
+2 November 2026; the limits become settings later.
 
 While a printer is out of service, a Klipper error or shutdown and a failed or cancelled print set nothing: it
 is switched off, repaired and test-printed on purpose, and leaving that mode sets the latch with its own reason.

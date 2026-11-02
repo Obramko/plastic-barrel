@@ -148,7 +148,10 @@ command was acknowledged; after a restart a reservation whose print is not runni
 and its heaters are switched off only when the bed's targets are the ones the farm set and no job
 runs (the one command the loop may send under the latch). A reserved printer found printing the
 reserved plate becomes that plate's print run (I17). A UI that makes the walk after a latch quick is
-backlog.
+backlog. On 2 November 2026 the owner narrowed this rule (spec 4.1.4): the first snapshot with Klipper
+ready decides; a printing or paused printer is adopted after a loss of at most 10 minutes or after a
+restart, which also lifts a latch left from an earlier lost sight; an idle printer is not latched after
+a loss of at most 1 minute when its job state, file and host boot time are unchanged.
 
 **H12. A confirmed start, then a changed reservation.** **[owner]** A start confirmation freezes the
 reserved plate. A later run that finds a better plate shows "a better plate is available, confirm

@@ -70,6 +70,7 @@ import {
   applySnapshot,
   clearNeedsCheck,
   clearPlate,
+  decidesSight,
   type JobState,
   type KlippyState,
   latchNeedsCheck,
@@ -315,8 +316,11 @@ interface Entry {
   offlineNotified: boolean;
   /** Since when an online printer has been unreachable; null while it is online. */
   unreachableSince: Date | null;
-  /** Why the manager has not seen the printer online since it last could; null while it can. */
-  regained: SightRegained | null;
+  /**
+   * Why and since when the manager has not seen the printer online with Klipper ready since it last
+   * could; null while it can. A snapshot that `decidesSight` settles it (spec 4.1.4).
+   */
+  sightLost: SightLoss | null;
   /** Since when the printer waits for a person; see `PrinterView.waitingSince`. */
   waitingSince: Date | null;
   temperatures: TemperatureHistory;
@@ -327,6 +331,15 @@ interface Entry {
   queue: Promise<void>;
   /** Set once the printer is archived; work still queued for it then does nothing. */
   retired: boolean;
+}
+
+/** A lost sight of a printer that no snapshot has decided yet. */
+interface SightLoss {
+  reason: SightRegained;
+  /** When the connection stopped being online; null when unknown, as after a restart. */
+  since: Date | null;
+  /** The last snapshot online before the loss; null when unknown. */
+  before: PrinterSnapshot | null;
 }
 
 /** What the farm remembers of one printer's bed level check. */
@@ -535,7 +548,7 @@ export class FarmRuntime {
     for (const printer of await this.#deps.store.listPrinters()) {
       const entry = await this.#open(
         printer,
-        'restart',
+        { reason: 'restart', since: null, before: null },
         null,
         new WarningTracker(open.get(printer.id) ?? [], startedAt),
       );
@@ -705,8 +718,14 @@ export class FarmRuntime {
         (candidate) => candidate.id === id,
       );
       if (printer !== undefined) {
-        // A new adapter: the manager does not know what happened while it reconnects.
-        await this.#open(printer, 'reconnected', waitingSince, warnings, bedBefore);
+        // A new adapter: the manager does not know what happened while it reconnects. A loss still
+        // undecided goes on from when it began.
+        const sightLost = existing?.sightLost ?? {
+          reason: 'reconnected',
+          since: this.#deps.clock.now(),
+          before: null,
+        };
+        await this.#open(printer, sightLost, waitingSince, warnings, bedBefore);
       } else if (existing !== undefined) {
         await this.#closeOpen(id, settlePrinter(this.#openNotifications.get(id) ?? [], null));
         await this.#announceRemoved(id);
@@ -1359,7 +1378,7 @@ export class FarmRuntime {
 
   async #open(
     printer: StoredPrinter,
-    regained: SightRegained,
+    sightLost: SightLoss,
     waitingSince: Date | null = null,
     warnings: WarningTracker = new WarningTracker(),
     bedBefore?: BedState['applied'],
@@ -1388,7 +1407,7 @@ export class FarmRuntime {
       cameras: [],
       offlineNotified: false,
       unreachableSince: null,
-      regained,
+      sightLost,
       waitingSince,
       temperatures: new TemperatureHistory(),
       warnings,
@@ -1442,9 +1461,30 @@ export class FarmRuntime {
   async #onSnapshot(entry: Entry, snapshot: PrinterSnapshot): Promise<void> {
     const previous = entry.runtime;
     const previousConnection = entry.snapshot.connection;
-    let next = applySnapshot(previous, snapshot, entry.regained);
-    if (snapshot.connection === 'online') entry.regained = null;
-    else if (previousConnection === 'online') entry.regained = 'reconnected';
+    const now = this.#deps.clock.now();
+    const lost = entry.sightLost;
+    let next = applySnapshot(
+      previous,
+      snapshot,
+      lost === null
+        ? null
+        : {
+            reason: lost.reason,
+            lostMs: lost.since === null ? null : now.getTime() - lost.since.getTime(),
+            before: lost.before,
+          },
+    );
+    // Only a ready Klipper's job data decides (spec 4.1.4); a loss stays open until then, and a second
+    // drop meanwhile does not restart it.
+    if (decidesSight(snapshot)) {
+      entry.sightLost = null;
+    } else if (
+      lost === null &&
+      previousConnection === 'online' &&
+      snapshot.connection !== 'online'
+    ) {
+      entry.sightLost = { reason: 'reconnected', since: now, before: entry.snapshot };
+    }
     // A plate that stops being clear holds a print that has just ended (spec 4.1.8).
     if (previous.plateCleared && !next.plateCleared) {
       next = { ...next, finishedAt: this.#deps.clock.now() };
