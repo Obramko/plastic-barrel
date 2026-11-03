@@ -123,6 +123,13 @@ removed them.
   measurements and configuration backups are kept. You can restore the printer from the archive."
 - The red "Delete printer" button leaves the printer settings. It lives at the bottom of an archived
   printer's page, behind the dialog above.
+- "Archive printer…" lives only in the printer settings, in the "Archive" section at the bottom, and no
+  longer in the header of the printer page. A person who may archive (`printers.archive`) but not change
+  printers (`printers.manage`) gets the "Printer settings" link too, and the settings page shows them
+  only the "Archive" section. For a person who may delete (`printers.delete`), the section adds that a
+  printer is deleted for good from its page in the archive, once it is archived. An active printer has
+  no delete button anywhere: deleting stays the second step after archiving (rule 5). Owner, 3 November
+  2026; plan `docs/superpowers/plans/2026-11-03-archive-in-printer-settings.md`.
 - Screens are designed through the `better-design` skill and its MCP (ADR 0010), checked against its review
   rules and shown on screen before they are handed over.
 

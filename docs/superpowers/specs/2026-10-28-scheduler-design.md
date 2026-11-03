@@ -715,6 +715,14 @@ be set, a default, and a description that the screen shows next to the control. 
 | `spoolChangeMinS`, `spoolChangeMaxS` | person: farm, user | 120, 300 | The shortest and longest time a person takes to change a spool (4.13). Shown as one control, like the clearing duration. |
 | `fullSpoolG` | farm only | 1000 | The weight assumed for a new spool after a swap when Spoolman does not say (8.2). |
 
+{12.1a} A printer takes each setting of 12.1 from its own levels: the value that the printer's
+settings route (`GET /api/printers/:id/settings`) gives, resolved over the printer, its place, its
+location, its profile and the farm as the setting's levels allow. No decision combines the values of
+several printers, since every decision is about one printer. For example, with the farm's swap
+threshold at 120 minutes and the location "Cattery" at 60, Luna and Mittens in the Cattery take 60
+and Tiger in another location takes 120. Decided by the owner on 3 November 2026; plan
+`docs/superpowers/plans/2026-11-03-scheduler-settings-per-printer.md`.
+
 {12.2} Settings the scheduler reads that exist already: the minimum interval, tolerance and idle
 allowance of the next visit, which are also the round values (person scale, spec 9.4a, D2); the
 clearing duration per printer (person scale, spec 4.3.4); the cooling time (spec 4.1.8; catalog scale
