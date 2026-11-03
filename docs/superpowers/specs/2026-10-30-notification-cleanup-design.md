@@ -42,6 +42,7 @@ happened never closes.
 | `needs_check` | the printer is marked checked, or the check is otherwise lifted | `checked` |
 | `printer_offline` | the printer is online again | `online` |
 | `printer_warning` | the warning is gone | `warning_cleared` |
+| `print_paused` (main design 4.8.7) | the print resumes, or the job ends | `resumed`, `print_ended` |
 | `clearing_hold_set`, `clearing_hold_changed` | the hold ends | `hold_ended` |
 | `printer_online`, `clearing_hold_ended`, `catalog_rate_limited` | never | |
 

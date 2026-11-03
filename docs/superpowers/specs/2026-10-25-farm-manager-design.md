@@ -730,6 +730,26 @@ across a restart.
 - Answering "I'm going" while no visit is due or planned is refused (409), so a button left on an old
   reminder, for example after the bot restarted, cannot keep everyone quiet before the next visit.
 
+{4.8.7} A paused print. When the farm sees a print go into pause, it notifies once (`print_paused`),
+in the app and the group chats only (4.8.8), with the cause when the readings show it: "Mittens: Print
+paused: out of filament" for a runout (4.5.10), "Print paused" otherwise. Every pause notifies,
+also one a person made at the printer, since the farm cannot tell who paused. The notification closes
+by itself when the print resumes (`resumed`) or the job ends (`print_ended`), judged by the stored job
+state, so it stays open while a paused printer is offline. The farm keeps when the pause began, and its
+cause, with the printer's runtime state: after a restart of the manager "Needs you" still counts the
+wait from the pause. When the pause ends, the printer log gets one entry, "Paused: out of filament,
+from 14:20 to 14:35". A pause that ends while the manager is down is logged with the time the manager
+next saw the printer, and a print that resumed and paused again meanwhile counts as one pause. Planned
+in `docs/superpowers/plans/2026-11-03-pause-notification.md`.
+
+{4.8.8} The app and the group chats only. A notification can stay out of private chats: everyone it is
+for still sees it in the app, its centre and its badge, and the group chats get it, but no bot writes
+to anyone's own chat. The left-on warning (4.13.6) and the paused print (4.8.7) go this way. They
+matter to the people who look after the printers, not to an operator who now and then clears a plate
+and starts a print; whoever wants every event on their phone turns on the group chat's
+notifications. Once a permission to control printers online exists, these go to the people who hold
+it instead ({12.4bg}). Planned in `docs/superpowers/plans/2026-11-03-group-chat-only-notifications.md`.
+
 ### 4.9 Cameras
 
 {4.9.1} The first version embeds each printer's own MJPEG stream and snapshot, using the URLs from
@@ -875,9 +895,10 @@ not stored in the database.
 
 {4.13.3} The farm watches what printers report about their own hardware, read-only: the host's CPU
 temperature and its power and clock limits (low voltage, throttling), the MCU temperature, stepper
-driver flags (overheating, overheated, short circuit), the printer software's own warnings and
-Klipper shutdowns with their reason. The temperatures at which the host and MCU boards count as
-overheating are farm settings (13.5).
+driver flags (overheating, overheated, short circuit), whether its stepper motors are powered
+(Klipper's `stepper_enable`), the printer software's own warnings and Klipper shutdowns with their
+reason. The temperatures at which the host and MCU boards count as overheating are farm settings
+(13.5).
 
 {4.13.4} Each warning is one occurrence from when it appears until it has stayed away for five
 minutes, however often snapshots repeat it. It raises one `printer_warning` notification when it
@@ -891,6 +912,24 @@ a new entry.
 weak power supply notifies once per boot of the host, told apart by when the host started, and goes
 to the log without showing as trouble of the moment. Low voltage in force now is a warning of its own
 with the usual quiet period, so a later dip still raises one.
+
+{4.13.6} A printer left on. A printer that is online with Klipper ready, has no print running or
+paused, and keeps any heater's target above zero (bed, extruder, chamber or any other heater) or any
+stepper motor powered for `leftOnWarnMin` minutes opens a `left_on` warning: someone may have
+forgotten it after manual work. It shows like any other warning (4.13.4) and notifies once, in the
+app and the group chats only (4.8.8), and it closes, with its notification, on the first snapshot that
+shows a print running or paused or nothing on. A pre-heat the farm started itself counts like any
+other heater. A paused print never counts, however long it waits: a printer paused because its
+filament ran out holds its motors on so the head keeps its place. The farm only reports: it never
+switches a heater or a motor off, and above all never the motors of a paused print, which would ruin
+it. It counts the time in memory, from the first snapshot that shows the
+printer left on, and checks every 15 seconds as well as on each snapshot, since a printer that only
+holds its motors sends no updates; after a restart of the manager the count starts again, and a
+warning already open stays open without a second notification. `leftOnWarnMin` is 60 minutes by
+default, 0 to 1440, and 0 turns the check off; it has a farm value and overrides per model, profile
+and printer (9.4b). Klipper's own `idle_timeout` usually switches heaters and motors off after 10
+minutes, so this warns where that timeout is longer or does something else. Planned in
+`docs/superpowers/plans/2026-11-03-left-on-warning.md`.
 
 ### 4.14 Host details and configuration files
 
@@ -1193,7 +1232,9 @@ tabs in the same way: General, and Personalisation with the farm's values of the
 {9.4b} Settings that depend on the printer have a farm value and an override per printer model and per
 printer, along the `catalog` scale of ADR 0013 without its profile level: the cooling time (4.1.8) and
 how long a printer must stay unreachable before it is reported offline (`offlineNotifyMin`, 5 minutes by
-default). A printer that comes back sooner is reported neither offline nor online. A printer uses its own
+default). A printer that comes back sooner is reported neither offline nor online. How long a printer
+with no print may keep a heater or its motors on before it is reported left on (`leftOnWarnMin`,
+4.13.6) is set the same way, with a profile level too. A printer uses its own
 value, else the value of its profile's model, else the farm's; an empty override inherits, and a printer
 without a profile skips the model. The person chain of 9.4a stays apart: no setting has both a personal
 and a printer override. The model form and the printer's settings page hold them in an "Own settings"
@@ -1491,6 +1532,12 @@ screen. Only the cameras inside the browser's viewport open their streams.
 
 {12.4bf} Filters on the dashboard page beyond the tag (by state, by model and the like, and by place). A
 walk-through or a printer page opened from a filtered page inherits the filter.
+
+{12.4bg} Printer notifications for the people who control printers. Once a permission to control
+printers online exists (start, stop, pause, temperatures, moves and the like), the left-on warning
+(4.13.6) and the paused print (4.8.7) go to the people who hold it, in the app and in their private
+chats. Until then the app shows them to everyone and the bots send them only to the group chats
+(4.8.8).
 
 {12.5} Doubtful: a customer portal.
 
