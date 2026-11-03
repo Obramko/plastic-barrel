@@ -205,7 +205,8 @@ web interface cannot.
 - Moonraker refusing a power device that is `locked_while_printing`, a printer in the `error` or `shutdown`
   state, and a controller that is off the network all take these paths.
 - Every command to a light is written to the printer's event log with who or what held the lease, what was sent
-  and what came back.
+  and what came back. Everyone who sees the printer reads that line. The device's message of a failed command is
+  kept apart from it and shown only to `lights.manage`, because it can name a pin or an address (section 8).
 
 ## 10. API, events and data
 

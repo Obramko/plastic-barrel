@@ -581,8 +581,10 @@ an off sensor's reading is not shown (4.10.7). A printer paused while any switch
 filament is in the "Load filament" group of the overview (4.1.9), and its tile reads "No filament"
 under the state. So is a printer that paused while a switched-on sensor saw the filament end, even if
 its PAUSE macro then turns the sensor off; the mark stays until the print resumes or the job ends, and
-loading a new spool alone does not clear it. A printer that keeps printing shows nothing, whatever its
-sensor says.
+loading a new spool alone does not clear it. The mark also survives a restart of the manager while the
+same pause lasts: the same file, paused at the same print time give or take a second. A pause whose
+print time moved while the manager was not watching shows as a plain pause. A printer that keeps
+printing shows nothing, whatever its sensor says.
 
 {4.5.11} Spoolman is an external service (5.4). A farm may use several Spoolman instances, and each
 printer is bound to one of them.
@@ -789,7 +791,9 @@ cancel, so the live state shows standby instead of cancelled.
 
 {4.10.7} Some firmwares disable filament sensors outside prints, so filament presence on an idle printer may
 be unknown. Klipper reports no reason for a pause, so the adapter remembers a sensor that saw the
-filament end while it was switched on and reports the pause as a runout (4.5.10). One firmware calls
+filament end while it was switched on and reports the pause as a runout (4.5.10). The core stores that
+cause with the printer's state, together with the job's file and print time, so a restart of the manager
+does not lose it. One firmware calls
 `M600` from its sensor; the adapter treats that as a runout pause.
 
 {4.10.8} Printers behind a proxy such as Cloudflare may reject default HTTP client user agents. The adapter
@@ -1154,14 +1158,18 @@ services.
 
 {9.2} The repository ships a `docker-compose.yml` with the app, Postgres and optional extensions.
 
-{9.3} Database migrations run at start under an advisory lock.
+{9.3} Database migrations run at start under a PostgreSQL advisory lock that the manager takes itself,
+on one key, for the whole migration step. A second copy that starts meanwhile waits for the lock, says
+in its log that it waits, and gives up after 10 minutes (`PB_MIGRATION_LOCK_WAIT_MIN` changes that) with
+an error that names the PostgreSQL process holding the lock. This lock covers migrations only; the single-instance lock of 5.1.2 is separate.
 
 {9.4} Environment variables cover only infrastructure and the first start: database URL, encryption
 secret, host and port, secure cookies behind HTTPS, the first admin, where the web build lives, and a
 local Orca Slicer profiles folder for farms without internet access (4.12.4). Everything else is
 configured in the UI and stored in the database. With the file storage (4.6.1) come two more: the
 folder of the `disk` backend (`PB_FILES_DIR`, required) and an optional prefix that lets nginx send the
-files (`PB_FILES_ACCEL_PREFIX`).
+files (`PB_FILES_ACCEL_PREFIX`). `PB_MIGRATION_LOCK_WAIT_MIN` optionally changes how long a start waits
+for another copy's migrations (9.3); it is an override only, left out of the shipped compose file.
 
 {9.4a} Settings that a person may want differently have a farm-wide default and a per-person override:
 language, time zone, the next-visit tolerance, minimum interval and idle allowance, the shortest and
