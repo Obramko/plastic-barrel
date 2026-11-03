@@ -1,7 +1,8 @@
 # Farm walk-through: design
 
 Status: designed with the owner on 2026-11-01, not built. It is backlog item {12.4bd} of the main design
-(`2026-10-25-farm-manager-design.md`). It builds on the camera light (`2026-10-31-camera-light-design.md`), the
+(`2026-10-25-farm-manager-design.md`). The implementation plan, in phases that each make one issue, is
+`docs/superpowers/plans/2026-11-03-farm-walkthrough.md`; mockups are in `docs/design/walkthrough/`. It builds on the camera light (`2026-10-31-camera-light-design.md`), the
 kiosk mode (`2026-10-29-kiosk-mode-design.md`) and printer archiving (`2026-10-31-printer-archive-design.md`).
 
 To look over the farm today, a person opens a printer, goes back to the dashboard, opens the next printer, goes
@@ -230,6 +231,23 @@ and the "Every kiosk" block of the Kiosks tab, with the "Farm · Kiosk" level ic
 13. A page without context walks the whole list, and a table sort of the "One table" style is not carried: the
     walk always goes in the places' order.
 
+Decided while planning the build and confirmed by the owner on 2026-11-03:
+
+14. Links from "Needs you" carry no context, because that section is never filtered. A printer page whose
+    printer is not in its context's list (a tag it does not have) walks the whole list.
+15. Moving to another printer, on the printer page or in the walk-through, replaces the address instead of
+    adding to the history, so Back leaves the printer page or the walk-through in one step.
+16. The previous and next buttons hide when the list holds only the current printer.
+17. On a computer the camera switch, the light's note and the state sit in one column beside the camera;
+    on a phone the switch and the note sit under the camera.
+18. A slide shows the state as the dashboard's tile draws it, then the file and the check's reason; the
+    light switch and the camera's own full-screen button of the printer page are left out.
+19. "Full screen" shows only on a computer and only where the browser offers the Fullscreen API. The
+    screen already fills the window, so it needs no overlay of its own; a phone that runs the app as
+    installed fills the screen already, and some phones have no Fullscreen API.
+20. The countdown bar moves smoothly; with animations off (kiosk spec section 11) or a system setting for
+    less motion it fills in one-second steps.
+
 ## 13. Backlog
 
 - Actions on a slide: go to the printer page (the "Open printer" link is in), start, stop and pause, and the
@@ -256,10 +274,9 @@ and the "Every kiosk" block of the Kiosks tab, with the "Farm · Kiosk" level ic
   and rows link with the context.
 - Printer page: the search parameters accept the context, and the head gets the buttons.
 
-## 15. Left for mockups
+## 15. Mockups
 
-Mockups for the walk-through screen (a slide at computer, phone and kiosk sizes, the three button positions, the
-camera switch, the countdown bar, the "no camera" and "light off" states), the printer page head with the
-neighbour buttons, the dashboard button, and the settings rows go through the `better-design` skill and its
-review rules (ADR 0010) before any screen is built. The owner has not asked for them yet; they are the next
-step.
+Static prototypes of the slide at computer and phone sizes, two button positions, the camera switch, the
+countdown bar, the "no camera" and "light off" states, the printer page head and the settings rows are in
+`docs/design/walkthrough/`, checked against the `better-design` principles and review rules (ADR 0010). The
+plan turns them into exact layouts. The kiosk sizes wait for the kiosk mode to be built.

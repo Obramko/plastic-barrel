@@ -1112,6 +1112,10 @@ exception to going on after Save: the person stays to copy the token, which is s
 save each change at once, such as camera choices or role ticks, have nothing to ask about.
 
 {7.6} The operator's phone is a primary target: the app is a PWA with large clear and reject buttons.
+The sign-in page and the farm page load first, so they stay small: every other page, the signed-in
+frame, the messages of languages not in use and the seldom opened parts of a page load on demand, and
+`pnpm check` keeps each first load under its budget in `packages/web/bundle-budget.json`
+(`docs/superpowers/plans/2026-11-03-web-bundle-size.md`).
 
 {7.7} Translations use Lingui with ICU messages, which handle the three Ukrainian plural forms. Strings
 are extracted automatically, and CI fails when a `uk` string is missing.
@@ -1181,8 +1185,8 @@ a person's own value (their shortest above the farm's new longest, say); their o
 the other end moves to it in their effective settings, and their settings page says why. (ADR 0011)
 The account page holds them in tabs, each saved on its own: General (language, time zone), Visits (the
 visit and clearing values), Notifications (linked chats, 4.8.4), Personalisation (how the overview
-looks to the person on a computer and on a phone, 4.1.10, and the order of the "Needs you" groups,
-4.1.9) and Tokens (API tokens, 6.4). The
+looks to the person on a computer and on a phone, 4.1.10, the order of the "Needs you" groups,
+4.1.9, and the walk-through's buttons, slideshow interval and lit neighbours, 4.9.5) and Tokens (API tokens, 6.4). The
 address names the tab (`/account?tab=visits`), so a link opens it. The farm settings page has two
 tabs in the same way: General, and Personalisation with the farm's values of the same settings.
 

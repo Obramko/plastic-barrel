@@ -77,14 +77,16 @@ A lease says "someone looks at this camera". A client asks for one, keeps it ali
   `lights.use` (section 8).
 - A client holds a lease only while it looks. In the browser that means the tab is visible and the camera's
   box is inside the viewport. Everywhere a camera can appear (the printer page, an overview, a kiosk, a future
-  place) goes through the same hook, so the rule is written once.
+  place) goes through the same hook, so the rule is written once. A camera the person is about to see, such
+  as a neighbour of the printer on the walk-through screen, has no box: the hook takes it without one and
+  holds its lease while the tab is visible (walk-through spec, section 6). Every other rule is the same.
 - Heartbeat. A lease must be renewed every 15 seconds **[default]**. The server ends a lease that has not
   been renewed for 45 seconds, so a client that disappears (lost connection, killed app, closed lid) cannot keep
   the light on.
 - Idle limit. The heartbeat carries how long it has been since the person last used the device (pointer,
   touch, key, scroll). When that passes the idle limit, the client stops, and the server ends the lease on its
-  own as well, so a client that forgets cannot hold the light. The client then shows "The light turned off
-  because of inactivity". There is no button to turn it on again: moving the mouse starts a new lease.
+  own as well, so a client that forgets cannot hold the light. A slideshow turning pages by itself is not
+  use of the device. The client then shows "The light turned off because of inactivity". There is no button to turn it on again: moving the mouse starts a new lease.
 - Many holders. The light stays on while at least one lease is alive.
 - Off grace. After the last lease ends the light stays on for another 10 seconds **[default]**, so a camera
   scrolled out of view and back does not flicker.

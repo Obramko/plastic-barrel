@@ -246,8 +246,16 @@ value ("Farm: 14 days without contact").
 | `kioskBackToOverviewMin`, "Back to the overview" | 0 to 60 minutes, 0 = never | 2 |
 | `kioskScreenSaverMin`, "Screen saver" | 0 to 120 minutes, 0 = never | 5 |
 | `kioskKeepAwake`, "Keep the screen on" | on, off | on |
+| `kioskWalkTimers`, "Timers during a walk-through" | both apply, a slideshow stays, a slideshow stays and no saver | a slideshow stays |
 
-**Per kiosk only:** name, kind (touch screen, display board), roles, and what it shows (section 13a).
+**Per kiosk only:** name, kind (touch screen, display board), roles, what it shows (section 13a), and
+for a display board "Screen": the overview (section 10) or the walk-through, which runs as a slideshow
+without buttons (walk-through spec, section 8).
+
+**The walk-through on a touch screen.** The Printers tab gets a "Walk-through" button that opens the
+walk-through over the printers the kiosk shows, with buttons sized for a finger at the kiosk's size. The
+bottom bar keeps its three tabs. How "Back to the overview" and the screen saver treat a walk-through is
+`kioskWalkTimers` (walk-through spec, section 8).
 
 **Person settings that a kiosk also has,** set by the administrator in the kiosk dialog: language, time
 zone and the new `animations` (farm + person, on by default). The visit settings follow the farm's.
