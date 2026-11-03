@@ -1,15 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import {
+  allocate,
   candidatesFor,
   consume,
   demandOf,
   fits,
-  needs,
   surplus,
   waitReasonFor,
 } from './candidates.ts';
+import {
+  CAT_WANDS,
+  CLIPS_A,
+  HANDLE_AND_BASE,
+  kitPlates,
+  POST_BASES,
+  WAND_HANDLES,
+} from './fixtures/kit-plates.ts';
 import { HANDLES, MICE, POST, workedExample } from './fixtures/worked-example.ts';
-import type { SchedulerPrinter } from './model.ts';
+import type { SchedulerInput, SchedulerOrder, SchedulerPrinter } from './model.ts';
 
 const printerNamed = (name: string, input = workedExample()): SchedulerPrinter => {
   const found = input.printers.find((p) => p.name === name);
@@ -115,14 +123,14 @@ describe('candidates', () => {
     const wands = workedExample().orders.find((o) => o.id === 'wands');
     if (wands === undefined) throw new Error('no wands order');
     const demand = demandOf([{ ...wands, remaining: { handle: 3 } }]);
-    const next = consume(demand, 'wands', HANDLES);
+    const next = consume(demand, [{ orderId: 'wands', parts: { handle: 4 } }]);
     expect(next.get('wands')).toEqual({ handle: 0 });
   });
 
   it('consume returns a new map and leaves its argument alone', () => {
     const input = workedExample();
     const demand = demandOf(input.orders);
-    const next = consume(demand, 'wands', HANDLES);
+    const next = consume(demand, [{ orderId: 'wands', parts: { handle: 4 } }]);
     expect(next).not.toBe(demand);
     expect(demand.get('wands')).toEqual({ handle: 32 });
     expect(next.get('wands')).toEqual({ handle: 28 });
@@ -138,16 +146,173 @@ describe('candidates', () => {
     expect(input.orders[0]?.remaining).toEqual({ handle: 32 });
   });
 
-  it('a plate is needed only while one of its parts has demand', () => {
-    expect(needs({ handle: 1 }, HANDLES)).toBe(true);
-    expect(needs({ handle: 0 }, HANDLES)).toBe(false);
-    expect(needs({}, HANDLES)).toBe(false);
+  it('a plate is a candidate only while one of its parts has demand', () => {
+    const input = workedExample();
+    const orders = input.orders.map((o) =>
+      o.id === 'wands' ? { ...o, remaining: { handle: 0 } } : o,
+    );
+    const candidates = candidatesFor(printerNamed('Luna'), { ...input, orders }, demandOf(orders));
+    expect(plateIds(candidates)).toEqual(['mice', 'post']);
   });
 
   it('surplus counts the parts beyond the demand', () => {
-    expect(surplus({ handle: 32 }, HANDLES)).toBe(0);
-    expect(surplus({ handle: 1 }, HANDLES)).toBe(3);
-    expect(surplus({}, HANDLES)).toBe(4);
+    const allocation = (handle: number) => [{ orderId: 'wands', parts: { handle } }];
+    expect(surplus(HANDLES, allocation(4))).toBe(0);
+    expect(surplus(HANDLES, allocation(1))).toBe(3);
+    expect(surplus(HANDLES, [])).toBe(4);
+  });
+});
+
+describe('plates for several orders', () => {
+  const kitPrinter = (name: string, input = kitPlates()) => printerNamed(name, input);
+  /** A second "Wands" order, younger than the cat wands. */
+  const kit = (remaining: Record<string, number>, priority = 1): SchedulerOrder => ({
+    id: 'cat-wand-kit',
+    name: 'Cat wand kit',
+    queueId: 'wands',
+    priority,
+    deadline: null,
+    remaining,
+  });
+  const allocateOn = (
+    name: string,
+    input: SchedulerInput,
+    plate = HANDLE_AND_BASE,
+    atRisk = new Set<string>(),
+  ) => allocate(kitPrinter(name, input), plate, input, demandOf(input.orders), atRisk);
+
+  it('a handle and post base plate gives the handle to the cat wands and the base to the scratching posts', () => {
+    expect(allocateOn('Luna', kitPlates())).toEqual([
+      { orderId: 'cat-wands', parts: { handle: 1 } },
+      { orderId: 'scratching-posts', parts: { base: 1 } },
+    ]);
+  });
+
+  it('six A clips split between two orders', () => {
+    const input = kitPlates();
+    const orders = [...input.orders, kit({ clipA: 4 })];
+    expect(allocateOn('Luna', { ...input, orders }, CLIPS_A)).toEqual([
+      { orderId: 'cat-wands', parts: { clipA: 2 } },
+      { orderId: 'cat-wand-kit', parts: { clipA: 4 } },
+    ]);
+  });
+
+  it('printer-queue orders take parts before a higher-priority order elsewhere', () => {
+    // Luna serves "Wands" (priority 2); "Kits" (priority 1) is printed elsewhere.
+    const input = kitPlates();
+    const queues = [
+      ...input.queues.map((q) => (q.id === 'wands' ? { ...q, priority: 2 } : q)),
+      { ...(input.queues[0] as SchedulerInput['queues'][number]), id: 'kits', name: 'Kits' },
+    ];
+    const kits: SchedulerOrder = { ...kit({ handle: 3 }), id: 'kit-order', queueId: 'kits' };
+    const orders = [kits, ...input.orders];
+    expect(allocateOn('Luna', { ...input, queues, orders }, WAND_HANDLES)).toEqual([
+      { orderId: 'cat-wands', parts: { handle: 2 } },
+      { orderId: 'kit-order', parts: { handle: 2 } },
+    ]);
+  });
+
+  it('orders at risk take parts first within a group', () => {
+    const input = kitPlates();
+    const orders = [...input.orders, kit({ clipA: 5 }, 2)];
+    expect(allocateOn('Luna', { ...input, orders }, CLIPS_A, new Set(['cat-wand-kit']))).toEqual([
+      { orderId: 'cat-wand-kit', parts: { clipA: 5 } },
+      { orderId: 'cat-wands', parts: { clipA: 1 } },
+    ]);
+  });
+
+  it("a plate that serves only orders outside the printer's queues is no candidate", () => {
+    const input = kitPlates();
+    const luna = kitPrinter('Luna');
+    expect(plateIds(candidatesFor(luna, input, demandOf(input.orders)))).toEqual([
+      'wand-handles',
+      'handle-and-base',
+      'clips-a',
+    ]);
+    // With nothing else to print, the wait reason is what it was.
+    const plates = [POST_BASES];
+    expect(candidatesFor(luna, { ...input, plates }, demandOf(input.orders))).toEqual([]);
+    expect(waitReasonFor(luna, { ...input, plates }, demandOf(input.orders))).toBe(
+      'no_matching_plate',
+    );
+    const done = [{ ...CAT_WANDS, remaining: { handle: 0, clipA: 0 } }, ...input.orders.slice(1)];
+    expect(waitReasonFor(luna, { ...input, plates, orders: done }, demandOf(done))).toBe(
+      'no_demand',
+    );
+  });
+
+  it('a plate appears once even when two orders need it', () => {
+    const input = kitPlates();
+    const orders = [...input.orders, kit({ handle: 3, clipA: 4 })];
+    const candidates = candidatesFor(kitPrinter('Luna'), { ...input, orders }, demandOf(orders));
+    expect(plateIds(candidates)).toEqual(['wand-handles', 'handle-and-base', 'clips-a']);
+    expect(candidates.find((c) => c.plate.id === 'clips-a')?.allocation).toEqual([
+      { orderId: 'cat-wands', parts: { clipA: 2 } },
+      { orderId: 'cat-wand-kit', parts: { clipA: 4 } },
+    ]);
+  });
+
+  it('the lead order is the first in the allocation', () => {
+    const input = kitPlates();
+    const [combined] = candidatesFor(kitPrinter('Tiger'), input, demandOf(input.orders)).filter(
+      (c) => c.plate.id === 'handle-and-base',
+    );
+    expect(combined?.allocation).toEqual([
+      { orderId: 'scratching-posts', parts: { base: 1 } },
+      { orderId: 'cat-wands', parts: { handle: 1 } },
+    ]);
+    expect(combined?.order.id).toBe('scratching-posts');
+    expect(combined?.queue.id).toBe('posts');
+  });
+
+  it('onlyAtRisk holds when every part goes to orders at risk', () => {
+    const input = kitPlates();
+    const candidates = candidatesFor(kitPrinter('Luna'), input, demandOf(input.orders), {
+      atRisk: new Set(['cat-wands']),
+    });
+    const flags = (id: string) => {
+      const found = candidates.find((c) => c.plate.id === id);
+      return [found?.deadlineAtRisk, found?.onlyAtRisk];
+    };
+    // Four handles with two left: the surplus does not spoil it.
+    expect(flags('wand-handles')).toEqual([true, true]);
+    expect(flags('handle-and-base')).toEqual([true, false]);
+  });
+
+  it('onlyAtRisk holds for a plate that serves two orders at risk', () => {
+    const input = kitPlates();
+    const [combined] = candidatesFor(kitPrinter('Luna'), input, demandOf(input.orders), {
+      atRisk: new Set(['cat-wands', 'scratching-posts']),
+    }).filter((c) => c.plate.id === 'handle-and-base');
+    expect(combined?.onlyAtRisk).toBe(true);
+  });
+
+  it('a part that goes to no order spoils onlyAtRisk', () => {
+    const input = kitPlates();
+    const orders = [CAT_WANDS, { ...(input.orders[1] as SchedulerOrder), remaining: { base: 0 } }];
+    const [combined] = candidatesFor(kitPrinter('Luna'), { ...input, orders }, demandOf(orders), {
+      atRisk: new Set(['cat-wands']),
+    }).filter((c) => c.plate.id === 'handle-and-base');
+    expect(combined?.allocation).toEqual([{ orderId: 'cat-wands', parts: { handle: 1 } }]);
+    expect(combined?.onlyAtRisk).toBe(false);
+  });
+
+  it('consume subtracts every share and never goes below zero', () => {
+    const input = kitPlates();
+    const next = consume(demandOf(input.orders), [
+      { orderId: 'cat-wands', parts: { handle: 3 } },
+      { orderId: 'scratching-posts', parts: { base: 1 } },
+    ]);
+    expect(next.get('cat-wands')).toEqual({ handle: 0, clipA: 2 });
+    expect(next.get('scratching-posts')).toEqual({ base: 0 });
+  });
+
+  it('surplus is what the allocation leaves to no order', () => {
+    const input = kitPlates();
+    const allocation = allocateOn('Luna', input, WAND_HANDLES);
+    expect(allocation).toEqual([{ orderId: 'cat-wands', parts: { handle: 2 } }]);
+    expect(surplus(WAND_HANDLES, allocation)).toBe(2);
+    expect(surplus(HANDLE_AND_BASE, allocateOn('Luna', input))).toBe(0);
   });
 });
 

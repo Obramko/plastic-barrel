@@ -101,10 +101,25 @@ export function explain(
     return lines;
   }
 
+  const risk = (atRisk: boolean) => (atRisk ? ', deadline at risk' : '');
+  /** Another order the plate serves, with its own priority; at risk is known only when all are. */
+  const served = (o: Option, orderId: string) => {
+    const other = input.orders.find((candidate) => candidate.id === orderId);
+    const queue = input.queues.find((candidate) => candidate.id === other?.queueId);
+    const priority =
+      other === undefined || queue === undefined
+        ? ''
+        : `, priority ${queue.priority}.${other.priority}`;
+    return `${order(orderId)}${priority}${risk(o.onlyAtRisk)}`;
+  };
+  // Every order the plate serves, lead order first (scheduler spec 9.8).
   const label = (o: Option) =>
-    `${plate(o.plateId)} (${order(o.orderId)}, priority ${o.queuePriority}.${o.orderPriority}${
-      o.deadlineAtRisk ? ', deadline at risk' : ''
-    })`;
+    `${plate(o.plateId)} (${[
+      `${order(o.orderId)}, priority ${o.queuePriority}.${o.orderPriority}${risk(o.deadlineAtRisk)}`,
+      ...o.allocation
+        .filter((share) => share.orderId !== o.orderId)
+        .map((share) => served(o, share.orderId)),
+    ].join('; ')})`;
   const fate = (o: Option) =>
     o.clearAt === null
       ? `would end at ${formatTime(o.endsAt)}, after the last planned round`

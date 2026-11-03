@@ -1,3 +1,4 @@
+import type { SchedulerOrder, SchedulerPlate } from '@plastic-barrel/core';
 import { describe, expect, it } from 'vitest';
 import { at, printBlocksAtHome, twoDayCatFarm, twoOperatorsWithChanges } from './scenario.ts';
 import { STRATEGIES, type Strategy, simulate } from './simulate.ts';
@@ -70,5 +71,33 @@ describe('scheduler simulation with print blocks at home', () => {
 
   it('prints no less with the idle rule and lookahead', () => {
     expect(results[1]?.prints).toBeGreaterThanOrEqual(results[0]?.prints ?? 0);
+  });
+});
+
+describe('scheduler simulation with a plate for two orders', () => {
+  it('credits every order the plate serves', () => {
+    const base = twoDayCatFarm();
+    const [handles] = base.farm.plates as [SchedulerPlate];
+    const combined = {
+      ...handles,
+      id: 'handle-and-base',
+      name: 'Handle + post base',
+      yields: { handle: 1, 'post-base': 1 },
+    };
+    const [wands, , posts] = base.orders as [SchedulerOrder, SchedulerOrder, SchedulerOrder];
+    const result = simulate(
+      {
+        ...base,
+        farm: { ...base.farm, plates: [combined] },
+        orders: [
+          { ...wands, remaining: { handle: 4 } },
+          { ...posts, remaining: { 'post-base': 4 } },
+        ],
+      },
+      lookahead,
+    );
+    // Four plates finish both orders; nothing is printed twice.
+    expect(result.prints).toBe(4);
+    expect(result.missedDeadlines).toEqual([]);
   });
 });

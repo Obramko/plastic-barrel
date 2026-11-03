@@ -133,9 +133,11 @@ const luna = {
 const option = {
   plateId: plate.id,
   orderId: order.id,
+  allocation: [{ orderId: order.id, parts: plate.yields }],
   queuePriority: 1,
   orderPriority: 1,
   deadlineAtRisk: false,
+  onlyAtRisk: false,
   heatAt: at('2026-10-30T19:00:00Z'),
   printAt: at('2026-10-30T19:10:00Z'),
   runoutAt: null,

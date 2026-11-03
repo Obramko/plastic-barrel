@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { busyEnd, decide } from './decide.ts';
+import {
+  CAT_WANDS,
+  HANDLE_AND_BASE,
+  kitPlates,
+  SCRATCHING_POSTS,
+  WAND_HANDLES,
+} from './fixtures/kit-plates.ts';
 import { exampleTime, workedExample } from './fixtures/worked-example.ts';
 import type {
+  Allocation,
   Decision,
   PrintBlock,
   PrintBlockPolicy,
@@ -398,6 +406,7 @@ describe('reservations and replanning', () => {
             kind: 'reserved',
             plateId: 'fast',
             orderId: 'wands',
+            allocation: [{ orderId: 'wands', parts: { handle: 4 } }] as Allocation,
             heatAt: exampleTime('20:01'),
             printAt: exampleTime('20:11'),
             endsAt: exampleTime('21:11'),
@@ -511,13 +520,52 @@ describe('reservations and replanning', () => {
     );
     // The slow plate makes the urgent order's part only; the deadline wins over the reservation.
     expect(tiger.chosen.plateId).toBe('fast');
+    // Now the urgent order needs the slow plate's part: the deadline replaces the reservation.
     const withUrgentPart = {
       ...input,
-      orders: [...input.orders, { ...urgent, remaining: { handle: 8 } }],
+      orders: [...input.orders, { ...urgent, remaining: { wand: 4 } }],
+      plates: input.plates.map((plate) =>
+        plate.id === 'slow'
+          ? { ...(slow as SchedulerInput['plates'][number]), yields: { wand: 4 } }
+          : plate,
+      ),
     };
     const switched = decideTiger(withUrgentPart, { atRisk: new Set(['urgent']) });
     expect(switched.chosen.orderId).toBe('urgent');
+    expect(switched.chosen.plateId).toBe('slow');
     expect(switched.rule).toBe('deadline');
+    expect(switched.replaces).toEqual({ plateId: 'fast', orderId: 'wands' });
+  });
+
+  /** The farm with an urgent order that takes every handle, so it leads both plates. */
+  const urgentLeads = (reserved: Parameters<typeof farm>[0] = {}) => {
+    const input = farm(reserved);
+    const urgent = {
+      ...(input.orders[0] as SchedulerInput['orders'][number]),
+      id: 'urgent',
+      priority: 2,
+      remaining: { handle: 8 },
+    };
+    return { ...input, orders: [...input.orders, urgent] };
+  };
+
+  it('a reservation whose lead order changes is still the reserved plate', () => {
+    const tiger = decideTiger(urgentLeads(), { atRisk: new Set(['urgent']) });
+    // "slow" saves 8 minutes, less than the minimum: the plate stays, now for the urgent order.
+    expect(tiger.rule).toBe('kept_reservation');
+    expect(tiger.chosen.plateId).toBe('fast');
+    expect(tiger.chosen.orderId).toBe('urgent');
+    expect(tiger.replaces).toBeNull();
+  });
+
+  it('a confirmed reservation stays frozen when its lead order changes', () => {
+    const tiger = decideTiger(urgentLeads({ confirmedAt: exampleTime('19:55') }), {
+      atRisk: new Set(['urgent']),
+    });
+    expect(tiger.rule).toBe('frozen');
+    expect(tiger.frozen).toBe(true);
+    expect(tiger.chosen.plateId).toBe('fast');
+    expect(tiger.replaces).toBeNull();
   });
 
   it('a locked reservation is busy and holds its power', () => {
@@ -534,6 +582,7 @@ describe('reservations and replanning', () => {
                   kind: 'reserved' as const,
                   plateId: 'post',
                   orderId: 'posts',
+                  allocation: [{ orderId: 'posts', parts: { 'post-base': 1 } }],
                   heatAt: exampleTime('20:00'),
                   printAt: exampleTime('20:10'),
                   endsAt: exampleTime('06:10', 1),
@@ -561,6 +610,7 @@ describe('reservations and replanning', () => {
             kind: 'reserved',
             plateId: 'handles',
             orderId: 'wands',
+            allocation: [{ orderId: 'wands', parts: { handle: 4 } }],
             heatAt: exampleTime(heatAt, 1),
             printAt: exampleTime('07:00', 1),
             endsAt: exampleTime('10:15', 1),
@@ -730,5 +780,176 @@ describe('bed measurements in free time', () => {
     const decision = run(input);
     expect(decision.measurementSkipped).toBe('waiting_for_power');
     expect(time(decision.chosen.heatAt)).toBe('20:05');
+  });
+});
+
+describe('plates for several orders', () => {
+  /** The kit farm with the cat wands needing only `handle` handles and no clips. */
+  function handlesOnly(handle: number, ids = ['luna']): SchedulerInput {
+    const input = kitPlates();
+    return only(
+      {
+        ...input,
+        orders: [{ ...CAT_WANDS, remaining: { handle } }, SCRATCHING_POSTS],
+      },
+      ids,
+    );
+  }
+  /** Both handle plates take as long as the combined one, so they cost the same. */
+  const equalCost = (input: SchedulerInput): SchedulerInput => ({
+    ...input,
+    plates: input.plates.map((plate) =>
+      plate.id === WAND_HANDLES.id ? { ...plate, durationS: HANDLE_AND_BASE.durationS } : plate,
+    ),
+  });
+  const luna = (input: SchedulerInput, options = {}) =>
+    start(byPrinter(decide(input, { lookahead: false, ...options })).get('luna'));
+  const withThreshold = (input: SchedulerInput, swapThresholdS: number) =>
+    withPrinter(input, 'luna', {
+      settings: { ...(input.printers[0] as SchedulerPrinter).settings, swapThresholdS },
+    });
+
+  it('a combined plate ranks by the highest priority it serves', () => {
+    const decision = luna(equalCost(handlesOnly(1)));
+    const handles = decision.passedOver.find((e) => e.option.plateId === 'wand-handles');
+    expect(decision.chosen.plateId).toBe('handle-and-base');
+    expect([decision.chosen.queuePriority, decision.chosen.orderPriority]).toEqual([1, 1]);
+    expect(handles?.reason).toBe('same_priority');
+    expect(decision.chosen.surplus).toBe(0);
+    expect(decision.chosen.allocation).toEqual([
+      { orderId: 'cat-wands', parts: { handle: 1 } },
+      { orderId: 'scratching-posts', parts: { base: 1 } },
+    ]);
+  });
+
+  it('a plate only for orders at risk ranks above a combined plate', () => {
+    const decision = luna(equalCost(handlesOnly(2)), { atRisk: new Set(['cat-wands']) });
+    expect(decision.chosen.plateId).toBe('wand-handles');
+    expect(decision.chosen.onlyAtRisk).toBe(true);
+    expect(decision.rule).toBe('deadline');
+    const combined = decision.passedOver.find((e) => e.option.plateId === 'handle-and-base');
+    expect(combined?.reason).toBe('lower_priority');
+  });
+
+  it('a combined plate at risk replaces it only by saving N', () => {
+    const atRisk = new Set(['cat-wands']);
+    const swapped = luna(withThreshold(handlesOnly(2), 120 * MIN), { atRisk });
+    expect(swapped.chosen.plateId).toBe('handle-and-base');
+    expect(time(swapped.chosen.endsAt)).toBe('22:40');
+    // Its end opens a round of its own while someone is there, so it idles for nothing.
+    expect(time(swapped.chosen.clearAt)).toBe('22:40');
+    expect(swapped.rule).toBe('idle_swap');
+    const handles = swapped.passedOver.find((e) => e.option.plateId === 'wand-handles');
+    expect(handles?.reason).toBe('swapped_out');
+    expect(time(handles?.option.endsAt)).toBe('23:15');
+    expect(time(handles?.option.clearAt)).toBe('08:00');
+    expect(handles?.savedS).toBe((8 * 60 + 45) * MIN);
+    const kept = luna(withThreshold(handlesOnly(2), 600 * MIN), { atRisk });
+    expect(kept.chosen.plateId).toBe('wand-handles');
+  });
+
+  it('nothing without an order at risk replaces a plate with one', () => {
+    const input = handlesOnly(2);
+    const kit = {
+      ...CAT_WANDS,
+      id: 'cat-wand-kit',
+      name: 'Cat wand kit',
+      priority: 2,
+      remaining: { clipA: 4 },
+    };
+    // Clips for an on-time order idle 20 minutes; the handles for the late cat wands 8 h 45 min.
+    const decision = luna(
+      withThreshold(
+        {
+          ...input,
+          orders: [...input.orders, kit],
+          plates: input.plates.filter((plate) => plate.id !== HANDLE_AND_BASE.id),
+        },
+        0,
+      ),
+      { atRisk: new Set(['cat-wands']) },
+    );
+    const clips = decision.passedOver.find((e) => e.option.plateId === 'clips-a');
+    expect(decision.chosen.plateId).toBe('wand-handles');
+    expect(decision.rule).toBe('deadline');
+    expect(clips?.option.costS).toBeLessThan(decision.chosen.costS);
+    expect(clips?.option.onlyAtRisk).toBe(false);
+  });
+
+  it('a reservation consumes every order in its allocation', () => {
+    const input = kitPlates();
+    const reserved = withPrinter(input, 'luna', {
+      state: {
+        kind: 'reserved',
+        plateId: 'handle-and-base',
+        orderId: 'cat-wands',
+        allocation: [
+          { orderId: 'cat-wands', parts: { handle: 1 } },
+          { orderId: 'scratching-posts', parts: { base: 1 } },
+        ],
+        heatAt: exampleTime('19:50'),
+        printAt: exampleTime('20:00'),
+        endsAt: exampleTime('22:30'),
+        awaitsConfirmation: false,
+        confirmedAt: null,
+        preheatSentAt: exampleTime('19:50'),
+      },
+    });
+    const decisions = byPrinter(decide(reserved));
+    expect(decisions.get('luna')).toBeUndefined();
+    expect(decisions.get('tiger')).toMatchObject({ kind: 'wait', reason: 'no_demand' });
+  });
+
+  it('a reservation with an empty allocation consumes nothing', () => {
+    const input = kitPlates();
+    const reserved = withPrinter(input, 'luna', {
+      state: {
+        kind: 'reserved',
+        plateId: 'handle-and-base',
+        orderId: 'cat-wands',
+        allocation: [],
+        heatAt: exampleTime('19:50'),
+        printAt: exampleTime('20:00'),
+        endsAt: exampleTime('22:30'),
+        awaitsConfirmation: false,
+        confirmedAt: null,
+        preheatSentAt: exampleTime('19:50'),
+      },
+    });
+    expect(byPrinter(decide(reserved)).get('tiger')?.kind).toBe('start');
+  });
+
+  it('a choice consumes every order before the next printer chooses', () => {
+    // Luna may print only the combined plate, so it has fewer candidates and chooses first.
+    const decisions = decide(kitPlates(), {
+      allowed: (printerId, plateId) => printerId !== 'luna' || plateId === 'handle-and-base',
+    });
+    expect(decisions.map((d) => d.printerId)).toEqual(['luna', 'tiger']);
+    const first = start(decisions[0]);
+    expect(first.chosen.plateId).toBe('handle-and-base');
+    expect(first.chosen.allocation).toContainEqual({
+      orderId: 'scratching-posts',
+      parts: { base: 1 },
+    });
+    expect(decisions[1]).toMatchObject({ kind: 'wait', reason: 'no_demand' });
+  });
+
+  it('the lookahead sees what every share consumed', () => {
+    // A one-handle plate, as long as the combined one; after the combined plate the base is
+    // printed, so the plate likely to follow is the one without a surplus.
+    const input = handlesOnly(2);
+    const decision = luna(
+      {
+        ...input,
+        plates: input.plates.map((plate) =>
+          plate.id === WAND_HANDLES.id
+            ? { ...plate, durationS: HANDLE_AND_BASE.durationS, yields: { handle: 1 } }
+            : plate,
+        ),
+      },
+      { lookahead: true },
+    );
+    expect(decision.chosen.plateId).toBe('handle-and-base');
+    expect(decision.chosen.followUp?.plateId).toBe('wand-handles');
   });
 });

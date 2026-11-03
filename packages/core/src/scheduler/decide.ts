@@ -213,9 +213,11 @@ function run(
   };
 }
 
+/** Whether two options rank level before cost: an `onlyAtRisk` step, like a priority step, costs N. */
 function samePriority(a: Option, b: Option): boolean {
   return (
     a.deadlineAtRisk === b.deadlineAtRisk &&
+    a.onlyAtRisk === b.onlyAtRisk &&
     a.queuePriority === b.queuePriority &&
     a.orderPriority === b.orderPriority
   );
@@ -224,6 +226,7 @@ function samePriority(a: Option, b: Option): boolean {
 function compareOptions(a: Option, b: Option): number {
   return (
     Number(b.deadlineAtRisk) - Number(a.deadlineAtRisk) ||
+    Number(b.onlyAtRisk) - Number(a.onlyAtRisk) ||
     a.queuePriority - b.queuePriority ||
     a.orderPriority - b.orderPriority ||
     a.costS - b.costS ||
@@ -378,7 +381,7 @@ function option(
           printer,
           played.clearAt + walkDelayMs(context, printer.locationId, played.rounds, round, readyAt),
           played.spoolAfterG,
-          consume(demand, candidate.order.id, candidate.plate),
+          consume(demand, candidate.allocation),
           {
             ...context,
             finishes: [...context.finishes, { at: readyAt, parts, locationId: printer.locationId }],
@@ -388,9 +391,11 @@ function option(
   return {
     plateId: candidate.plate.id,
     orderId: candidate.order.id,
+    allocation: candidate.allocation,
     queuePriority: candidate.queue.priority,
     orderPriority: candidate.order.priority,
     deadlineAtRisk: candidate.deadlineAtRisk,
+    onlyAtRisk: candidate.onlyAtRisk,
     heatAt: date(played.heatAt),
     printAt: date(played.printAt),
     runoutAt: played.runoutAt === null ? null : date(played.runoutAt),
@@ -406,7 +411,7 @@ function option(
         roundIndexFor(date(finish.at), played.rounds) === round &&
         finish.parts.some((part) => parts.includes(part)),
     ),
-    surplus: surplus(demand.get(candidate.order.id) ?? {}, candidate.plate),
+    surplus: surplus(candidate.plate, candidate.allocation),
   };
 }
 
@@ -583,7 +588,10 @@ function ruleFor(ranked: Option[], index: number, wasFree: boolean): Rule {
   const chosen = ranked[index] as Option;
   if (ranked.length === 1) return 'only_option';
   if (index > 0) return wasFree ? 'free_swap' : 'idle_swap';
-  if (chosen.deadlineAtRisk && ranked.some((o) => !o.deadlineAtRisk)) return 'deadline';
+  // An order at risk went first: over a plate for no order at risk, or, all for orders at risk,
+  // over one that also serves others (scheduler spec 9.7).
+  const behind = (o: Option) => !o.deadlineAtRisk || (chosen.onlyAtRisk && !o.onlyAtRisk);
+  if (chosen.deadlineAtRisk && ranked.some(behind)) return 'deadline';
   return 'priority';
 }
 
@@ -745,7 +753,7 @@ export function decide(input: SchedulerInput, options: DecideOptions = {}): Deci
     if (plate === undefined) continue;
     // The orders' remaining demand does not count the engine's own reservations (I17).
     if (locked(printer, context)) {
-      demand = consume(demand, state.orderId, plate);
+      demand = consume(demand, state.allocation);
       addFinish(printer, ms(state.endsAt), Object.keys(plate.yields));
       if (printer.power !== null) {
         holds.push({
@@ -850,9 +858,9 @@ export function decide(input: SchedulerInput, options: DecideOptions = {}): Deci
     const minReplaceSavingS = printer.settings.reservationMinSavingS;
     // A reservation gives way only to a choice that saves enough, unless a deadline or a presence
     // change is the reason (scheduler spec 3.5).
-    const own = ranked.findIndex(
-      (o) => o.plateId === before?.plateId && o.orderId === before?.orderId,
-    );
+    // A printer sees each plate once, so the plate alone finds the reserved option, whatever
+    // order leads it now.
+    const own = ranked.findIndex((o) => o.plateId === before?.plateId);
     const pick = ranked[picked.index] as Option;
     const reserved = ranked[own];
     // A start confirmation froze the plate: a better one changes nothing by itself (H12).
@@ -915,7 +923,7 @@ export function decide(input: SchedulerInput, options: DecideOptions = {}): Deci
       }
     }
 
-    demand = consume(demand, chosen.orderId, plate);
+    demand = consume(demand, chosen.allocation);
     const { power } = printer;
     if (power !== null) {
       const hold = (from: Date) => ({
@@ -929,7 +937,7 @@ export function decide(input: SchedulerInput, options: DecideOptions = {}): Deci
     }
     addFinish(printer, ms(chosen.endsAt), Object.keys(plate.yields));
     const replaces =
-      before !== null && (before.plateId !== chosen.plateId || before.orderId !== chosen.orderId)
+      before !== null && before.plateId !== chosen.plateId
         ? { plateId: before.plateId, orderId: before.orderId }
         : null;
     const decision: StartDecision = {

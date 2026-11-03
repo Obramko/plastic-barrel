@@ -287,16 +287,17 @@ function replay(input: SchedulerInput, atRisk: Set<string>, horizon: number): Ma
           continue;
         }
         const { chosen } = decision;
-        const plate = input.plates.find((candidate) => candidate.id === chosen.plateId);
-        const left = remaining.get(chosen.orderId);
-        if (plate !== undefined && left !== undefined) {
-          for (const [part, count] of Object.entries(plate.yields)) {
+        const end = chosen.endsAt.getTime();
+        // A plate brings every order it serves closer to done (scheduler spec 6.8, 9.5).
+        for (const share of chosen.allocation) {
+          const left = remaining.get(share.orderId);
+          if (left === undefined) continue;
+          for (const [part, count] of Object.entries(share.parts)) {
             if (part in left) left[part] = Math.max(0, (left[part] ?? 0) - count);
           }
-          const end = chosen.endsAt.getTime();
-          lastPart.set(chosen.orderId, Math.max(lastPart.get(chosen.orderId) ?? end, end));
-          if (done(left) && !landed.has(chosen.orderId)) {
-            landed.set(chosen.orderId, lastPart.get(chosen.orderId) as number);
+          lastPart.set(share.orderId, Math.max(lastPart.get(share.orderId) ?? end, end));
+          if (done(left) && !landed.has(share.orderId)) {
+            landed.set(share.orderId, lastPart.get(share.orderId) as number);
           }
         }
         freeAt.set(decision.printerId, chosen.clearAt === null ? null : chosen.clearAt.getTime());

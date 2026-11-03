@@ -1,4 +1,5 @@
 import {
+  type Allocation,
   applyPresenceChange,
   type BlockedStretch,
   blockedStretches,
@@ -83,7 +84,10 @@ export interface Metrics {
 
 interface Job {
   plate: SchedulerPlate;
+  /** The lead order. */
   orderId: string;
+  /** Who gets the plate's parts, as the engine chose them (scheduler spec 9.5). */
+  allocation: Allocation;
   heatAt: number;
   printAt: number;
   endsAt: number;
@@ -204,24 +208,30 @@ export function simulate(
   const orderOf = (id: string) => orders.find((o) => o.id === id) as SchedulerOrder;
   const printingOf = (orderId: string) =>
     live.some(
-      (l) => l.job?.orderId === orderId && (l.status === 'printing' || l.status === 'paused'),
+      (l) =>
+        l.job?.allocation.some((share) => share.orderId === orderId) === true &&
+        (l.status === 'printing' || l.status === 'paused'),
     );
-  /** The plate goes to the printer: its parts leave the order's remaining demand (I17). */
+  /** The plate goes to the printer: each share leaves its order's remaining demand (I17). */
   const startPrint = (entry: Live, job: Job, t: number) => {
     entry.status = 'printing';
     if (stretchOf(entry.printer.id, t) !== undefined) blockedStarts += 1;
-    const left = orderOf(job.orderId).remaining;
-    for (const [part, count] of Object.entries(job.plate.yields)) {
-      if (part in left) left[part] = (left[part] ?? 0) - count;
+    for (const share of job.allocation) {
+      const left = orderOf(share.orderId).remaining;
+      for (const [part, count] of Object.entries(share.parts)) {
+        if (part in left) left[part] = (left[part] ?? 0) - count;
+      }
     }
   };
   const finish = (entry: Live, job: Job, t: number) => {
     entry.status = 'awaiting_clear';
     entry.spoolG = job.spoolAfterG;
     prints += 1;
-    const order = orderOf(job.orderId);
-    if (Object.values(order.remaining).every((n) => n <= 0) && !printingOf(job.orderId)) {
-      doneAt.set(job.orderId, t);
+    for (const { orderId } of job.allocation) {
+      const order = orderOf(orderId);
+      if (Object.values(order.remaining).every((n) => n <= 0) && !printingOf(orderId)) {
+        doneAt.set(orderId, t);
+      }
     }
   };
 
@@ -241,6 +251,7 @@ export function simulate(
             kind: 'reserved',
             plateId: job.plate.id,
             orderId: job.orderId,
+            allocation: job.allocation,
             heatAt: date(job.heatAt),
             printAt: date(job.printAt),
             endsAt: date(job.printAt + job.plate.durationS * 1000),
@@ -393,6 +404,7 @@ export function simulate(
         entry.job = {
           plate,
           orderId: decision.chosen.orderId,
+          allocation: decision.chosen.allocation,
           heatAt: decision.chosen.heatAt.getTime(),
           printAt,
           endsAt: printAt + actualMs,

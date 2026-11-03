@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CAT_WANDS, kitPlates, SCRATCHING_POSTS } from './fixtures/kit-plates.ts';
 import { exampleTime, workedExample } from './fixtures/worked-example.ts';
 import { forecastDeadlines, nextAtRisk } from './forecast.ts';
 import type { PrintBlock, SchedulerInput } from './model.ts';
@@ -197,4 +198,55 @@ describe('the deadline forecast', () => {
       expect(performance.now() - started).toBeLessThan(200);
     },
   );
+});
+
+describe('the deadline forecast with plates for several orders', () => {
+  const time = (at: Date | null | undefined) =>
+    at == null
+      ? null
+      : new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Europe/Paris',
+          hour: '2-digit',
+          minute: '2-digit',
+          hourCycle: 'h23',
+        }).format(at);
+
+  it('a combined plate brings both orders closer to done in the replay', () => {
+    // Tiger is busy until 21:00 and chooses again at the 22:00 round; by then Luna's "Handle + post
+    // base" from 20:00 has given the scratching posts their base.
+    const input = kitPlates();
+    const forecast = forecastDeadlines({
+      ...input,
+      orders: [CAT_WANDS, { ...SCRATCHING_POSTS, deadline: exampleTime('20:00', 1) }],
+      printers: input.printers.map((printer) =>
+        printer.id === 'tiger'
+          ? {
+              ...printer,
+              state: {
+                kind: 'busy',
+                endsAt: exampleTime('21:00'),
+                plateId: null,
+                parts: [],
+                paused: false,
+              },
+            }
+          : printer,
+      ),
+    });
+    expect(time(forecast.get('scratching-posts')?.lastPartAt)).toBe('22:40');
+  });
+
+  it('an order served only by combined plates is not flagged when they finish it in time', () => {
+    // Only Luna prints, and only for the cat wands; the scratching posts get their base from
+    // "Handle + post base" at 22:40, before 23:30 less the margin of 30 minutes.
+    const input = kitPlates();
+    const forecast = forecastDeadlines({
+      ...input,
+      printers: input.printers.filter((printer) => printer.id === 'luna'),
+      plates: input.plates.filter((plate) => plate.id !== 'post-bases'),
+      orders: [CAT_WANDS, { ...SCRATCHING_POSTS, deadline: exampleTime('23:30') }],
+    });
+    expect(forecast.get('scratching-posts')).toMatchObject({ misses: false });
+    expect(time(forecast.get('scratching-posts')?.lastPartAt)).toBe('22:40');
+  });
 });

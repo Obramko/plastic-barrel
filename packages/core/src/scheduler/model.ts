@@ -45,6 +45,15 @@ export interface SchedulerOrder {
   remaining: Record<string, number>;
 }
 
+/** The parts of one plate that go to one order (scheduler spec 9.5). */
+export interface OrderShare {
+  orderId: string;
+  parts: Record<string, number>;
+}
+
+/** Who gets a plate's parts, in allocation order; only orders that get at least one part. */
+export type Allocation = OrderShare[];
+
 /** A queue and the printers that serve it (spec 3.4, 4.3.7). From M2c. */
 export interface SchedulerQueue {
   id: string;
@@ -277,7 +286,10 @@ export type SchedulerPrinterState =
   | {
       kind: 'reserved';
       plateId: string;
+      /** The lead order of `allocation`. */
       orderId: string;
+      /** Who gets the plate's parts, fixed when the start was chosen (scheduler spec 9.5). */
+      allocation: Allocation;
       heatAt: Date;
       printAt: Date;
       endsAt: Date;
@@ -380,11 +392,18 @@ export interface FollowUp {
 /** One plate considered for a printer, with what the engine expects from it. */
 export interface Option {
   plateId: string;
+  /** The lead order: the one that ranks the plate (scheduler spec 9.6). */
   orderId: string;
+  /** Every order the plate serves and the parts each gets, lead order first (scheduler spec 9.5). */
+  allocation: Allocation;
+  /** The lead order's queue priority. */
   queuePriority: number;
+  /** The lead order's priority within its queue. */
   orderPriority: number;
-  /** The order's forecast misses its deadline, so it ranks above every priority. */
+  /** The lead order's forecast misses its deadline, so it ranks above every priority. */
   deadlineAtRisk: boolean;
+  /** Every part type goes to orders at risk, so it ranks above a plate that also serves others (9.7). */
+  onlyAtRisk: boolean;
   heatAt: Date;
   printAt: Date;
   /** When the spool is expected to run out mid-print, or null. */
@@ -401,7 +420,7 @@ export interface Option {
   costS: number;
   /** Another printer finishes the same part in the same round (spec 4.3.16). */
   samePartInRound: boolean;
-  /** Parts beyond the order's remaining demand (spec 4.3.6). */
+  /** Parts the allocation gives to no order (spec 4.3.6, scheduler spec 9.2). */
   surplus: number;
 }
 
@@ -480,7 +499,10 @@ export interface StartDecision {
   awaitsConfirmation: boolean;
   /** A confirmation froze the plate; a better one only produces a hint (H12). */
   frozen: boolean;
-  /** The reserved plate this decision replaces, or null when it is new or unchanged. */
+  /**
+   * The reserved plate this decision replaces, or null when it is new or the same plate. The same
+   * plate may serve other orders than before: `chosen.allocation` is always the one to keep.
+   */
   replaces: { plateId: string; orderId: string } | null;
   /** The presence change that caused this run, when it changed the plate. */
   presenceChange: PresenceChange | null;

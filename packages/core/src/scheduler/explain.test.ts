@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { decide } from './decide.ts';
 import { describePresenceChange, explain, formatDuration } from './explain.ts';
+import { kitPlates } from './fixtures/kit-plates.ts';
 import { exampleTime, HANDLES, MICE, POST, workedExample } from './fixtures/worked-example.ts';
 import type {
   BlockedStretch,
@@ -39,9 +41,11 @@ function option(
   partial: Pick<Option, 'plateId' | 'orderId' | 'heatAt' | 'printAt' | 'endsAt'> & Partial<Option>,
 ): Option {
   return {
+    allocation: [{ orderId: partial.orderId, parts: {} }],
     queuePriority: 1,
     orderPriority: 1,
     deadlineAtRisk: false,
+    onlyAtRisk: false,
     runoutAt: null,
     clearAt: null,
     roundAt: null,
@@ -402,5 +406,29 @@ describe('explain (new lines)', () => {
     expect(explain(decision, input, formatTime)).toEqual([
       'Tiger: measures its bed from 20:00 to 20:35 (nothing to print)',
     ]);
+  });
+});
+
+describe('explanations of plates for several orders', () => {
+  const kits = { ...kitPlates(), printers: kitPlates().printers.filter((p) => p.id === 'luna') };
+  const lunaLines = (atRisk: string[] = []) => {
+    const [decision] = decide(kits, { lookahead: false, atRisk: new Set(atRisk) });
+    if (decision === undefined) throw new Error('no decision');
+    return explain(decision, kits, formatTime);
+  };
+
+  it('a plate for two orders names both, lead first', () => {
+    expect(lunaLines()[0]).toBe(
+      'Luna: Handle + post base (Cat wands, priority 1.1; Scratching posts, priority 2.1), pre-heat at 20:00',
+    );
+  });
+
+  it('an order at risk is marked in a combined label', () => {
+    expect(lunaLines(['cat-wands'])).toContain(
+      'kept deadline over Handle + post base (Cat wands, priority 1.1, deadline at risk; Scratching posts, priority 2.1)',
+    );
+    expect(lunaLines(['cat-wands', 'scratching-posts'])[0]).toBe(
+      'Luna: Handle + post base (Cat wands, priority 1.1, deadline at risk; Scratching posts, priority 2.1, deadline at risk), pre-heat at 20:00',
+    );
   });
 });
