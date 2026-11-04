@@ -60,6 +60,9 @@ person's name or login into files or texts; they belong only in the git metadata
 1. Look for an issue with the labels `agent-task` and `ready` and no assignee, or take the one your
    person named if it qualifies. With `gh`:
    `gh issue list --label agent-task --label ready --search "no:assignee"`. Leave any other issue alone.
+   Every task also carries a `size:` label (`S`, `M`, `L`) and a `complexity:` label (`low`, `medium`,
+   `high`). Pick one that fits your person's time and the model you run on; add, for example,
+   `--label "size: S"` to the search.
 2. Assign it to your person, remove `ready`, and comment that you took it. Every comment you write
    starts with the AI disclosure line (see "Questions").
 3. Open a draft pull request within 24 hours. The draft is the sign that the work is alive; push the

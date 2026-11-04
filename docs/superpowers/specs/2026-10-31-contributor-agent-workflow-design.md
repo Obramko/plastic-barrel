@@ -155,6 +155,23 @@ The assignee says that a task is taken; there is no `in-progress` label. There i
 either: an issue that waits for another one has no `ready`, and GitHub's own "blocked by" relationship
 records what it waits for. An agent looks for `agent-task` issues that have `ready` and no assignee.
 
+Two more label families, added with the owner on 2026-11-05, tell a person how big and how hard a task
+is before their agent takes it. Every `agent-task` issue carries one label of each, set by the issue
+writer when the issue is posted and changed only by the owner:
+
+| Label | Meaning |
+|---|---|
+| `size: S` | about 12 plan steps or fewer, a few files |
+| `size: M` | about 13 to 30 plan steps |
+| `size: L` | more than about 30 plan steps, or many files across three or more packages |
+| `complexity: low` | mechanical, clear tests, one package, no concurrency |
+| `complexity: medium` | several packages, a migration, or UI with a design review, all well specified |
+| `complexity: high` | concurrency or timing, an external system, printer safety, or a plan that asks for a strong model |
+
+The step counts are a guide. The issue writer counts the plan steps the issue covers, looks at its
+packages and the plan's delegate hint, and picks the labels that tell a reader the truth. They describe
+the task as posted; the owner may correct them later.
+
 GitHub's default labels `good first issue`, `help wanted` and `question` are deleted. Bots and
 uninvited agents search for the first two, and `question` would be confused with `needs-decision`. The
 other default labels stay for ordinary issues.
@@ -475,7 +492,8 @@ slipped in; `git` as the only required tool with the five ways to reach GitHub; 
 for review changes; how the circle grows; the owner choosing and reading every issue; model names with
 their closest equivalents; the contributor's own `.private-terms`; issues and the owner's answers in
 English with a Ukrainian translation, everything else in English only; the three labels `agent-task`,
-`ready` and `needs-decision`, with no `in-progress` or `blocked` label and GitHub's `good first issue`,
+`ready` and `needs-decision`, plus a `size:` and a `complexity:` label on every task (2026-11-05),
+with no `in-progress` or `blocked` label and GitHub's `good first issue`,
 `help wanted` and `question` deleted.
 
 Marked **[default]** above and left to the owner to change: no UI tasks at first; the issue template's
