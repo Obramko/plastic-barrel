@@ -20,6 +20,9 @@ Revised on 2026-11-04 after the M2a screen review (`docs/design/m2a/README.md`):
 or versions, so the flow of 2.4 is the only way a plate or a version is made; a filament profile
 belongs to one printer profile (M2a decision 14); the UI calls a role "colour of the part".
 
+Revised on 2026-11-04: a printer may not take UTF-8 in file names, and then the manager transliterates
+them (decision 17, 3.1); a path prefix can be set down to one printer (decision 18, 3.1).
+
 Where this document and the main design disagree, this document wins. It replaces the path template
 of {4.6.4} and the "only under its configured paths" rule of {4.6.6} (decisions 7 and 8), and it adds
 the confirmation step to {4.11.3} (decisions 3 and 4).
@@ -71,6 +74,11 @@ the confirmation step to {4.11.3} (decisions 3 and 4).
     picker, and the change goes into the run. The scheduler starts such plates only after a person
     confirms. Planning filament changes around when people are present goes to the backlog.
 16. Six permissions, set out in section 8.
+17. Whether a printer takes UTF-8 in file names is a setting on the printer model, the printer profile
+    and the printer. When a printer does not, the manager transliterates the path it puts there.
+18. A path prefix goes in front of every path the template gives. It is a setting on the farm, the
+    printer model, the printer profile and the printer, so one printer can keep the manager's files in a
+    folder of its own.
 
 Backlog items that came up are listed in section 15.
 
@@ -255,7 +263,23 @@ Each token's value has `/`, `\`, control characters and leading dots replaced, s
 makes a folder of its own or leaves the root. A template that would give an empty path is refused when
 saved.
 
-A changed template applies to files put on printers from then on. Files already there keep their
+`printerPathPrefix` (section 7) goes in front of that path, empty by default. **[default]** It may hold
+folders ("farm/" or "cat-tower/shelf-2"); a slash is added between it and the template's path when it
+has none at the end. It takes no tokens. It is checked when saved: no leading `/`, no `..`, no empty
+folder, no backslash and no control characters. With the prefix "farm", the wand handles land at
+`farm/Cat Café/Wand handles x4 v3.gcode`.
+
+The path is built for each printer. When `printerFileNamesUtf8` (section 7) is off for that printer,
+every token's value, the template's own text and the prefix are transliterated to ASCII after the
+replacements above: Ukrainian letters by the official 2010 transliteration table (so "Котяча вудка"
+becomes "Kotiacha vudka"), letters with diacritics without them, and any other character that is not
+ASCII becomes `_`. **[default]** So one version can sit at `Cat Café/Wand handles x4 v3.gcode` on one
+printer and at `Cat Cafe/Wand handles x4 v3.gcode` on another; the manager keeps the path it used for
+each printer (3.2). When two plates transliterate to the same path on one printer, the file already
+there counts as one the manager may not overwrite for the other plate (3.2, rule 5), so the second gets
+` v{version}` and then a short hash.
+
+A changed template or prefix applies to files put on printers from then on. Files already there keep their
 paths, and the manager still knows them (3.2).
 
 ### 3.2 What the manager knows about a printer's files
@@ -493,6 +517,8 @@ tool or per multi-material lane, and the scheduler's use of them, are backlog it
 | `plateAutoVersion` | farm | on | A re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person (2.4). |
 | `filesAutoDistribute` | farm | off | A new version goes to every printer of its profile, as if someone pressed "Distribute to printers" (3.3). |
 | `printerPathTemplate` | farm | `{customer}/{plate} v{version}` | Where a version's file goes under the printer's `gcodes` root, with the tokens of 3.1. **[default]** |
+| `printerFileNamesUtf8` | model, profile, printer | on | The printer takes UTF-8 in file names. Off: the manager transliterates the path to ASCII (3.1). **[default]** |
+| `printerPathPrefix` | farm, model, profile, printer | empty | Folders in front of every path the template gives, under the printer's `gcodes` root (3.1). **[default]** |
 | `sharedFolderName` | farm | "Shared" | What `{customer}` and `{product}` become when a plate belongs to several or none (3.1). **[default]** |
 | `printerUploadConcurrency` | farm | 2 | How many files go to printers at the same time (3.3). **[default]** |
 | `gcodeMaxMiB` | farm | 512 | The largest gcode file the manager accepts (F21 section 3). |
@@ -706,7 +732,9 @@ regenerated with them.
 - Matching (2.3, 2.4) is tested as pure functions: an endpoint and a file that disagree, two profiles
   that fit one file, a re-slice with a renamed object that must wait, a byte-identical upload.
 - The path template is tested with every token, a plate shared by two customers, and values with `/`
-  and leading dots.
+  and leading dots. Transliteration is tested with Ukrainian names, letters with diacritics, other
+  scripts, and a setting that is off on one printer and on another for the same version. The prefix is
+  tested on each of its levels, with and without a trailing slash, and with the values it refuses.
 - The upload rules of 3.2 are tested against the simulator, which gains uploads, a directory listing
   and the 403 for a file in use: a person's file at the path, the manager's own older file, the
   printing file.
@@ -742,6 +770,8 @@ Each of these is **[default]** and can be changed.
 | Byte-identical upload | creates nothing (2.4) |
 | Waiting uploads | wait until confirmed or discarded, never expire (2.4) |
 | Path template | `{customer}/{plate} v{version}`, shared folder "Shared" (3.1) |
+| Path prefix | empty; no tokens; a slash added after it (3.1) |
+| UTF-8 in file names | on; off transliterates Ukrainian by the official 2010 table, drops diacritics, other characters become `_` (3.1) |
 | Uploads to printers | 2 at a time, one retry after a checksum failure (3.3) |
 | Running work | each allocation line counts for its batch from the run's creation, waiting for power included (4.3) |
 | Runout advice for several orders | a replacement suits every order's rule, else the first order's (11) |
