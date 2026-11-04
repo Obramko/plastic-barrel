@@ -1,0 +1,450 @@
+Farm	Ферма
+Location	Локація
+Place	Місце
+Printer	Принтер
+Model	Модель
+Profile	Профіль
+Wand handles	Ручки для махалок
+Cat wands	Котячі махалки
+Laser mice	Лазерні мишки
+Scratching post base	Основа для когтеточки
+Scratching posts	Когтеточки
+Farm settings	Налаштування ферми
+General	Загальне
+Maintenance	Обслуговування
+Personalisation	Персоналізація
+Lights	Освітлення
+Locations	Локації
+Scheduler	Планувальник
+A location is a site with its own clock, places, printers and people on shift.	Локація — це майданчик з власним часом, місцями, принтерами й людьми на зміні.
+Add location	Додати локацію
+Cat room	Котяча кімната
+today 07:40	сьогодні 07:40
+Default	Типова
+Follows the farm’s zone	За часовим поясом ферми
+Edit	Змінити
+More	Ще
+Staffed hours	Години з людьми
+Places and printers	Місця й принтери
+Last visit	Останній обхід
+Attic	Горище
+yesterday 19:15	вчора 19:15
+Time zone	Часовий пояс
+Not set. This location has no rounds.	Не задано. У цій локації немає раундів.
+Notifications	Сповіщення
+Account	Акаунт
+Setup	Керування
+Printers and places	Принтери й місця
+Printer models	Моделі принтерів
+Access	Доступ
+Your account	Ваш акаунт
+The farm’s time zone is still UTC.	Часовий пояс ферми досі UTC.
+Schedules and print blocks would run on UTC time, not on your wall clock. Set the zone before you enter any hours.	Розклади й блокування друку йшли б за часом UTC, а не за вашим годинником. Задайте пояс, перш ніж вводити години.
+Open General	Відкрити «Загальне»
+Edit location	Змінити локацію
+Name	Назва
+Leave it on “Follow the farm” to use Europe/Paris.	Залиште «Як у ферми», щоб діяв Europe/Paris.
+Power source	Джерело живлення
+Building generator	Генератор на всю будівлю
+Used by every place and printer here that has no source of its own.	Його використовують усі місця й принтери тут, що не мають власного джерела.
+Default location	Типова локація
+New places and printers go here. Exactly one location is the default.	Нові місця й принтери потрапляють сюди. Рівно одна локація є типовою.
+Delete	Видалити
+Cancel	Скасувати
+Save	Зберегти
+Someone is at the farm during these hours, we do not say who. People’s own schedules add to them.	У ці години хтось є на фермі, ми не уточнюємо хто. Власні розклади людей додаються до них.
+Hours are in the location’s time zone: Europe/Paris.	Години вказано за часовим поясом локації: Europe/Paris.
+Remove	Прибрати
+Add a stretch	Додати проміжок
+Copy to other days	Копіювати на інші дні
+Not here	Не на місці
+Exceptions	Винятки
+Add exception	Додати виняток
+Nov	лис
+Nobody here	Нікого немає
+Extra hours	Додаткові години
+Prints avoid running out this day	У цей день друк уникає закінчення філаменту
+Date	Дата
+That day	У цей день
+The staffed hours do not count that day.	Години з людьми в цей день не враховуються.
+From	З
+To	До
+Avoid runouts this day	Уникати закінчення філаменту в цей день
+The scheduler treats a runout with nobody there as a last resort.	Планувальник вважає закінчення філаменту без людей на місці крайнім варіантом.
+The places editor is unchanged.	Редактор місць не змінюється.
+Add place	Додати місце
+Window table	Столик біля вікна
+The place’s printers follow this location’s clock and people.	Принтери цього місця живуть за часом і людьми цієї локації.
+Empty follows the location: Building generator. Set one here for an inverter that feeds only this place.	Порожнє — береться джерело локації: «Генератор на всю будівлю». Задайте тут, якщо інвертор живить лише це місце.
+Kind	Вигляд
+Rack	Стелаж
+Table	Стіл
+Floor	Підлога
+Columns	Стовпці
+Rows	Рядки
+Idle	Простоює
+Finished	Завершено
+8 online	8 на звʼязку
+live	наживо
+Next visit	Наступний обхід
+in 10 minutes	за 10 хвилин
+The visit after that	Обхід після нього
+I’m going	Я йду
+in 11 hours	за 11 годин
+Places	Місця
+Shelf	Полиця
+Attic shelf	Полиця на горищі
+Choosing the plate	Вибір плити
+Step by step, threshold 2 h	Крок за кроком, поріг 2 год
+Presence and spools	Присутність і котушки
+A drop-in 20 min, a new spool 1000 g	Заскок 20 хв, нова котушка 1000 г
+Deadlines	Дедлайни
+Warn 24 h ahead, 20% margin	Попередження за 24 год, запас 20%
+The icons beside a name show where the setting can be changed: the farm, a location, a place or a printer. A lower level overrides a higher one.	Значки біля назви показують, де можна змінити налаштування: ферма, локація, місце чи принтер. Нижчий рівень перекриває вищий.
+Step by step	Крок за кроком
+Walk down the ranked plates; each step down has to save the threshold on its own.	Йти вниз за рангом; кожен крок вниз має сам заощадити поріг.
+Cheapest saving	Найбільша економія
+Take the cheapest plate that saves at least the threshold against the top-ranked one.	Взяти найдешевшу плиту, що заощаджує щонайменше поріг проти найвищої за рангом.
+Priority only	Лише пріоритет
+Always print the top-ranked plate. Idle time never moves a lower priority ahead.	Завжди друкувати плиту з найвищим рангом. Простій ніколи не висуває нижчий пріоритет уперед.
+When the top plate is not the cheapest	Коли верхня плита — не найдешевша
+default	типово
+Your queue now	Ваша черга зараз
+For printer	Для принтера
+Luna finishes at 21:40. These plates from its queue could go next. Idle time is how long it then waits for someone to clear it.	Luna закінчує о 21:40. Ці плити з її черги можуть піти далі. Простій — скільки принтер після цього чекає, доки хтось зніме плиту.
+top-ranked	найвищий ранг
+order	замовлення
+priority	пріоритет
+7 h 40 min	7 год 40 хв
+2 h 20 min	2 год 20 хв
+2 год 20 хв saved	заощаджено 2 год 20 хв
+5 h 20 min	5 год 20 хв
+2 h 50 min	2 год 50 хв
+30 min	30 хв
+2 год 50 хв saved, but only 30 хв more than the mice: below the threshold	заощаджено 2 год 50 хв, але лише на 30 хв більше за попередню: нижче порогу
+4 h 50 min	4 год 50 хв
+idle time after the print	простій після друку
+idle time saved against the top plate	простій, заощаджений проти верхньої плити
+the plate that gets printed	плита, яка друкуватиметься
+Prints the лазерні мишки. They save 2 год 20 хв against the top plate; the next one saves only 30 хв more, which is below the threshold, so the walk stops.	Друкуватиметься «Лазерні мишки». Вони заощаджують 2 год 20 хв проти верхньої плити, а наступна заощаджує лише ще 30 хв, що менше за поріг, тож перебір зупиняється.
+Prints the основа для когтеточки. It is the cheapest plate that saves at least the threshold against the top one (it saves 2 год 50 хв).	Друкуватиметься «Основа для когтеточки». Це найдешевша плита, що заощаджує щонайменше поріг проти верхньої (вона заощаджує 2 год 50 хв).
+Prints the ручки для махалок. The top-ranked plate always goes first, whatever it costs in idle time.	Друкуватимуться «Ручки для махалок». Плита з найвищим рангом завжди йде першою, хоч скільки простою це коштує.
+Threshold	Поріг
+min	хв
+Idle time a lower-priority plate must save to go first. 120 min is 2 hours.	Скільки простою має заощадити плита нижчого пріоритету, щоб піти першою. 120 хв — це 2 години.
+Minimum saving to replace a reserved plate	Мінімальна економія, щоб замінити зарезервовану плиту
+A deadline or a change in who is there skips this.	Дедлайн або зміна в тому, хто на місці, цю умову пропускає.
+A spool that will run out mid-print	Котушка, якої не вистачить на весь друк
+Product first	Спершу продукт
+The wait for a swap is idle time like any other.	Очікування заміни — такий самий простій, як і будь-який інший.
+Spool timing first	Спершу момент заміни
+A plate that runs out with nobody there is a last resort.	Плита, що закінчується без людей на місці, — крайній варіант.
+Example with a threshold of 2 hours	Приклад із порогом 2 години
+Fewer than two plates are queued, so this is an illustration, not your queue.	У черзі менше двох плит, тож це ілюстрація, а не ваша черга.
+8 h	8 год
+2 h	2 год
+2 год saved	заощаджено 2 год
+6 h	6 год
+3 h	3 год
+1 h	1 год
+3 год saved, but only 1 год more than the mice: below the threshold	заощаджено 3 год, але лише на 1 год більше за попередню: нижче порогу
+5 h	5 год
+Prints the лазерні мишки. They save 2 год against the top plate; the next one saves only 1 год more, which is below the threshold, so the walk stops.	Друкуватиметься «Лазерні мишки». Вони заощаджують 2 год проти верхньої плити, а наступна заощаджує лише ще 1 год, що менше за поріг, тож перебір зупиняється.
+Prints the основа для когтеточки. It is the cheapest plate that saves at least the threshold against the top one (it saves 3 год).	Друкуватиметься «Основа для когтеточки». Це найдешевша плита, що заощаджує щонайменше поріг проти верхньої (вона заощаджує 3 год).
+2 год 50 хв saved	заощаджено 2 год 50 хв
+not considered	не розглядається
+The other general settings are unchanged.	Решта загальних налаштувань не змінюється.
+Features	Можливості
+new	нове
+Turn off what this farm does not use. A switched-off feature leaves the menu and the screens.	Вимкніть те, чим ферма не користується. Вимкнена можливість зникає з меню й екранів.
+Print blocks	Блокування друку
+Off: no “Print blocks” page, no banners or warnings, and nothing is held back. Blocks you already made are kept and work again when you turn this on.	Вимкнено: немає сторінки «Блокування друку», банерів і попереджень, і нічого не стримується. Створені блокування зберігаються й знову діють, коли ви ввімкнете.
+Printer model	Модель принтера
+Vendor	Виробник
+Own settings	Власні налаштування
+new fields: pre-heat, mesh, limits	нові поля: нагрів, сітка, межі
+Cooling time	Час охолодження
+15 min	15 хв
+Empty uses the farm value: 15 хв.	Порожнє — береться значення ферми: 15 хв.
+Notify when offline after	Сповістити, якщо поза мережею понад
+5 min	5 хв
+Empty uses the farm value: 5 хв.	Порожнє — береться значення ферми: 5 хв.
+Bed pre-heat time	Час нагріву стола
+10 min	10 хв
+Empty uses the farm value: 10 хв.	Порожнє — береться значення ферми: 10 хв.
+Start mesh time	Час сітки на старті
+3 min	3 хв
+Empty uses the farm value: 3 хв.	Порожнє — береться значення ферми: 3 хв.
+Temperature limits	Температурні межі
+A warning appears when the printer’s computer or its control board gets hotter than this.	З’являється попередження, коли комп’ютер принтера або його плата керування гарячіші за цю межу.
+Computer (host) limit	Межа комп’ютера (хоста)
+Empty uses the farm value: 80 °C.	Порожнє — береться значення ферми: 80 °C.
+Control board (MCU) limit	Межа плати керування (MCU)
+Printing	Друкує
+Overview	Огляд
+System	Система
+Empty fields follow the profile, then the model, then the farm.	Порожні поля беруть значення профілю, потім моделі, потім ферми.
+Empty uses the model’s value: 15 хв.	Порожнє — береться значення моделі: 15 хв.
+Empty uses the model’s value: 5 хв.	Порожнє — береться значення моделі: 5 хв.
+Empty uses the model’s value: 10 хв.	Порожнє — береться значення моделі: 10 хв.
+Empty uses the model’s value: 3 хв.	Порожнє — береться значення моделі: 3 хв.
+Empty uses the model’s value: 80 °C.	Порожнє — береться значення моделі: 80 °C.
+Power	Живлення
+Printers on one source heat their beds one after another so the source is never overloaded.	Принтери на одному джерелі гріють столи по черзі, щоб джерело не перевантажувалось.
+Shelf inverter	Інвертор на стелажі
+Empty follows the place Shelf. A source set here wins. “No source” means no limit for this printer.	Порожнє — береться джерело місця «Полиця». Джерело, задане тут, має перевагу. «Без джерела» — принтер без обмеження.
+Start cost	Вартість запуску
+Empty uses the model’s value: 1. How much of the source the printer takes while its bed heats; a big printer may take 2.	Порожнє — береться значення моделі: 1. Скільки від джерела займає принтер, поки гріється стіл; великий принтер може брати 2.
+Visits	Обходи
+Schedule	Розклад
+Tokens	Токени
+Your own values. An empty field uses the farm’s.	Ваші власні значення. Порожнє поле бере значення ферми.
+Minimum interval between visits	Мінімальний інтервал між обходами
+Tolerance	Допуск
+Time to clear one printer	Час на зняття одного принтера
+seconds	секунд
+to	до
+Time to change a spool	Час на заміну котушки
+minutes	хвилин
+The shortest and the longest time you take. Planning uses the longest.	Найкоротший і найдовший час, який ви витрачаєте. Планування бере найдовший.
+Friday	Пʼятниця
+Your hours on Fridays at the Cat room, in Europe/Paris.	Ваші години по пʼятницях у Котячій кімнаті, за часом Europe/Paris.
+Ends the next day.	Закінчується наступного дня.
+Copy these hours to	Копіювати ці години на
+Done	Готово
+Times are in this location’s time zone: Europe/Paris. Rounds and reminders follow your schedule here.	Час вказано за часовим поясом цієї локації: Europe/Paris. Раунди й нагадування тут ідуть за вашим розкладом.
+My week	Мій тиждень
+Tracks	Доріжки
+until the next day	до наступного дня
+One-off days that differ from your week: a day off, or extra hours.	Окремі дні, що відрізняються від вашого тижня: вихідний або додаткові години.
+I am not here	Мене не буде
+Change	Змінити
+Add hours	Додати години
+You are here	Ви на місці
+Continues from the day before	Продовження з попереднього дня
+Point at a day to see the hours. Click it to change them.	Наведіть на день, щоб побачити години. Клацніть, щоб змінити.
+Another stretch on Wednesdays. Your current hours that day: 13:00 – 21:30.	Ще один проміжок по середах. Ваші поточні години в цей день: 13:00 – 21:30.
+Also add it on	Додати також на
+Add	Додати
+You are here until 21:30	Ви на місці до 21:30
+Leaving now	Іду зараз
+Staying until…	Лишаюсь до…
+Not coming tomorrow	Завтра не буду
+Dropping by…	Заскочу…
+My schedule…	Мій розклад…
+Needs you	Потребують вас
+Right now you are not needed at any printer.	Зараз ви не потрібні жодному принтеру.
+Presence	Присутність
+Say when you will be there. A visit you announce becomes a round of its own.	Скажіть, коли будете на місці. Оголошений візит стає окремим раундом.
+Starting at	Починаючи з
+For how long	На скільки
+The farm’s usual drop-in is 20 minutes.	Типове заскакування на фермі — 20 хвилин.
+Another visit today	Ще один візит сьогодні
+Dropping by	Заскочу
+Announce	Оголосити
+Staying until	Лишаюсь до
+Until	До
+Today, in the Cat room’s time. Your stretch now ends then.	Сьогодні, за часом Котячої кімнати. Ваш поточний проміжок закінчиться тоді.
+Schedules	Розклади
+Nobody tomorrow…	Завтра нікого…
+The week before	Попередній тиждень
+2 – 8 Nov 2026	2 – 8 лист. 2026
+The next week	Наступний тиждень
+This week	Цей тиждень
+Tabby is not here	Tabby не буде
+Each thin line is one person. Point at a line to see the hours; click a day to change it. Exceptions and announced changes are included.	Кожна тонка смужка — одна людина. Наведіть на смужку, щоб побачити години; клацніть на день, щоб змінити. Винятки й оголошені зміни враховано.
+People	Люди
+you	ви
+20 min each	по 20 хв
+no exceptions	без винятків
+Nobody tomorrow	Завтра нікого
+Everyone who works here is marked not coming, and so are the staffed hours. The scheduler then plans for a farm nobody visits that day.	Усі, хто тут працює, позначаються як «не буде», так само й години з людьми. Планувальник тоді розраховує на ферму, яку в цей день ніхто не відвідує.
+Mark nobody	Позначити, що нікого
+Change the spool now: it runs out ~23:30 and you leave at 23:00.	Змініть котушку зараз: вона закінчиться ~23:30, а ви йдете о 23:00.
+nothing queued for it yet	для нього ще нічого немає в черзі
+Round at 22:00	Раунд о 22:00
+Show	Показати
+1 spool to change	1 котушку змінити
+then 23:30 and 08:00 tomorrow	далі 23:30 і завтра 08:00
+Next round	Наступний раунд
+Hide	Сховати
+4 printers in the order you walk them	4 принтери в порядку обходу
+When the scheduler expects the plates to be cleared. Your visit, on the left, may come a little earlier.	Коли планувальник очікує зняття плит. Ваш обхід, ліворуч, може бути трохи раніше.
+Clear the plate	Зняти плиту
+ready	готовий
+Then likely	Далі, імовірно
+ends	закінчить
+Change spool	Змінити котушку
+The round after that	Раунд після цього
+6 online	6 на звʼязку
+in 12 minutes	за 12 хвилин
+Nobody is called to the farm until 12:40	Нікого не кличуть на ферму до 12:40
+The clearing hold ends on its own. Rounds resume then.	Заборона зняття закінчиться сама. Тоді раунди поновляться.
+Attic: no rounds planned	Горище: раундів не заплановано
+Nobody is scheduled here, so the scheduler cannot tell when plates get cleared.	Тут ніхто не заплановий, тож планувальник не знає, коли знімуть плити.
+Set staffed hours	Задати години з людьми
+A block stops new prints from starting. Running prints are never stopped.	Блокування зупиняє запуск нових друків. Друки, що вже йдуть, не зупиняються.
+Add block	Додати блокування
+In force now	Діють зараз
+Power outage	Немає світла
+Whole farm	Уся ферма
+since	з
+until lifted	доки не знімуть
+prints must end before it	друк має закінчитися до початку
+no pre-heat inside it	без нагріву всередині
+waits for your start after	після нього чекає вашого старту
+nothing is reserved	нічого не резервується
+Set by	Поставив(ла)
+Lift	Зняти
+Weekly	Щотижневі
+Neighbours sleep	Сусіди сплять
+Every day 22:00 – 07:00	Щодня 22:00 – 07:00
+pre-heat 10 min before the end	нагрів за 10 хв до кінця
+starts by itself after	після нього стартує сам
+Coming up	Попереду
+Planned power cut	Планове відключення світла
+prints may run 30 min into it	друк може тривати ще 30 хв після початку
+Moving Tiger	Переносимо Tiger
+Settings for all blocks	Налаштування для всіх блокувань
+Farm-wide. Who may change them: people who manage settings.	Для всієї ферми. Змінювати можуть ті, хто керує налаштуваннями.
+Margin before a block	Запас перед блокуванням
+of the plate’s duration, but at least	тривалості плити, але не менше ніж
+How long before a block starts a plate must end. A longer plate gets a bigger margin.	За скільки до початку блокування плита має закінчитися. Довша плита має більший запас.
+Finished prints on blocked printers call people	Завершені друки на заблокованих принтерах кличуть людей
+Off: such printers are listed as “blocked” and nobody is called for them before the block ends.	Вимкнено: такі принтери позначено як «заблоковані», і до кінця блокування ніхто не кличе людей.
+Start from	Почати з
+Night at home	Ніч удома
+Moving a printer	Перенесення принтера
+Note, shown to everyone	Примітка, її бачать усі
+The scheduler never reads it. Say why, so people understand.	Планувальник її не читає. Напишіть причину, щоб люди розуміли.
+Where	Де
+Applies to	Діє на
+A location	Локацію
+Times are in the location’s zone: Europe/Paris.	Час вказано за поясом локації: Europe/Paris.
+When	Коли
+Once	Один раз
+Every week	Щотижня
+Another stretch	Ще один проміжок
+What happens around it	Що відбувається навколо
+A print may still run after it begins for	Друк може тривати після початку ще
+0: prints must end before the block.	0: друки мають закінчитися до блокування.
+Pre-heat may start before it ends by	Нагрів може початися до кінця за
+0: no pre-heat inside the block.	0: без нагріву всередині блокування.
+When it ends	Коли воно закінчується
+Reserved prints start by themselves	Зарезервовані друки стартують самі
+Each reserved print waits for a start confirmation	Кожен зарезервований друк чекає підтвердження старту
+Bed measurements may run inside it	Виміри стола можуть іти всередині
+Off: no automatic measurement while the block is in force.	Вимкнено: жодного автоматичного виміру, поки блокування діє.
+Tell people	Повідомити
+Nobody	Нікого
+People on shift during the window	Людей, що на зміні у цей час
+Everyone who works at this location	Усіх, хто працює в цій локації
+Admins only	Лише адміністраторів
+People I pick…	Людей, яких я оберу…
+Also post in the farm’s group chat	Також написати в груповий чат ферми
+The whole farm	Усю ферму
+A farm-wide block is one window in the farm’s zone, Europe/Paris. It starts and ends at the same moment in every location, whatever their own zones.	Блокування на всю ферму — це одне вікно за поясом ферми, Europe/Paris. Воно починається й закінчується в один момент в усіх локаціях, хоч які в них власні пояси.
+Leave empty to block until someone lifts it.	Залиште порожнім, щоб блокувати, доки хтось не зніме.
+Two running prints will not end in time.	Два друки, що йдуть, не встигнуть закінчитися.
+ends at	закінчить о
+at	о
+The cut begins at 14:00 and a print may run 30 min into it. You can drop some parts of the plate or speed the print up.	Відключення починається о 14:00, і друк може тривати ще 30 хв. Можна прибрати частину деталей з плити або пришвидшити друк.
+Blocked until lifted	Заблоковано, доки не знімуть
+Printing 62%	Друкує 62%
+Tiger will not end before the power cut.	Tiger не закінчить до відключення світла.
+It ends at 15:20; the cut begins at 14:00 and allows 30 min.	Він закінчить о 15:20; відключення починається о 14:00 і дозволяє ще 30 хв.
+Open the block	Відкрити блокування
+The planned power cut starts in 30 minutes. Nothing new will start from then.	Планове відключення світла почнеться за 30 хвилин. Відтоді нічого нового не стартуватиме.
+Print block in force: Power outage	Діє блокування друку: Немає світла
+whole farm, since 14:10, set by Tabby. Nothing new starts.	уся ферма, з 14:10, поставив(ла) Tabby. Нічого нового не стартує.
+Details	Докладніше
+Print block: Power outage	Блокування друку: Немає світла
+whole farm, since 14:10, set by Tabby	уся ферма, з 14:10, поставив(ла) Tabby
+Capacity	Потужність
+Heating now	Гріються зараз
+of	з
+Serves	Живить
+places without their own source	місця без власного джерела
+A printer takes power from its own source, else from its place’s, else from its location’s. Set the source on the location, the place or the printer.	Принтер бере живлення зі свого джерела, а якщо його немає, то з джерела місця, а потім локації. Джерело задають у локації, місці чи принтера.
+A source limits how many printers heat their beds at once. Each printer takes its start cost while it heats; the scheduler staggers starts so a source is never overloaded.	Джерело обмежує, скільки принтерів гріють столи одночасно. Кожен принтер займає свою вартість запуску, поки гріється; планувальник розносить старти, щоб джерело не перевантажувалось.
+Add power source	Додати джерело живлення
+No power sources here: the printers have no limit.	Тут немає джерел живлення: принтери без обмеження.
+Power sources	Джерела живлення
+capacity 6, whole location	потужність 6, уся локація
+capacity 4, place Shelf	потужність 4, місце «Полиця»
+Only places and printers of this location can use it.	Нею можуть користуватись лише місця й принтери цієї локації.
+In start-cost units. With 4, four printers of cost 1 can heat their beds at once.	В одиницях вартості запуску. За 4 чотири принтери з вартістю 1 можуть гріти столи одночасно.
+Who uses it is set on the location, the place or the printer, not here.	Хто нею користується, задають у локації, місці чи принтера, а не тут.
+Not deleted: 4 printers use this source. Give them another source first, on their place or on the printers.	Не видалено: цим джерелом користуються 4 принтери. Спершу задайте їм інше джерело, у місці або в самих принтерів.
+Change the spool now.	Змініть котушку зараз.
+It runs out around 23:30 and you leave at 23:00; otherwise the printer idles about 8.5 h.	Вона закінчиться близько 23:30, а ви йдете о 23:00; інакше принтер простоюватиме близько 8,5 год.
+Filament	Філамент
+Spoolman #42	Spoolman №42
+mustard	гірчичний
+Sensor: filament present	Датчик: філамент є
+of 1000 g	з 1000 г
+Planning uses the low end of the estimate: 580 g.	Планування бере нижню межу оцінки: 580 г.
+Spool replaced	Котушку замінено
+Change filament	Змінити філамент
+Print	Друк
+Temperatures, camera and the rest of the page are unchanged.	Температури, камера й решта сторінки не змінюються.
+Runs out ~23:30: change it now	Закінчиться ~23:30: змініть зараз
+Filament on	Філамент на
+Pick the spool that is on the printer now. Spoolman tracks it from here.	Оберіть котушку, що стоїть на принтері зараз. Далі її веде Spoolman.
+in use on Luna	зараз на Luna
+unused	не використана
+blue	синій
+white	білий
+on Tiger	на Tiger
+Use this spool	Взяти цю котушку
+This farm has no Spoolman, so tell us what is loaded.	На цій фермі немає Spoolman, тож скажіть, що заряджено.
+Material	Матеріал
+Colour	Колір
+Mustard	Гірчичний
+Left on the spool	Лишилось на котушці
+Full spool weighs	Повна котушка важить
+Optional. Empty uses the farm’s 1000 g.	Необовʼязково. Порожнє — береться 1000 г ферми.
+I do not know how much is left	Не знаю, скільки лишилось
+The scheduler then assumes there is enough.	Тоді планувальник вважає, що вистачить.
+A new Mustard PLA spool (Spoolman #57) is now Luna’s. Spoolman tracks it from here.	Нова котушка гірчичного PLA (Spoolman №57) тепер на Luna. Далі її веде Spoolman.
+No unused spool left	Не лишилось невикористаних котушок
+Spoolman has no unused spool of this filament. Add one in Spoolman, then try again.	У Spoolman немає невикористаної котушки цього філаменту. Додайте її в Spoolman і спробуйте ще раз.
+Spoolman cannot be reached	Spoolman недоступний
+Nothing was changed. Try again in a minute.	Нічого не змінено. Спробуйте за хвилину.
+Try again	Спробувати ще раз
+Luna has no known filament	Для Luna невідомий філамент
+Pick the spool that is on it first, then “Spool replaced” will know which one to look for.	Спершу оберіть котушку, що на ньому стоїть, тоді «Котушку замінено» знатиме, яку шукати.
+Choose a spool	Обрати котушку
+Menu	Меню
+red	червоний
+yellow	жовтий
+Coextruded	Співекструзія
+Colours run side by side in the filament: the disc is split into sectors.	Кольори йдуть поруч у філаменті: диск поділений на сектори.
+rainbow	веселка
+Spoolman #58	Spoolman №58
+Longitudinal	Поздовжній
+Colours change along the filament: the disc is a radial gradient, first colour at the centre.	Кольори змінюються вздовж філаменту: диск — радіальний градієнт, перший колір у центрі.
+How the colours run	Як ідуть кольори
+Side by side	Поруч
+Change along the filament	Змінюються вздовж філаменту
+Colours	Кольори
+Add a colour	Додати колір
+In the order they run on the spool. A plate that needs this filament matches it by the whole combination of colours and the type, not by one colour.	У порядку, в якому вони йдуть на котушці. Плита, якій потрібен цей філамент, підбирає його за всією комбінацією кольорів і типом, а не за одним кольором.
+2 h 20 min saved	заощаджено 2 h 20 min
+2 h 50 min saved, but only 30 min more than the mice: below the threshold	заощаджено 2 h 50 min, але лише на 30 min більше за попередню: нижче порогу
+Prints the laser mice. They save 2 h 20 min against the top plate; the next one saves only 30 min more, which is below the threshold, so the walk stops.	Друкуватиметься «Laser mice». Вони заощаджують 2 h 20 min проти верхньої плити, а наступна заощаджує лише ще 30 min, що менше за поріг, тож перебір зупиняється.
+Prints the scratching post base. It is the cheapest plate that saves at least the threshold against the top one (it saves 2 h 50 min).	Друкуватиметься «Scratching post base». Це найдешевша плита, що заощаджує щонайменше поріг проти верхньої (вона заощаджує 2 h 50 min).
+Prints the wand handles. The top-ranked plate always goes first, whatever it costs in idle time.	Друкуватимуться «Wand handles». Плита з найвищим рангом завжди йде першою, хоч скільки простою це коштує.
+2 h saved	заощаджено 2 h
+3 h saved, but only 1 h more than the mice: below the threshold	заощаджено 3 h, але лише на 1 h більше за попередню: нижче порогу
+Prints the laser mice. They save 2 h against the top plate; the next one saves only 1 h more, which is below the threshold, so the walk stops.	Друкуватиметься «Laser mice». Вони заощаджують 2 h проти верхньої плити, а наступна заощаджує лише ще 1 h, що менше за поріг, тож перебір зупиняється.
+Prints the scratching post base. It is the cheapest plate that saves at least the threshold against the top one (it saves 3 h).	Друкуватиметься «Scratching post base». Це найдешевша плита, що заощаджує щонайменше поріг проти верхньої (вона заощаджує 3 h).
+2 h 50 min saved	заощаджено 2 h 50 min
+Empty uses the farm value: 15 min.	Порожнє — береться значення ферми: 15 min.
+Empty uses the farm value: 5 min.	Порожнє — береться значення ферми: 5 min.
+Empty uses the farm value: 10 min.	Порожнє — береться значення ферми: 10 min.
+Empty uses the farm value: 3 min.	Порожнє — береться значення ферми: 3 min.
+Empty uses the model’s value: 15 min.	Порожнє — береться значення моделі: 15 min.
+Empty uses the model’s value: 5 min.	Порожнє — береться значення моделі: 5 min.
+Empty uses the model’s value: 10 min.	Порожнє — береться значення моделі: 10 min.
+Empty uses the model’s value: 3 min.	Порожнє — береться значення моделі: 3 min.
