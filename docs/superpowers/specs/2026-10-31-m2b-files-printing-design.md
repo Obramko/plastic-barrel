@@ -16,6 +16,10 @@ Values the owner did not rule on are marked **[default]** and listed in section 
 Revised on 2026-11-02: a run allocates its parts to batches of one order or several (M2a decision 13,
 M2a 3.8), where it used to print for one order and one batch.
 
+Revised on 2026-11-04 after the M2a screen review (`docs/design/m2a/README.md`): M2a creates no plates
+or versions, so the flow of 2.4 is the only way a plate or a version is made; a filament profile
+belongs to one printer profile (M2a decision 14); the UI calls a role "colour of the part".
+
 Where this document and the main design disagree, this document wins. It replaces the path template
 of {4.6.4} and the "only under its configured paths" rule of {4.6.6} (decisions 7 and 8), and it adds
 the confirmation step to {4.11.3} (decisions 3 and 4).
@@ -121,7 +125,8 @@ and the body for what the settings do not say:
 - the largest thumbnail.
 
 Every filament profile the file names and the farm has not seen is created through M2a's
-`createProfile`, which returns the existing one for a known name and material.
+`createProfile` for the printer profile of 2.3, which returns the existing one for a known name and
+printer profile (M2a decision 14).
 
 The thumbnail is stored with kind `image` and attached to the version with role `thumbnail` once the
 upload is confirmed. A part without a picture takes it (M2a 2.1).
@@ -155,9 +160,10 @@ The confirmation dialog shows what the manager read and lets the person set:
 - the object-to-part map: each object to a part, a new part made on the spot, or "not a part" for a
   purge tower or a test piece ({4.11.3}). Names are matched against existing parts and against the
   previous version's map; "handle_1" to "handle_4" become four handles;
-- the role map of M2a 2.5: which slot prints which colour role of each part, filled in by itself in the
-  cases M2a lists;
-- for each slot, the filament profile, the grams and how it is fed, with what the file said filled in;
+- the role map of M2a 2.5, which the dialog calls "Which slot prints which colour of the part", filled
+  in by itself in the cases M2a lists;
+- for each slot, the filament profile (one of the chosen printer profile), the grams and how it is fed,
+  with what the file said filled in;
 - print time and bed temperature, when the file did not say.
 
 Confirming creates the next version of the plate (M2a 2.5), with its yields counted from the object
@@ -180,6 +186,12 @@ each with its reason: new plate, profile mismatch, changed objects,
 changed slots, unknown slicer. The menu item shows how many there are to people with `files.confirm`.
 A person confirms or discards each one there. An upload waits until someone does; nothing expires it.
 **[default]**
+
+The M2a screen review drew this list and the dialog: frames `plate-inbox` and `upload-confirm` in
+`docs/design/m2a/`. The plates screen says "Slice in your slicer, send the file here, then link it to a
+plate" and has "Upload a file"; the dialog is titled "Link the file" and offers the next version of the
+matching plate or a new plate. M2a has no other way to create a plate or a version (M2a 2.5), so this
+flow is how a farm sets up its plates.
 
 ### 2.5 The files of a plate version
 

@@ -282,6 +282,8 @@ export interface PlateSlot {
   slot: number;
   /** Spoolman filaments linked to the slot's filament profile; null when the profile has no links yet. */
   compatibleFilamentIds: string[] | null;
+  /** The material of the slot's filament profile, as the file states it (M2a decision 15). */
+  material: string;
   filamentG: number;
   /** How the slot is fed: its own tool, a manual change at a pause, or a multi-material unit. From M2b. */
   feed: 'tool' | 'pause' | 'unit';
@@ -317,6 +319,11 @@ export interface SchedulerPlate {
 /** What an order accepts for one colour role of a part. From M2a. */
 export interface RoleRule {
   roleId: string;
+  /**
+   * The materials the slot and the spool may have, compared without regard to case; never empty.
+   * Null means "Any material", which a person chose on purpose (or the role has no rule).
+   */
+  materials: string[] | null;
   /** Groups of acceptable Spoolman filament ids, one per value the order named; null means any filament. */
   accepts: string[][] | null;
   /** True: a print may move to another group when a spool runs out. False: it stays in one group. */
@@ -350,6 +357,7 @@ export interface SchedulerOrder {
 export interface SpareSpool {
   id: string;
   filamentId: string;
+  material: string;
   remainingG: number | null;
 }
 
@@ -417,14 +425,16 @@ export interface Dispatcher {
 `Spool` (Phase 6) gains `filamentId: string | null`, the Spoolman filament of the spool, null for a
 manual filament; `SchedulerInput` gains `spareSpools: SpareSpool[]`. M2a resolves every colour mode
 into filament ids before the engine sees it, so the engine never reads colour names or hex values. A
-spool suits a slot for a part's role when its filament is in the slot's compatible set and in one of
-the role's groups; a slot with `compatibleFilamentIds: null` needs a start a person confirms (M2a spec
-section 7). The feed of the slots (M2b section 11) replaces M2a plan R24's rule that a plate with more
-than one slot needs a person, for these cases: a plate with a `pause` slot is a candidate only for a
-start a person confirms, since someone has to be at the printer for the change (M2b 6.1); a plate with
-more than one `tool` slot, or with any `unit` slot, is never a candidate in M2b and starts by hand only
-(M2b 6.2). A spool that cannot finish the plate needs a spare whose filament is in the slot's compatible
-set, and in the same group without mixing or in any group of the role with mixing (M2a plan R4).
+spool suits a slot for a part's role when the slot's material and the spool's (`Spool.material`) are
+each one of the role's materials, or the role takes any material (M2a plan R31), and its filament is
+in the slot's compatible set and in one of the role's groups; a slot with `compatibleFilamentIds:
+null` needs a start a person confirms (M2a spec section 7). The feed of the slots (M2b section 11)
+replaces M2a plan R24's rule that a plate with more than one slot needs a person, for these cases: a
+plate with a `pause` slot is a candidate only for a start a person confirms, since someone has to be
+at the printer for the change (M2b 6.1); a plate with more than one `tool` slot, or with any `unit`
+slot, is never a candidate in M2b and starts by hand only (M2b 6.2). A spool that cannot finish the
+plate needs a spare whose filament is in the slot's compatible set, of one of the role's materials,
+and in the same group without mixing or in any group of the role with mixing (M2a plan R4).
 
 Events the loop listens for (spec 3.1) and who raises them: `plate_cleared`, `print_ended` and
 `power_freed` (hooks added in Task 7.3), `external_print_adopted` (M2c), `order_changed` (M2a: an order
@@ -1471,6 +1481,8 @@ by the M2b plan (M2b 11.1, item 5), not here.
 
 **Delegate:** strong. Spools are bound from an external service under concurrency (4.5.5), and a farm without Spoolman must still print.
 
+**Spool picker (4 November 2026).** On a farm with Spoolman, the spool card's "Change filament" and "Spool replaced" open M2a's spool picker (M2a spec 2.9, M2a plan Tasks 7b and 17b; frames `spool-picker-*` in `docs/design/m2a/`), which replaces the placeholder list drawn as `spool-dialog` in `docs/design/m3/`. The picker adds `takeFromPrinterId` to `PUT /api/printers/:id/filament` and an optional `spoolId` to `POST /api/printers/:id/spool-replaced`. A farm without Spoolman keeps the manual form (I18).
+
 - [ ] Steps: failing tests (`spool replaced binds a spool nobody else holds`, `two printers replaced at once get two spools`, `a manual filament makes the printer a candidate without Spoolman`, `the forecast says change it now for a runout at 23:30 with the person leaving at 23:00`); mockup the spool card; implement; `pnpm check`; commit `feat: spool replaced, manual filament and runout advice`.
 
 ---
@@ -1486,8 +1498,8 @@ what waits for it.
 The M2a plan builds this as its Task 14 (`docs/superpowers/plans/2026-10-31-m2a-catalog.md`), because
 its catalog input is tested through the engine and the change needs nothing from M2b or M2c. It
 changes `model.ts` to the types of "What M3 needs from M2", `candidates.ts` (`colourFit`, demand per
-`PartDemand`, the wait reason `no_matching_colour`), `spools.ts` (a spare spool per the role's
-`mixing`), `forecast.ts` and `decide.ts` (demand per part), `explain.ts` (the lines "no loaded
+`PartDemand`, the material check, the wait reason `no_matching_colour`), `spools.ts` (a spare spool
+per the role's `mixing` and materials), `forecast.ts` and `decide.ts` (demand per part), `explain.ts` (the lines "no loaded
 filament matches the order's colours", "filament profile has no compatible filaments yet" and "the
 plate needs several filaments; a person confirms the start"), and the fixtures.
 `StartDecision.confirmationReasons: Array<'block' | 'filament_unmapped' | 'several_slots'>` says why a

@@ -1,0 +1,413 @@
+Farm	Ферма
+Location	Локація
+Place	Місце
+Printer	Принтер
+Model	Модель
+Profile	Профіль
+Wand handles	Ручки махалок
+Cat wands	Котячі махалки
+Laser mice	Лазерні мишки
+Scratching post base	Основа когтеточки
+Scratching posts	Когтеточки
+Wand handle	Ручка махалки
+Feather clip A	Затискач пера A
+Feather clip B	Затискач пера B
+Laser mouse	Лазерна мишка
+Post cap	Верхівка когтеточки
+Cat wand	Котяча махалка
+Scratching post	Когтеточка
+body	корпус
+ears	вушка
+Purr Pet Shop	Зоомагазин «Мур»
+Parts	Деталі
+6 parts	6 деталей
+Add part	Додати деталь
+Search parts	Шукати деталі
+Show archived	Показати архівні
+Part	Деталь
+Used in	Входить до
+Notifications	Сповіщення
+Printers and places	Принтери й місця
+Printer models	Моделі принтерів
+Access	Доступ
+Farm settings	Налаштування ферми
+More	Ще
+Account	Акаунт
+Production	Виробництво
+Orders	Замовлення
+Catalog	Каталог
+Products	Вироби
+Plates	Плити
+Filaments	Філаменти
+Scheduler	Планувальник
+Print blocks	Блокування друку
+Schedules	Розклади
+Setup	Керування
+Your account	Ваш акаунт
+Free in stock	Вільних на складі
+Held by batches	Закріплено за партіями
+Free	Вільні
+Held	Закріплено
+Stock	Склад
+Menu	Меню
+Colours of the part	Кольори деталі
+A part can be printed in several colours at once, like a body and ears. Each colour has a name. A plate prints each colour from one of its filament slots.	Деталь може друкуватися кількома кольорами за раз, наприклад корпус і вушка. Кожен колір має назву. Плита друкує кожен колір з одного зі своїх слотів філаменту.
+Used by stock, an order and 2 plate versions	Використано у складі, замовленні та 2 версіях плит
+Remove colour	Вилучити колір
+Add a colour	Додати колір
+Batch 1 of “Laser mice”	Партія 1 замовлення «Лазерні мишки»
+Colours	Кольори
+Count	Кількість
+Held by	За ким закріплено
+Product	Виріб
+Plate	Плита
+Laser mice ×2	Лазерні мишки ×2
+Laser mice ×1	Лазерні мишки ×1
+1 product, 2 plate versions and 2 stock lots	1 виріб, 2 версії плит і 2 пачки на складі
+Archive	Архівувати
+In stock	На складі
+Open in Stock	Відкрити у складі
+Where it is used	Де використовується
+Delete	Видалення
+Cannot be deleted: used by	Не можна видалити: використовується в
+Archive it instead: it stays in the history and cannot be put into new products or orders.	Архівуйте її: вона лишиться в історії, але її не можна буде додати до нових виробів і замовлень.
+Delete part	Видалити деталь
+Picture	Зображення
+Replace	Замінити
+Remove	Вилучити
+Name	Назва
+Colour	Колір
+The part is printed in one colour. Plates and orders treat it as a single colour.	Деталь друкується одним кольором. Плити й замовлення сприймають її як один колір.
+Print in several colours	Друк у кількох кольорах
+Batch 3 of “Cat wands”	Партія 3 замовлення «Котячі махалки»
+Wand handles ×4	Ручки махалок ×4
+1 product, 1 plate version and 2 stock lots	1 виріб, 1 версія плити і 2 пачки на складі
+The part has one colour so far and it has no name. Name it, then name the new one.	Зараз деталь однокольорова, і її колір не має назви. Назвіть його, потім назвіть новий.
+Existing colour	Наявний колір
+New colour	Новий колір
+Stock, orders and plate versions of this part keep working: the existing colour keeps everything it had.	Склад, замовлення й версії плит цієї деталі працюють як раніше: наявний колір зберігає все, що мав.
+Cancel	Скасувати
+Add colour	Додати колір
+A product is a kit of parts	Виріб — це комплект деталей
+Add product	Додати виріб
+Customer	Замовник
+Parts per kit	Деталі в комплекті
+A new order for this product takes it; you can change it there.	Нове замовлення цього виробу бере його; там його можна змінити.
+Parts in one kit	Деталі в одному комплекті
+A margin is extra parts printed against rejects: a percentage of the batch, or a fixed number of parts per batch.	Запас на брак — зайві деталі, що друкуються на випадок браку: відсоток від партії або фіксована кількість деталей на партію.
+Example batch	Приклад партії
+kits; the last column follows it	комплектів; остання колонка рахується за ним
+Per kit	У комплекті
+Margin	Запас на брак
+Prints for the example batch	Друкується на приклад партії
+None	Немає
+parts	шт.
+Remove line	Прибрати рядок
+Add a part	Додати деталь
+A part appears once in a product.	Деталь входить до виробу один раз.
+Orders for this product	Замовлення цього виробу
+Cat wands for Purr Pet Shop	Котячі махалки для «Мур»
+Named colours	Названі кольори
+Filament profiles	Профілі філаменту
+A named colour is a word the whole farm uses: orders ask for “black”, and every filament linked to it counts. A filament belongs to one colour.	Названий колір — слово, яким користується вся ферма: замовлення просять «чорний», і підходить кожен привʼязаний до нього філамент. Філамент належить одному кольору.
+Rename	Перейменувати
+Link a filament	Привʼязати філамент
+several colours	кілька кольорів
+No filaments yet: link one so spools of it count as this colour.	Філаментів ще нема: привʼяжіть один, щоб його котушки вважалися цим кольором.
+Filaments without a colour name	Філаменти без назви кольору
+Spoolman has them, but no colour word yet. Orders by name never pick them.	Вони є в Spoolman, але слова для кольору ще нема. Замовлення за назвою їх не беруть.
+Filament	Філамент
+Spools	Котушок
+Name it	Назвати
+Sections	Розділи
+Cat printer 220	Котопринтер 220
+Kitten mini 150	Кошеня міні 150
+Add a profile	Додати профіль
+A filament profile is a slicer preset as the sliced file names it, and it belongs to one printer profile: what is sliced for one printer does not suit another. The farm links each profile to the Spoolman filaments that may be loaded for it; the spool picker can extend the links.	Профіль філаменту — це пресет слайсера з назви в нарізаному файлі, і він належить одному профілю принтера: що нарізано під один принтер, не підходить іншому. Ферма привʼязує кожен профіль до філаментів Spoolman, які можна заряджати для нього; вибір котушки може доповнювати привʼязки.
+Search profiles	Шукати профілі
+Printer profile	Профіль принтера
+All	Усі
+Material	Матеріал
+Link filaments	Привʼязати філаменти
+No links yet	Привʼязок ще нема
+A plate that uses this profile starts only after a person confirms the spool. Link filaments to let the scheduler decide.	Плита з цим профілем стартує лише після підтвердження котушки людиною. Привʼяжіть філаменти, щоб планувальник вирішував сам.
+Link filaments to	Привʼязати філаменти до
+Search Spoolman filaments	Шукати філаменти Spoolman
+Maker	Виробник
+The material starts as the profile’s own. Filaments already linked to this profile are not listed.	Матеріал спочатку такий, як у профілі. Філаменти, уже привʼязані до цього профілю, не показано.
+no colour name	без назви кольору
+3 selected	Обрано 3
+Link 3 filaments	Привʼязати 3 філаменти
+A plate is one sliced file with the parts it prints	Плита — один нарізаний файл і деталі, які він друкує
+Yields	Дає
+Versions	Версії
+Feather clips	Затискачі пір’я
+does not say which slot prints a new colour	не вказано, який слот друкує новий колір
+A plate fits only printers of this profile.	Плита підходить лише принтерам цього профілю.
+Tags a printer must have	Теги, які має мати принтер
+enclosed	закритий
+Add a tag	Додати тег
+The part Laser mouse got a second colour, “ears”, after version 1. Version 1 does not say which slot prints it, so the scheduler ignores it. Versions 2 and 3 say it.	Деталь «Лазерна мишка» отримала другий колір, «вушка», після версії 1. Версія 1 не вказує, який слот його друкує, тож планувальник її ігнорує. Версії 2 і 3 це вказують.
+A new version comes from a new file linked to this plate. A version never changes: new work uses the newest one, queued and running work keeps its own.	Нова версія зʼявляється з нового файлу, привʼязаного до цієї плити. Версія не змінюється: нова робота йде за найновішою, черга й друк, що вже йде, лишаються на своїй.
+Version	Версія
+Filament slots	Слоти філаменту
+Time	Час
+File	Файл
+Slot	Слот
+g	г
+newest	найновіша
+Slots	Слоти
+No file: cannot print yet	Без файлу: друкувати ще не можна
+File attached	Файл є
+Slice in your slicer, send the file here, then link it to a plate	Наріжте в слайсері, надішліть файл сюди, потім привʼяжіть його до плити
+Upload a file	Завантажити файл
+Files that need attention	Файли, що чекають
+Looks like the next version of “Laser mice”: the slots changed.	Схоже на наступну версію «Лазерні мишки»: змінилися слоти.
+changed slots	змінилися слоти
+Discard	Відкинути
+Confirm…	Підтвердити…
+No plate with this name yet.	Плити з такою назвою ще нема.
+new plate	нова плита
+The list of plates is as on the previous screen.	Список плит — як на попередньому екрані.
+Link the file	Привʼязати файл
+Read from the file	Прочитано з файлу
+h	год
+min	хв
+Bed	Стіл
+Which plate	До якої плити
+Next version of	Наступна версія
+version 4	версія 4
+The newest version replaces version 3 for new work. Running and queued work keeps its own.	Найновіша версія заміняє версію 3 для нової роботи. Друк, що йде або стоїть у черзі, лишається на своїй.
+A new plate	Нова плита
+Name it after the file or pick your own.	Назвіть її за файлом або оберіть свою.
+Which part is each object	Яка деталь який обʼєкт
+Not a part	Не деталь
+Filament slots in the file	Слоти філаменту у файлі
+from the file	з файлу
+Which slot prints which colour of the part	Який слот друкує який колір деталі
+Copied from version 3. Change it if the slicer swapped the slots.	Скопійовано з версії 3. Змініть, якщо слайсер поміняв слоти місцями.
+Discard the file	Відкинути файл
+Create version 4	Створити версію 4
+The farm already has a Spoolman. Filament and spool numbers of two Spoolman instances overlap, so the farm works with one.	Ферма вже має Spoolman. Номери філаментів і котушок двох екземплярів Spoolman перетинаються, тому ферма працює з одним.
+External services	Зовнішні сервіси
+Programs the farm talks to. Today that is Spoolman, the spool inventory.	Програми, з якими говорить ферма. Поки що це Spoolman, облік котушок.
+Reachable	Доступний
+Read 2 minutes ago: 13 filaments and 14 spools. The farm reads it directly; nothing is written to it.	Прочитано 2 хвилини тому: 13 філаментів і 14 котушок. Ферма читає його напряму; нічого в нього не пишеться.
+Test connection	Перевірити зʼєднання
+Change address	Змінити адресу
+Add a Spoolman	Додати Spoolman
+Printers and this Spoolman	Принтери й цей Spoolman
+Each printer that reports a Spoolman is checked against the farm’s.	Кожен принтер, що повідомляє про Spoolman, перевіряється порівняно з фермовим.
+Meaning	Що це значить
+Same	Той самий
+Its spools are known by filament.	Її котушки відомі за філаментом.
+Spoolman	Spoolman
+Uses another Spoolman	Користується іншим Spoolman
+Its spool counts as an unknown filament until this is fixed.	Її котушка вважається невідомим філаментом, доки це не виправлять.
+No Spoolman	Без Spoolman
+Uses a filament entered by hand.	Використовує філамент, введений вручну.
+General	Загальне
+Maintenance	Обслуговування
+Personalisation	Персоналізація
+Lights	Освітлення
+Locations	Локації
+Power	Живлення
+Cannot be reached	Недоступний
+The farm keeps working with the last list it got at 14:02: 13 filaments and 14 spools. Nothing new is read until Spoolman answers.	Ферма працює з останнім списком, отриманим о 14:02: 13 філаментів і 14 котушок. Нове не читається, доки Spoolman не відповість.
+The farm has no Spoolman. Without one, filament is entered by hand on each printer and colour rules cannot pick spools.	Ферма не має Spoolman. Без нього філамент вводять вручну на кожному принтері, а колірні правила не можуть обирати котушки.
+Add Spoolman	Додати Spoolman
+Address	Адреса
+An address on your own network. The farm only reads from it.	Адреса у вашій мережі. Ферма лише читає з неї.
+Add	Додати
+Test first	Спершу перевірити
+Mittens uses another Spoolman	Mittens користується іншим Spoolman
+Its Moonraker reports spool 12 differently from the farm’s Spoolman. Until that matches, the scheduler treats this spool as an unknown filament, and plates need a person to confirm the start.	Moonraker цього принтера повідомляє про котушку 12 інакше, ніж Spoolman ферми. Доки це не збігається, планувальник вважає цю котушку невідомим філаментом, а плити потребують підтвердження старту людиною.
+Check again	Перевірити ще раз
+Open External services	Відкрити «Зовнішні сервіси»
+Another Spoolman	Інший Spoolman
+The farm cannot tell which filament this is.	Ферма не може визначити, що це за філамент.
+Idle	Простоює
+Overview	Огляд
+System	Система
+Pick the spool that is on the printer now. Spoolman tracks it from here.	Оберіть котушку, що стоїть на принтері зараз. Далі її веде Spoolman.
+Filament on	Філамент на
+not linked	не привʼязана
+Search spools: number, name, colour	Шукати котушки: номер, назва, колір
+Spool	Котушка
+New	Нові
+Started	Початі
+The material starts as the profile’s own. 2 spools of other materials are hidden by it.	Матеріал спочатку такий, як у профілю. 2 котушки інших матеріалів він ховає.
+Next on Luna:	Далі на Luna:
+slot 1 uses the profile	слот 1 використовує профіль
+Linked to	Привʼязані до
+on	на
+new	нова
+started	почата
+low	мало
+on another printer	на іншому принтері
+Other spools	Інші котушки
+The farm does not know that these suit this profile. You can still use one.	Ферма не знає, що вони підходять до цього профілю. Але ви можете взяти будь-яку.
+coextruded	співекструзія
+Use this spool	Взяти цю котушку
+Catnip PLA Hot Pink is not linked to Cat PLA Basic	Catnip PLA Hot Pink не привʼязано до Cat PLA Basic
+Use it this time only	Скористатися лише цього разу
+Nothing is saved. Next time it is offered as not linked again.	Нічого не зберігається. Наступного разу її знову запропонують як непривʼязану.
+Save the link	Зберегти привʼязку
+Cat PLA Basic accepts Catnip PLA Hot Pink from now on, on every plate that uses it. Needs permission to map filaments.	Cat PLA Basic прийматиме Catnip PLA Hot Pink відтепер, на кожній плиті, що його використовує. Потрібен дозвіл привʼязувати філаменти.
+Spool #47 is on Tiger now.	Котушка №47 зараз на Tiger.
+To put it on Luna it has to come off Tiger, which is left without a known filament. Tiger is idle.	Щоб поставити її на Luna, її треба зняти з Tiger, який лишиться без відомого філаменту. Tiger простоює.
+Take it off Tiger and use it	Зняти з Tiger і взяти
+Tiger is printing from spool #47.	Tiger друкує з котушки №47.
+It cannot be taken off until the print ends. Pick another spool.	Її не можна зняти, доки друк не закінчиться. Оберіть іншу котушку.
+Order	Замовлення
+Started first	Початі першими
+Found 14 of 187 spools	Знайдено 14 із 187 котушок
+Reset filters	Скинути фільтри
+Linked to Cat PLA Basic	Привʼязані до Cat PLA Basic
+Show 3 more	Показати ще 3
+Show	Показати
+not known yet	ще не відомо
+All spools: the profile has no links yet	Усі котушки: профіль ще не має привʼязок
+Spool replaced on	Котушку замінено на
+Pick the spool you put on. Unused spools of the same filament come first.	Оберіть котушку, яку ви поставили. Спершу — невикористані котушки того самого філаменту.
+Any filament	Будь-який філамент
+Close to a colour	Близько до кольору
+Exact filaments	Конкретні філаменти
+Every filament is accepted.	Підходить будь-який філамент.
+The farm’s colour words. The default.	Колірні слова ферми. Типовий вибір.
+Filaments whose colour is within a tolerance of a hex value.	Філаменти, чий колір у межах допуску від hex-значення.
+Only the Spoolman filaments you tick.	Лише відмічені філаменти Spoolman.
+What to make	Що робити
+Target	Ціль
+Kits	Комплектів
+Batch size	Розмір партії
+kits	компл.
+Makes 4 batches of 5 kits. The last batch takes what is left.	Виходить 4 партії по 5 комплектів. Остання бере залишок.
+When and where	Коли й куди
+Laser mice for Purr Pet Shop	Лазерні мишки для «Мур»
+Taken from the product.	Взято з виробу.
+Queue	Черга
+Priority in the queue	Пріоритет у черзі
+1 is the highest.	1 — найвищий.
+Deadline	Дедлайн
+Optional.	Необовʼязково.
+Spare parts against rejects	Запас на брак
+The product has none for the laser mouse. Set one for this order only, or leave it.	У виробу немає запасу для лазерної мишки. Задайте його лише для цього замовлення або лишіть як є.
+Product’s	Як у виробу
+One rule per colour of a part. A colour without a rule accepts any filament.	Одне правило на колір деталі. Колір без правила приймає будь-який філамент.
+Any material	Будь-який матеріал
+Only plates sliced for this material, and only spools of it, are used. Required.	Беруться лише плити, нарізані під цей матеріал, і лише його котушки. Обовʼязково.
+Accepted colours	Прийнятні кольори
+on hand	у наявності
+Allow mixing colours during a print	Дозволити змішування кольорів у друці
+Each accepted colour is its own group: a black print may move to another black filament when a spool runs out, but not to grey.	Кожен прийнятний колір — окрема група: чорний друк може перейти на інший чорний філамент, коли котушка закінчиться, але не на сірий.
+Copy to all parts	Скопіювати у всі деталі
+This rule accepts	Це правило приймає
+A print may continue on another accepted colour when a spool runs out. Parts that come out mixed are kept as mixed.	Друк може продовжитися на іншому прийнятному кольорі, коли котушка закінчиться. Деталі зі змішаним кольором зберігаються як змішані.
+New order	Нове замовлення
+Create order	Створити замовлення
+How close	Наскільки близько
+1 is barely visible, 10 is a clearly different shade. The farm’s value is 5.	1 ледь помітно, 10 — явно інший відтінок. Значення ферми — 5.
+Just outside:	Просто поза межею:
+too far	задалеко
+Back to 5	Повернути 5
+Nothing is filtered for this colour.	Для цього кольору нічого не відсікається.
+A print may continue on any filament when a spool runs out.	Друк може продовжитися на будь-якому філаменті, коли котушка закінчиться.
+With exact filaments the material is theirs.	У режимі конкретних філаментів матеріал — їхній.
+Accepted filaments	Прийнятні філаменти
+Add a filament	Додати філамент
+Spoolman cannot be reached	Spoolman недоступний
+The preview cannot say which filaments this rule accepts. You can still save the rule; the scheduler will not use it until Spoolman answers.	Попередній перегляд не може сказати, які філаменти підходять під це правило. Правило можна зберегти; планувальник не користуватиметься ним, доки Spoolman не відповість.
+The farm has no Spoolman	Ферма не має Spoolman
+Colour rules need Spoolman: only “Any filament” works. Add one under Farm settings, External services.	Колірні правила потребують Spoolman: працює лише «Будь-який філамент». Додайте його в налаштуваннях ферми, «Зовнішні сервіси».
+Active	Активне
+Paused	На паузі
+Done	Виконане
+Cancelled	Скасовані
+Closed	Закрита
+Priority	Пріоритет
+of	із
+Nov	лис
+Scratching post bases	Основи когтеточок
+Pause	Призупинити
+Edit	Змінити
+Cancel order	Скасувати замовлення
+5 of 20 kits closed	5 із 20 комплектів закрито
+Batches of 5 kits. 2 are open, the last 5 kits are not opened yet.	Партії по 5 комплектів. 2 відкриті, останні 5 комплектів ще не відкрито.
+any	будь-який
+Batches	Партії
+Batch	Партія
+Closed 3 Nov: 5 kits boxed.	Закрито 3 лис: 5 комплектів у коробці.
+Complete	Готова
+Every part has its required count. It asks for nothing more, and waits for you to close it.	Кожна деталь має потрібну кількість. Вона більше нічого не просить і чекає, поки ви її закриєте.
+Required	Потрібно
+Spare	Запас
+Have	Маємо
+Running	Друкується
+Remaining	Лишилось
+Close batch	Закрити партію
+Open	Відкрита
+Close anyway…	Закрити попри все…
+Close batch 2	Закрити партію 2
+The 5 kits go into the box. Some parts are over the required count:	5 комплектів ідуть у коробку. Деяких деталей більше, ніж потрібно:
+Extra	Зайві
+What happens to the 4 extra parts	Що буде з 4 зайвими деталями
+Back to stock	Назад на склад
+They become free stock for any order that accepts them.	Вони стають вільним складом для будь-якого замовлення, що їх приймає.
+In the box	У коробку
+They leave with this batch.	Вони їдуть із цією партією.
+Close batch 3	Закрити партію 3
+This batch is not complete.	Ця партія не готова.
+Still missing: 4 feather clips A and 7 feather clips B. They will not be printed for it.	Ще бракує: 4 затискачів пера A і 7 затискачів пера B. Для неї їх не друкуватимуть.
+The 5 handles and 2 clips A it has are boxed.	5 ручок і 2 затискачі A, що в ній є, йдуть у коробку.
+Keep it open	Лишити відкритою
+Close anyway	Закрити попри все
+The other general settings are unchanged.	Решта загальних налаштувань не змінюється.
+Features	Можливості
+Turn off what this farm does not use. A switched-off feature leaves the menu and the screens.	Вимкніть те, чим ферма не користується. Вимкнена можливість зникає з меню й екранів.
+Off: no “Print blocks” page, no banners or warnings, and nothing is held back. Blocks you already made are kept and work again when you turn this on.	Вимкнено: немає сторінки «Блокування друку», банерів і попереджень, і нічого не стримується. Створені блокування зберігаються й знову діють, коли ви ввімкнете.
+Off: no Stock page and no stock columns. Orders print every part new, and the extras of a closed batch are not counted. The stock you already have is kept and counts again when you turn this on.	Вимкнено: немає сторінки «Склад» і стовпців складу. Замовлення друкують усі деталі наново, а зайві деталі закритої партії не враховуються. Склад, що вже є, зберігається й знову враховується, коли ви ввімкнете.
+Save	Зберегти
+The 5 kits go into the box. The 2 extra feather clips A and the 2 extra feather clips B are not counted.	5 комплектів ідуть у коробку. 2 зайві затискачі пера A і 2 зайві затискачі пера B не враховуються.
+Batch 3 of	Партія 3:
+mixed	змішаний
+colour unknown	колір невідомий
+Printed parts waiting for an order, and parts held for one	Надруковані деталі, що чекають на замовлення, і деталі, закріплені за ним
+Add a lot	Додати пачку
+Add kits	Додати комплекти
+Hide parts with no stock	Сховати деталі без запасу
+Added	Додано
+Correct	Виправити
+History	Історія
+free	вільних
+held by batches	закріплено за партіями
+Correct stock	Виправити склад
+Count now	Зараз є
+Count really	Насправді є
+Change: −1	Зміна: −1
+Note	Примітка
+One cracked on the shelf, thrown away.	Одна тріснула на полиці, викинули.
+Required. It goes into the history.	Обовʼязкова. Потрапляє в історію.
+Save correction	Зберегти виправлення
+Add kits to stock	Додати комплекти на склад
+This adds to free stock	Це додає до вільного складу
+Colour of these parts	Колір цих деталей
+Not known	Невідомий
+Only orders that accept any colour will take them.	Їх братимуть лише замовлення, яким підходить будь-який колір.
+One colour for all of them	Один колір для всіх
+Spare cat wands from the shelf	Запасні махалки з полиці
+Required.	Обовʼязкова.
+Add 30 parts	Додати 30 деталей
+Every count on the stock page is the sum of these lines.	Кожне число на сторінці складу — сума цих рядків.
+When	Коли
+Reason	Причина
+For	Для
+Who	Хто
+Corrected	Виправлено
+free stock	вільний склад
+Reserved	Закріплено
+Printed	Надруковано
+Plate: Wand handles	Плита: Ручки махалок
+Boxed	У коробку
+Batch 1 closed.	Партію 1 закрито.
+Batch 1 of	Партія 1:
