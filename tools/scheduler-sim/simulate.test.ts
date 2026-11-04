@@ -83,6 +83,10 @@ describe('scheduler simulation with a plate for two orders', () => {
       id: 'handle-and-base',
       name: 'Handle + post base',
       yields: { handle: 1, 'post-base': 1 },
+      roles: [
+        { partId: 'handle', roleId: 'handle:colour', slot: 0 },
+        { partId: 'post-base', roleId: 'post-base:colour', slot: 0 },
+      ],
     };
     const [wands, , posts] = base.orders as [SchedulerOrder, SchedulerOrder, SchedulerOrder];
     const result = simulate(
@@ -90,8 +94,8 @@ describe('scheduler simulation with a plate for two orders', () => {
         ...base,
         farm: { ...base.farm, plates: [combined] },
         orders: [
-          { ...wands, remaining: { handle: 4 } },
-          { ...posts, remaining: { 'post-base': 4 } },
+          { ...wands, demand: [{ partId: 'handle', count: 4, roles: [] }] },
+          { ...posts, demand: [{ partId: 'post-base', count: 4, roles: [] }] },
         ],
       },
       lookahead,

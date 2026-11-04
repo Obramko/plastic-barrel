@@ -1,0 +1,125 @@
+import { describe, expect, it } from 'vitest';
+import type { Part } from './model.ts';
+import {
+  autoRoleMap,
+  copyRoleMap,
+  type PlateVersion,
+  printableVersion,
+  unmappedRoles,
+  validateVersion,
+} from './plates.ts';
+
+const handle: Part = {
+  id: 'handle',
+  name: 'Handle',
+  archived: false,
+  imageId: null,
+  roles: [{ id: 'handle-colour', name: '', position: 0 }],
+};
+const mouse: Part = {
+  id: 'mouse',
+  name: 'Laser mouse',
+  archived: false,
+  imageId: null,
+  roles: [
+    { id: 'body', name: 'body', position: 0 },
+    { id: 'ears', name: 'ears', position: 1 },
+  ],
+};
+const profiles = [
+  { id: 'cat-pla', printerProfileId: 'luna' },
+  { id: 'cat-petg', printerProfileId: 'luna' },
+  { id: 'other-pla', printerProfileId: 'tiger' },
+];
+
+const version = (overrides: Partial<PlateVersion>): PlateVersion => ({
+  id: 'v',
+  number: 1,
+  createdAt: new Date('2026-11-01T10:00:00Z'),
+  durationS: 3600,
+  bedTempC: 60,
+  yields: { handle: 4 },
+  slots: [{ slot: 0, filamentProfileId: 'cat-pla', grams: 40 }],
+  roles: [{ partId: 'handle', roleId: 'handle-colour', slot: 0 }],
+  hasFile: true,
+  ...overrides,
+});
+
+describe('role maps', () => {
+  it('one slot and one role map themselves', () => {
+    expect(autoRoleMap([{ slot: 0, filamentProfileId: 'cat-pla', grams: 40 }], [handle])).toEqual([
+      { partId: 'handle', roleId: 'handle-colour', slot: 0 },
+    ]);
+  });
+
+  it('a laser mouse version with two slots needs the map', () => {
+    const slots = [
+      { slot: 0, filamentProfileId: 'cat-pla', grams: 20 },
+      { slot: 1, filamentProfileId: 'cat-pla', grams: 5 },
+    ];
+    expect(autoRoleMap(slots, [mouse])).toBeNull();
+    expect(autoRoleMap([{ slot: 0, filamentProfileId: 'cat-pla', grams: 20 }], [mouse])).toBeNull();
+  });
+
+  it('a new version copies the map when its slot count is the same', () => {
+    const previous = version({
+      yields: { mouse: 2 },
+      slots: [
+        { slot: 0, filamentProfileId: 'cat-pla', grams: 20 },
+        { slot: 1, filamentProfileId: 'cat-pla', grams: 5 },
+      ],
+      roles: [
+        { partId: 'mouse', roleId: 'body', slot: 0 },
+        { partId: 'mouse', roleId: 'ears', slot: 1 },
+      ],
+    });
+    expect(copyRoleMap(previous, previous.slots, [mouse])).toEqual(previous.roles);
+    expect(copyRoleMap(previous, previous.slots.slice(0, 1), [mouse])).toBeNull();
+    const earless: Part = { ...mouse, roles: [{ id: 'body', name: 'body', position: 0 }] };
+    expect(copyRoleMap(previous, previous.slots, [earless])).toBeNull();
+  });
+});
+
+describe('validateVersion', () => {
+  it('a version that leaves "ears" without a slot is refused role_unmapped', () => {
+    const v = version({
+      yields: { mouse: 1 },
+      roles: [{ partId: 'mouse', roleId: 'body', slot: 0 }],
+    });
+    expect(validateVersion(v, [mouse], profiles, 'luna')).toBe('role_unmapped');
+  });
+
+  it('a slot with a profile of another printer profile is refused foreign_profile', () => {
+    const v = version({ slots: [{ slot: 0, filamentProfileId: 'other-pla', grams: 40 }] });
+    expect(validateVersion(v, [handle], profiles, 'luna')).toBe('foreign_profile');
+  });
+
+  it('refuses a map to a slot the version does not have, and a version that yields nothing', () => {
+    const v = version({ roles: [{ partId: 'handle', roleId: 'handle-colour', slot: 3 }] });
+    expect(validateVersion(v, [handle], profiles, 'luna')).toBe('unknown_slot');
+    expect(validateVersion(version({ yields: {} }), [handle], profiles, 'luna')).toBe('no_yields');
+    expect(validateVersion(version({}), [handle], profiles, 'luna')).toBe('ok');
+  });
+
+  it('says which roles a version leaves unmapped after the part gained a colour', () => {
+    const v = version({
+      yields: { mouse: 1 },
+      roles: [{ partId: 'mouse', roleId: 'body', slot: 0 }],
+    });
+    expect(unmappedRoles(v, [mouse])).toEqual([{ partId: 'mouse', roleId: 'ears' }]);
+  });
+});
+
+describe('printableVersion', () => {
+  it('a version without a file is never printable', () => {
+    expect(printableVersion([version({ hasFile: false })])).toBeNull();
+    expect(printableVersion([version({ durationS: null })])).toBeNull();
+  });
+
+  it('printableVersion takes the newest one with a file', () => {
+    const older = version({ id: 'v1', number: 1 });
+    const newer = version({ id: 'v2', number: 2 });
+    const unsliced = version({ id: 'v3', number: 3, hasFile: false });
+    expect(printableVersion([newer, unsliced, older])?.id).toBe('v2');
+  });
+});

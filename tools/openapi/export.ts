@@ -30,6 +30,7 @@ const app = await buildApp({
   permissions: createPermissionRegistry(PERMISSIONS),
   farm: {
     setHealthLimits: () => {},
+    setSpoolman: () => {},
     setFarmSettings: async () => {},
     views: () => [],
     locations: () => [],
@@ -42,6 +43,15 @@ const app = await buildApp({
   places: unused,
   locations: unused,
   powerSources: unused,
+  customers: unused,
+  parts: unused,
+  products: unused,
+  plates: unused,
+  bookStore: { useFilaments: () => {} } as never,
+  orders: unused,
+  stock: unused,
+  externalServices: unused,
+  colours: unused,
   printBlocks: { listOpen: async () => [] } as never,
   schedules: unused,
   // The lights load while the app is built.

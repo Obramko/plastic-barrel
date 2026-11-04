@@ -83,7 +83,7 @@ export interface WriteGuard {
   gcode(lines: string[], printer: GuardedPrinter): void;
   /**
    * A read-only method with any parameters; `server.spoolman.post_spool_id` with a numeric
-   * `spool_id`; `server.spoolman.proxy` with `request_method` GET, a path under `/v1/spool`, an
+   * `spool_id` and nothing else, or with no parameters at all to clear the active spool; `server.spoolman.proxy` with `request_method` GET, a path under `/v1/spool`, an
    * optional plain query and `use_v2_response`, and no body;
    * `machine.device_power.post_device` with a `device` the printer listed and `action` `on` or `off`;
    * `machine.wled.post_strip` with a `strip` the printer listed, `action` `on` or `off` and an
@@ -191,9 +191,12 @@ export function createWriteGuard(): WriteGuard {
       const values = record(params);
       if (method === 'server.spoolman.get_spool_id') return;
       if (method === 'server.spoolman.post_spool_id') {
-        const id = values.spool_id;
-        if (typeof id === 'number' && Number.isInteger(id) && id > 0) return;
-        refuse('post_spool_id needs a numeric spool_id');
+        const { spool_id: id, ...rest } = values;
+        const known = Object.keys(rest).length === 0;
+        // No spool_id at all clears the printer's active spool (M2a plan R34).
+        if (known && !('spool_id' in values)) return;
+        if (known && typeof id === 'number' && Number.isInteger(id) && id > 0) return;
+        refuse('post_spool_id takes a numeric spool_id, or nothing to clear the spool');
       }
       if (method === 'server.spoolman.proxy') {
         const { path, query, use_v2_response: v2, request_method: verb, ...rest } = values;

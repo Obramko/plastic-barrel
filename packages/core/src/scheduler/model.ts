@@ -11,6 +11,24 @@ export type SwapStrategy = 'step_by_step' | 'cheapest_saving' | 'priority_only';
 export type RunoutPolicy = 'product_first' | 'spool_timing_first';
 
 /** A plate as the engine sees it (spec 3.8, 4.6.3). From M2a and M2b. */
+/** One filament slot of a plate version: a tool, a lane of a multi-material unit or a pause change. */
+export interface PlateSlot {
+  /** The slot index as the file numbers it, from 0. */
+  slot: number;
+  /** Spoolman filaments linked to the slot's filament profile; null when the profile has no links yet. */
+  compatibleFilamentIds: string[] | null;
+  /** The material of the slot's filament profile, as the file states it. */
+  material: string;
+  filamentG: number;
+}
+
+/** Which slot prints which colour role (in the UI, colour of the part) of a part the plate yields. */
+export interface PlateRole {
+  partId: string;
+  roleId: string;
+  slot: number;
+}
+
 export interface SchedulerPlate {
   id: string;
   /** The immutable file version queued work refers to (spec 4.6.1). */
@@ -20,17 +38,50 @@ export interface SchedulerPlate {
   profileId: string;
   /** Tags a printer must have, such as a bed size class. */
   requiredTags: string[];
-  material: string;
-  colour: string;
   durationS: number;
+  /** The sum of the slots' grams. */
   filamentG: number;
   /** First-layer bed temperature, what pre-heat targets (spec 4.10.1). */
   bedTempC: number;
   /** Parts one print yields, by part id. */
   yields: Record<string, number>;
+  /** The filament slots (M2a spec section 7). */
+  slots: PlateSlot[];
+  /** Which slot prints which colour of each part it yields. */
+  roles: PlateRole[];
 }
 
-/** An order with the demand of its open batch (spec 3.9, 4.3.13 to 4.3.15). From M2a. */
+/** What an order accepts for one colour role of a part (M2a spec section 7). */
+export interface RoleRule {
+  roleId: string;
+  /**
+   * The materials the slot and the spool may have, compared without regard to case; never empty.
+   * Null means "Any material", which a person chose on purpose (or the role has no rule).
+   */
+  materials: string[] | null;
+  /** Groups of acceptable Spoolman filament ids, one per value the order named; null means any filament. */
+  accepts: string[][] | null;
+  /** True: a print may move to another group when a spool runs out. False: it stays in one group. */
+  mixing: boolean;
+}
+
+/** Parts still to print for one part of an order. */
+export interface PartDemand {
+  partId: string;
+  count: number;
+  /** One rule per role of the part; a role without a rule from the order gets `accepts: null`. */
+  roles: RoleRule[];
+}
+
+/** A spool on hand that a printer could get after a runout (M2a plan R3). */
+export interface SpareSpool {
+  id: string;
+  filamentId: string;
+  material: string;
+  remainingG: number | null;
+}
+
+/** An order with the demand of its open batches (spec 3.9, 4.3.13 to 4.3.15). From M2a. */
 export interface SchedulerOrder {
   id: string;
   name: string;
@@ -39,10 +90,11 @@ export interface SchedulerOrder {
   priority: number;
   deadline: Date | null;
   /**
-   * Parts still to print: demand minus stock minus every plate running. M3's own reservations are
-   * NOT subtracted here; the engine subtracts and gives back its own (I17).
+   * Parts still to print with the colour rules of their roles: demand minus stock minus every plate
+   * running. M3's own reservations are NOT subtracted here; the engine subtracts and gives back its
+   * own (I17).
    */
-  remaining: Record<string, number>;
+  demand: PartDemand[];
 }
 
 /** The parts of one plate that go to one order (scheduler spec 9.5). */
@@ -242,6 +294,11 @@ export interface PowerHold {
 export interface Spool {
   /** The Spoolman spool id; null for a manual filament (I18). */
   id: string | null;
+  /**
+   * The Spoolman id of the spool's filament; null for a manual filament, when Spoolman does not
+   * say, and while the printer uses another Spoolman than the farm's (M2a plan R2a).
+   */
+  filamentId: string | null;
   material: string;
   colour: string;
   /** The low end of the remaining-weight estimate; null when unknown (spec 4.5.4). */
@@ -352,6 +409,8 @@ export interface SchedulerInput {
   plates: SchedulerPlate[];
   queues: SchedulerQueue[];
   orders: SchedulerOrder[];
+  /** Spools on hand that a printer could get after a runout (M2a plan R3, R4). */
+  spareSpools: SpareSpool[];
   powerSources: PowerSource[];
   /** Power already held, such as printers heating outside the scheduler (scheduler spec 7.3). */
   powerHolds: PowerHold[];
@@ -422,6 +481,8 @@ export interface Option {
   samePartInRound: boolean;
   /** Parts the allocation gives to no order (spec 4.3.6, scheduler spec 9.2). */
   surplus: number;
+  /** Why a person must confirm a start of this plate, apart from blocks (M2a plan R24). */
+  confirmationReasons: ConfirmationReason[];
 }
 
 /** Why the chosen option won (scheduler spec 11.1). */
@@ -497,6 +558,11 @@ export interface StartDecision {
   minReplaceSavingS: number;
   /** The start waits for a confirmation after a block that does not start by itself (scheduler spec 5.4). */
   awaitsConfirmation: boolean;
+  /**
+   * Why a person must confirm the start; empty when it starts by itself. `awaitsConfirmation` is
+   * true exactly when this is not empty (M2a plan R24).
+   */
+  confirmationReasons: ConfirmationReason[];
   /** A confirmation froze the plate; a better one only produces a hint (H12). */
   frozen: boolean;
   /**
@@ -523,12 +589,21 @@ export type WaitReason =
   | 'no_queue'
   | 'no_filament'
   | 'no_matching_plate'
+  /** A plate passes profile, tags and demand, but no loaded filament matches the orders' colours. */
+  | 'no_matching_colour'
   | 'no_demand'
   | 'over_power_capacity'
   | 'print_block'
   | 'guard_vetoed'
   | 'cancelled_by_person'
   | 'better_plate_available';
+
+/**
+ * Why a start needs a person: a print block that does not start by itself, a slot whose filament
+ * profile has no links yet, or a plate with several slots (M2a plan R24; M2b replaces the last with
+ * `pause_change`).
+ */
+export type ConfirmationReason = 'block' | 'filament_unmapped' | 'several_slots';
 
 /** A ready printer waits, for one reason. */
 export interface WaitDecision {

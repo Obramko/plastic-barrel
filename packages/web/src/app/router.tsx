@@ -8,6 +8,7 @@ import {
 import { accountSearch } from '../features/account/accountTabs.ts';
 import { printerSearch } from '../features/printer/printerTabs.ts';
 import { settingsSearch } from '../features/printer/settingsOrigin.ts';
+import { filamentsSearch } from '../features/production/filamentSections.ts';
 import { farmSettingsSearch } from '../features/settings/settingsTabs.ts';
 import { FarmPage } from '../pages/FarmPage.tsx';
 import { NotFoundPage } from '../pages/NotFoundPage.tsx';
@@ -44,7 +45,31 @@ const ArchivedPrinterRoute = lazyRouteComponent(
   () => import('../pages/ArchivedPrinterRoute.tsx'),
   'ArchivedPrinterRoute',
 );
-const SetupPage = lazyRouteComponent(() => import('../pages/SetupPage.tsx'), 'SetupPage');
+const MorePage = lazyRouteComponent(() => import('../pages/MorePage.tsx'), 'MorePage');
+const PartsPage = lazyRouteComponent(() => import('../pages/CatalogPages.tsx'), 'PartsPage');
+const PartPage = lazyRouteComponent(() => import('../pages/CatalogPages.tsx'), 'PartPage');
+const ProductsPage = lazyRouteComponent(() => import('../pages/CatalogPages.tsx'), 'ProductsPage');
+const ProductPage = lazyRouteComponent(() => import('../pages/CatalogPages.tsx'), 'ProductPage');
+const FilamentsPage = lazyRouteComponent(
+  () => import('../pages/FilamentsPage.tsx'),
+  'FilamentsPage',
+);
+const OrdersPage = lazyRouteComponent(() => import('../pages/OrderPages.tsx'), 'OrdersPage');
+const NewOrderPage = lazyRouteComponent(() => import('../pages/OrderPages.tsx'), 'NewOrderPage');
+const OrderPage = lazyRouteComponent(() => import('../pages/OrderPages.tsx'), 'OrderPage');
+const EditOrderPage = lazyRouteComponent(() => import('../pages/OrderPages.tsx'), 'EditOrderPage');
+const StockPage = lazyRouteComponent(() => import('../pages/OrderPages.tsx'), 'StockPage');
+const StockHistoryPage = lazyRouteComponent(
+  () => import('../pages/OrderPages.tsx'),
+  'StockHistoryPage',
+);
+const PlatesPage = lazyRouteComponent(() => import('../pages/CatalogPages.tsx'), 'PlatesPage');
+const PlatePage = lazyRouteComponent(() => import('../pages/CatalogPages.tsx'), 'PlatePage');
+const PrintBlocksPage = lazyRouteComponent(
+  () => import('../pages/LaterPages.tsx'),
+  'PrintBlocksPage',
+);
+const SchedulesPage = lazyRouteComponent(() => import('../pages/LaterPages.tsx'), 'SchedulesPage');
 const AccountPage = lazyRouteComponent(() => import('../pages/AccountPage.tsx'), 'AccountPage');
 
 const rootRoute = createRootRoute({ component: Root, notFoundComponent: NotFoundPage });
@@ -92,7 +117,43 @@ const routeTree = rootRoute.addChildren([
     path: '/printer-models/import',
     component: OrcaImportPage,
   }),
-  createRoute({ getParentRoute: () => rootRoute, path: '/setup', component: SetupPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/more', component: MorePage }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/orders', component: OrdersPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/orders/new', component: NewOrderPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/orders/$orderId', component: OrderPage }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/orders/$orderId/edit',
+    component: EditOrderPage,
+  }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/stock', component: StockPage }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/stock/$partId',
+    component: StockHistoryPage,
+  }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/parts', component: PartsPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/parts/$partId', component: PartPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/products', component: ProductsPage }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/products/$productId',
+    component: ProductPage,
+  }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/plates', component: PlatesPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/plates/$plateId', component: PlatePage }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/filaments',
+    validateSearch: filamentsSearch,
+    component: FilamentsPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/print-blocks',
+    component: PrintBlocksPage,
+  }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/schedules', component: SchedulesPage }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/account',

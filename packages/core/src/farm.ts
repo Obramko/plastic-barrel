@@ -84,6 +84,7 @@ import {
   type TechnicalState,
   technicalState,
 } from './printer.ts';
+import type { SpoolmanDirectory, SpoolmanStockSpool } from './production/spoolman.ts';
 import { announcesNothing, type RecipientContext, recipientsOf } from './recipients.ts';
 import type { Announcement, Spool } from './scheduler/model.ts';
 import {
@@ -99,6 +100,19 @@ import { waitsForPerson } from './visit.ts';
 
 /** Why "spool replaced" changed nothing. */
 export type SpoolRefusal = 'no_filament_known' | 'no_unused_spool' | 'spoolman_unreachable';
+
+/**
+ * What putting a spool on a printer did (M2a plan R34): the printer as it is now, or why nothing
+ * changed. `spool_on_other_printer` and `spool_printing` name the printer the spool is on.
+ */
+export type SpoolPut =
+  | { ok: true; view: PrinterView }
+  | { ok: false; reason: 'spoolman_unreachable' }
+  | {
+      ok: false;
+      reason: 'spool_on_other_printer' | 'spool_printing';
+      printer: { id: string; name: string };
+    };
 
 /** What "spool replaced" did: the printer as it is now, or why nothing changed. */
 export type SpoolReplaced = { ok: true; view: PrinterView } | { ok: false; reason: SpoolRefusal };
@@ -328,9 +342,28 @@ interface Entry {
   bed: BedState;
   /** The active Spoolman spool as the adapter last reported it; null when none is known. */
   spoolman: SpoolReading | null;
+  /** The last answer of `checkSpoolman` for the printer; null before it was checked. */
+  spoolmanCheck: SpoolmanCheck | null;
+  /** The check started when the printer said it has Spoolman; `whenIdle` waits for it. */
+  spoolmanChecking: Promise<unknown>;
   queue: Promise<void>;
   /** Set once the printer is archived; work still queued for it then does nothing. */
   retired: boolean;
+}
+
+/**
+ * Whether a printer uses the farm's Spoolman (M2a plan R2a): `same` when a spool reads the same
+ * through the printer, `other` when it does not, `unknown` when either side cannot say.
+ */
+export type SpoolmanCheck = 'same' | 'other' | 'unknown';
+
+function sameTime(a: Date | null, b: Date | null): boolean {
+  return a === null || b === null ? a === b : a.getTime() === b.getTime();
+}
+
+/** The spool with the lowest id, by number: the farm's spool a printer without one is checked with. */
+function lowestSpool(spools: SpoolmanStockSpool[]): SpoolmanStockSpool | undefined {
+  return [...spools].sort((a, b) => Number(a.id) - Number(b.id) || a.id.localeCompare(b.id))[0];
 }
 
 /** A lost sight of a printer that no snapshot has decided yet. */
@@ -392,12 +425,17 @@ function samePower(a: PrinterPower | null, b: PrinterPower | null): boolean {
   return a.sourceId === b.sourceId && a.sourceName === b.sourceName && a.cost === b.cost;
 }
 
-/** The filament loaded: one entered by hand wins over the Spoolman spool (I18). */
+/**
+ * The filament loaded: one entered by hand wins over the Spoolman spool (I18). While the printer
+ * uses another Spoolman than the farm's, its spool's filament id means nothing to the farm.
+ */
 function spoolOf(entry: Entry): Spool | null {
   const manual = entry.printer.manualFilament;
-  if (manual !== null) return { id: null, ...manual, source: 'manual' };
+  if (manual !== null) return { id: null, filamentId: null, ...manual, source: 'manual' };
   const reading = entry.spoolman;
-  return reading === null ? null : { ...reading, source: 'spoolman' };
+  if (reading === null) return null;
+  const foreign = entry.warnings.list().some((w) => w.condition === 'spoolman_mismatch');
+  return { ...reading, filamentId: foreign ? null : reading.filamentId, source: 'spoolman' };
 }
 
 /**
@@ -496,6 +534,7 @@ export class FarmRuntime {
   readonly #exclusive = new Map<string, Promise<void>>();
   #onHookError: ((error: unknown, tapName: string) => void) | undefined;
   #audience: AudienceResolver | undefined;
+  #spoolman: SpoolmanDirectory | null = null;
   /** The last visit of each location, by location id. */
   #lastVisits = new Map<string, Date>();
   /** The farm values of the settings a model and a printer may override. */
@@ -587,6 +626,7 @@ export class FarmRuntime {
   /** Resolves when every queued snapshot has been processed. */
   async whenIdle(): Promise<void> {
     await Promise.all([...this.#entries.values()].map((entry) => entry.queue));
+    await Promise.all([...this.#entries.values()].map((entry) => entry.spoolmanChecking));
   }
 
   views(): PrinterView[] {
@@ -1006,6 +1046,100 @@ export class FarmRuntime {
     return null;
   }
 
+  /**
+   * Makes a spool of the farm's Spoolman the printer's active spool (M2a spec 2.9, plan R34). A
+   * spool active on another printer is refused with `spool_on_other_printer` unless
+   * `takeFromPrinterId` names that printer; then the farm clears that printer's spool first, or
+   * refuses with `spool_printing` while that printer heats, prints or is paused. Null for an
+   * unknown printer.
+   */
+  async setSpool(
+    printerId: string,
+    spoolId: string,
+    takeFromPrinterId?: string,
+  ): Promise<SpoolPut | null> {
+    const entry = this.#entries.get(printerId);
+    if (entry === undefined) return null;
+    const result = await this.#runExclusive(printerId, () =>
+      this.#enqueue(entry, async (): Promise<SpoolPut> => {
+        const holder = [...this.#entries.values()].find(
+          (other) =>
+            other !== entry &&
+            !other.retired &&
+            (other.spoolman?.id === spoolId || other.printer.spoolmanSpoolId === spoolId),
+        );
+        if (holder !== undefined) {
+          const named = { id: holder.printer.id, name: holder.printer.name };
+          if (takeFromPrinterId !== holder.printer.id) {
+            return { ok: false, reason: 'spool_on_other_printer', printer: named };
+          }
+          const state = technicalState(holder.snapshot, holder.runtime);
+          if (state === 'heating' || state === 'printing' || state === 'paused') {
+            return { ok: false, reason: 'spool_printing', printer: named };
+          }
+          if (holder.adapter.clearSpool === undefined) {
+            return { ok: false, reason: 'spoolman_unreachable' };
+          }
+          try {
+            await holder.adapter.clearSpool();
+          } catch {
+            return { ok: false, reason: 'spoolman_unreachable' };
+          }
+          holder.spoolman = null;
+          await this.#rememberSpool(holder, null);
+          await this.#publish(holder);
+        }
+        if (entry.adapter.setSpool === undefined) {
+          return { ok: false, reason: 'spoolman_unreachable' };
+        }
+        this.#spoolsBeingHanded.add(spoolId);
+        try {
+          await entry.adapter.setSpool(spoolId);
+        } catch {
+          return { ok: false, reason: 'spoolman_unreachable' };
+        } finally {
+          this.#spoolsBeingHanded.delete(spoolId);
+        }
+        await this.#rememberSpool(entry, spoolId);
+        // A spool picked from Spoolman replaces a filament entered by hand (spec 2.9).
+        if (entry.printer.manualFilament !== null) {
+          await this.#deps.store.saveManualFilament(printerId, null);
+          entry.printer = { ...entry.printer, manualFilament: null };
+        }
+        entry.spoolman = (await this.#farmReading(spoolId)) ?? entry.spoolman;
+        await this.#publish(entry);
+        return { ok: true, view: this.#view(entry) };
+      }),
+    );
+    if (result.ok) {
+      await callSafely(this.#deps.hooks.spoolReplaced, { printerId }, (error, tap) =>
+        this.#hookError(error, tap),
+      );
+    }
+    return result;
+  }
+
+  /**
+   * The spool as the farm's Spoolman lists it, as an adapter would report it, so the printer shows
+   * a spool it was just given before its own report arrives; null when the farm does not know it.
+   */
+  async #farmReading(spoolId: string): Promise<SpoolReading | null> {
+    const directory = this.#spoolman;
+    if (directory === null) return null;
+    const spool = (await directory.spools())?.find((candidate) => candidate.id === spoolId);
+    if (spool === undefined) return null;
+    const filament = (await directory.filaments())?.find((f) => f.id === spool.filamentId);
+    return {
+      id: spool.id,
+      filamentId: spool.filamentId,
+      material: filament?.material ?? '',
+      // Spoolman's own form: hex digits without `#`.
+      colour: filament?.colourHex?.slice(1).toUpperCase() ?? '',
+      remainingG: spool.remainingG,
+      initialG: spool.remainingG === null ? null : spool.remainingG + spool.usedG,
+    };
+  }
+
   /** Keeps the Spoolman spool active on the printer across restarts, when it changed. */
   async #rememberSpool(entry: Entry, spoolId: string | null): Promise<void> {
     if (entry.printer.spoolmanSpoolId === spoolId) return;
@@ -1412,6 +1546,8 @@ export class FarmRuntime {
       temperatures: new TemperatureHistory(),
       warnings,
       spoolman: null,
+      spoolmanCheck: null,
+      spoolmanChecking: Promise.resolve(),
       queue: Promise.resolve(),
       retired: false,
     };
@@ -1430,9 +1566,16 @@ export class FarmRuntime {
           this.#deps.observeSnapshot?.(entry.printer.id, event.snapshot);
           await this.#onSnapshot(entry, event.snapshot);
         } else if (event.type === 'capabilities') {
+          const hadSpoolman = entry.capabilities.includes('spoolman');
           entry.capabilities = [...event.capabilities].sort();
           entry.bed.capabilitiesKnown = true;
           await this.#publish(entry);
+          if (!hadSpoolman && entry.capabilities.includes('spoolman')) {
+            // Not awaited: asking the printer's Spoolman must not hold up its other events.
+            entry.spoolmanChecking = this.checkSpoolman(entry.printer.id).catch((error: unknown) =>
+              this.#hookError(error, 'spoolman-check'),
+            );
+          }
         } else if (event.type === 'cameras') {
           if (sameCameras(entry.cameras, event.cameras)) return;
           entry.cameras = event.cameras;
@@ -1442,9 +1585,21 @@ export class FarmRuntime {
         } else if (event.type === 'bed_mesh') {
           await this.#onBedMesh(entry, event.reading);
         } else if (event.type === 'spool') {
+          const before = entry.spoolman?.id ?? null;
           entry.spoolman = event.spool;
           await this.#rememberSpool(entry, event.spool?.id ?? null);
           await this.#publish(entry);
+          // A check that could not decide runs again, as does one after the spool changed.
+          const undecided = entry.spoolmanCheck === null || entry.spoolmanCheck === 'unknown';
+          if (
+            event.spool !== null &&
+            entry.capabilities.includes('spoolman') &&
+            (undecided || event.spool.id !== before)
+          ) {
+            entry.spoolmanChecking = this.checkSpoolman(entry.printer.id).catch((error: unknown) =>
+              this.#hookError(error, 'spoolman-check'),
+            );
+          }
         }
       }).catch((error: unknown) => this.#hookError(error, 'farm-runtime'));
     });
@@ -1976,6 +2131,119 @@ export class FarmRuntime {
 
   #hookError(error: unknown, tapName: string): void {
     this.#onHookError?.(error, tapName);
+  }
+
+  /** Sets the farm's Spoolman, which `checkSpoolman` compares the printers' Spoolman with. */
+  setSpoolman(directory: SpoolmanDirectory | null): void {
+    this.#spoolman = directory;
+  }
+
+  /**
+   * Checks that the printer uses the farm's Spoolman (M2a plan R2a): one spool the farm knows (the
+   * printer's active spool, else the farm's spool with the lowest id) is read through the printer's
+   * Spoolman and must have the same filament id and registration time. `other` opens the warning
+   * `spoolman_mismatch` with a notification, and `same` closes it. A farm without a Spoolman, a
+   * printer without one and a printer that cannot be asked give `unknown` and change nothing.
+   */
+  async checkSpoolman(printerId: string): Promise<SpoolmanCheck> {
+    const entry = this.#entries.get(printerId);
+    if (entry === undefined || entry.retired) return 'unknown';
+    const directory = this.#spoolman;
+    const read = entry.adapter.spoolmanSpool?.bind(entry.adapter);
+    if (directory === null || read === undefined || !entry.capabilities.includes('spoolman')) {
+      return 'unknown';
+    }
+    // Reading first: a directory may learn only now whether the farm has a Spoolman at all.
+    const spools = await directory.spools();
+    if (directory.status() === 'unconfigured') {
+      // Without a Spoolman of the farm's there is nothing for the printer's to differ from.
+      await this.#runExclusive(printerId, () => this.#closeSpoolmanMismatch(entry, 'unknown'));
+      return 'unknown';
+    }
+    if (spools === null || spools.length === 0) return 'unknown';
+    const active = entry.spoolman?.id;
+    const ours = spools.find((spool) => spool.id === active) ?? lowestSpool(spools);
+    if (ours === undefined) return 'unknown';
+    let theirs: Awaited<ReturnType<typeof read>>;
+    try {
+      theirs = await read(ours.id);
+    } catch {
+      return 'unknown';
+    }
+    const check: SpoolmanCheck =
+      theirs !== null &&
+      theirs.filamentId === ours.filamentId &&
+      sameTime(theirs.registeredAt, ours.registeredAt)
+        ? 'same'
+        : 'other';
+    await this.#runExclusive(printerId, async () => {
+      if (check === 'same') {
+        await this.#closeSpoolmanMismatch(entry, check);
+        return;
+      }
+      const open = entry.warnings.list().find((w) => w.condition === 'spoolman_mismatch');
+      const now = this.#deps.clock.now();
+      if (open !== undefined) {
+        entry.spoolmanCheck = check;
+        return;
+      }
+      const warning: PrinterWarning = {
+        condition: 'spoolman_mismatch',
+        subject: null,
+        severity: WARNING_CONDITIONS.spoolman_mismatch.severity,
+        message: `Spool ${ours.id} reads differently through the printer than in the farm's Spoolman`,
+        value: null,
+      };
+      try {
+        const id = await this.#deps.store.addWarning(entry.printer.id, warning, now);
+        entry.warnings.open(warning, id, now);
+      } catch (error) {
+        this.#hookError(error, 'printer-log');
+        return;
+      } finally {
+        // Recorded once the warning is open, so a reader never sees `other` without it.
+        entry.spoolmanCheck = check;
+      }
+      await this.#publish(entry);
+      await this.#notify(entry, 'printer_warning', 'spoolman_mismatch');
+    });
+    return check;
+  }
+
+  /** Records the check and ends the printer's `spoolman_mismatch` warning, if one is open. */
+  async #closeSpoolmanMismatch(entry: Entry, check: SpoolmanCheck): Promise<void> {
+    entry.spoolmanCheck = check;
+    const open = entry.warnings.list().find((w) => w.condition === 'spoolman_mismatch');
+    if (open === undefined) return;
+    entry.warnings.close('spoolman_mismatch', open.subject);
+    try {
+      await this.#deps.store.clearWarning(open.id, this.#deps.clock.now());
+    } catch (error) {
+      this.#hookError(error, 'printer-log');
+    }
+    await this.#publish(entry);
+  }
+
+  /** The last check of each printer that has Spoolman, by printer id. */
+  spoolmanChecks(): Array<{ printerId: string; check: SpoolmanCheck }> {
+    return [...this.#entries.values()]
+      .filter((entry) => !entry.retired && entry.capabilities.includes('spoolman'))
+      .map((entry) => ({ printerId: entry.printer.id, check: entry.spoolmanCheck ?? 'unknown' }));
+  }
+
+  /**
+   * Checks every printer with Spoolman against the farm's Spoolman again, after it was added,
+   * changed or removed, then tells the `spoolmanChanged` listeners.
+   */
+  async announceSpoolmanChanged(): Promise<void> {
+    const ids = [...this.#entries.values()]
+      .filter((entry) => !entry.retired && entry.capabilities.includes('spoolman'))
+      .map((entry) => entry.printer.id);
+    await Promise.all(ids.map((id) => this.checkSpoolman(id)));
+    const configured = (this.#spoolman?.status() ?? 'unconfigured') !== 'unconfigured';
+    await callSafely(this.#deps.hooks.spoolmanChanged, { configured }, (error, tap) =>
+      this.#hookError(error, tap),
+    );
   }
 
   /** Sets who works out the people a hold's announcement names; see `AudienceResolver`. */

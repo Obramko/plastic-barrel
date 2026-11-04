@@ -323,6 +323,19 @@ export class PrinterModelRepository {
           names,
         );
       }
+      const plates = await trx
+        .selectFrom('plates')
+        .innerJoin('printer_profiles', 'printer_profiles.id', 'plates.printer_profile_id')
+        .select('plates.name')
+        .where('printer_profiles.model_id', '=', id)
+        .orderBy('plates.name')
+        .execute();
+      if (plates.length > 0) {
+        throw new ModelRuleError(
+          'model_in_use',
+          `Plates were sliced for this model: ${plates.map((plate) => plate.name).join(', ')}`,
+        );
+      }
       await trx
         .deleteFrom('setting_values')
         .where('level', '=', 'model')
@@ -433,6 +446,18 @@ export class PrinterModelRepository {
           'profile_in_use',
           `Printers use this profile: ${names.join(', ')}`,
           names,
+        );
+      }
+      const plates = await trx
+        .selectFrom('plates')
+        .select('name')
+        .where('printer_profile_id', '=', id)
+        .orderBy('name')
+        .execute();
+      if (plates.length > 0) {
+        throw new ModelRuleError(
+          'profile_in_use',
+          `Plates were sliced for this profile: ${plates.map((plate) => plate.name).join(', ')}`,
         );
       }
       await trx

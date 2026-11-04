@@ -50,6 +50,8 @@ export type AdapterEvent =
 export interface SpoolReading {
   /** Spoolman's id of the spool. */
   id: string;
+  /** Spoolman's id of the spool's filament; null when Spoolman does not say. */
+  filamentId: string | null;
   /** The filament's material, such as `PLA`; empty when Spoolman has none. */
   material: string;
   /** The filament's colour as Spoolman keeps it (hex digits without `#`); empty when it has none. */
@@ -58,6 +60,16 @@ export interface SpoolReading {
   remainingG: number | null;
   /** Grams on the spool when it was new; null when Spoolman does not say. */
   initialG: number | null;
+}
+
+/**
+ * A spool as a printer's Spoolman identifies it: its id, its filament's id and when it was
+ * registered, enough to tell whether the printer uses the farm's Spoolman (M2a plan R2a).
+ */
+export interface SpoolIdentity {
+  id: string;
+  filamentId: string | null;
+  registeredAt: Date | null;
 }
 
 /** A spool as the printer's Spoolman lists it among the spools of one filament. */
@@ -111,10 +123,20 @@ export interface PrinterAdapter {
    */
   setSpool?(spoolId: string): Promise<void>;
   /**
+   * Leaves the printer with no active spool in its Spoolman, so it has no known filament. Optional,
+   * like `setSpool`.
+   */
+  clearSpool?(): Promise<void>;
+  /**
    * The spools of the same filament as `spoolId` in the printer's Spoolman, archived ones left out,
    * asked and never changed. Rejects when Spoolman cannot be asked. Optional, like `setSpool`.
    */
   sameFilamentSpools?(spoolId: string): Promise<SpoolmanSpool[]>;
+  /**
+   * One spool as the printer's Spoolman knows it, asked and never changed; null when it has no such
+   * spool. Rejects when Spoolman cannot be asked. Optional, like `setSpool`.
+   */
+  spoolmanSpool?(spoolId: string): Promise<SpoolIdentity | null>;
   /**
    * What the printer offers as a light, asked of it now. Rejects when it cannot be asked. Optional:
    * only adapters of printers that can switch lights offer it.

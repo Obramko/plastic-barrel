@@ -1,0 +1,135 @@
+import type { ColourRule } from './colour-rules.ts';
+
+/**
+ * The catalog of M2a (M2a spec, section 2). The code says "production" because `catalog` already
+ * names the printer catalog (ADR 0012).
+ */
+
+/** Someone the farm makes products for (spec 2.3). */
+export interface Customer {
+  id: string;
+  name: string;
+  archived: boolean;
+}
+
+/**
+ * A colour of a part. The UI says "colour of the part"; the code calls it a role (spec 2.1). A part
+ * with a single role leaves it unnamed.
+ */
+export interface PartRole {
+  id: string;
+  name: string;
+  /** The order within the part, from 0. */
+  position: number;
+}
+
+/** A printable piece with at least one role, ordered by position (spec 2.1). */
+export interface Part {
+  id: string;
+  name: string;
+  archived: boolean;
+  /** The part's picture, a stored file's SHA-256; null for none. */
+  imageId: string | null;
+  roles: PartRole[];
+}
+
+/**
+ * Extra parts printed on top of a batch's need (spec 2.2): a percentage of the batch rounded up, or
+ * a fixed count per batch. Null for none.
+ */
+export type Margin = { kind: 'percent' | 'count'; value: number } | null;
+
+/** A line of a product: a part, how many go in one kit, and the margin printed on top (spec 2.2). */
+export interface BomLine {
+  partId: string;
+  quantity: number;
+  margin: Margin;
+}
+
+/** A kit of parts; a part appears once per product (spec 2.2). */
+export interface Product {
+  id: string;
+  name: string;
+  customerId: string | null;
+  archived: boolean;
+  lines: BomLine[];
+}
+
+/**
+ * A farm-wide colour name such as "black with glitter", with an optional hex value for display and
+ * the Spoolman filaments of that colour (spec 2.4). A filament belongs to at most one.
+ */
+export interface NamedColour {
+  id: string;
+  name: string;
+  /** `#rrggbb`; null for none. */
+  hex: string | null;
+  filamentIds: string[];
+}
+
+/**
+ * A slicer's filament preset as the gcode names it, for one printer profile, with the material the
+ * file states and the Spoolman filaments a person linked to it (spec 2.4, plan R30).
+ */
+export interface FilamentProfile {
+  id: string;
+  name: string;
+  printerProfileId: string;
+  material: string;
+  filamentIds: string[];
+}
+
+export type OrderState = 'active' | 'paused' | 'done' | 'cancelled';
+export type BatchState = 'open' | 'complete' | 'closed';
+
+/** What an order asks for: kits of a product, or a number of one part (spec 2.6). */
+export type OrderTarget =
+  | { kind: 'product'; productId: string; kits: number }
+  | { kind: 'part'; partId: string; count: number };
+
+/**
+ * A part of an order's target with its margin override and its colour rules, one per role with a
+ * rule (spec 2.6). `margin` null means the product's BOM margin; for a part order, none.
+ */
+export interface OrderPart {
+  partId: string;
+  margin: Margin;
+  rules: ColourRule[];
+}
+
+/** An order (spec 2.6). Its quantity is one number, never split by colour. */
+export interface Order {
+  id: string;
+  name: string;
+  queueId: string;
+  priority: number;
+  deadline: Date | null;
+  customerId: string | null;
+  target: OrderTarget;
+  batchSize: number;
+  state: OrderState;
+  parts: OrderPart[];
+  createdAt: Date;
+}
+
+/** A batch of an order and what it needs of each part (spec 2.7). */
+export interface Batch {
+  id: string;
+  orderId: string;
+  number: number;
+  quantity: number;
+  state: BatchState;
+  parts: Array<{ partId: string; required: number; margin: number }>;
+}
+
+/** A queue of orders (plan R16). */
+export interface Queue {
+  id: string;
+  name: string;
+  priority: number;
+}
+
+/** The kits or parts an order asks for. */
+export function orderQuantity(order: Pick<Order, 'target'>): number {
+  return order.target.kind === 'product' ? order.target.kits : order.target.count;
+}

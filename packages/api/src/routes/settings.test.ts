@@ -67,6 +67,8 @@ const DEFAULTS = {
   lightControl: 'manager',
   lightBrightnessPct: 100,
   lightColour: '#ffffff',
+  colourMatchDeltaE: 5,
+  stockFeature: 'on',
 };
 /** What applies to a person also has the settings only a person holds. */
 const EFFECTIVE_DEFAULTS = {
@@ -273,6 +275,15 @@ describe('settings API', () => {
       bedIntervalDays: 7,
       bedCommand: DEFAULTS.bedCommand,
     });
+  });
+
+  it('PUT /api/settings/farm accepts colourMatchDeltaE 7.5', async () => {
+    const response = await put(admin, 'farm', { colourMatchDeltaE: 7.5, stockFeature: 'off' });
+    expect(response.statusCode).toBe(200);
+    expect(response.json().farm).toMatchObject({ colourMatchDeltaE: 7.5, stockFeature: 'off' });
+    expect((await put(admin, 'farm', { colourMatchDeltaE: 7.3 })).statusCode).toBe(400);
+    expect((await put(admin, 'mine', { stockFeature: 'off' })).statusCode).toBe(400);
+    await put(admin, 'farm', { colourMatchDeltaE: 5, stockFeature: 'on' });
   });
 
   it.each([

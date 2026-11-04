@@ -1,0 +1,209 @@
+import { rectangleBed } from '@plastic-barrel/core';
+import { catSpoolStock, MoonrakerSim, SimSpoolmanServer } from '@plastic-barrel/moonraker-sim';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createTestApp, type TestApp } from '../test-app.ts';
+
+let t: TestApp;
+let admin: string;
+let operator: string;
+let spoolman: SimSpoolmanServer;
+let profileId: string;
+const sims: MoonrakerSim[] = [];
+
+async function until(what: string, check: () => boolean): Promise<void> {
+  for (let i = 0; i < 400; i++) {
+    if (check()) return;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  throw new Error(`Timed out waiting for ${what}`);
+}
+
+function send(
+  method: 'GET' | 'POST' | 'PUT',
+  url: string,
+  session: string,
+  payload?: Record<string, unknown>,
+) {
+  return t.app.inject({
+    method,
+    url,
+    cookies: { pb_session: session },
+    ...(payload === undefined ? {} : { payload }),
+  });
+}
+
+async function addPrinter(name: string, activeId: number | null) {
+  const sim = await MoonrakerSim.start({
+    apiKey: 'cat-key',
+    spoolman: spoolman.asPrinterSpoolman(activeId),
+  });
+  sims.push(sim);
+  const created = await send('POST', '/api/printers', admin, {
+    name,
+    baseUrl: sim.url,
+    apiKey: 'cat-key',
+  });
+  const id = created.json().id as string;
+  await until(`${name} online`, () => {
+    const view = t.farm.view(id);
+    return (
+      view?.snapshot.klippy === 'ready' &&
+      (activeId === null || view.spool?.id === String(activeId))
+    );
+  });
+  return { id, sim };
+}
+
+beforeAll(async () => {
+  spoolman = await new SimSpoolmanServer(catSpoolStock(187)).start();
+  t = await createTestApp();
+  await t.createUser('whiskers', 'purr-purr', ['admin']);
+  await t.createUser('mittens', 'mew-mew-mew', ['operator']);
+  admin = await t.login('whiskers', 'purr-purr');
+  operator = await t.login('mittens', 'mew-mew-mew');
+  await send('POST', '/api/external-services', admin, {
+    type: 'spoolman',
+    name: 'Shelf Spoolman',
+    url: spoolman.url,
+  });
+  const bed = { polygon: rectangleBed(220, 220), exclude: [], maxHeight: 250 };
+  const model = await t.models.createModel({ vendor: 'Whisker Works', name: 'Cat 220', bed });
+  const printerProfile = await t.models.createProfile({ modelId: model.id, name: 'Luna 0.4' });
+  const profile = await t.colours.createProfile({
+    name: 'Cat PLA Basic',
+    printerProfileId: printerProfile.id,
+    material: 'PLA',
+  });
+  profileId = profile.id;
+  await t.colours.linkProfile(profileId, ['1']);
+  const black = await t.colours.createNamed({ name: 'black', hex: '#1a1a1a' });
+  const filaments = new Map(
+    catSpoolStock(0).filaments.map((f) => [
+      String(f.id),
+      {
+        id: String(f.id),
+        name: f.name,
+        vendor: f.vendor ?? null,
+        material: f.material,
+        colourHex: `#${(f.colourHex ?? '').toLowerCase()}`,
+        multiColourHexes: null,
+        multiColourKind: null,
+      },
+    ]),
+  );
+  await t.colours.linkFilament('1', black.id, filaments);
+});
+
+afterAll(async () => {
+  await t?.close();
+  for (const sim of sims) await sim.stop();
+  await spoolman?.close();
+});
+
+describe('the spool list', () => {
+  it('187 spools come back as found N of M with bounded groups, the material the profile’s', async () => {
+    const listed = await send('GET', `/api/spools?profileId=${profileId}`, operator);
+    expect(listed.statusCode).toBe(200);
+    const body = listed.json();
+    expect(body).toMatchObject({ spoolman: 'available', total: 187, found: 140 });
+    expect(body.linked.count).toBe(46);
+    expect(body.linked.spools).toHaveLength(20);
+    expect(body.other.count).toBe(94);
+    expect(body.linked.spools[0]).toMatchObject({
+      filament: { id: '1', name: 'Cat PLA Black', namedColour: 'black', material: 'PLA' },
+      link: 'linked',
+      state: 'started',
+      printer: null,
+    });
+    expect(body.colours).toEqual([{ name: 'black', hex: '#1a1a1a', count: 46 }]);
+    const every = await send(
+      'GET',
+      `/api/spools?profileId=${profileId}&material=&limit=5`,
+      operator,
+    );
+    expect(every.json()).toMatchObject({ found: 187, other: { count: 141 } });
+    expect(every.json().other.spools).toHaveLength(5);
+    const petg = await send('GET', `/api/spools?profileId=${profileId}&material=petg`, operator);
+    expect(petg.json()).toMatchObject({ found: 47, linked: { count: 0 }, other: { count: 47 } });
+    expect(
+      petg.json().other.spools.every((s: { link: string }) => s.link === 'other_material'),
+    ).toBe(true);
+  });
+
+  it('without a profile every spool is unknown', async () => {
+    const listed = (await send('GET', '/api/spools?state=new&search=pink', operator)).json();
+    expect(listed.found).toBe(15);
+    expect(listed.linked.spools.every((s: { link: string }) => s.link === 'unknown')).toBe(true);
+  });
+
+  it('puts unused spools of the loaded filament first for spool replaced', async () => {
+    const listed = (
+      await send('GET', `/api/spools?profileId=${profileId}&firstOf=2`, operator)
+    ).json();
+    expect(listed.other.spools[0]).toMatchObject({ filament: { id: '2' }, state: 'new' });
+  });
+
+  it('the list says unavailable while Spoolman cannot be reached', async () => {
+    spoolman.setDown(true);
+    t.clock.advance(61_000);
+    const listed = await send('GET', `/api/spools?profileId=${profileId}`, operator);
+    expect(listed.statusCode).toBe(200);
+    expect(listed.json()).toMatchObject({ spoolman: 'unavailable', total: 187 });
+    spoolman.setDown(false);
+    t.clock.advance(61_000);
+  });
+});
+
+describe('putting a spool on a printer', () => {
+  it('a spool on an idle printer is taken off it', async () => {
+    const luna = await addPrinter('Luna', null);
+    const mittens = await addPrinter('Mittens', 12);
+    const listed = (await send('GET', '/api/spools?search=12&material=', operator)).json();
+    expect(listed.linked.spools.find((s: { id: string }) => s.id === '12')?.printer).toEqual({
+      id: mittens.id,
+      name: 'Mittens',
+      printing: false,
+    });
+    const refused = await send('PUT', `/api/printers/${luna.id}/filament`, operator, {
+      spoolId: '12',
+    });
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json()).toMatchObject({
+      code: 'spool_on_other_printer',
+      printer: { id: mittens.id, name: 'Mittens' },
+    });
+    const taken = await send('PUT', `/api/printers/${luna.id}/filament`, operator, {
+      spoolId: '12',
+      takeFromPrinterId: mittens.id,
+    });
+    expect(taken.statusCode).toBe(200);
+    await until('the spools moved', () => {
+      return t.farm.view(luna.id)?.spool?.id === '12' && t.farm.view(mittens.id)?.spool === null;
+    });
+  });
+
+  it('a spool another printer prints from is refused spool_printing', async () => {
+    const tiger = await addPrinter('Tiger', null);
+    const socks = await addPrinter('Socks', 40);
+    socks.sim.setStatus({ print_stats: { state: 'printing', filename: 'laser-mouse.gcode' } });
+    await until('Socks printing', () => t.farm.view(socks.id)?.state === 'printing');
+    const refused = await send('PUT', `/api/printers/${tiger.id}/filament`, operator, {
+      spoolId: '40',
+      takeFromPrinterId: socks.id,
+    });
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json()).toMatchObject({
+      code: 'spool_printing',
+      printer: { id: socks.id, name: 'Socks' },
+    });
+  });
+
+  it('spool replaced takes the spool the person put on', async () => {
+    const whiskers = await addPrinter('Whiskers', 50);
+    const replaced = await send('POST', `/api/printers/${whiskers.id}/spool-replaced`, operator, {
+      spoolId: '51',
+    });
+    expect(replaced.statusCode).toBe(200);
+    await until('the new spool', () => t.farm.view(whiskers.id)?.spool?.id === '51');
+  });
+});

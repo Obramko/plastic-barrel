@@ -91,6 +91,8 @@ export function useWarningText(): (warning: LogItem) => string {
         return t`Configuration files changed: ${subject}`;
       case 'light_stuck_on':
         return t`Could not switch the light off: ${subject}`;
+      case 'spoolman_mismatch':
+        return t`The printer uses another Spoolman than the farm`;
       case 'light_command':
         return t`Light: ${subject}`;
       case 'archived':

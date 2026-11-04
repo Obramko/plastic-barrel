@@ -6,6 +6,7 @@ import type {
   SchedulerPrinter,
 } from '../model.ts';
 import { addDays, localToInstant } from '../time.ts';
+import { anyColour, ORANGE_PLA, oneSlot } from './filament.ts';
 
 /**
  * The farm of the scheduler spec's worked example (section 10), as a decision input. Every engine
@@ -53,12 +54,11 @@ const plate = (
   name,
   profileId: PROFILE,
   requiredTags,
-  material: 'PLA',
-  colour: 'orange',
   durationS,
   filamentG: 100,
   bedTempC: 60,
   yields: { [part]: count },
+  ...oneSlot({ [part]: count }, 100),
 });
 
 export const HANDLES = plate('handles', 'Wand handles x4', 195 * MIN, 'handle', 4, []);
@@ -78,7 +78,7 @@ const order = (
   queueId,
   priority,
   deadline: null,
-  remaining: { [part]: remaining },
+  demand: anyColour({ [part]: remaining }),
 });
 
 const printer = (name: string, size: 'large' | 'small'): SchedulerPrinter => ({
@@ -95,6 +95,7 @@ const printer = (name: string, size: 'large' | 'small'): SchedulerPrinter => ({
   coolingS: 0,
   spool: {
     id: `spool-${name.toLowerCase()}`,
+    filamentId: ORANGE_PLA,
     material: 'PLA',
     colour: 'orange',
     remainingG: 1000,
@@ -148,6 +149,7 @@ export function workedExample(now: Date = WORKED_EXAMPLE_NOW): SchedulerInput {
       order('mice', 'Laser mice', 'toys', 1, 'mouse-shell', 48),
       order('posts', 'Scratching posts', 'toys', 2, 'post-base', 4),
     ],
+    spareSpools: [],
     powerSources: [{ id: 'inverter', locationId: 'farm', name: 'Inverter', capacity: 4 }],
     powerHolds: [],
     presence: [

@@ -100,10 +100,37 @@ describe('the camera light permissions', () => {
     const plan = planDelivery(BUILTIN_ROLES, record, new Set(['admin', 'operator', 'viewer']));
     expect(plan.create).toEqual([]);
     expect(plan.add).toEqual([
-      { name: 'operator', permissions: ['lights.control', 'lights.use'] },
+      {
+        name: 'operator',
+        permissions: [
+          'batches.close',
+          'filaments.map',
+          'lights.control',
+          'lights.use',
+          'stock.adjust',
+        ],
+      },
       { name: 'viewer', permissions: ['lights.use'] },
     ]);
     expect(plan.record.operator).toContain('lights.control');
     expect(plan.record.viewer).toContain('lights.use');
+  });
+});
+
+describe('the catalog permissions', () => {
+  it('an install delivered before the catalog gets the operator’s three catalog permissions', () => {
+    const operator = BUILTIN_ROLES.find((role) => role.name === 'operator')?.permissions ?? [];
+    const before = operator.filter(
+      (name) => !['batches.close', 'filaments.map', 'stock.adjust'].includes(name),
+    );
+    const record: DeliveryRecord = {
+      admin: [],
+      operator: [...before],
+      viewer: ['lights.use', 'notifications.view', 'printers.view'],
+    };
+    const plan = planDelivery(BUILTIN_ROLES, record, new Set(['admin', 'operator', 'viewer']));
+    expect(plan.add).toEqual([
+      { name: 'operator', permissions: ['batches.close', 'filaments.map', 'stock.adjust'] },
+    ]);
   });
 });

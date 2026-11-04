@@ -33,6 +33,7 @@ import {
   RecentEvents,
 } from './panels.tsx';
 import type { PrinterTab } from './printerTabs.ts';
+import { SpoolCard } from './SpoolCard.tsx';
 import { TemperaturePanel } from './TemperatureChart.tsx';
 
 /** "Cat tower · B2", or only the name where the place has one cell. */
@@ -219,6 +220,7 @@ export function PrinterDetail({ printerId, tab, onTabChange }: PrinterDetailProp
             <Cameras printer={printer} />
             <div className="grid items-start gap-6 desk:grid-cols-2">
               <div className="flex min-w-0 flex-col gap-6">
+                <SpoolCard printer={printer} canOperate={canOperate} />
                 <HeatersPanel printer={printer} />
                 <FilamentSensorsPanel printer={printer} />
               </div>

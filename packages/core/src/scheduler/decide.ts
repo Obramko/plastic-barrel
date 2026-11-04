@@ -412,6 +412,7 @@ function option(
         finish.parts.some((part) => parts.includes(part)),
     ),
     surplus: surplus(candidate.plate, candidate.allocation),
+    confirmationReasons: candidate.confirmationReasons,
   };
 }
 
@@ -961,7 +962,11 @@ export function decide(input: SchedulerInput, options: DecideOptions = {}): Deci
       powerWaitS: Math.max(0, (ms(planned.heatAt) - (tried.wanted ?? ms(planned.heatAt))) / MS),
       thresholdS: printer.settings.swapThresholdS,
       minReplaceSavingS,
-      awaitsConfirmation: tried.awaitsConfirmation,
+      awaitsConfirmation: tried.awaitsConfirmation || chosen.confirmationReasons.length > 0,
+      confirmationReasons: [
+        ...(tried.awaitsConfirmation ? (['block'] as const) : []),
+        ...chosen.confirmationReasons,
+      ],
       frozen,
       replaces,
       presenceChange:

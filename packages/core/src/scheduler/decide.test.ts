@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { busyEnd, decide } from './decide.ts';
+import { anyColour } from './fixtures/filament.ts';
 import {
   CAT_WANDS,
   HANDLE_AND_BASE,
@@ -362,7 +363,7 @@ describe('decide with cooling, pauses, locations and presence', () => {
             queueId: 'toys',
             priority: 1,
             deadline: null,
-            remaining: { lid: 10 },
+            demand: anyColour({ lid: 10 }),
           },
         ],
         presence: [
@@ -447,7 +448,7 @@ describe('reservations and replanning', () => {
     // One plate's worth of handles is left, and the reservation's own plate may take it.
     const tiger = decideTiger({
       ...input,
-      orders: input.orders.map((order) => ({ ...order, remaining: { handle: 4 } })),
+      orders: input.orders.map((order) => ({ ...order, demand: anyColour({ handle: 4 }) })),
     });
     expect(tiger.chosen.plateId).toBe('fast');
   });
@@ -523,7 +524,7 @@ describe('reservations and replanning', () => {
     // Now the urgent order needs the slow plate's part: the deadline replaces the reservation.
     const withUrgentPart = {
       ...input,
-      orders: [...input.orders, { ...urgent, remaining: { wand: 4 } }],
+      orders: [...input.orders, { ...urgent, demand: anyColour({ wand: 4 }) }],
       plates: input.plates.map((plate) =>
         plate.id === 'slow'
           ? { ...(slow as SchedulerInput['plates'][number]), yields: { wand: 4 } }
@@ -544,7 +545,7 @@ describe('reservations and replanning', () => {
       ...(input.orders[0] as SchedulerInput['orders'][number]),
       id: 'urgent',
       priority: 2,
-      remaining: { handle: 8 },
+      demand: anyColour({ handle: 8 }),
     };
     return { ...input, orders: [...input.orders, urgent] };
   };
@@ -706,7 +707,7 @@ describe('bed measurements in free time', () => {
     const input = mittens(35);
     const decisions = decide({
       ...input,
-      orders: input.orders.map((order) => ({ ...order, remaining: {} })),
+      orders: input.orders.map((order) => ({ ...order, demand: anyColour({}) })),
     });
     expect(decisions).toEqual([
       {
@@ -790,7 +791,7 @@ describe('plates for several orders', () => {
     return only(
       {
         ...input,
-        orders: [{ ...CAT_WANDS, remaining: { handle } }, SCRATCHING_POSTS],
+        orders: [{ ...CAT_WANDS, demand: anyColour({ handle }) }, SCRATCHING_POSTS],
       },
       ids,
     );
@@ -855,7 +856,7 @@ describe('plates for several orders', () => {
       id: 'cat-wand-kit',
       name: 'Cat wand kit',
       priority: 2,
-      remaining: { clipA: 4 },
+      demand: anyColour({ clipA: 4 }),
     };
     // Clips for an on-time order idle 20 minutes; the handles for the late cat wands 8 h 45 min.
     const decision = luna(

@@ -158,7 +158,7 @@ export function simulate(
 
   const orders: SchedulerOrder[] = scenario.orders.map((o) => ({
     ...o,
-    remaining: { ...o.remaining },
+    demand: o.demand.map((part) => ({ ...part })),
   }));
   const doneAt = new Map<string, number>();
   const live: Live[] = scenario.printers.map((printer) => ({
@@ -217,9 +217,10 @@ export function simulate(
     entry.status = 'printing';
     if (stretchOf(entry.printer.id, t) !== undefined) blockedStarts += 1;
     for (const share of job.allocation) {
-      const left = orderOf(share.orderId).remaining;
+      const left = orderOf(share.orderId).demand;
       for (const [part, count] of Object.entries(share.parts)) {
-        if (part in left) left[part] = (left[part] ?? 0) - count;
+        const entry = left.find((candidate) => candidate.partId === part);
+        if (entry !== undefined) entry.count -= count;
       }
     }
   };
@@ -229,7 +230,7 @@ export function simulate(
     prints += 1;
     for (const { orderId } of job.allocation) {
       const order = orderOf(orderId);
-      if (Object.values(order.remaining).every((n) => n <= 0) && !printingOf(orderId)) {
+      if (order.demand.every((part) => part.count <= 0) && !printingOf(orderId)) {
         doneAt.set(orderId, t);
       }
     }
@@ -275,7 +276,7 @@ export function simulate(
         },
       };
     }),
-    orders: orders.map((o) => ({ ...o, remaining: { ...o.remaining } })),
+    orders: orders.map((o) => ({ ...o, demand: o.demand.map((part) => ({ ...part })) })),
     presence: planned,
     lastVisitAt: { [locationId]: lastVisit === null ? null : date(lastVisit) },
   });

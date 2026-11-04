@@ -27,6 +27,8 @@ The server only sends; it ignores incoming messages. Every message is one JSON o
 | `visit` | principals with `printers.view` | `locationId`, and `visit`: that location's next visit plan, the same shape as a `plan` in `GET /api/visit` |
 | `rounds` | principals with `printers.view` | `forecast`: the rounds ahead per location, the same shape as `GET /api/rounds` |
 | `light.changed` | principals with `printers.view` | `lightId` and `printerIds`: the light and the printers it serves; its mode, whether it is on, or its health changed |
+| `order_changed` | every principal | `orderId`: the order was created, changed, paused, resumed or cancelled, a batch of it opened, completed, reopened or closed, or a batch of it took or released stock |
+| `stock_changed` | every principal | `partId`: a lot of the part was made, moved or corrected |
 | `notification` | principals with `notifications.view` that it is for: everyone when `recipientIds` is null, else the people it names; an extension's token (with `channels.link`) gets every one so it can route them | `notification`: `{ id, kind, printerId, printerName, reason, hold, bed, recipientIds, toGroupChats, createdAt, closedAt, closedReason }` |
 | `presence` | principals with `printers.view` | `locationId`: a schedule, the staffed hours, an exception or an announced change was written at that location |
 | `notification_closed` | the same streams as its `notification`: principals with `notifications.view` that it was for, and an extension's token | `id`, `closedAt` and `closedReason`: a notification closed because its state ended |

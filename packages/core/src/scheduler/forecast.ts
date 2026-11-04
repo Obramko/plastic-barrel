@@ -1,3 +1,4 @@
+import { countsOf } from './candidates.ts';
 import { decide } from './decide.ts';
 import type {
   Decision,
@@ -195,7 +196,7 @@ const MAX_REPLAY_RUNS = 2000;
 /** The plate time an order still needs: each part's plates, rounded up, from the first plate that yields it. */
 function workLeftS(input: SchedulerInput, order: SchedulerOrder): number {
   let total = 0;
-  for (const [part, count] of Object.entries(order.remaining)) {
+  for (const [part, count] of Object.entries(countsOf(order))) {
     if (count <= 0) continue;
     const plate = input.plates.find((candidate) => (candidate.yields[part] ?? 0) > 0);
     if (plate === undefined) continue;
@@ -216,7 +217,7 @@ function done(remaining: Record<string, number>): boolean {
  * last part lands, for the orders that finish before `horizon`.
  */
 function replay(input: SchedulerInput, atRisk: Set<string>, horizon: number): Map<string, number> {
-  const remaining = new Map(input.orders.map((order) => [order.id, { ...order.remaining }]));
+  const remaining = new Map(input.orders.map((order) => [order.id, countsOf(order)]));
   const lastPart = new Map<string, number>();
   const landed = new Map<string, number>();
   const tracked = input.orders.filter((order) => order.deadline !== null);
@@ -258,7 +259,10 @@ function replay(input: SchedulerInput, atRisk: Set<string>, horizon: number): Ma
           now: new Date(now),
           orders: input.orders.map((order) => ({
             ...order,
-            remaining: remaining.get(order.id) ?? {},
+            demand: order.demand.map((part) => ({
+              ...part,
+              count: remaining.get(order.id)?.[part.partId] ?? 0,
+            })),
           })),
           printers: input.printers.map((printer) => {
             if (ready.has(printer.id)) return { ...printer, state: { kind: 'ready' } as const };
@@ -332,7 +336,7 @@ export function forecastDeadlines(
     (order): order is SchedulerOrder & { deadline: Date } =>
       order.deadline !== null &&
       order.deadline.getTime() > input.now.getTime() &&
-      !done(order.remaining),
+      !done(countsOf(order)),
   );
   if (orders.length === 0) return result;
   const now = input.now.getTime();

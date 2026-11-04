@@ -13,6 +13,8 @@ export {
   type BedMeasurementSummary,
   type LatestBedMeasurements,
 } from './bed-measurements.ts';
+export { type CatalogRuleCode, CatalogRuleError } from './catalog-errors.ts';
+export { CatalogInputRepository } from './catalog-input.ts';
 export {
   type BotReport,
   type BotReportOutcome,
@@ -24,12 +26,26 @@ export {
   type ChatKind,
 } from './channels.ts';
 export {
+  ColourRepository,
+  type FilamentProfileListOptions,
+  type NewFilamentProfile,
+  type NewNamedColour,
+} from './colours.ts';
+export {
   ConfigBackupRepository,
   type ConfigFileHistory,
   type ConfigVersionContent,
   type ConfigVersionRecord,
 } from './config-backups.ts';
+export { CustomerRepository } from './customers.ts';
 export { createDatabase, type Database } from './database.ts';
+export {
+  type ExternalService,
+  ExternalServiceError,
+  ExternalServiceRepository,
+  type ExternalServiceType,
+  type NewExternalService,
+} from './external-services.ts';
 export { type FarmSecretKey, FarmSecretRepository } from './farm-secrets.ts';
 export * from './files/index.ts';
 export { HoldRepository } from './holds.ts';
@@ -63,6 +79,21 @@ export {
 } from './notifications.ts';
 export { OnMyWayRepository } from './on-my-way.ts';
 export {
+  type BookActor,
+  loadBook,
+  OrderBookStore,
+  type OrderBookStoreOptions,
+  type Touched,
+} from './order-book-store.ts';
+export {
+  type NewOrder,
+  type OrderChanges,
+  OrderRepository,
+  type OrderWithBatches,
+  readOrders,
+} from './orders.ts';
+export { type PartListOptions, PartRepository } from './parts.ts';
+export {
   type NewPlace,
   PLACE_KINDS,
   type PlaceChanges,
@@ -73,6 +104,14 @@ export {
   type PlaceRuleCode,
   PlaceRuleError,
 } from './places.ts';
+export {
+  type NewPlate,
+  type NewPlateVersion,
+  PLATE_FILE_KIND,
+  PlateRepository,
+  type PlateWithVersions,
+  type StoredPlateVersion,
+} from './plates.ts';
 export {
   type NewPowerSource,
   type PowerSourceChanges,
@@ -121,6 +160,12 @@ export {
   type StoredRuntime,
 } from './printers.ts';
 export {
+  type NewProduct,
+  type ProductChanges,
+  type ProductListOptions,
+  ProductRepository,
+} from './products.ts';
+export {
   type LocatedScheduleException,
   type ScheduleChange,
   type ScheduleException,
@@ -132,6 +177,8 @@ export {
   type OverrideLevel,
   type PrinterSettingChanges,
   SettingsRepository,
+  UnknownSettingTargetError,
   type UserSettingChanges,
 } from './settings.ts';
+export { type StockLot, type StockMovement, StockRepository, type StockSummary } from './stock.ts';
 export { SystemStateRepository } from './system.ts';

@@ -228,6 +228,13 @@ export interface Settings {
   lightBrightnessPct: number;
   /** The colour the light shines in when the manager turns it on, as `#rrggbb`; `#ffffff` is white. */
   lightColour: string;
+  /**
+   * How far a filament's colour may be from a hex value in a colour rule of the kind "close to a
+   * colour", as a CIEDE2000 difference (M2a spec, section 4).
+   */
+  colourMatchDeltaE: number;
+  /** Whether the farm keeps stock of spare parts; `off` makes orders print every part new (M2a spec 3.9). */
+  stockFeature: OnOff;
 }
 
 export type SettingKey = keyof Settings;
@@ -635,6 +642,13 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
     default: '#ffffff',
     scopes: CATALOG,
   },
+  // The catalog (M2a spec, section 4).
+  colourMatchDeltaE: {
+    type: { kind: 'decimal', minimum: 0.5, maximum: 30, step: 0.5 },
+    default: 5,
+    scopes: ['farm', 'order'],
+  },
+  stockFeature: { type: { kind: 'choice', values: ON_OFF }, default: 'on', scopes: ['farm'] },
 };
 
 export const SETTING_KEYS = Object.keys(SETTINGS) as SettingKey[];

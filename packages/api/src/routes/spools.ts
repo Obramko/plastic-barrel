@@ -1,6 +1,11 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { effectiveSettings, type FarmRuntime, type SpoolRefusal } from '@plastic-barrel/core';
-import type { FastifyInstance } from 'fastify';
+import {
+  effectiveSettings,
+  type FarmRuntime,
+  type SpoolPut,
+  type SpoolRefusal,
+} from '@plastic-barrel/core';
+import type { FastifyInstance, FastifyReply } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
 import { ErrorBody, IdParams, PrinterView } from '../schemas.ts';
@@ -14,6 +19,27 @@ const REFUSALS: Record<SpoolRefusal, ReturnType<typeof fail>> = {
 };
 
 const Grams = Type.Union([Type.Number({ minimum: 0, maximum: 100_000 }), Type.Null()]);
+const SpoolId = Type.String({
+  pattern: '^[1-9][0-9]{0,15}$',
+  description: "A spool's number in the farm's Spoolman.",
+});
+/** A refusal that names the printer the spool is on. */
+const SpoolRefused = Type.Object({
+  ...ErrorBody.properties,
+  printer: Type.Optional(Type.Object({ id: Type.String({ format: 'uuid' }), name: Type.String() })),
+});
+
+/** Answers a refused spool change; null when the spool was put on. */
+function sendSpoolPut(reply: FastifyReply, result: Exclude<SpoolPut, { ok: true }>) {
+  if (result.reason === 'spoolman_unreachable') {
+    return reply.code(503).send(REFUSALS.spoolman_unreachable);
+  }
+  const error =
+    result.reason === 'spool_printing'
+      ? `${result.printer.name} prints from this spool`
+      : `The spool is on ${result.printer.name}`;
+  return reply.code(409).send({ ...fail(result.reason, error), printer: result.printer });
+}
 
 /**
  * The filament on a printer (scheduler spec 8, spec 4.5.5, I18): "spool replaced", and a filament
@@ -40,13 +66,27 @@ export function spoolRoutes(
           'filament entered by hand counts as full: its initial weight when known, else the ' +
           'farm’s `fullSpoolG`. 409 `no_filament_known` when the printer has no Spoolman spool ' +
           'and no filament entered by hand; 409 `no_unused_spool` when Spoolman has no unused ' +
-          'spool of the filament left; 503 `spoolman_unreachable` when Spoolman cannot be asked.',
+          'spool of the filament left; 503 `spoolman_unreachable` when Spoolman cannot be asked. ' +
+          'With `spoolId`, that spool, the one the person put on, becomes the active spool ' +
+          'instead; a spool active on another printer answers 409 `spool_on_other_printer`.',
         params: IdParams,
-        response: { 200: PrinterView, 404: ErrorBody, 409: ErrorBody, 503: ErrorBody },
+        body: Type.Object({ spoolId: Type.Optional(SpoolId) }),
+        response: { 200: PrinterView, 404: ErrorBody, 409: SpoolRefused, 503: ErrorBody },
+      },
+      // Without a body the farm picks the spool, as before the spool picker.
+      preValidation: async (request) => {
+        request.body ??= {};
       },
     },
     async (request, reply) => {
       if (deps.farm.view(request.params.id) === null) return reply.code(404).send(NotFound);
+      const spoolId = request.body.spoolId;
+      if (spoolId !== undefined) {
+        const put = await deps.farm.setSpool(request.params.id, spoolId);
+        if (put === null) return reply.code(404).send(NotFound);
+        if (put.ok) return put.view as never;
+        return sendSpoolPut(reply, put);
+      }
       const { fullSpoolG } = effectiveSettings(await deps.settings.farm(), {});
       const result = await deps.farm.replaceSpool(request.params.id, fullSpoolG);
       if (result === null) return reply.code(404).send(NotFound);
@@ -66,23 +106,41 @@ export function spoolRoutes(
         description:
           'Sets the filament loaded on a printer by hand, for a farm without Spoolman (I18): ' +
           'material, colour and, when known, the grams left and a full spool’s weight. It wins ' +
-          'over the Spoolman spool. `filament: null` forgets it, so the Spoolman spool applies again.',
+          'over the Spoolman spool. `filament: null` forgets it, so the Spoolman spool applies again. ' +
+          'With `spoolId` instead, that spool of the farm’s Spoolman becomes the printer’s active ' +
+          'spool (M2a spec 2.9). A spool active on another printer answers 409 ' +
+          '`spool_on_other_printer` with that printer, unless `takeFromPrinterId` names it: then ' +
+          'that printer is left without a spool first, or 409 `spool_printing` while it heats, ' +
+          'prints or is paused. 503 `spoolman_unreachable` when Spoolman cannot be asked.',
         params: IdParams,
-        body: Type.Object({
-          filament: Type.Union([
-            Type.Object({
-              material: Type.String({ minLength: 1, maxLength: 40 }),
-              colour: Type.String({ minLength: 1, maxLength: 40 }),
-              remainingG: Grams,
-              initialG: Type.Optional(Grams),
-            }),
-            Type.Null(),
-          ]),
-        }),
-        response: { 200: PrinterView, 404: ErrorBody },
+        body: Type.Union([
+          Type.Object({
+            filament: Type.Union([
+              Type.Object({
+                material: Type.String({ minLength: 1, maxLength: 40 }),
+                colour: Type.String({ minLength: 1, maxLength: 40 }),
+                remainingG: Grams,
+                initialG: Type.Optional(Grams),
+              }),
+              Type.Null(),
+            ]),
+          }),
+          Type.Object({
+            spoolId: SpoolId,
+            takeFromPrinterId: Type.Optional(Type.String({ format: 'uuid' })),
+          }),
+        ]),
+        response: { 200: PrinterView, 404: ErrorBody, 409: SpoolRefused, 503: ErrorBody },
       },
     },
     async (request, reply) => {
+      if ('spoolId' in request.body) {
+        const { spoolId, takeFromPrinterId } = request.body;
+        const put = await deps.farm.setSpool(request.params.id, spoolId, takeFromPrinterId);
+        if (put === null) return reply.code(404).send(NotFound);
+        if (put.ok) return put.view as never;
+        return sendSpoolPut(reply, put);
+      }
       const body = request.body.filament;
       const view = await deps.farm.changeFilament(
         request.params.id,

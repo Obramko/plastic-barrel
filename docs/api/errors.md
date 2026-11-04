@@ -42,7 +42,9 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `printer_not_found` | 404 | No printer with that id; for a list of ids, `error` names the unknown ones. |
 | `no_filament_known` | 409 | "Spool replaced" on a printer with no Spoolman spool and no filament entered by hand: there is nothing to replace. |
 | `no_unused_spool` | 409 | "Spool replaced" found no unused spool of the printer's filament in Spoolman that another printer does not already hold; add one in Spoolman. Nothing changed. |
-| `spoolman_unreachable` | 503 | The printer's Spoolman could not be asked or did not take the change; nothing changed. |
+| `spoolman_unreachable` | 503 | The printer's Spoolman could not be asked or did not take the change, or the farm has no list of filaments from its own Spoolman yet; nothing changed. |
+| `spool_on_other_printer` | 409 | The spool is active on another printer; the body's `printer` names it. Send `takeFromPrinterId` with that printer's id to take the spool off it. |
+| `spool_printing` | 409 | The printer named in the body's `printer` heats, prints or is paused with this spool, so it cannot be taken off. |
 | `printer_not_started` | 500 | The printer was stored but the core could not start it. |
 | `printer_unreachable` | 503 | The printer could not be asked for its lights (`GET /api/printers/{id}/light-candidates`): it is offline, or it cannot report lights. Nothing changed. |
 | `plate_in_use` | 409 | A plate cannot be cleared while a print is on it; nothing was cleared. |
@@ -77,7 +79,7 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `model_not_found` | 404 | No printer model with that id. |
 | `profile_not_found` | 404 | No printer profile with that id. |
 | `unknown_model` | 400 | A profile names a printer model that does not exist. |
-| `unknown_profile` | 400 | A printer was given a profile that does not exist, or a deleted profile's printers were to move to one. |
+| `unknown_profile` | 400 | A printer, a filament profile or a plate was given a printer profile that does not exist, or a deleted profile's printers were to move to one. |
 | `model_in_use` | 409 | A model cannot be deleted while a printer has one of its profiles; `error` names the printers. |
 | `profile_in_use` | 409 | A profile cannot be deleted while a printer has it unless `replacementProfileId` names where its printers move; `error` names the printers. |
 | `invalid_replacement` | 400 | The printers of a deleted profile can only move to another profile of the same model. |
@@ -89,7 +91,7 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `catalog_token_rejected` | 502 | GitHub refused the farm's GitHub token. Replace or remove it in Farm settings. |
 | `catalog_unavailable` | 502 | The printer database could not be reached or answered something unreadable. |
 | `user_not_found` | 404 | No user with that id. |
-| `name_taken` | 400, 409 | Another user has that username (400), another role has that machine name (400), or another printer on the farm has that name (409, when creating, renaming or restoring a printer). |
+| `name_taken` | 400, 409 | Another user has that username (400), another role has that machine name (400), another printer on the farm has that name (409, when creating, renaming or restoring a printer), or another customer or named colour has that name (409). |
 | `unknown_roles` | 400 | A user was given a role that does not exist. |
 | `cannot_delete_self` | 400 | Users cannot delete themselves. |
 | `last_admin` | 400 | The last user with the `admin` role cannot lose it or be deleted. |
@@ -102,6 +104,48 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `link_not_found` | 404 | No chat of that channel is linked at that address. |
 | `not_on_my_way` | 404 | The person is not the one on the way to the farm, so there is nothing of theirs to take back. |
 | `no_visit_planned` | 409 | Nobody can go on the way to the location: no visit is due or planned there (its `next` in `GET /api/visit` is null). An "I'm going" button left on an old reminder gets this. |
+| `customer_not_found` | 404 | No customer with that id. |
+| `customer_in_use` | 409 | A customer cannot be deleted while a product or an order names it; `error` names one. Archive the customer instead. |
+| `part_not_found` | 404 | No part with that id. |
+| `part_in_use` | 409 | A part cannot be deleted while anything refers to it, such as a product's BOM line; `error` names one. Archive the part instead. |
+| `part_role_not_found` | 404 | The part has no colour (role) with that id. |
+| `unnamed_role` | 400 | A part with more than one colour needs a name for each: name the first colour before adding a second, and do not clear a name while the part has several. |
+| `role_mismatch` | 400 | A new order of a part's colours must list every colour of the part exactly once. |
+| `last_role` | 409 | A part keeps at least one colour, so its last one cannot be removed. |
+| `product_not_found` | 404 | No product with that id. |
+| `product_in_use` | 409 | A product cannot be deleted while an order refers to it; archive it instead. |
+| `duplicate_part` | 400 | A part appears once per product; two BOM lines named the same part. |
+| `archived_part` | 400 | An archived part cannot go on a new BOM line. Restore the part first. |
+| `unknown_part` | 400 | A BOM line names a part that does not exist. |
+| `unknown_customer` | 400 | A product names a customer that does not exist. |
+| `named_colour_not_found` | 404 | No named colour with that id. |
+| `named_colour_in_use` | 409 | A named colour cannot be deleted while an order's colour rule or a stock lot names it. |
+| `filament_profile_not_found` | 404 | No filament profile with that id. |
+| `mixed_combination` | 409 | A named colour holds either filaments of one colour or filaments of one combination of colours and kind (coextruded or one after another), never a mix; this filament differs from those it already holds. |
+| `material_mismatch` | 409 | The printer profile already has a filament profile with that name, for another material. |
+| `unknown_filament` | 400 | The farm's Spoolman lists no filament with that id. |
+| `materials_required` | 400 | A colour rule names no materials: send one or more, or null for "Any material". The `filament` mode needs none. |
+| `plate_not_found` | 404 | No plate with that id. |
+| `plate_has_versions` | 409 | A plate with versions cannot be deleted; archive it instead. |
+| `role_unmapped` | 400 | A plate version leaves a colour of a part it yields without a slot. |
+| `unknown_slot` | 400 | A plate version maps a colour to a slot it does not have. |
+| `no_yields` | 400 | A plate version yields no part. |
+| `foreign_profile` | 400 | A slot of a plate version uses a filament profile of another printer profile than the plate's. |
+| `order_not_found` | 404 | No order with that id. |
+| `batch_not_found` | 404 | No batch with that id. |
+| `lot_not_found` | 404 | No stock lot with that id. |
+| `version_not_found` | 404 | No plate version with that id. |
+| `below_closed` | 409 | An order's quantity cannot go below what its closed batches hold. |
+| `stock_off` | 409 | Stock is switched off on this farm (`stockFeature`), so it cannot be corrected or added to. Reading still works. |
+| `batch_closed` | 409 | The batch is closed already. |
+| `order_not_active` | 409 | The order is not in a state that allows this, such as resuming one that is not paused or cancelling one that is done. |
+| `below_zero` | 409 | A correction would take a lot below 0 parts. |
+| `note_required` | 400 | A correction or addition by hand needs a note for the history. |
+| `archived_target` | 400 | An archived product or part cannot go in a new order. |
+| `invalid_rule` | 400 | A colour rule names a part the order does not make or a colour the part does not have. |
+| `external_service_not_found` | 404 | No external service with that id. |
+| `spoolman_exists` | 409 | The farm already has a Spoolman. Filament and spool numbers of two Spoolman instances overlap, so the farm works with one. |
+| `spoolman_address_refused` | 400 | The Spoolman address is not allowed: it is not an `http` or `https` address, or it carries a login or password (they go in the login fields). `error` says which. Nothing was saved. |
 | `file_too_large` | 413 | An uploaded file is larger than its kind allows. It is refused while it arrives and nothing is stored. `error` names the limit. |
 | `file_type_not_allowed` | 415 | The first bytes of an uploaded file are not a type its kind accepts, whatever the content type says. Nothing is stored. |
 | `storage_full` | 507 | The disk for stored files would drop below the free space the farm keeps (or filled up during the write). Nothing is stored and no existing file is removed; `error` gives the free and the needed size. |

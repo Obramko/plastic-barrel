@@ -44,6 +44,7 @@ describe('spools', () => {
     expect(response.statusCode).toBe(200);
     expect(response.json().spool).toEqual({
       id: null,
+      filamentId: null,
       material: 'PLA',
       colour: 'orange',
       remainingG: 120,

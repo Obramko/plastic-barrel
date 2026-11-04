@@ -1,0 +1,45 @@
+/** A filament as the farm's Spoolman lists it (M2a spec 2.4). */
+export interface SpoolmanFilament {
+  /** Spoolman's id of the filament, as text. */
+  id: string;
+  name: string;
+  /** The maker's name; null when Spoolman has none. */
+  vendor: string | null;
+  material: string;
+  /** The colour as `#rrggbb`; null for none, and for a multi-colour filament. */
+  colourHex: string | null;
+  /** Spoolman's `multi_color_hexes` as `#rrggbb` values in spool order; null for a single colour. */
+  multiColourHexes: string[] | null;
+  /** Spoolman's `multi_color_direction`; null for a single colour. */
+  multiColourKind: 'coaxial' | 'longitudinal' | null;
+}
+
+/** A spool as the farm's Spoolman lists it. */
+export interface SpoolmanStockSpool {
+  id: string;
+  filamentId: string;
+  /** Grams left; null when Spoolman does not say. */
+  remainingG: number | null;
+  /** Grams used from it; 0 for a new spool. */
+  usedG: number;
+  /** When it was registered in Spoolman; null when Spoolman does not say. */
+  registeredAt: Date | null;
+}
+
+/**
+ * Whether the farm has a Spoolman and how it answered the last time it was asked: `rejected` when it
+ * refused the login or the password.
+ */
+export type SpoolmanStatus = 'unconfigured' | 'available' | 'unavailable' | 'rejected';
+
+/**
+ * The farm's one Spoolman (M2a plan R2), read directly and cached. A port: the server reads it over
+ * HTTP, tests give a fake.
+ */
+export interface SpoolmanDirectory {
+  status(): SpoolmanStatus;
+  /** Null when the farm has no Spoolman or it was never reached. */
+  filaments(): Promise<SpoolmanFilament[] | null>;
+  /** Spools that are not archived; null as above. */
+  spools(): Promise<SpoolmanStockSpool[] | null>;
+}

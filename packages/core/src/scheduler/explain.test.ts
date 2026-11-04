@@ -54,6 +54,7 @@ function option(
     costS: 0,
     samePartInRound: false,
     surplus: 0,
+    confirmationReasons: [],
     ...partial,
   };
 }
@@ -68,6 +69,7 @@ function start(
     powerWaitS: 0,
     thresholdS: 2 * HOUR,
     minReplaceSavingS: 15 * MIN,
+    confirmationReasons: [],
     awaitsConfirmation: false,
     frozen: false,
     replaces: null,

@@ -1,6 +1,7 @@
 import { type Clock, systemClock } from '@plastic-barrel/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { ORDERS_KEY, STOCK_KEY } from '../features/production/queries.ts';
 import type {
   ClearingHold,
   HoldBody,
@@ -18,6 +19,7 @@ import {
   PRINTERS_KEY,
   VISIT_KEY,
 } from './printers.ts';
+import { ROUNDS_KEY, type RoundForecast } from './rounds.ts';
 import { ME_KEY } from './session.ts';
 
 /**
@@ -58,7 +60,10 @@ export type EventMessage =
       closedReason: Notification['closedReason'];
     }
   | { type: 'me_changed' }
-  | { type: 'light.changed'; lightId: string; printerIds: string[] };
+  | { type: 'light.changed'; lightId: string; printerIds: string[] }
+  | { type: 'order_changed'; orderId: string }
+  | { type: 'stock_changed'; partId: string }
+  | { type: 'rounds'; forecast: RoundForecast };
 
 const TYPES = new Set<unknown>([
   'printer',
@@ -71,6 +76,9 @@ const TYPES = new Set<unknown>([
   'notification_closed',
   'me_changed',
   'light.changed',
+  'order_changed',
+  'stock_changed',
+  'rounds',
 ]);
 
 /** Failed attempts after which the stream counts as offline rather than reconnecting. */
@@ -143,7 +151,8 @@ export interface UseEventsOptions {
 /**
  * Follows `GET /api/events` and keeps the query cache live: printer messages update the
  * `['printers']` list and printer_removed messages take a printer out of it, visit and on_my_way
- * messages replace one location's plan in `['visit']`, hold messages replace `['hold']`, notification,
+ * messages replace one location's plan in `['visit']`, hold messages replace `['hold']`, rounds
+ * messages replace `['rounds']`, notification,
  * notifications_changed and notification_closed messages (someone read or deleted notifications, or
  * the state one was about ended) make `['notifications']` stale, and me_changed (the
  * user's roles or permissions changed) makes everything stale, and light.changed makes the lights of
@@ -228,6 +237,15 @@ export function useEvents(options: UseEventsOptions = {}): LiveState {
           );
           if (replaced === null) void queryClient.invalidateQueries({ queryKey: VISIT_KEY });
           else queryClient.setQueryData<VisitResponse>(VISIT_KEY, replaced);
+        } else if (message.type === 'stock_changed') {
+          // Free and held counts and the lots of the part: every stock answer asks again. What a
+          // batch has comes from its lots, so the orders ask again too.
+          void queryClient.invalidateQueries({ queryKey: STOCK_KEY });
+          void queryClient.invalidateQueries({ queryKey: ORDERS_KEY });
+        } else if (message.type === 'order_changed') {
+          void queryClient.invalidateQueries({ queryKey: ORDERS_KEY });
+        } else if (message.type === 'rounds') {
+          queryClient.setQueryData(ROUNDS_KEY, message.forecast);
         } else if (message.type === 'hold') {
           queryClient.setQueryData<HoldBody>(HOLD_KEY, { hold: message.hold });
         } else {

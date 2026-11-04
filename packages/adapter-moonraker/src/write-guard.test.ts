@@ -70,6 +70,20 @@ describe('the write guard', () => {
     );
   });
 
+  it('the write guard lets post_spool_id clear a spool and nothing else', () => {
+    expect(() => guard.rpc('server.spoolman.post_spool_id', {})).not.toThrow();
+    expect(() => guard.rpc('server.spoolman.post_spool_id', undefined)).not.toThrow();
+    expect(() => guard.rpc('server.spoolman.post_spool_id', { spool_id: null })).toThrow(
+      WriteRefusedError,
+    );
+    expect(() => guard.rpc('server.spoolman.post_spool_id', { spool_id: 7, extra: true })).toThrow(
+      WriteRefusedError,
+    );
+    expect(() => guard.rpc('server.spoolman.post_spool_id', { action: 'delete' })).toThrow(
+      WriteRefusedError,
+    );
+  });
+
   it('a DELETE through the proxy is refused', () => {
     expect(() =>
       guard.rpc('server.spoolman.proxy', { request_method: 'GET', path: '/v1/spool/7' }),

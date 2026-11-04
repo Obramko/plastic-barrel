@@ -263,6 +263,8 @@ export const PrinterLogEntry = Type.Object({
       'files, named in `subject`. `light_command` is no trouble either: a command sent to a ' +
       'light, described in `subject` (the light, on or off, who held it and how it ended); ' +
       '`light_stuck_on` is a light the manager could not switch off for three minutes. ' +
+      '`spoolman_mismatch` is a printer whose Spoolman is not the farm’s: a spool reads ' +
+      'differently through it. ' +
       '`archived` and `restored` are the moments someone moved the printer to the archive or ' +
       'back, named in `subject`.',
   }),
@@ -544,6 +546,12 @@ export const PrinterView = Type.Object({
         id: Nullable(
           Type.String({
             description: 'The Spoolman spool id; null for a filament entered by hand.',
+          }),
+        ),
+        filamentId: Nullable(
+          Type.String({
+            description:
+              'The Spoolman id of the spool’s filament; null for a filament entered by hand, when Spoolman does not say, and while the printer uses another Spoolman than the farm’s (warning `spoolman_mismatch`).',
           }),
         ),
         material: Type.String(),

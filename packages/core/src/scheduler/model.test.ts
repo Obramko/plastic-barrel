@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { anyColour, oneSlot } from './fixtures/filament.ts';
 import type {
   Announcement,
   BlockedStretch,
@@ -39,12 +40,11 @@ const plate = {
   name: 'Wand handles x4',
   profileId: 'large-0.4',
   requiredTags: ['large'],
-  material: 'PLA',
-  colour: 'orange',
   durationS: 8 * 3600,
   filamentG: 120,
   bedTempC: 60,
   yields: { handle: 4 },
+  ...oneSlot({ handle: 4 }, 120),
 } satisfies SchedulerPlate;
 
 const order = {
@@ -53,7 +53,7 @@ const order = {
   queueId: 'toys',
   priority: 1,
   deadline: null,
-  remaining: { handle: 12 },
+  demand: anyColour({ handle: 12 }),
 } satisfies SchedulerOrder;
 
 const queue = {
@@ -98,6 +98,7 @@ const block = {
 
 const spool = {
   id: '7',
+  filamentId: '3',
   material: 'PLA',
   colour: 'orange',
   remainingG: 800,
@@ -149,6 +150,7 @@ const option = {
   costS: 13_800,
   samePartInRound: false,
   surplus: 0,
+  confirmationReasons: [],
 } satisfies Option;
 
 describe('the scheduler model', () => {
@@ -215,6 +217,7 @@ describe('the scheduler model', () => {
       thresholdS: 7200,
       minReplaceSavingS: 900,
       awaitsConfirmation: false,
+      confirmationReasons: [],
       frozen: false,
       replaces: null,
       presenceChange: change,
@@ -243,6 +246,7 @@ describe('the scheduler model', () => {
       plates: [plate],
       queues: [queue],
       orders: [order],
+      spareSpools: [],
       powerSources: [source],
       powerHolds: [hold],
       presence: [presence],

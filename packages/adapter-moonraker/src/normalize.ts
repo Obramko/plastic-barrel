@@ -16,6 +16,7 @@ import type {
   PrinterSnapshot,
   SensorReading,
   SeriesKind,
+  SpoolIdentity,
   SpoolmanSpool,
   SpoolReading,
   TemperatureSeries,
@@ -738,12 +739,40 @@ export function spoolFrom(answer: unknown, filamentSeen: boolean): SpoolReading 
   if (id === null) return null;
   const filament = fields(spool.filament);
   const remaining = num(spool.remaining_weight);
+  const filamentId = num(filament.id);
   return {
     id: String(id),
+    filamentId: filamentId === null ? null : String(filamentId),
     material: text(filament.material) ?? '',
     colour: text(filament.color_hex) ?? '',
     remainingG: remaining === 0 && filamentSeen ? null : remaining,
     initialG: num(spool.initial_weight),
+  };
+}
+
+/**
+ * The spool's id, filament id and registration time in a version 2 proxy answer for
+ * `GET /v1/spool/<id>`; null when Spoolman has no such spool. Rejects any other error, since then
+ * Spoolman could not be asked.
+ */
+export function spoolIdentityFrom(answer: unknown): SpoolIdentity | null {
+  const reply = fields(answer);
+  const error = fields(reply.error);
+  if (reply.error !== null && reply.error !== undefined) {
+    if (error.status_code === 404) return null;
+    throw new Error(`Spoolman answered ${String(error.status_code ?? 'an error')}`);
+  }
+  const spool = fields(reply.response);
+  const id = num(spool.id);
+  if (id === null) return null;
+  const filamentId = num(fields(spool.filament).id);
+  const registered = text(spool.registered);
+  const registeredAt = registered === null ? null : new Date(registered);
+  return {
+    id: String(id),
+    filamentId: filamentId === null ? null : String(filamentId),
+    registeredAt:
+      registeredAt === null || Number.isNaN(registeredAt.getTime()) ? null : registeredAt,
   };
 }
 

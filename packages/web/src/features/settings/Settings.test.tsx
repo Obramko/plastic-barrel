@@ -36,6 +36,7 @@ const FARM = {
   fileReserveMiB: 1024,
   coolingMin: 0,
   offlineNotifyMin: 5,
+  stockFeature: 'on',
   ...BED_DEFAULTS,
   ...LIGHT_DEFAULTS,
 };
@@ -473,7 +474,7 @@ describe('settings', () => {
         within(tabs)
           .getAllByRole('tab')
           .map((tab) => tab.textContent),
-      ).toEqual(['General', 'Maintenance', 'Personalisation']);
+      ).toEqual(['General', 'Maintenance', 'Personalisation', 'External services']);
       const general = await screen.findByRole('form', { name: 'Farm settings' });
       expect(within(general).queryByRole('group', { name: 'Bed level' })).toBeNull();
 
@@ -726,20 +727,43 @@ describe('settings', () => {
     expect(form).toHaveTextContent('Значення ферми: 22 хвилини');
   });
 
-  it('lists the setup pages for the phone', async () => {
-    renderAt('/setup', serve());
-    expect(await screen.findByRole('heading', { level: 1, name: 'Setup' })).toBeInTheDocument();
-    const main = screen.getByRole('main');
+  it('lists the setup pages for the phone under More', async () => {
+    renderAt('/more', serve());
+    expect(await screen.findByRole('heading', { level: 1, name: 'Menu' })).toBeInTheDocument();
+    const setup = screen.getAllByRole('navigation', { name: 'Setup' }).at(-1) as HTMLElement;
     expect(
-      within(main)
+      within(setup)
         .getAllByRole('link')
         .map((link) => link.getAttribute('href')),
     ).toEqual(['/farm/edit', '/printer-models', '/access', '/settings']);
     const sections = screen.getAllByRole('navigation', { name: 'Sections' });
     const bottom = sections.at(-1) as HTMLElement;
-    expect(within(bottom).getByRole('link', { name: 'Setup' })).toHaveAttribute(
+    expect(within(bottom).getByRole('link', { name: 'More' })).toHaveAttribute(
       'aria-current',
       'page',
     );
+  });
+
+  it('switches stock off under Features, and the menu loses Stock at once', async () => {
+    const user = userEvent.setup();
+    const fetch = serve();
+    renderAt('/settings', fetch);
+    const features = await screen.findByRole('form', { name: 'Features' });
+    const menu = screen.getByRole('complementary', { name: 'Main menu' });
+    await waitFor(() =>
+      expect(within(menu).getByRole('link', { name: 'Stock' })).toBeInTheDocument(),
+    );
+    const stock = within(features).getByRole('switch', { name: 'Stock' });
+    expect(stock).toBeChecked();
+    await user.click(stock);
+    await user.click(within(features).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/farm',
+        body: { stockFeature: 'off' },
+      }),
+    );
+    await waitFor(() => expect(within(menu).queryByRole('link', { name: 'Stock' })).toBeNull());
   });
 });

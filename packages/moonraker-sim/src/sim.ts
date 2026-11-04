@@ -114,6 +114,8 @@ export interface SimSpool {
   initialG: number;
   /** Archived spools are left out of a list unless it asks for them. */
   archived?: boolean;
+  /** When Spoolman registered the spool, as its ISO time; a fixed time when left out. */
+  registered?: string;
 }
 
 /** What the simulated Spoolman starts with. */
@@ -128,6 +130,7 @@ function spoolmanSpool(spool: SimSpool): Record<string, unknown> {
   const used = Math.max(0, spool.initialG - spool.remainingG);
   return {
     id: spool.id,
+    registered: spool.registered ?? '2026-10-01T08:00:00Z',
     first_used: used > 0 ? '2026-10-20T08:00:00Z' : null,
     remaining_weight: spool.remainingG,
     initial_weight: spool.initialG,
@@ -1091,6 +1094,11 @@ export class MoonrakerSim {
       case 'server.spoolman.get_spool_id':
         return { spool_id: spoolman.activeId };
       case 'server.spoolman.post_spool_id': {
+        if (!('spool_id' in params)) {
+          // Moonraker clears the active spool when no id is given.
+          this.setActiveSpool(null);
+          return { spool_id: null };
+        }
         const id = params.spool_id;
         if (typeof id !== 'number' || !spoolman.spools.has(id)) {
           throw new RpcError(404, `No spool ${String(id)}`);

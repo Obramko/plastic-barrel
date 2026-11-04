@@ -29,6 +29,8 @@ Run `pnpm check` (lint, typecheck, tests) before you push. `AGENTS.md` lists the
    ```
 
 3. `pnpm dev:sim` in one terminal for simulated printers, `pnpm dev:server` in another.
+   `pnpm dev:seed` once fills an empty development database with a small catalog of parts, products,
+   colours and plates, since plates come only from sliced files otherwise.
 4. The API is at `http://127.0.0.1:18080/api`, its OpenAPI document at `/api/openapi.json`.
    `PB_COOKIE_SECURE=true` sets the Secure flag on the session cookie when the server is behind HTTPS.
    Printer models are imported from Orca Slicer's latest release on GitHub; `PB_ORCA_PROFILES_DIR`

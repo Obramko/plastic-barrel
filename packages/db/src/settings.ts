@@ -9,13 +9,16 @@ import {
   type SettingValues,
   type UserSettings,
 } from '@plastic-barrel/core';
-import type { Kysely } from 'kysely';
+import type { Kysely, Transaction } from 'kysely';
 import type { Database } from './database.ts';
 
 /** Changes to a person's overrides; `null` clears one, so the farm value applies again. */
 export type UserSettingChanges = { [K in keyof UserSettings]?: UserSettings[K] | null };
 /** Changes to a model's, a profile's or a printer's values; `null` clears one, so it inherits again. */
 export type PrinterSettingChanges = { [K in keyof PrinterSettings]?: PrinterSettings[K] | null };
+/** A setting value for a level target that does not exist, such as an unknown order. */
+export class UnknownSettingTargetError extends Error {}
+
 /** What a setting value can be set for besides the farm and a person. */
 export type OverrideLevel = 'location' | 'place' | 'printer' | 'model' | 'profile' | 'order';
 
@@ -200,38 +203,58 @@ export class SettingsRepository {
     changes: PrinterSettingChanges,
     now: Date,
   ): Promise<void> {
-    const entries = Object.entries(changes);
-    const cleared = entries.filter(([, value]) => value === null).map(([key]) => key);
-    const set = entries
-      .filter(([, value]) => value !== null && value !== undefined)
-      .map(([key, value]) => ({
-        level,
-        target_id: targetId,
-        key,
-        value: JSON.stringify(value),
-        updated_at: now,
-      }));
-    await this.#db.transaction().execute(async (trx) => {
-      if (cleared.length > 0) {
-        await trx
-          .deleteFrom('setting_values')
-          .where('level', '=', level)
-          .where('target_id', '=', targetId)
-          .where('key', 'in', cleared)
-          .execute();
-      }
-      if (set.length > 0) {
-        await trx
-          .insertInto('setting_values')
-          .values(set)
-          .onConflict((oc) =>
-            oc.columns(['level', 'target_id', 'key']).doUpdateSet((eb) => ({
-              value: eb.ref('excluded.value'),
-              updated_at: eb.ref('excluded.updated_at'),
-            })),
-          )
-          .execute();
-      }
-    });
+    await this.#db
+      .transaction()
+      .execute((trx) => writeOverrides(trx, level, targetId, changes, now));
+  }
+}
+
+/** Writes a level's own values in a transaction the caller holds; see `setOverrides`. */
+export async function writeOverrides(
+  trx: Transaction<Database>,
+  level: OverrideLevel,
+  targetId: string,
+  changes: Readonly<Record<string, unknown>>,
+  now: Date,
+): Promise<void> {
+  const entries = Object.entries(changes);
+  const cleared = entries.filter(([, value]) => value === null).map(([key]) => key);
+  const set = entries
+    .filter(([, value]) => value !== null && value !== undefined)
+    .map(([key, value]) => ({
+      level,
+      target_id: targetId,
+      key,
+      value: JSON.stringify(value),
+      updated_at: now,
+    }));
+  if (level === 'order') {
+    const order = await trx
+      .selectFrom('orders')
+      .select('id')
+      .where('id', '=', targetId)
+      .forShare()
+      .executeTakeFirst();
+    if (order === undefined) throw new UnknownSettingTargetError('No such order');
+  }
+  if (cleared.length > 0) {
+    await trx
+      .deleteFrom('setting_values')
+      .where('level', '=', level)
+      .where('target_id', '=', targetId)
+      .where('key', 'in', cleared)
+      .execute();
+  }
+  if (set.length > 0) {
+    await trx
+      .insertInto('setting_values')
+      .values(set)
+      .onConflict((oc) =>
+        oc.columns(['level', 'target_id', 'key']).doUpdateSet((eb) => ({
+          value: eb.ref('excluded.value'),
+          updated_at: eb.ref('excluded.updated_at'),
+        })),
+      )
+      .execute();
   }
 }

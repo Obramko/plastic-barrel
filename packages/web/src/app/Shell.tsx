@@ -1,17 +1,29 @@
 import {
+  Box,
+  Calendar,
   type CarbonIconType,
+  Catalog,
+  ChevronDown,
+  ChevronRight,
+  CircleDash,
+  Cube,
   Dashboard,
+  Document,
   Grid,
+  InventoryManagement,
+  List,
+  Locked,
   Notification,
+  OverflowMenuVertical,
   Printer,
+  Roadmap,
   Settings,
-  Tools,
   User,
   UserFollow,
 } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { Link, Outlet, useMatchRoute } from '@tanstack/react-router';
-import { type ReactNode, useContext, useId } from 'react';
+import { type ReactNode, useContext, useEffect, useId, useState } from 'react';
 import { UnreadBadge } from '../features/notifications/UnreadBadge.tsx';
 import type { Me } from './api.ts';
 import { Brand } from './Brand.tsx';
@@ -22,40 +34,82 @@ import { HoldBanner } from './HoldBanner.tsx';
 import { PrintersBadge } from './PrintersBadge.tsx';
 import { SignOutButton } from './SignOutButton.tsx';
 import { can } from './session.ts';
-import { useEffectiveLanguage } from './settings.ts';
+import { useEffectiveLanguage, useStockFeature } from './settings.ts';
 import { TabBadge } from './TabBadge.tsx';
 
 type To =
   | '/'
   | '/notifications'
+  | '/orders'
+  | '/stock'
+  | '/parts'
+  | '/products'
+  | '/plates'
+  | '/filaments'
+  | '/print-blocks'
+  | '/schedules'
   | '/farm/edit'
   | '/printer-models'
   | '/access'
   | '/settings'
-  | '/setup'
+  | '/more'
   | '/account';
 
-interface NavItem {
+type AlsoOn =
+  | '/printers/$printerId'
+  | '/archive'
+  | '/farm/edit'
+  | '/printer-models'
+  | '/printer-models/import'
+  | '/access'
+  | '/settings'
+  | '/orders'
+  | '/stock'
+  | '/parts'
+  | '/products'
+  | '/plates'
+  | '/filaments'
+  | '/print-blocks'
+  | '/schedules';
+
+export interface NavItem {
   to: To;
   label: string;
   icon: CarbonIconType;
   /** Also current on these routes, such as a printer page under the farm. */
-  alsoOn?: (
-    | '/printers/$printerId'
-    | '/archive'
-    | '/farm/edit'
-    | '/printer-models'
-    | '/printer-models/import'
-    | '/access'
-    | '/settings'
-  )[];
+  alsoOn?: AlsoOn[];
   /** Shows a count on the link, such as unread notifications or printers that need attention. */
   badge?: (placement: 'side' | 'corner') => ReactNode;
 }
 
-/** What the signed-in user may open: day-to-day pages, setup pages (used rarely) and the account. */
-export function useNavItems(me: Me): { main: NavItem[]; setup: NavItem[]; account: NavItem } {
+/** A group of links that folds away under its name, such as the catalog pages. */
+export interface NavFold {
+  label: string;
+  icon: CarbonIconType;
+  items: NavItem[];
+}
+
+/** The pages of production: orders and stock, then the catalog and the scheduler, each folded. */
+export interface ProductionNav {
+  items: NavItem[];
+  catalog: NavFold;
+  scheduler: NavFold;
+}
+
+/**
+ * What the signed-in user may open: day-to-day pages, production (orders, stock, the catalog and the
+ * scheduler), setup pages (used rarely) and the account. Production pages only read for anyone
+ * signed in; their write controls ask for permissions themselves. With the stock feature off there
+ * is no Stock page.
+ */
+export function useNavItems(me: Me): {
+  main: NavItem[];
+  production: ProductionNav;
+  setup: NavItem[];
+  account: NavItem;
+} {
   const { t } = useLingui();
+  const stock = useStockFeature();
   const main: NavItem[] = [
     { to: '/', label: t`Farm`, icon: Dashboard, alsoOn: ['/printers/$printerId', '/archive'] },
   ];
@@ -72,6 +126,29 @@ export function useNavItems(me: Me): { main: NavItem[]; setup: NavItem[]; accoun
       badge: (placement) => <UnreadBadge placement={placement} />,
     });
   }
+  const productionItems: NavItem[] = [{ to: '/orders', label: t`Orders`, icon: List }];
+  if (stock) productionItems.push({ to: '/stock', label: t`Stock`, icon: InventoryManagement });
+  const production: ProductionNav = {
+    items: productionItems,
+    catalog: {
+      label: t`Catalog`,
+      icon: Catalog,
+      items: [
+        { to: '/parts', label: t`Parts`, icon: Cube },
+        { to: '/products', label: t`Products`, icon: Box },
+        { to: '/plates', label: t`Plates`, icon: Document },
+        { to: '/filaments', label: t`Filaments`, icon: CircleDash },
+      ],
+    },
+    scheduler: {
+      label: t`Scheduler`,
+      icon: Roadmap,
+      items: [
+        { to: '/print-blocks', label: t`Print blocks`, icon: Locked },
+        { to: '/schedules', label: t`Schedules`, icon: Calendar },
+      ],
+    },
+  };
   const setup: NavItem[] = [];
   if (can(me, 'printers.manage')) {
     setup.push({ to: '/farm/edit', label: t`Printers and places`, icon: Grid });
@@ -88,12 +165,23 @@ export function useNavItems(me: Me): { main: NavItem[]; setup: NavItem[]; accoun
   if (can(me, 'settings.manage')) {
     setup.push({ to: '/settings', label: t`Farm settings`, icon: Settings });
   }
-  return { main, setup, account: { to: '/account', label: t`Account`, icon: User } };
+  return {
+    main,
+    production,
+    setup,
+    account: { to: '/account', label: t`Account`, icon: User },
+  };
 }
 
 function useIsAlsoCurrent(item: NavItem): boolean {
   const matchRoute = useMatchRoute();
   return (item.alsoOn ?? []).some((to) => matchRoute({ to, fuzzy: true }) !== false);
+}
+
+/** Whether the page shown is one of the fold's, or under one of them, such as a part's page. */
+function useIsInFold(fold: NavFold): boolean {
+  const matchRoute = useMatchRoute();
+  return fold.items.some((item) => matchRoute({ to: item.to, fuzzy: true }) !== false);
 }
 
 function SideLink({ item }: { item: NavItem }) {
@@ -110,6 +198,44 @@ function SideLink({ item }: { item: NavItem }) {
       <span className="grow">{item.label}</span>
       {item.badge?.('side')}
     </Link>
+  );
+}
+
+/**
+ * A folding group in the sidebar: a button that opens or closes its links. It starts open when the
+ * page shown is one of its own, so the current page is never hidden.
+ */
+function SideFold({ fold }: { fold: NavFold }) {
+  const inside = useIsInFold(fold);
+  const [open, setOpen] = useState(inside);
+  // Arriving on one of its pages from elsewhere opens it too.
+  useEffect(() => {
+    if (inside) setOpen(true);
+  }, [inside]);
+  const listId = useId();
+  const Icon = fold.icon;
+  const Chevron = open ? ChevronDown : ChevronRight;
+  return (
+    <div className="flex flex-col gap-0.5">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={listId}
+        onClick={() => setOpen((value) => !value)}
+        className={`flex min-h-11 cursor-pointer items-center gap-2.5 rounded-control border-0 bg-transparent px-2.5 text-left font-medium hover:text-text focus-visible:outline-2 focus-visible:outline-brass-hi ${inside ? 'text-brass-hi' : 'text-muted'}`}
+      >
+        <Icon size={16} aria-hidden="true" className="shrink-0" />
+        <span className="grow">{fold.label}</span>
+        <Chevron size={16} aria-hidden="true" className="shrink-0" />
+      </button>
+      {open && (
+        <div id={listId} className="ml-4 flex flex-col gap-0.5 border-rule border-l pl-2">
+          {fold.items.map((item) => (
+            <SideLink key={item.to} item={item} />
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -134,20 +260,29 @@ function BottomLink({ item }: { item: NavItem }) {
 export function Shell({ me }: { me: Me }) {
   const { t } = useLingui();
   const live = useEvents({ clock: useContext(ClockContext) });
-  const { main, setup, account } = useNavItems(me);
+  const { main, production, setup, account } = useNavItems(me);
+  const productionTitleId = useId();
   const setupTitleId = useId();
   useEffectiveLanguage();
-  const bottom: NavItem[] = [...main];
-  // On a phone the setup pages share one entry, which opens a list of them.
-  if (setup.length > 0) {
-    bottom.push({
-      to: '/setup',
-      label: t`Setup`,
-      icon: Tools,
-      alsoOn: ['/farm/edit', '/printer-models', '/access', '/settings'],
-    });
-  }
-  bottom.push(account);
+  // On a phone production and setup share one entry, which opens the same tree as a list.
+  const bottom: NavItem[] = [
+    ...main,
+    {
+      to: '/more',
+      label: t`More`,
+      icon: OverflowMenuVertical,
+      alsoOn: [
+        ...production.items.map((item) => item.to as AlsoOn),
+        ...production.catalog.items.map((item) => item.to as AlsoOn),
+        ...production.scheduler.items.map((item) => item.to as AlsoOn),
+        '/farm/edit',
+        '/printer-models',
+        '/access',
+        '/settings',
+      ],
+    },
+    account,
+  ];
 
   return (
     <LiveContext value={live}>
@@ -170,6 +305,16 @@ export function Shell({ me }: { me: Me }) {
             {main.map((item) => (
               <SideLink key={item.to} item={item} />
             ))}
+          </nav>
+          <nav aria-labelledby={productionTitleId} className="flex flex-col gap-0.5">
+            <h2 id={productionTitleId} className="m-0 mb-1 px-2.5 font-medium text-meta text-muted">
+              <Trans>Production</Trans>
+            </h2>
+            {production.items.map((item) => (
+              <SideLink key={item.to} item={item} />
+            ))}
+            <SideFold fold={production.catalog} />
+            <SideFold fold={production.scheduler} />
           </nav>
           {setup.length > 0 && (
             <nav aria-labelledby={setupTitleId} className="flex flex-col gap-0.5">

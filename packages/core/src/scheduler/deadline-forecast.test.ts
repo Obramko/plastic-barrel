@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { anyColour } from './fixtures/filament.ts';
 import { CAT_WANDS, kitPlates, SCRATCHING_POSTS } from './fixtures/kit-plates.ts';
 import { exampleTime, workedExample } from './fixtures/worked-example.ts';
 import { forecastDeadlines, nextAtRisk } from './forecast.ts';
@@ -20,14 +21,17 @@ function draftScenario(): SchedulerInput {
   return {
     ...input,
     orders: [
-      { ...(input.orders[0] as SchedulerInput['orders'][number]), remaining: { handle: 200 } },
+      {
+        ...(input.orders[0] as SchedulerInput['orders'][number]),
+        demand: anyColour({ handle: 200 }),
+      },
       {
         ...(input.orders[1] as SchedulerInput['orders'][number]),
-        remaining: { 'mouse-shell': 400 },
+        demand: anyColour({ 'mouse-shell': 400 }),
       },
       {
         ...(input.orders[2] as SchedulerInput['orders'][number]),
-        remaining: { 'post-base': 10 },
+        demand: anyColour({ 'post-base': 10 }),
         deadline: exampleTime('20:00', 1),
       },
     ],
@@ -78,7 +82,7 @@ describe('the deadline forecast', () => {
           queueId: 'toys',
           priority: 1,
           deadline: exampleTime('20:00', 1),
-          remaining: { bell: 3 },
+          demand: anyColour({ bell: 3 }),
         },
       ],
     });
@@ -103,7 +107,7 @@ describe('the deadline forecast', () => {
       orders: [
         {
           ...(input.orders[2] as SchedulerInput['orders'][number]),
-          remaining: { 'post-base': 4 },
+          demand: anyColour({ 'post-base': 4 }),
           deadline: exampleTime('20:00', 5),
         },
       ],
@@ -122,7 +126,7 @@ describe('the deadline forecast', () => {
       orders: [
         {
           ...(input.orders[2] as SchedulerInput['orders'][number]),
-          remaining: { 'post-base': 1 },
+          demand: anyColour({ 'post-base': 1 }),
           deadline: exampleTime('19:10'),
         },
       ],
@@ -141,7 +145,7 @@ describe('the deadline forecast', () => {
       orders: [
         {
           ...(input.orders[2] as SchedulerInput['orders'][number]),
-          remaining: { 'post-base': 400 },
+          demand: anyColour({ 'post-base': 400 }),
           deadline: exampleTime('20:00'),
         },
       ],

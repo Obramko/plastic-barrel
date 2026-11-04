@@ -15,6 +15,8 @@ import { PAGE_TAB_CLASS, PAGE_TAB_LIST_CLASS, PAGE_TAB_PANEL_CLASS } from '../..
 import { SegmentedControl, type SegmentedOption } from '../../ui/SegmentedControl.tsx';
 import { TimeZoneField } from '../../ui/TimeZoneField.tsx';
 import { BedLevelSettings } from './BedLevelSettings.tsx';
+import { ExternalServices } from './ExternalServices.tsx';
+import { FarmFeaturesForm, FEATURE_KEYS } from './FeaturesForm.tsx';
 import { GitHubTokenForm } from './GitHubTokenForm.tsx';
 import { LightsTab } from './LightsTab.tsx';
 import { FarmPersonalisation, PERSONALISATION_KEYS } from './Personalisation.tsx';
@@ -27,6 +29,7 @@ type FarmSettings = SettingsBody['farm'];
 
 /** The settings on the Personalisation, Maintenance and Lights tabs; the General form leaves them alone. */
 const ELSEWHERE: ReadonlySet<string> = new Set([
+  ...FEATURE_KEYS,
   ...PERSONALISATION_KEYS,
   ...BED_SETTING_KEYS,
   ...LIGHT_SETTING_KEYS,
@@ -377,9 +380,13 @@ export function FarmSettingsView({ tab, onTabChange }: FarmSettingsViewProps) {
                 <Trans>Lights</Trans>
               </Tab>
             )}
+            <Tab id="external-services" className={PAGE_TAB_CLASS}>
+              <Trans>External services</Trans>
+            </Tab>
           </TabList>
           <TabPanel id="general" className={PAGE_TAB_PANEL_CLASS}>
             <FarmSettingsForm farm={settings.data.farm} />
+            <FarmFeaturesForm farm={settings.data.farm} />
             <GitHubTokenForm />
           </TabPanel>
           <TabPanel id="maintenance" className={PAGE_TAB_PANEL_CLASS}>
@@ -393,6 +400,9 @@ export function FarmSettingsView({ tab, onTabChange }: FarmSettingsViewProps) {
               <LightsTab farm={settings.data.farm} />
             </TabPanel>
           )}
+          <TabPanel id="external-services" className={PAGE_TAB_PANEL_CLASS}>
+            <ExternalServices />
+          </TabPanel>
         </Tabs>
       )}
     </>

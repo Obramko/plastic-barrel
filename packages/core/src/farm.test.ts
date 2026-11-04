@@ -4,6 +4,7 @@ import {
   type Capability,
   emptySnapshot,
   type PrinterAdapter,
+  type SpoolIdentity,
   type SpoolmanSpool,
 } from './adapter.ts';
 import type { BedMeasurement, BedMeshReading } from './bed-level.ts';
@@ -28,6 +29,7 @@ import type { Location } from './location.ts';
 import { CLOSING_KINDS, type CloseReason } from './notification-closing.ts';
 import type { OnMyWay, OnMyWayEnd } from './on-my-way.ts';
 import type { JobState, PrinterSnapshot } from './printer.ts';
+import type { SpoolmanDirectory, SpoolmanStockSpool } from './production/spoolman.ts';
 import type { Announcement } from './scheduler/model.ts';
 import { NO_OVERRIDES } from './settings.ts';
 import { nextVisits } from './visit.ts';
@@ -68,6 +70,21 @@ class FakeAdapter implements PrinterAdapter {
   async setSpool(spoolId: string): Promise<void> {
     if (this.spoolmanDown) throw new Error('Spoolman is not reachable');
     this.boundSpools.push(spoolId);
+  }
+  /** The spools of the printer's Spoolman by id, as it identifies them. */
+  spoolIdentities = new Map<string, SpoolIdentity>();
+  /** How many times the printer's active spool was cleared. */
+  clearedSpools = 0;
+  async clearSpool(): Promise<void> {
+    if (this.spoolmanDown) throw new Error('Spoolman is not reachable');
+    this.clearedSpools += 1;
+  }
+  /** The spool ids asked through `spoolmanSpool`, in order. */
+  askedSpools: string[] = [];
+  async spoolmanSpool(spoolId: string): Promise<SpoolIdentity | null> {
+    if (this.spoolmanDown) throw new Error('Spoolman is not reachable');
+    this.askedSpools.push(spoolId);
+    return this.spoolIdentities.get(spoolId) ?? null;
   }
   #listeners = new Set<(event: AdapterEvent) => void>();
   start(): void {
@@ -3086,6 +3103,7 @@ describe('bed level check', () => {
 describe('spools', () => {
   const spool = {
     id: '7',
+    filamentId: '3',
     material: 'PLA',
     colour: 'FF8800',
     remainingG: 40,
@@ -3104,7 +3122,12 @@ describe('spools', () => {
     expect(farm.view('a')?.spool).toBeNull();
     const filament = { material: 'PETG', colour: 'black', remainingG: 300, initialG: null };
     await farm.changeFilament('a', filament);
-    expect(farm.view('a')?.spool).toEqual({ id: null, ...filament, source: 'manual' });
+    expect(farm.view('a')?.spool).toEqual({
+      id: null,
+      filamentId: null,
+      ...filament,
+      source: 'manual',
+    });
     expect(store.filaments.get('a')).toEqual(filament);
     await farm.changeFilament('a', null);
     expect(farm.view('a')?.spool).toBeNull();
@@ -3229,6 +3252,112 @@ describe('spools', () => {
     const { farm } = await setup([printer('a')]);
     expect(await farm.replaceSpool('a', 1000)).toEqual({ ok: false, reason: 'no_filament_known' });
     expect(await farm.replaceSpool('nobody', 1000)).toBeNull();
+  });
+  describe('putting a spool on a printer', () => {
+    async function twoPrinters(bState: JobState) {
+      const context = await setup([
+        printer('a', { name: 'Luna' }),
+        printer('b', { name: 'Mittens' }),
+      ]);
+      const a = context.adapters.get('a');
+      const b = context.adapters.get('b');
+      a?.push(online());
+      b?.push(online(bState));
+      b?.emit({ type: 'spool', spool: { ...spool, id: '12' } });
+      await context.farm.whenIdle();
+      return context;
+    }
+
+    it('puts a free spool on the printer through its Spoolman', async () => {
+      const { farm, adapters } = await twoPrinters('standby');
+      expect(await farm.setSpool('a', '30')).toMatchObject({ ok: true });
+      expect(adapters.get('a')?.boundSpools).toEqual(['30']);
+    });
+
+    it('a spool on another printer is refused unless that printer is named', async () => {
+      const { farm, adapters } = await twoPrinters('standby');
+      expect(await farm.setSpool('a', '12')).toEqual({
+        ok: false,
+        reason: 'spool_on_other_printer',
+        printer: { id: 'b', name: 'Mittens' },
+      });
+      expect(adapters.get('a')?.boundSpools).toEqual([]);
+      expect(adapters.get('b')?.clearedSpools).toBe(0);
+    });
+
+    it('a spool on an idle printer is taken off it', async () => {
+      const { farm, adapters, store } = await twoPrinters('standby');
+      expect(await farm.setSpool('a', '12', 'b')).toMatchObject({ ok: true });
+      expect(adapters.get('b')?.clearedSpools).toBe(1);
+      expect(adapters.get('a')?.boundSpools).toEqual(['12']);
+      expect(farm.view('b')?.spool).toBeNull();
+      expect(store.spoolmanSpools.get('b')).toBeNull();
+      expect(store.spoolmanSpools.get('a')).toBe('12');
+    });
+
+    it('a spool another printer prints from is refused spool_printing', async () => {
+      for (const state of ['printing', 'paused'] as const) {
+        const { farm, adapters } = await twoPrinters(state);
+        expect(await farm.setSpool('a', '12', 'b')).toEqual({
+          ok: false,
+          reason: 'spool_printing',
+          printer: { id: 'b', name: 'Mittens' },
+        });
+        expect(adapters.get('b')?.clearedSpools).toBe(0);
+        expect(adapters.get('a')?.boundSpools).toEqual([]);
+      }
+    });
+
+    it('picking a spool forgets the hand-entered filament and shows the new spool at once', async () => {
+      const { farm, store } = await twoPrinters('standby');
+      farm.setSpoolman({
+        status: () => 'available',
+        filaments: async () => [
+          {
+            id: '5',
+            name: 'Cat PLA Pink',
+            vendor: null,
+            material: 'PLA',
+            colourHex: '#ff88aa',
+            multiColourHexes: null,
+            multiColourKind: null,
+          },
+        ],
+        spools: async () => [
+          { id: '30', filamentId: '5', remainingG: 700, usedG: 300, registeredAt: null },
+        ],
+      });
+      await farm.changeFilament('a', {
+        material: 'PETG',
+        colour: 'black',
+        remainingG: 100,
+        initialG: null,
+      });
+      const put = await farm.setSpool('a', '30');
+      expect(put).toMatchObject({
+        ok: true,
+        view: {
+          spool: {
+            id: '30',
+            filamentId: '5',
+            material: 'PLA',
+            colour: 'FF88AA',
+            remainingG: 700,
+            initialG: 1000,
+            source: 'spoolman',
+          },
+        },
+      });
+      expect(store.filaments.get('a')).toBeNull();
+    });
+
+    it('says so when Spoolman cannot be asked', async () => {
+      const { farm, adapters } = await twoPrinters('standby');
+      const a = adapters.get('a');
+      if (a !== undefined) a.spoolmanDown = true;
+      expect(await farm.setSpool('a', '30')).toEqual({ ok: false, reason: 'spoolman_unreachable' });
+      expect(await farm.setSpool('nobody', '30')).toBeNull();
+    });
   });
 });
 
@@ -3731,5 +3860,198 @@ describe('archiving', () => {
       });
     });
     expect(farm.views().map((view) => view.id)).toEqual(['a']);
+  });
+});
+
+describe('the farm’s Spoolman check', () => {
+  const FARM_SPOOLS: SpoolmanStockSpool[] = [
+    {
+      id: '11',
+      filamentId: '1',
+      remainingG: 800,
+      usedG: 200,
+      registeredAt: new Date('2026-10-01T10:00:00Z'),
+    },
+    {
+      id: '7',
+      filamentId: '3',
+      remainingG: 40,
+      usedG: 710,
+      registeredAt: new Date('2026-09-01T10:00:00Z'),
+    },
+  ];
+  /** How the farm's own Spoolman identifies its spools; another Spoolman registered them later. */
+  const same = (spool: SpoolmanStockSpool): SpoolIdentity => ({
+    id: spool.id,
+    filamentId: spool.filamentId,
+    registeredAt: spool.registeredAt,
+  });
+  const other = (spool: SpoolmanStockSpool): SpoolIdentity => ({
+    ...same(spool),
+    registeredAt: new Date('2026-11-01T09:00:00Z'),
+  });
+  const activeSpool = {
+    id: '7',
+    filamentId: '3',
+    material: 'PLA',
+    colour: 'FF8800',
+    remainingG: 40,
+    initialG: 750,
+  };
+
+  function farmSpoolman(spools: SpoolmanStockSpool[] | null): SpoolmanDirectory {
+    return {
+      status: () => (spools === null ? 'unconfigured' : 'available'),
+      filaments: async () => (spools === null ? null : []),
+      spools: async () => spools,
+    };
+  }
+
+  async function connect(
+    ids: string[],
+    identify: (spool: SpoolmanStockSpool) => SpoolIdentity,
+    directory = farmSpoolman(FARM_SPOOLS),
+  ) {
+    const context = await setup(ids.map((id) => printer(id)));
+    context.farm.setSpoolman(directory);
+    for (const id of ids) {
+      const adapter = context.adapters.get(id);
+      if (adapter === undefined) throw new Error(`no adapter ${id}`);
+      for (const spool of FARM_SPOOLS) adapter.spoolIdentities.set(spool.id, identify(spool));
+      adapter.push(online());
+      adapter.emit({ type: 'spool', spool: activeSpool });
+      adapter.emit({ type: 'capabilities', capabilities: new Set(['spoolman'] as const) });
+    }
+    await context.farm.whenIdle();
+    return context;
+  }
+
+  const mismatch = (view: PrinterView | null) =>
+    view?.warnings.filter((warning) => warning.condition === 'spoolman_mismatch') ?? [];
+
+  it('a printer on the farm’s Spoolman passes', async () => {
+    const { farm, adapters } = await connect(['a'], same);
+    expect(adapters.get('a')?.askedSpools).toEqual(['7']);
+    expect(await farm.checkSpoolman('a')).toBe('same');
+    expect(mismatch(farm.view('a'))).toEqual([]);
+    expect(farm.view('a')?.spool).toMatchObject({ id: '7', filamentId: '3' });
+    expect(farm.spoolmanChecks()).toEqual([{ printerId: 'a', check: 'same' }]);
+  });
+
+  it('a printer on another Spoolman gets spoolman_mismatch and its spool has no filament id', async () => {
+    const { farm, store } = await connect(['a'], other);
+    expect(mismatch(farm.view('a'))).toEqual([
+      expect.objectContaining({ condition: 'spoolman_mismatch', severity: 'warning' }),
+    ]);
+    expect(farm.view('a')?.spool).toMatchObject({ id: '7', filamentId: null });
+    expect(
+      store.notifications.filter(
+        (n) => n.kind === 'printer_warning' && n.reason === 'spoolman_mismatch',
+      ),
+    ).toHaveLength(1);
+    expect(farm.spoolmanChecks()).toEqual([{ printerId: 'a', check: 'other' }]);
+    // Checking again with the same answer opens nothing new.
+    expect(await farm.checkSpoolman('a')).toBe('other');
+    expect(mismatch(farm.view('a'))).toHaveLength(1);
+  });
+
+  it('a printer without an active spool is checked with the farm’s lowest spool id', async () => {
+    const { farm, adapters } = await setup([printer('a')]);
+    farm.setSpoolman(farmSpoolman(FARM_SPOOLS));
+    const adapter = adapters.get('a');
+    for (const spool of FARM_SPOOLS) adapter?.spoolIdentities.set(spool.id, same(spool));
+    adapter?.push(online());
+    adapter?.emit({ type: 'capabilities', capabilities: new Set(['spoolman'] as const) });
+    await farm.whenIdle();
+    expect(adapter?.askedSpools).toEqual(['7']);
+  });
+
+  it('changing the farm’s Spoolman checks every printer again', async () => {
+    const { farm, adapters, hooks } = await connect(['a', 'b'], same);
+    const heard: unknown[] = [];
+    hooks.spoolmanChanged.tapPromise('test', async (change) => {
+      heard.push(change);
+    });
+    await farm.announceSpoolmanChanged();
+    expect(adapters.get('a')?.askedSpools).toEqual(['7', '7']);
+    expect(adapters.get('b')?.askedSpools).toEqual(['7', '7']);
+    expect(heard).toEqual([{ configured: true }]);
+  });
+
+  it('a passing check closes the warning', async () => {
+    const { farm, adapters, store } = await connect(['a'], other);
+    expect(mismatch(farm.view('a'))).toHaveLength(1);
+    const adapter = adapters.get('a');
+    for (const spool of FARM_SPOOLS) adapter?.spoolIdentities.set(spool.id, same(spool));
+    expect(await farm.checkSpoolman('a')).toBe('same');
+    expect(mismatch(farm.view('a'))).toEqual([]);
+    expect(farm.view('a')?.spool).toMatchObject({ filamentId: '3' });
+    expect(
+      store.log.filter(
+        (entry) => entry.condition === 'spoolman_mismatch' && entry.clearedAt !== null,
+      ),
+    ).toHaveLength(1);
+  });
+
+  it('a printer that cannot be asked changes nothing', async () => {
+    const { farm, adapters } = await connect(['a'], other);
+    const adapter = adapters.get('a');
+    if (adapter !== undefined) adapter.spoolmanDown = true;
+    expect(await farm.checkSpoolman('a')).toBe('unknown');
+    expect(mismatch(farm.view('a'))).toHaveLength(1);
+  });
+
+  it('a printer is checked while the farm’s Spoolman address is still loading', async () => {
+    // Like the server's directory after a restart: unconfigured until its first read.
+    let loaded = false;
+    const lazy: SpoolmanDirectory = {
+      status: () => (loaded ? 'available' : 'unconfigured'),
+      filaments: async () => [],
+      spools: async () => {
+        loaded = true;
+        return FARM_SPOOLS;
+      },
+    };
+    const { farm } = await connect(['a'], other, lazy);
+    expect(farm.spoolmanChecks()).toEqual([{ printerId: 'a', check: 'other' }]);
+    expect(mismatch(farm.view('a'))).toHaveLength(1);
+  });
+
+  it('an unknown check runs again when the printer reports its spool', async () => {
+    let spools: SpoolmanStockSpool[] | null = null;
+    const down: SpoolmanDirectory = {
+      status: () => (spools === null ? 'unavailable' : 'available'),
+      filaments: async () => [],
+      spools: async () => spools,
+    };
+    const { farm, adapters } = await connect(['a'], other, down);
+    expect(farm.spoolmanChecks()).toEqual([{ printerId: 'a', check: 'unknown' }]);
+    spools = FARM_SPOOLS;
+    adapters.get('a')?.emit({ type: 'spool', spool: activeSpool });
+    await farm.whenIdle();
+    expect(farm.spoolmanChecks()).toEqual([{ printerId: 'a', check: 'other' }]);
+  });
+
+  it('removing the farm’s Spoolman closes the warning', async () => {
+    let spools: SpoolmanStockSpool[] | null = FARM_SPOOLS;
+    const removable: SpoolmanDirectory = {
+      status: () => (spools === null ? 'unconfigured' : 'available'),
+      filaments: async () => (spools === null ? null : []),
+      spools: async () => spools,
+    };
+    const { farm } = await connect(['a'], other, removable);
+    expect(mismatch(farm.view('a'))).toHaveLength(1);
+    spools = null;
+    await farm.announceSpoolmanChanged();
+    expect(mismatch(farm.view('a'))).toEqual([]);
+    expect(farm.view('a')?.spool).toMatchObject({ filamentId: '3' });
+  });
+
+  it('a farm without a Spoolman checks nothing', async () => {
+    const { farm, adapters } = await connect(['a'], other, farmSpoolman(null));
+    expect(adapters.get('a')?.askedSpools).toEqual([]);
+    expect(await farm.checkSpoolman('a')).toBe('unknown');
+    expect(mismatch(farm.view('a'))).toEqual([]);
+    expect(farm.view('a')?.spool).toMatchObject({ filamentId: '3' });
   });
 });

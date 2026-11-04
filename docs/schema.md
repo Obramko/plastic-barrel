@@ -19,6 +19,23 @@ erDiagram
     timestamptz created_at
     timestamptz last_used_at
   }
+  batch_parts {
+    uuid batch_id PK,FK
+    uuid part_id PK,FK
+    integer required
+    integer margin
+  }
+  batches {
+    uuid id PK
+    uuid order_id FK
+    integer number
+    integer quantity
+    text state
+    timestamptz opened_at
+    timestamptz completed_at
+    timestamptz closed_at
+    uuid closed_by FK
+  }
   bed_measurements {
     uuid id PK
     uuid printer_id FK
@@ -35,6 +52,13 @@ erDiagram
     double_precision deviation_mm
     double_precision limit_mm
     text error
+  }
+  bom_lines {
+    uuid product_id PK,FK
+    uuid part_id PK,FK
+    integer quantity
+    text margin_kind
+    integer margin_value
   }
   channel_bots {
     text channel PK
@@ -70,6 +94,10 @@ erDiagram
     text ended_by_name
     jsonb announce
   }
+  colour_filaments {
+    text filament_id PK
+    uuid named_colour_id FK
+  }
   config_blobs {
     uuid printer_id PK,FK
     text sha256 PK
@@ -84,6 +112,20 @@ erDiagram
     timestamptz modified_at
     timestamptz taken_at
   }
+  customers {
+    uuid id PK
+    text name
+    timestamptz archived_at
+    timestamptz created_at
+  }
+  external_services {
+    uuid id PK
+    text type
+    text name
+    text url
+    timestamptz created_at
+    text username
+  }
   farm_secrets {
     text key PK
     text value_encrypted
@@ -93,6 +135,17 @@ erDiagram
     text key PK
     jsonb value
     timestamptz updated_at
+  }
+  filament_profile_filaments {
+    uuid profile_id PK,FK
+    text filament_id PK
+  }
+  filament_profiles {
+    uuid id PK
+    text name
+    uuid printer_profile_id FK
+    text material
+    timestamptz created_at
   }
   file_usage {
     text sha256 PK,FK
@@ -143,6 +196,12 @@ erDiagram
     timestamptz last_visit_at
     timestamptz created_at
   }
+  named_colours {
+    uuid id PK
+    text name
+    text hex
+    timestamptz created_at
+  }
   notification_reads {
     uuid user_id PK,FK
     uuid notification_id PK,FK
@@ -175,6 +234,50 @@ erDiagram
     boolean reminds_again
     uuid location_id FK
   }
+  order_colour_rules {
+    uuid order_id PK,FK
+    uuid part_id FK
+    uuid role_id PK,FK
+    text_array materials
+    text mode
+    text_array values
+    boolean mixing
+  }
+  order_parts {
+    uuid order_id PK,FK
+    uuid part_id PK,FK
+    text margin_kind
+    integer margin_value
+  }
+  orders {
+    uuid id PK
+    text name
+    uuid queue_id FK
+    integer priority
+    timestamptz deadline
+    uuid customer_id FK
+    uuid product_id FK
+    uuid part_id FK
+    integer quantity
+    integer batch_size
+    text state
+    timestamptz created_at
+    uuid created_by FK
+    integer last_batch_number
+  }
+  part_roles {
+    uuid id PK
+    uuid part_id FK
+    text name
+    integer position
+  }
+  parts {
+    uuid id PK
+    text name
+    text image_id FK
+    timestamptz archived_at
+    timestamptz created_at
+  }
   person_schedules {
     uuid user_id PK,FK
     uuid location_id PK,FK
@@ -190,6 +293,39 @@ erDiagram
     integer sort
     timestamptz created_at
     uuid location_id FK
+  }
+  plate_version_parts {
+    uuid version_id PK,FK
+    uuid part_id PK,FK
+    integer count
+  }
+  plate_version_roles {
+    uuid version_id PK,FK
+    uuid part_id FK
+    uuid role_id PK,FK
+    integer slot FK
+  }
+  plate_version_slots {
+    uuid version_id PK,FK
+    integer slot PK
+    uuid filament_profile_id FK
+    numeric grams
+  }
+  plate_versions {
+    uuid id PK
+    uuid plate_id FK
+    integer number
+    integer duration_s
+    integer bed_temp_c
+    timestamptz created_at
+  }
+  plates {
+    uuid id PK
+    text name
+    uuid printer_profile_id FK
+    text_array required_tags
+    timestamptz archived_at
+    timestamptz created_at
   }
   power_sources {
     uuid id PK
@@ -303,6 +439,19 @@ erDiagram
     timestamptz archived_at
     jsonb archived_from
   }
+  products {
+    uuid id PK
+    text name
+    uuid customer_id FK
+    timestamptz archived_at
+    timestamptz created_at
+  }
+  queues {
+    uuid id PK
+    text name
+    integer priority
+    timestamptz created_at
+  }
   roles {
     text name PK
     text_array permissions
@@ -346,6 +495,29 @@ erDiagram
     uuid driving_printer_id FK
     timestamptz created_at
   }
+  stock_lots {
+    uuid id PK
+    uuid part_id FK
+    uuid batch_id FK
+    integer count
+    timestamptz produced_at
+    jsonb filaments
+    uuid origin_lot_id FK
+    bigint seq
+    timestamptz created_at
+  }
+  stock_movements {
+    uuid id PK
+    uuid lot_id FK
+    integer delta
+    text reason
+    uuid batch_id FK
+    uuid run_id
+    uuid user_id FK
+    text note
+    bigint seq
+    timestamptz created_at
+  }
   stored_file_bytes {
     text sha256 PK,FK
     bytea bytes
@@ -378,13 +550,22 @@ erDiagram
     timestamptz created_at
   }
   users ||--o{ api_tokens : "user_id"
+  batches ||--o{ batch_parts : "batch_id"
+  parts ||--o{ batch_parts : "part_id"
+  users |o--o{ batches : "closed_by"
+  orders ||--o{ batches : "order_id"
   printers ||--o{ bed_measurements : "printer_id"
+  parts ||--o{ bom_lines : "part_id"
+  products ||--o{ bom_lines : "product_id"
   users ||--o{ channel_link_codes : "user_id"
   users ||--o{ channel_links : "user_id"
   users |o--o{ clearing_holds : "set_by_id"
+  named_colours ||--o{ colour_filaments : "named_colour_id"
   printers ||--o{ config_blobs : "printer_id"
   printers ||--o{ config_versions : "printer_id"
   stored_files |o--o{ config_versions : "sha256"
+  filament_profiles ||--o{ filament_profile_filaments : "profile_id"
+  printer_profiles ||--o{ filament_profiles : "printer_profile_id"
   stored_files ||--o{ file_usage : "sha256"
   printer_models |o--o{ light_descriptors : "model_id"
   printers |o--o{ light_descriptors : "printer_id"
@@ -398,9 +579,30 @@ erDiagram
   printers |o--o{ notifications : "printer_id"
   locations ||--o{ on_my_way : "location_id"
   users |o--o{ on_my_way : "user_id"
+  orders ||--o{ order_colour_rules : "order_id"
+  parts ||--o{ order_colour_rules : "part_id"
+  part_roles ||--o{ order_colour_rules : "role_id"
+  orders ||--o{ order_parts : "order_id"
+  parts ||--o{ order_parts : "part_id"
+  users |o--o{ orders : "created_by"
+  customers |o--o{ orders : "customer_id"
+  parts |o--o{ orders : "part_id"
+  products |o--o{ orders : "product_id"
+  queues ||--o{ orders : "queue_id"
+  parts ||--o{ part_roles : "part_id"
+  stored_files |o--o{ parts : "image_id"
   locations ||--o{ person_schedules : "location_id"
   users ||--o{ person_schedules : "user_id"
   locations ||--o{ places : "location_id"
+  parts ||--o{ plate_version_parts : "part_id"
+  plate_versions ||--o{ plate_version_parts : "version_id"
+  parts ||--o{ plate_version_roles : "part_id"
+  part_roles ||--o{ plate_version_roles : "role_id"
+  plate_version_slots ||--o{ plate_version_roles : "version_id, slot"
+  filament_profiles ||--o{ plate_version_slots : "filament_profile_id"
+  plate_versions ||--o{ plate_version_slots : "version_id"
+  plates ||--o{ plate_versions : "plate_id"
+  printer_profiles ||--o{ plates : "printer_profile_id"
   locations ||--o{ power_sources : "location_id"
   locations ||--o{ presence_changes : "location_id"
   users |o--o{ presence_changes : "said_by_id"
@@ -413,12 +615,19 @@ erDiagram
   places |o--o{ printers : "place_id"
   power_sources |o--o{ printers : "power_source_id"
   printer_profiles |o--o{ printers : "profile_id"
+  customers |o--o{ products : "customer_id"
   locations ||--o{ schedule_exceptions : "location_id"
   users |o--o{ schedule_exceptions : "user_id"
   users ||--o{ sessions : "user_id"
   shared_lights ||--o{ shared_light_printers : "light_id"
   printers ||--o{ shared_light_printers : "printer_id"
   printers |o--o{ shared_lights : "driving_printer_id"
+  batches |o--o{ stock_lots : "batch_id"
+  stock_lots |o--o{ stock_lots : "origin_lot_id"
+  parts ||--o{ stock_lots : "part_id"
+  batches |o--o{ stock_movements : "batch_id"
+  stock_lots ||--o{ stock_movements : "lot_id"
+  users |o--o{ stock_movements : "user_id"
   stored_files ||--o{ stored_file_bytes : "sha256"
   roles ||--o{ user_roles : "role"
   users ||--o{ user_roles : "user_id"
@@ -442,6 +651,47 @@ Bearer tokens for extensions and scripts.
 - Primary key: `id`
 - Unique: `token_hash`
 - `user_id` → [`users`](#users)`.id` (on delete cascade)
+
+## batch_parts
+
+What a batch needs of each part: the required count (the quantity times the BOM quantity) and the margin printed on top.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `batch_id` | `uuid` | no |  | The batch. Deleting it deletes these rows. |
+| `part_id` | `uuid` | no |  | The part. |
+| `required` | `integer` | no |  | The parts the batch must have to be complete. |
+| `margin` | `integer` | no |  | The extra parts printed on top, by the margin rule of spec 2.2. |
+
+- Primary key: `batch_id`, `part_id`
+- `batch_id` → [`batches`](#batches)`.id` (on delete cascade)
+- `part_id` → [`parts`](#parts)`.id` (on delete no action)
+- Check: `CHECK ((margin >= 0))`
+- Check: `CHECK ((required >= 0))`
+
+## batches
+
+A batch of an order (M2a spec 2.7): open while it asks for prints, complete at its required counts, closed once a person decided where its extras go.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
+| `order_id` | `uuid` | no |  | The order. |
+| `number` | `integer` | no |  | The batch number within the order, from 1; numbers never repeat. |
+| `quantity` | `integer` | no |  | How many kits or parts the batch holds. |
+| `state` | `text` | no |  | open, complete or closed. A complete batch reopens when its good count drops; a closed one never does. |
+| `opened_at` | `timestamp with time zone` | no |  | When the batch opened. |
+| `completed_at` | `timestamp with time zone` | yes |  | When it last became complete; null while it never was. |
+| `closed_at` | `timestamp with time zone` | yes |  | When a person closed it; null until then. |
+| `closed_by` | `uuid` | yes |  | Who closed it; null when that account is gone or it is not closed. |
+
+- Primary key: `id`
+- Unique: `order_id`, `number`
+- `closed_by` → [`users`](#users)`.id` (on delete set null)
+- `order_id` → [`orders`](#orders)`.id` (on delete no action)
+- Check: `CHECK ((quantity > 0))`
+- Check: `CHECK ((state = ANY (ARRAY['open'::text, 'complete'::text, 'closed'::text])))`
+- Referenced by: [`batch_parts`](#batch_parts)`.batch_id`, [`stock_lots`](#stock_lots)`.batch_id`, [`stock_movements`](#stock_movements)`.batch_id`
 
 ## bed_measurements
 
@@ -470,6 +720,26 @@ The bed measurements of each printer: one row per quick mesh or controlled measu
 - Check: `CHECK ((kind = ANY (ARRAY['quick'::text, 'controlled'::text])))`
 - Check: `CHECK ((outcome = ANY (ARRAY['done'::text, 'failed'::text, 'interrupted'::text])))`
 - Check: `CHECK ((trigger = ANY (ARRAY['manual'::text, 'automatic'::text, 'forced'::text])))`
+
+## bom_lines
+
+A line of a product: a part, how many go in one kit and the margin printed on top (M2a spec 2.2). A part appears once per product.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `product_id` | `uuid` | no |  | The product. Deleting the product deletes its lines. |
+| `part_id` | `uuid` | no |  | The part. A part on a line cannot be deleted, only archived. |
+| `quantity` | `integer` | no |  | How many of the part go in one kit, at least 1. |
+| `margin_kind` | `text` | yes |  | percent for a share of the batch, rounded up, or count for a fixed number per batch; null for no margin. |
+| `margin_value` | `integer` | yes |  | The percentage or the count, 0 or more; null exactly when margin_kind is null. |
+
+- Primary key: `product_id`, `part_id`
+- `part_id` → [`parts`](#parts)`.id` (on delete no action)
+- `product_id` → [`products`](#products)`.id` (on delete cascade)
+- Check: `CHECK ((margin_kind = ANY (ARRAY['percent'::text, 'count'::text])))`
+- Check: `CHECK (((margin_kind IS NULL) = (margin_value IS NULL)))`
+- Check: `CHECK ((margin_value >= 0))`
+- Check: `CHECK ((quantity > 0))`
 
 ## channel_bots
 
@@ -537,6 +807,18 @@ Clearing holds (spec 4.2.15): while one is open and its end time has not come, p
 - Primary key: `id`
 - `set_by_id` → [`users`](#users)`.id` (on delete set null)
 
+## colour_filaments
+
+Which named colour a Spoolman filament has. A filament has at most one; one of several colours belongs to a named colour only with filaments of the same combination and kind (M2a plan R21).
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `filament_id` | `text` | no |  | The filament's id in the farm's Spoolman. |
+| `named_colour_id` | `uuid` | no |  | The named colour. Deleting it deletes its links. |
+
+- Primary key: `filament_id`
+- `named_colour_id` → [`named_colours`](#named_colours)`.id` (on delete cascade)
+
 ## config_blobs
 
 Configuration contents from before file storage: a read-only copy of what migration 0028 moved to the file storage, kept until a later release drops it. Nothing writes here; a printer's rows go with the printer.
@@ -568,6 +850,36 @@ Backed-up versions of each printer's configuration files (spec 4.15): one row ea
 - `printer_id` → [`printers`](#printers)`.id` (on delete cascade)
 - `sha256` → [`stored_files`](#stored_files)`.sha256` (on delete restrict)
 
+## customers
+
+Someone the farm makes products for (M2a spec 2.3). Products and orders may name one.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
+| `name` | `text` | no |  | Name shown to people, unique without regard to case, such as "Whisker shop". |
+| `archived_at` | `timestamp with time zone` | yes |  | When the customer was archived; null while active. A customer that anything refers to is archived, never deleted. |
+| `created_at` | `timestamp with time zone` | no | `now()` | When the customer was added. |
+
+- Primary key: `id`
+- Referenced by: [`orders`](#orders)`.customer_id`, [`products`](#products)`.customer_id`
+
+## external_services
+
+Services outside the farm that the server calls, set on Farm settings, External services. The farm has at most one Spoolman: filament and spool ids of two Spoolman instances overlap (M2a plan R2).
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
+| `type` | `text` | no |  | What the service is: spoolman. |
+| `name` | `text` | no |  | Name shown to people, such as "Shelf Spoolman". |
+| `url` | `text` | no |  | The address the server calls, such as http://10.0.0.5:7912; it must be in a private network unless the server allows public addresses. |
+| `created_at` | `timestamp with time zone` | no | `now()` | When the service was added. |
+| `username` | `text` | yes |  | The HTTP Basic login the server sends to the service; null for none. Its password is the farm secret spoolman_password, never stored here. |
+
+- Primary key: `id`
+- Check: `CHECK ((type = 'spoolman'::text))`
+
 ## farm_secrets
 
 Credentials the farm uses to reach outside services, such as a GitHub token.
@@ -591,6 +903,35 @@ Farm-wide setting values; a missing key means the default from code.
 | `updated_at` | `timestamp with time zone` | no |  | When the value was last changed. |
 
 - Primary key: `key`
+
+## filament_profile_filaments
+
+The Spoolman filaments a person linked to a filament profile as suitable for it. A profile without links says nothing about any filament.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `profile_id` | `uuid` | no |  | The filament profile. Deleting it deletes its links. |
+| `filament_id` | `text` | no |  | The filament's id in the farm's Spoolman. |
+
+- Primary key: `profile_id`, `filament_id`
+- `profile_id` → [`filament_profiles`](#filament_profiles)`.id` (on delete cascade)
+
+## filament_profiles
+
+A slicer's filament preset as the gcode names it, for one printer profile (M2a spec 2.4, plan R30). The same preset name on two printer profiles is two profiles.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
+| `name` | `text` | no |  | The preset name as the gcode gives it, such as "Cat PLA Basic". |
+| `printer_profile_id` | `uuid` | no |  | The printer profile the preset belongs to. Deleting the printer profile deletes its filament profiles. |
+| `material` | `text` | no |  | The material the file states for the preset, such as PLA. |
+| `created_at` | `timestamp with time zone` | no | `now()` | When the profile was added, by hand or from a file. |
+
+- Primary key: `id`
+- Unique: `name`, `printer_profile_id`
+- `printer_profile_id` → [`printer_profiles`](#printer_profiles)`.id` (on delete cascade)
+- Referenced by: [`filament_profile_filaments`](#filament_profile_filaments)`.profile_id`, [`plate_version_slots`](#plate_version_slots)`.filament_profile_id`
 
 ## file_usage
 
@@ -698,6 +1039,21 @@ Sites of the farm (spec 3.1, 5.1.7), each with its own places, printers, schedul
 - Primary key: `id`
 - Referenced by: [`location_hours`](#location_hours)`.location_id`, [`on_my_way`](#on_my_way)`.location_id`, [`person_schedules`](#person_schedules)`.location_id`, [`places`](#places)`.location_id`, [`power_sources`](#power_sources)`.location_id`, [`presence_changes`](#presence_changes)`.location_id`, [`schedule_exceptions`](#schedule_exceptions)`.location_id`
 
+## named_colours
+
+A farm-wide colour name such as "black with glitter" (M2a spec 2.4). Colour rules name it; its Spoolman filaments are in colour_filaments.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
+| `name` | `text` | no |  | Name shown to people, unique without regard to case. |
+| `hex` | `text` | yes |  | A colour to show it with, as #rrggbb in lower case; null for none. It plays no part in matching. |
+| `created_at` | `timestamp with time zone` | no | `now()` | When the colour was added. |
+
+- Primary key: `id`
+- Check: `CHECK ((hex ~ '^#[0-9a-f]{6}$'::text))`
+- Referenced by: [`colour_filaments`](#colour_filaments)`.named_colour_id`
+
 ## notification_reads
 
 Which notifications each person has read; a notification without a row is unread for them.
@@ -761,6 +1117,111 @@ Answers of "I'm going" to visit reminders (spec 4.8.6a): who is on the way to a 
 - Check: `CHECK ((end_reason = ANY (ARRAY['visit'::text, 'cancelled'::text, 'timed_out'::text, 'replaced'::text])))`
 - Check: `CHECK ((until > since))`
 
+## order_colour_rules
+
+The colour rule of one colour (role) of a part in an order (M2a spec 2.6). A colour without a rule accepts any material and any filament.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `order_id` | `uuid` | no |  | The order. |
+| `part_id` | `uuid` | no |  | The part the colour belongs to. |
+| `role_id` | `uuid` | no |  | The colour of the part. A colour a rule names cannot be removed. |
+| `materials` | `text[]` | yes |  | The materials it accepts, compared without regard to case; null for "Any material" chosen on purpose, never empty. Null in the filament mode, which takes the chosen filaments' own. |
+| `mode` | `text` | no |  | any, named (named colour ids), hex (#rrggbb within colourMatchDeltaE) or filament (Spoolman filament ids). |
+| `values` | `text[]` | no |  | The named colour ids, hex values or filament ids of the mode; empty for any. |
+| `mixing` | `boolean` | no |  | Whether a print may change to a filament of another value when a spool runs out. |
+
+- Primary key: `order_id`, `role_id`
+- `order_id` → [`orders`](#orders)`.id` (on delete no action)
+- `part_id` → [`parts`](#parts)`.id` (on delete no action)
+- `role_id` → [`part_roles`](#part_roles)`.id` (on delete no action)
+- Check: `CHECK ((mode = ANY (ARRAY['any'::text, 'named'::text, 'hex'::text, 'filament'::text])))`
+- Check: `CHECK ((((mode = 'filament'::text) AND (materials IS NULL)) OR ((mode <> 'filament'::text) AND ((materials IS NULL) OR (cardinality(materials) > 0)))))`
+
+## order_parts
+
+A part of an order's target with its own margin. For a product order, no row or a row without a margin uses the product's BOM line margin; for a part order it is the only margin.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `order_id` | `uuid` | no |  | The order. |
+| `part_id` | `uuid` | no |  | The part. |
+| `margin_kind` | `text` | yes |  | percent or count; null for no override (a part order then has no margin). |
+| `margin_value` | `integer` | yes |  | The percentage or the count; null exactly when margin_kind is null. |
+
+- Primary key: `order_id`, `part_id`
+- `order_id` → [`orders`](#orders)`.id` (on delete no action)
+- `part_id` → [`parts`](#parts)`.id` (on delete no action)
+- Check: `CHECK ((margin_kind = ANY (ARRAY['percent'::text, 'count'::text])))`
+- Check: `CHECK (((margin_kind IS NULL) = (margin_value IS NULL)))`
+- Check: `CHECK ((margin_value >= 0))`
+
+## orders
+
+An order for a number of kits of a product or of one part, cut into batches (M2a spec 2.6). Orders are cancelled, never deleted. Its own settings are setting_values at the level order.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
+| `name` | `text` | no |  | Name shown to people, such as "Cat wands". |
+| `queue_id` | `uuid` | no |  | The queue the order is in. |
+| `priority` | `integer` | no |  | The priority within the queue, 1 the highest. |
+| `deadline` | `timestamp with time zone` | yes |  | When it must be done; null for none. |
+| `customer_id` | `uuid` | yes |  | The customer; a new order takes its product's, and a person may change it. |
+| `product_id` | `uuid` | yes |  | The product whose kits it orders; exactly one of product_id and part_id is set. |
+| `part_id` | `uuid` | yes |  | The part it orders on its own; exactly one of product_id and part_id is set. |
+| `quantity` | `integer` | no |  | How many kits, or parts for a part order: one number, never split by colour. |
+| `batch_size` | `integer` | no |  | How many kits or parts a batch holds; the last batch takes what is left. |
+| `state` | `text` | no |  | active, paused (keeps its batches and stock, asks for nothing), done (every batch closed) or cancelled. |
+| `created_at` | `timestamp with time zone` | no | `now()` | When the order was made; older orders go first among equals. |
+| `created_by` | `uuid` | yes |  | Who made it; null when that account is gone. |
+| `last_batch_number` | `integer` | no | `0` | The highest batch number the order has opened, deleted batches included, so a number is never given twice; 0 before the first batch. |
+
+- Primary key: `id`
+- `created_by` → [`users`](#users)`.id` (on delete set null)
+- `customer_id` → [`customers`](#customers)`.id` (on delete no action)
+- `part_id` → [`parts`](#parts)`.id` (on delete no action)
+- `product_id` → [`products`](#products)`.id` (on delete no action)
+- `queue_id` → [`queues`](#queues)`.id` (on delete no action)
+- Check: `CHECK ((batch_size > 0))`
+- Check: `CHECK ((num_nonnulls(product_id, part_id) = 1))`
+- Check: `CHECK ((priority >= 1))`
+- Check: `CHECK ((quantity > 0))`
+- Check: `CHECK ((state = ANY (ARRAY['active'::text, 'paused'::text, 'done'::text, 'cancelled'::text])))`
+- Referenced by: [`batches`](#batches)`.order_id`, [`order_colour_rules`](#order_colour_rules)`.order_id`, [`order_parts`](#order_parts)`.order_id`
+
+## part_roles
+
+A colour of a part, called a role in the code (M2a spec 2.1): the laser mouse has "body" and "ears". Every part has at least one.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Identifier; orders, plate versions and stock name the role by it. |
+| `part_id` | `uuid` | no |  | The part. Deleting the part deletes its roles. |
+| `name` | `text` | no | `''::text` | Name shown to people; empty only while the part has this one role. |
+| `position` | `integer` | no |  | The order of the role within its part, from 0, unique per part. |
+
+- Primary key: `id`
+- Unique: `part_id`, `position`
+- `part_id` → [`parts`](#parts)`.id` (on delete cascade)
+- Referenced by: [`order_colour_rules`](#order_colour_rules)`.role_id`, [`plate_version_roles`](#plate_version_roles)`.role_id`
+
+## parts
+
+A printable piece, such as the handle of a cat wand toy (M2a spec 2.1). Its picture is a stored file with consumer part and role picture.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
+| `name` | `text` | no |  | Name shown to people, such as "Feather clip A". |
+| `image_id` | `text` | yes |  | The picture of the part, a stored file used with consumer part and role picture; null for none. |
+| `archived_at` | `timestamp with time zone` | yes |  | When the part was archived; null while active. An archived part goes on no new BOM line or order. A part that anything refers to is archived, never deleted. |
+| `created_at` | `timestamp with time zone` | no | `now()` | When the part was added. |
+
+- Primary key: `id`
+- `image_id` → [`stored_files`](#stored_files)`.sha256` (on delete restrict)
+- Referenced by: [`batch_parts`](#batch_parts)`.part_id`, [`bom_lines`](#bom_lines)`.part_id`, [`order_colour_rules`](#order_colour_rules)`.part_id`, [`order_parts`](#order_parts)`.part_id`, [`orders`](#orders)`.part_id`, [`part_roles`](#part_roles)`.part_id`, [`plate_version_parts`](#plate_version_parts)`.part_id`, [`plate_version_roles`](#plate_version_roles)`.part_id`, [`stock_lots`](#stock_lots)`.part_id`
+
 ## person_schedules
 
 A person's weekly schedule at one location (scheduler spec 4.1): the stretches they are usually there.
@@ -797,6 +1258,91 @@ A named spot where printers stand: a rack, a table or the floor, with a grid of 
 - Check: `CHECK ((kind = ANY (ARRAY['rack'::text, 'table'::text, 'floor'::text])))`
 - Check: `CHECK (((rows >= 1) AND (rows <= 20)))`
 - Referenced by: [`printers`](#printers)`.place_id`
+
+## plate_version_parts
+
+The yields of a plate version: how many of each part one print gives.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `version_id` | `uuid` | no |  | The version. |
+| `part_id` | `uuid` | no |  | The part. A part a version yields cannot be deleted, only archived. |
+| `count` | `integer` | no |  | How many of the part one print gives, at least 1. |
+
+- Primary key: `version_id`, `part_id`
+- `part_id` → [`parts`](#parts)`.id` (on delete no action)
+- `version_id` → [`plate_versions`](#plate_versions)`.id` (on delete cascade)
+- Check: `CHECK ((count > 0))`
+
+## plate_version_roles
+
+The role map of a plate version: which slot prints each colour of each part it yields. It is the plate's only link to colour.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `version_id` | `uuid` | no |  | The version. |
+| `part_id` | `uuid` | no |  | The part the colour belongs to. |
+| `role_id` | `uuid` | no |  | The colour (role) of the part. A role a version maps cannot be removed. |
+| `slot` | `integer` | no |  | The slot that prints it, one of the version's slots. |
+
+- Primary key: `version_id`, `role_id`
+- `part_id` → [`parts`](#parts)`.id` (on delete no action)
+- `role_id` → [`part_roles`](#part_roles)`.id` (on delete no action)
+- `version_id`, `slot` → [`plate_version_slots`](#plate_version_slots)`.version_id, slot` (on delete cascade)
+
+## plate_version_slots
+
+The filament slots of a plate version as the file numbers them, each with the slicer's filament profile and the grams it uses.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `version_id` | `uuid` | no |  | The version. |
+| `slot` | `integer` | no |  | The slot index as the file numbers it, from 0. |
+| `filament_profile_id` | `uuid` | no |  | The filament profile the slot was sliced with, one of the plate's printer profile; it follows the plate when its printer profile changes. |
+| `grams` | `numeric` | no |  | The grams of filament the slot uses. |
+
+- Primary key: `version_id`, `slot`
+- `filament_profile_id` → [`filament_profiles`](#filament_profiles)`.id` (on delete no action)
+- `version_id` → [`plate_versions`](#plate_versions)`.id` (on delete cascade)
+- Check: `CHECK ((grams >= (0)::numeric))`
+- Check: `CHECK ((slot >= 0))`
+- Referenced by: [`plate_version_roles`](#plate_version_roles)`.version_id, slot`
+
+## plate_versions
+
+An immutable version of a plate (M2a spec 2.5). Its sliced file is a stored file used with consumer plate_version and role original; a version without one never prints.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Identifier; queued and running work keeps the version it was made with. |
+| `plate_id` | `uuid` | no |  | The plate. A plate with versions cannot be deleted, only archived. |
+| `number` | `integer` | no |  | The version number within the plate, from 1. |
+| `duration_s` | `integer` | yes |  | The print time the slicer gives, in seconds; null when unknown. |
+| `bed_temp_c` | `integer` | yes |  | The first-layer bed temperature, in °C; null when unknown. |
+| `created_at` | `timestamp with time zone` | no | `now()` | When the version was made. |
+
+- Primary key: `id`
+- Unique: `plate_id`, `number`
+- `plate_id` → [`plates`](#plates)`.id` (on delete no action)
+- Check: `CHECK ((duration_s >= 0))`
+- Referenced by: [`plate_version_parts`](#plate_version_parts)`.version_id`, [`plate_version_slots`](#plate_version_slots)`.version_id`
+
+## plates
+
+One sliced file with the parts it prints, such as "Wand handles x4" (M2a spec 2.5). It has no colour; its versions hold the file, the yields, the slots and the role map.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
+| `name` | `text` | no |  | Name shown to people. |
+| `printer_profile_id` | `uuid` | no |  | The printer profile the file was sliced for; required, since a plate without one fits no printer. A printer profile with plates cannot be deleted. |
+| `required_tags` | `text[]` | no | `'{}'::text[]` | Tags a printer must have to print it, such as a bed size class. |
+| `archived_at` | `timestamp with time zone` | yes |  | When the plate was archived; null while active. An archived plate gives the scheduler nothing. |
+| `created_at` | `timestamp with time zone` | no | `now()` | When the plate was added. |
+
+- Primary key: `id`
+- `printer_profile_id` → [`printer_profiles`](#printer_profiles)`.id` (on delete no action)
+- Referenced by: [`plate_versions`](#plate_versions)`.plate_id`
 
 ## power_sources
 
@@ -949,7 +1495,7 @@ One way a model is set up on the farm, usually one nozzle; printers have a profi
 - Check: `CHECK ((((bed_polygon IS NULL) = (max_height IS NULL)) AND ((bed_polygon IS NOT NULL) OR (bed_exclude IS NULL))))`
 - Check: `CHECK ((max_height > (0)::double precision))`
 - Check: `CHECK (((source IS NULL) = (source_key IS NULL)))`
-- Referenced by: [`light_descriptors`](#light_descriptors)`.profile_id`, [`printers`](#printers)`.profile_id`
+- Referenced by: [`filament_profiles`](#filament_profiles)`.printer_profile_id`, [`light_descriptors`](#light_descriptors)`.profile_id`, [`plates`](#plates)`.printer_profile_id`, [`printers`](#printers)`.profile_id`
 
 ## printers
 
@@ -998,6 +1544,36 @@ A printer the farm manages, reached through one adapter.
 - Check: `CHECK ((((place_row IS NULL) = (place_column IS NULL)) AND ((place_id IS NULL) OR (place_row IS NOT NULL))))`
 - Check: `CHECK ((start_cost > 0))`
 - Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`
+
+## products
+
+A kit of parts, such as the cat wand toy made of a handle and two feather clips (M2a spec 2.2).
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
+| `name` | `text` | no |  | Name shown to people, such as "Cat wand toy". |
+| `customer_id` | `uuid` | yes |  | The customer the product is made for, which a new order takes; null for none. A customer a product names cannot be deleted. |
+| `archived_at` | `timestamp with time zone` | yes |  | When the product was archived; null while active. An archived product goes in no new order. |
+| `created_at` | `timestamp with time zone` | no | `now()` | When the product was added. |
+
+- Primary key: `id`
+- `customer_id` → [`customers`](#customers)`.id` (on delete no action)
+- Referenced by: [`bom_lines`](#bom_lines)`.product_id`, [`orders`](#orders)`.product_id`
+
+## queues
+
+A queue of orders that printers serve (M2a plan R16). M2a has the one queue "Main"; creating and serving queues is M2c's.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
+| `name` | `text` | no |  | Name shown to people. |
+| `priority` | `integer` | no | `1` | The queue's priority, 1 the highest; free stock goes to the higher queue first (spec 3.3). |
+| `created_at` | `timestamp with time zone` | no | `now()` | When the queue was added. |
+
+- Primary key: `id`
+- Referenced by: [`orders`](#orders)`.queue_id`
 
 ## roles
 
@@ -1097,6 +1673,52 @@ One physical light that several printers use, such as a lamp over a table (camer
 - Check: `CHECK ((kind = ANY (ARRAY['klipper_pin'::text, 'klipper_led'::text, 'klipper_macro'::text, 'moonraker_power'::text, 'moonraker_wled'::text, 'wled_http'::text])))`
 - Referenced by: [`light_modes`](#light_modes)`.shared_light_id`, [`shared_light_printers`](#shared_light_printers)`.light_id`
 
+## stock_lots
+
+A lot of one part with the filament of each of its colours (M2a spec 2.8). Without a batch it is free stock; with one it is held for that batch. Its count is the sum of its movements; a lot at 0 stays for the history.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
+| `part_id` | `uuid` | no |  | The part. |
+| `batch_id` | `uuid` | yes |  | The batch that holds it; null for free stock. Deleting the batch frees it. |
+| `count` | `integer` | no |  | How many parts it holds, 0 or more; always the sum of its movements. |
+| `produced_at` | `timestamp with time zone` | no |  | When its parts were printed or entered; older lots are taken first. |
+| `filaments` | `jsonb` | no |  | The filament of each colour of the part, by role id: {"kind":"filaments","filamentIds":[…]}, {"kind":"named","namedColourId":…} or {"kind":"unknown"}. |
+| `origin_lot_id` | `uuid` | yes |  | The lot it was split from when a batch reserved or released part of one; null for none. |
+| `seq` | `bigint` | no |  | The order lots were made in, also within one transaction; taking parts back goes newest first by it. |
+| `created_at` | `timestamp with time zone` | no | `now()` | When the lot was made. |
+
+- Primary key: `id`
+- `batch_id` → [`batches`](#batches)`.id` (on delete set null)
+- `origin_lot_id` → [`stock_lots`](#stock_lots)`.id` (on delete no action)
+- `part_id` → [`parts`](#parts)`.id` (on delete no action)
+- Check: `CHECK ((count >= 0))`
+- Referenced by: [`stock_lots`](#stock_lots)`.origin_lot_id`, [`stock_movements`](#stock_movements)`.lot_id`
+
+## stock_movements
+
+Every change of a lot with its reason (M2a spec 2.8); counters are sums of these rows, so the history explains every number.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
+| `lot_id` | `uuid` | no |  | The lot whose count changed. |
+| `delta` | `integer` | no |  | How the count changed: positive in, negative out. |
+| `reason` | `text` | no |  | printed, reserved, released, boxed, corrected, cancelled or untracked (the extras of a batch closed while stock is off). |
+| `batch_id` | `uuid` | yes |  | The batch the movement is about; null for none or when the batch was deleted. |
+| `run_id` | `uuid` | yes |  | The print run that delivered or took back the parts; no foreign key until M2b adds its runs (plan R15). |
+| `user_id` | `uuid` | yes |  | Who made the change; null for the system or a deleted account. |
+| `note` | `text` | no | `''::text` | What a person wrote; required for a correction by hand. |
+| `seq` | `bigint` | no |  | The order movements happened in, also within one transaction. |
+| `created_at` | `timestamp with time zone` | no | `now()` | When it happened. |
+
+- Primary key: `id`
+- `batch_id` → [`batches`](#batches)`.id` (on delete set null)
+- `lot_id` → [`stock_lots`](#stock_lots)`.id` (on delete no action)
+- `user_id` → [`users`](#users)`.id` (on delete set null)
+- Check: `CHECK ((reason = ANY (ARRAY['printed'::text, 'reserved'::text, 'released'::text, 'boxed'::text, 'corrected'::text, 'cancelled'::text, 'untracked'::text])))`
+
 ## stored_file_bytes
 
 The bytes of the files whose backend is `database`. Meant for small files: a whole value is read into memory.
@@ -1125,7 +1747,7 @@ One row per unique stored content, addressed by the SHA-256 of its bytes (file s
 - Primary key: `sha256`
 - Check: `CHECK ((backend = ANY (ARRAY['disk'::text, 'database'::text])))`
 - Check: `CHECK ((sha256 ~ '^[0-9a-f]{64}$'::text))`
-- Referenced by: [`config_versions`](#config_versions)`.sha256`, [`file_usage`](#file_usage)`.sha256`, [`printer_models`](#printer_models)`.image_id`, [`printers`](#printers)`.image_id`, [`stored_file_bytes`](#stored_file_bytes)`.sha256`
+- Referenced by: [`config_versions`](#config_versions)`.sha256`, [`file_usage`](#file_usage)`.sha256`, [`parts`](#parts)`.image_id`, [`printer_models`](#printer_models)`.image_id`, [`printers`](#printers)`.image_id`, [`stored_file_bytes`](#stored_file_bytes)`.sha256`
 
 ## system_state
 
@@ -1177,4 +1799,4 @@ A person who can sign in.
 
 - Primary key: `id`
 - Unique: `username`
-- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.user_id`, [`person_schedules`](#person_schedules)`.user_id`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`sessions`](#sessions)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`
+- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`batches`](#batches)`.closed_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`person_schedules`](#person_schedules)`.user_id`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`sessions`](#sessions)`.user_id`, [`stock_movements`](#stock_movements)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`

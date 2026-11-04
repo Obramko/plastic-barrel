@@ -1,0 +1,117 @@
+import type { Part } from './model.ts';
+
+/** A filament slot of a plate version as the file numbers it (spec 2.5). */
+export interface VersionSlot {
+  slot: number;
+  /** One of the plate's printer profile's filament profiles. */
+  filamentProfileId: string;
+  grams: number;
+}
+
+/** Which slot prints one colour (role) of a part the version yields: its only link to colour. */
+export interface RoleSlot {
+  partId: string;
+  roleId: string;
+  slot: number;
+}
+
+/** One immutable version of a plate (spec 2.5). It has no colour. */
+export interface PlateVersion {
+  id: string;
+  number: number;
+  createdAt: Date;
+  durationS: number | null;
+  bedTempC: number | null;
+  /** How many of each part one print gives, by part id. */
+  yields: Record<string, number>;
+  slots: VersionSlot[];
+  roles: RoleSlot[];
+  /** Whether the version has its sliced file; one without never prints. */
+  hasFile: boolean;
+}
+
+/** A plate: a sliced file's name, the printer profile it was sliced for and its required tags. */
+export interface Plate {
+  id: string;
+  name: string;
+  printerProfileId: string;
+  requiredTags: string[];
+  archived: boolean;
+}
+
+export type VersionProblem =
+  | 'ok'
+  | 'role_unmapped'
+  | 'unknown_slot'
+  | 'no_yields'
+  | 'foreign_profile';
+
+/** The role map that fills itself: one slot, and every yielded part has one role (spec 2.5). */
+export function autoRoleMap(slots: VersionSlot[], parts: Part[]): RoleSlot[] | null {
+  const only = slots.length === 1 ? slots[0] : undefined;
+  if (only === undefined || parts.some((part) => part.roles.length !== 1)) return null;
+  return parts.flatMap((part) =>
+    part.roles.map((role) => ({ partId: part.id, roleId: role.id, slot: only.slot })),
+  );
+}
+
+/**
+ * The previous version's map for a new version with the same number of slots, while every role it
+ * names still exists; null otherwise (spec 2.5).
+ */
+export function copyRoleMap(
+  previous: PlateVersion,
+  slots: VersionSlot[],
+  parts: Part[],
+): RoleSlot[] | null {
+  if (previous.slots.length !== slots.length) return null;
+  const roles = new Set(parts.flatMap((part) => part.roles.map((role) => role.id)));
+  if (!previous.roles.every((entry) => roles.has(entry.roleId))) return null;
+  return previous.roles.map((entry) => ({ ...entry }));
+}
+
+/** The roles of the parts a version yields that its map leaves without a slot (plan R19). */
+export function unmappedRoles(
+  version: Pick<PlateVersion, 'yields' | 'roles'>,
+  parts: Part[],
+): Array<{ partId: string; roleId: string }> {
+  const mapped = new Set(version.roles.map((entry) => entry.roleId));
+  return parts
+    .filter((part) => (version.yields[part.id] ?? 0) > 0)
+    .flatMap((part) =>
+      part.roles
+        .filter((role) => !mapped.has(role.id))
+        .map((role) => ({ partId: part.id, roleId: role.id })),
+    );
+}
+
+/**
+ * Whether a new version may be stored: it yields something, its slots use filament profiles of the
+ * plate's printer profile (plan R30), its map points at its own slots and maps every role of every
+ * part it yields.
+ */
+export function validateVersion(
+  version: Pick<PlateVersion, 'yields' | 'slots' | 'roles'>,
+  parts: Part[],
+  profiles: Array<{ id: string; printerProfileId: string }>,
+  printerProfileId: string,
+): VersionProblem {
+  if (!Object.values(version.yields).some((count) => count > 0)) return 'no_yields';
+  const owners = new Map(profiles.map((profile) => [profile.id, profile.printerProfileId]));
+  if (version.slots.some((slot) => owners.get(slot.filamentProfileId) !== printerProfileId)) {
+    return 'foreign_profile';
+  }
+  const slots = new Set(version.slots.map((slot) => slot.slot));
+  if (version.roles.some((entry) => !slots.has(entry.slot))) return 'unknown_slot';
+  if (unmappedRoles(version, parts).length > 0) return 'role_unmapped';
+  return 'ok';
+}
+
+/** The newest version that can print: it has its file, a print time and a bed temperature. */
+export function printableVersion(versions: PlateVersion[]): PlateVersion | null {
+  return (
+    versions
+      .filter((v) => v.hasFile && v.durationS !== null && v.bedTempC !== null)
+      .sort((a, b) => b.number - a.number)[0] ?? null
+  );
+}

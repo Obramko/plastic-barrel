@@ -1,5 +1,11 @@
 /** The parts of the farm settings page; the first has no `tab` in its address. */
-export const FARM_SETTINGS_TABS = ['general', 'maintenance', 'personalisation', 'lights'] as const;
+export const FARM_SETTINGS_TABS = [
+  'general',
+  'maintenance',
+  'personalisation',
+  'lights',
+  'external-services',
+] as const;
 
 export type FarmSettingsTab = (typeof FARM_SETTINGS_TABS)[number];
 

@@ -1,0 +1,433 @@
+import { Add, Close, Edit } from '@carbon/icons-react';
+import { plural } from '@lingui/core/macro';
+import { Trans, useLingui } from '@lingui/react/macro';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { type FormEvent, useId, useState } from 'react';
+import { Input, TextField } from 'react-aria-components';
+import { errorMessage, useApi } from '../../app/api.ts';
+import { profilesQuery } from '../../app/models.ts';
+import { PageHeader } from '../../app/PageHeader.tsx';
+import { can, useMe } from '../../app/session.ts';
+import { Alert } from '../../ui/Alert.tsx';
+import { Button } from '../../ui/Button.tsx';
+import { Select } from '../../ui/Select.tsx';
+import { BackLink, Chip, LoadState, ROW, TH } from './bits.tsx';
+import { ChangePrinterProfileDialog } from './ChangePrinterProfileDialog.tsx';
+import { NameDialog } from './NameDialog.tsx';
+import { ArchiveButton } from './PartDetail.tsx';
+import { yieldChips } from './PlatesView.tsx';
+import {
+  filamentProfilesQuery,
+  type Part,
+  PLATES_KEY,
+  type Plate,
+  partsQuery,
+  platesQuery,
+} from './queries.ts';
+
+type Version = Plate['versions'][number];
+
+/**
+ * A plate's page (M2a spec 2.5): its printer profile, the tags a printer must have and its versions,
+ * read-only. Versions come from sliced files (M2b); a person renames, retags, moves and archives the
+ * plate.
+ */
+export function PlateDetail({ plateId }: { plateId: string }) {
+  const { t } = useLingui();
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const me = useMe().data;
+  const manage = me != null && can(me, 'catalog.manage');
+  const plates = useQuery(platesQuery(api));
+  const parts = useQuery(partsQuery(api));
+  const printerProfiles = useQuery(profilesQuery(api));
+  const [target, setTarget] = useState<{ id: string; name: string } | null>(null);
+  const [renaming, setRenaming] = useState(false);
+  const plate = plates.data?.find((candidate) => candidate.id === plateId);
+
+  function replace(next: Plate) {
+    queryClient.setQueryData<Plate[]>(PLATES_KEY, (list) =>
+      list?.map((candidate) => (candidate.id === next.id ? next : candidate)),
+    );
+  }
+
+  async function patch(body: {
+    name?: string;
+    requiredTags?: string[];
+    archived?: boolean;
+  }): Promise<string | null> {
+    const { data, error } = await api.PATCH('/api/plates/{id}', {
+      params: { path: { id: plateId } },
+      body,
+    });
+    if (data === undefined) return errorMessage(error) ?? t`The plate was not saved.`;
+    replace(data);
+    return null;
+  }
+
+  if (plate === undefined) {
+    return (
+      <>
+        <BackLink to="/plates">
+          <Trans>Plates</Trans>
+        </BackLink>
+        {plates.data === undefined ? (
+          <LoadState failed={plates.isError}>
+            <Trans>Loading the plate…</Trans>
+          </LoadState>
+        ) : (
+          <p className="m-0 text-muted">
+            <Trans>That plate no longer exists.</Trans>
+          </p>
+        )}
+      </>
+    );
+  }
+
+  const profileName = (id: string) =>
+    printerProfiles.data?.find((entry) => entry.id === id)?.name ?? '…';
+
+  return (
+    <>
+      <BackLink to="/plates">
+        <Trans>Plates</Trans>
+      </BackLink>
+      <PageHeader
+        title={plate.name}
+        summary={plate.archived && <Chip>{t`Archived`}</Chip>}
+        actions={
+          manage && (
+            <div className="flex flex-wrap items-start gap-2">
+              <Button variant="quiet" onPress={() => setRenaming(true)}>
+                <Edit size={16} aria-hidden="true" />
+                <Trans>Rename</Trans>
+              </Button>
+              <ArchiveButton
+                archived={plate.archived}
+                onPress={(archived) => patch({ archived })}
+              />
+            </div>
+          )
+        }
+      />
+      <div className="flex max-w-[80rem] flex-col gap-6">
+        <div className="flex flex-col gap-6 desk:flex-row desk:items-start">
+          {manage ? (
+            <Select
+              layout="stacked"
+              className="desk:w-96"
+              label={t`Printer profile`}
+              description={t`A plate fits only printers of this profile.`}
+              options={(printerProfiles.data ?? []).map((entry) => ({
+                id: entry.id,
+                label: entry.name,
+              }))}
+              value={plate.printerProfileId}
+              onChange={(id) => {
+                if (id !== plate.printerProfileId) setTarget({ id, name: profileName(id) });
+              }}
+            />
+          ) : (
+            <div className="flex flex-col gap-1.5">
+              <span className="font-medium">
+                <Trans>Printer profile</Trans>
+              </span>
+              <span>{profileName(plate.printerProfileId)}</span>
+              <span className="text-meta text-muted">
+                <Trans>A plate fits only printers of this profile.</Trans>
+              </span>
+            </div>
+          )}
+          <PlateTags tags={plate.requiredTags} manage={manage} onChange={patch} />
+        </div>
+        <UnmappedWarning plate={plate} parts={parts.data} />
+        <VersionTable plate={plate} parts={parts.data} />
+      </div>
+      <ChangePrinterProfileDialog
+        plate={plate}
+        target={target}
+        currentName={profileName(plate.printerProfileId)}
+        onClose={() => setTarget(null)}
+        onChanged={replace}
+      />
+      <NameDialog
+        title={t`Rename the plate`}
+        isOpen={renaming}
+        onClose={() => setRenaming(false)}
+        label={t`Name`}
+        initial={plate.name}
+        submitLabel={t`Save`}
+        onSubmit={(name) => patch({ name })}
+      />
+    </>
+  );
+}
+
+function PlateTags({
+  tags,
+  manage,
+  onChange,
+}: {
+  tags: readonly string[];
+  manage: boolean;
+  onChange: (body: { requiredTags: string[] }) => Promise<string | null>;
+}) {
+  const { t } = useLingui();
+  const labelId = useId();
+  const [adding, setAdding] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  async function save(next: string[]) {
+    setError(null);
+    const problem = await onChange({ requiredTags: next }).catch(
+      () => t`Could not reach the server. Try again in a moment.`,
+    );
+    setError(problem);
+    return problem === null;
+  }
+
+  async function add(event: FormEvent) {
+    event.preventDefault();
+    const tag = draft.trim();
+    if (tag === '' || tags.includes(tag)) {
+      setDraft('');
+      return;
+    }
+    if (await save([...tags, tag])) {
+      setDraft('');
+      setAdding(false);
+    }
+  }
+
+  return (
+    <fieldset aria-labelledby={labelId} className="m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0">
+      <span id={labelId} className="font-medium">
+        <Trans>Tags a printer must have</Trans>
+      </span>
+      <div className="flex flex-wrap items-center gap-2">
+        {tags.length === 0 && !manage && (
+          <span className="text-muted">
+            <Trans>None: any printer of the profile fits.</Trans>
+          </span>
+        )}
+        {tags.map((tag) => (
+          <span
+            key={tag}
+            className="inline-flex min-h-11 items-center gap-1 rounded-full border border-control-edge pr-1 pl-3"
+          >
+            {tag}
+            {manage && (
+              <Button
+                variant="quiet"
+                size="icon"
+                aria-label={t`Remove the tag ${tag}`}
+                onPress={() => void save(tags.filter((entry) => entry !== tag))}
+              >
+                <Close size={16} aria-hidden="true" />
+              </Button>
+            )}
+          </span>
+        ))}
+        {manage &&
+          (adding ? (
+            <form onSubmit={(event) => void add(event)} className="flex items-center gap-2">
+              <TextField aria-label={t`New tag`} value={draft} onChange={setDraft} autoFocus>
+                <Input className="field min-h-11 w-40 px-3 text-text outline-brass-hi data-[focus-visible]:outline-2" />
+              </TextField>
+              <Button type="submit">
+                <Trans>Add</Trans>
+              </Button>
+            </form>
+          ) : (
+            <Button variant="quiet" onPress={() => setAdding(true)}>
+              <Add size={16} aria-hidden="true" />
+              <Trans>Add a tag</Trans>
+            </Button>
+          ))}
+      </div>
+      {error !== null && <Alert tone="error">{error}</Alert>}
+    </fieldset>
+  );
+}
+
+/**
+ * Names the colours of parts that some versions leave without a slot, such as "ears" added to the
+ * laser mouse after version 1: the scheduler ignores those versions (plan R19).
+ */
+function UnmappedWarning({ plate, parts }: { plate: Plate; parts: readonly Part[] | undefined }) {
+  const { t, i18n } = useLingui();
+  const list = new Intl.ListFormat(i18n.locale, { type: 'conjunction' });
+  const gaps = new Map<string, { partId: string; roleId: string }>();
+  for (const version of plate.versions) {
+    for (const gap of version.unmapped) gaps.set(`${gap.partId}/${gap.roleId}`, gap);
+  }
+  if (gaps.size === 0) return null;
+  return (
+    <Alert tone="warning">
+      {[...gaps.values()].map(({ partId, roleId }) => {
+        const part = parts?.find((entry) => entry.id === partId);
+        const partName = part?.name ?? '…';
+        const colour = part?.roles.find((role) => role.id === roleId)?.name ?? '…';
+        const ignored = plate.versions.filter((version) =>
+          version.unmapped.some((gap) => gap.partId === partId && gap.roleId === roleId),
+        );
+        const mapping = plate.versions.filter((version) =>
+          version.roles.some((role) => role.partId === partId && role.roleId === roleId),
+        );
+        const last = ignored.at(-1)?.number ?? 0;
+        const ignoredList = list.format(ignored.map((version) => String(version.number)));
+        const mappingList = list.format(mapping.map((version) => String(version.number)));
+        const sentences = [
+          t`The part ${partName} got a new colour, “${colour}”, after version ${last}.`,
+          t({
+            message: plural(ignored.length, {
+              one: `Version ${ignoredList} does not say which slot prints it, so the scheduler ignores it.`,
+              other: `Versions ${ignoredList} do not say which slot prints it, so the scheduler ignores them.`,
+            }),
+          }),
+          ...(mapping.length === 0
+            ? []
+            : [
+                t({
+                  message: plural(mapping.length, {
+                    one: `Version ${mappingList} says it.`,
+                    other: `Versions ${mappingList} say it.`,
+                  }),
+                }),
+              ]),
+        ];
+        return (
+          <p key={`${partId}/${roleId}`} className="m-0">
+            {sentences.join(' ')}
+          </p>
+        );
+      })}
+    </Alert>
+  );
+}
+
+function VersionTable({ plate, parts }: { plate: Plate; parts: readonly Part[] | undefined }) {
+  const { t } = useLingui();
+  const api = useApi();
+  const filamentProfiles = useQuery(filamentProfilesQuery(api));
+  const captionId = useId();
+  const newestFirst = [...plate.versions].reverse();
+  const profileName = (id: string) =>
+    filamentProfiles.data?.find((entry) => entry.id === id)?.name ?? '…';
+  // On a phone each row stacks into a card, and each cell names itself.
+  const CELL = 'flex flex-wrap items-center gap-2 px-3 py-1 desk:table-cell desk:py-3';
+  const INLINE = 'text-meta text-muted desk:hidden';
+
+  return (
+    <section aria-labelledby={captionId} className="flex flex-col gap-3">
+      <h2 id={captionId} className="m-0 font-semibold text-heading">
+        <Trans>Versions</Trans>
+      </h2>
+      <p className="m-0 max-w-prose text-muted">
+        <Trans>
+          A new version comes from a new file linked to this plate. A version never changes: new
+          work uses the newest one, queued and running work keeps its own.
+        </Trans>
+      </p>
+      {newestFirst.length === 0 ? (
+        <p className="m-0 text-muted">
+          <Trans>No versions yet.</Trans>
+        </p>
+      ) : (
+        <table aria-labelledby={captionId} className="block w-full border-collapse desk:table">
+          <thead className="hidden desk:table-header-group">
+            <tr>
+              <th className={TH}>
+                <Trans>Version</Trans>
+              </th>
+              <th className={TH}>
+                <Trans>Yields</Trans>
+              </th>
+              <th className={TH}>
+                <Trans>Filament slots</Trans>
+              </th>
+              <th className={`${TH} text-right`}>
+                <Trans>Time</Trans>
+              </th>
+              <th className={TH}>
+                <Trans>File</Trans>
+              </th>
+            </tr>
+          </thead>
+          <tbody className="block border-rule border-t desk:table-row-group desk:border-t-0">
+            {newestFirst.map((version, index) => (
+              <tr
+                key={version.id}
+                className={`block border-rule border-b py-2 desk:table-row desk:border-b-0 desk:py-0 ${ROW}`}
+              >
+                <td className={`${CELL} font-medium`}>
+                  {t`Version ${version.number}`}
+                  {index === 0 && <Chip tone="brass">{t`newest`}</Chip>}
+                </td>
+                <td className={CELL}>
+                  <span className={INLINE}>
+                    <Trans>Yields:</Trans>
+                  </span>
+                  <span className="flex flex-wrap gap-1">{yieldChips(version.yields, parts)}</span>
+                </td>
+                <td className={CELL}>
+                  <span className={INLINE}>
+                    <Trans>Slots:</Trans>
+                  </span>
+                  <span className="flex flex-col gap-1">
+                    {version.slots.map((slot) => (
+                      <span key={slot.slot} className="flex flex-wrap items-center gap-2">
+                        <Chip>{t`Slot ${slot.slot}`}</Chip>
+                        <span className="font-medium">{profileName(slot.filamentProfileId)}</span>
+                        <span className="mono whitespace-nowrap text-meta text-muted">
+                          {t`${Math.round(slot.grams)} g`}
+                        </span>
+                      </span>
+                    ))}
+                  </span>
+                </td>
+                <td className={`${CELL} desk:text-right`}>
+                  <span className={INLINE}>
+                    <Trans>Time:</Trans>
+                  </span>
+                  <span className="mono whitespace-nowrap">
+                    <Duration seconds={version.durationS} />
+                  </span>
+                </td>
+                <td className={CELL}>
+                  <span className={INLINE}>
+                    <Trans>File:</Trans>
+                  </span>
+                  <FileState version={version} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
+  );
+}
+
+/** A print time as the plate page writes it: "3 h 20", or "45 min" under an hour. */
+function Duration({ seconds }: { seconds: number | null }) {
+  const { t } = useLingui();
+  if (seconds === null) return <>—</>;
+  const minutes = Math.round(seconds / 60);
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return <>{hours === 0 ? t`${rest} min` : t`${hours} h ${String(rest).padStart(2, '0')}`}</>;
+}
+
+function FileState({ version }: { version: Version }) {
+  return version.hasFile ? (
+    <span className="inline-flex min-h-6 items-center rounded-full border border-done/40 px-2.5 text-done text-meta">
+      <Trans>File attached</Trans>
+    </span>
+  ) : (
+    <span className="inline-flex min-h-6 items-center rounded-full border border-check/40 px-2.5 text-check text-meta">
+      <Trans>No file: cannot print yet</Trans>
+    </span>
+  );
+}

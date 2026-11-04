@@ -81,6 +81,17 @@ Decisions 14 to 20 came from the owner's review of the screens on 2026-11-04
     replaces the placeholder list of the M3 spool card's "Change filament" and "Spool replaced"
     (2.9).
 20. The farm's one Spoolman is set on a tab "External services" of Farm settings (section 12).
+    Spoolman behind HTTP Basic authentication is required (owner, 4 November 2026): the tab takes an
+    optional login and password. The password is kept as a farm secret, never sent back by the API,
+    never written to logs, events or error texts; an empty password field keeps the stored one and
+    clearing it is its own action. A new address or login drops the stored password unless a new
+    one comes in the same change, so the password never goes to a host it was not given for. A login or password inside the address is refused with a pointer to
+    the login fields. The server sends `Authorization: Basic` on every request; a 401 or 403 from
+    Spoolman is its own state on the tab, "Spoolman refused the login or password", not "unavailable".
+    When a login is set and the address is plain `http://` outside a private network, the tab warns
+    that the password travels as plain text; saving is still allowed. The server calls any address the
+    farm's admin sets, inside a private network or not; it follows no redirects, waits 3 s and reads at
+    most 4 MB per reply.
 
 Backlog items that came up: an order group (12.4as), creating several orders at once with a date and a
 quantity each (12.4at), and an integration with the Orca slicer's cloud (12.4au).

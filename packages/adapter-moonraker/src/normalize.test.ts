@@ -12,6 +12,7 @@ import {
   procStatsFrom,
   ranOutSensors,
   sensorKinds,
+  spoolFrom,
   systemFrom,
   toSnapshot,
 } from './normalize.ts';
@@ -732,5 +733,29 @@ describe('camerasFrom', () => {
     expect(cameras).toHaveLength(1);
     expect(cameras[0]).toMatchObject({ enabled: false, rotation: 0, aspectRatio: null });
     expect(camerasFrom(null, 'http://mittens.local')).toEqual([]);
+  });
+});
+
+describe('spoolFrom', () => {
+  it('the spool reading carries its filament id', () => {
+    const answer = {
+      response: {
+        id: 7,
+        remaining_weight: 640,
+        initial_weight: 1000,
+        filament: { id: 42, material: 'PLA', color_hex: 'FF8800' },
+      },
+      error: null,
+    };
+    expect(spoolFrom(answer, false)).toEqual({
+      id: '7',
+      filamentId: '42',
+      material: 'PLA',
+      colour: 'FF8800',
+      remainingG: 640,
+      initialG: 1000,
+    });
+    const noFilament = { response: { id: 8, remaining_weight: 10 }, error: null };
+    expect(spoolFrom(noFilament, false)?.filamentId).toBeNull();
   });
 });

@@ -105,6 +105,203 @@ export interface PowerSourcesTable {
   created_at: Generated<Date>;
 }
 
+export interface CustomersTable {
+  id: Generated<string>;
+  name: string;
+  archived_at: Date | null;
+  created_at: Generated<Date>;
+}
+
+export interface PartsTable {
+  id: Generated<string>;
+  name: string;
+  image_id: string | null;
+  archived_at: Date | null;
+  created_at: Generated<Date>;
+}
+
+export interface PartRolesTable {
+  id: Generated<string>;
+  part_id: string;
+  name: Generated<string>;
+  position: number;
+}
+
+export interface ProductsTable {
+  id: Generated<string>;
+  name: string;
+  customer_id: string | null;
+  archived_at: Date | null;
+  created_at: Generated<Date>;
+}
+
+export interface BomLinesTable {
+  product_id: string;
+  part_id: string;
+  quantity: number;
+  margin_kind: 'percent' | 'count' | null;
+  margin_value: number | null;
+}
+
+export interface ExternalServicesTable {
+  id: Generated<string>;
+  type: 'spoolman';
+  name: string;
+  url: string;
+  username: string | null;
+  created_at: Generated<Date>;
+}
+
+export interface NamedColoursTable {
+  id: Generated<string>;
+  name: string;
+  hex: string | null;
+  created_at: Generated<Date>;
+}
+
+export interface ColourFilamentsTable {
+  filament_id: string;
+  named_colour_id: string;
+}
+
+export interface FilamentProfilesTable {
+  id: Generated<string>;
+  name: string;
+  printer_profile_id: string;
+  material: string;
+  created_at: Generated<Date>;
+}
+
+export interface FilamentProfileFilamentsTable {
+  profile_id: string;
+  filament_id: string;
+}
+
+export interface PlatesTable {
+  id: Generated<string>;
+  name: string;
+  printer_profile_id: string;
+  required_tags: Generated<string[]>;
+  archived_at: Date | null;
+  created_at: Generated<Date>;
+}
+
+export interface PlateVersionsTable {
+  id: Generated<string>;
+  plate_id: string;
+  number: number;
+  duration_s: number | null;
+  bed_temp_c: number | null;
+  created_at: Generated<Date>;
+}
+
+export interface PlateVersionPartsTable {
+  version_id: string;
+  part_id: string;
+  count: number;
+}
+
+export interface PlateVersionSlotsTable {
+  version_id: string;
+  slot: number;
+  filament_profile_id: string;
+  /** numeric: pg returns it as text. */
+  grams: string | number;
+}
+
+export interface PlateVersionRolesTable {
+  version_id: string;
+  part_id: string;
+  role_id: string;
+  slot: number;
+}
+
+export interface QueuesTable {
+  id: Generated<string>;
+  name: string;
+  priority: Generated<number>;
+  created_at: Generated<Date>;
+}
+
+export interface OrdersTable {
+  id: Generated<string>;
+  name: string;
+  queue_id: string;
+  priority: number;
+  deadline: Date | null;
+  customer_id: string | null;
+  product_id: string | null;
+  part_id: string | null;
+  quantity: number;
+  batch_size: number;
+  state: 'active' | 'paused' | 'done' | 'cancelled';
+  created_at: Generated<Date>;
+  created_by: string | null;
+  last_batch_number: Generated<number>;
+}
+
+export interface OrderPartsTable {
+  order_id: string;
+  part_id: string;
+  margin_kind: 'percent' | 'count' | null;
+  margin_value: number | null;
+}
+
+export interface OrderColourRulesTable {
+  order_id: string;
+  part_id: string;
+  role_id: string;
+  materials: string[] | null;
+  mode: 'any' | 'named' | 'hex' | 'filament';
+  values: string[];
+  mixing: boolean;
+}
+
+export interface BatchesTable {
+  id: Generated<string>;
+  order_id: string;
+  number: number;
+  quantity: number;
+  state: 'open' | 'complete' | 'closed';
+  opened_at: Date;
+  completed_at: Date | null;
+  closed_at: Date | null;
+  closed_by: string | null;
+}
+
+export interface BatchPartsTable {
+  batch_id: string;
+  part_id: string;
+  required: number;
+  margin: number;
+}
+
+export interface StockLotsTable {
+  id: Generated<string>;
+  part_id: string;
+  batch_id: string | null;
+  count: number;
+  produced_at: Date;
+  /** Record<roleId, LotFilament>, as JSON. */
+  filaments: unknown;
+  origin_lot_id: string | null;
+  seq: Generated<string>;
+  created_at: Generated<Date>;
+}
+
+export interface StockMovementsTable {
+  id: Generated<string>;
+  lot_id: string;
+  delta: number;
+  reason: 'printed' | 'reserved' | 'released' | 'boxed' | 'corrected' | 'cancelled' | 'untracked';
+  batch_id: string | null;
+  run_id: string | null;
+  user_id: string | null;
+  note: Generated<string>;
+  seq: Generated<string>;
+  created_at: Generated<Date>;
+}
+
 export interface UsersTable {
   id: Generated<string>;
   username: string;
@@ -411,6 +608,29 @@ export interface Database {
   places: PlacesTable;
   locations: LocationsTable;
   power_sources: PowerSourcesTable;
+  customers: CustomersTable;
+  parts: PartsTable;
+  part_roles: PartRolesTable;
+  products: ProductsTable;
+  bom_lines: BomLinesTable;
+  external_services: ExternalServicesTable;
+  named_colours: NamedColoursTable;
+  colour_filaments: ColourFilamentsTable;
+  filament_profiles: FilamentProfilesTable;
+  filament_profile_filaments: FilamentProfileFilamentsTable;
+  plates: PlatesTable;
+  plate_versions: PlateVersionsTable;
+  plate_version_parts: PlateVersionPartsTable;
+  plate_version_slots: PlateVersionSlotsTable;
+  plate_version_roles: PlateVersionRolesTable;
+  queues: QueuesTable;
+  orders: OrdersTable;
+  order_parts: OrderPartsTable;
+  order_colour_rules: OrderColourRulesTable;
+  batches: BatchesTable;
+  batch_parts: BatchPartsTable;
+  stock_lots: StockLotsTable;
+  stock_movements: StockMovementsTable;
   users: UsersTable;
   roles: RolesTable;
   user_roles: UserRolesTable;

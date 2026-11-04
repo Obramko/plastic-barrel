@@ -321,6 +321,22 @@ describe('printer page', () => {
     expect(screen.queryByRole('region', { name: 'Camera' })).toBeNull();
   });
 
+  it('shows the spool on the overview', async () => {
+    const spool = {
+      id: '42',
+      filamentId: null,
+      material: 'PLA',
+      colour: '',
+      remainingG: 640,
+      initialG: 1000,
+      source: 'spoolman' as const,
+    };
+    renderPrinter(serve(operator, { ...luna, spool }));
+    const card = await screen.findByRole('region', { name: 'Filament' });
+    expect(within(card).getByText('Spoolman #42')).toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: 'Change filament' })).toBeInTheDocument();
+  });
+
   it('shows each filament sensor in words, and no section without one', async () => {
     const base = printer({ id: luna.id, name: luna.name, place: luna.place });
     renderPrinter(

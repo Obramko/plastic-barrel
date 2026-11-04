@@ -116,3 +116,5 @@ export async function createTestFiles(
   });
   return { files, disk, dir, remove: () => rm(dir, { recursive: true, force: true }) };
 }
+
+export { type SeededCatalog, seedCatalog, seedDevelopment } from './test-fixtures/catalog.ts';

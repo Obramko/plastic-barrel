@@ -14,6 +14,7 @@ import {
   PRINTERS_KEY,
   VISIT_KEY,
 } from './printers.ts';
+import { ROUNDS_KEY } from './rounds.ts';
 
 describe('mergePrinter', () => {
   const mittens = printer();
@@ -243,6 +244,19 @@ describe('useEvents', () => {
     expect(queryClient.getQueryData(HOLD_KEY)).toEqual({ hold: null });
   });
 
+  it('puts the forecast from a rounds message into the rounds query', () => {
+    mountHook();
+    act(() => sockets[0]?.open());
+    const forecast = {
+      locations: [],
+      advice: { luna: { advice: 'change_now', idleS: 3600, runoutAt: '2026-10-27T01:30:00.000Z' } },
+      onHold: false,
+      computedAt: '2026-10-26T23:43:00.000Z',
+    };
+    act(() => sockets[0]?.send({ type: 'rounds', forecast }));
+    expect(queryClient.getQueryData(ROUNDS_KEY)).toEqual(forecast);
+  });
+
   it('makes notifications stale on a notification message', () => {
     queryClient.setQueryData(['notifications'], []);
     mountHook();
@@ -278,6 +292,20 @@ describe('useEvents', () => {
       }),
     );
     expect(queryClient.getQueryState(['notifications'])?.isInvalidated).toBe(true);
+  });
+
+  it('makes the stock answers stale when the stock of a part changes', () => {
+    mountHook();
+    act(() => sockets[0]?.open());
+    queryClient.setQueryData(['stock'], []);
+    queryClient.setQueryData(['stock', 'lots', 'part-1'], []);
+    queryClient.setQueryData(['parts'], []);
+    act(() => sockets[0]?.send({ type: 'stock_changed', partId: 'part-1' }));
+    expect(queryClient.getQueryState(['stock'])?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(['stock', 'lots', 'part-1'])?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(['parts'])?.isInvalidated).toBe(false);
+    // A stock change is not a notification.
+    expect(queryClient.getQueryState(['notifications'])).toBeUndefined();
   });
 
   it('makes the lights of the printers a light serves stale, and no others', () => {

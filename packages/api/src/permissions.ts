@@ -8,15 +8,19 @@ import type { Labels } from '@plastic-barrel/core';
  * too, because it chooses the addresses the server calls. See docs/api/permissions.md.
  */
 export const PERMISSIONS = [
+  'batches.close',
   'blocks.manage',
+  'catalog.manage',
   'channels.link',
   'clearing.hold',
+  'filaments.map',
   'lights.control',
   'lights.manage',
   'lights.use',
   'locations.manage',
   'notifications.manage',
   'notifications.view',
+  'orders.manage',
   'power.manage',
   'presence.manage',
   'printers.archive',
@@ -26,6 +30,7 @@ export const PERMISSIONS = [
   'printers.view',
   'roles.manage',
   'settings.manage',
+  'stock.adjust',
   'tokens.own',
   'users.manage',
 ] as const;

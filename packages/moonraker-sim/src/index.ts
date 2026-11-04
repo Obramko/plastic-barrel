@@ -5,3 +5,10 @@ export {
   type SimSpool,
   type SimSpoolman,
 } from './sim.ts';
+export {
+  catSpoolStock,
+  type SimFilament,
+  type SimSpoolmanRequest,
+  SimSpoolmanServer,
+  type SimStockSpool,
+} from './spoolman.ts';

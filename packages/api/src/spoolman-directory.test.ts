@@ -1,0 +1,107 @@
+import { FakeClock, type SpoolmanFilament } from '@plastic-barrel/core';
+import { describe, expect, it } from 'vitest';
+import { SpoolmanAuthError, type SpoolmanClient } from './spoolman-client.ts';
+import { createSpoolmanDirectory } from './spoolman-directory.ts';
+
+const BLACK: SpoolmanFilament = {
+  id: '1',
+  name: 'Cat PLA Black',
+  vendor: null,
+  material: 'PLA',
+  colourHex: '#000000',
+  multiColourHexes: null,
+  multiColourKind: null,
+};
+
+/** A Spoolman behind a fake client that counts calls and can be taken down. */
+function fakeSpoolman() {
+  const state = { calls: 0, down: false, filaments: [BLACK] };
+  const client: SpoolmanClient = {
+    info: async () => ({ version: '0.22.1' }),
+    filaments: async () => {
+      state.calls++;
+      if (state.down) throw new Error('down');
+      return state.filaments;
+    },
+    spools: async () => {
+      state.calls++;
+      if (state.down) throw new Error('down');
+      return [{ id: '11', filamentId: '1', remainingG: 800, usedG: 200, registeredAt: null }];
+    },
+  };
+  return { state, client };
+}
+
+function setup(url: string | null) {
+  const clock = new FakeClock(new Date('2026-11-04T10:00:00Z'));
+  const spoolman = fakeSpoolman();
+  const directory = createSpoolmanDirectory({
+    spoolman: async () => (url === null ? null : { url, username: null, password: null }),
+    connect: () => spoolman.client,
+    clock,
+  });
+  return { clock, spoolman, directory };
+}
+
+describe('createSpoolmanDirectory', () => {
+  it('a second call within a minute asks nobody', async () => {
+    const { clock, spoolman, directory } = setup('http://10.0.0.5:7912');
+    await directory.reload();
+    expect(await directory.filaments()).toEqual([BLACK]);
+    clock.advance(59_000);
+    expect(await directory.filaments()).toEqual([BLACK]);
+    expect(spoolman.state.calls).toBe(1);
+    clock.advance(2_000);
+    await directory.filaments();
+    expect(spoolman.state.calls).toBe(2);
+    expect(directory.status()).toBe('available');
+    expect(directory.lastRead()).toEqual({
+      at: new Date('2026-11-04T10:01:01Z'),
+      filaments: 1,
+      spools: null,
+    });
+  });
+
+  it('with Spoolman down the last list stays', async () => {
+    const { clock, spoolman, directory } = setup('http://10.0.0.5:7912');
+    await directory.reload();
+    expect(await directory.spools()).toHaveLength(1);
+    spoolman.state.down = true;
+    clock.advance(61_000);
+    expect(await directory.spools()).toHaveLength(1);
+    expect(directory.status()).toBe('unavailable');
+    expect(await directory.filaments()).toBeNull();
+  });
+
+  it('without a Spoolman the status is unconfigured', async () => {
+    const { spoolman, directory } = setup(null);
+    await directory.reload();
+    expect(directory.status()).toBe('unconfigured');
+    expect(await directory.filaments()).toBeNull();
+    expect(await directory.spools()).toBeNull();
+    expect(spoolman.state.calls).toBe(0);
+  });
+
+  it('a refused login is its own state, not unavailable', async () => {
+    const { clock, spoolman, directory } = setup('http://10.0.0.5:7912');
+    spoolman.client.filaments = async () => {
+      throw new SpoolmanAuthError('Spoolman refused the login or password (401)');
+    };
+    await directory.reload();
+    expect(await directory.filaments()).toBeNull();
+    expect(directory.status()).toBe('rejected');
+    spoolman.client.filaments = async () => [BLACK];
+    clock.advance(61_000);
+    await directory.filaments();
+    expect(directory.status()).toBe('available');
+  });
+
+  it('reloading drops the cached lists', async () => {
+    const { spoolman, directory } = setup('http://10.0.0.5:7912');
+    await directory.reload();
+    await directory.filaments();
+    await directory.reload();
+    await directory.filaments();
+    expect(spoolman.state.calls).toBe(2);
+  });
+});

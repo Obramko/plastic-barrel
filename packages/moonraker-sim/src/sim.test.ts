@@ -643,6 +643,7 @@ describe('MoonrakerSim', () => {
       expect((await client.call('server.spoolman.get_spool_id')).result).toEqual({ spool_id: 7 });
       const raw = {
         id: 7,
+        registered: '2026-10-01T08:00:00Z',
         first_used: '2026-10-20T08:00:00Z',
         remaining_weight: 640,
         initial_weight: 1000,

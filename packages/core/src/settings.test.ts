@@ -92,6 +92,8 @@ describe('settings registry', () => {
       lightControl: 'manager',
       lightBrightnessPct: 100,
       lightColour: '#ffffff',
+      colourMatchDeltaE: 5,
+      stockFeature: 'on',
     });
   });
 
@@ -681,6 +683,31 @@ describe('the scheduler settings', () => {
     expect(SETTINGS.deadlineMarginPct.scopes).toEqual(['farm', 'order']);
     expect(isValidSetting('deadlineMarginPct', 80)).toBe(true);
     expect(isValidSetting('deadlineMarginPct', 81)).toBe(false);
+  });
+
+  it('colourMatchDeltaE defaults to 5 at farm and order', () => {
+    expect(SETTINGS.colourMatchDeltaE.default).toBe(5);
+    expect(SETTINGS.colourMatchDeltaE.scopes).toEqual(['farm', 'order']);
+    expect(SETTINGS.colourMatchDeltaE.type).toEqual({
+      kind: 'decimal',
+      minimum: 0.5,
+      maximum: 30,
+      step: 0.5,
+    });
+    expect(isValidSetting('colourMatchDeltaE', 7.5)).toBe(true);
+  });
+
+  it('colourMatchDeltaE refuses 0.3 and 31', () => {
+    expect(isValidSetting('colourMatchDeltaE', 0.3)).toBe(false);
+    expect(isValidSetting('colourMatchDeltaE', 31)).toBe(false);
+    expect(isValidSetting('colourMatchDeltaE', 7.3)).toBe(false);
+  });
+
+  it('stockFeature defaults to on and exists only at the farm level', () => {
+    expect(SETTINGS.stockFeature.default).toBe('on');
+    expect(SETTINGS.stockFeature.scopes).toEqual(['farm']);
+    expect(isValidSetting('stockFeature', 'off')).toBe(true);
+    expect(isValidSetting('stockFeature', 'auto')).toBe(false);
   });
 
   it('preheatMin may be set on a profile and not on a model', () => {

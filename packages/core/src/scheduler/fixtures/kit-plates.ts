@@ -1,4 +1,5 @@
 import type { SchedulerInput, SchedulerOrder, SchedulerPlate, SchedulerPrinter } from '../model.ts';
+import { anyColour, ORANGE_PLA, oneSlot } from './filament.ts';
 import { exampleTime, WORKED_EXAMPLE_NOW, WORKED_EXAMPLE_ZONE } from './worked-example.ts';
 
 /**
@@ -26,12 +27,11 @@ const plate = (
   name,
   profileId: PROFILE,
   requiredTags: [],
-  material: 'PLA',
-  colour: 'orange',
   durationS,
   filamentG: 100,
   bedTempC: 60,
   yields,
+  ...oneSlot(yields, 100),
 });
 
 export const WAND_HANDLES = plate('wand-handles', 'Wand handles x4', 185 * MIN, { handle: 4 });
@@ -48,7 +48,7 @@ export const CAT_WANDS: SchedulerOrder = {
   queueId: 'wands',
   priority: 1,
   deadline: null,
-  remaining: { handle: 2, clipA: 2 },
+  demand: anyColour({ handle: 2, clipA: 2 }),
 };
 
 export const SCRATCHING_POSTS: SchedulerOrder = {
@@ -57,7 +57,7 @@ export const SCRATCHING_POSTS: SchedulerOrder = {
   queueId: 'posts',
   priority: 1,
   deadline: null,
-  remaining: { base: 1 },
+  demand: anyColour({ base: 1 }),
 };
 
 const printer = (name: string, queueIds: string[]): SchedulerPrinter => ({
@@ -74,6 +74,7 @@ const printer = (name: string, queueIds: string[]): SchedulerPrinter => ({
   coolingS: 0,
   spool: {
     id: `spool-${name.toLowerCase()}`,
+    filamentId: ORANGE_PLA,
     material: 'PLA',
     colour: 'orange',
     remainingG: 1000,
@@ -118,6 +119,7 @@ export function kitPlates(now: Date = WORKED_EXAMPLE_NOW): SchedulerInput {
       },
     ],
     orders: [CAT_WANDS, SCRATCHING_POSTS],
+    spareSpools: [],
     powerSources: [],
     powerHolds: [],
     presence: [

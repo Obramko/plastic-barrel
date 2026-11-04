@@ -3,11 +3,14 @@ import {
   allocate,
   candidatesFor,
   consume,
+  countsOf as countsOfOrder,
   demandOf,
   fits,
+  partFit,
   surplus,
   waitReasonFor,
 } from './candidates.ts';
+import { anyColour } from './fixtures/filament.ts';
 import {
   CAT_WANDS,
   CLIPS_A,
@@ -69,12 +72,23 @@ describe('candidates', () => {
     expect(fits({ ...printer, spool: typed }, HANDLES)).toBe(true);
   });
 
-  it('a spool of another colour does not fit', () => {
+  it('a spool of a filament the slot is not linked to gives the plate nothing', () => {
     const printer = printerNamed('Luna');
     const spool = printer.spool;
     if (spool === null) throw new Error('no spool');
-    expect(fits({ ...printer, spool: { ...spool, colour: 'teal' } }, HANDLES)).toBe(false);
-    expect(fits({ ...printer, spool: { ...spool, material: 'PETG' } }, HANDLES)).toBe(false);
+    const order = workedExample().orders[0] as SchedulerOrder;
+    const part = Object.keys(HANDLES.yields)[0] as string;
+    expect(partFit(printer, HANDLES, order, part, [])).toBe('fits');
+    expect(
+      partFit(
+        { ...printer, spool: { ...spool, filamentId: 'teal-pla' } },
+        HANDLES,
+        order,
+        part,
+        [],
+      ),
+    ).toBe('no');
+    // Fitting a printer is about the profile and tags; the filament is checked per order.
     expect(fits(printer, HANDLES)).toBe(true);
   });
 
@@ -122,7 +136,7 @@ describe('candidates', () => {
   it('consume never goes below zero', () => {
     const wands = workedExample().orders.find((o) => o.id === 'wands');
     if (wands === undefined) throw new Error('no wands order');
-    const demand = demandOf([{ ...wands, remaining: { handle: 3 } }]);
+    const demand = demandOf([{ ...wands, demand: anyColour({ handle: 3 }) }]);
     const next = consume(demand, [{ orderId: 'wands', parts: { handle: 4 } }]);
     expect(next.get('wands')).toEqual({ handle: 0 });
   });
@@ -143,13 +157,13 @@ describe('candidates', () => {
     const first = demand.get('wands');
     if (first === undefined) throw new Error('no demand');
     first.handle = 0;
-    expect(input.orders[0]?.remaining).toEqual({ handle: 32 });
+    expect(countsOfOrder(input.orders[0] as SchedulerOrder)).toEqual({ handle: 32 });
   });
 
   it('a plate is a candidate only while one of its parts has demand', () => {
     const input = workedExample();
     const orders = input.orders.map((o) =>
-      o.id === 'wands' ? { ...o, remaining: { handle: 0 } } : o,
+      o.id === 'wands' ? { ...o, demand: anyColour({ handle: 0 }) } : o,
     );
     const candidates = candidatesFor(printerNamed('Luna'), { ...input, orders }, demandOf(orders));
     expect(plateIds(candidates)).toEqual(['mice', 'post']);
@@ -172,7 +186,7 @@ describe('plates for several orders', () => {
     queueId: 'wands',
     priority,
     deadline: null,
-    remaining,
+    demand: anyColour(remaining),
   });
   const allocateOn = (
     name: string,
@@ -235,7 +249,10 @@ describe('plates for several orders', () => {
     expect(waitReasonFor(luna, { ...input, plates }, demandOf(input.orders))).toBe(
       'no_matching_plate',
     );
-    const done = [{ ...CAT_WANDS, remaining: { handle: 0, clipA: 0 } }, ...input.orders.slice(1)];
+    const done = [
+      { ...CAT_WANDS, demand: anyColour({ handle: 0, clipA: 0 }) },
+      ...input.orders.slice(1),
+    ];
     expect(waitReasonFor(luna, { ...input, plates, orders: done }, demandOf(done))).toBe(
       'no_demand',
     );
@@ -289,7 +306,10 @@ describe('plates for several orders', () => {
 
   it('a part that goes to no order spoils onlyAtRisk', () => {
     const input = kitPlates();
-    const orders = [CAT_WANDS, { ...(input.orders[1] as SchedulerOrder), remaining: { base: 0 } }];
+    const orders = [
+      CAT_WANDS,
+      { ...(input.orders[1] as SchedulerOrder), demand: anyColour({ base: 0 }) },
+    ];
     const [combined] = candidatesFor(kitPrinter('Luna'), { ...input, orders }, demandOf(orders), {
       atRisk: new Set(['cat-wands']),
     }).filter((c) => c.plate.id === 'handle-and-base');
@@ -333,7 +353,7 @@ describe('wait reasons', () => {
     const input = workedExample();
     const orders = input.orders.map((o) => ({
       ...o,
-      remaining: Object.fromEntries(Object.keys(o.remaining).map((part) => [part, 0])),
+      demand: o.demand.map((part) => ({ ...part, count: 0 })),
     }));
     const demand = demandOf(orders);
     const printer = printerNamed('Luna');

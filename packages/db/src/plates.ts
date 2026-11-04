@@ -1,0 +1,461 @@
+import {
+  autoRoleMap,
+  copyRoleMap,
+  materialKey,
+  type Part,
+  type Plate,
+  type PlateVersion,
+  type RoleSlot,
+  unmappedRoles,
+  type VersionSlot,
+  validateVersion,
+} from '@plastic-barrel/core';
+import { type Kysely, type Selectable, sql, type Transaction } from 'kysely';
+import { CatalogRuleError } from './catalog-errors.ts';
+import type { Database, PlatesTable } from './database.ts';
+import type { FileKind } from './files/kind.ts';
+import type { FileStore } from './files/store.ts';
+
+type Db = Kysely<Database> | Transaction<Database>;
+
+/**
+ * A sliced file of a plate version, stored by M2b when it reads files and by the fixtures and the
+ * development seed until then. Any bytes up to 512 MiB; M2b checks what a sliced file holds.
+ */
+export const PLATE_FILE_KIND: FileKind = {
+  name: 'plate_file',
+  maxBytes: 512 * 1024 * 1024,
+  headBytes: 0,
+  detect: () => 'text/x-gcode',
+  defaultBackend: 'disk',
+};
+
+/** A plate version as the plate page reads it, with the colours its map leaves without a slot. */
+export interface StoredPlateVersion extends PlateVersion {
+  unmapped: Array<{ partId: string; roleId: string }>;
+}
+
+export interface PlateWithVersions extends Plate {
+  /** Every version, oldest first. */
+  versions: StoredPlateVersion[];
+}
+
+export interface NewPlate {
+  name: string;
+  printerProfileId: string;
+  requiredTags: string[];
+}
+
+export interface NewPlateVersion {
+  yields: Record<string, number>;
+  slots: VersionSlot[];
+  /** The role map; left out, it fills itself or copies the newest version's (spec 2.5). */
+  roles?: RoleSlot[];
+  durationS?: number | null;
+  bedTempC?: number | null;
+}
+
+function toPlate(row: Selectable<PlatesTable>): Plate {
+  return {
+    id: row.id,
+    name: row.name,
+    printerProfileId: row.printer_profile_id,
+    requiredTags: row.required_tags,
+    archived: row.archived_at !== null,
+  };
+}
+
+/** Reads parts with their roles, by id. */
+async function partsById(db: Db, ids: string[]): Promise<Part[]> {
+  if (ids.length === 0) return [];
+  const rows = await db
+    .selectFrom('parts')
+    .leftJoin('part_roles', 'part_roles.part_id', 'parts.id')
+    .select([
+      'parts.id',
+      'parts.name',
+      'parts.archived_at',
+      'parts.image_id',
+      'part_roles.id as role_id',
+      'part_roles.name as role_name',
+      'part_roles.position',
+    ])
+    .where('parts.id', 'in', ids)
+    .orderBy('part_roles.position')
+    .execute();
+  const parts = new Map<string, Part>();
+  for (const row of rows) {
+    const part = parts.get(row.id) ?? {
+      id: row.id,
+      name: row.name,
+      archived: row.archived_at !== null,
+      imageId: row.image_id,
+      roles: [],
+    };
+    if (row.role_id !== null && row.role_name !== null && row.position !== null) {
+      part.roles.push({ id: row.role_id, name: row.role_name, position: row.position });
+    }
+    parts.set(row.id, part);
+  }
+  return [...parts.values()];
+}
+
+/**
+ * Plates and their immutable versions (M2a spec 2.5). M2a creates neither through the UI or the API
+ * (plan R32): `create`, `addVersion` and `attachFile` serve M2b's confirmation, the fixtures and the
+ * development seed.
+ */
+export class PlateRepository {
+  readonly #db: Kysely<Database>;
+  readonly #files: FileStore;
+
+  constructor(db: Kysely<Database>, files: FileStore) {
+    this.#db = db;
+    this.#files = files;
+  }
+
+  async list(options: { archived?: boolean } = {}): Promise<PlateWithVersions[]> {
+    let query = this.#db.selectFrom('plates').select('id');
+    if (options.archived === true) query = query.where('archived_at', 'is not', null);
+    if (options.archived === false) query = query.where('archived_at', 'is', null);
+    const rows = await query.orderBy(sql`lower(name)`).orderBy('id').execute();
+    const plates: PlateWithVersions[] = [];
+    for (const row of rows) {
+      const plate = await this.#read(this.#db, row.id);
+      if (plate !== null) plates.push(plate);
+    }
+    return plates;
+  }
+
+  async get(id: string): Promise<PlateWithVersions | null> {
+    return this.#read(this.#db, id);
+  }
+
+  /** Refuses a printer profile that does not exist with `unknown_printer_profile`. */
+  async create(input: NewPlate): Promise<PlateWithVersions> {
+    return this.#db.transaction().execute(async (trx) => {
+      await this.#checkPrinterProfile(trx, input.printerProfileId);
+      const row = await trx
+        .insertInto('plates')
+        .values({
+          name: input.name,
+          printer_profile_id: input.printerProfileId,
+          required_tags: input.requiredTags,
+        })
+        .returning('id')
+        .executeTakeFirstOrThrow();
+      return this.#readOrThrow(trx, row.id);
+    });
+  }
+
+  async update(
+    id: string,
+    changes: Partial<{ name: string; requiredTags: string[]; archived: boolean }>,
+  ): Promise<PlateWithVersions> {
+    return this.#db.transaction().execute(async (trx) => {
+      await this.#lock(trx, id);
+      const values: Record<string, unknown> = {};
+      if (changes.name !== undefined) values.name = changes.name;
+      if (changes.requiredTags !== undefined) values.required_tags = changes.requiredTags;
+      if (changes.archived !== undefined) {
+        values.archived_at = changes.archived ? sql`coalesce(archived_at, now())` : null;
+      }
+      if (Object.keys(values).length > 0) {
+        await trx.updateTable('plates').set(values).where('id', '=', id).execute();
+      }
+      return this.#readOrThrow(trx, id);
+    });
+  }
+
+  /** Deletes a plate without versions; one with versions is refused with `in_use`. */
+  async delete(id: string): Promise<void> {
+    await this.#db.transaction().execute(async (trx) => {
+      const plate = await this.#lock(trx, id);
+      const version = await trx
+        .selectFrom('plate_versions')
+        .select('id')
+        .where('plate_id', '=', id)
+        .executeTakeFirst();
+      if (version !== undefined) {
+        throw new CatalogRuleError('in_use', `${plate.name} has versions; archive it instead`);
+      }
+      await trx.deleteFrom('plates').where('id', '=', id).execute();
+    });
+  }
+
+  /**
+   * Moves the plate to another printer profile (spec 2.5): each filament profile its slots use is
+   * replaced by the one of the same name under the new printer profile, created with the old
+   * profile's material and no links when missing. One of that name with another material refuses
+   * the whole change with `material_mismatch`. The tags stay; the same printer profile changes
+   * nothing.
+   */
+  async changePrinterProfile(id: string, printerProfileId: string): Promise<PlateWithVersions> {
+    return this.#db.transaction().execute(async (trx) => {
+      const plate = await this.#lock(trx, id);
+      if (plate.printer_profile_id === printerProfileId) return this.#readOrThrow(trx, id);
+      await this.#checkPrinterProfile(trx, printerProfileId);
+      const used = await trx
+        .selectFrom('plate_version_slots')
+        .innerJoin('plate_versions', 'plate_versions.id', 'plate_version_slots.version_id')
+        .innerJoin(
+          'filament_profiles',
+          'filament_profiles.id',
+          'plate_version_slots.filament_profile_id',
+        )
+        .select(['filament_profiles.id', 'filament_profiles.name', 'filament_profiles.material'])
+        .where('plate_versions.plate_id', '=', id)
+        .distinct()
+        .execute();
+      for (const profile of used) {
+        await trx
+          .insertInto('filament_profiles')
+          .values({
+            name: profile.name,
+            printer_profile_id: printerProfileId,
+            material: profile.material,
+          })
+          .onConflict((oc) => oc.columns(['name', 'printer_profile_id']).doNothing())
+          .execute();
+        const target = await trx
+          .selectFrom('filament_profiles')
+          .select(['id', 'material'])
+          .where('name', '=', profile.name)
+          .where('printer_profile_id', '=', printerProfileId)
+          .executeTakeFirstOrThrow();
+        if (materialKey(target.material) !== materialKey(profile.material)) {
+          throw new CatalogRuleError(
+            'material_mismatch',
+            `${profile.name} is a ${target.material} profile on the new printer profile, not ${profile.material}`,
+          );
+        }
+        await trx
+          .updateTable('plate_version_slots')
+          .set({ filament_profile_id: target.id })
+          .where('filament_profile_id', '=', profile.id)
+          .where('version_id', 'in', (eb) =>
+            eb.selectFrom('plate_versions').select('id').where('plate_id', '=', id),
+          )
+          .execute();
+      }
+      await trx
+        .updateTable('plates')
+        .set({ printer_profile_id: printerProfileId })
+        .where('id', '=', id)
+        .execute();
+      return this.#readOrThrow(trx, id);
+    });
+  }
+
+  /**
+   * Adds the next version. Without `roles` the map fills itself (one slot, one role per part) or
+   * copies the newest version's; a version `validateVersion` refuses throws its problem as a
+   * `CatalogRuleError`.
+   */
+  async addVersion(plateId: string, input: NewPlateVersion): Promise<StoredPlateVersion> {
+    return this.#db.transaction().execute(async (trx) => {
+      const plate = await this.#lock(trx, plateId);
+      const parts = await partsById(trx, Object.keys(input.yields));
+      if (parts.length !== Object.keys(input.yields).length) {
+        throw new CatalogRuleError('unknown_part', 'A yielded part does not exist');
+      }
+      const versions = (await this.#readOrThrow(trx, plateId)).versions;
+      const newest = versions.at(-1);
+      const roles =
+        input.roles ??
+        autoRoleMap(input.slots, parts) ??
+        (newest === undefined ? null : copyRoleMap(newest, input.slots, parts)) ??
+        [];
+      const profileIds = input.slots.map((slot) => slot.filamentProfileId);
+      const profiles =
+        profileIds.length === 0
+          ? []
+          : await trx
+              .selectFrom('filament_profiles')
+              .select(['id', 'printer_profile_id as printerProfileId'])
+              .where('id', 'in', profileIds)
+              .execute();
+      const problem = validateVersion(
+        { yields: input.yields, slots: input.slots, roles },
+        parts,
+        profiles,
+        plate.printer_profile_id,
+      );
+      if (problem !== 'ok') {
+        throw new CatalogRuleError(problem, `The version cannot be stored: ${problem}`);
+      }
+      const row = await trx
+        .insertInto('plate_versions')
+        .values({
+          plate_id: plateId,
+          number: (newest?.number ?? 0) + 1,
+          duration_s: input.durationS ?? null,
+          bed_temp_c: input.bedTempC ?? null,
+        })
+        .returning('id')
+        .executeTakeFirstOrThrow();
+      await trx
+        .insertInto('plate_version_parts')
+        .values(
+          Object.entries(input.yields).map(([partId, count]) => ({
+            version_id: row.id,
+            part_id: partId,
+            count,
+          })),
+        )
+        .execute();
+      if (input.slots.length > 0) {
+        await trx
+          .insertInto('plate_version_slots')
+          .values(
+            input.slots.map((slot) => ({
+              version_id: row.id,
+              slot: slot.slot,
+              filament_profile_id: slot.filamentProfileId,
+              grams: slot.grams,
+            })),
+          )
+          .execute();
+      }
+      if (roles.length > 0) {
+        await trx
+          .insertInto('plate_version_roles')
+          .values(
+            roles.map((entry) => ({
+              version_id: row.id,
+              part_id: entry.partId,
+              role_id: entry.roleId,
+              slot: entry.slot,
+            })),
+          )
+          .execute();
+      }
+      const stored = (await this.#readOrThrow(trx, plateId)).versions.find((v) => v.id === row.id);
+      if (stored === undefined) throw new Error('The new version is missing');
+      return stored;
+    });
+  }
+
+  /** One version by its id, with its plate's id; null when there is none. */
+  async version(versionId: string): Promise<(StoredPlateVersion & { plateId: string }) | null> {
+    const row = await this.#db
+      .selectFrom('plate_versions')
+      .select('plate_id')
+      .where('id', '=', versionId)
+      .executeTakeFirst();
+    if (row === undefined) return null;
+    const plate = await this.#read(this.#db, row.plate_id);
+    const version = plate?.versions.find((v) => v.id === versionId);
+    return version === undefined ? null : { ...version, plateId: row.plate_id };
+  }
+
+  /** Gives a version its sliced file (consumer `plate_version`, role `original`). */
+  async attachFile(versionId: string, sha256: string): Promise<void> {
+    await this.#db.transaction().execute(async (trx) => {
+      await this.#files.attach(trx, {
+        sha256,
+        consumer: 'plate_version',
+        refId: versionId,
+        role: 'original',
+      });
+    });
+  }
+
+  async #checkPrinterProfile(trx: Transaction<Database>, id: string): Promise<void> {
+    const profile = await trx
+      .selectFrom('printer_profiles')
+      .select('id')
+      .where('id', '=', id)
+      .forShare()
+      .executeTakeFirst();
+    if (profile === undefined) {
+      throw new CatalogRuleError('unknown_printer_profile', 'No such printer profile');
+    }
+  }
+
+  async #lock(trx: Transaction<Database>, id: string): Promise<Selectable<PlatesTable>> {
+    const plate = await trx
+      .selectFrom('plates')
+      .selectAll()
+      .where('id', '=', id)
+      .forUpdate()
+      .executeTakeFirst();
+    if (plate === undefined) throw new CatalogRuleError('not_found', 'No such plate');
+    return plate;
+  }
+
+  async #readOrThrow(db: Db, id: string): Promise<PlateWithVersions> {
+    const plate = await this.#read(db, id);
+    if (plate === null) throw new CatalogRuleError('not_found', 'No such plate');
+    return plate;
+  }
+
+  async #read(db: Db, id: string): Promise<PlateWithVersions | null> {
+    const row = await db.selectFrom('plates').selectAll().where('id', '=', id).executeTakeFirst();
+    if (row === undefined) return null;
+    const versionRows = await db
+      .selectFrom('plate_versions')
+      .selectAll()
+      .where('plate_id', '=', id)
+      .orderBy('number')
+      .execute();
+    const ids = versionRows.map((version) => version.id);
+    const [yields, slots, roles, files] =
+      ids.length === 0
+        ? [[], [], [], []]
+        : await Promise.all([
+            db
+              .selectFrom('plate_version_parts')
+              .selectAll()
+              .where('version_id', 'in', ids)
+              .execute(),
+            db
+              .selectFrom('plate_version_slots')
+              .selectAll()
+              .where('version_id', 'in', ids)
+              .orderBy('slot')
+              .execute(),
+            db
+              .selectFrom('plate_version_roles')
+              .selectAll()
+              .where('version_id', 'in', ids)
+              .execute(),
+            db
+              .selectFrom('file_usage')
+              .select('ref_id')
+              .where('consumer', '=', 'plate_version')
+              .where('role', '=', 'original')
+              .where('ref_id', 'in', ids)
+              .execute(),
+          ]);
+    const parts = await partsById(db, [...new Set(yields.map((entry) => entry.part_id))]);
+    const withFile = new Set(files.map((file) => file.ref_id));
+    const versions = versionRows.map((version): StoredPlateVersion => {
+      const stored: PlateVersion = {
+        id: version.id,
+        number: version.number,
+        createdAt: version.created_at,
+        durationS: version.duration_s,
+        bedTempC: version.bed_temp_c,
+        yields: Object.fromEntries(
+          yields
+            .filter((entry) => entry.version_id === version.id)
+            .map((entry) => [entry.part_id, entry.count]),
+        ),
+        slots: slots
+          .filter((slot) => slot.version_id === version.id)
+          .map((slot) => ({
+            slot: slot.slot,
+            filamentProfileId: slot.filament_profile_id,
+            grams: Number(slot.grams),
+          })),
+        roles: roles
+          .filter((entry) => entry.version_id === version.id)
+          .map((entry) => ({ partId: entry.part_id, roleId: entry.role_id, slot: entry.slot })),
+        hasFile: withFile.has(version.id),
+      };
+      return { ...stored, unmapped: unmappedRoles(stored, parts) };
+    });
+    return { ...toPlate(row), versions };
+  }
+}

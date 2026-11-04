@@ -48,6 +48,14 @@ import * as m0042 from './migrations/0042-printer-archive.ts';
 import * as m0043 from './migrations/0043-archive-permissions.ts';
 import * as m0044 from './migrations/0044-notification-group.ts';
 import * as m0045 from './migrations/0045-notification-closing.ts';
+import * as m0046 from './migrations/0046-catalog.ts';
+import * as m0047 from './migrations/0047-external-services.ts';
+import * as m0048 from './migrations/0048-colours.ts';
+import * as m0049 from './migrations/0049-plates.ts';
+import * as m0050 from './migrations/0050-orders.ts';
+import * as m0051 from './migrations/0051-stock.ts';
+import * as m0052 from './migrations/0052-spoolman-login.ts';
+import * as m0053 from './migrations/0053-batch-numbers.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -106,6 +114,14 @@ const MIGRATIONS: Record<string, Migration> = {
   '0043-archive-permissions': m0043,
   '0044-notification-group': m0044,
   '0045-notification-closing': m0045,
+  '0046-catalog': m0046,
+  '0047-external-services': m0047,
+  '0048-colours': m0048,
+  '0049-plates': m0049,
+  '0050-orders': m0050,
+  '0051-stock': m0051,
+  '0052-spoolman-login': m0052,
+  '0053-batch-numbers': m0053,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

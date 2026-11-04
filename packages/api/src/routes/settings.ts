@@ -437,6 +437,18 @@ const FARM_FIELDS = {
     description:
       'The colour a camera light shines in when the manager turns it on, as `#rrggbb`; `#ffffff` is white. A light that has one colour ignores it. A light may carry its own value.',
   },
+  colourMatchDeltaE: {
+    type: 'number',
+    ...decimalBounds('colourMatchDeltaE'),
+    description:
+      "How far a filament's colour may be from a hex value in a colour rule of the kind 'close to a colour', as a CIEDE2000 difference, in steps of 0.5. 1 is barely visible; 10 is a clearly different shade. An order may have its own value.",
+  },
+  stockFeature: {
+    type: 'string',
+    enum: choices('stockFeature'),
+    description:
+      'Whether the farm keeps stock of spare parts: `on` or `off`. Off hides stock, makes orders print every part new and refuses writes to stock; the stored stock stays and counts again when it is on.',
+  },
 } satisfies Record<SettingKey, Field>;
 /** The same fields looked up by a key that is only known at run time. */
 const FIELDS: Record<SettingKey, Field> = FARM_FIELDS;
@@ -562,6 +574,8 @@ const AllSettings = Type.Object({
   lightControl: field('lightControl'),
   lightBrightnessPct: field('lightBrightnessPct'),
   lightColour: field('lightColour'),
+  colourMatchDeltaE: field('colourMatchDeltaE'),
+  stockFeature: field('stockFeature'),
 });
 /**
  * Settings a person cannot override: the farm's, a printer model's and a printer's, and the
@@ -609,6 +623,8 @@ const FARM_ONLY = [
   'lightControl',
   'lightBrightnessPct',
   'lightColour',
+  'colourMatchDeltaE',
+  'stockFeature',
 ] as const satisfies readonly SettingKey[];
 /** Settings only a person has; the farm has no value for them. */
 const PERSONAL = [
@@ -687,6 +703,8 @@ const AllChanges = Type.Object({
   lightControl: nullable('lightControl'),
   lightBrightnessPct: nullable('lightBrightnessPct'),
   lightColour: nullable('lightColour'),
+  colourMatchDeltaE: nullable('colourMatchDeltaE'),
+  stockFeature: nullable('stockFeature'),
 });
 const FarmChanges = Type.Omit(AllChanges, PERSONAL);
 const OverrideChanges = Type.Omit(AllChanges, FARM_ONLY);

@@ -252,6 +252,7 @@ export class SchedulerInputs {
       plates: [],
       queues: [],
       orders: [],
+      spareSpools: [],
       powerSources: [],
       powerHolds: [],
       presence: stored.presence,

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { countsOf } from '../candidates.ts';
 import { roundsFor } from '../rounds.ts';
 import {
   exampleTime,
@@ -44,7 +45,7 @@ describe('the worked example', () => {
       ['Toys', 2],
     ]);
     expect(
-      input.orders.map((order) => [order.name, order.queueId, order.priority, order.remaining]),
+      input.orders.map((order) => [order.name, order.queueId, order.priority, countsOf(order)]),
     ).toEqual([
       ['Cat wands', 'wands', 1, { handle: 32 }],
       ['Laser mice', 'toys', 1, { 'mouse-shell': 48 }],

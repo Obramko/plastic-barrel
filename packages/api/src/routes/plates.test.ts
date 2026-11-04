@@ -1,0 +1,117 @@
+import { rectangleBed } from '@plastic-barrel/core';
+import { type SeededCatalog, seedCatalog } from '@plastic-barrel/db/testing';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createTestApp, type TestApp } from '../test-app.ts';
+
+let t: TestApp;
+let admin: string;
+let operator: string;
+let seeded: SeededCatalog;
+
+beforeAll(async () => {
+  t = await createTestApp();
+  await t.createUser('whiskers', 'purr-purr', ['admin']);
+  await t.createUser('mittens', 'mew-mew-mew', ['operator']);
+  admin = await t.login('whiskers', 'purr-purr');
+  operator = await t.login('mittens', 'mew-mew-mew');
+  seeded = await seedCatalog(t.database.db, t.files);
+});
+
+afterAll(async () => {
+  await t?.close();
+});
+
+const send = (
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+  url: string,
+  session: string,
+  payload?: Record<string, unknown>,
+) =>
+  t.app.inject({
+    method,
+    url,
+    cookies: { pb_session: session },
+    ...(payload === undefined ? {} : { payload }),
+  });
+
+describe('plate routes', () => {
+  it('reads plates with their versions, slots and unmapped colours, never a colour', async () => {
+    const list = await send('GET', '/api/plates', operator);
+    expect(list.statusCode).toBe(200);
+    expect(list.json().map((plate: { name: string }) => plate.name)).toEqual([
+      'Feather clips',
+      'Laser mice',
+      'Wand handles x4',
+    ]);
+    const mice = (await send('GET', `/api/plates/${seeded.plates.mice}`, operator)).json();
+    expect(mice.versions[0]).toMatchObject({
+      number: 1,
+      hasFile: true,
+      slots: [{ slot: 0, filamentProfileId: seeded.profiles.pla, grams: 36 }],
+      unmapped: [{ partId: seeded.parts.mouse, roleId: seeded.roles.ears }],
+    });
+    expect(JSON.stringify(mice)).not.toMatch(/colourHex|"colour"/);
+  });
+
+  it('the API has no route that creates a plate or a version', async () => {
+    expect((await send('POST', '/api/plates', admin, { name: 'New' })).statusCode).toBe(404);
+    expect(
+      (await send('POST', `/api/plates/${seeded.plates.mice}/versions`, admin, {})).statusCode,
+    ).toBe(404);
+  });
+
+  it('renames, tags and archives a plate with catalog.manage', async () => {
+    const refused = await send('PATCH', `/api/plates/${seeded.plates.handles}`, operator, {
+      archived: true,
+    });
+    expect(refused.statusCode).toBe(403);
+    const changed = await send('PATCH', `/api/plates/${seeded.plates.handles}`, admin, {
+      name: 'Wand handles x4 (fast)',
+      requiredTags: ['small'],
+      archived: true,
+    });
+    expect(changed.json()).toMatchObject({
+      name: 'Wand handles x4 (fast)',
+      requiredTags: ['small'],
+      archived: true,
+    });
+    const deleted = await send('DELETE', `/api/plates/${seeded.plates.handles}`, admin);
+    expect(deleted.statusCode).toBe(409);
+    expect(deleted.json().code).toBe('plate_has_versions');
+  });
+
+  it('changing the printer profile answers 409 material_mismatch for a clash', async () => {
+    const model = await t.models.createModel({
+      vendor: 'Whisker Works',
+      name: 'Cat 300',
+      bed: { polygon: rectangleBed(300, 300), exclude: [], maxHeight: 300 },
+    });
+    const big = (await t.models.createProfile({ modelId: model.id, name: 'Cat 300 0.6' })).id;
+    await t.colours.createProfile({
+      name: 'Cat PLA Basic',
+      printerProfileId: big,
+      material: 'PETG',
+    });
+    const clash = await send('PUT', `/api/plates/${seeded.plates.clips}/printer-profile`, admin, {
+      printerProfileId: big,
+    });
+    expect(clash.statusCode).toBe(409);
+    expect(clash.json().code).toBe('material_mismatch');
+    const other = (await t.models.createProfile({ modelId: model.id, name: 'Cat 300 0.4' })).id;
+    const moved = await send('PUT', `/api/plates/${seeded.plates.clips}/printer-profile`, admin, {
+      printerProfileId: other,
+    });
+    expect(moved.statusCode).toBe(200);
+    expect(moved.json().printerProfileId).toBe(other);
+  });
+
+  it('a printer profile with plates cannot be deleted', async () => {
+    const response = await send(
+      'DELETE',
+      `/api/printer-profiles/${seeded.printerProfileId}`,
+      admin,
+    );
+    expect(response.statusCode).toBe(409);
+    expect(response.json().code).toBe('profile_in_use');
+  });
+});

@@ -959,7 +959,14 @@ describe('Moonraker adapter host details and config files', () => {
       await waitFor(online, 'online');
       await until(() => spoolEvents(events).length > 0, 'a spool');
       expect(spoolEvents(events)).toEqual([
-        { id: '7', material: 'PLA', colour: 'FF8800', remainingG: 640, initialG: 1000 },
+        {
+          id: '7',
+          filamentId: '1',
+          material: 'PLA',
+          colour: 'FF8800',
+          remainingG: 640,
+          initialG: 1000,
+        },
       ]);
       expect(sim.received.map((r) => r.method)).toContain('server.spoolman.get_spool_id');
       expect(sim.received.filter((r) => r.method === 'server.spoolman.proxy')).toEqual([

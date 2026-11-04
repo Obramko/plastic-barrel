@@ -151,7 +151,7 @@ describe('personalisation: the order of the Needs you groups', () => {
       within(tabs)
         .getAllByRole('tab')
         .map((tab) => tab.textContent),
-    ).toEqual(['General', 'Maintenance', 'Personalisation']);
+    ).toEqual(['General', 'Maintenance', 'Personalisation', 'External services']);
     expect(within(tabs).getByRole('tab', { name: 'Personalisation' })).toHaveAttribute(
       'aria-selected',
       'true',

@@ -71,6 +71,7 @@ function printer(
     coolingS: 0,
     spool: {
       id: `spool-${name.toLowerCase()}`,
+      filamentId: 'orange-pla',
       material: 'PLA',
       colour: 'orange',
       remainingG: spoolG,
@@ -101,12 +102,12 @@ function plate(
     name,
     profileId: PROFILE,
     requiredTags,
-    material: 'PLA',
-    colour: 'orange',
     durationS: minutes * MIN,
     filamentG,
     bedTempC: 60,
     yields,
+    slots: [{ slot: 0, compatibleFilamentIds: ['orange-pla'], material: 'PLA', filamentG }],
+    roles: Object.keys(yields).map((partId) => ({ partId, roleId: `${partId}:colour`, slot: 0 })),
   };
 }
 
@@ -123,6 +124,7 @@ function farmSetup(): FarmSetup {
       { id: 'toys', name: 'Toys', priority: 2, partsOrder: 'balanced_kits', printerIds: [] },
     ],
     powerSources: [{ id: 'inverter', locationId: LOCATION, name: 'Inverter', capacity: 4 }],
+    spareSpools: [],
     powerHolds: [],
     people: { whiskers: { name: 'Whiskers' } },
     farmValues: { intervalS: 90 * MIN, toleranceS: 20 * MIN, clearMaxS: 0, spoolChangeMaxS: 300 },
@@ -145,7 +147,14 @@ function order(
   remaining: Record<string, number>,
   deadline: Date | null = null,
 ): SchedulerOrder {
-  return { id, name, queueId, priority, deadline, remaining };
+  return {
+    id,
+    name,
+    queueId,
+    priority,
+    deadline,
+    demand: Object.entries(remaining).map(([partId, count]) => ({ partId, count, roles: [] })),
+  };
 }
 
 function stretch(userId: string | null, from: Date, to: Date): Presence {

@@ -1,0 +1,257 @@
+import { Readable } from 'node:stream';
+import { rectangleBed } from '@plastic-barrel/core';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { CatalogRuleError } from './catalog-errors.ts';
+import { ColourRepository } from './colours.ts';
+import { PartRepository } from './parts.ts';
+import { PLATE_FILE_KIND, PlateRepository } from './plates.ts';
+import { PrinterModelRepository } from './printer-models.ts';
+import {
+  createTestDatabase,
+  createTestFiles,
+  type TestDatabase,
+  type TestFiles,
+} from './test-db.ts';
+
+let test: TestDatabase;
+let storage: TestFiles;
+let plates: PlateRepository;
+let parts: PartRepository;
+let colours: ColourRepository;
+let luna: string;
+let tiger: string;
+let basic: string;
+
+beforeAll(async () => {
+  test = await createTestDatabase();
+  storage = await createTestFiles(test.db);
+  plates = new PlateRepository(test.db, storage.files);
+  parts = new PartRepository(test.db, storage.files);
+  colours = new ColourRepository(test.db);
+  const models = new PrinterModelRepository(test.db, storage.files);
+  const bed = { polygon: rectangleBed(220, 220), exclude: [], maxHeight: 250 };
+  const model = await models.createModel({ vendor: 'Whisker Works', name: 'Cat 220', bed });
+  luna = (await models.createProfile({ modelId: model.id, name: 'Luna 0.4' })).id;
+  tiger = (await models.createProfile({ modelId: model.id, name: 'Tiger 0.6' })).id;
+  basic = (
+    await colours.createProfile({ name: 'Cat PLA Basic', printerProfileId: luna, material: 'PLA' })
+  ).id;
+});
+
+afterAll(async () => {
+  await storage?.remove();
+  await test?.drop();
+});
+
+async function codeOf(work: Promise<unknown>): Promise<string | undefined> {
+  try {
+    await work;
+  } catch (error) {
+    if (error instanceof CatalogRuleError) return error.code;
+    throw error;
+  }
+  return undefined;
+}
+
+async function gcode(text: string): Promise<string> {
+  return (await storage.files.put(Readable.from([Buffer.from(text)]), PLATE_FILE_KIND)).sha256;
+}
+
+describe('PlateRepository', () => {
+  it('a plate without a printer profile is refused', async () => {
+    expect(
+      await codeOf(
+        plates.create({
+          name: 'Ghost plate',
+          printerProfileId: '00000000-0000-4000-8000-000000000000',
+          requiredTags: [],
+        }),
+      ),
+    ).toBe('unknown_printer_profile');
+  });
+
+  it('stores versions with their map, and only one with a file is printable', async () => {
+    const handle = await parts.create('Handle');
+    const plate = await plates.create({
+      name: 'Wand handles x4',
+      printerProfileId: luna,
+      requiredTags: ['small'],
+    });
+    const first = await plates.addVersion(plate.id, {
+      yields: { [handle.id]: 4 },
+      slots: [{ slot: 0, filamentProfileId: basic, grams: 42.5 }],
+      durationS: 5400,
+      bedTempC: 60,
+    });
+    expect(first).toMatchObject({
+      number: 1,
+      hasFile: false,
+      roles: [{ partId: handle.id, roleId: handle.roles[0]?.id, slot: 0 }],
+      slots: [{ slot: 0, filamentProfileId: basic, grams: 42.5 }],
+    });
+    await plates.attachFile(first.id, await gcode('; cat wand handles\nG28\n'));
+    const read = await plates.get(plate.id);
+    expect(read?.versions.map((v) => [v.number, v.hasFile])).toEqual([[1, true]]);
+    expect(read).toMatchObject({
+      name: 'Wand handles x4',
+      requiredTags: ['small'],
+      archived: false,
+    });
+  });
+
+  it('a version that leaves a colour unmapped is refused, and a mapped one copies on', async () => {
+    const mouse = await parts.create('Laser mouse');
+    const body = mouse.roles[0];
+    if (body === undefined) throw new Error('no role');
+    await parts.renameRole(mouse.id, body.id, 'body');
+    const withEars = await parts.addRole(mouse.id, 'ears');
+    const ears = withEars.roles[1];
+    if (ears === undefined) throw new Error('no ears');
+    const plate = await plates.create({
+      name: 'Laser mice',
+      printerProfileId: luna,
+      requiredTags: [],
+    });
+    const slots = [
+      { slot: 0, filamentProfileId: basic, grams: 20 },
+      { slot: 1, filamentProfileId: basic, grams: 4 },
+    ];
+    expect(await codeOf(plates.addVersion(plate.id, { yields: { [mouse.id]: 2 }, slots }))).toBe(
+      'role_unmapped',
+    );
+    const roles = [
+      { partId: mouse.id, roleId: body.id, slot: 0 },
+      { partId: mouse.id, roleId: ears.id, slot: 1 },
+    ];
+    await plates.addVersion(plate.id, { yields: { [mouse.id]: 2 }, slots, roles });
+    const second = await plates.addVersion(plate.id, { yields: { [mouse.id]: 3 }, slots });
+    expect(second.roles).toEqual(roles);
+    expect(await codeOf(parts.removeRole(mouse.id, ears.id))).toBe('in_use');
+    expect(await codeOf(parts.delete(mouse.id))).toBe('in_use');
+  });
+
+  it('a slot with a profile of another printer profile is refused foreign_profile', async () => {
+    const clip = await parts.create('Feather clip A');
+    const plate = await plates.create({ name: 'Clips', printerProfileId: tiger, requiredTags: [] });
+    expect(
+      await codeOf(
+        plates.addVersion(plate.id, {
+          yields: { [clip.id]: 6 },
+          slots: [{ slot: 0, filamentProfileId: basic, grams: 10 }],
+        }),
+      ),
+    ).toBe('foreign_profile');
+  });
+
+  it('the plate read says which versions leave a new colour unmapped', async () => {
+    const ball = await parts.create('Bell ball');
+    const plate = await plates.create({
+      name: 'Bell balls',
+      printerProfileId: luna,
+      requiredTags: [],
+    });
+    await plates.addVersion(plate.id, {
+      yields: { [ball.id]: 8 },
+      slots: [{ slot: 0, filamentProfileId: basic, grams: 15 }],
+    });
+    const named = await parts.renameRole(ball.id, ball.roles[0]?.id ?? '', 'shell');
+    const withBell = await parts.addRole(named.id, 'bell');
+    const read = await plates.get(plate.id);
+    expect(read?.versions[0]?.unmapped).toEqual([
+      { partId: ball.id, roleId: withBell.roles[1]?.id },
+    ]);
+  });
+
+  it('renames, tags, archives, lists and deletes a plate without versions', async () => {
+    const plate = await plates.create({
+      name: 'Scratching post',
+      printerProfileId: luna,
+      requiredTags: [],
+    });
+    const changed = await plates.update(plate.id, {
+      name: 'Scratching post base',
+      requiredTags: ['large'],
+      archived: true,
+    });
+    expect(changed).toMatchObject({
+      name: 'Scratching post base',
+      requiredTags: ['large'],
+      archived: true,
+    });
+    expect((await plates.list({ archived: true })).map((p) => p.id)).toContain(plate.id);
+    expect((await plates.list({ archived: false })).map((p) => p.id)).not.toContain(plate.id);
+    await plates.delete(plate.id);
+    expect(await plates.get(plate.id)).toBeNull();
+    const used = (await plates.list()).find((p) => p.name === 'Wand handles x4');
+    expect(await codeOf(plates.delete(used?.id ?? ''))).toBe('in_use');
+  });
+
+  it('changing the printer profile moves every slot to the profile of the same name and creates a missing one without links', async () => {
+    const clip = await parts.create('Feather clip B');
+    const petg = await colours.createProfile({
+      name: 'Cat PETG',
+      printerProfileId: luna,
+      material: 'PETG',
+    });
+    await colours.linkProfile(petg.id, ['7']);
+    const plate = await plates.create({
+      name: 'Clips B',
+      printerProfileId: luna,
+      requiredTags: ['small'],
+    });
+    await plates.addVersion(plate.id, {
+      yields: { [clip.id]: 6 },
+      slots: [{ slot: 0, filamentProfileId: petg.id, grams: 10 }],
+    });
+    const moved = await plates.changePrinterProfile(plate.id, tiger);
+    expect(moved).toMatchObject({ printerProfileId: tiger, requiredTags: ['small'] });
+    const onTiger = await colours.listProfiles({ printerProfileId: tiger });
+    const created = onTiger.find((p) => p.name === 'Cat PETG');
+    expect(created).toMatchObject({ material: 'PETG', filamentIds: [] });
+    expect(moved.versions[0]?.slots[0]?.filamentProfileId).toBe(created?.id);
+    expect((await colours.getProfile(petg.id))?.filamentIds).toEqual(['7']);
+  });
+
+  it('changing the printer profile keeps the links of a profile that already exists', async () => {
+    const clip = await parts.create('Feather clip C');
+    const existing = await colours.createProfile({
+      name: 'Cat PLA Basic',
+      printerProfileId: tiger,
+      material: 'PLA',
+    });
+    await colours.linkProfile(existing.id, ['1', '2']);
+    const plate = await plates.create({
+      name: 'Clips C',
+      printerProfileId: luna,
+      requiredTags: [],
+    });
+    await plates.addVersion(plate.id, {
+      yields: { [clip.id]: 6 },
+      slots: [{ slot: 0, filamentProfileId: basic, grams: 10 }],
+    });
+    const moved = await plates.changePrinterProfile(plate.id, tiger);
+    expect(moved.versions[0]?.slots[0]?.filamentProfileId).toBe(existing.id);
+    expect((await colours.getProfile(existing.id))?.filamentIds).toEqual(['1', '2']);
+  });
+
+  it('a same-named profile of another material refuses the change', async () => {
+    const clip = await parts.create('Feather clip D');
+    const silk = await colours.createProfile({
+      name: 'Cat Silk',
+      printerProfileId: luna,
+      material: 'PLA',
+    });
+    await colours.createProfile({ name: 'Cat Silk', printerProfileId: tiger, material: 'PETG' });
+    const plate = await plates.create({
+      name: 'Clips D',
+      printerProfileId: luna,
+      requiredTags: [],
+    });
+    await plates.addVersion(plate.id, {
+      yields: { [clip.id]: 6 },
+      slots: [{ slot: 0, filamentProfileId: silk.id, grams: 10 }],
+    });
+    expect(await codeOf(plates.changePrinterProfile(plate.id, tiger))).toBe('material_mismatch');
+    expect((await plates.get(plate.id))?.printerProfileId).toBe(luna);
+  });
+});

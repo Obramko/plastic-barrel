@@ -275,6 +275,24 @@ export interface FarmHooks {
    * the light and the printers it serves; clients read the light again.
    */
   lightChanged: AsyncParallelHook<[LightChange]>;
+  /**
+   * The farm's Spoolman was added, changed or removed (M2a plan R2a); every printer was checked
+   * against it again before this runs.
+   */
+  spoolmanChanged: AsyncParallelHook<[SpoolmanChange]>;
+  /**
+   * An order or its batches changed: created, changed, paused, resumed, cancelled, a batch opened,
+   * completed, reopened or closed, or a batch took or released stock (M2a spec 6, plan R26). The
+   * scheduler's loop listens for it.
+   */
+  orderChanged: AsyncParallelHook<[{ orderId: string }]>;
+  /** Stock of a part changed: a lot of it was made, moved or corrected (M2a spec 6). */
+  stockChanged: AsyncParallelHook<[{ partId: string }]>;
+}
+
+/** What the farm's Spoolman is after a change: `configured` is false once it was removed. */
+export interface SpoolmanChange {
+  configured: boolean;
 }
 
 /** Which light changed, and which printers it serves. */
@@ -298,6 +316,9 @@ export function createFarmHooks(): FarmHooks {
     presenceChanged: new AsyncParallelHook(['change']),
     beforeStart: new AsyncSeriesBailHook(['context']),
     lightChanged: new AsyncParallelHook(['change']),
+    spoolmanChanged: new AsyncParallelHook(['change']),
+    orderChanged: new AsyncParallelHook(['change']),
+    stockChanged: new AsyncParallelHook(['change']),
   };
 }
 

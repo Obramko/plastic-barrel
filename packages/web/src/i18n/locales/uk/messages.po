@@ -16,10 +16,71 @@ msgstr "— встановлено користувачем {by}"
 msgid "{0, plural, one {# core} other {# cores}}"
 msgstr "{0, plural, one {# ядро} few {# ядра} many {# ядер} other {# ядра}}"
 
+#. placeholder {0}: rule.values.length
+#: src/features/production/OrderDetail.tsx
+msgid "{0, plural, one {# exact filament} other {# exact filaments}}"
+msgstr "{0, plural, one {# конкретний філамент} few {# конкретні філаменти} many {# конкретних філаментів} other {# конкретного філаменту}}"
+
+#. placeholder {0}: rows.length
+#: src/features/production/RulePreview.tsx
+msgid "{0, plural, one {# filament} other {# filaments}}"
+msgstr "{0, plural, one {# філамент} few {# філаменти} many {# філаментів} other {# філаменту}}"
+
+#. placeholder {0}: row.spools.length
+#: src/features/production/RulePreview.tsx
+msgid "{0, plural, one {# spool} other {# spools}}"
+msgstr "{0, plural, one {# котушка} few {# котушки} many {# котушок} other {# котушки}}"
+
+#. placeholder {0}: rows.length - SHOWN
+#: src/features/production/RulePreview.tsx
+msgid "{0, plural, one {And # more filament.} other {And # more filaments.}}"
+msgstr "{0, plural, one {І ще # філамент.} few {І ще # філаменти.} many {І ще # філаментів.} other {І ще # філаменту.}}"
+
+#. placeholder {0}: ignored.length
+#: src/features/production/PlateDetail.tsx
+msgid "{0, plural, one {Version {ignoredList} does not say which slot prints it, so the scheduler ignores it.} other {Versions {ignoredList} do not say which slot prints it, so the scheduler ignores them.}}"
+msgstr "{0, plural, one {Версія {ignoredList} не вказує, який слот його друкує, тож планувальник її ігнорує.} few {Версії {ignoredList} не вказують, який слот його друкує, тож планувальник їх ігнорує.} many {Версії {ignoredList} не вказують, який слот його друкує, тож планувальник їх ігнорує.} other {Версії {ignoredList} не вказують, який слот його друкує, тож планувальник їх ігнорує.}}"
+
+#. placeholder {0}: mapping.length
+#: src/features/production/PlateDetail.tsx
+msgid "{0, plural, one {Version {mappingList} says it.} other {Versions {mappingList} say it.}}"
+msgstr "{0, plural, one {Версія {mappingList} це вказує.} few {Версії {mappingList} це вказують.} many {Версії {mappingList} це вказують.} other {Версії {mappingList} це вказують.}}"
+
+#. placeholder {0}: Math.min(left, PAGE)
+#: src/features/spools/SpoolPicker.tsx
+msgid "{0, plural, other {Show # more}}"
+msgstr "{0, plural, one {Показати ще #} few {Показати ще #} many {Показати ще #} other {Показати ще #}}"
+
+#. placeholder {0}: profile.name
+#. placeholder {1}: selected.filament.name
+#: src/features/spools/SpoolPicker.tsx
+msgid "{0} accepts {1} from now on, on every plate that uses it. Needs permission to map filaments."
+msgstr "{0} прийматиме {1} відтепер, на кожній плиті, що його використовує. Потрібен дозвіл привʼязувати філаменти."
+
 #. placeholder {0}: time.duration(late)
 #: src/features/farm/NextVisit.tsx
 msgid "{0} ago"
 msgstr "{0} тому"
+
+#. placeholder {0}: Math.round(row.remainingG)
+#. placeholder {0}: Math.round(slot.grams)
+#. placeholder {0}: i18n.number(Math.round(rowGrams))
+#: src/features/production/PlateDetail.tsx
+#: src/features/production/RulePreview.tsx
+#: src/features/spools/SpoolPicker.tsx
+msgid "{0} g"
+msgstr "{0} г"
+
+#. placeholder {0}: i18n.number(Math.round(grams))
+#: src/features/production/RulePreview.tsx
+msgid "{0} g on hand"
+msgstr "{0} г у наявності"
+
+#. placeholder {0}: selected.filament.name
+#. placeholder {1}: profile.name
+#: src/features/spools/SpoolPicker.tsx
+msgid "{0} is not linked to {1}"
+msgstr "{0} не привʼязано до {1}"
 
 #. placeholder {0}: bytes(memory.usedKb * 1024)
 #. placeholder {1}: bytes(memory.totalKb * 1024)
@@ -33,6 +94,11 @@ msgstr "зайнято {0} з {1}"
 #: src/features/printer/HostPanel.tsx
 msgid "{0} of {1} used, {2} free"
 msgstr "зайнято {0} з {1}, вільно {2}"
+
+#. placeholder {0}: spool.material
+#: src/features/printer/SpoolCard.tsx
+msgid "{0}, {colourName}"
+msgstr "{0}, {colourName}"
 
 #. placeholder {0}: look.label
 #: src/features/farm/status.ts
@@ -56,6 +122,10 @@ msgstr "{0}, по ядрах {1}"
 msgid "{0}: {1}"
 msgstr "{0}: {1}"
 
+#: src/features/production/PartsView.tsx
+msgid "{active, plural, one {# part} other {# parts}}"
+msgstr "{active, plural, one {# деталь} few {# деталі} many {# деталей} other {# деталі}}"
+
 #: src/features/printer/ConfigHistory.tsx
 msgid "{added, plural, one {# line added} other {# lines added}}"
 msgstr "{added, plural, one {додано # рядок} few {додано # рядки} many {додано # рядків} other {додано # рядка}}"
@@ -68,13 +138,43 @@ msgstr "{amount} °C"
 msgid "{amount} mm"
 msgstr "{amount} мм"
 
+#: src/features/production/OrderForm.tsx
+msgid "{batches, plural, one {# batch} other {# batches}}"
+msgstr "{batches, plural, one {# партія} few {# партії} many {# партій} other {# партії}}"
+
+#: src/features/production/OrderDetail.tsx
+#: src/features/production/OrderForm.tsx
+msgid "{batchSize, plural, one {# kit} other {# kits}}"
+msgstr "{batchSize, plural, one {# комплекту} few {# комплекти} many {# комплектів} other {# комплекту}}"
+
+#: src/features/production/OrderDetail.tsx
+#: src/features/production/OrderForm.tsx
+msgid "{batchSize, plural, one {# part} other {# parts}}"
+msgstr "{batchSize, plural, one {# деталі} few {# деталі} many {# деталей} other {# деталі}}"
+
 #: src/features/archive/DeleteArchivedDialog.tsx
 msgid "{bedMeasurements, plural, one {# bed measurement} other {# bed measurements}}"
 msgstr "{bedMeasurements, plural, one {# вимірювання столу} few {# вимірювання столу} many {# вимірювань столу} other {# вимірювання столу}}"
 
+#: src/features/production/OrdersView.tsx
+msgid "{closed} of {total}"
+msgstr "{closed} із {total}"
+
+#: src/features/production/OrderDetail.tsx
+msgid "{closed} of {total} kits closed"
+msgstr "{closed} із {total} комплектів закрито"
+
+#: src/features/production/OrderDetail.tsx
+msgid "{closed} of {total} parts closed"
+msgstr "{closed} із {total} деталей закрито"
+
 #: src/features/archive/DeleteArchivedDialog.tsx
 msgid "{configVersions, plural, one {# configuration version} other {# configuration versions}}"
 msgstr "{configVersions, plural, one {# версія конфігурації} few {# версії конфігурації} many {# версій конфігурації} other {# версії конфігурації}}"
+
+#: src/features/production/ChangePrinterProfileDialog.tsx
+msgid "{count, plural, one {{name} has # version sliced for {currentName}. Its file may not print right on {targetName}.} other {{name} has # versions sliced for {currentName}. Their files may not print right on {targetName}.}}"
+msgstr "{count, plural, one {Плита «{name}» має # версію, нарізану під {currentName}. Її файл може надрукуватися неправильно на {targetName}.} few {Плита «{name}» має # версії, нарізані під {currentName}. Їхні файли можуть надрукуватися неправильно на {targetName}.} many {Плита «{name}» має # версій, нарізаних під {currentName}. Їхні файли можуть надрукуватися неправильно на {targetName}.} other {Плита «{name}» має # версії, нарізані під {currentName}. Їхні файли можуть надрукуватися неправильно на {targetName}.}}"
 
 #: src/features/farm/farmChanges.ts
 msgid "{count, plural, one {{names} would stand outside {placeName}. Move it first.} other {{names} would stand outside {placeName}. Move them first.}}"
@@ -122,6 +222,10 @@ msgstr "{count, plural, one {# принтер} few {# принтери} many {# 
 msgid "{count, plural, one {# second} other {# seconds}}"
 msgstr "{count, plural, one {# секунда} few {# секунди} many {# секунд} other {# секунди}}"
 
+#: src/features/production/LinkFilamentsDialog.tsx
+msgid "{count, plural, one {# selected} other {# selected}}"
+msgstr "{count, plural, one {Обрано #} few {Обрано #} many {Обрано #} other {Обрано #}}"
+
 #: src/features/notifications/texts.ts
 msgid "{count, plural, one {# unread} other {# unread}}"
 msgstr "{count, plural, one {# непрочитане} few {# непрочитані} many {# непрочитаних} other {# непрочитаного}}"
@@ -133,6 +237,10 @@ msgstr "{count, plural, one {# версія} few {# версії} many {# вер
 #: src/features/farm/WarningMark.tsx
 msgid "{count, plural, one {# warning} other {# warnings}}"
 msgstr "{count, plural, one {# попередження} few {# попередження} many {# попереджень} other {# попередження}}"
+
+#: src/features/production/LinkFilamentsDialog.tsx
+msgid "{count, plural, one {Link # filament} other {Link # filaments}}"
+msgstr "{count, plural, one {Привʼязати # філамент} few {Привʼязати # філаменти} many {Привʼязати # філаментів} other {Привʼязати # філаменту}}"
 
 #: src/features/farm/NeedsYou.tsx
 msgid "{count, plural, one {Mark # printer as checked?} other {Mark # printers as checked?}}"
@@ -154,21 +262,46 @@ msgstr "{day}, {time}"
 msgid "{deviation} over the {limit} limit"
 msgstr "{deviation}, межа {limit}"
 
+#: src/features/production/CloseBatchDialog.tsx
+msgid "{extraCount, plural, one {What happens to the # extra part} other {What happens to the # extra parts}}"
+msgstr "{extraCount, plural, one {Що буде з # зайвою деталлю} few {Що буде з # зайвими деталями} many {Що буде з # зайвими деталями} other {Що буде з # зайвої деталі}}"
+
 #: src/features/settings/Personalisation.tsx
 msgid "{farmStyle}, {farmPlaces}"
 msgstr "{farmStyle}, {farmPlaces}"
+
+#: src/features/settings/ExternalServices.tsx
+msgid "{filaments, plural, one {# filament} other {# filaments}}"
+msgstr "{filaments, plural, one {# філамент} few {# філаменти} many {# філаментів} other {# філаменту}}"
+
+#: src/features/production/StockView.tsx
+msgid "{free} free"
+msgstr "{free} вільних"
 
 #: src/features/farm/NeedsYou.tsx
 msgid "{held, plural, one {Leave the print on the bed: # printer waits until the hold ends.} other {Leave the prints on the beds: # printers wait until the hold ends.}}"
 msgstr "{held, plural, one {Залиште друк на столі: # принтер чекає до кінця заборони зняття.} few {Залиште друки на столах: # принтери чекають до кінця заборони зняття.} many {Залиште друки на столах: # принтерів чекають до кінця заборони зняття.} other {Залиште друки на столах: # принтера чекають до кінця заборони зняття.}}"
 
+#: src/features/production/StockView.tsx
+msgid "{held} held by batches"
+msgstr "{held} закріплено за партіями"
+
 #: src/features/models/OrcaPicker.tsx
 msgid "{hidden, plural, one {# pellet printer is hidden.} other {# pellet printers are hidden.}}"
 msgstr "{hidden, plural, one {# гранульний принтер приховано.} few {# гранульні принтери приховано.} many {# гранульних принтерів приховано.} other {# гранульного принтера приховано.}}"
 
+#: src/features/spools/SpoolPicker.tsx
+msgid "{hidden, plural, one {The material starts as the profile’s own. # spool of other materials is hidden by it.} other {The material starts as the profile’s own. # spools of other materials are hidden by it.}}"
+msgstr "{hidden, plural, one {Матеріал спочатку такий, як у профілю. # котушку інших матеріалів він ховає.} few {Матеріал спочатку такий, як у профілю. # котушки інших матеріалів він ховає.} many {Матеріал спочатку такий, як у профілю. # котушок інших матеріалів він ховає.} other {Матеріал спочатку такий, як у профілю. # котушки інших матеріалів він ховає.}}"
+
 #: src/app/ConnectionBanner.tsx
 msgid "{hours, plural, one {# h ago} other {# h ago}}"
 msgstr "{hours, plural, one {# год тому} few {# год тому} many {# год тому} other {# год тому}}"
+
+#. placeholder {0}: String(rest).padStart(2, '0')
+#: src/features/production/PlateDetail.tsx
+msgid "{hours} h {0}"
+msgstr "{hours} год {0}"
 
 #: src/app/ConnectionBanner.tsx
 msgid "{hours} h {minutes} min ago"
@@ -198,6 +331,10 @@ msgstr "{kioskCount, plural, one {# кіоск} few {# кіоски} many {# к�
 msgid "{language}, linked on {date}"
 msgstr "{language}, прив’язано {date}"
 
+#: src/features/printer/SpoolCard.tsx
+msgid "{left} g"
+msgstr "{left} г"
+
 #: src/features/archive/ArchiveDialog.tsx
 msgid "{light} goes dark until you pick another printer to switch it."
 msgstr "{light} не світитиме, доки ви не оберете інший принтер, який його вмикатиме."
@@ -205,6 +342,10 @@ msgstr "{light} не світитиме, доки ви не оберете ін�
 #: src/features/archive/DeleteArchivedDialog.tsx
 msgid "{log, plural, one {# log entry} other {# log entries}}"
 msgstr "{log, plural, one {# запис журналу} few {# записи журналу} many {# записів журналу} other {# запису журналу}}"
+
+#: src/features/production/PartDetail.tsx
+msgid "{lotCount, plural, one {# stock lot} other {# stock lots}}"
+msgstr "{lotCount, plural, one {# пачці на складі} few {# пачках на складі} many {# пачках на складі} other {# пачці на складі}}"
 
 #: src/app/ConnectionBanner.tsx
 msgid "{minutes, plural, one {# min ago} other {# min ago}}"
@@ -233,6 +374,10 @@ msgstr "{models, plural, one {# модель} few {# моделі} many {# мо�
 #: src/features/archive/RestoreDialog.tsx
 msgid "{name} comes back without a place and needs a check before it prints on its own."
 msgstr "{name} повернеться без місця, і перед самостійним друком його треба перевірити."
+
+#: src/features/printer/SpoolCard.tsx
+msgid "{name} has no known filament"
+msgstr "Для {name} невідомий філамент"
 
 #: src/features/farm/NextVisit.tsx
 msgid "{name} is on the way since {since}"
@@ -264,6 +409,14 @@ msgstr "{names} залишаться без ролі й нічого не бач
 msgid "{next} was reported by {by} on {day} at {time} and is not used until you accept it."
 msgstr "Ім’я {next} надійшло від {by} {day} о {time} і не використовується, доки ви його не приймете."
 
+#: src/features/production/OrderDetail.tsx
+msgid "{notOpened, plural, one {The last # kit is not opened yet.} other {The last # kits are not opened yet.}}"
+msgstr "{notOpened, plural, one {Останній # комплект ще не відкрито.} few {Останні # комплекти ще не відкрито.} many {Останні # комплектів ще не відкрито.} other {Останні # комплекту ще не відкрито.}}"
+
+#: src/features/production/OrderDetail.tsx
+msgid "{notOpened, plural, one {The last # part is not opened yet.} other {The last # parts are not opened yet.}}"
+msgstr "{notOpened, plural, one {Остання # деталь ще не відкрита.} few {Останні # деталі ще не відкрито.} many {Останні # деталей ще не відкрито.} other {Останні # деталі ще не відкрито.}}"
+
 #: src/features/settings/BedLevelSettings.tsx
 msgid "{number, plural, =1 {every day} other {every # days}}"
 msgstr "{number, plural, =1 {щодня} one {кожні # день} few {кожні # дні} many {кожні # днів} other {кожні # дня}}"
@@ -271,6 +424,10 @@ msgstr "{number, plural, =1 {щодня} one {кожні # день} few {кож
 #: src/features/farm/FarmEdit.tsx
 msgid "{only} stays on the farm without a place."
 msgstr "{only} залишиться на фермі без місця."
+
+#: src/features/production/OrderDetail.tsx
+msgid "{openCount, plural, one {# is open.} other {# are open.}}"
+msgstr "{openCount, plural, one {# відкрита.} few {# відкриті.} many {# відкритих.} other {# відкритої.}}"
 
 #: src/features/access/RolesPanel.tsx
 msgid "{people} and {kiosks} have this role."
@@ -293,9 +450,29 @@ msgstr "У місці «{placeName}» немає вільних комірок. 
 msgid "{printed} of {estimate}"
 msgstr "{printed} з {estimate}"
 
+#: src/features/production/PartDetail.tsx
+msgid "{productCount, plural, one {# product} other {# products}}"
+msgstr "{productCount, plural, one {# виробі} few {# виробах} many {# виробах} other {# виробі}}"
+
 #: src/features/models/OrcaPicker.tsx
 msgid "{profiles, plural, one {# profile} other {# profiles}}"
 msgstr "{profiles, plural, one {# профіль} few {# профілі} many {# профілів} other {# профілю}}"
+
+#: src/features/production/OrderDetail.tsx
+msgid "{quantity, plural, one {Closed: # kit boxed.} other {Closed: # kits boxed.}}"
+msgstr "{quantity, plural, one {Закрито: # комплект у коробці.} few {Закрито: # комплекти в коробці.} many {Закрито: # комплектів у коробці.} other {Закрито: # комплекту в коробці.}}"
+
+#: src/features/production/OrderDetail.tsx
+msgid "{quantity, plural, one {Closed: # part boxed.} other {Closed: # parts boxed.}}"
+msgstr "{quantity, plural, one {Закрито: # деталь у коробці.} few {Закрито: # деталі в коробці.} many {Закрито: # деталей у коробці.} other {Закрито: # деталі в коробці.}}"
+
+#: src/features/production/CloseBatchDialog.tsx
+msgid "{quantity, plural, one {The # kit goes into the box.} other {The # kits go into the box.}}"
+msgstr "{quantity, plural, one {# комплект іде в коробку.} few {# комплекти ідуть у коробку.} many {# комплектів ідуть у коробку.} other {# комплекту йде в коробку.}}"
+
+#: src/features/production/CloseBatchDialog.tsx
+msgid "{quantity, plural, one {The # part goes into the box.} other {The # parts go into the box.}}"
+msgstr "{quantity, plural, one {# деталь іде в коробку.} few {# деталі ідуть у коробку.} many {# деталей ідуть у коробку.} other {# деталі йде в коробку.}}"
 
 #: src/features/printer/panels.tsx
 msgid "{reason}. It stays out of auto until someone has looked at it."
@@ -305,9 +482,18 @@ msgstr "{reason}. Принтер не працюватиме в автомати
 msgid "{removed, plural, one {# line removed} other {# lines removed}}"
 msgstr "{removed, plural, one {вилучено # рядок} few {вилучено # рядки} many {вилучено # рядків} other {вилучено # рядка}}"
 
+#: src/features/production/PlateDetail.tsx
+msgid "{rest} min"
+msgstr "{rest} хв"
+
 #: src/features/access/RolesPanel.tsx
 msgid "{rest} more"
 msgstr "ще {rest}"
+
+#: src/features/production/RulePreview.tsx
+#: src/features/settings/ExternalServices.tsx
+msgid "{spools, plural, one {# spool} other {# spools}}"
+msgstr "{spools, plural, one {# котушка} few {# котушки} many {# котушок} other {# котушки}}"
 
 #: src/features/printer/ConfigHistory.tsx
 msgid "{takenAt} · removed"
@@ -339,6 +525,10 @@ msgstr "{total, plural, one {# принтер поза фермою. Його і
 msgid "{total, plural, one {# printer, {online} online} other {# printers, {online} online}}"
 msgstr "{total, plural, one {# принтер, {online} на зв’язку} few {# принтери, {online} на зв’язку} many {# принтерів, {online} на зв’язку} other {# принтера, {online} на зв’язку}}"
 
+#: src/features/production/AddKitsDialog.tsx
+msgid "{total, plural, one {Add # part} other {Add # parts}}"
+msgstr "{total, plural, one {Додати # деталь} few {Додати # деталі} many {Додати # деталей} other {Додати # деталі}}"
+
 #: src/features/archive/ArchivedPrinterPage.tsx
 msgid "{total, plural, one {All # entry} other {All # entries}}"
 msgstr "{total, plural, one {Усі # запис} few {Усі # записи} many {Усі # записів} other {Усі # запису}}"
@@ -367,6 +557,10 @@ msgstr "{value} мм"
 msgid "{variant} mm nozzle"
 msgstr "Сопло {variant} мм"
 
+#: src/features/production/PartDetail.tsx
+msgid "{versionCount, plural, one {# plate version} other {# plate versions}}"
+msgstr "{versionCount, plural, one {# версії плити} few {# версіях плит} many {# версіях плит} other {# версії плити}}"
+
 #: src/features/farm/Places.tsx
 msgid "{waiting, plural, one {# needs you} other {# need you}}"
 msgstr "{waiting, plural, one {# потребує вас} few {# потребують вас} many {# потребують вас} other {# потребують вас}}"
@@ -378,6 +572,29 @@ msgstr "{width} × {depth} мм"
 #: src/app/models.ts
 msgid "{width} × {depth} mm, shaped"
 msgstr "{width} × {depth} мм, фігурний"
+
+#. placeholder {0}: takeFrom.name
+#. placeholder {1}: selected.id
+#: src/features/spools/SpoolPicker.tsx
+msgid "<0>{0} is printing from spool #{1}.</0> It cannot be taken off until the print ends. Pick another spool."
+msgstr "<0>{0} друкує з котушки №{1}.</0> Її не можна зняти, доки друк не закінчиться. Оберіть іншу котушку."
+
+#. placeholder {0}: selected.id
+#. placeholder {1}: takeFrom.name
+#. placeholder {2}: printer.name
+#. placeholder {3}: takeFrom.name
+#. placeholder {4}: takeFrom.name
+#: src/features/spools/SpoolPicker.tsx
+msgid "<0>Spool #{0} is on {1} now.</0> To put it on {2} it has to come off {3}, which is left without a known filament. {4} is idle."
+msgstr "<0>Котушка №{0} зараз на {1}.</0> Щоб поставити її на {2}, її треба зняти з {3}, який лишиться без відомого філаменту. {4} простоює."
+
+#: src/features/production/ColourRuleEditor.tsx
+msgid "1 is barely visible, 10 is a clearly different shade. The farm’s value is {farm}."
+msgstr "1 — ледь помітна різниця, 10 — явно інший відтінок. Значення ферми — {farm}."
+
+#: src/features/production/OrderForm.tsx
+msgid "1 is the highest."
+msgstr "1 — найвищий."
 
 #: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/printer/BedLevelPanel.tsx
@@ -401,6 +618,23 @@ msgstr "30 хв"
 msgid "60 min"
 msgstr "60 хв"
 
+#: src/features/production/PartDetail.tsx
+#: src/features/production/StockView.tsx
+msgid "A batch"
+msgstr "Партія"
+
+#: src/app/api.ts
+msgid "A colour of a part has no slot in this version."
+msgstr "Колір деталі не має слота в цій версії."
+
+#: src/app/api.ts
+msgid "A colour of a part points to a slot the version does not have."
+msgstr "Колір деталі вказує на слот, якого у версії немає."
+
+#: src/app/api.ts
+msgid "A colour rule names a part or a colour this order does not have."
+msgstr "Правило кольору вказує деталь або колір, яких у цьому замовленні немає."
+
 #: src/features/settings/BedLevelSettings.tsx
 msgid "A day less"
 msgstr "На день менше"
@@ -418,6 +652,10 @@ msgstr "На градус менше"
 #: src/features/settings/FarmSettingsView.tsx
 msgid "A degree more"
 msgstr "На градус більше"
+
+#: src/features/production/FilamentsView.tsx
+msgid "A filament profile is a slicer preset as the sliced file names it, and it belongs to one printer profile: what is sliced for one printer does not suit another. The farm links each profile to the Spoolman filaments that may be loaded for it; the spool picker can extend the links."
+msgstr "Профіль філаменту — це пресет слайсера з назви в нарізаному файлі, і він належить одному профілю принтера: що нарізано під один принтер, не підходить іншому. Ферма привʼязує кожен профіль до філаментів Spoolman, які можна заряджати для нього; вибір котушки може доповнювати привʼязки."
 
 #: src/features/models/CatalogStopMessage.tsx
 msgid "A GitHub token raises the limit to 5,000 an hour. Add one in <0>Farm settings</0>."
@@ -448,9 +686,17 @@ msgctxt "set for"
 msgid "a location"
 msgstr "локації"
 
+#: src/app/api.ts
+msgid "A lot cannot go below 0 parts."
+msgstr "У пачці не може бути менше ніж 0 деталей."
+
 #: src/features/settings/LightFields.tsx
 msgid "A macro can do anything the printer can do. What it does is the administrator’s responsibility. It runs during a print too. The manager cannot tell whether it is on."
 msgstr "Макрос може робити все, що вміє принтер. За те, що він робить, відповідає адміністратор. Макрос виконується і під час друку. Менеджер не може дізнатися, чи світло ввімкнено."
+
+#: src/features/production/ProductDetail.tsx
+msgid "A margin is extra parts printed against rejects: a percentage of the batch, or a fixed number of parts per batch."
+msgstr "Запас на брак — зайві деталі, що друкуються на випадок браку: відсоток від партії або фіксована кількість деталей на партію."
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "A measurement goes ahead of the next plate once the last one is older than this, even if that delays the plate. It still needs every safety condition."
@@ -496,6 +742,14 @@ msgstr "На хвилину менше"
 msgid "A minute more"
 msgstr "На хвилину більше"
 
+#: src/features/production/FilamentsView.tsx
+msgid "A named colour is a word the whole farm uses: orders ask for “black”, and every filament linked to it counts. A filament belongs to one colour."
+msgstr "Названий колір — слово, яким користується вся ферма: замовлення просять «чорний», і підходить кожен привʼязаний до нього філамент. Філамент належить одному кольору."
+
+#: src/features/production/ProductDetail.tsx
+msgid "A new order for this product takes it; you can change it there."
+msgstr "Нове замовлення цього виробу бере його; там його можна змінити."
+
 #: src/features/notifications/kinds.tsx
 msgid "a new print started"
 msgstr "почався новий друк"
@@ -503,6 +757,10 @@ msgstr "почався новий друк"
 #: src/app/api.ts
 msgid "A new role needs a label and a machine name of lower-case letters, digits and underscores."
 msgstr "Нова роль потребує назви й машинного імені з малих латинських літер, цифр і підкреслень."
+
+#: src/features/production/PlateDetail.tsx
+msgid "A new version comes from a new file linked to this plate. A version never changes: new work uses the newest one, queued and running work keeps its own."
+msgstr "Нова версія зʼявляється з нового файлу, привʼязаного до цієї плити. Версія не змінюється: нова робота йде за найновішою, черга й друк, що вже йде, лишаються на своїй."
 
 #: src/features/settings/texts.ts
 msgid "A new version is kept only when a file changes. Older ones are deleted at the next backup."
@@ -512,6 +770,26 @@ msgstr "Нова версія зберігається, лише коли фай
 msgid "A notification stops being current when, for example, the plate is cleared. Choose whether a channel leaves the messages it already sent or marks that line as closed. Telegram supports both."
 msgstr "Сповіщення стає неактуальним, наприклад, коли друк знято. Оберіть, чи канал залишає вже надіслані повідомлення, чи позначає цей рядок закритим. Telegram підтримує обидва варіанти."
 
+#: src/features/production/BomEditor.tsx
+msgid "A part appears once in a product."
+msgstr "Деталь входить до виробу один раз."
+
+#: src/app/api.ts
+msgid "A part can appear only once in a product."
+msgstr "Деталь може бути у виробі лише один раз."
+
+#: src/features/production/PartColoursEditor.tsx
+msgid "A part can be printed in several colours at once, like a body and ears. Each colour has a name. A plate prints each colour from one of its filament slots."
+msgstr "Деталь може друкуватися кількома кольорами за раз, наприклад корпус і вушка. Кожен колір має назву. Плита друкує кожен колір з одного зі своїх слотів філаменту."
+
+#: src/app/api.ts
+msgid "A part keeps at least one colour."
+msgstr "У деталі лишається щонайменше один колір."
+
+#: src/app/api.ts
+msgid "A part with several colours needs a name for each of them."
+msgstr "Деталь із кількома кольорами потребує назви для кожного з них."
+
 #: src/features/printer/PrinterPhotoSection.tsx
 msgid "A photo of this printer."
 msgstr "Фото цього принтера."
@@ -520,6 +798,18 @@ msgstr "Фото цього принтера."
 msgctxt "set for"
 msgid "a place"
 msgstr "місця"
+
+#: src/features/production/PlateDetail.tsx
+msgid "A plate fits only printers of this profile."
+msgstr "Плита підходить лише принтерам цього профілю."
+
+#: src/features/production/PlatesView.tsx
+msgid "A plate is one sliced file with the parts it prints"
+msgstr "Плита — один нарізаний файл і деталі, які він друкує"
+
+#: src/features/production/FilamentsView.tsx
+msgid "A plate that uses this profile starts only after a person confirms the spool. Link filaments to let the scheduler decide."
+msgstr "Плита з цим профілем стартує лише після підтвердження котушки людиною. Привʼяжіть філаменти, щоб планувальник вирішував сам."
 
 #: src/app/api.ts
 msgid "A print block is set on this place. Lift it first."
@@ -532,6 +822,14 @@ msgstr "На цей принтер встановлено блокування �
 #: src/app/api.ts
 msgid "A print is still on the plate. Wait until it ends."
 msgstr "На столі ще є друк. Зачекайте, доки він завершиться."
+
+#: src/features/production/ColourRuleEditor.tsx
+msgid "A print may continue on another accepted colour when a spool runs out. Parts that come out mixed are kept as mixed."
+msgstr "Друк може продовжитися на іншому прийнятному кольорі, коли котушка закінчиться. Деталі зі змішаним кольором зберігаються як змішані."
+
+#: src/features/production/ColourRuleEditor.tsx
+msgid "A print may continue on any filament when a spool runs out."
+msgstr "Друк може продовжитися на будь-якому філаменті, коли котушка закінчиться."
 
 #: src/features/settings/SettingLevels.tsx
 msgctxt "set for"
@@ -578,9 +876,22 @@ msgstr "Принтер попередить один раз, коли його �
 msgid "A printer warns once when the computer it runs on gets this hot."
 msgstr "Принтер попередить один раз, коли комп’ютер, на якому він працює, нагріється до цієї температури."
 
+#: src/features/production/ProductsView.tsx
+msgid "A product is a kit of parts"
+msgstr "Виріб — це комплект деталей"
+
 #: src/features/settings/TabIconExplainer.tsx
 msgid "A red dot, and “Trouble” in the title. A printer in service is in error."
 msgstr "Червона крапка і слово «Біда» в заголовку. Принтер у роботі стоїть із помилкою."
+
+#: src/features/production/BomEditor.tsx
+#: src/features/production/OrderDetail.tsx
+msgid "A removed part"
+msgstr "Вилучена деталь"
+
+#: src/features/production/FilamentsView.tsx
+msgid "A removed printer profile"
+msgstr "Вилучений профіль принтера"
 
 #: src/features/access/DeletedBuiltinRoles.tsx
 msgid "A restored role starts with its default permissions and no holders."
@@ -599,6 +910,10 @@ msgstr "На секунду менше"
 #: src/features/settings/MySettings.tsx
 msgid "A second more"
 msgstr "На секунду більше"
+
+#: src/app/api.ts
+msgid "A slot uses a filament profile of another printer profile."
+msgstr "Слот використовує профіль філаменту іншого профілю принтера."
 
 #: src/features/notifications/kinds.tsx
 msgid "A stepper driver is overheating"
@@ -636,6 +951,14 @@ msgstr "Токен задано."
 msgid "A version is kept each time the file changes. Config files may hold secrets such as API keys."
 msgstr "Версія зберігається щоразу, коли файл змінюється. Файли конфігурації можуть містити секрети, як-от ключі API."
 
+#: src/features/production/ColourRuleEditor.tsx
+msgid "Accepted colours"
+msgstr "Прийнятні кольори"
+
+#: src/features/production/ColourRuleEditor.tsx
+msgid "Accepted filaments"
+msgstr "Прийнятні філаменти"
+
 #: src/app/Shell.tsx
 #: src/features/access/AccessView.tsx
 msgid "Access"
@@ -654,6 +977,30 @@ msgstr "Дії"
 msgid "Actions for {label}"
 msgstr "Дії для {label}"
 
+#: src/features/production/OrderDetail.tsx
+#: src/features/production/OrdersView.tsx
+msgctxt "order state"
+msgid "Active"
+msgstr "Активне"
+
+#: src/features/production/BomEditor.tsx
+#: src/features/production/PlateDetail.tsx
+#: src/features/production/ProductDetail.tsx
+#: src/features/settings/ExternalServices.tsx
+msgid "Add"
+msgstr "Додати"
+
+#: src/features/printer/SpoolCard.tsx
+#: src/features/production/ColourRuleEditor.tsx
+#: src/features/production/FilamentsView.tsx
+#: src/features/production/PartColoursEditor.tsx
+msgid "Add a colour"
+msgstr "Додати колір"
+
+#: src/features/production/ColourRuleEditor.tsx
+msgid "Add a filament"
+msgstr "Додати філамент"
+
 #: src/features/farm/FarmOverview.tsx
 msgid "Add a Klipper printer in <0>Edit farm</0>."
 msgstr "Додайте принтер Klipper у розділі <0>Редагувати ферму</0>."
@@ -667,17 +1014,66 @@ msgstr "Додати світло"
 msgid "Add a name in at least one language."
 msgstr "Додайте назву хоча б однією мовою."
 
+#: src/features/production/FilamentsView.tsx
+msgid "Add a named colour first."
+msgstr "Спершу додайте названий колір."
+
+#: src/features/production/BomEditor.tsx
+#: src/features/production/ProductDetail.tsx
+msgid "Add a part"
+msgstr "Додати деталь"
+
 #: src/features/models/ModelDialog.tsx
 msgid "Add a printer model"
 msgstr "Додати модель принтера"
+
+#: src/features/production/FilamentsView.tsx
+msgid "Add a printer profile under Printer models first."
+msgstr "Спершу додайте профіль принтера в «Моделях принтерів»."
+
+#: src/features/production/FilamentsView.tsx
+msgid "Add a profile"
+msgstr "Додати профіль"
 
 #: src/features/models/ProfileDialog.tsx
 msgid "Add a profile to {modelName}"
 msgstr "Додати профіль до {modelName}"
 
+#: src/features/settings/ExternalServices.tsx
+msgid "Add a Spoolman"
+msgstr "Додати Spoolman"
+
+#: src/features/production/PlateDetail.tsx
+msgid "Add a tag"
+msgstr "Додати тег"
+
 #: src/features/access/permissions.ts
 msgid "add and edit lights and their addresses"
 msgstr "додавання й зміна світла та його адрес"
+
+#: src/features/production/ColourRuleEditor.tsx
+msgid "Add at least one colour."
+msgstr "Додайте хоча б один колір."
+
+#: src/features/production/ColourRuleEditor.tsx
+msgid "Add at least one filament."
+msgstr "Додайте хоча б один філамент."
+
+#: src/features/production/PartColoursEditor.tsx
+msgid "Add colour"
+msgstr "Додати колір"
+
+#: src/features/production/CustomersPanel.tsx
+msgid "Add customer"
+msgstr "Додати замовника"
+
+#: src/features/production/StockView.tsx
+msgid "Add kits"
+msgstr "Додати комплекти"
+
+#: src/features/production/AddKitsDialog.tsx
+msgid "Add kits to stock"
+msgstr "Додати комплекти на склад"
 
 #: src/features/settings/LightsTab.tsx
 msgid "Add light"
@@ -687,6 +1083,10 @@ msgstr "Додати світло"
 #: src/features/models/PrinterModelsView.tsx
 msgid "Add model"
 msgstr "Додати модель"
+
+#: src/features/production/PartsView.tsx
+msgid "Add part"
+msgstr "Додати деталь"
 
 #: src/features/farm/FarmEdit.tsx
 #: src/features/farm/PlaceDialog.tsx
@@ -698,6 +1098,10 @@ msgstr "Додати місце"
 msgid "Add printer"
 msgstr "Додати принтер"
 
+#: src/features/production/ProductsView.tsx
+msgid "Add product"
+msgstr "Додати виріб"
+
 #: src/features/models/PrinterModelsView.tsx
 #: src/features/models/ProfileDialog.tsx
 msgid "Add profile"
@@ -707,6 +1111,14 @@ msgstr "Додати профіль"
 #: src/features/access/RolesPanel.tsx
 msgid "Add role"
 msgstr "Додати роль"
+
+#: src/features/settings/ExternalServices.tsx
+msgid "Add Spoolman"
+msgstr "Додати Spoolman"
+
+#: src/features/production/ProductDetail.tsx
+msgid "Add the parts one kit is made of: one the farm already has, or a new one."
+msgstr "Додайте деталі, з яких складається один комплект: ті, що вже є на фермі, або нові."
 
 #: src/features/access/UsersPanel.tsx
 msgid "Add user"
@@ -725,6 +1137,7 @@ msgid "add, edit, printer keys"
 msgstr "додавання, зміна, ключі принтерів"
 
 #: src/features/access/UsersPanel.tsx
+#: src/features/production/StockView.tsx
 msgid "Added"
 msgstr "Додано"
 
@@ -732,13 +1145,24 @@ msgstr "Додано"
 msgid "Added:"
 msgstr "Додано:"
 
+#: src/features/settings/ExternalServices.tsx
 #: src/features/settings/LightFields.tsx
 msgid "Address"
 msgstr "Адреса"
 
+#: src/features/access/permissions.ts
+msgid "Adjust stock"
+msgstr "Виправляти склад"
+
 #: src/features/farm/HoldDialog.tsx
 msgid "Admins"
 msgstr "Адміністраторів"
+
+#: src/features/production/FilamentsView.tsx
+#: src/features/production/LinkFilamentsDialog.tsx
+#: src/features/spools/SpoolFilters.tsx
+msgid "All"
+msgstr "Усі"
 
 #: src/features/farm/display.ts
 msgid "All closed"
@@ -756,9 +1180,25 @@ msgstr "Усі принтери"
 msgid "All printers in one table, without places"
 msgstr "Усі принтери в одній таблиці, без місць"
 
+#: src/features/spools/SpoolPicker.tsx
+msgid "All spools"
+msgstr "Усі котушки"
+
+#: src/features/spools/SpoolPicker.tsx
+msgid "All spools: the profile has no links yet"
+msgstr "Усі котушки: профіль ще не має привʼязок"
+
+#: src/features/production/ColourRuleEditor.tsx
+msgid "Allow mixing colours during a print"
+msgstr "Дозволити змішування кольорів у друці"
+
 #: src/features/farm/NoPrinterAccess.tsx
 msgid "An administrator can give you a role with the printers.view permission."
 msgstr "Адміністратор може надати вам роль із дозволом printers.view."
+
+#: src/app/api.ts
+msgid "An archived product or part cannot go in a new order."
+msgstr "Заархівований виріб чи деталь не можна додати до нового замовлення."
 
 #: src/features/access/RoleDialog.tsx
 msgid "An empty language uses the default name."
@@ -801,6 +1241,22 @@ msgstr "Інше світло тут уже має таку назву."
 msgid "Another printer on the farm is called {refused}. Choose a new name."
 msgstr "На фермі вже є принтер із назвою {refused}. Оберіть нову назву."
 
+#: src/features/production/OrderDetail.tsx
+msgid "any"
+msgstr "будь-який"
+
+#: src/ui/ColourChooser.tsx
+msgid "Any colour"
+msgstr "Будь-який колір"
+
+#: src/features/production/ColourRuleEditor.tsx
+msgid "Any filament"
+msgstr "Будь-який філамент"
+
+#: src/features/production/ColourRuleEditor.tsx
+msgid "Any material"
+msgstr "Будь-який матеріал"
+
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "API key"
@@ -810,8 +1266,14 @@ msgstr "Ключ API"
 #: src/features/archive/ArchiveLink.tsx
 #: src/features/archive/ArchiveList.tsx
 #: src/features/printer/PrinterSettings.tsx
+#: src/features/production/PartDetail.tsx
+#: src/features/production/ProductDetail.tsx
 msgid "Archive"
 msgstr "Архів"
+
+#: src/features/production/CustomersPanel.tsx
+msgid "Archive {name}"
+msgstr "Архівувати {name}"
 
 #: src/features/archive/ArchiveDialog.tsx
 msgid "Archive {name}?"
@@ -820,6 +1282,10 @@ msgstr "Архівувати {name}?"
 #: src/features/access/permissions.ts
 msgid "Archive and restore printers"
 msgstr "Архівувати й відновлювати принтери"
+
+#: src/features/production/PartDetail.tsx
+msgid "Archive it instead: it stays in the history and cannot be put into new products or orders."
+msgstr "Архівуйте її: вона лишиться в історії, але її не можна буде додати до нових виробів і замовлень."
 
 #: src/features/archive/ArchiveDialog.tsx
 msgid "Archive printer"
@@ -835,6 +1301,10 @@ msgid "archived"
 msgstr "в архіві"
 
 #: src/features/printer/HealthPanel.tsx
+#: src/features/production/CustomersPanel.tsx
+#: src/features/production/PartDetail.tsx
+#: src/features/production/PlateDetail.tsx
+#: src/features/production/ProductDetail.tsx
 msgid "Archived"
 msgstr "Архівовано"
 
@@ -874,6 +1344,10 @@ msgstr "Як його називає слайсер, наприклад reprapfi
 msgid "As the slicer names it. Choose None when it does not matter."
 msgstr "Як його називає слайсер. Виберіть «Немає», якщо це неважливо."
 
+#: src/features/production/FilamentsView.tsx
+msgid "As the slicer names the preset."
+msgstr "Як слайсер називає пресет."
+
 #: src/features/farm/PlaceDialog.tsx
 msgid "As you call it on the farm, such as \"Window sill\"."
 msgstr "Як ви його називаєте на фермі, наприклад «Підвіконня»."
@@ -893,6 +1367,10 @@ msgstr "Щонайменше 8 символів."
 #: src/features/access/RoleDialog.tsx
 msgid "At least one language is required."
 msgstr "Потрібна хоча б одна мова."
+
+#: src/features/printer/SpoolCard.tsx
+msgid "At most {MAX_TEXT} characters."
+msgstr "Не більше {MAX_TEXT} символів."
 
 #: src/features/printer/LightControl.tsx
 #: src/features/printer/ModeSwitch.tsx
@@ -928,6 +1406,10 @@ msgstr "знову на зв’язку"
 msgid "Back online"
 msgstr "Знову на зв’язку"
 
+#: src/features/production/ColourRuleEditor.tsx
+msgid "Back to {farm}"
+msgstr "Повернути {farm}"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "Back to {name}"
 msgstr "Назад до {name}"
@@ -935,6 +1417,10 @@ msgstr "Назад до {name}"
 #: src/features/printer/PrinterSettings.tsx
 msgid "Back to editing the farm"
 msgstr "Назад до редагування ферми"
+
+#: src/features/production/CloseBatchDialog.tsx
+msgid "Back to stock"
+msgstr "Назад на склад"
 
 #: src/features/farm/FarmEdit.tsx
 #: src/features/printer/PrinterDetail.tsx
@@ -953,6 +1439,31 @@ msgstr "Створити резервну копію зараз"
 #: src/features/settings/Personalisation.tsx
 msgid "Badge on the tab icon"
 msgstr "Індикатор на іконці вкладки"
+
+#: src/ui/ColourChooser.tsx
+msgid "Basic colours"
+msgstr "Основні кольори"
+
+#: src/features/production/OrderDetail.tsx
+msgid "Batch {number}"
+msgstr "Партія {number}"
+
+#: src/features/production/PartDetail.tsx
+#: src/features/production/StockView.tsx
+msgid "Batch {number} of “{name}”"
+msgstr "Партія {number} замовлення «{name}»"
+
+#: src/features/production/OrderForm.tsx
+msgid "Batch size"
+msgstr "Розмір партії"
+
+#: src/features/production/OrderDetail.tsx
+msgid "Batches"
+msgstr "Партії"
+
+#: src/features/production/OrderDetail.tsx
+msgid "Batches of {sizeText}."
+msgstr "Партії по {sizeText}."
 
 #: src/features/models/OrcaPicker.tsx
 msgid "bed"
@@ -986,13 +1497,25 @@ msgstr "Рівень столу"
 msgid "Bed level check"
 msgstr "Перевірка рівня столу"
 
+#: src/ui/ColourChooser.tsx
+msgid "black"
+msgstr "чорний"
+
 #: src/features/farm/NextVisit.tsx
 msgid "Blocked: {blockedNames}"
 msgstr "Блокування друку: {blockedNames}"
 
+#: src/ui/ColourChooser.tsx
+msgid "blue"
+msgstr "синій"
+
 #: src/features/printer/lightColours.ts
 msgid "Blue"
 msgstr "Синій"
+
+#: src/features/production/StockHistory.tsx
+msgid "Boxed"
+msgstr "У коробку"
 
 #: src/features/models/ProfileDialog.tsx
 msgid "Brass"
@@ -1006,6 +1529,10 @@ msgstr "Яскравість"
 #: src/features/settings/LightSettingsFields.tsx
 msgid "Brightness, %"
 msgstr "Яскравість, %"
+
+#: src/ui/ColourChooser.tsx
+msgid "brown"
+msgstr "коричневий"
 
 #: src/features/printer/Cameras.tsx
 msgid "Camera"
@@ -1040,14 +1567,48 @@ msgstr "Можна йти"
 #: src/features/models/OrcaPicker.tsx
 #: src/features/models/PrinterModelsView.tsx
 #: src/features/models/ProfileDialog.tsx
+#: src/features/printer/SpoolCard.tsx
+#: src/features/production/AddKitsDialog.tsx
+#: src/features/production/CloseBatchDialog.tsx
+#: src/features/production/FilamentsView.tsx
+#: src/features/production/LinkFilamentsDialog.tsx
+#: src/features/production/LotCorrection.tsx
+#: src/features/production/NameDialog.tsx
+#: src/features/production/OrderForm.tsx
+#: src/features/production/PartColoursEditor.tsx
+#: src/features/production/ProductDetail.tsx
+#: src/features/settings/ExternalServices.tsx
 #: src/features/settings/LightsTab.tsx
+#: src/features/spools/SpoolPicker.tsx
 #: src/ui/ConfirmDialog.tsx
 msgid "Cancel"
 msgstr "Скасувати"
 
+#: src/features/production/OrderDetail.tsx
+msgid "Cancel order"
+msgstr "Скасувати замовлення"
+
+#: src/features/production/OrderDetail.tsx
+msgid "Cancel this order?"
+msgstr "Скасувати це замовлення?"
+
 #: src/features/printer/panels.tsx
 msgid "Cancelled"
 msgstr "Скасовано"
+
+#: src/features/production/OrderDetail.tsx
+#: src/features/production/OrdersView.tsx
+msgctxt "order state"
+msgid "Cancelled"
+msgstr "Скасоване"
+
+#: src/features/production/PartDetail.tsx
+msgid "Cannot be deleted: used by {usedBy}. Archive it instead: it stays in the history and cannot be put into new products or orders."
+msgstr "Не можна видалити: використовується в {usedBy}. Архівуйте її: вона лишиться в історії, але її не можна буде додати до нових виробів і замовлень."
+
+#: src/features/settings/ExternalServices.tsx
+msgid "Cannot be reached"
+msgstr "Недоступний"
 
 #: src/features/models/PrinterModelsView.tsx
 msgid "Cannot delete {name} yet"
@@ -1056,6 +1617,10 @@ msgstr "Поки що не можна видалити {name}"
 #: src/features/farm/display.ts
 msgid "Cards"
 msgstr "Картки"
+
+#: src/app/Shell.tsx
+msgid "Catalog"
+msgstr "Каталог"
 
 #: src/features/farm/CellPicker.tsx
 #: src/features/farm/display.ts
@@ -1069,6 +1634,7 @@ msgstr "Змінити {editedName}"
 #: src/features/models/ModelDialog.tsx
 #: src/features/models/PrinterModelsView.tsx
 #: src/features/models/ProfileDialog.tsx
+#: src/features/production/FilamentsView.tsx
 msgid "Change {name}"
 msgstr "Змінити {name}"
 
@@ -1076,9 +1642,29 @@ msgstr "Змінити {name}"
 msgid "Change a light"
 msgstr "Змінити світло"
 
+#: src/features/settings/ExternalServices.tsx
+msgid "Change address"
+msgstr "Змінити адресу"
+
 #: src/features/access/permissions.ts
 msgid "change anyone's presence"
 msgstr "зміна присутності будь-кого"
+
+#: src/features/printer/SpoolCard.tsx
+msgid "Change filament"
+msgstr "Змінити філамент"
+
+#: src/features/production/ChangePrinterProfileDialog.tsx
+msgid "Change printer profile"
+msgstr "Змінити профіль принтера"
+
+#: src/features/settings/ExternalServices.tsx
+msgid "Change Spoolman"
+msgstr "Змінити Spoolman"
+
+#: src/features/production/FilamentsView.tsx
+msgid "Change the colour"
+msgstr "Змінити колір"
 
 #: src/features/farm/HoldDialog.tsx
 msgid "Change the hold"
@@ -1087,6 +1673,22 @@ msgstr "Змінити заборону зняття"
 #: src/features/farm/FarmOverview.tsx
 msgid "Change the hold…"
 msgstr "Змінити заборону зняття…"
+
+#: src/features/production/OrderForm.tsx
+msgid "Change the order"
+msgstr "Зміна замовлення"
+
+#: src/features/production/ChangePrinterProfileDialog.tsx
+msgid "Change the printer profile?"
+msgstr "Змінити профіль принтера?"
+
+#: src/features/printer/SpoolCard.tsx
+msgid "Change the spool now."
+msgstr "Змініть котушку зараз."
+
+#: src/features/production/LotCorrection.tsx
+msgid "Change: {change}"
+msgstr "Зміна: {change}"
 
 #: src/features/printer/ConfigHistory.tsx
 msgid "Changes"
@@ -1132,13 +1734,39 @@ msgstr "Перевіряємо, хто має цю роль…"
 msgid "Checks that keep the printers in good shape."
 msgstr "Перевірки, що підтримують принтери в доброму стані."
 
+#: src/ui/ColourChooser.tsx
+msgid "Choose a colour"
+msgstr "Виберіть колір"
+
+#: src/features/production/ColourRuleEditor.tsx
+msgid "Choose a colour."
+msgstr "Виберіть колір."
+
 #: src/app/api.ts
 msgid "Choose a location: the farm has more than one."
 msgstr "Виберіть локацію: на фермі їх більше однієї."
 
+#: src/features/printer/SpoolCard.tsx
+msgid "Choose a spool"
+msgstr "Обрати котушку"
+
+#: src/app/api.ts
+#: src/features/production/ColourRuleEditor.tsx
+msgid "Choose at least one material, or Any material."
+msgstr "Виберіть щонайменше один матеріал або «Будь-який матеріал»."
+
 #: src/features/account/TokensPanel.tsx
 msgid "Choose at least one permission."
 msgstr "Виберіть хоча б один дозвіл."
+
+#. placeholder {0}: index + 1
+#: src/features/printer/SpoolCard.tsx
+msgid "Choose colour {0}"
+msgstr "Вибрати колір {0}"
+
+#: src/features/printer/SpoolCard.tsx
+msgid "Choose the colour"
+msgstr "Вибрати колір"
 
 #: src/features/account/TelegramPanel.tsx
 msgid "Clear the bot"
@@ -1213,19 +1841,115 @@ msgstr "Тривалість зняття одного принтера (сек�
 msgid "Close"
 msgstr "Закрити"
 
+#: src/features/production/CloseBatchDialog.tsx
+msgid "Close anyway"
+msgstr "Закрити попри все"
+
+#: src/features/production/OrderDetail.tsx
+msgid "Close anyway…"
+msgstr "Закрити попри все…"
+
+#: src/features/production/CloseBatchDialog.tsx
+#: src/features/production/OrderDetail.tsx
+msgid "Close batch"
+msgstr "Закрити партію"
+
+#: src/features/production/OrderDetail.tsx
+msgid "Close batch {number}"
+msgstr "Закрити партію {number}"
+
+#: src/features/production/OrderDetail.tsx
+msgid "Close batch {number} anyway…"
+msgstr "Закрити партію {number} попри все…"
+
+#: src/features/production/CloseBatchDialog.tsx
+msgid "Close batch {number}: {name}"
+msgstr "Закрити партію {number}: {name}"
+
+#: src/features/access/permissions.ts
+msgid "Close batches"
+msgstr "Закривати партії"
+
+#: src/features/access/permissions.ts
+msgid "close batches and choose where extras go"
+msgstr "закривати партії й вирішувати, куди йдуть зайві деталі"
+
+#: src/features/production/ColourRuleEditor.tsx
+msgid "Close to a colour"
+msgstr "Близько до кольору"
+
 #: src/features/notifications/kinds.tsx
+#: src/features/production/OrderDetail.tsx
+#: src/features/production/OrdersView.tsx
 msgid "Closed"
 msgstr "Закрито"
+
+#: src/features/production/OrderDetail.tsx
+msgctxt "batch state"
+msgid "Closed"
+msgstr "Закрита"
 
 #: src/features/notifications/kinds.tsx
 msgid "Closed: {reason}"
 msgstr "Закрито: {reason}"
 
+#: src/features/spools/SpoolPicker.tsx
+msgid "coextruded"
+msgstr "співекструзія"
+
+#: src/features/printer/SpoolCard.tsx
+msgid "Coextruded: {words}"
+msgstr "Співекструзія: {words}"
+
 #: src/features/printer/LightControl.tsx
+#: src/features/printer/SpoolCard.tsx
+#: src/features/production/AddKitsDialog.tsx
+#: src/features/production/ColourRuleEditor.tsx
+#: src/features/production/FilamentsView.tsx
+#: src/features/production/LinkFilamentsDialog.tsx
+#: src/features/production/PartColoursEditor.tsx
+#: src/features/production/StockView.tsx
 #: src/features/settings/LightFields.tsx
 #: src/features/settings/LightSettingsFields.tsx
+#: src/features/spools/SpoolFilters.tsx
 msgid "Colour"
 msgstr "Колір"
+
+#. placeholder {0}: index + 1
+#: src/features/printer/SpoolCard.tsx
+msgid "Colour {0}"
+msgstr "Колір {0}"
+
+#: src/ui/ColourChooser.tsx
+msgid "Colour code"
+msgstr "Код кольору"
+
+#: src/features/settings/texts.ts
+msgid "Colour match (CIEDE2000)"
+msgstr "Допуск кольору (CIEDE2000)"
+
+#: src/features/production/AddKitsDialog.tsx
+msgid "Colour of these parts"
+msgstr "Колір цих деталей"
+
+#: src/features/production/RulePreview.tsx
+msgid "Colour rules need Spoolman: only “Any filament” works. Add one under Farm settings, External services."
+msgstr "Колірні правила потребують Spoolman: працює лише «Будь-який філамент». Додайте його в налаштуваннях ферми, «Зовнішні сервіси»."
+
+#: src/features/production/PartDetail.tsx
+msgid "colour unknown"
+msgstr "колір невідомий"
+
+#: src/features/production/OrderDetail.tsx
+#: src/features/production/OrderForm.tsx
+#: src/features/production/PartDetail.tsx
+#: src/features/spools/SpoolFilters.tsx
+msgid "Colours"
+msgstr "Кольори"
+
+#: src/features/production/PartColoursEditor.tsx
+msgid "Colours of the part"
+msgstr "Кольори деталі"
 
 #: src/features/farm/PlaceDialog.tsx
 msgid "Columns"
@@ -1234,6 +1958,11 @@ msgstr "Стовпці"
 #: src/features/printer/ConfigHistory.tsx
 msgid "Comparing…"
 msgstr "Порівнюємо…"
+
+#: src/features/production/OrderDetail.tsx
+msgctxt "batch state"
+msgid "Complete"
+msgstr "Готова"
 
 #: src/features/settings/texts.ts
 msgid "Configuration backup interval (hours)"
@@ -1319,6 +2048,10 @@ msgstr "Скопіюйте вручну"
 msgid "Copy the link command"
 msgstr "Копіювати команду прив’язки"
 
+#: src/features/production/ColourRuleEditor.tsx
+msgid "Copy to all parts"
+msgstr "Скопіювати у всі деталі"
+
 #: src/features/account/TokensPanel.tsx
 msgid "Copy token"
 msgstr "Копіювати токен"
@@ -1326,6 +2059,22 @@ msgstr "Копіювати токен"
 #: src/features/account/TokensPanel.tsx
 msgid "Copy your new token now"
 msgstr "Скопіюйте новий токен зараз"
+
+#: src/features/production/StockView.tsx
+msgid "Correct"
+msgstr "Виправити"
+
+#: src/features/access/permissions.ts
+msgid "correct stock by hand"
+msgstr "виправляти склад вручну"
+
+#: src/features/production/LotCorrection.tsx
+msgid "Correct stock: {name}"
+msgstr "Виправити склад: {name}"
+
+#: src/features/production/StockHistory.tsx
+msgid "Corrected"
+msgstr "Виправлено"
 
 #: src/features/printer/ConfigHistory.tsx
 msgid "Could not compare the versions."
@@ -1359,9 +2108,17 @@ msgstr "Не вдалося завантажити файли конфігура
 msgid "Could not load the events."
 msgstr "Не вдалося завантажити події."
 
+#: src/features/settings/ExternalServices.tsx
+msgid "Could not load the external services."
+msgstr "Не вдалося завантажити зовнішні сервіси."
+
 #: src/features/farm/FarmEdit.tsx
 msgid "Could not load the farm. Try again in a moment."
 msgstr "Не вдалося завантажити ферму. Спробуйте ще раз за хвилину."
+
+#: src/features/production/LinkFilamentsDialog.tsx
+msgid "Could not load the filaments."
+msgstr "Не вдалося завантажити філаменти."
 
 #: src/features/printer/ConfigFiles.tsx
 msgid "Could not load the file."
@@ -1445,6 +2202,10 @@ msgstr "Не вдалося завантажити ролі."
 msgid "Could not load the settings."
 msgstr "Не вдалося завантажити налаштування."
 
+#: src/features/spools/SpoolPicker.tsx
+msgid "Could not load the spools."
+msgstr "Не вдалося завантажити котушки."
+
 #: src/features/printer/TemperatureChart.tsx
 msgid "Could not load the temperatures."
 msgstr "Не вдалося завантажити температури."
@@ -1456,6 +2217,11 @@ msgstr "Не вдалося завантажити токени."
 #: src/features/access/UsersPanel.tsx
 msgid "Could not load the users."
 msgstr "Не вдалося завантажити користувачів."
+
+#: src/features/production/bits.tsx
+#: src/features/production/RulePreview.tsx
+msgid "Could not load this. Reload the page."
+msgstr "Не вдалося завантажити. Перезавантажте сторінку."
 
 #: src/features/settings/GitHubTokenForm.tsx
 msgid "Could not load whether a token is set."
@@ -1504,10 +2270,22 @@ msgstr "Не вдалося зв’язатися із сервером."
 #: src/features/printer/ModeSwitch.tsx
 #: src/features/printer/PrinterPhotoSection.tsx
 #: src/features/printer/PrinterSettings.tsx
+#: src/features/printer/SpoolCard.tsx
 #: src/features/printer/TemperatureChart.tsx
+#: src/features/production/AddKitsDialog.tsx
+#: src/features/production/CloseBatchDialog.tsx
+#: src/features/production/LinkFilamentsDialog.tsx
+#: src/features/production/LotCorrection.tsx
+#: src/features/production/NameDialog.tsx
+#: src/features/production/OrderForm.tsx
+#: src/features/production/PartColoursEditor.tsx
+#: src/features/production/PlateDetail.tsx
+#: src/features/production/ProductDetail.tsx
+#: src/features/settings/ExternalServices.tsx
 #: src/features/settings/GitHubTokenForm.tsx
 #: src/features/settings/LightsTab.tsx
 #: src/features/settings/SettingsForm.tsx
+#: src/features/spools/SpoolPicker.tsx
 #: src/ui/ConfirmDialog.tsx
 #: src/ui/PictureUpload.tsx
 msgid "Could not reach the server. Try again in a moment."
@@ -1530,6 +2308,20 @@ msgstr "Не вдалося вимкнути світло"
 msgid "Could not switch the light off: {subject}"
 msgstr "Не вдалося вимкнути світло: {subject}"
 
+#: src/features/production/PartDetail.tsx
+#: src/features/production/StockHistory.tsx
+#: src/features/production/StockView.tsx
+msgid "Count"
+msgstr "Кількість"
+
+#: src/features/production/LotCorrection.tsx
+msgid "Count now"
+msgstr "Зараз є"
+
+#: src/features/production/LotCorrection.tsx
+msgid "Count really"
+msgstr "Насправді є"
+
 #: src/features/printer/HostPanel.tsx
 msgid "CPU"
 msgstr "Процесор"
@@ -1542,9 +2334,25 @@ msgstr "Температура процесора"
 msgid "CPU usage"
 msgstr "Завантаження процесора"
 
+#: src/features/production/ProductDetail.tsx
+msgid "Create a part"
+msgstr "Створити деталь"
+
+#: src/features/production/OrderForm.tsx
+msgid "Create order"
+msgstr "Створити замовлення"
+
+#: src/features/production/ProductDetail.tsx
+msgid "Create part"
+msgstr "Створити деталь"
+
 #: src/features/account/TokensPanel.tsx
 msgid "Create token"
 msgstr "Створити токен"
+
+#: src/features/access/permissions.ts
+msgid "create, change, pause and cancel orders"
+msgstr "створювати, змінювати, призупиняти й скасовувати замовлення"
 
 #: src/features/printer/panels.tsx
 msgid "Current print"
@@ -1570,6 +2378,20 @@ msgstr "Інший тип сопла"
 msgid "Custom nozzle variant"
 msgstr "Інший варіант сопла"
 
+#: src/features/production/OrderForm.tsx
+#: src/features/production/ProductDetail.tsx
+#: src/features/production/ProductsView.tsx
+msgid "Customer"
+msgstr "Замовник"
+
+#: src/features/production/ProductDetail.tsx
+msgid "Customer:"
+msgstr "Замовник:"
+
+#: src/features/production/CustomersPanel.tsx
+msgid "Customers"
+msgstr "Замовники"
+
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Dashed line: limit"
 msgstr "Пунктир: межа"
@@ -1578,11 +2400,22 @@ msgstr "Пунктир: межа"
 msgid "Dashed: target"
 msgstr "Пунктир: ціль"
 
+#: src/features/production/OrderForm.tsx
+#: src/features/production/OrdersView.tsx
+msgid "Deadline"
+msgstr "Дедлайн"
+
+#. placeholder {0}: dates.format(new Date(order.deadline), { day: 'numeric', month: 'short' })
+#: src/features/production/OrderDetail.tsx
+msgid "Deadline {0}"
+msgstr "Дедлайн {0}"
+
 #: src/features/settings/LightSettingsFields.tsx
 msgid "Default"
 msgstr "Типово"
 
 #: src/features/access/RoleMenu.tsx
+#: src/features/production/PartDetail.tsx
 msgid "Delete"
 msgstr "Видалити"
 
@@ -1629,6 +2462,10 @@ msgstr "Видалити всі сповіщення?"
 msgid "Delete archived printers for good"
 msgstr "Видаляти архівні принтери назавжди"
 
+#: src/features/production/FilamentsView.tsx
+msgid "Delete colour"
+msgstr "Видалити колір"
+
 #: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/archive/DeleteArchivedDialog.tsx
 msgid "Delete for good"
@@ -1642,6 +2479,10 @@ msgstr "Видалити світло"
 #: src/features/models/PrinterModelsView.tsx
 msgid "Delete model"
 msgstr "Видалити модель"
+
+#: src/features/production/PartDetail.tsx
+msgid "Delete part"
+msgstr "Видалити деталь"
 
 #: src/features/farm/FarmEdit.tsx
 msgid "Delete place"
@@ -1695,9 +2536,19 @@ msgstr "Диск"
 msgid "does not answer"
 msgstr "не відповідає"
 
+#: src/features/production/PlatesView.tsx
+msgid "does not say which slot prints a new colour"
+msgstr "не вказано, який слот друкує новий колір"
+
 #: src/features/account/TokensPanel.tsx
 msgid "Done"
 msgstr "Готово"
+
+#: src/features/production/OrderDetail.tsx
+#: src/features/production/OrdersView.tsx
+msgctxt "order state"
+msgid "Done"
+msgstr "Виконане"
 
 #. placeholder {0}: look.label
 #: src/features/settings/GroupOrderField.tsx
@@ -1707,6 +2558,14 @@ msgstr "Перетягнути «{0}»"
 #: src/features/farm/FarmEdit.tsx
 msgid "Drag a printer to a free cell, or use its Move button. Printers keep running while you move them here."
 msgstr "Перетягніть принтер у вільну комірку або скористайтеся його кнопкою «Перемістити». Поки ви переміщуєте принтери тут, вони працюють далі."
+
+#: src/features/production/ColourRuleEditor.tsx
+msgid "Each accepted colour is its own group: a black print may move to another black filament when a spool runs out, but not to grey."
+msgstr "Кожен прийнятний колір — окрема група: чорний друк може перейти на інший чорний філамент, коли котушка закінчиться, але не на сірий."
+
+#: src/features/production/ChangePrinterProfileDialog.tsx
+msgid "Each filament slot moves to the filament profile of the same name for {targetName}; a missing one is created without linked filaments. The tags stay."
+msgstr "Кожен слот філаменту переходить на профіль філаменту з тією самою назвою для {targetName}; відсутній буде створено без привʼязаних філаментів. Теги лишаються."
 
 #: src/features/settings/LightFields.tsx
 msgid "Each one left empty follows the farm."
@@ -1725,12 +2584,17 @@ msgstr "кожної людини"
 msgid "Each person sets this for themselves; the farm has no value for it."
 msgstr "Кожен задає це для себе; у ферми немає свого значення."
 
+#: src/features/settings/ExternalServices.tsx
+msgid "Each printer that reports a Spoolman is checked against the farm’s."
+msgstr "Кожен принтер, що повідомляє про Spoolman, перевіряється порівняно з фермовим."
+
 #: src/features/notifications/NotificationsView.tsx
 msgid "Earlier"
 msgstr "Раніше"
 
 #: src/features/farm/FarmEdit.tsx
 #: src/features/models/LightsBlock.tsx
+#: src/features/production/OrderDetail.tsx
 #: src/features/settings/LightsTab.tsx
 msgid "Edit"
 msgstr "Змінити"
@@ -1834,6 +2698,10 @@ msgstr "Завершується"
 msgid "Enforced by the manager"
 msgstr "Примусово менеджером"
 
+#: src/features/printer/SpoolCard.tsx
+msgid "Enter a colour."
+msgstr "Введіть колір."
+
 #: src/features/access/RoleDialog.tsx
 msgid "Enter a machine name made of letters, digits and _."
 msgstr "Введіть машинне ім’я з літер, цифр і _."
@@ -1846,6 +2714,22 @@ msgstr "Введіть ім’я користувача."
 msgid "Enter at least one command."
 msgstr "Введіть щонайменше одну команду."
 
+#: src/features/printer/SpoolCard.tsx
+msgid "Enter how much is left, or tick that you do not know."
+msgstr "Введіть, скільки лишилось, або позначте, що не знаєте."
+
+#: src/features/printer/SpoolCard.tsx
+msgid "Enter the filament"
+msgstr "Ввести філамент"
+
+#: src/features/printer/SpoolCard.tsx
+msgid "Enter the material."
+msgstr "Введіть матеріал."
+
+#: src/features/printer/SpoolCard.tsx
+msgid "Enter what is loaded first, then “Spool replaced” will know what a new spool holds."
+msgstr "Спершу введіть, що заряджено, тоді «Котушку замінено» знатиме, що на новій котушці."
+
 #: src/app/SignIn.tsx
 msgid "Enter your password."
 msgstr "Введіть пароль."
@@ -1854,6 +2738,10 @@ msgstr "Введіть пароль."
 msgid "Enter your username."
 msgstr "Введіть ім’я користувача."
 
+#: src/features/printer/SpoolCard.tsx
+msgid "Entered by hand"
+msgstr "Введено вручну"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "error"
 msgstr "помилка"
@@ -1861,6 +2749,22 @@ msgstr "помилка"
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Every"
 msgstr "Кожні"
+
+#: src/features/production/StockHistory.tsx
+msgid "Every count on the stock page is the sum of these lines."
+msgstr "Кожне число на сторінці складу — сума цих рядків."
+
+#: src/features/production/FilamentsView.tsx
+msgid "Every filament has a colour name."
+msgstr "Кожен філамент має назву кольору."
+
+#: src/features/production/ColourRuleEditor.tsx
+msgid "Every filament is accepted."
+msgstr "Підходить будь-який філамент."
+
+#: src/features/production/OrderDetail.tsx
+msgid "Every part has its required count. It asks for nothing more, and waits for you to close it."
+msgstr "Кожна деталь має потрібну кількість. Вона більше нічого не просить і чекає, поки ви її закриєте."
 
 #: src/features/farm/FarmEdit.tsx
 msgid "Every printer has a place."
@@ -1882,13 +2786,39 @@ msgstr "Якщо до {until} ніхто не прийде, нагадуванн
 msgid "Everyone who works at the farm"
 msgstr "Усіх, хто працює на фермі"
 
+#: src/features/production/ColourRuleEditor.tsx
+msgid "Exact filaments"
+msgstr "Конкретні філаменти"
+
+#: src/features/production/BomEditor.tsx
+msgid "Example batch"
+msgstr "Приклад партії"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "Exclude object"
 msgstr "Виключення об’єктів"
 
+#: src/features/production/PartColoursEditor.tsx
+msgid "Existing colour"
+msgstr "Наявний колір"
+
 #: src/features/printer/Cameras.tsx
 msgid "Exit full screen"
 msgstr "Вийти з повного екрана"
+
+#: src/features/settings/ExternalServices.tsx
+#: src/features/settings/FarmSettingsView.tsx
+msgid "External services"
+msgstr "Зовнішні сервіси"
+
+#: src/features/production/CloseBatchDialog.tsx
+msgid "Extra"
+msgstr "Зайві"
+
+#. placeholder {0}: list(over)
+#: src/features/production/CloseBatchDialog.tsx
+msgid "Extra parts are not counted: {0}."
+msgstr "Зайві деталі не враховуються: {0}."
 
 #: src/features/printer/panels.tsx
 msgid "Failed"
@@ -1927,6 +2857,11 @@ msgstr "Для налаштувань ферми потрібен дозвіл s
 msgid "Farm value"
 msgstr "Значення ферми"
 
+#: src/features/settings/FeaturesForm.tsx
+#: src/features/settings/texts.ts
+msgid "Features"
+msgstr "Можливості"
+
 #: src/features/farm/PlaceDialog.tsx
 msgid "Fewer columns"
 msgstr "Менше стовпців"
@@ -1936,16 +2871,33 @@ msgid "Fewer rows"
 msgstr "Менше рядів"
 
 #: src/features/models/ModelDialog.tsx
+#: src/features/printer/SpoolCard.tsx
+#: src/features/production/FilamentsView.tsx
 msgid "Filament"
 msgstr "Філамент"
+
+#: src/features/production/FilamentsView.tsx
+msgid "Filament {id}"
+msgstr "Філамент {id}"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "Filament motion sensor"
 msgstr "Датчик руху філаменту"
 
+#. placeholder {0}: printer.name
+#. placeholder {0}: props.printer.name
+#: src/features/printer/SpoolCard.tsx
+#: src/features/spools/SpoolPicker.tsx
+msgid "Filament on {0}"
+msgstr "Філамент на {0}"
+
 #: src/features/printer/FilamentSensors.tsx
 msgid "Filament present"
 msgstr "Філамент є"
+
+#: src/features/production/FilamentsView.tsx
+msgid "Filament profiles"
+msgstr "Профілі філаменту"
 
 #: src/features/printer/FilamentSensors.tsx
 #: src/features/printer/PrinterSettings.tsx
@@ -1956,10 +2908,37 @@ msgstr "Датчик філаменту"
 msgid "Filament sensors"
 msgstr "Датчики філаменту"
 
+#: src/features/production/PlateDetail.tsx
+msgid "Filament slots"
+msgstr "Слоти філаменту"
+
+#: src/app/Shell.tsx
+#: src/features/production/FilamentsView.tsx
+#: src/features/production/LinkFilamentsDialog.tsx
+msgid "Filaments"
+msgstr "Філаменти"
+
+#: src/features/production/ColourRuleEditor.tsx
+msgid "Filaments whose colour is within a tolerance of a hex value."
+msgstr "Філаменти, чий колір у межах допуску від hex-значення."
+
+#: src/features/production/FilamentsView.tsx
+msgid "Filaments without a colour name"
+msgstr "Філаменти без назви кольору"
+
 #: src/features/farm/display.ts
 #: src/features/printer/panels.tsx
+#: src/features/production/PlateDetail.tsx
 msgid "File"
 msgstr "Файл"
+
+#: src/features/production/PlateDetail.tsx
+msgid "File attached"
+msgstr "Файл є"
+
+#: src/features/production/PlateDetail.tsx
+msgid "File:"
+msgstr "Файл:"
 
 #: src/features/printer/panels.tsx
 msgid "Finished"
@@ -2017,6 +2996,10 @@ msgstr "Як у профілі: {value}"
 msgid "Follows who is looking"
 msgstr "Стежить за тим, хто дивиться"
 
+#: src/features/production/StockHistory.tsx
+msgid "For"
+msgstr "Для"
+
 #: src/features/models/ModelDialog.tsx
 msgid "For every printer of this model; a printer can still set its own."
 msgstr "Для всіх принтерів цієї моделі; принтер усе одно може задати власне."
@@ -2037,6 +3020,12 @@ msgstr "Для світла кожного принтера цієї модел�
 msgid "For the lights of every printer with this profile; a printer can still set its own."
 msgstr "Для світла кожного принтера з цим профілем; принтер усе одно може задати своє."
 
+#. placeholder {0}: profile.name
+#. placeholder {1}: printerProfileName ?? '…'
+#: src/features/spools/SpoolPicker.tsx
+msgid "For the profile <0>{0}</0> ({1})."
+msgstr "Для профілю <0>{0}</0> ({1})."
+
 #: src/features/settings/LightsTab.tsx
 msgid "For the whole farm. A printer model, a profile or a printer can set its own."
 msgstr "Для всієї ферми. Модель принтера, профіль або принтер можуть задати своє."
@@ -2053,13 +3042,35 @@ msgstr "Інтервал примусового вимірювання (днів
 msgid "Forced measurement"
 msgstr "Примусове вимірювання"
 
+#: src/features/settings/ExternalServices.tsx
+msgid "Forget the saved password"
+msgstr "Забути збережений пароль"
+
 #: src/ui/TimeZoneField.tsx
 msgid "formerly {former}"
 msgstr "раніше {former}"
 
+#: src/features/spools/SpoolFilters.tsx
+msgid "Found {found} of {total} spools"
+msgstr "Знайдено {found} із {total} котушок"
+
+#: src/features/production/LotCorrection.tsx
+#: src/features/production/PartDetail.tsx
+#: src/features/production/StockView.tsx
+msgid "Free"
+msgstr "Вільні"
+
+#: src/features/production/PartsView.tsx
+msgid "Free in stock"
+msgstr "Вільних на складі"
+
 #: src/features/settings/texts.ts
 msgid "Free space to keep (MiB)"
 msgstr "Скільки вільного місця залишати (МіБ)"
+
+#: src/features/production/StockHistory.tsx
+msgid "free stock"
+msgstr "вільний склад"
 
 #: src/features/printer/ConfigHistory.tsx
 msgid "From"
@@ -2100,6 +3111,10 @@ msgstr "На весь екран"
 #: src/features/printer/Cameras.tsx
 msgid "Full screen: {name}"
 msgstr "На весь екран: {name}"
+
+#: src/features/printer/SpoolCard.tsx
+msgid "Full spool weighs"
+msgstr "Повна котушка важить"
 
 #: src/features/models/OrcaPicker.tsx
 #: src/features/models/ProfileDialog.tsx
@@ -2171,6 +3186,10 @@ msgstr "Дайте світлу назву."
 msgid "Give the model a name."
 msgstr "Дайте моделі назву."
 
+#: src/features/production/OrderForm.tsx
+msgid "Give the order a name."
+msgstr "Дайте замовленню назву."
+
 #: src/features/farm/PlaceDialog.tsx
 msgid "Give the place a name."
 msgstr "Дайте місцю назву."
@@ -2196,9 +3215,21 @@ msgstr "Дайте токену назву."
 msgid "Go now"
 msgstr "Йти зараз"
 
+#: src/features/printer/SpoolCard.tsx
+msgid "grams"
+msgstr "грами"
+
+#: src/ui/ColourChooser.tsx
+msgid "green"
+msgstr "зелений"
+
 #: src/features/printer/lightColours.ts
 msgid "Green"
 msgstr "Зелений"
+
+#: src/ui/ColourChooser.tsx
+msgid "grey"
+msgstr "сірий"
 
 #: src/features/settings/texts.ts
 msgid "Grouping window (seconds)"
@@ -2211,6 +3242,11 @@ msgstr "Без місця"
 #: src/features/models/ProfileDialog.tsx
 msgid "Hardened steel"
 msgstr "Загартована сталь"
+
+#: src/features/production/CloseBatchDialog.tsx
+#: src/features/production/OrderDetail.tsx
+msgid "Have"
+msgstr "Маємо"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Heated"
@@ -2232,19 +3268,45 @@ msgstr "Гріється"
 msgid "Height, mm"
 msgstr "Висота, мм"
 
+#: src/features/production/PartDetail.tsx
+#: src/features/production/StockView.tsx
+msgid "Held by"
+msgstr "За ким закріплено"
+
+#: src/features/production/PartsView.tsx
+msgid "Held by batches"
+msgstr "Закріплено за партіями"
+
+#: src/features/production/StockView.tsx
+msgid "Hide parts with no stock"
+msgstr "Сховати деталі без запасу"
+
+#: src/features/production/OrderForm.tsx
+msgid "Higher priority"
+msgstr "Вищий пріоритет"
+
 #: src/features/printer/TemperatureChart.tsx
 msgid "Highest"
 msgstr "Найвища"
 
 #: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/printer/ConfigFiles.tsx
+#: src/features/production/StockHistory.tsx
 msgid "History"
 msgstr "Історія"
+
+#: src/features/production/StockView.tsx
+msgid "History of {name}"
+msgstr "Історія: {name}"
 
 #: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/printer/ConfigFiles.tsx
 msgid "History of {path}"
 msgstr "Історія {path}"
+
+#: src/features/production/StockHistory.tsx
+msgid "History: {name}"
+msgstr "Історія: {name}"
 
 #: src/features/access/permissions.ts
 #: src/features/farm/HoldDialog.tsx
@@ -2274,6 +3336,14 @@ msgstr "Ім’я хоста"
 #: src/features/settings/LightSettingsFields.tsx
 msgid "How bright a light that can dim shines when the manager turns it on."
 msgstr "Наскільки яскраво світить світло, яке вміє змінювати яскравість, коли менеджер його вмикає."
+
+#: src/features/production/ColourRuleEditor.tsx
+msgid "How close"
+msgstr "Наскільки близько"
+
+#: src/features/settings/texts.ts
+msgid "How far a filament’s colour may be from a hex value in a colour rule of the kind “close to a colour”, as a CIEDE2000 difference. 1 is barely visible; 10 is a clearly different shade."
+msgstr "Наскільки колір філаменту може відрізнятися від hex-значення в правилі кольору «Близько до кольору», як різниця CIEDE2000. 1 — ледь помітна різниця; 10 — явно інший відтінок."
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "How long a measurement stays current before the next controlled one is due."
@@ -2339,6 +3409,10 @@ msgstr "Скільки хвилин займає власна сітка сто�
 msgid "How many printers may stand idle before anyone is called. Anyone can still go for them."
 msgstr "Скільки принтерів може простоювати, перш ніж когось покличуть. Піти до них може будь-хто."
 
+#: src/features/printer/SpoolCard.tsx
+msgid "How much is left is not known. The scheduler assumes there is enough."
+msgstr "Невідомо, скільки лишилось. Планувальник вважає, що вистачить."
+
 #: src/features/settings/texts.ts
 msgid "How much of the work left on an order must finish ahead of its deadline, in percent, before the order counts as on time."
 msgstr "Яку частку роботи, що лишилася в замовленні, у відсотках, має завершити раніше за термін, щоб замовлення вважалося вчасним."
@@ -2347,6 +3421,10 @@ msgstr "Яку частку роботи, що лишилася в замовл�
 msgid "How often each printer’s configuration files are checked for changes. A printer is also checked whenever it connects."
 msgstr "Як часто перевіряти, чи змінилися файли конфігурації кожного принтера. Принтер також перевіряється щоразу, коли підключається."
 
+#: src/features/production/FilamentsView.tsx
+msgid "How swatches draw this colour. Optional."
+msgstr "Яким цей колір показують зразки. Необовʼязково."
+
 #: src/features/settings/texts.ts
 msgid "How the scheduler goes through the plates that could run next. Step by step checks each plate against the one before it. Cheapest saving takes the cheapest plate that saves enough against the top one, and skips the steps between. Priority only turns off the idle-time rule and keeps the order of priority."
 msgstr "Як планувальник переглядає пластини, що могли б іти далі. «Крок за кроком» перевіряє кожну пластину щодо попередньої. «Найдешевша економія» бере найдешевшу пластину, яка заощаджує достатньо щодо першої в списку, і пропускає проміжні. «Лише пріоритет» вимикає правило простою і лишає тільки порядок пріоритетів."
@@ -2354,6 +3432,14 @@ msgstr "Як планувальник переглядає пластини, щ�
 #: src/features/models/CatalogStopMessage.tsx
 msgid "How to create a GitHub token"
 msgstr "Як створити токен GitHub"
+
+#: src/ui/ColourChooser.tsx
+msgid "Hue"
+msgstr "Відтінок"
+
+#: src/features/printer/SpoolCard.tsx
+msgid "I do not know how much is left"
+msgstr "Не знаю, скільки лишилось"
 
 #: src/features/farm/NextVisit.tsx
 msgid "I’ll remind you at {remindClock}"
@@ -2404,9 +3490,21 @@ msgstr "Для імпорту моделей принтерів потрібен
 msgid "in {hours} h {padded} min"
 msgstr "за {hours} год {padded} хв"
 
+#: src/features/production/PartDetail.tsx
+msgid "In stock"
+msgstr "На складі"
+
+#: src/features/production/CloseBatchDialog.tsx
+msgid "In the box"
+msgstr "У коробку"
+
 #: src/features/settings/texts.ts
 msgid "In the database"
 msgstr "У базі даних"
+
+#: src/features/printer/SpoolCard.tsx
+msgid "In the order they run on the spool."
+msgstr "У порядку, в якому вони йдуть на котушці."
 
 #: src/features/farm/HoldDialog.tsx
 msgid "In your time zone."
@@ -2426,19 +3524,56 @@ msgstr "Перервано"
 msgid "It replaces its permissions with the defaults and clears its labels."
 msgstr "Дозволи буде замінено типовими, а назви очищено."
 
+#: src/features/printer/SpoolCard.tsx
+msgid "It runs out around {at}, while someone is there."
+msgstr "Вона закінчиться близько {at}, коли хтось буде на місці."
+
+#: src/features/printer/SpoolCard.tsx
+msgid "It runs out around {at}; otherwise the printer idles about {idle}."
+msgstr "Вона закінчиться близько {at}; інакше принтер простоюватиме близько {idle}."
+
+#: src/features/printer/SpoolCard.tsx
+msgid "It runs out around {at}; the printer waits about {idle} for the next round."
+msgstr "Вона закінчиться близько {at}; до наступного раунду принтер чекатиме близько {idle}."
+
+#: src/features/printer/SpoolCard.tsx
+msgid "It runs out around {at}."
+msgstr "Вона закінчиться близько {at}."
+
 #: src/features/settings/LightsTab.tsx
 msgid "Its Moonraker switches the light."
 msgstr "Світло вмикає Moonraker цього принтера."
 
+#: src/features/settings/ExternalServices.tsx
+msgid "Its spool counts as an unknown filament until this is fixed."
+msgstr "Її котушка вважається невідомим філаментом, доки це не виправлять."
+
+#: src/features/settings/ExternalServices.tsx
+msgid "Its spools are known by filament."
+msgstr "Її котушки відомі за філаментом."
+
 #: src/features/account/TelegramPanel.tsx
 msgid "Keep {stored}"
 msgstr "Залишити {stored}"
+
+#: src/features/production/CloseBatchDialog.tsx
+msgid "Keep it open"
+msgstr "Лишити відкритою"
 
 #: src/features/farm/PlaceDialog.tsx
 #: src/features/printer/BedLevelPanel.tsx
 #: src/features/settings/LightFields.tsx
 msgid "Kind"
 msgstr "Вид"
+
+#: src/features/production/AddKitsDialog.tsx
+#: src/features/production/OrderForm.tsx
+msgid "Kits"
+msgstr "Комплектів"
+
+#: src/features/production/BomEditor.tsx
+msgid "kits; the last column follows it"
+msgstr "комплектів; остання колонка рахується за ним"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "Klipper"
@@ -2519,13 +3654,25 @@ msgstr "Залиште порожнім, щоб зберегти поточни�
 msgid "Leave empty to keep the current password. At least 8 characters."
 msgstr "Залиште порожнім, щоб зберегти поточний пароль. Щонайменше 8 символів."
 
+#: src/features/settings/ExternalServices.tsx
+msgid "Leave empty to keep the saved password. A new address or login needs the password again."
+msgstr "Залиште порожнім, щоб лишити наявний пароль. Для нової адреси чи логіна пароль треба ввести знову."
+
 #: src/features/printer/panels.tsx
 msgid "Leave the print on the bed until the hold ends."
 msgstr "Залиште друк на столі до кінця заборони зняття."
 
+#: src/features/printer/SpoolCard.tsx
+msgid "Leave the spool on."
+msgstr "Не міняйте котушку."
+
 #: src/features/settings/LightFields.tsx
 msgid "LED"
 msgstr "LED"
+
+#: src/features/printer/SpoolCard.tsx
+msgid "Left on the spool"
+msgstr "Лишилось на котушці"
 
 #: src/app/ConnectionBanner.tsx
 msgid "less than a minute ago"
@@ -2638,9 +3785,27 @@ msgstr "Рядок {line}: ферма ніколи не надсилає цю к
 msgid "Line styles"
 msgstr "Стилі ліній"
 
+#: src/features/production/FilamentsView.tsx
+msgid "Link a filament"
+msgstr "Привʼязати філамент"
+
 #: src/features/access/permissions.ts
 msgid "Link chats"
 msgstr "Прив’язувати чати"
+
+#: src/features/access/permissions.ts
+#: src/features/production/FilamentsView.tsx
+#: src/features/production/LinkFilamentsDialog.tsx
+msgid "Link filaments"
+msgstr "Прив’язувати філаменти"
+
+#: src/features/production/FilamentsView.tsx
+msgid "Link filaments to {linkingName}"
+msgstr "Привʼязати філаменти до {linkingName}"
+
+#: src/features/access/permissions.ts
+msgid "link filaments to profiles and named colours"
+msgstr "прив’язувати філаменти до профілів і названих кольорів"
 
 #: src/features/account/TelegramPanel.tsx
 msgid "Linked chats"
@@ -2649,6 +3814,17 @@ msgstr "Прив’язані чати"
 #: src/features/account/TelegramPanel.tsx
 msgid "Linked on {date}"
 msgstr "Прив’язано {date}"
+
+#. placeholder {0}: profile?.name ?? ''
+#: src/features/spools/SpoolPicker.tsx
+msgid "Linked to {0}"
+msgstr "Привʼязані до {0}"
+
+#. placeholder {0}: profile?.name ?? ''
+#. placeholder {1}: data.linked.count
+#: src/features/spools/SpoolPicker.tsx
+msgid "Linked to {0}: {1}"
+msgstr "Привʼязані до {0}: {1}"
 
 #: src/features/account/TelegramPanel.tsx
 msgid "Linked: {linkedName}"
@@ -2690,23 +3866,45 @@ msgstr "Завантажуємо резервні копії…"
 msgid "Loading the bed measurements…"
 msgstr "Завантажуємо вимірювання столу…"
 
+#: src/features/production/FilamentsView.tsx
+msgid "Loading the colours…"
+msgstr "Завантажуємо кольори…"
+
 #: src/features/printer/ConfigFiles.tsx
 msgid "Loading the configuration files…"
 msgstr "Завантажуємо файли конфігурації…"
+
+#: src/features/production/CustomersPanel.tsx
+msgid "Loading the customers…"
+msgstr "Завантажуємо замовників…"
 
 #: src/features/printer/panels.tsx
 msgid "Loading the events…"
 msgstr "Завантаження подій…"
 
+#: src/features/settings/ExternalServices.tsx
+msgid "Loading the external services…"
+msgstr "Завантажуємо зовнішні сервіси…"
+
 #: src/features/farm/FarmEdit.tsx
 msgid "Loading the farm…"
 msgstr "Завантаження ферми…"
+
+#: src/features/production/FilamentsView.tsx
+msgid "Loading the filament profiles…"
+msgstr "Завантажуємо профілі філаменту…"
+
+#: src/features/production/FilamentsView.tsx
+#: src/features/production/LinkFilamentsDialog.tsx
+msgid "Loading the filaments…"
+msgstr "Завантажуємо філаменти…"
 
 #: src/features/printer/ConfigFiles.tsx
 msgid "Loading the file…"
 msgstr "Завантажуємо файл…"
 
 #: src/features/printer/ConfigHistory.tsx
+#: src/features/production/StockHistory.tsx
 msgid "Loading the history…"
 msgstr "Завантажуємо історію…"
 
@@ -2744,6 +3942,31 @@ msgstr "Завантаження наступного обходу…"
 msgid "Loading the notifications…"
 msgstr "Завантаження сповіщень…"
 
+#: src/features/production/OrderDetail.tsx
+#: src/features/production/OrderForm.tsx
+msgid "Loading the order…"
+msgstr "Завантажуємо замовлення…"
+
+#: src/features/production/OrdersView.tsx
+msgid "Loading the orders…"
+msgstr "Завантажуємо замовлення…"
+
+#: src/features/production/PartDetail.tsx
+msgid "Loading the part…"
+msgstr "Завантажуємо деталь…"
+
+#: src/features/production/PartsView.tsx
+msgid "Loading the parts…"
+msgstr "Завантажуємо деталі…"
+
+#: src/features/production/PlateDetail.tsx
+msgid "Loading the plate…"
+msgstr "Завантаження плити…"
+
+#: src/features/production/PlatesView.tsx
+msgid "Loading the plates…"
+msgstr "Завантаження плит…"
+
 #: src/features/printer/HealthPanel.tsx
 msgid "Loading the printer log…"
 msgstr "Завантажуємо журнал принтера…"
@@ -2766,6 +3989,14 @@ msgstr "Завантаження власних налаштувань прин�
 msgid "Loading the printers…"
 msgstr "Завантаження принтерів…"
 
+#: src/features/production/ProductDetail.tsx
+msgid "Loading the product…"
+msgstr "Завантажуємо виріб…"
+
+#: src/features/production/ProductsView.tsx
+msgid "Loading the products…"
+msgstr "Завантажуємо вироби…"
+
 #: src/features/models/ProfileDialog.tsx
 msgid "Loading the profile…"
 msgstr "Завантаження профілю…"
@@ -2779,6 +4010,15 @@ msgstr "Завантаження ролей…"
 #: src/features/settings/MySettings.tsx
 msgid "Loading the settings…"
 msgstr "Завантаження налаштувань…"
+
+#: src/features/spools/SpoolPicker.tsx
+msgid "Loading the spools…"
+msgstr "Завантаження котушок…"
+
+#: src/features/production/PartDetail.tsx
+#: src/features/production/StockView.tsx
+msgid "Loading the stock…"
+msgstr "Завантажуємо склад…"
 
 #: src/features/printer/TemperatureChart.tsx
 msgid "Loading the temperatures…"
@@ -2801,19 +4041,47 @@ msgstr "Завантаження…"
 msgid "Log"
 msgstr "Журнал"
 
+#: src/features/settings/ExternalServices.tsx
+msgid "Login"
+msgstr "Логін"
+
+#: src/features/settings/ExternalServices.tsx
+msgid "Login and password taken from the address."
+msgstr "Логін і пароль узято з адреси."
+
+#: src/features/settings/ExternalServices.tsx
+msgid "Login refused"
+msgstr "Логін відхилено"
+
+#: src/features/settings/ExternalServices.tsx
+msgid "Login taken from the address."
+msgstr "Логін узято з адреси."
+
 #: src/features/settings/texts.ts
 msgctxt "clearing time"
 msgid "Longest"
 msgstr "Найдовша"
 
+#: src/features/printer/SpoolCard.tsx
+msgid "Longitudinal: {words}"
+msgstr "Поздовжній: {words}"
+
 #: src/features/access/permissions.ts
 msgid "looking at a camera switches its light"
 msgstr "світло камери вмикається, поки на неї дивляться"
+
+#: src/features/production/RulePreview.tsx
+msgid "Looking up the filaments…"
+msgstr "Шукаємо філаменти…"
 
 #: src/features/notifications/kinds.tsx
 #: src/features/printer/HealthPanel.tsx
 msgid "Low voltage on the host board"
 msgstr "Низька напруга живлення плати хоста"
+
+#: src/features/production/OrderForm.tsx
+msgid "Lower priority"
+msgstr "Нижчий пріоритет"
 
 #: src/features/printer/TemperatureChart.tsx
 msgid "Lowest"
@@ -2844,6 +4112,15 @@ msgstr "Обслуговування"
 msgid "Maintenance settings"
 msgstr "Налаштування обслуговування"
 
+#: src/features/production/LinkFilamentsDialog.tsx
+#: src/features/spools/SpoolFilters.tsx
+msgid "Maker"
+msgstr "Виробник"
+
+#: src/features/production/OrderForm.tsx
+msgid "Makes {batchesText} of {sizeText}."
+msgstr "Виходить {batchesText} по {sizeText}."
+
 #: src/features/access/permissions.ts
 msgid "Manage lights"
 msgstr "Налаштовувати світло"
@@ -2855,6 +4132,10 @@ msgstr "Керувати локаціями"
 #: src/features/access/permissions.ts
 msgid "Manage notifications"
 msgstr "Керувати сповіщеннями"
+
+#: src/features/access/permissions.ts
+msgid "Manage orders"
+msgstr "Керувати замовленнями"
 
 #: src/features/access/permissions.ts
 msgid "Manage power sources"
@@ -2881,6 +4162,10 @@ msgid "Manage settings"
 msgstr "Керувати налаштуваннями"
 
 #: src/features/access/permissions.ts
+msgid "Manage the catalog"
+msgstr "Керувати каталогом"
+
+#: src/features/access/permissions.ts
 msgid "Manage users"
 msgstr "Керувати користувачами"
 
@@ -2892,6 +4177,25 @@ msgstr "Лише менеджер"
 #: src/features/printer/ModeSwitch.tsx
 msgid "Manual"
 msgstr "Вручну"
+
+#: src/features/production/BomEditor.tsx
+msgid "Margin"
+msgstr "Запас на брак"
+
+#: src/features/production/BomEditor.tsx
+#: src/features/production/OrderForm.tsx
+msgid "Margin in parts: {name}"
+msgstr "Запас у деталях: {name}"
+
+#: src/features/production/BomEditor.tsx
+#: src/features/production/OrderForm.tsx
+msgid "Margin in percent: {name}"
+msgstr "Запас у відсотках: {name}"
+
+#: src/features/production/BomEditor.tsx
+#: src/features/production/OrderForm.tsx
+msgid "Margin: {name}"
+msgstr "Запас на брак: {name}"
 
 #: src/features/farm/NeedsYou.tsx
 msgid "Mark {name} as checked"
@@ -2921,9 +4225,21 @@ msgstr "Позначити, що друк уже знято?"
 msgid "material"
 msgstr "матеріал"
 
+#: src/features/printer/SpoolCard.tsx
+#: src/features/production/ColourRuleEditor.tsx
+#: src/features/production/FilamentsView.tsx
+#: src/features/production/LinkFilamentsDialog.tsx
+#: src/features/spools/SpoolFilters.tsx
+msgid "Material"
+msgstr "Матеріал"
+
 #: src/features/settings/texts.ts
 msgid "MCU board warning temperature (°C)"
 msgstr "Температура попередження для плати MCU (°C)"
+
+#: src/features/settings/ExternalServices.tsx
+msgid "Meaning"
+msgstr "Що це значить"
 
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Measured"
@@ -2949,6 +4265,10 @@ msgstr "Температура вимірювання"
 msgid "Memory"
 msgstr "Пам’ять"
 
+#: src/app/MoreView.tsx
+msgid "Menu"
+msgstr "Меню"
+
 #: src/features/settings/texts.ts
 msgid "Messages already sent"
 msgstr "Уже надіслані повідомлення"
@@ -2960,6 +4280,10 @@ msgstr "Найменший проміжок між обходами (хвили�
 #: src/features/settings/TabIconExplainer.tsx
 msgid "Mittens waits for her plate: the dot is green until it is time, then orange."
 msgstr "Мурка чекає на свою пластину: крапка зелена, доки не настане час, а тоді помаранчева."
+
+#: src/features/production/PartDetail.tsx
+msgid "mixed"
+msgstr "змішаний"
 
 #: src/features/printer/ModeSwitch.tsx
 msgid "Mode"
@@ -3001,6 +4325,10 @@ msgstr "Адреса Moonraker"
 #: src/features/settings/lightTexts.ts
 msgid "Moonraker WLED strip"
 msgstr "Стрічка WLED через Moonraker"
+
+#: src/app/Shell.tsx
+msgid "More"
+msgstr "Ще"
 
 #: src/features/farm/PlaceDialog.tsx
 msgid "More columns"
@@ -3064,8 +4392,39 @@ msgstr "назва"
 #: src/features/farm/Places.tsx
 #: src/features/models/ProfileDialog.tsx
 #: src/features/printer/PrinterSettings.tsx
+#: src/features/production/CreatePartDialog.tsx
+#: src/features/production/CustomersPanel.tsx
+#: src/features/production/FilamentsView.tsx
+#: src/features/production/OrderForm.tsx
+#: src/features/production/PartColoursEditor.tsx
+#: src/features/production/PartDetail.tsx
+#: src/features/production/PlateDetail.tsx
+#: src/features/production/ProductDetail.tsx
+#: src/features/production/ProductsView.tsx
+#: src/features/settings/ExternalServices.tsx
 msgid "Name"
 msgstr "Назва"
+
+#: src/features/production/FilamentsView.tsx
+msgid "Name it"
+msgstr "Назвати"
+
+#: src/features/production/FilamentsView.tsx
+msgid "Name it: {name}"
+msgstr "Назвати: {name}"
+
+#: src/features/production/FilamentsView.tsx
+msgid "Name the colour of {name}"
+msgstr "Назвати колір {name}"
+
+#: src/features/production/FilamentsView.tsx
+msgid "Named colour"
+msgstr "Названий колір"
+
+#: src/features/production/ColourRuleEditor.tsx
+#: src/features/production/FilamentsView.tsx
+msgid "Named colours"
+msgstr "Названі кольори"
 
 #: src/features/settings/LightFields.tsx
 msgid "Names as the printer calls its cameras, separated with commas. Empty means every camera."
@@ -3074,6 +4433,10 @@ msgstr "Назви камер так, як їх називає принтер, �
 #: src/features/settings/Personalisation.tsx
 msgid "Narrow screens: phones."
 msgstr "Вузькі екрани: телефони."
+
+#: src/features/printer/SpoolCard.tsx
+msgid "Nearly empty: have a new spool ready."
+msgstr "Майже порожня: підготуйте нову котушку."
 
 #: src/features/farm/PrinterTile.tsx
 #: src/features/farm/status.ts
@@ -3138,8 +4501,14 @@ msgstr "Ще не використовувався"
 msgid "new"
 msgstr "нове"
 
+#: src/features/spools/SpoolPicker.tsx
+msgctxt "spool"
+msgid "new"
+msgstr "нова"
+
 #: src/features/models/OrcaPicker.tsx
 #: src/features/notifications/NotificationsView.tsx
+#: src/features/spools/SpoolFilters.tsx
 msgid "New"
 msgstr "Нові"
 
@@ -3147,17 +4516,43 @@ msgstr "Нові"
 msgid "New API key"
 msgstr "Новий ключ API"
 
+#: src/features/production/PartColoursEditor.tsx
+msgid "New colour"
+msgstr "Новий колір"
+
 #: src/features/archive/RestoreDialog.tsx
 msgid "New name"
 msgstr "Нова назва"
+
+#: src/features/production/OrderForm.tsx
+#: src/features/production/OrdersView.tsx
+msgid "New order"
+msgstr "Нове замовлення"
 
 #: src/features/access/UsersPanel.tsx
 msgid "New password"
 msgstr "Новий пароль"
 
+#: src/features/production/PlateDetail.tsx
+msgid "New tag"
+msgstr "Новий тег"
+
 #: src/features/settings/GitHubTokenForm.tsx
 msgid "New token"
 msgstr "Новий токен"
+
+#: src/features/production/PlateDetail.tsx
+msgid "newest"
+msgstr "найновіша"
+
+#. placeholder {0}: printer.name
+#. placeholder {1}: next.plateName
+#. placeholder {2}: next.slot
+#. placeholder {3}: profile.name
+#. placeholder {4}: printerProfileName ?? '…'
+#: src/features/spools/SpoolPicker.tsx
+msgid "Next on {0}: {1}, slot {2} uses the profile <0>{3}</0> ({4})."
+msgstr "Далі на {0}: {1}, слот {2} використовує профіль <0>{3}</0> ({4})."
 
 #: src/features/farm/NextVisit.tsx
 msgid "Next visit"
@@ -3170,6 +4565,10 @@ msgstr "Наступний обхід · {name}"
 #: src/features/printer/ConfigHistory.tsx
 msgid "No backup of this file yet."
 msgstr "Резервної копії цього файлу ще немає."
+
+#: src/features/production/OrderDetail.tsx
+msgid "No batch is open yet."
+msgstr "Ще не відкрито жодної партії."
 
 #: src/features/archive/ArchivedPrinterPage.tsx
 msgid "No bed measurements were taken."
@@ -3187,6 +4586,14 @@ msgstr "Немає щупа столу"
 msgid "No chat is linked yet."
 msgstr "Жоден чат ще не прив’язано."
 
+#: src/features/production/LinkFilamentsDialog.tsx
+msgid "no colour name"
+msgstr "без назви кольору"
+
+#: src/features/production/OrderDetail.tsx
+msgid "No colour rules: every colour accepts any filament."
+msgstr "Колірних правил нема: кожен колір приймає будь-який філамент."
+
 #: src/features/archive/ArchivedPrinterPage.tsx
 msgid "No configuration files were backed up."
 msgstr "Резервних копій конфігурації не створювали."
@@ -3194,6 +4601,15 @@ msgstr "Резервних копій конфігурації не створю
 #: src/app/ConnectionBanner.tsx
 msgid "No connection to the farm."
 msgstr "Немає зв’язку з фермою."
+
+#: src/features/production/OrderForm.tsx
+#: src/features/production/ProductDetail.tsx
+msgid "No customer"
+msgstr "Без замовника"
+
+#: src/features/production/CustomersPanel.tsx
+msgid "No customers yet. A product or an order may name the customer it is made for."
+msgstr "Замовників ще нема. Виріб чи замовлення може вказувати, для кого його роблять."
 
 #: src/features/settings/TabIconExplainer.tsx
 msgid "No dot. Nobody has to go yet."
@@ -3215,6 +4631,30 @@ msgctxt "printer tile"
 msgid "No filament"
 msgstr "Без філаменту"
 
+#: src/features/production/LinkFilamentsDialog.tsx
+msgid "No filament matches the filters."
+msgstr "Жоден філамент не підходить під фільтри."
+
+#: src/features/production/ColourRuleEditor.tsx
+msgid "No filament matches the search."
+msgstr "Жоден філамент не відповідає пошуку."
+
+#: src/features/production/FilamentsView.tsx
+msgid "No filament profile matches the filters."
+msgstr "Жоден профіль філаменту не підходить під фільтри."
+
+#: src/features/production/FilamentsView.tsx
+msgid "No filament profiles yet. A sliced file names its profile, and the farm adds it then; you can add one by hand too."
+msgstr "Профілів філаменту ще нема. Нарізаний файл називає свій профіль, і ферма тоді його додає; можна додати й вручну."
+
+#: src/features/production/FilamentsView.tsx
+msgid "No filaments yet: link one so spools of it count as this colour."
+msgstr "Філаментів ще нема: привʼяжіть один, щоб його котушки вважалися цим кольором."
+
+#: src/features/production/PlateDetail.tsx
+msgid "No file: cannot print yet"
+msgstr "Без файлу: друкувати ще не можна"
+
 #: src/features/printer/panels.tsx
 msgid "No heaters reported yet."
 msgstr "Принтер ще не повідомив про нагрівачі."
@@ -3222,6 +4662,10 @@ msgstr "Принтер ще не повідомив про нагрівачі."
 #: src/features/models/LightsBlock.tsx
 msgid "No lights described here yet."
 msgstr "Тут ще немає описаного світла."
+
+#: src/features/production/FilamentsView.tsx
+msgid "No links yet"
+msgstr "Привʼязок ще нема"
 
 #: src/features/printer/BedLevelPanel.tsx
 msgid "No measurement yet"
@@ -3247,6 +4691,10 @@ msgstr "Вимірювань ще немає. Вони з’являться п�
 msgid "No models of {vendor} match."
 msgstr "Жодна модель {vendor} не підходить."
 
+#: src/features/production/FilamentsView.tsx
+msgid "No named colours yet. Add one, such as “black”, and link the filaments that are black."
+msgstr "Названих кольорів ще нема. Додайте, наприклад, «чорний» і привʼяжіть чорні філаменти."
+
 #: src/features/archive/ArchivedPrinterPage.tsx
 msgid "No notifications about {name}."
 msgstr "Сповіщень про {name} немає."
@@ -3255,6 +4703,18 @@ msgstr "Сповіщень про {name} немає."
 msgid "No notifications yet."
 msgstr "Сповіщень ще немає."
 
+#: src/features/production/ProductDetail.tsx
+msgid "No orders for this product yet."
+msgstr "Замовлень цього виробу ще нема."
+
+#: src/features/production/OrdersView.tsx
+msgid "No orders here."
+msgstr "Тут замовлень нема."
+
+#: src/features/production/OrdersView.tsx
+msgid "No orders in work. A new order says what to make, by when and in which colours."
+msgstr "Замовлень у роботі нема. Нове замовлення каже, що робити, до коли і в яких кольорах."
+
 #: src/features/access/RolesPanel.tsx
 msgid "No other role of yours gives this permission, so you will no longer be able to change roles."
 msgstr "Жодна інша ваша роль не дає цього дозволу, тож ви більше не зможете змінювати ролі."
@@ -3262,6 +4722,36 @@ msgstr "Жодна інша ваша роль не дає цього дозво�
 #: src/features/access/RolesPanel.tsx
 msgid "No other role of yours gives this permission, so you will no longer be able to manage users."
 msgstr "Жодна інша ваша роль не дає цього дозволу, тож ви більше не зможете керувати користувачами."
+
+#: src/features/production/PartsView.tsx
+msgid "No part is archived."
+msgstr "Архівних деталей нема."
+
+#: src/features/production/PartsView.tsx
+#: src/features/production/StockView.tsx
+msgid "No part matches the search."
+msgstr "Жодна деталь не підходить під пошук."
+
+#: src/features/production/PartDetail.tsx
+msgid "No parts in stock."
+msgstr "На складі нема деталей."
+
+#: src/features/production/StockView.tsx
+msgid "No parts in stock. Parts land here when a print makes more than a batch needs."
+msgstr "На складі нема деталей. Деталі потрапляють сюди, коли друк дає більше, ніж потрібно партії."
+
+#: src/features/production/BomEditor.tsx
+#: src/features/production/ProductDetail.tsx
+msgid "No parts in this product yet."
+msgstr "У цьому виробі ще нема деталей."
+
+#: src/features/production/PartsView.tsx
+msgid "No parts yet."
+msgstr "Деталей ще нема."
+
+#: src/features/production/PartsView.tsx
+msgid "No parts yet. Add the first one: a part is one printed piece, like a wand handle."
+msgstr "Деталей ще нема. Додайте першу: деталь — це один надрукований елемент, наприклад ручка махалки."
 
 #: src/features/printer/PrinterPhotoSection.tsx
 msgid "No photo yet. Upload one, or give the printer a profile whose model has a picture."
@@ -3274,6 +4764,18 @@ msgstr "Без місця"
 #: src/features/farm/FarmEdit.tsx
 msgid "No places yet. Add the racks, tables and floor spots of the farm."
 msgstr "Місць ще немає. Додайте стелажі, столи й місця на підлозі."
+
+#: src/features/production/PlatesView.tsx
+msgid "No plate is archived."
+msgstr "Жодна плита не архівована."
+
+#: src/features/production/PlatesView.tsx
+msgid "No plate matches the search."
+msgstr "Жодна плита не відповідає пошуку."
+
+#: src/features/production/PlatesView.tsx
+msgid "No plates yet. A plate is made from a file sliced in your slicer."
+msgstr "Плит ще нема. Плита створюється з файлу, нарізаного у вашому слайсері."
 
 #: src/features/printer/panels.tsx
 msgid "No print since the printer connected."
@@ -3299,6 +4801,22 @@ msgstr "В архіві немає принтерів."
 msgid "No printers yet"
 msgstr "Принтерів ще немає"
 
+#: src/features/production/ProductsView.tsx
+msgid "No product is archived."
+msgstr "Архівних виробів нема."
+
+#: src/features/production/PartDetail.tsx
+msgid "No product or plate uses this part yet."
+msgstr "Цю деталь ще не використовує жоден виріб чи плита."
+
+#: src/features/production/ProductsView.tsx
+msgid "No products yet. A product is what an order asks for, such as a cat wand made of a handle and two feather clips."
+msgstr "Виробів ще нема. Виріб — це те, що просить замовлення, наприклад котяча махалка з ручки й двох затискачів пера."
+
+#: src/features/production/AddKitsDialog.tsx
+msgid "No products yet. A product says which parts make one kit."
+msgstr "Виробів ще нема. Виріб визначає, з яких деталей складається комплект."
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "No profile"
 msgstr "Без профілю"
@@ -3307,9 +4825,25 @@ msgstr "Без профілю"
 msgid "No QR code yet: the farm’s bot has not connected to the server. It is not running or not set up."
 msgstr "QR-коду поки немає: бот ферми ще не підключився до сервера. Він не запущений або не налаштований."
 
+#: src/features/settings/ExternalServices.tsx
+msgid "no reason given"
+msgstr "причину не вказано"
+
 #: src/features/settings/LightsTab.tsx
 msgid "No shared lights yet."
 msgstr "Спільного світла ще немає."
+
+#: src/features/spools/SpoolPicker.tsx
+msgid "No spool matches the filters."
+msgstr "Жодна котушка не відповідає фільтрам."
+
+#: src/features/settings/ExternalServices.tsx
+msgid "No Spoolman"
+msgstr "Без Spoolman"
+
+#: src/features/production/RulePreview.tsx
+msgid "No Spoolman filament fits this rule yet."
+msgstr "Жоден філамент зі Spoolman поки не підходить під це правило."
 
 #: src/features/printer/TemperatureChart.tsx
 msgid "No temperatures yet. They appear once the printer is connected."
@@ -3327,6 +4861,10 @@ msgstr "Токенів ще немає. Ними користуються скр
 msgid "No vendor or model matches the search."
 msgstr "Жоден виробник чи модель не відповідає пошуку."
 
+#: src/features/production/PlateDetail.tsx
+msgid "No versions yet."
+msgstr "Версій ще нема."
+
 #: src/features/farm/HoldDialog.tsx
 msgid "Nobody"
 msgstr "Нікого"
@@ -3343,6 +4881,8 @@ msgstr "Нікого не кличемо, у межах дозволеного �
 msgid "none"
 msgstr "немає"
 
+#: src/features/production/BomEditor.tsx
+#: src/features/production/OrderForm.tsx
 #: src/ui/PresetField.tsx
 msgid "None"
 msgstr "Немає"
@@ -3351,13 +4891,33 @@ msgstr "Немає"
 msgid "none on this page"
 msgstr "зараз немає на сторінці"
 
+#: src/features/production/PlateDetail.tsx
+msgid "None: any printer of the profile fits."
+msgstr "Немає: підходить будь-який принтер цього профілю."
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "not connected"
 msgstr "не під’єднаний"
 
+#: src/features/production/StockHistory.tsx
+msgid "Not counted"
+msgstr "Не враховано"
+
 #: src/features/farm/NextVisit.tsx
 msgid "Not going"
 msgstr "Не йду"
+
+#: src/features/production/AddKitsDialog.tsx
+msgid "Not known"
+msgstr "Невідомий"
+
+#: src/features/spools/SpoolPicker.tsx
+msgid "not known yet"
+msgstr "ще не відомо"
+
+#: src/features/spools/SpoolPicker.tsx
+msgid "not linked"
+msgstr "не привʼязана"
 
 #: src/features/settings/LightFields.tsx
 msgid "Not listed, or the printer is offline? Type the name."
@@ -3371,6 +4931,10 @@ msgstr "Не наживо, дані можуть бути застарілими
 msgid "Not on the chart"
 msgstr "Не показано на графіку"
 
+#: src/features/settings/ExternalServices.tsx
+msgid "Not set up"
+msgstr "Не налаштовано"
+
 #: src/features/printer/panels.tsx
 msgid "Not started"
 msgstr "Не почато"
@@ -3379,13 +4943,35 @@ msgstr "Не почато"
 msgid "not supported"
 msgstr "не підтримується"
 
+#: src/features/production/AddKitsDialog.tsx
+#: src/features/production/LotCorrection.tsx
+#: src/features/production/StockHistory.tsx
+msgid "Note"
+msgstr "Примітка"
+
 #: src/features/printer/panels.tsx
 msgid "Nothing has happened yet."
 msgstr "Поки що нічого не сталося."
 
+#: src/features/production/StockHistory.tsx
+msgid "Nothing has moved yet."
+msgstr "Ще нічого не рухалося."
+
+#: src/features/production/RulePreview.tsx
+msgid "Nothing is filtered for this colour."
+msgstr "Для цього кольору нічого не відсікається."
+
+#: src/features/spools/SpoolPicker.tsx
+msgid "Nothing is saved. Next time it is offered as not linked again."
+msgstr "Нічого не зберігається. Наступного разу її знову запропонують як непривʼязану."
+
 #: src/features/printer/HealthPanel.tsx
 msgid "Nothing logged yet: no problems reported and no configuration changes."
 msgstr "Поки нічого не записано: ні повідомлень про проблеми, ні змін конфігурації."
+
+#: src/features/production/OrderDetail.tsx
+msgid "Nothing more is printed for it. Parts its open batches hold go back to free stock."
+msgstr "Для нього більше нічого не друкується. Деталі, закріплені за його відкритими партіями, повертаються у вільний склад."
 
 #: src/features/farm/NextVisit.tsx
 msgid "Nothing to collect"
@@ -3491,6 +5077,10 @@ msgstr "Сопла {name}"
 msgid "Ø {width} mm"
 msgstr "Ø {width} мм"
 
+#: src/features/printer/SpoolCard.tsx
+msgid "of {full} g"
+msgstr "з {full} г"
+
 #: src/features/printer/panels.tsx
 #: src/features/printer/TemperatureChart.tsx
 #: src/features/settings/BedLevelSettings.tsx
@@ -3520,6 +5110,11 @@ msgstr "Пауза перед вимкненням, с"
 msgid "Off leaves the nozzle cold. Some printers probe with a hot nozzle, such as one with a nozzle-contact sensor."
 msgstr "Вимкнено: сопло лишається холодним. Деякі принтери міряють гарячим соплом, наприклад ті, у яких щупом править саме сопло."
 
+#: src/features/settings/FeaturesForm.tsx
+#: src/features/settings/texts.ts
+msgid "Off: no Stock page and no stock columns. Orders print every part new, and the extras of a closed batch are not counted. The stock you already have is kept and counts again when you turn this on."
+msgstr "Вимкнено: немає сторінки «Склад» і стовпців складу. Замовлення друкують усі деталі наново, а зайві деталі закритої партії не враховуються. Склад, що вже є, зберігається й знову враховується, коли ви його ввімкнете."
+
 #: src/app/LiveIndicator.tsx
 msgid "offline"
 msgstr "офлайн"
@@ -3542,6 +5137,11 @@ msgstr "увімкнено"
 msgid "On"
 msgstr "Увімкнено"
 
+#. placeholder {0}: row.printer.name
+#: src/features/spools/SpoolPicker.tsx
+msgid "on {0}"
+msgstr "на {0}"
+
 #: src/features/settings/Personalisation.tsx
 msgid "On a computer"
 msgstr "На комп’ютері"
@@ -3550,17 +5150,40 @@ msgstr "На комп’ютері"
 msgid "On a phone"
 msgstr "На телефоні"
 
+#: src/features/spools/SpoolPicker.tsx
+msgid "on another printer"
+msgstr "на іншому принтері"
+
 #: src/features/settings/texts.ts
 msgid "On the disk"
 msgstr "На диску"
+
+#: src/features/production/AddKitsDialog.tsx
+msgid "One colour for all of them"
+msgstr "Один колір для всіх"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "One command per line, at most 5, such as BED_MESH_CALIBRATE PROFILE={BED_PROFILE}. Only named commands with parameters, no raw G-code."
 msgstr "Одна команда на рядок, не більше 5, наприклад BED_MESH_CALIBRATE PROFILE={BED_PROFILE}. Лише іменовані команди з параметрами, без сирого G-коду."
 
+#: src/features/printer/SpoolCard.tsx
+msgid "One gram less"
+msgstr "На грам менше"
+
+#: src/features/printer/SpoolCard.tsx
+msgid "One gram more"
+msgstr "На грам більше"
+
 #: src/features/settings/LightsTab.tsx
 msgid "One lamp or strip that several printers use. Looking at a camera of any of them switches it on."
 msgstr "Одна лампа чи стрічка, яку використовує кілька принтерів. Погляд на камеру будь-якого з них вмикає її."
+
+#: src/features/production/AddKitsDialog.tsx
+#: src/features/production/LotCorrection.tsx
+#: src/features/production/OrderForm.tsx
+#: src/features/production/ProductDetail.tsx
+msgid "One less"
+msgstr "На один менше"
 
 #: src/features/settings/FarmSettingsView.tsx
 msgid "One MiB less"
@@ -3569,6 +5192,13 @@ msgstr "На один МіБ менше"
 #: src/features/settings/FarmSettingsView.tsx
 msgid "One MiB more"
 msgstr "На один МіБ більше"
+
+#: src/features/production/AddKitsDialog.tsx
+#: src/features/production/LotCorrection.tsx
+#: src/features/production/OrderForm.tsx
+#: src/features/production/ProductDetail.tsx
+msgid "One more"
+msgstr "На один більше"
 
 #: src/app/api.ts
 msgid "One of the permissions no longer exists. Reload the page."
@@ -3591,6 +5221,10 @@ msgstr "На відсоток менше"
 #: src/features/settings/LightSettingsFields.tsx
 msgid "One percent more"
 msgstr "На відсоток більше"
+
+#: src/features/production/OrderForm.tsx
+msgid "One rule per colour of a part. A colour without a rule accepts any filament."
+msgstr "Одне правило на колір деталі. Колір без правила приймає будь-який філамент."
 
 #: src/features/farm/display.ts
 msgid "One table"
@@ -3632,6 +5266,26 @@ msgstr "Видалити можна лише архівований принте
 msgid "Only one version so far. A new one appears when the file changes."
 msgstr "Поки що є лише одна версія. Нова з’явиться, коли файл зміниться."
 
+#: src/features/production/AddKitsDialog.tsx
+msgid "Only orders that accept any colour will take them."
+msgstr "Їх братимуть лише замовлення, яким підходить будь-який колір."
+
+#: src/features/production/OrderForm.tsx
+msgid "Only people who manage orders can create or change them."
+msgstr "Створювати й змінювати замовлення можуть лише ті, хто керує замовленнями."
+
+#: src/features/production/ColourRuleEditor.tsx
+msgid "Only plates sliced for this material, and only spools of it, are used. Required."
+msgstr "Беруться лише плити, нарізані під цей матеріал, і лише його котушки. Обовʼязково."
+
+#: src/features/production/ColourRuleEditor.tsx
+msgid "Only the Spoolman filaments you tick."
+msgstr "Лише відмічені філаменти Spoolman."
+
+#: src/features/settings/ExternalServices.tsx
+msgid "Only when Spoolman sits behind a login. Leave empty otherwise."
+msgstr "Лише якщо Spoolman захищено логіном. Інакше лишіть порожнім."
+
 #: src/features/account/TokensPanel.tsx
 msgid "Only your own permissions can be given to a token."
 msgstr "Токену можна дати лише ваші власні дозволи."
@@ -3640,9 +5294,18 @@ msgstr "Токену можна дати лише ваші власні дозв
 msgid "Open"
 msgstr "Відкрити"
 
+#: src/features/production/OrderDetail.tsx
+msgctxt "batch state"
+msgid "Open"
+msgstr "Відкрита"
+
 #: src/features/farm/NeedsYou.tsx
 msgid "Open {name}"
 msgstr "Відкрити {name}"
+
+#: src/features/production/PartDetail.tsx
+msgid "Open in Stock"
+msgstr "Відкрити у складі"
 
 #: src/features/account/TelegramPanel.tsx
 msgid "Open in Telegram"
@@ -3664,9 +5327,65 @@ msgstr "Працювати з принтерами"
 msgid "Operating system"
 msgstr "Операційна система"
 
+#: src/features/production/OrderForm.tsx
+msgid "Optional."
+msgstr "Необовʼязково."
+
+#: src/features/printer/SpoolCard.tsx
+msgid "Optional. Empty uses the farm’s {farmFull} g."
+msgstr "Необовʼязково. Порожнє — береться {farmFull} г ферми."
+
+#: src/features/printer/SpoolCard.tsx
+msgid "Optional. Empty uses the farm’s full spool weight."
+msgstr "Необовʼязково. Порожнє — береться вага повної котушки ферми."
+
+#: src/ui/ColourChooser.tsx
+msgid "orange"
+msgstr "помаранчевий"
+
+#: src/features/production/OrdersView.tsx
+msgid "Order"
+msgstr "Замовлення"
+
+#: src/features/production/StockHistory.tsx
+msgid "Order cancelled"
+msgstr "Замовлення скасовано"
+
 #: src/features/settings/Personalisation.tsx
 msgid "Order of the “Needs you” groups"
 msgstr "Порядок груп «Потребують вас»"
+
+#: src/app/Shell.tsx
+#: src/features/production/OrderDetail.tsx
+#: src/features/production/OrderForm.tsx
+#: src/features/production/OrdersView.tsx
+msgid "Orders"
+msgstr "Замовлення"
+
+#: src/features/production/ProductDetail.tsx
+msgid "Orders for this product"
+msgstr "Замовлення цього виробу"
+
+#: src/app/api.ts
+msgid "Orders or stock still name this colour."
+msgstr "Цей колір ще вказано в замовленнях або на складі."
+
+#: src/app/api.ts
+msgid "Orders still use this product. Archive it instead."
+msgstr "Цей виріб ще використовують замовлення. Натомість заархівуйте його."
+
+#: src/features/spools/SpoolPicker.tsx
+msgid "other material"
+msgstr "інший матеріал"
+
+#: src/features/spools/SpoolPicker.tsx
+msgid "Other spools"
+msgstr "Інші котушки"
+
+#. placeholder {0}: data.other.count
+#: src/features/spools/SpoolPicker.tsx
+msgid "Other spools: {0}"
+msgstr "Інші котушки: {0}"
 
 #: src/features/farm/states.tsx
 #: src/features/farm/status.ts
@@ -3710,8 +5429,42 @@ msgstr "Власні значення цього світла"
 msgid "Page not found"
 msgstr "Сторінку не знайдено"
 
+#: src/features/production/BomEditor.tsx
+#: src/features/production/CloseBatchDialog.tsx
+#: src/features/production/OrderDetail.tsx
+#: src/features/production/OrderForm.tsx
+#: src/features/production/PartsView.tsx
+#: src/features/production/ProductDetail.tsx
+msgid "Part"
+msgstr "Деталь"
+
+#: src/features/production/BomEditor.tsx
+#: src/features/production/OrderForm.tsx
+msgid "parts"
+msgstr "шт."
+
+#: src/app/Shell.tsx
+#: src/features/production/OrderForm.tsx
+#: src/features/production/PartDetail.tsx
+#: src/features/production/PartsView.tsx
+msgid "Parts"
+msgstr "Деталі"
+
+#: src/features/production/ProductDetail.tsx
+msgid "Parts in one kit"
+msgstr "Деталі в одному комплекті"
+
+#: src/features/production/ProductsView.tsx
+msgid "Parts per kit"
+msgstr "Деталі в комплекті"
+
+#: src/features/access/permissions.ts
+msgid "parts, products, plates, customers, named colours, filament profiles"
+msgstr "деталі, вироби, плити, замовники, названі кольори, профілі філаменту"
+
 #: src/app/SignIn.tsx
 #: src/features/access/UsersPanel.tsx
+#: src/features/settings/ExternalServices.tsx
 msgid "Password"
 msgstr "Пароль"
 
@@ -3728,9 +5481,19 @@ msgstr "Довше за оцінку на {hours} год {padded} хв"
 msgid "Past estimate by {minutes} min"
 msgstr "Довше за оцінку на {minutes} хв"
 
+#: src/features/production/OrderDetail.tsx
+msgid "Pause"
+msgstr "Призупинити"
+
 #: src/features/farm/groupLooks.ts
 #: src/features/farm/states.tsx
 #: src/features/printer/panels.tsx
+msgid "Paused"
+msgstr "На паузі"
+
+#: src/features/production/OrderDetail.tsx
+#: src/features/production/OrdersView.tsx
+msgctxt "order state"
 msgid "Paused"
 msgstr "На паузі"
 
@@ -3754,6 +5517,15 @@ msgstr "Гранули"
 #: src/features/farm/HoldDialog.tsx
 msgid "People on shift"
 msgstr "Люди на зміні"
+
+#: src/features/production/BomEditor.tsx
+#: src/features/production/ProductDetail.tsx
+msgid "Per kit"
+msgstr "У комплекті"
+
+#: src/features/production/BomEditor.tsx
+msgid "Per kit: {name}"
+msgstr "У комплекті: {name}"
 
 #: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/printer/BedLevelPanel.tsx
@@ -3795,13 +5567,33 @@ msgstr "Оберіть хоча б один принтер."
 msgid "Pick the day the hold ends."
 msgstr "Виберіть день, коли закінчиться заборона зняття."
 
+#: src/features/printer/SpoolCard.tsx
+msgid "Pick the spool that is on it first, then “Spool replaced” will know which one to look for."
+msgstr "Спершу оберіть котушку, що на ньому стоїть, тоді «Котушку замінено» знатиме, яку шукати."
+
+#: src/features/spools/SpoolPicker.tsx
+msgid "Pick the spool that is on the printer now. Spoolman tracks it from here."
+msgstr "Оберіть котушку, що стоїть на принтері зараз. Далі її веде Spoolman."
+
+#: src/features/spools/SpoolPicker.tsx
+msgid "Pick the spool you put on. Unused spools of the same filament come first."
+msgstr "Оберіть котушку, яку ви поставили. Спершу — невикористані котушки того самого філаменту."
+
 #: src/features/models/OrcaPicker.tsx
 msgid "picture"
 msgstr "зображення"
 
+#: src/features/production/PartDetail.tsx
+msgid "Picture"
+msgstr "Зображення"
+
 #: src/features/settings/LightFields.tsx
 msgid "Pin"
 msgstr "Пін"
+
+#: src/ui/ColourChooser.tsx
+msgid "pink"
+msgstr "рожевий"
 
 #: src/features/farm/CellPicker.tsx
 #: src/features/farm/display.ts
@@ -3826,6 +5618,14 @@ msgstr "Місця як меблі, фото і два рядки на прин�
 msgid "Places as furniture, a photo, the full state and the file"
 msgstr "Місця як меблі, фото, стан повністю і файл"
 
+#: src/features/printer/SpoolCard.tsx
+msgid "Planning uses the low end of the estimate."
+msgstr "Планування бере нижню межу оцінки."
+
+#: src/features/production/PlatesView.tsx
+msgid "Plate"
+msgstr "Плита"
+
 #: src/features/notifications/kinds.tsx
 msgid "plate cleared"
 msgstr "друк знято"
@@ -3833,6 +5633,16 @@ msgstr "друк знято"
 #: src/features/printer/panels.tsx
 msgid "Plate to clear"
 msgstr "Треба зняти друк"
+
+#: src/features/production/PartDetail.tsx
+msgid "Plate: {name} ×{count}"
+msgstr "Плита: {name} ×{count}"
+
+#: src/app/Shell.tsx
+#: src/features/production/PlateDetail.tsx
+#: src/features/production/PlatesView.tsx
+msgid "Plates"
+msgstr "Плити"
 
 #: src/features/farm/HoldDialog.tsx
 msgid "Plates can be cleared again, and people are called to the farm as usual. The end is told to the people chosen when the hold was set or last changed."
@@ -3862,6 +5672,15 @@ msgstr "Блокування друку знято"
 msgid "Print block set"
 msgstr "Встановлено блокування друку"
 
+#: src/app/Shell.tsx
+#: src/pages/LaterPages.tsx
+msgid "Print blocks"
+msgstr "Блокування друку"
+
+#: src/pages/LaterPages.tsx
+msgid "Print blocks get their page soon."
+msgstr "Сторінка блокувань друку зʼявиться згодом."
+
 #: src/features/farm/states.tsx
 #: src/features/notifications/kinds.tsx
 msgid "Print cancelled"
@@ -3876,12 +5695,29 @@ msgstr "Друк не вдався"
 msgid "Print finished, clear the plate"
 msgstr "Друк завершено, зніміть його"
 
+#: src/features/production/PartColoursEditor.tsx
+msgid "Print in several colours"
+msgstr "Друк у кількох кольорах"
+
+#: src/features/production/PartColoursEditor.tsx
+msgid "Print in several colours: {partName}"
+msgstr "Друк у кількох кольорах: {partName}"
+
 #: src/features/printer/panels.tsx
 msgid "Print time"
 msgstr "Час друку"
 
+#: src/features/production/StockHistory.tsx
+msgid "Printed"
+msgstr "Надруковано"
+
+#: src/features/production/StockView.tsx
+msgid "Printed parts waiting for an order, and parts held for one"
+msgstr "Надруковані деталі, що чекають на замовлення, і деталі, закріплені за ним"
+
 #: src/features/farm/display.ts
 #: src/features/printer/PrinterDetail.tsx
+#: src/features/settings/ExternalServices.tsx
 msgid "Printer"
 msgstr "Принтер"
 
@@ -3905,6 +5741,12 @@ msgstr "Для моделей принтерів потрібен дозвіл p
 #: src/features/printer/PrinterDetail.tsx
 msgid "Printer page"
 msgstr "Сторінка принтера"
+
+#: src/features/production/FilamentsView.tsx
+#: src/features/production/PlateDetail.tsx
+#: src/features/production/PlatesView.tsx
+msgid "Printer profile"
+msgstr "Профіль принтера"
 
 #: src/features/printer/PrinterDetail.tsx
 #: src/features/printer/PrinterSettings.tsx
@@ -3930,6 +5772,10 @@ msgstr "Скільки принтерів може простоювати"
 #: src/app/Shell.tsx
 msgid "Printers and places"
 msgstr "Принтери й місця"
+
+#: src/features/settings/ExternalServices.tsx
+msgid "Printers and this Spoolman"
+msgstr "Принтери й цей Spoolman"
 
 #: src/features/farm/FarmOverview.tsx
 msgid "Printers appear here once an administrator adds them."
@@ -3969,9 +5815,56 @@ msgstr "Деякі принтери опиняться поза новим ро�
 msgid "Printing"
 msgstr "Друкує"
 
+#: src/features/production/BomEditor.tsx
+msgid "Prints for the example batch"
+msgstr "Друкується на приклад партії"
+
 #: src/features/models/ModelDialog.tsx
 msgid "Prints from"
 msgstr "Друкує з"
+
+#: src/features/production/OrdersView.tsx
+msgid "Priority"
+msgstr "Пріоритет"
+
+#. placeholder {0}: order.priority
+#: src/features/production/OrderDetail.tsx
+msgid "Priority {0}"
+msgstr "Пріоритет {0}"
+
+#: src/features/production/OrderForm.tsx
+msgid "Priority in the queue"
+msgstr "Пріоритет у черзі"
+
+#: src/features/production/AddKitsDialog.tsx
+#: src/features/production/OrderForm.tsx
+#: src/features/production/ProductDetail.tsx
+#: src/features/production/ProductsView.tsx
+msgid "Product"
+msgstr "Виріб"
+
+#: src/features/production/PartDetail.tsx
+msgid "Product: {name}"
+msgstr "Виріб: {name}"
+
+#: src/features/production/OrderForm.tsx
+msgid "Product’s"
+msgstr "Як у виробу"
+
+#: src/app/MoreView.tsx
+#: src/app/Shell.tsx
+msgid "Production"
+msgstr "Виробництво"
+
+#: src/app/Shell.tsx
+#: src/features/production/ProductDetail.tsx
+#: src/features/production/ProductsView.tsx
+msgid "Products"
+msgstr "Вироби"
+
+#: src/app/api.ts
+msgid "Products or orders still name this customer. Archive it instead."
+msgstr "Цього замовника ще вказано у виробах або замовленнях. Натомість заархівуйте його."
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "Profile"
@@ -3981,6 +5874,10 @@ msgstr "Профіль"
 msgid "Profiles and printers use this name."
 msgstr "Профілі й принтери звертаються до світла за цією назвою."
 
+#: src/features/settings/ExternalServices.tsx
+msgid "Programs the farm talks to. Today that is Spoolman, the spool inventory."
+msgstr "Програми, з якими говорить ферма. Поки що це Spoolman, облік котушок."
+
 #: src/features/farm/display.ts
 #: src/features/farm/PrinterCards.tsx
 #: src/features/farm/PrinterTables.tsx
@@ -3989,6 +5886,10 @@ msgstr "Профілі й принтери звертаються до світ�
 msgid "Progress"
 msgstr "Прогрес"
 
+#: src/ui/ColourChooser.tsx
+msgid "purple"
+msgstr "фіолетовий"
+
 #: src/features/access/permissions.ts
 msgid "put clearing on hold"
 msgstr "заборона зняття"
@@ -3996,6 +5897,15 @@ msgstr "заборона зняття"
 #: src/features/account/TelegramPanel.tsx
 msgid "QR code of {url}"
 msgstr "QR-код посилання {url}"
+
+#: src/features/production/OrderForm.tsx
+msgid "Queue"
+msgstr "Черга"
+
+#: src/features/production/OrderDetail.tsx
+#: src/features/production/OrdersView.tsx
+msgid "Queue {queue}"
+msgstr "Черга {queue}"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Quick limit (mm)"
@@ -4017,6 +5927,14 @@ msgstr "Швидка сітка: порожні точки"
 msgid "Rack"
 msgstr "Стелаж"
 
+#: src/features/settings/ExternalServices.tsx
+msgid "Reachable"
+msgstr "Доступний"
+
+#: src/features/settings/ExternalServices.tsx
+msgid "Read at {at}: {filamentCount} and {spoolCount}. The farm reads it directly; nothing is written to it."
+msgstr "Прочитано о {at}: {filamentCount} і {spoolCount}. Ферма читає його напряму; нічого в нього не пишеться."
+
 #: src/features/printer/ConfigFiles.tsx
 msgid "Read from the printer just now and shown as it is. Config files may hold secrets such as API keys."
 msgstr "Щойно прочитано з принтера й показано як є. Файли конфігурації можуть містити секрети, наприклад ключі API."
@@ -4037,6 +5955,10 @@ msgstr "Читає, наскільки рівний кожен стіл, вед�
 msgid "ready"
 msgstr "готовий"
 
+#: src/features/production/StockHistory.tsx
+msgid "Reason"
+msgstr "Причина"
+
 #. placeholder {0}: bytes(iface.rxBytes)
 #. placeholder {1}: bytes(iface.txBytes)
 #: src/features/printer/HostPanel.tsx
@@ -4055,6 +5977,10 @@ msgstr "перепідключення…"
 msgid "Rectangular"
 msgstr "Прямокутний"
 
+#: src/ui/ColourChooser.tsx
+msgid "red"
+msgstr "червоний"
+
 #: src/features/printer/lightColours.ts
 msgid "Red"
 msgstr "Червоний"
@@ -4063,9 +5989,26 @@ msgstr "Червоний"
 msgid "refused the API key"
 msgstr "не прийняв ключ API"
 
+#: src/features/production/StockHistory.tsx
+msgid "Released"
+msgstr "Звільнено"
+
 #: src/app/RouteStatus.tsx
 msgid "Reload"
 msgstr "Перезавантажити"
+
+#: src/features/production/OrderDetail.tsx
+msgid "Remaining"
+msgstr "Лишилось"
+
+#: src/features/production/PartDetail.tsx
+#: src/features/settings/ExternalServices.tsx
+msgid "Remove"
+msgstr "Вилучити"
+
+#: src/features/production/ColourRuleEditor.tsx
+msgid "Remove {label}"
+msgstr "Вилучити {label}"
 
 #: src/features/access/RolesPanel.tsx
 msgid "Remove {revoked} from {label}?"
@@ -4075,9 +6018,34 @@ msgstr "Прибрати «{revoked}» з ролі {label}?"
 msgid "remove archived printers for good"
 msgstr "остаточне видалення архівних принтерів"
 
+#: src/features/production/PartColoursEditor.tsx
+msgid "Remove colour"
+msgstr "Вилучити колір"
+
+#. placeholder {0}: index + 1
+#: src/features/printer/SpoolCard.tsx
+msgid "Remove colour {0}"
+msgstr "Прибрати колір {0}"
+
+#: src/features/production/PartColoursEditor.tsx
+msgid "Remove colour {name}"
+msgstr "Вилучити колір {name}"
+
+#: src/features/production/BomEditor.tsx
+msgid "Remove line"
+msgstr "Прибрати рядок"
+
+#: src/features/production/BomEditor.tsx
+msgid "Remove line: {name}"
+msgstr "Прибрати рядок: {name}"
+
 #: src/features/access/RolesPanel.tsx
 msgid "Remove permission"
 msgstr "Прибрати дозвіл"
+
+#: src/features/settings/ExternalServices.tsx
+msgid "Remove Spoolman"
+msgstr "Вилучити Spoolman"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "Remove the API key"
@@ -4086,6 +6054,10 @@ msgstr "Видалити ключ API"
 #: src/features/printer/PrinterPhotoSection.tsx
 msgid "Remove the photo"
 msgstr "Прибрати фото"
+
+#: src/features/production/PlateDetail.tsx
+msgid "Remove the tag {tag}"
+msgstr "Прибрати тег {tag}"
 
 #: src/features/settings/GitHubTokenForm.tsx
 msgid "Remove the token"
@@ -4098,6 +6070,33 @@ msgstr "Вилучено:"
 #: src/features/archive/ArchivedPrinterPage.tsx
 msgid "Removes {name} and its history. This cannot be undone."
 msgstr "Буде видалено {name} та його історію. Цю дію не можна скасувати."
+
+#: src/features/production/CustomersPanel.tsx
+#: src/features/production/PartColoursEditor.tsx
+#: src/features/production/PlateDetail.tsx
+msgid "Rename"
+msgstr "Перейменувати"
+
+#: src/features/production/CustomersPanel.tsx
+#: src/features/production/PartColoursEditor.tsx
+msgid "Rename {name}"
+msgstr "Перейменувати {name}"
+
+#: src/features/production/PartColoursEditor.tsx
+msgid "Rename the colour"
+msgstr "Перейменувати колір"
+
+#: src/features/production/CustomersPanel.tsx
+msgid "Rename the customer"
+msgstr "Перейменувати замовника"
+
+#: src/features/production/PlateDetail.tsx
+msgid "Rename the plate"
+msgstr "Перейменувати плиту"
+
+#: src/features/production/PartDetail.tsx
+msgid "Replace"
+msgstr "Замінити"
 
 #: src/features/models/CatalogStopMessage.tsx
 msgid "Replace or remove it in <0>Farm settings</0>."
@@ -4131,12 +6130,33 @@ msgstr "Те, що повідомляє принтер"
 msgid "Reports a hardware problem"
 msgstr "Повідомляє про проблему з обладнанням"
 
+#: src/features/production/CloseBatchDialog.tsx
+#: src/features/production/OrderDetail.tsx
+msgid "Required"
+msgstr "Потрібно"
+
+#: src/features/production/AddKitsDialog.tsx
+#: src/features/production/LotCorrection.tsx
+msgid "Required. It goes into the history."
+msgstr "Обовʼязкова. Потрапляє в історію."
+
+#: src/features/production/StockHistory.tsx
+msgid "Reserved"
+msgstr "Закріплено"
+
+#: src/features/spools/SpoolFilters.tsx
+msgid "Reset filters"
+msgstr "Скинути фільтри"
+
 #: src/features/access/DeletedBuiltinRoles.tsx
 #: src/features/archive/RestoreDialog.tsx
+#: src/features/production/PartDetail.tsx
+#: src/features/production/ProductDetail.tsx
 msgid "Restore"
 msgstr "Відновити"
 
 #: src/features/access/DeletedBuiltinRoles.tsx
+#: src/features/production/CustomersPanel.tsx
 msgid "Restore {name}"
 msgstr "Відновити {name}"
 
@@ -4176,6 +6196,10 @@ msgstr "Обмежені дозволи такі ж сильні, як роль 
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Result"
 msgstr "Результат"
+
+#: src/features/production/OrderDetail.tsx
+msgid "Resume"
+msgstr "Продовжити"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "Review the import"
@@ -4217,9 +6241,17 @@ msgstr "Круглий"
 msgid "Rows"
 msgstr "Ряди"
 
+#: src/features/production/OrderDetail.tsx
+msgid "Running"
+msgstr "Друкується"
+
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Runs that did not finish"
 msgstr "Запуски, що не завершилися"
+
+#: src/features/settings/ExternalServices.tsx
+msgid "Same"
+msgstr "Той самий"
 
 #: src/features/access/RoleDialog.tsx
 #: src/features/access/UsersPanel.tsx
@@ -4228,9 +6260,18 @@ msgstr "Запуски, що не завершилися"
 #: src/features/models/ModelDialog.tsx
 #: src/features/models/ProfileDialog.tsx
 #: src/features/printer/PrinterSettings.tsx
+#: src/features/printer/SpoolCard.tsx
+#: src/features/production/FilamentsView.tsx
+#: src/features/production/PlateDetail.tsx
+#: src/features/settings/ExternalServices.tsx
+#: src/features/settings/FeaturesForm.tsx
 #: src/ui/unsavedChanges.tsx
 msgid "Save"
 msgstr "Зберегти"
+
+#: src/features/production/LotCorrection.tsx
+msgid "Save correction"
+msgstr "Зберегти виправлення"
 
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/Personalisation.tsx
@@ -4255,15 +6296,32 @@ msgstr "Зберегти налаштування обслуговування"
 msgid "Save my settings"
 msgstr "Зберегти мої налаштування"
 
+#: src/features/production/PartDetail.tsx
+msgid "Save name"
+msgstr "Зберегти назву"
+
+#: src/features/production/OrderForm.tsx
+msgid "Save order"
+msgstr "Зберегти замовлення"
+
 #: src/features/printer/PrinterOwnSettings.tsx
 msgid "Save own settings"
 msgstr "Зберегти власні налаштування"
+
+#: src/features/production/ProductDetail.tsx
+msgid "Save product"
+msgstr "Зберегти виріб"
+
+#: src/features/spools/SpoolPicker.tsx
+msgid "Save the link"
+msgstr "Зберегти привʼязку"
 
 #: src/features/settings/GitHubTokenForm.tsx
 msgid "Save the token"
 msgstr "Зберегти токен"
 
 #: src/features/printer/PrinterSettings.tsx
+#: src/features/production/ProductDetail.tsx
 #: src/features/settings/SettingsForm.tsx
 msgid "Saved."
 msgstr "Збережено."
@@ -4304,15 +6362,51 @@ msgstr "Напишіть, чому діє заборона зняття."
 msgid "Scan the QR code with your phone or open the link, then press Start in Telegram. Or send <0>{command}</0> to <1>{handle}</1> by <2>{until}</2>."
 msgstr "Відскануйте QR-код телефоном або відкрийте посилання, потім натисніть «Почати» в Telegram. Або надішліть <0>{command}</0> боту <1>{handle}</1> до <2>{until}</2>."
 
+#: src/app/Shell.tsx
+msgid "Scheduler"
+msgstr "Планувальник"
+
+#: src/app/Shell.tsx
+#: src/pages/LaterPages.tsx
+msgid "Schedules"
+msgstr "Розклади"
+
+#: src/pages/LaterPages.tsx
+msgid "Schedules get their page soon."
+msgstr "Сторінка розкладів зʼявиться згодом."
+
 #: src/features/models/OrcaPicker.tsx
 msgid "Search"
 msgstr "Пошук"
+
+#: src/features/production/PartsView.tsx
+#: src/features/production/StockView.tsx
+msgid "Search parts"
+msgstr "Шукати деталі"
+
+#: src/features/production/PlatesView.tsx
+msgid "Search plates"
+msgstr "Шукати плити"
+
+#: src/features/production/FilamentsView.tsx
+msgid "Search profiles"
+msgstr "Шукати профілі"
+
+#: src/features/production/ColourRuleEditor.tsx
+#: src/features/production/LinkFilamentsDialog.tsx
+msgid "Search Spoolman filaments"
+msgstr "Шукати філаменти Spoolman"
+
+#: src/features/spools/SpoolFilters.tsx
+msgid "Search spools: number, name, colour"
+msgstr "Шукати котушки: номер, назва, колір"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "Search vendors and models"
 msgstr "Пошук виробників і моделей"
 
 #: src/app/Shell.tsx
+#: src/features/production/FilamentsView.tsx
 msgid "Sections"
 msgstr "Розділи"
 
@@ -4349,6 +6443,10 @@ msgstr "Через кому, наприклад 0.4, 0.6."
 msgid "Serves"
 msgstr "Обслуговує"
 
+#: src/features/production/OrderForm.tsx
+msgid "Set a margin for this order, or leave none."
+msgstr "Задайте запас для цього замовлення або залиште без нього."
+
 #: src/features/access/permissions.ts
 msgid "set and lift print blocks"
 msgstr "встановлення і зняття блокувань друку"
@@ -4369,10 +6467,18 @@ msgstr "Тут задано {twice}."
 msgid "Settings of {name}"
 msgstr "Налаштування {name}"
 
+#: src/app/MoreView.tsx
 #: src/app/Shell.tsx
-#: src/features/settings/SetupView.tsx
 msgid "Setup"
 msgstr "Керування"
+
+#: src/features/production/FilamentsView.tsx
+msgid "several colours"
+msgstr "кілька кольорів"
+
+#: src/ui/ColourChooser.tsx
+msgid "Shade"
+msgstr "Насиченість і яскравість"
 
 #: src/features/settings/LightsTab.tsx
 msgid "Shared lights"
@@ -4399,6 +6505,12 @@ msgstr "Показати"
 #: src/features/printer/ConfigFiles.tsx
 msgid "Show {0}"
 msgstr "Показати {0}"
+
+#: src/features/production/PartsView.tsx
+#: src/features/production/PlatesView.tsx
+#: src/features/production/ProductsView.tsx
+msgid "Show archived"
+msgstr "Показати архівні"
 
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Show fewer"
@@ -4440,6 +6552,10 @@ msgstr "Вийти"
 msgid "Signing in…"
 msgstr "Вхід…"
 
+#: src/features/settings/ExternalServices.tsx
+msgid "Signs in as {username}"
+msgstr "Входить як {username}"
+
 #: src/features/printer/HealthPanel.tsx
 msgid "Since {raised}, still there"
 msgstr "З {raised}, досі триває"
@@ -4451,6 +6567,15 @@ msgstr "з {time}"
 #: src/app/Shell.tsx
 msgid "Skip to content"
 msgstr "Перейти до вмісту"
+
+#. placeholder {0}: slot.slot
+#: src/features/production/PlateDetail.tsx
+msgid "Slot {0}"
+msgstr "Слот {0}"
+
+#: src/features/production/PlateDetail.tsx
+msgid "Slots:"
+msgstr "Слоти:"
 
 #: src/features/farm/display.ts
 msgid "Small cards"
@@ -4468,6 +6593,14 @@ msgstr "Час витримки (хвилин)"
 msgid "Solid: temperature"
 msgstr "Суцільна: температура"
 
+#: src/features/production/OrderForm.tsx
+msgid "Some colour rules are not finished. Each one says what it misses."
+msgstr "Деякі колірні правила не завершено. Кожне каже, чого бракує."
+
+#: src/features/production/CloseBatchDialog.tsx
+msgid "Some parts are over the required count:"
+msgstr "Деяких деталей більше, ніж потрібно:"
+
 #: src/features/settings/LightSettingsFields.tsx
 msgid "Some printers switch their own light. Say who is in charge."
 msgstr "Деякі принтери самі вмикають своє світло. Вкажіть, хто за нього відповідає."
@@ -4480,21 +6613,107 @@ msgstr "Хтось має зберегти роль admin. Спершу нада
 msgid "Someone who answers “I’m going” to a visit reminder has this long to clear a plate or confirm a check. After that, everyone is reminded again."
 msgstr "Хто відповів «Я йду» на нагадування про обхід, має стільки часу, щоб зняти друк або підтвердити перевірку. Після цього нагадування отримають усі знову."
 
+#: src/features/production/PartDetail.tsx
+msgid "Something still uses this part."
+msgstr "Цю деталь ще щось використовує."
+
+#: src/app/api.ts
+msgid "Something still uses this part. Archive it instead."
+msgstr "Цю деталь ще щось використовує. Натомість заархівуйте її."
+
 #: src/features/farm/Places.tsx
 msgid "Sort by"
 msgstr "Сортувати за"
 
+#: src/features/production/OrderDetail.tsx
+msgid "Spare"
+msgstr "Запас"
+
+#: src/features/production/OrderForm.tsx
+msgid "Spare parts against rejects"
+msgstr "Запас на брак"
+
+#: src/features/spools/SpoolFilters.tsx
+#: src/features/spools/SpoolPicker.tsx
+msgid "Spool"
+msgstr "Котушка"
+
+#: src/features/printer/SpoolCard.tsx
+msgid "Spool replaced"
+msgstr "Котушку замінено"
+
+#. placeholder {0}: props.printer.name
+#: src/features/spools/SpoolPicker.tsx
+msgid "Spool replaced on {0}"
+msgstr "Котушку замінено на {0}"
+
+#. placeholder {0}: printer.name
+#: src/features/printer/SpoolCard.tsx
+msgid "Spool replaced: {0} has a full spool now."
+msgstr "Котушку замінено: на {0} тепер повна котушка."
+
 #: src/features/printer/PrinterSettings.tsx
+#: src/features/settings/ExternalServices.tsx
 msgid "Spoolman"
 msgstr "Spoolman"
+
+#. placeholder {0}: spool.id
+#: src/features/printer/SpoolCard.tsx
+msgid "Spoolman #{0}"
+msgstr "Spoolman №{0}"
+
+#: src/features/settings/ExternalServices.tsx
+msgid "Spoolman answered. Version {version}."
+msgstr "Spoolman відповів. Версія {version}."
+
+#: src/features/production/RulePreview.tsx
+msgid "Spoolman cannot be reached"
+msgstr "Spoolman недоступний"
 
 #: src/app/api.ts
 msgid "Spoolman cannot be reached right now. Nothing changed."
 msgstr "Spoolman зараз недоступний. Нічого не змінено."
 
+#: src/features/production/LinkFilamentsDialog.tsx
+#: src/features/spools/SpoolPicker.tsx
+msgid "Spoolman cannot be reached, so the list may be out of date."
+msgstr "Spoolman недоступний, тож список може бути застарілим."
+
+#: src/features/settings/ExternalServices.tsx
+msgid "Spoolman did not answer: {reason}"
+msgstr "Spoolman не відповів: {reason}"
+
+#: src/app/api.ts
+msgid "Spoolman does not list this filament. Reload the page."
+msgstr "У Spoolman немає цього філаменту. Перезавантажте сторінку."
+
 #: src/app/api.ts
 msgid "Spoolman has no unused spool of this filament left. Add one in Spoolman."
 msgstr "У Spoolman не лишилося невикористаної котушки цього філаменту. Додайте її в Spoolman."
+
+#: src/features/production/FilamentsView.tsx
+msgid "Spoolman has them, but no colour word yet. Orders by name never pick them."
+msgstr "Вони є в Spoolman, але слова для кольору ще нема. Замовлення за назвою їх не беруть."
+
+#: src/features/production/RulePreview.tsx
+msgid "Spoolman refused the farm’s login"
+msgstr "Spoolman не прийняв вхід ферми"
+
+#: src/features/spools/SpoolPicker.tsx
+msgid "Spoolman refused the farm’s login or password, so the list may be out of date. Check them under Farm settings, External services."
+msgstr "Spoolman відхилив логін або пароль ферми, тож список може бути застарілим. Перевірте їх у налаштуваннях ферми, «Зовнішні сервіси»."
+
+#: src/features/settings/ExternalServices.tsx
+msgid "Spoolman refused the login or password, so the farm has read nothing from it yet."
+msgstr "Spoolman відхилив логін або пароль, тож ферма ще нічого з нього не прочитала."
+
+#: src/features/settings/ExternalServices.tsx
+msgid "Spoolman refused the login or password. The farm keeps working with the last list it got at {at}: {filamentCount} and {spoolCount}."
+msgstr "Spoolman відхилив логін або пароль. Ферма працює з останнім списком, отриманим о {at}: {filamentCount} і {spoolCount}."
+
+#: src/features/settings/ExternalServices.tsx
+msgid "Spoolman's http or https address. The farm only reads from it."
+msgstr "Адреса Spoolman, http або https. Ферма лише читає з неї."
 
 #: src/features/models/ProfileDialog.tsx
 msgid "Stainless steel"
@@ -4507,6 +6726,15 @@ msgstr "Адреса має починатися з http:// або https://."
 #: src/features/access/RoleDialog.tsx
 msgid "Start with a letter; use a-z, 0-9 and _, up to 32 characters."
 msgstr "Почніть із літери; використовуйте a-z, 0-9 і _, не більше 32 символів."
+
+#: src/features/spools/SpoolPicker.tsx
+msgctxt "spool"
+msgid "started"
+msgstr "почата"
+
+#: src/features/spools/SpoolFilters.tsx
+msgid "Started"
+msgstr "Початі"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "starting"
@@ -4528,6 +6756,31 @@ msgstr "Не світить, доки ви не зміните"
 #: src/features/printer/LightControl.tsx
 msgid "Stays on until you change it"
 msgstr "Світить, доки ви не зміните"
+
+#. placeholder {0}: list(missing)
+#: src/features/production/CloseBatchDialog.tsx
+msgid "Still missing: {0}. They will not be printed for it."
+msgstr "Ще бракує: {0}. Для неї їх не друкуватимуть."
+
+#: src/app/Shell.tsx
+#: src/features/production/StockHistory.tsx
+#: src/features/production/StockView.tsx
+#: src/features/settings/FeaturesForm.tsx
+#: src/features/settings/texts.ts
+msgid "Stock"
+msgstr "Склад"
+
+#: src/app/api.ts
+msgid "Stock is switched off on this farm."
+msgstr "На цій фермі склад вимкнено."
+
+#: src/features/production/PartColoursEditor.tsx
+msgid "Stock, an order or a plate version uses this colour, so it stays."
+msgstr "Цей колір використовує склад, замовлення або версія плити, тож він лишається."
+
+#: src/features/production/PartColoursEditor.tsx
+msgid "Stock, orders and plate versions of this part keep working: the existing colour keeps everything it had."
+msgstr "Склад, замовлення й версії плит цієї деталі працюють як раніше: наявний колір зберігає все, що мав."
 
 #: src/features/settings/texts.ts
 msgid "Storage"
@@ -4594,13 +6847,32 @@ msgstr "Тег"
 msgid "Tags"
 msgstr "Теги"
 
+#: src/features/production/PlateDetail.tsx
+msgid "Tags a printer must have"
+msgstr "Теги, які має мати принтер"
+
+#. placeholder {0}: takeFrom.name
+#: src/features/spools/SpoolPicker.tsx
+msgid "Take it off {0} and use it"
+msgstr "Зняти з {0} і взяти"
+
+#: src/features/production/OrderForm.tsx
+msgid "Taken from the product."
+msgstr "Взято з виробу."
+
 #: src/features/printer/TemperatureChart.tsx
+#: src/features/production/OrderForm.tsx
+#: src/features/production/OrdersView.tsx
 msgid "Target"
 msgstr "Ціль"
 
 #: src/features/printer/panels.tsx
 msgid "target {target} °C"
 msgstr "ціль {target} °C"
+
+#: src/features/production/OrderForm.tsx
+msgid "Target:"
+msgstr "Ціль:"
 
 #: src/features/account/TelegramPanel.tsx
 msgid "Telegram chat {address}"
@@ -4622,6 +6894,14 @@ msgstr "Температура без пластини (°C)"
 msgid "Temperatures"
 msgstr "Температури"
 
+#: src/features/settings/ExternalServices.tsx
+msgid "Test connection"
+msgstr "Перевірити зʼєднання"
+
+#: src/app/api.ts
+msgid "That batch no longer exists. Reload the page."
+msgstr "Цієї партії вже немає. Перезавантажте сторінку."
+
 #: src/app/api.ts
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/farm/farmChanges.ts
@@ -4635,6 +6915,18 @@ msgstr "Ця комірка поза місцем. Виберіть іншу."
 #: src/app/api.ts
 msgid "That chat is not linked."
 msgstr "Цей чат не прив’язано."
+
+#: src/app/api.ts
+msgid "That colour of the part no longer exists. Reload the page."
+msgstr "Цього кольору деталі вже немає. Перезавантажте сторінку."
+
+#: src/app/api.ts
+msgid "That customer no longer exists. Reload the page."
+msgstr "Цього замовника вже немає. Перезавантажте сторінку."
+
+#: src/app/api.ts
+msgid "That filament profile no longer exists. Reload the page."
+msgstr "Цього профілю філаменту вже немає. Перезавантажте сторінку."
 
 #: src/app/api.ts
 msgid "That light no longer exists. Reload the page."
@@ -4653,6 +6945,22 @@ msgid "That name is already taken. Choose another."
 msgstr "Це ім’я вже зайняте. Оберіть інше."
 
 #: src/app/api.ts
+msgid "That named colour no longer exists. Reload the page."
+msgstr "Цього названого кольору вже немає. Перезавантажте сторінку."
+
+#: src/app/api.ts
+msgid "That order no longer exists. Reload the page."
+msgstr "Цього замовлення вже немає. Перезавантажте сторінку."
+
+#: src/features/production/PartDetail.tsx
+msgid "That part no longer exists."
+msgstr "Цієї деталі вже нема."
+
+#: src/app/api.ts
+msgid "That part no longer exists. Reload the page."
+msgstr "Цієї деталі вже немає. Перезавантажте сторінку."
+
+#: src/app/api.ts
 msgid "That picture no longer exists."
 msgstr "Цього зображення вже немає."
 
@@ -4665,6 +6973,18 @@ msgstr "Цього місця вже немає."
 #: src/features/farm/farmChanges.ts
 msgid "That place or cell no longer exists. Pick another one."
 msgstr "Цього місця чи комірки вже немає. Виберіть іншу."
+
+#: src/features/production/PlateDetail.tsx
+msgid "That plate no longer exists."
+msgstr "Цієї плити вже нема."
+
+#: src/app/api.ts
+msgid "That plate no longer exists. Reload the page."
+msgstr "Цієї плити вже немає. Перезавантажте сторінку."
+
+#: src/app/api.ts
+msgid "That plate version no longer exists. Reload the page."
+msgstr "Цієї версії плити вже немає. Перезавантажте сторінку."
 
 #: src/app/api.ts
 msgid "That power source is in another location than the printer."
@@ -4703,6 +7023,14 @@ msgstr "Цього профілю принтера вже немає."
 msgid "That printer profile no longer exists. Pick another one."
 msgstr "Цього профілю принтера вже немає. Виберіть інший."
 
+#: src/features/production/ProductDetail.tsx
+msgid "That product no longer exists."
+msgstr "Цього виробу вже нема."
+
+#: src/app/api.ts
+msgid "That product no longer exists. Reload the page."
+msgstr "Цього виробу вже немає. Перезавантажте сторінку."
+
 #: src/app/api.ts
 msgid "That role no longer exists. Reload the page."
 msgstr "Цієї ролі вже немає. Оновіть сторінку."
@@ -4710,6 +7038,14 @@ msgstr "Цієї ролі вже немає. Оновіть сторінку."
 #: src/app/api.ts
 msgid "That schedule exception no longer exists."
 msgstr "Цього винятку з графіка вже немає."
+
+#: src/app/api.ts
+msgid "That service no longer exists. Reload the page."
+msgstr "Цього сервісу вже немає. Перезавантажте сторінку."
+
+#: src/app/api.ts
+msgid "That stock lot no longer exists. Reload the page."
+msgstr "Цієї пачки на складі вже немає. Перезавантажте сторінку."
 
 #: src/app/api.ts
 msgid "That user no longer exists."
@@ -4722,6 +7058,10 @@ msgstr "Ця версія файлу вже не зберігається."
 #: src/app/api.ts
 msgid "The admin role cannot be deleted, and its permissions cannot be changed."
 msgstr "Роль адміністратора не можна видалити, а її дозволи не можна змінити."
+
+#: src/features/production/CloseBatchDialog.tsx
+msgid "The batch was not closed."
+msgstr "Партію не закрито."
 
 #: src/features/models/ModelDialog.tsx
 msgid "The bed has a shaped outline from its source. Changing its size here makes it a plain rectangle or circle."
@@ -4768,12 +7108,62 @@ msgid "The colour of a light that has one, such as an LED strip. Other lights ig
 msgstr "Колір світла, яке його має, наприклад світлодіодної стрічки. Інше світло його ігнорує."
 
 #: src/app/api.ts
+msgid "The colours of the part changed meanwhile. Reload the page."
+msgstr "Кольори деталі тим часом змінилися. Перезавантажте сторінку."
+
+#: src/features/printer/SpoolCard.tsx
+msgid "The colours together take at most {MAX_TEXT} characters."
+msgstr "Усі кольори разом — не більше {MAX_TEXT} символів."
+
+#: src/features/production/LotCorrection.tsx
+msgid "The correction was not saved."
+msgstr "Виправлення не збережено."
+
+#: src/features/production/LotCorrection.tsx
+msgid "The count is the same; nothing to correct."
+msgstr "Кількість та сама; виправляти нічого."
+
+#: src/app/api.ts
 msgid "The default location cannot be deleted."
 msgstr "Типову локацію не можна видалити."
 
 #: src/features/farm/HoldDialog.tsx
 msgid "The end must be in the future."
 msgstr "Завершення має бути в майбутньому."
+
+#: src/app/api.ts
+#: src/features/settings/ExternalServices.tsx
+msgid "The farm already has a Spoolman. Filament and spool numbers of two Spoolman instances overlap, so the farm works with one."
+msgstr "Ферма вже має Spoolman. Номери філаментів і котушок двох екземплярів Spoolman збігаються, тому ферма працює з одним."
+
+#: src/features/spools/SpoolPicker.tsx
+msgid "The farm does not know that these suit this profile. You can still use one."
+msgstr "Ферма не знає, що вони підходять до цього профілю. Але ви можете взяти будь-яку."
+
+#: src/features/settings/ExternalServices.tsx
+msgid "The farm has never reached it. Nothing is read until Spoolman answers."
+msgstr "Ферма ще жодного разу до нього не достукалася. Нічого не читається, доки Spoolman не відповість."
+
+#: src/features/production/RulePreview.tsx
+msgid "The farm has no Spoolman"
+msgstr "Ферма не має Spoolman"
+
+#: src/features/production/LinkFilamentsDialog.tsx
+#: src/features/spools/SpoolPicker.tsx
+msgid "The farm has no Spoolman. Add one under Farm settings, External services."
+msgstr "Ферма не має Spoolman. Додайте його в налаштуваннях ферми, «Зовнішні сервіси»."
+
+#: src/features/settings/ExternalServices.tsx
+msgid "The farm has no Spoolman. Without one, filament is entered by hand on each printer and colour rules cannot pick spools."
+msgstr "Ферма не має Spoolman. Без нього філамент вводять вручну на кожному принтері, а колірні правила не можуть обирати котушки."
+
+#: src/features/settings/ExternalServices.tsx
+msgid "The farm has not read it yet. The farm reads it directly; nothing is written to it."
+msgstr "Ферма ще його не читала. Ферма читає його напряму; нічого в нього не пишеться."
+
+#: src/features/settings/ExternalServices.tsx
+msgid "The farm keeps working with the last list it got at {at}: {filamentCount} and {spoolCount}. Nothing new is read until Spoolman answers."
+msgstr "Ферма працює з останнім списком, отриманим о {at}: {filamentCount} і {spoolCount}. Нове не читається, доки Spoolman не відповість."
 
 #: src/app/api.ts
 msgid "The farm needs no visit right now."
@@ -4783,9 +7173,17 @@ msgstr "Зараз на ферму йти не потрібно."
 msgid "The farm page lists the groups in this order. Drag a group by its handle, or move it with the arrows."
 msgstr "На сторінці ферми групи йдуть у цьому порядку. Перетягніть групу за ручку або пересуньте стрілками."
 
+#: src/features/settings/ExternalServices.tsx
+msgid "The farm stops reading spools and filaments. Filament is then entered by hand on each printer, and colour rules cannot pick spools."
+msgstr "Ферма перестане читати котушки й філаменти. Тоді філамент вводять вручну на кожному принтері, а колірні правила не можуть обирати котушки."
+
 #: src/features/account/TelegramPanel.tsx
 msgid "The farm’s bot: <0>{handle}</0>"
 msgstr "Бот ферми: <0>{handle}</0>"
+
+#: src/features/production/ColourRuleEditor.tsx
+msgid "The farm’s colour words. The default."
+msgstr "Колірні слова ферми. Типовий вибір."
 
 #: src/features/settings/MySettings.tsx
 #: src/features/settings/Personalisation.tsx
@@ -4836,9 +7234,17 @@ msgstr "Плата хоста перегрівається: {temperature} °C"
 msgid "The host board is throttling"
 msgstr "Плата хоста знижує частоту (тротлінг)"
 
+#: src/features/production/AddKitsDialog.tsx
+msgid "The kits were not added."
+msgstr "Комплекти не додано."
+
 #: src/features/settings/BedLevelSettings.tsx
 msgid "The largest deviation of the bed that a controlled measurement allows. With 0.5, a bed that deviates by 0.67 mm raises a warning."
 msgstr "Найбільше відхилення столу, яке дозволяє контрольне вимірювання. За 0,5 стіл, що відхиляється на 0,67 мм, викликає попередження."
+
+#: src/features/production/OrderForm.tsx
+msgid "The last batch takes what is left."
+msgstr "Остання бере залишок."
 
 #: src/features/printer/LightControl.tsx
 msgid "The light did not change. Try again."
@@ -4851,6 +7257,14 @@ msgstr "Світло вимкнулося через бездіяльність"
 #: src/features/settings/BedLevelSettings.tsx
 msgid "The limit for a quick mesh taken from a print. It is looser than L because a quick mesh is noisier. Empty means 2 × L."
 msgstr "Межа для швидкої сітки, знятої під час друку. Вона м’якша за L, бо швидка сітка шумніша. Порожнє поле означає 2 × L."
+
+#: src/features/spools/SpoolPicker.tsx
+msgid "The link was not saved."
+msgstr "Привʼязку не збережено."
+
+#: src/features/production/RulePreview.tsx
+msgid "The list appears once the rule has a material and a value."
+msgstr "Список зʼявиться, коли в правилі будуть матеріал і значення."
 
 #: src/app/api.ts
 msgid "The location, place or printer for this print block no longer exists. Reload the page."
@@ -4876,6 +7290,10 @@ msgstr "Менеджер володіє світлом, тож коли ніхт
 msgid "The manager turns on a light it finds off and off again afterwards, and leaves one the printer turned on."
 msgstr "Менеджер вмикає світло, яке застає вимкненим, і потім знову вимикає; те, що увімкнув принтер, залишає як є."
 
+#: src/features/production/FilamentsView.tsx
+msgid "The material starts as the profile’s own. Filaments already linked to this profile are not listed."
+msgstr "Матеріал спочатку такий, як у профілі. Філаменти, уже привʼязані до цього профілю, не показано."
+
 #: src/features/notifications/kinds.tsx
 #: src/features/printer/HealthPanel.tsx
 msgid "The MCU board is overheating"
@@ -4894,6 +7312,50 @@ msgstr "Модель і її профілі буде видалено. Цьог�
 msgid "The model’s value: {value}"
 msgstr "Значення моделі: {value}"
 
+#: src/features/production/OrderDetail.tsx
+msgid "The order did not change."
+msgstr "Замовлення не змінилося."
+
+#: src/features/production/OrderForm.tsx
+msgid "The order was not saved."
+msgstr "Замовлення не збережено."
+
+#: src/app/api.ts
+msgid "The order’s state does not allow this. Reload the page."
+msgstr "Стан замовлення цього не дозволяє. Перезавантажте сторінку."
+
+#: src/app/api.ts
+msgid "The other printer is printing from this spool, so it cannot be taken off."
+msgstr "Інший принтер друкує з цієї котушки, тому її не можна зняти."
+
+#: src/features/production/PlateDetail.tsx
+msgid "The part {partName} got a new colour, “{colour}”, after version {last}."
+msgstr "Деталь «{partName}» отримала новий колір, «{colour}», після версії {last}."
+
+#: src/features/production/PartDetail.tsx
+msgid "The part {partName} is deleted for good."
+msgstr "Деталь {partName} буде видалено назавжди."
+
+#: src/features/production/PartColoursEditor.tsx
+msgid "The part has one colour so far and it has no name. Name it, then name the new one."
+msgstr "Зараз деталь однокольорова, і її колір не має назви. Назвіть його, потім назвіть новий."
+
+#: src/features/production/PartDetail.tsx
+msgid "The part is in use"
+msgstr "Деталь використовується"
+
+#: src/features/production/PartColoursEditor.tsx
+msgid "The part is printed in one colour. Plates and orders treat it as a single colour."
+msgstr "Деталь друкується одним кольором. Плити й замовлення сприймають її як один колір."
+
+#: src/features/production/PartColoursEditor.tsx
+msgid "The part loses the colour “{removedName}”. A colour that stock, an order or a plate version uses cannot be removed."
+msgstr "Деталь втратить колір «{removedName}». Колір, який використовує склад, замовлення або версія плити, вилучити не можна."
+
+#: src/features/settings/ExternalServices.tsx
+msgid "The password travels as plain text: the address starts with http:// and is outside your own network. Use https:// if Spoolman offers it."
+msgstr "Пароль передається відкритим текстом: адреса починається з http:// і веде за межі вашої мережі. Використовуйте https://, якщо Spoolman його підтримує."
+
 #: src/ui/PictureUpload.tsx
 msgid "The picture is larger than 5 MB. Pick a smaller one."
 msgstr "Зображення більше за 5 МБ. Виберіть менше."
@@ -4905,6 +7367,18 @@ msgstr "Зображення моделі принтера. Фото цього 
 #: src/ui/PictureUpload.tsx
 msgid "The picture was not saved."
 msgstr "Зображення не збережено."
+
+#: src/features/production/PlateDetail.tsx
+msgid "The plate was not saved."
+msgstr "Плиту не збережено."
+
+#: src/features/production/RulePreview.tsx
+msgid "The preview cannot say which filaments this rule accepts. Check the login and password under Farm settings, External services."
+msgstr "Попередній перегляд не може сказати, які філаменти підходять під це правило. Перевірте логін і пароль у налаштуваннях ферми, «Зовнішні сервіси»."
+
+#: src/features/production/RulePreview.tsx
+msgid "The preview cannot say which filaments this rule accepts. You can still save the rule; the scheduler will not use it until Spoolman answers."
+msgstr "Попередній перегляд не може сказати, які філаменти підходять під це правило. Правило можна зберегти; планувальник не користуватиметься ним, доки Spoolman не відповість."
 
 #: src/features/printer/panels.tsx
 msgid "The print is done. Nothing starts here until the plate is cleared."
@@ -4977,6 +7451,11 @@ msgstr "Принтер повідомить, що він уміє, коли бу
 msgid "The printer software warns about something"
 msgstr "Програма принтера про щось попереджає"
 
+#: src/features/notifications/kinds.tsx
+#: src/features/printer/HealthPanel.tsx
+msgid "The printer uses another Spoolman than the farm"
+msgstr "Принтер використовує інший Spoolman, ніж ферма"
+
 #: src/app/api.ts
 msgid "The printer was added but did not start. Check the server log."
 msgstr "Принтер додано, але він не запустився. Перегляньте журнал сервера."
@@ -4993,6 +7472,28 @@ msgstr "принтер вилучено"
 msgid "The printers that get this light from here will no longer have it."
 msgstr "Принтери, які отримують це світло звідси, його більше не матимуть."
 
+#. placeholder {0}: productMargin.value
+#: src/features/production/OrderForm.tsx
+msgid "The product has {0} % for {name}."
+msgstr "У виробу для «{name}» запас {0} %."
+
+#. placeholder {0}: productMargin.value
+#: src/features/production/OrderForm.tsx
+msgid "The product has {0} parts for {name}."
+msgstr "У виробу для «{name}» запас {0} шт."
+
+#: src/features/production/OrderForm.tsx
+msgid "The product has none for {name}."
+msgstr "У виробу немає запасу для «{name}»."
+
+#: src/features/production/ProductDetail.tsx
+msgid "The product was not saved."
+msgstr "Виріб не збережено."
+
+#: src/features/production/OrderForm.tsx
+msgid "The product’s margin applies unless you set one for this order only."
+msgstr "Діє запас виробу, якщо ви не задасте свій лише для цього замовлення."
+
 #: src/features/models/PrinterModelsView.tsx
 msgid "The profile is removed from its model. This cannot be undone."
 msgstr "Профіль буде видалено з моделі. Цього не скасувати."
@@ -5001,6 +7502,10 @@ msgstr "Профіль буде видалено з моделі. Цього н�
 #: src/features/settings/LightSettingsFields.tsx
 msgid "The profile’s value: {value}"
 msgstr "Значення профілю: {value}"
+
+#: src/app/api.ts
+msgid "The quantity cannot go below what the closed batches hold."
+msgstr "Кількість не може бути меншою, ніж у закритих партіях."
 
 #: src/features/settings/texts.ts
 msgid "The quickest a person changes a spool, in seconds. Together with the slowest time it forms one range."
@@ -5013,6 +7518,10 @@ msgstr "Найшвидше, за скільки знімають друк з о�
 #: src/features/farm/NextVisit.tsx
 msgid "The round after"
 msgstr "Обхід після нього"
+
+#: src/features/printer/SpoolCard.tsx
+msgid "The scheduler then assumes there is enough."
+msgstr "Тоді планувальник вважає, що вистачить."
 
 #: src/features/access/UsersPanel.tsx
 msgid "The server did not accept the change."
@@ -5240,6 +7749,10 @@ msgstr "Найповільніший час, за який людина міня
 msgid "The slowest a printer is cleared, for example 90 seconds. The scheduler will plan the next start with it, so it never promises a start too early."
 msgstr "Найдовше, за скільки знімають друк з одного принтера, наприклад 90 секунд. Планувальник плануватиме за ним наступний старт, щоб ніколи не обіцяти старт зарано."
 
+#: src/features/spools/SpoolPicker.tsx
+msgid "The spool was not taken."
+msgstr "Котушку не взято."
+
 #: src/features/printer/HealthPanel.tsx
 msgid "The stepper driver of {subject} is overheating"
 msgstr "Драйвер крокового двигуна {subject} перегрівається"
@@ -5251,6 +7764,10 @@ msgstr "Драйвер крокового двигуна {subject} перегр�
 #: src/features/printer/HealthPanel.tsx
 msgid "The stepper driver of {subject} reports a short circuit"
 msgstr "Драйвер крокового двигуна {subject} повідомляє про коротке замикання"
+
+#: src/features/settings/ExternalServices.tsx
+msgid "The test failed."
+msgstr "Перевірка не вдалася."
 
 #: src/features/account/TokensPanel.tsx
 msgid "The token for {createdName} is shown only once. After you close this, nobody can see it again."
@@ -5269,6 +7786,10 @@ msgstr "Ці дві версії однакові."
 msgid "The two versions differ too much to compare here."
 msgstr "Ці дві версії надто різні, щоб порівняти їх тут."
 
+#: src/app/api.ts
+msgid "The version yields no part."
+msgstr "Версія не дає жодної деталі."
+
 #: src/features/notifications/kinds.tsx
 msgid "the warning cleared"
 msgstr "попередження зникло"
@@ -5286,10 +7807,6 @@ msgstr "Такого принтера немає."
 msgid "There is nothing at this address. <0>Back to the farm</0>"
 msgstr "За цією адресою нічого немає. <0>Назад до ферми</0>"
 
-#: src/features/settings/SetupView.tsx
-msgid "There is nothing here you may set up."
-msgstr "Тут немає нічого, що ви можете налаштувати."
-
 #: src/features/models/OrcaPicker.tsx
 msgid "These cannot be imported:"
 msgstr "Ці не вдасться імпортувати:"
@@ -5298,9 +7815,29 @@ msgstr "Ці не вдасться імпортувати:"
 msgid "These were not imported:"
 msgstr "Ці не імпортовано:"
 
+#: src/features/production/CloseBatchDialog.tsx
+msgid "They become free stock for any order that accepts them."
+msgstr "Вони стають вільним складом для будь-якого замовлення, що їх приймає."
+
 #: src/features/access/UsersPanel.tsx
 msgid "They can no longer sign in, and their access tokens and linked chats stop working."
 msgstr "Користувач більше не зможе увійти, а його токени доступу й прив’язані чати перестануть працювати."
+
+#: src/features/production/CloseBatchDialog.tsx
+msgid "They leave with this batch."
+msgstr "Вони їдуть із цією партією."
+
+#: src/features/production/AddKitsDialog.tsx
+msgid "This adds to free stock"
+msgstr "Це додає до вільного складу"
+
+#: src/app/api.ts
+msgid "This batch is closed already."
+msgstr "Ця партія вже закрита."
+
+#: src/features/production/CloseBatchDialog.tsx
+msgid "This batch is not complete."
+msgstr "Ця партія не готова."
 
 #: src/features/printer/Cameras.tsx
 msgid "This browser cannot reach the camera at {host}. Check that this device can open that address."
@@ -5325,6 +7862,14 @@ msgstr "Це видалить усі сповіщення для всіх."
 #: src/features/settings/LightFields.tsx
 msgid "This device is locked while printing. Moonraker refuses to switch it during a print."
 msgstr "Цей пристрій заблоковано під час друку. Moonraker відмовляється вмикати його під час друку."
+
+#: src/features/printer/SpoolCard.tsx
+msgid "This farm has no Spoolman, so tell us what is loaded."
+msgstr "На цій фермі немає Spoolman, тож скажіть, що заряджено."
+
+#: src/ui/ColourChooser.tsx
+msgid "This farm’s colours"
+msgstr "Кольори ферми"
 
 #: src/features/settings/SettingLevels.tsx
 msgid "This form sets the farm value."
@@ -5370,13 +7915,25 @@ msgstr "У цій локації ще є місця. Спершу перенес
 msgid "This machine name is already taken."
 msgstr "Таке машинне ім’я вже зайняте."
 
+#: src/app/api.ts
+msgid "This named colour holds filaments of another colour combination. A named colour holds either single colours or one combination."
+msgstr "Цей названий колір містить філаменти іншого поєднання кольорів. Названий колір містить або одноколірні філаменти, або одне поєднання."
+
 #: src/features/models/ProfileDialog.tsx
 msgid "This nozzle has its own bed size"
 msgstr "Для цього сопла свій розмір столу"
 
+#: src/app/api.ts
+msgid "This part is archived. Restore it before you add it to a product."
+msgstr "Ця деталь в архіві. Відновіть її, перш ніж додати до виробу."
+
 #: src/features/access/RolesPanel.tsx
 msgid "This permission no longer exists"
 msgstr "Цього дозволу вже не існує"
+
+#: src/app/api.ts
+msgid "This plate has versions. Archive it instead."
+msgstr "Ця плита має версії. Натомість заархівуйте її."
 
 #: src/features/printer/BedLevelPanel.tsx
 msgid "This printer has no bed mesh set up, so its bed cannot be measured."
@@ -5390,6 +7947,10 @@ msgstr "У цього принтера немає щупа, тому стіл н
 msgid "This printer is not in the archive."
 msgstr "Цього принтера немає в архіві."
 
+#: src/app/api.ts
+msgid "This printer profile already has a filament profile with that name for another material."
+msgstr "Цей профіль принтера вже має профіль філаменту з такою назвою для іншого матеріалу."
+
 #: src/features/models/LightsBlock.tsx
 msgid "This printer’s own lights, besides those of its model and its profile."
 msgstr "Власне світло цього принтера, окрім світла його моделі та профілю."
@@ -5398,9 +7959,17 @@ msgstr "Власне світло цього принтера, окрім сві
 msgid "This removes:"
 msgstr "Буде видалено:"
 
+#: src/features/production/RulePreview.tsx
+msgid "This rule accepts"
+msgstr "Це правило приймає"
+
 #: src/app/api.ts
 msgid "This setting is set for the whole farm only."
 msgstr "Це налаштування задається лише для всієї ферми."
+
+#: src/app/api.ts
+msgid "This spool is on another printer."
+msgstr "Ця котушка стоїть на іншому принтері."
 
 #: src/app/api.ts
 msgid "This works only from a signed-in browser, not with an API token."
@@ -5409,6 +7978,10 @@ msgstr "Це працює лише з браузера, у якому ви вв�
 #: src/features/settings/LightsTab.tsx
 msgid "through {through}"
 msgstr "через {through}"
+
+#: src/features/production/PlateDetail.tsx
+msgid "Time"
+msgstr "Час"
 
 #: src/features/settings/texts.ts
 msgid "Time to arrive after “I’m going” (minutes)"
@@ -5427,6 +8000,10 @@ msgstr "Пора"
 #: src/features/settings/texts.ts
 msgid "Time zone"
 msgstr "Часовий пояс"
+
+#: src/features/production/PlateDetail.tsx
+msgid "Time:"
+msgstr "Час:"
 
 #: src/features/settings/FarmSettingsView.tsx
 msgid "Times are shown in this zone to everyone who has not chosen their own."
@@ -5476,6 +8053,11 @@ msgstr "Спробувати ще раз"
 msgid "Try again later."
 msgstr "Спробуйте пізніше."
 
+#: src/features/settings/FeaturesForm.tsx
+#: src/features/settings/texts.ts
+msgid "Turn off what this farm does not use. A switched-off feature leaves the menu and the screens."
+msgstr "Вимкніть те, чим ферма не користується. Вимкнена можливість зникає з меню й екранів."
+
 #: src/features/settings/LightFields.tsx
 #: src/features/settings/LightSettingsFields.tsx
 msgid "Turn-on delay, s"
@@ -5490,6 +8072,7 @@ msgid "Unlink"
 msgstr "Відв’язати"
 
 #: src/features/account/TelegramPanel.tsx
+#: src/features/production/FilamentsView.tsx
 msgid "Unlink {name}"
 msgstr "Відв’язати {name}"
 
@@ -5523,6 +8106,7 @@ msgid "Upload a photo"
 msgstr "Завантажити фото"
 
 #: src/features/models/PrinterModelsView.tsx
+#: src/features/production/PartDetail.tsx
 msgid "Upload a picture"
 msgstr "Завантажити зображення"
 
@@ -5542,6 +8126,10 @@ msgstr "Використати {next}"
 msgid "Use 2 × L"
 msgstr "Використати 2 × L"
 
+#: src/app/api.ts
+msgid "Use an http or https address without a login. Enter the login and password in their own fields."
+msgstr "Вкажіть адресу http або https без логіна. Логін і пароль введіть в окремі поля."
+
 #: src/features/access/UsersPanel.tsx
 msgid "Use at least 8 characters."
 msgstr "Використайте щонайменше 8 символів."
@@ -5549,6 +8137,10 @@ msgstr "Використайте щонайменше 8 символів."
 #: src/features/access/permissions.ts
 msgid "Use camera lights"
 msgstr "Користуватися світлом камер"
+
+#: src/features/spools/SpoolPicker.tsx
+msgid "Use it this time only"
+msgstr "Скористатися лише цього разу"
 
 #: src/features/settings/LightFields.tsx
 msgid "Use letters, digits, spaces, dots, dashes and underscores."
@@ -5629,9 +8221,17 @@ msgstr "Використати значення моделі"
 msgid "Use the profile’s value"
 msgstr "Використати значення профілю"
 
+#: src/features/spools/SpoolPicker.tsx
+msgid "Use this spool"
+msgstr "Взяти цю котушку"
+
 #: src/features/account/TokensPanel.tsx
 msgid "Used {duration} ago"
 msgstr "Використано {duration} тому"
+
+#: src/features/production/PartsView.tsx
+msgid "Used in"
+msgstr "Входить до"
 
 #: src/features/account/TokensPanel.tsx
 msgid "Used just now"
@@ -5654,6 +8254,14 @@ msgstr "Користувачі"
 msgid "users and their roles"
 msgstr "користувачі та їхні ролі"
 
+#: src/features/settings/ExternalServices.tsx
+msgid "Uses a filament entered by hand."
+msgstr "Використовує філамент, введений вручну."
+
+#: src/features/settings/ExternalServices.tsx
+msgid "Uses another Spoolman"
+msgstr "Користується іншим Spoolman"
+
 #: src/features/models/OrcaPicker.tsx
 msgid "vendor"
 msgstr "виробник"
@@ -5666,7 +8274,18 @@ msgstr "Виробник"
 msgid "Vendors"
 msgstr "Виробники"
 
+#: src/features/production/PlateDetail.tsx
+msgid "Version"
+msgstr "Версія"
+
+#. placeholder {0}: version.number
+#: src/features/production/PlateDetail.tsx
+msgid "Version {0}"
+msgstr "Версія {0}"
+
 #: src/features/printer/ConfigHistory.tsx
+#: src/features/production/PlateDetail.tsx
+#: src/features/production/PlatesView.tsx
 msgid "Versions"
 msgstr "Версії"
 
@@ -5726,6 +8345,15 @@ msgstr "Що це за значок?"
 msgid "What it can do"
 msgstr "Що він уміє"
 
+#. placeholder {0}: list(boxed)
+#: src/features/production/CloseBatchDialog.tsx
+msgid "What it has goes into the box: {0}."
+msgstr "Те, що в ній є, іде в коробку: {0}."
+
+#: src/features/production/OrderForm.tsx
+msgid "What to make"
+msgstr "Що робити"
+
 #: src/features/account/TokensPanel.tsx
 msgid "What uses it, such as shelf-display."
 msgstr "Що ним користуватиметься, наприклад shelf-display."
@@ -5734,9 +8362,21 @@ msgstr "Що ним користуватиметься, наприклад shelf
 msgid "Whatever uses this token loses access at once."
 msgstr "Усе, що користується цим токеном, одразу втратить доступ."
 
+#: src/features/production/StockHistory.tsx
+msgid "When"
+msgstr "Коли"
+
+#: src/features/production/OrderForm.tsx
+msgid "When and where"
+msgstr "Коли й куди"
+
 #: src/features/farm/HoldDialog.tsx
 msgid "When someone ends it"
 msgstr "Коли хтось її завершить"
+
+#: src/features/production/PartDetail.tsx
+msgid "Where it is used"
+msgstr "Де використовується"
 
 #: src/features/settings/texts.ts
 msgid "Where new configuration backups are stored"
@@ -5754,13 +8394,25 @@ msgstr "Де можна задати це налаштування"
 msgid "Whether a print that finishes on a blocked printer counts toward calling people to clear plates. Off means it does not count."
 msgstr "Чи зараховується друк, що завершився на заблокованому принтері, до викликів людей, щоб зняти пластини. Вимкнено: не зараховується."
 
+#: src/features/production/ColourRuleEditor.tsx
+msgid "Which filaments"
+msgstr "Які філаменти"
+
 #: src/features/farm/HoldDialog.tsx
 msgid "While the hold lasts, everyone is asked to leave finished prints on the beds, and nobody is called to the farm."
 msgstr "Поки діє заборона зняття, усіх просять залишати готові друки на столах, і нікого не кличуть на ферму."
 
+#: src/ui/ColourChooser.tsx
+msgid "white"
+msgstr "білий"
+
 #: src/features/printer/lightColours.ts
 msgid "White"
 msgstr "Білий"
+
+#: src/features/production/StockHistory.tsx
+msgid "Who"
+msgstr "Хто"
 
 #: src/features/settings/LightFields.tsx
 msgid "Who controls"
@@ -5782,6 +8434,10 @@ msgstr "Широкі екрани: комп’ютери й планшети."
 msgid "Width, mm"
 msgstr "Ширина, мм"
 
+#: src/features/production/ColourRuleEditor.tsx
+msgid "With exact filaments the material is theirs."
+msgstr "У режимі конкретних філаментів матеріал — їхній."
+
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Within the limit"
 msgstr "У межах"
@@ -5798,6 +8454,12 @@ msgstr "WLED через HTTP"
 msgid "WLED strip"
 msgstr "Стрічка WLED"
 
+#: src/app/api.ts
+#: src/features/production/AddKitsDialog.tsx
+#: src/features/production/LotCorrection.tsx
+msgid "Write a note: it goes into the history."
+msgstr "Напишіть примітку: вона потрапить в історію."
+
 #: src/features/models/ProfileDialog.tsx
 msgid "Write each nozzle diameter in millimetres, such as 0.4."
 msgstr "Запишіть діаметр кожного сопла в міліметрах, наприклад 0.4."
@@ -5807,9 +8469,22 @@ msgstr "Запишіть діаметр кожного сопла в мілім�
 msgid "Wrong username or password."
 msgstr "Неправильне ім’я користувача або пароль."
 
+#: src/ui/ColourChooser.tsx
+msgid "yellow"
+msgstr "жовтий"
+
 #: src/features/notifications/NotificationsView.tsx
 msgid "Yesterday"
 msgstr "Учора"
+
+#: src/features/production/PlateDetail.tsx
+#: src/features/production/PlatesView.tsx
+msgid "Yields"
+msgstr "Дає"
+
+#: src/features/production/PlateDetail.tsx
+msgid "Yields:"
+msgstr "Дає:"
 
 #: src/app/api.ts
 msgid "You are not on your way right now."

@@ -1,0 +1,356 @@
+import {
+  combinationOf,
+  type FilamentProfile,
+  materialKey,
+  type NamedColour,
+  type SpoolmanFilament,
+} from '@plastic-barrel/core';
+import { type Kysely, sql, type Transaction } from 'kysely';
+import { CatalogRuleError, uniqueNameOrThrow } from './catalog-errors.ts';
+import type { Database } from './database.ts';
+
+export interface NewNamedColour {
+  name: string;
+  /** `#rrggbb` in lower case; null for none. */
+  hex: string | null;
+}
+
+export interface NewFilamentProfile {
+  name: string;
+  printerProfileId: string;
+  material: string;
+}
+
+export interface FilamentProfileListOptions {
+  printerProfileId?: string;
+  /** Compared trimmed and without regard to case. */
+  material?: string;
+  /** Part of the preset name, without regard to case. */
+  search?: string;
+}
+
+type Db = Kysely<Database> | Transaction<Database>;
+
+/** Spoolman ids in number order, so filament 9 comes before filament 10. */
+function byId(a: string, b: string): number {
+  return Number(a) - Number(b) || a.localeCompare(b);
+}
+
+function escapeLike(text: string): string {
+  return text.replace(/[\\%_]/g, (char) => `\\${char}`);
+}
+
+/**
+ * The two filament maps of M2a spec 2.4: named colours with their Spoolman filaments, and filament
+ * profiles per printer profile with the filaments linked to them.
+ */
+export class ColourRepository {
+  readonly #db: Kysely<Database>;
+
+  constructor(db: Kysely<Database>) {
+    this.#db = db;
+  }
+
+  async listNamed(): Promise<NamedColour[]> {
+    const rows = await this.#db
+      .selectFrom('named_colours')
+      .select(['id', 'name', 'hex'])
+      .orderBy(sql`lower(name)`)
+      .orderBy('id')
+      .execute();
+    const filaments = await this.namedFilaments();
+    return rows.map((row) => ({ ...row, filamentIds: filaments.get(row.id) ?? [] }));
+  }
+
+  /** Refuses a name another named colour has, in any case, with `name_taken`. */
+  async createNamed(input: NewNamedColour): Promise<NamedColour> {
+    const row = await uniqueNameOrThrow('named_colours_name_unique', input.name, () =>
+      this.#db
+        .insertInto('named_colours')
+        .values({ name: input.name, hex: input.hex })
+        .returning(['id', 'name', 'hex'])
+        .executeTakeFirstOrThrow(),
+    );
+    return { ...row, filamentIds: [] };
+  }
+
+  /** Changes a named colour's name or display hex; fields left out stay. */
+  async renameNamed(id: string, changes: Partial<NewNamedColour>): Promise<NamedColour> {
+    if (changes.name !== undefined || changes.hex !== undefined) {
+      const row = await uniqueNameOrThrow('named_colours_name_unique', changes.name ?? '', () =>
+        this.#db
+          .updateTable('named_colours')
+          .set({
+            ...(changes.name === undefined ? {} : { name: changes.name }),
+            ...(changes.hex === undefined ? {} : { hex: changes.hex }),
+          })
+          .where('id', '=', id)
+          .returning('id')
+          .executeTakeFirst(),
+      );
+      if (row === undefined) throw new CatalogRuleError('not_found', 'No such named colour');
+    }
+    return this.#namedOrThrow(this.#db, id);
+  }
+
+  /**
+   * Deletes a named colour with its links. One that an order's rule or a stock lot names is refused
+   * with `in_use` (plan R20).
+   */
+  async deleteNamed(id: string): Promise<void> {
+    await this.#db.transaction().execute(async (trx) => {
+      const colour = await trx
+        .selectFrom('named_colours')
+        .select('name')
+        .where('id', '=', id)
+        .forUpdate()
+        .executeTakeFirst();
+      if (colour === undefined) throw new CatalogRuleError('not_found', 'No such named colour');
+      const rule = await trx
+        .selectFrom('order_colour_rules')
+        .innerJoin('orders', 'orders.id', 'order_colour_rules.order_id')
+        .select('orders.name')
+        .where('order_colour_rules.mode', '=', 'named')
+        .where(sql<boolean>`${id} = any(order_colour_rules.values)`)
+        .executeTakeFirst();
+      if (rule !== undefined) {
+        throw new CatalogRuleError('in_use', `The order ${rule.name} names ${colour.name}`);
+      }
+      const lot = await trx
+        .selectFrom('stock_lots')
+        .select('id')
+        .where(
+          sql<boolean>`jsonb_path_exists(filaments, '$.*.namedColourId ? (@ == $id)', jsonb_build_object('id', ${id}::text))`,
+        )
+        .executeTakeFirst();
+      if (lot !== undefined) throw new CatalogRuleError('in_use', `Stock lots name ${colour.name}`);
+      await trx.deleteFrom('named_colours').where('id', '=', id).execute();
+    });
+  }
+
+  /**
+   * Gives a filament this named colour, taking it from any other (a filament has at most one).
+   * `filaments` is the farm's Spoolman list: an unknown filament is refused with
+   * `unknown_filament`, and a filament whose combination of colours differs from the colour's other
+   * filaments with `mixed_combination` (plan R21). Other filaments the list lacks are not judged.
+   */
+  async linkFilament(
+    filamentId: string,
+    namedColourId: string,
+    filaments: ReadonlyMap<string, SpoolmanFilament>,
+  ): Promise<NamedColour> {
+    return this.#db.transaction().execute(async (trx) => {
+      const colour = await trx
+        .selectFrom('named_colours')
+        .select(['id', 'name'])
+        .where('id', '=', namedColourId)
+        .forUpdate()
+        .executeTakeFirst();
+      if (colour === undefined) throw new CatalogRuleError('not_found', 'No such named colour');
+      const filament = filaments.get(filamentId);
+      if (filament === undefined) {
+        throw new CatalogRuleError('unknown_filament', `Spoolman has no filament ${filamentId}`);
+      }
+      const combination = combinationOf(filament);
+      const others = await trx
+        .selectFrom('colour_filaments')
+        .select('filament_id')
+        .where('named_colour_id', '=', namedColourId)
+        .where('filament_id', '!=', filamentId)
+        .execute();
+      const clash = others
+        .map((row) => filaments.get(row.filament_id))
+        .find((other) => other !== undefined && combinationOf(other) !== combination);
+      if (clash !== undefined) {
+        throw new CatalogRuleError(
+          'mixed_combination',
+          `${colour.name} holds filaments such as ${clash.name} whose colours differ in kind or combination from ${filament.name}`,
+        );
+      }
+      await trx
+        .insertInto('colour_filaments')
+        .values({ filament_id: filamentId, named_colour_id: namedColourId })
+        .onConflict((oc) =>
+          oc.column('filament_id').doUpdateSet({ named_colour_id: namedColourId }),
+        )
+        .execute();
+      return this.#namedOrThrow(trx, namedColourId);
+    });
+  }
+
+  /** Takes the filament out of the named colour; nothing happens when it was not in it. */
+  async unlinkFilament(filamentId: string, namedColourId: string): Promise<NamedColour> {
+    await this.#db
+      .deleteFrom('colour_filaments')
+      .where('filament_id', '=', filamentId)
+      .where('named_colour_id', '=', namedColourId)
+      .execute();
+    return this.#namedOrThrow(this.#db, namedColourId);
+  }
+
+  /** The filaments of every named colour that has any, by named colour id. */
+  async namedFilaments(): Promise<Map<string, string[]>> {
+    const rows = await this.#db
+      .selectFrom('colour_filaments')
+      .select(['named_colour_id', 'filament_id'])
+      .execute();
+    const map = new Map<string, string[]>();
+    for (const row of rows) {
+      const list = map.get(row.named_colour_id) ?? [];
+      list.push(row.filament_id);
+      map.set(row.named_colour_id, list);
+    }
+    for (const list of map.values()) list.sort(byId);
+    return map;
+  }
+
+  async listProfiles(options: FilamentProfileListOptions = {}): Promise<FilamentProfile[]> {
+    let query = this.#db
+      .selectFrom('filament_profiles')
+      .select(['id', 'name', 'printer_profile_id', 'material']);
+    if (options.printerProfileId !== undefined) {
+      query = query.where('printer_profile_id', '=', options.printerProfileId);
+    }
+    if (options.material !== undefined) {
+      query = query.where(sql<string>`lower(trim(material))`, '=', materialKey(options.material));
+    }
+    if (options.search !== undefined && options.search.trim() !== '') {
+      query = query.where('name', 'ilike', `%${escapeLike(options.search.trim())}%`);
+    }
+    const rows = await query.orderBy('name').orderBy('id').execute();
+    const links = await this.profileLinks();
+    return rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      printerProfileId: row.printer_profile_id,
+      material: row.material,
+      filamentIds: links.get(row.id) ?? [],
+    }));
+  }
+
+  async getProfile(id: string): Promise<FilamentProfile | null> {
+    return this.#profile(this.#db, id);
+  }
+
+  /**
+   * Creates a filament profile, or returns the one with the same name for the same printer profile
+   * (plan R30), so it can be called for every file. That one with another material is refused with
+   * `material_mismatch`; an unknown printer profile with `unknown_printer_profile`.
+   */
+  async createProfile(input: NewFilamentProfile): Promise<FilamentProfile> {
+    return this.#db.transaction().execute(async (trx) => {
+      const printerProfile = await trx
+        .selectFrom('printer_profiles')
+        .select('id')
+        .where('id', '=', input.printerProfileId)
+        .forShare()
+        .executeTakeFirst();
+      if (printerProfile === undefined) {
+        throw new CatalogRuleError('unknown_printer_profile', 'No such printer profile');
+      }
+      await trx
+        .insertInto('filament_profiles')
+        .values({
+          name: input.name,
+          printer_profile_id: input.printerProfileId,
+          material: input.material.trim(),
+        })
+        .onConflict((oc) => oc.columns(['name', 'printer_profile_id']).doNothing())
+        .execute();
+      const row = await trx
+        .selectFrom('filament_profiles')
+        .select(['id', 'material'])
+        .where('name', '=', input.name)
+        .where('printer_profile_id', '=', input.printerProfileId)
+        .executeTakeFirstOrThrow();
+      if (materialKey(row.material) !== materialKey(input.material)) {
+        throw new CatalogRuleError(
+          'material_mismatch',
+          `${input.name} is a ${row.material} profile for this printer profile, not ${input.material}`,
+        );
+      }
+      return this.#profileOrThrow(trx, row.id);
+    });
+  }
+
+  /** Links filaments to a profile; ones already linked stay as they are. */
+  async linkProfile(profileId: string, filamentIds: string[]): Promise<FilamentProfile> {
+    return this.#db.transaction().execute(async (trx) => {
+      await this.#profileOrThrow(trx, profileId);
+      if (filamentIds.length > 0) {
+        await trx
+          .insertInto('filament_profile_filaments')
+          .values(
+            [...new Set(filamentIds)].map((id) => ({ profile_id: profileId, filament_id: id })),
+          )
+          .onConflict((oc) => oc.columns(['profile_id', 'filament_id']).doNothing())
+          .execute();
+      }
+      return this.#profileOrThrow(trx, profileId);
+    });
+  }
+
+  async unlinkProfile(profileId: string, filamentId: string): Promise<FilamentProfile> {
+    await this.#db
+      .deleteFrom('filament_profile_filaments')
+      .where('profile_id', '=', profileId)
+      .where('filament_id', '=', filamentId)
+      .execute();
+    return this.#profileOrThrow(this.#db, profileId);
+  }
+
+  /** The linked filaments of every profile that has any, by profile id. */
+  async profileLinks(): Promise<Map<string, string[]>> {
+    return this.#links(this.#db);
+  }
+
+  async #links(db: Db, profileId?: string): Promise<Map<string, string[]>> {
+    let query = db.selectFrom('filament_profile_filaments').select(['profile_id', 'filament_id']);
+    if (profileId !== undefined) query = query.where('profile_id', '=', profileId);
+    const map = new Map<string, string[]>();
+    for (const row of await query.execute()) {
+      const list = map.get(row.profile_id) ?? [];
+      list.push(row.filament_id);
+      map.set(row.profile_id, list);
+    }
+    for (const list of map.values()) list.sort(byId);
+    return map;
+  }
+
+  async #profile(db: Db, id: string): Promise<FilamentProfile | null> {
+    const row = await db
+      .selectFrom('filament_profiles')
+      .select(['id', 'name', 'printer_profile_id', 'material'])
+      .where('id', '=', id)
+      .executeTakeFirst();
+    if (row === undefined) return null;
+    return {
+      id: row.id,
+      name: row.name,
+      printerProfileId: row.printer_profile_id,
+      material: row.material,
+      filamentIds: (await this.#links(db, id)).get(id) ?? [],
+    };
+  }
+
+  async #profileOrThrow(db: Db, id: string): Promise<FilamentProfile> {
+    const profile = await this.#profile(db, id);
+    if (profile === null) throw new CatalogRuleError('not_found', 'No such filament profile');
+    return profile;
+  }
+
+  async #namedOrThrow(db: Db, id: string): Promise<NamedColour> {
+    const row = await db
+      .selectFrom('named_colours')
+      .select(['id', 'name', 'hex'])
+      .where('id', '=', id)
+      .executeTakeFirst();
+    if (row === undefined) throw new CatalogRuleError('not_found', 'No such named colour');
+    const filaments = await db
+      .selectFrom('colour_filaments')
+      .select('filament_id')
+      .where('named_colour_id', '=', id)
+      .execute();
+    return { ...row, filamentIds: filaments.map((f) => f.filament_id).sort(byId) };
+  }
+}

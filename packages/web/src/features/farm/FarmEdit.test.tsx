@@ -477,7 +477,7 @@ describe('edit farm: printers', () => {
       expect(button).toHaveClass('size-11');
     }
     // Edit mode never folds a place away, as the farm page does on a phone.
-    expect(screen.queryByRole('button', { expanded: false })).toBeNull();
+    expect(within(screen.getByRole('main')).queryByRole('button', { expanded: false })).toBeNull();
   });
 
   it('adds a printer through the dialog', async () => {

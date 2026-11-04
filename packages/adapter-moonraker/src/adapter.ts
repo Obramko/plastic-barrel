@@ -14,6 +14,7 @@ import {
   type PrinterSnapshot,
   type ResolvedLight,
   type SensorReading,
+  type SpoolIdentity,
   type SpoolmanSpool,
   type SpoolReading,
 } from '@plastic-barrel/core';
@@ -41,6 +42,7 @@ import {
   savedProfilesFrom,
   sensorKinds,
   spoolFrom,
+  spoolIdentityFrom,
   spoolsFrom,
   systemFrom,
   throttleFlags,
@@ -462,6 +464,10 @@ class MoonrakerAdapter implements PrinterAdapter {
     await this.#call('server.spoolman.post_spool_id', { spool_id: Number(spoolId) });
   }
 
+  async clearSpool(): Promise<void> {
+    await this.#call('server.spoolman.post_spool_id', {});
+  }
+
   async sameFilamentSpools(spoolId: string): Promise<SpoolmanSpool[]> {
     if (!/^[1-9]\d*$/.test(spoolId) || !Number.isSafeInteger(Number(spoolId))) {
       throw new RpcError(-1, `${spoolId} is not a spool id`);
@@ -485,6 +491,19 @@ class MoonrakerAdapter implements PrinterAdapter {
     );
     if (spools === null) throw new RpcError(-1, 'Spoolman did not list the spools');
     return spools;
+  }
+
+  async spoolmanSpool(spoolId: string): Promise<SpoolIdentity | null> {
+    if (!/^[1-9]\d*$/.test(spoolId) || !Number.isSafeInteger(Number(spoolId))) {
+      throw new RpcError(-1, `${spoolId} is not a spool id`);
+    }
+    return spoolIdentityFrom(
+      await this.#call('server.spoolman.proxy', {
+        use_v2_response: true,
+        request_method: 'GET',
+        path: `/v1/spool/${spoolId}`,
+      }),
+    );
   }
 
   /** Sends the one kind of HTTP request this adapter makes (`READ_ONLY_HTTP_PATHS`). */

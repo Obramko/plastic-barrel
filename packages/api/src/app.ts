@@ -10,6 +10,7 @@ import {
   type FarmRuntime,
   type LightDriver,
   type LightService,
+  NO_RUNNING_WORK,
   PRINTER_SETTING_KEYS,
   type Scheduler,
   timerScheduler,
@@ -17,33 +18,45 @@ import {
 import {
   type AccountRepository,
   type BedMeasurementRepository,
+  CatalogInputRepository,
   type ChannelRepository,
+  type ColourRepository,
   type ConfigBackupRepository,
+  type CustomerRepository,
+  type ExternalServiceRepository,
   type FarmSecretRepository,
   type FileStore,
   IMAGE_MEDIA_TYPES,
   type LightRepository,
   type LocationRepository,
   type NotificationRepository,
+  type OrderBookStore,
+  type OrderRepository,
+  type PartRepository,
   type PlaceRepository,
+  type PlateRepository,
   type PowerSourceRepository,
   type PrintBlockRepository,
   type PrinterLogRepository,
   type PrinterModelRepository,
   type PrinterRepository,
+  type ProductRepository,
   type ScheduleRepository,
   type SettingsRepository,
+  type StockRepository,
 } from '@plastic-barrel/db';
 import Fastify, { type FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { AccountChanges } from './account-changes.ts';
 import { registerAuth } from './auth/plugin.ts';
 import { CatalogService } from './catalog.ts';
+import { CatalogInputSource, catalogInputRoutes } from './catalog-input.ts';
 import { registerErrorHandler } from './errors.ts';
 import { registerEvents } from './events.ts';
 import { registerUploadParsers } from './files.ts';
 import { startLights } from './lights.ts';
 import { NotificationChanges } from './notification-changes.ts';
+import { announceTouched } from './order-events.ts';
 import type { PermissionRegistry } from './permissions.ts';
 import { PrintBlocks } from './print-blocks.ts';
 import { holdAudience } from './recipients.ts';
@@ -53,32 +66,44 @@ import { bedMeasurementRoutes } from './routes/bed-measurements.ts';
 import { cameraLeaseRoutes } from './routes/camera-leases.ts';
 import { catalogRoutes } from './routes/catalog.ts';
 import { channelRoutes } from './routes/channels.ts';
+import { colourRoutes } from './routes/colours.ts';
 import { configBackupRoutes } from './routes/config-backups.ts';
+import { customerRoutes } from './routes/customers.ts';
+import { externalServiceRoutes } from './routes/external-services.ts';
 import { githubTokenRoutes } from './routes/github-token.ts';
 import { holdRoutes } from './routes/hold.ts';
 import { imageRoutes } from './routes/images.ts';
 import { lightRoutes } from './routes/lights.ts';
 import { locationRoutes } from './routes/locations.ts';
 import { notificationRoutes } from './routes/notifications.ts';
+import { orderRoutes } from './routes/orders.ts';
+import { partRoutes } from './routes/parts.ts';
 import { permissionRoutes } from './routes/permissions.ts';
 import { placeRoutes } from './routes/places.ts';
+import { plateRoutes } from './routes/plates.ts';
 import { powerSourceRoutes } from './routes/power-sources.ts';
 import { presenceRoutes } from './routes/presence.ts';
 import { printBlockRoutes } from './routes/print-blocks.ts';
 import { printerModelRoutes } from './routes/printer-models.ts';
 import { printerRoutes } from './routes/printers.ts';
+import { productRoutes } from './routes/products.ts';
+import { queueRoutes } from './routes/queues.ts';
 import { roleRoutes } from './routes/roles.ts';
 import { roundRoutes } from './routes/rounds.ts';
 import { scheduleRoutes } from './routes/schedules.ts';
 import { settingOverrideRoutes } from './routes/setting-overrides.ts';
 import { settingsRoutes } from './routes/settings.ts';
+import { spoolListRoutes } from './routes/spool-list.ts';
 import { spoolRoutes } from './routes/spools.ts';
+import { stockRoutes } from './routes/stock.ts';
 import { tokenRoutes } from './routes/tokens.ts';
 import { userRoutes } from './routes/users.ts';
 import { visitRoutes } from './routes/visit.ts';
 import { SchedulerInputs } from './scheduler-input.ts';
 import { registerSecurityHeaders } from './security-headers.ts';
 import { SettingsService } from './settings.ts';
+import { createSpoolmanClient, parseSpoolmanUrl } from './spoolman-client.ts';
+import { createSpoolmanDirectory, type SpoolmanTarget } from './spoolman-directory.ts';
 import { registerWebApp } from './static.ts';
 
 export interface AppDeps {
@@ -92,6 +117,22 @@ export interface AppDeps {
   places: PlaceRepository;
   locations: LocationRepository;
   powerSources: PowerSourceRepository;
+  /** The catalog of M2a: customers, parts with their colours, products with their BOM lines. */
+  customers: CustomerRepository;
+  parts: PartRepository;
+  products: ProductRepository;
+  /** The order book's transactions, which every order and stock write goes through (plan R8). */
+  bookStore: OrderBookStore;
+  /** Orders, batches and queues (M2a spec 2.6, 2.7). */
+  orders: OrderRepository;
+  /** Stock lots and movements (M2a spec 2.8). */
+  stock: StockRepository;
+  /** Plates and their versions (M2a spec 2.5). */
+  plates: PlateRepository;
+  /** Named colours and filament profiles with their Spoolman filaments (M2a spec 2.4). */
+  colours: ColourRepository;
+  /** The farm's external services: its one Spoolman (M2a plan R2). */
+  externalServices: ExternalServiceRepository;
   printBlocks: PrintBlockRepository;
   schedules: ScheduleRepository;
   models: PrinterModelRepository;
@@ -235,6 +276,20 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const notificationChanges = new NotificationChanges();
   const accountChanges = new AccountChanges();
   const catalog = new CatalogService({ ...deps, sources: deps.catalogs ?? [], log: app.log });
+  const connectSpoolman = (target: SpoolmanTarget) => createSpoolmanClient(target);
+  const spoolman = createSpoolmanDirectory({
+    spoolman: async () => {
+      const service = await deps.externalServices.spoolman();
+      if (service === null) return null;
+      const password =
+        service.username === null ? null : await deps.secrets.get('spoolman_password');
+      return { url: service.url, username: service.username, password };
+    },
+    connect: connectSpoolman,
+    clock: deps.clock,
+  });
+  deps.farm.setSpoolman(spoolman);
+  deps.bookStore.useFilaments(() => spoolman.filaments());
   await app.register(swagger, {
     openapi: {
       openapi: '3.1.0',
@@ -303,6 +358,69 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   placeRoutes(app, deps);
   locationRoutes(app, { ...deps, blocks });
   powerSourceRoutes(app, deps);
+  customerRoutes(app, deps);
+  partRoutes(app, deps);
+  productRoutes(app, deps);
+  plateRoutes(app, deps);
+  queueRoutes(app, deps);
+  externalServiceRoutes(app, {
+    externalServices: deps.externalServices,
+    spoolman,
+    connectSpoolman,
+    checkSpoolmanAddress: async (url) => {
+      parseSpoolmanUrl(url);
+    },
+    onSpoolmanChanged: () => deps.farm.announceSpoolmanChanged(),
+    farm: deps.farm,
+    secrets: deps.secrets,
+    clock: deps.clock,
+  });
+  colourRoutes(app, {
+    colours: deps.colours,
+    spoolman,
+    settings,
+    settingsRepository: deps.settings,
+  });
+  const onHookError = (error: unknown, tap: string) =>
+    app.log.error({ err: error, tap }, 'hook failed');
+  orderRoutes(app, {
+    orders: deps.orders,
+    settingsRepository: deps.settings,
+    hooks: deps.hooks,
+    running: NO_RUNNING_WORK,
+    bookStore: deps.bookStore,
+    clock: deps.clock,
+    onHookError,
+  });
+  stockRoutes(app, {
+    stock: deps.stock,
+    plates: deps.plates,
+    hooks: deps.hooks,
+    running: NO_RUNNING_WORK,
+    bookStore: deps.bookStore,
+    onHookError,
+  });
+  catalogInputRoutes(app, {
+    source: new CatalogInputSource({
+      repository: new CatalogInputRepository(deps.bookStore.database, deps.files),
+      spoolman,
+      farm: deps.farm,
+      running: NO_RUNNING_WORK,
+    }),
+  });
+  // Turning stock on lets open batches take free stock at once (plan R33).
+  let stockFeature = effectiveSettings(await settings.farm(), {}).stockFeature;
+  settings.onChange((change) => {
+    if (change.userId !== null) return;
+    void (async () => {
+      const now = effectiveSettings(await settings.farm(), {}).stockFeature;
+      if (now === stockFeature) return;
+      stockFeature = now;
+      const { touched } = await deps.bookStore.transaction(async () => {}, { userId: null });
+      await announceTouched(deps.hooks, touched, onHookError);
+    })().catch((error: unknown) => onHookError(error, 'stock-feature'));
+  });
+  spoolListRoutes(app, { farm: deps.farm, colours: deps.colours, spoolman });
   cameraLeaseRoutes(app, { lights });
   deps.onLights?.(lights);
   lightRoutes(app, {

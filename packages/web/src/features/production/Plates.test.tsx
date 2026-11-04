@@ -1,0 +1,342 @@
+import { FakeClock } from '@plastic-barrel/core';
+import { createMemoryHistory } from '@tanstack/react-router';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../../app/App.tsx';
+import type { Me } from '../../app/api.ts';
+import { fakeFetch, me, printerProfile, TEST_NOW } from '../../test/fixtures.ts';
+
+const clock = new FakeClock(TEST_NOW);
+
+class SilentSocket {
+  onopen = null;
+  onmessage = null;
+  onclose = null;
+  close() {}
+}
+
+const HANDLE = '00000000-0000-4000-8000-00000000a001';
+const MOUSE = '00000000-0000-4000-8000-00000000a002';
+const MICE = '00000000-0000-4000-8000-00000000c001';
+const WANDS = '00000000-0000-4000-8000-00000000c002';
+const CAT_PRINTER = printerProfile({
+  id: '00000000-0000-4000-8000-0000000000e1',
+  name: 'Cat printer 220',
+});
+const KITTEN = printerProfile({
+  id: '00000000-0000-4000-8000-0000000000e2',
+  name: 'Kitten mini 150',
+});
+const BASIC = '00000000-0000-4000-8000-00000000d001';
+
+const manager = me({ username: 'tabby', permissions: ['printers.view', 'catalog.manage'] });
+const viewer = me({ username: 'tom', permissions: ['printers.view'] });
+
+const parts = [
+  {
+    id: HANDLE,
+    name: 'Wand handle',
+    archived: false,
+    imageId: null,
+    roles: [{ id: 'r-handle', name: '', position: 0 }],
+  },
+  {
+    id: MOUSE,
+    name: 'Laser mouse',
+    archived: false,
+    imageId: null,
+    roles: [
+      { id: 'r-body', name: 'body', position: 0 },
+      { id: 'r-ears', name: 'ears', position: 1 },
+    ],
+  },
+];
+
+function version(
+  number: number,
+  options: {
+    yields: Record<string, number>;
+    slots: Array<[number, number]>;
+    roles: Array<[string, string, number]>;
+    hasFile: boolean;
+    durationS: number;
+    unmapped?: Array<[string, string]>;
+  },
+) {
+  return {
+    id: `00000000-0000-4000-8000-0000000f000${number}`,
+    number,
+    createdAt: '2026-10-20T10:00:00Z',
+    durationS: options.durationS,
+    bedTempC: 60,
+    yields: options.yields,
+    slots: options.slots.map(([slot, grams]) => ({ slot, filamentProfileId: BASIC, grams })),
+    roles: options.roles.map(([partId, roleId, slot]) => ({ partId, roleId, slot })),
+    hasFile: options.hasFile,
+    unmapped: (options.unmapped ?? []).map(([partId, roleId]) => ({ partId, roleId })),
+  };
+}
+
+function plates() {
+  return [
+    {
+      id: MICE,
+      name: 'Laser mice',
+      printerProfileId: CAT_PRINTER.id,
+      requiredTags: ['enclosed'],
+      archived: false,
+      versions: [
+        version(1, {
+          yields: { [MOUSE]: 1 },
+          slots: [[1, 22]],
+          roles: [[MOUSE, 'r-body', 1]],
+          hasFile: true,
+          durationS: 6600,
+          unmapped: [[MOUSE, 'r-ears']],
+        }),
+        version(2, {
+          yields: { [MOUSE]: 2 },
+          slots: [
+            [1, 40],
+            [2, 11],
+          ],
+          roles: [
+            [MOUSE, 'r-body', 1],
+            [MOUSE, 'r-ears', 2],
+          ],
+          hasFile: true,
+          durationS: 12300,
+        }),
+        version(3, {
+          yields: { [MOUSE]: 2 },
+          slots: [
+            [1, 38],
+            [2, 12],
+          ],
+          roles: [
+            [MOUSE, 'r-body', 1],
+            [MOUSE, 'r-ears', 2],
+          ],
+          hasFile: false,
+          durationS: 12000,
+        }),
+      ],
+    },
+    {
+      id: WANDS,
+      name: 'Wand handles',
+      printerProfileId: CAT_PRINTER.id,
+      requiredTags: [],
+      archived: false,
+      versions: [
+        version(1, {
+          yields: { [HANDLE]: 4 },
+          slots: [[1, 80]],
+          roles: [[HANDLE, 'r-handle', 1]],
+          hasFile: true,
+          durationS: 9000,
+        }),
+      ],
+    },
+  ];
+}
+
+function serve(user: Me = manager) {
+  let list = plates();
+  const settings = {
+    farm: { language: 'en', timeZone: 'UTC', stockFeature: 'on' },
+    mine: {},
+    effective: { language: 'en', timeZone: 'UTC', stockFeature: 'on' },
+  };
+  return fakeFetch((method, path, body) => {
+    if (path === '/api/auth/me') return { status: 200, body: user };
+    if (path === '/api/settings') return { status: 200, body: settings };
+    if (['/api/notifications', '/api/printers', '/api/places', '/api/orders'].includes(path)) {
+      return { status: 200, body: [] };
+    }
+    if (path === '/api/parts') return { status: 200, body: parts };
+    if (path === '/api/printer-profiles') return { status: 200, body: [CAT_PRINTER, KITTEN] };
+    if (path === '/api/filament-profiles') {
+      return {
+        status: 200,
+        body: [
+          {
+            id: BASIC,
+            name: 'Cat PLA Basic',
+            printerProfileId: CAT_PRINTER.id,
+            material: 'PLA',
+            filamentIds: [],
+          },
+        ],
+      };
+    }
+    if (path === '/api/plates' && method === 'GET') return { status: 200, body: list };
+    const one = /^\/api\/plates\/([^/]+)(\/printer-profile)?$/.exec(path);
+    if (one !== null && method !== 'GET') {
+      const change =
+        one[2] === undefined
+          ? (body as object)
+          : { printerProfileId: (body as { printerProfileId: string }).printerProfileId };
+      list = list.map((plate) => (plate.id === one[1] ? { ...plate, ...change } : plate));
+      return { status: 200, body: list.find((plate) => plate.id === one[1]) };
+    }
+    return { status: 404, body: { error: 'Not found' } };
+  });
+}
+
+function renderAt(path: string, fetch: typeof globalThis.fetch) {
+  return render(
+    <App fetch={fetch} clock={clock} history={createMemoryHistory({ initialEntries: [path] })} />,
+  );
+}
+
+function writes(fetch: ReturnType<typeof serve>) {
+  return fetch.calls.filter((call) => call.method !== 'GET');
+}
+
+describe('plate screens', () => {
+  beforeEach(() => {
+    vi.stubGlobal('WebSocket', SilentSocket);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('lists plates with what they yield, their printer profile and versions', async () => {
+    renderAt('/plates', serve());
+    expect(await screen.findByRole('heading', { level: 1, name: 'Plates' })).toBeInTheDocument();
+    const mice = (await screen.findByRole('link', { name: /Laser mice/ })).closest('tr');
+    expect(mice).toHaveTextContent('Laser mouse ×2');
+    expect(mice).toHaveTextContent('Cat printer 220');
+    expect(mice).toHaveTextContent('3');
+    expect(mice).toHaveTextContent('does not say which slot prints a new colour');
+    const wands = screen.getByRole('link', { name: /Wand handles/ }).closest('tr');
+    expect(wands).toHaveTextContent('Wand handle ×4');
+    expect(wands).not.toHaveTextContent('does not say');
+  });
+
+  it('the plates page has no way to create a plate or a version', async () => {
+    const list = renderAt('/plates', serve());
+    await screen.findByRole('link', { name: /Laser mice/ });
+    expect(screen.queryByRole('button', { name: /add|new|create|upload/i })).toBeNull();
+    list.unmount();
+    renderAt(`/plates/${MICE}`, serve());
+    await screen.findByRole('heading', { level: 1, name: 'Laser mice' });
+    expect(screen.queryByRole('button', { name: /new|create|upload|version/i })).toBeNull();
+  });
+
+  it('the version table shows slot, filament profile and grams and no colour', async () => {
+    renderAt(`/plates/${MICE}`, serve());
+    const table = await screen.findByRole('table', { name: 'Versions' });
+    await within(table).findAllByText('Cat PLA Basic');
+    const headers = within(table)
+      .getAllByRole('columnheader')
+      .map((cell) => cell.textContent);
+    expect(headers).toEqual(['Version', 'Yields', 'Filament slots', 'Time', 'File']);
+    const rows = within(table).getAllByRole('row').slice(1);
+    // Newest first.
+    expect(rows[0]).toHaveTextContent('Version 3');
+    expect(rows[0]).toHaveTextContent('newest');
+    expect(rows[0]).toHaveTextContent('Slot 1');
+    expect(rows[0]).toHaveTextContent('Cat PLA Basic');
+    expect(rows[0]).toHaveTextContent('38 g');
+    expect(rows[0]).toHaveTextContent('Slot 2');
+    expect(rows[0]).toHaveTextContent('12 g');
+    expect(rows[0]).toHaveTextContent('3 h 20');
+    expect(rows[2]).toHaveTextContent('1 h 50');
+    expect(table).not.toHaveTextContent(/colour|body|ears/i);
+  });
+
+  it('a version without a file says it cannot print yet', async () => {
+    renderAt(`/plates/${MICE}`, serve());
+    const table = await screen.findByRole('table', { name: 'Versions' });
+    const rows = within(table).getAllByRole('row').slice(1);
+    expect(rows[0]).toHaveTextContent('No file: cannot print yet');
+    expect(rows[1]).toHaveTextContent('File attached');
+  });
+
+  it('a plate whose part gained a colour says which versions the scheduler ignores', async () => {
+    renderAt(`/plates/${MICE}`, serve());
+    await screen.findByRole('table', { name: 'Versions' });
+    expect(
+      screen.getByText(
+        'The part Laser mouse got a new colour, “ears”, after version 1. Version 1 does not say which slot prints it, so the scheduler ignores it. Versions 2 and 3 say it.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('tags change', async () => {
+    const user = userEvent.setup();
+    const fetch = serve();
+    renderAt(`/plates/${MICE}`, fetch);
+    const tags = await screen.findByRole('group', { name: 'Tags a printer must have' });
+    await user.click(within(tags).getByRole('button', { name: 'Add a tag' }));
+    await user.type(within(tags).getByRole('textbox', { name: 'New tag' }), 'big-bed{Enter}');
+    await waitFor(() =>
+      expect(writes(fetch)).toEqual([
+        {
+          method: 'PATCH',
+          path: `/api/plates/${MICE}`,
+          body: { requiredTags: ['enclosed', 'big-bed'] },
+        },
+      ]),
+    );
+    await user.click(await within(tags).findByRole('button', { name: 'Remove the tag enclosed' }));
+    await waitFor(() => expect(writes(fetch)).toHaveLength(2));
+    expect(writes(fetch)[1]).toEqual({
+      method: 'PATCH',
+      path: `/api/plates/${MICE}`,
+      body: { requiredTags: ['big-bed'] },
+    });
+    await waitFor(() => expect(tags).not.toHaveTextContent('enclosed'));
+  });
+
+  it('changing the printer profile asks first and names how many versions were sliced for the old one', async () => {
+    const user = userEvent.setup();
+    const fetch = serve();
+    renderAt(`/plates/${MICE}`, fetch);
+    await screen.findByRole('table', { name: 'Versions' });
+    await user.click(screen.getByRole('button', { name: /Printer profile/ }));
+    await user.click(await screen.findByRole('option', { name: 'Kitten mini 150' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Change the printer profile?' });
+    expect(dialog).toHaveTextContent('Laser mice has 3 versions sliced for Cat printer 220');
+    expect(writes(fetch)).toEqual([]);
+    await user.click(within(dialog).getByRole('button', { name: 'Change printer profile' }));
+    await waitFor(() =>
+      expect(writes(fetch)).toEqual([
+        {
+          method: 'PUT',
+          path: `/api/plates/${MICE}/printer-profile`,
+          body: { printerProfileId: KITTEN.id },
+        },
+      ]),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /Printer profile/ })).toHaveTextContent(
+        'Kitten mini 150',
+      ),
+    );
+  });
+
+  it('archiving needs catalog.manage', async () => {
+    const user = userEvent.setup();
+    const asViewer = renderAt(`/plates/${MICE}`, serve(viewer));
+    await screen.findByRole('table', { name: 'Versions' });
+    expect(screen.queryByRole('button', { name: 'Archive' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add a tag' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Printer profile/ })).toBeNull();
+    expect(screen.getByText('Cat printer 220')).toBeInTheDocument();
+    asViewer.unmount();
+
+    const fetch = serve();
+    renderAt(`/plates/${MICE}`, fetch);
+    await user.click(await screen.findByRole('button', { name: 'Archive' }));
+    await waitFor(() =>
+      expect(writes(fetch)).toEqual([
+        { method: 'PATCH', path: `/api/plates/${MICE}`, body: { archived: true } },
+      ]),
+    );
+  });
+});

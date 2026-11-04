@@ -15,7 +15,9 @@ export type WarningCondition =
   | 'klipper_error'
   | 'bed_out_of_level'
   /** A light the manager owns could not be switched off for three minutes (camera light spec 9). */
-  | 'light_stuck_on';
+  | 'light_stuck_on'
+  /** The printer's Spoolman is not the farm's Spoolman (M2a plan R2a). */
+  | 'spoolman_mismatch';
 
 export type WarningSeverity = 'warning' | 'critical';
 
@@ -23,7 +25,14 @@ export type WarningSeverity = 'warning' | 'critical';
  * Where the facts behind a condition come from. A snapshot that cannot know a source (the printer is
  * offline, or Klipper is down and its sensors are stale) neither raises nor clears its conditions.
  */
-export type WarningSource = 'host' | 'software' | 'klippy' | 'klipper' | 'bed' | 'light';
+export type WarningSource =
+  | 'host'
+  | 'software'
+  | 'klippy'
+  | 'klipper'
+  | 'bed'
+  | 'light'
+  | 'spoolman';
 
 export interface PrinterWarning {
   condition: WarningCondition;
@@ -130,6 +139,15 @@ export const WARNING_CONDITIONS: { readonly [C in WarningCondition]: ConditionRu
   light_stuck_on: {
     severity: 'warning',
     source: 'light',
+    notifies: true,
+    quiet: false,
+    shown: true,
+  },
+  // The farm opens and closes it when it compares a spool of the printer's Spoolman with the farm's
+  // (`checkSpoolman`). It notifies once when it opens.
+  spoolman_mismatch: {
+    severity: 'warning',
+    source: 'spoolman',
     notifies: true,
     quiet: false,
     shown: true,

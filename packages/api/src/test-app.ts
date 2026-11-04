@@ -15,8 +15,11 @@ import {
   AccountRepository,
   BedMeasurementRepository,
   ChannelRepository,
+  ColourRepository,
   ConfigBackupRepository,
+  CustomerRepository,
   type DiskBackend,
+  ExternalServiceRepository,
   FarmSecretRepository,
   type FileStore,
   HoldRepository,
@@ -24,14 +27,20 @@ import {
   LocationRepository,
   NotificationRepository,
   OnMyWayRepository,
+  OrderBookStore,
+  OrderRepository,
+  PartRepository,
   PlaceRepository,
+  PlateRepository,
   PowerSourceRepository,
   PrintBlockRepository,
   PrinterLogRepository,
   PrinterModelRepository,
   PrinterRepository,
+  ProductRepository,
   ScheduleRepository,
   SettingsRepository,
+  StockRepository,
   SystemStateRepository,
   type UserRecord,
 } from '@plastic-barrel/db';
@@ -65,6 +74,15 @@ export interface TestApp {
   places: PlaceRepository;
   locations: LocationRepository;
   powerSources: PowerSourceRepository;
+  customers: CustomerRepository;
+  parts: PartRepository;
+  products: ProductRepository;
+  plates: PlateRepository;
+  bookStore: OrderBookStore;
+  orders: OrderRepository;
+  stock: StockRepository;
+  externalServices: ExternalServiceRepository;
+  colours: ColourRepository;
   lights: LightRepository;
   /** The lights' timers, on the test clock: `advance` moves both. */
   lightSchedule: FakeScheduler;
@@ -128,6 +146,15 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const notifications = new NotificationRepository(database.db);
   const locations = new LocationRepository(database.db);
   const powerSources = new PowerSourceRepository(database.db);
+  const customers = new CustomerRepository(database.db);
+  const parts = new PartRepository(database.db, storage.files);
+  const products = new ProductRepository(database.db);
+  const plates = new PlateRepository(database.db, storage.files);
+  const bookStore = new OrderBookStore(database.db, { clock });
+  const orders = new OrderRepository(database.db, bookStore);
+  const stock = new StockRepository(database.db, bookStore);
+  const externalServices = new ExternalServiceRepository(database.db);
+  const colours = new ColourRepository(database.db);
   const lights = new LightRepository(database.db);
   const lightSchedule = new FakeScheduler(clock);
   let lightService: LightService | null = null;
@@ -177,6 +204,15 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     places,
     locations,
     powerSources,
+    customers,
+    parts,
+    products,
+    plates,
+    bookStore,
+    orders,
+    stock,
+    externalServices,
+    colours,
     lights,
     lightSchedule,
     onLights: (service) => {
@@ -212,6 +248,15 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     places,
     locations,
     powerSources,
+    customers,
+    parts,
+    products,
+    plates,
+    bookStore,
+    orders,
+    stock,
+    externalServices,
+    colours,
     lights,
     lightSchedule,
     get lightService(): LightService {

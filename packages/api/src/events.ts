@@ -39,7 +39,9 @@ type Message =
   | { type: 'visit'; locationId: string; visit: VisitBody }
   | { type: 'presence'; locationId: string }
   | { type: 'rounds'; forecast: ForecastOut }
-  | { type: 'light.changed'; lightId: string; printerIds: string[] };
+  | { type: 'light.changed'; lightId: string; printerIds: string[] }
+  | { type: 'order_changed'; orderId: string }
+  | { type: 'stock_changed'; partId: string };
 
 /**
  * What a client would notice in the warnings: which print runs into which block, and the minute it
@@ -336,6 +338,17 @@ export async function registerEvents(
     for (const client of clients) {
       if (!client.principal.permissions.has('printers.view')) continue;
       send(client, { type: 'light.changed', lightId, printerIds });
+    }
+  });
+  // An order or a part's stock changed: clients read it again (M2a spec 6).
+  deps.hooks.orderChanged.tapPromise(TAP, async ({ orderId }) => {
+    for (const client of clients) {
+      sendThrottled(client, `order:${orderId}`, { type: 'order_changed', orderId });
+    }
+  });
+  deps.hooks.stockChanged.tapPromise(TAP, async ({ partId }) => {
+    for (const client of clients) {
+      sendThrottled(client, `stock:${partId}`, { type: 'stock_changed', partId });
     }
   });
   const stopWatchingSettings = deps.settings.onChange((change) => {

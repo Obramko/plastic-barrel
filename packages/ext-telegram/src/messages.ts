@@ -263,6 +263,7 @@ const WARNINGS: Record<Language, Record<string, string>> = {
     driver_short_circuit: 'a stepper driver reports a short circuit',
     software_warning: 'the printer software warns about something',
     light_stuck_on: 'could not switch the light off',
+    spoolman_mismatch: 'the printer uses another Spoolman than the farm',
   },
   uk: {
     host_under_voltage: 'низька напруга живлення плати хоста',
@@ -275,6 +276,7 @@ const WARNINGS: Record<Language, Record<string, string>> = {
     driver_short_circuit: 'драйвер крокового двигуна повідомляє про коротке замикання',
     software_warning: 'програма принтера про щось попереджає',
     light_stuck_on: 'не вдалося вимкнути світло',
+    spoolman_mismatch: 'принтер використовує інший Spoolman, ніж ферма',
   },
 };
 

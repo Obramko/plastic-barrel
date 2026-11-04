@@ -1,0 +1,197 @@
+import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
+import { CatalogRuleError, type PlateRepository, type PlateWithVersions } from '@plastic-barrel/db';
+import type { FastifyInstance, FastifyReply } from 'fastify';
+import Type from 'typebox';
+import { DisplayName, ErrorBody, IdParams, Tags } from '../schemas.ts';
+import { type CatalogSubject, sendCatalogRuleError } from './catalog-rules.ts';
+
+const subject: CatalogSubject = { notFound: 'plate_not_found', inUse: 'plate_has_versions' };
+
+const VersionSchema = Type.Object({
+  id: Type.String({ format: 'uuid' }),
+  number: Type.Integer({ minimum: 1 }),
+  createdAt: Type.String({ format: 'date-time' }),
+  durationS: Type.Union([Type.Integer(), Type.Null()]),
+  bedTempC: Type.Union([Type.Integer(), Type.Null()]),
+  yields: Type.Record(Type.String(), Type.Integer(), {
+    description: 'How many of each part one print gives, by part id.',
+  }),
+  slots: Type.Array(
+    Type.Object({
+      slot: Type.Integer({ minimum: 0 }),
+      filamentProfileId: Type.String({ format: 'uuid' }),
+      grams: Type.Number(),
+    }),
+    { description: 'The filament slots as the file numbers them. A version has no colour.' },
+  ),
+  roles: Type.Array(
+    Type.Object({
+      partId: Type.String({ format: 'uuid' }),
+      roleId: Type.String({ format: 'uuid' }),
+      slot: Type.Integer(),
+    }),
+    { description: 'Which slot prints which colour of a part.' },
+  ),
+  hasFile: Type.Boolean({ description: 'A version without its file never prints.' }),
+  unmapped: Type.Array(
+    Type.Object({
+      partId: Type.String({ format: 'uuid' }),
+      roleId: Type.String({ format: 'uuid' }),
+    }),
+    {
+      description:
+        'Colours of the parts it yields that its map leaves without a slot, such as a colour the part gained later; the scheduler ignores such a version.',
+    },
+  ),
+});
+
+export const PlateSchema = Type.Object({
+  id: Type.String({ format: 'uuid' }),
+  name: Type.String(),
+  printerProfileId: Type.String({ format: 'uuid' }),
+  requiredTags: Type.Array(Type.String()),
+  archived: Type.Boolean(),
+  versions: Type.Array(VersionSchema, { description: 'Every version, oldest first.' }),
+});
+
+function plateOut(plate: PlateWithVersions) {
+  return {
+    id: plate.id,
+    name: plate.name,
+    printerProfileId: plate.printerProfileId,
+    requiredTags: plate.requiredTags,
+    archived: plate.archived,
+    versions: plate.versions.map((version) => ({
+      id: version.id,
+      number: version.number,
+      createdAt: version.createdAt.toISOString(),
+      durationS: version.durationS,
+      bedTempC: version.bedTempC,
+      yields: version.yields,
+      slots: version.slots,
+      roles: version.roles,
+      hasFile: version.hasFile,
+      unmapped: version.unmapped,
+    })),
+  };
+}
+
+/**
+ * Plates and their versions, read-only apart from a plate's name, tags, printer profile and
+ * archiving (M2a spec 2.5). No route creates a plate or a version: they come from sliced files in
+ * M2b (plan R32).
+ */
+export function plateRoutes(app: FastifyInstance, deps: { plates: PlateRepository }): void {
+  const api = app.withTypeProvider<TypeBoxTypeProvider>();
+  const tags = ['plates'];
+  const manage = { permission: 'catalog.manage' } as const;
+
+  async function handle<T>(reply: FastifyReply, work: () => Promise<T>) {
+    try {
+      return await work();
+    } catch (error) {
+      if (error instanceof CatalogRuleError) return sendCatalogRuleError(reply, error, subject);
+      throw error;
+    }
+  }
+
+  api.get(
+    '/api/plates',
+    {
+      config: { permission: 'authenticated' },
+      schema: {
+        tags,
+        description:
+          'Plates by name with every version. `archived` keeps only archived or only active ones.',
+        querystring: Type.Object({ archived: Type.Optional(Type.Boolean()) }),
+        response: { 200: Type.Array(PlateSchema) },
+      },
+    },
+    async (request) => {
+      const { archived } = request.query;
+      return (await deps.plates.list(archived === undefined ? {} : { archived })).map(plateOut);
+    },
+  );
+
+  api.get(
+    '/api/plates/:id',
+    {
+      config: { permission: 'authenticated' },
+      schema: { tags, params: IdParams, response: { 200: PlateSchema, 404: ErrorBody } },
+    },
+    async (request, reply) => {
+      const plate = await deps.plates.get(request.params.id);
+      if (plate === null) {
+        return sendCatalogRuleError(
+          reply,
+          new CatalogRuleError('not_found', 'No such plate'),
+          subject,
+        );
+      }
+      return plateOut(plate);
+    },
+  );
+
+  api.patch(
+    '/api/plates/:id',
+    {
+      config: manage,
+      schema: {
+        tags,
+        description:
+          'Renames a plate, changes its required tags, archives or restores it; fields left out stay.',
+        params: IdParams,
+        body: Type.Object({
+          name: Type.Optional(DisplayName),
+          requiredTags: Type.Optional(Tags),
+          archived: Type.Optional(Type.Boolean()),
+        }),
+        response: { 200: PlateSchema, 404: ErrorBody },
+      },
+    },
+    async (request, reply) =>
+      handle(reply, async () =>
+        plateOut(await deps.plates.update(request.params.id, request.body)),
+      ),
+  );
+
+  api.delete(
+    '/api/plates/:id',
+    {
+      config: manage,
+      schema: {
+        tags,
+        description:
+          'Deletes a plate without versions. One with versions answers 409 `plate_has_versions`; archive it instead.',
+        params: IdParams,
+        response: { 204: Type.Null(), 404: ErrorBody, 409: ErrorBody },
+      },
+    },
+    async (request, reply) =>
+      handle(reply, async () => {
+        await deps.plates.delete(request.params.id);
+        return reply.code(204).send(null);
+      }),
+  );
+
+  api.put(
+    '/api/plates/:id/printer-profile',
+    {
+      config: manage,
+      schema: {
+        tags,
+        description:
+          "Moves the plate to another printer profile (M2a spec 2.5). Each filament profile its versions' slots use moves to the one of the same name under the new printer profile, created with the same material and no links when missing; the tags stay. A same-named profile there with another material refuses the whole change with 409 `material_mismatch`. An unknown printer profile answers 400 `unknown_profile`.",
+        params: IdParams,
+        body: Type.Object({ printerProfileId: Type.String({ format: 'uuid' }) }),
+        response: { 200: PlateSchema, 400: ErrorBody, 404: ErrorBody, 409: ErrorBody },
+      },
+    },
+    async (request, reply) =>
+      handle(reply, async () =>
+        plateOut(
+          await deps.plates.changePrinterProfile(request.params.id, request.body.printerProfileId),
+        ),
+      ),
+  );
+}

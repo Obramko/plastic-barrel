@@ -7,8 +7,10 @@ import { createTestDatabase, insertOldUser, type TestDatabase } from './test-db.
 
 /** The core's permissions in this version; the db package cannot import the api's list. */
 const KNOWN = [
+  'batches.close',
   'channels.link',
   'clearing.hold',
+  'filaments.map',
   'lights.control',
   'lights.manage',
   'lights.use',
@@ -21,6 +23,7 @@ const KNOWN = [
   'printers.view',
   'roles.manage',
   'settings.manage',
+  'stock.adjust',
   'tokens.own',
   'users.manage',
 ];

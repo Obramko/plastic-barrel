@@ -1,10 +1,14 @@
+import { materialAccepted } from '../production/colour-rules.ts';
 import type {
   Allocation,
+  ConfirmationReason,
+  RoleRule,
   SchedulerInput,
   SchedulerOrder,
   SchedulerPlate,
   SchedulerPrinter,
   SchedulerQueue,
+  SpareSpool,
   WaitReason,
 } from './model.ts';
 
@@ -22,34 +26,125 @@ export interface Candidate {
   deadlineAtRisk: boolean;
   /** Every part type goes to orders at risk and to no other order (scheduler spec 9.7). */
   onlyAtRisk: boolean;
+  /** Why a person must confirm the start; empty when the engine can verify the filament (R24). */
+  confirmationReasons: ConfirmationReason[];
 }
 
-type CandidateInput = Pick<SchedulerInput, 'orders' | 'queues' | 'plates'>;
+type CandidateInput = Pick<SchedulerInput, 'orders' | 'queues' | 'plates'> &
+  Partial<Pick<SchedulerInput, 'spareSpools'>>;
+
+/** The counts of an order's demand by part id. */
+export function countsOf(order: SchedulerOrder): Record<string, number> {
+  return Object.fromEntries(order.demand.map((part) => [part.partId, part.count]));
+}
 
 /** The demand of the orders, copied so a run can consume it without touching the input. */
 export function demandOf(orders: SchedulerOrder[]): Demand {
-  return new Map(orders.map((order) => [order.id, { ...order.remaining }]));
+  return new Map(orders.map((order) => [order.id, countsOf(order)]));
 }
 
-/** A name as people type it: case and the spaces around it do not count ("ff8800" is "FF8800 "). */
-const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
-
-function filamentMatches(printer: SchedulerPrinter, plate: SchedulerPlate): boolean {
-  return (
-    printer.spool !== null &&
-    same(printer.spool.material, plate.material) &&
-    same(printer.spool.colour, plate.colour)
-  );
-}
-
-/** The plate's profile is the printer's (I21), the printer has its tags, and the spool matches. */
+/** The plate's profile is the printer's (I21) and the printer has its tags. */
 export function fits(printer: SchedulerPrinter, plate: SchedulerPlate): boolean {
   return (
     printer.profileId !== null &&
     printer.profileId === plate.profileId &&
-    plate.requiredTags.every((tag) => printer.tags.includes(tag)) &&
-    filamentMatches(printer, plate)
+    plate.requiredTags.every((tag) => printer.tags.includes(tag))
   );
+}
+
+/** Whether the loaded spool may print a part for an order (M2a spec section 7, plan R4, R24). */
+export type ColourFit = 'fits' | 'needs_person' | 'no';
+
+const ANY_RULE: Omit<RoleRule, 'roleId'> = { materials: null, accepts: null, mixing: true };
+
+/**
+ * Whether the printer's spool suits every colour of `partId` as `order` wants it on this plate:
+ * first the materials of the slot and the spool (`no`), then the filament. A manual filament (no
+ * filament id) suits only colours that accept any filament on a slot without links, and then only
+ * with a person. A slot without links or a plate with several slots needs a person (R24). Without
+ * mixing, a colour-bound part whose spool cannot finish the plate needs a spare of the same group
+ * that the slot is linked to; with mixing, any group of the rule (R4).
+ */
+export function partFit(
+  printer: SchedulerPrinter,
+  plate: SchedulerPlate,
+  order: SchedulerOrder,
+  partId: string,
+  spares: SpareSpool[],
+): ColourFit {
+  const spool = printer.spool;
+  if (spool === null) return 'no';
+  const rules = order.demand.find((part) => part.partId === partId)?.roles ?? [];
+  const entries = plate.roles
+    .filter((entry) => entry.partId === partId)
+    .map((entry) => ({
+      slot: plate.slots.find((slot) => slot.slot === entry.slot),
+      rule: rules.find((rule) => rule.roleId === entry.roleId) ?? {
+        roleId: entry.roleId,
+        ...ANY_RULE,
+      },
+    }));
+  if (entries.some((entry) => entry.slot === undefined)) return 'no';
+  const bound = entries as Array<{
+    slot: NonNullable<(typeof entries)[number]['slot']>;
+    rule: RoleRule;
+  }>;
+  const materialsFit = bound.every(
+    ({ slot, rule }) =>
+      materialAccepted(rule.materials, slot.material) &&
+      materialAccepted(rule.materials, spool.material),
+  );
+  if (!materialsFit) return 'no';
+  const filamentId = spool.filamentId;
+  if (filamentId === null) {
+    const unknownAllowed = bound.every(
+      ({ slot, rule }) => rule.accepts === null && slot.compatibleFilamentIds === null,
+    );
+    return unknownAllowed ? 'needs_person' : 'no';
+  }
+  const inGroup = (rule: RoleRule, id: string) =>
+    rule.accepts === null || rule.accepts.some((group) => group.includes(id));
+  if (!bound.every(({ rule }) => inGroup(rule, filamentId))) return 'no';
+  if (plate.slots.length > 1) return 'needs_person';
+  if (bound.some(({ slot }) => slot.compatibleFilamentIds === null)) return 'needs_person';
+  if (!bound.every(({ slot }) => slot.compatibleFilamentIds?.includes(filamentId) === true)) {
+    return 'no';
+  }
+  const colourBound = bound.some(({ rule }) => rule.accepts !== null);
+  const short = spool.remainingG !== null && spool.remainingG < plate.filamentG;
+  if (!colourBound || !short) return 'fits';
+  const spareFits = (spare: SpareSpool) =>
+    bound.every(
+      ({ slot, rule }) =>
+        slot.compatibleFilamentIds?.includes(spare.filamentId) === true &&
+        materialAccepted(rule.materials, spare.material) &&
+        (rule.accepts === null ||
+          (rule.mixing
+            ? inGroup(rule, spare.filamentId)
+            : rule.accepts.some((g) => g.includes(filamentId) && g.includes(spare.filamentId)))),
+    );
+  return spares.some(spareFits) ? 'fits' : 'no';
+}
+
+/** The fit of a whole plate for an order: the worst over the parts it demands and the plate yields. */
+export function colourFit(
+  printer: SchedulerPrinter,
+  plate: SchedulerPlate,
+  order: SchedulerOrder,
+  spares: SpareSpool[],
+): ColourFit {
+  const parts = order.demand.filter(
+    (part) => part.count > 0 && (plate.yields[part.partId] ?? 0) > 0,
+  );
+  const fitsOf = parts.map((part) => partFit(printer, plate, order, part.partId, spares));
+  if (fitsOf.includes('no')) return 'no';
+  return fitsOf.includes('needs_person') ? 'needs_person' : 'fits';
+}
+
+/** Why a plate needs a person when its fit is `needs_person` (R24). */
+function reasonsFor(plate: SchedulerPlate): ConfirmationReason[] {
+  if (plate.slots.length > 1) return ['several_slots'];
+  return ['filament_unmapped'];
 }
 
 /** The queues a printer serves that exist in the input. */
@@ -69,10 +164,11 @@ function servedQueueIds(
 export function allocate(
   printer: SchedulerPrinter,
   plate: SchedulerPlate,
-  input: Pick<SchedulerInput, 'orders' | 'queues'>,
+  input: Pick<SchedulerInput, 'orders' | 'queues'> & Partial<Pick<SchedulerInput, 'spareSpools'>>,
   demand: Demand,
   atRisk: Set<string>,
 ): Allocation {
+  const spares = input.spareSpools ?? [];
   const served = servedQueueIds(printer, input);
   const queuePriority = (order: SchedulerOrder) =>
     input.queues.find((q) => q.id === order.queueId)?.priority ?? Number.POSITIVE_INFINITY;
@@ -92,6 +188,8 @@ export function allocate(
     for (const part of Object.keys(plate.yields)) {
       const count = Math.min(left[part] ?? 0, remaining[part] ?? 0);
       if (count <= 0) continue;
+      // A part goes to an order only when the loaded spool suits that order's colours (M2a §7).
+      if (partFit(printer, plate, order, part, spares) === 'no') continue;
       parts[part] = count;
       left[part] = (left[part] ?? 0) - count;
     }
@@ -146,6 +244,16 @@ export function candidatesFor(
     if (order === undefined || !served.includes(order.queueId)) continue;
     const queue = input.queues.find((q) => q.id === order.queueId) as SchedulerQueue;
     const given = (part: string) => allocation.some((share) => (share.parts[part] ?? 0) > 0);
+    const spares = input.spareSpools ?? [];
+    const needsPerson = allocation.some((share) => {
+      const owner = input.orders.find((o) => o.id === share.orderId);
+      return (
+        owner !== undefined &&
+        Object.keys(share.parts).some(
+          (part) => partFit(printer, plate, owner, part, spares) === 'needs_person',
+        )
+      );
+    });
     result.push({
       plate,
       order,
@@ -155,6 +263,7 @@ export function candidatesFor(
       onlyAtRisk:
         allocation.every((share) => atRisk.has(share.orderId)) &&
         Object.entries(plate.yields).every(([part, count]) => count <= 0 || given(part)),
+      confirmationReasons: needsPerson ? reasonsFor(plate) : [],
     });
   }
   return result;
@@ -162,7 +271,8 @@ export function candidatesFor(
 
 /**
  * Why a printer has no candidate, checked in this order: it serves no existing queue, it has no
- * spool, no order of its queues has parts left, else no plate fits it.
+ * spool, no order of its queues has parts left, a plate passes profile, tags and demand but no
+ * loaded filament matches the orders' colours, else no plate fits it.
  */
 export function waitReasonFor(
   printer: SchedulerPrinter,
@@ -178,5 +288,21 @@ export function waitReasonFor(
       Object.values(demand.get(order.id) ?? {}).some((count) => count > 0),
   );
   if (!hasDemand) return 'no_demand';
-  return 'no_matching_plate';
+  const spares = input.spareSpools ?? [];
+  const wanting = input.orders.filter((order) => queueIds.includes(order.queueId));
+  const wanted = (plate: SchedulerPlate) =>
+    wanting.flatMap((order) =>
+      Object.entries(demand.get(order.id) ?? {})
+        .filter(([part, count]) => count > 0 && (plate.yields[part] ?? 0) > 0)
+        .map(([part]) => ({ order, part })),
+    );
+  const near = input.plates.filter((plate) => fits(printer, plate) && wanted(plate).length > 0);
+  const blockedByColour =
+    near.length > 0 &&
+    near.every((plate) =>
+      wanted(plate).every(
+        ({ order, part }) => partFit(printer, plate, order, part, spares) === 'no',
+      ),
+    );
+  return blockedByColour ? 'no_matching_colour' : 'no_matching_plate';
 }

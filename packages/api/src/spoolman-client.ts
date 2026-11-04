@@ -1,0 +1,232 @@
+import { request as httpRequest } from 'node:http';
+import { request as httpsRequest } from 'node:https';
+import { isIPv4 } from 'node:net';
+import { parseHex, type SpoolmanFilament, type SpoolmanStockSpool } from '@plastic-barrel/core';
+
+/** A Spoolman reply larger than this is dropped; 200 spools with their filaments fit easily. */
+export const SPOOLMAN_MAX_REPLY_BYTES = 4 * 1024 * 1024;
+const TIMEOUT_MS = 3_000;
+
+/** A Spoolman address that is refused, or a Spoolman that did not answer as expected. */
+export class SpoolmanError extends Error {}
+
+/** Spoolman answered 401 or 403: it refused the login or the password. */
+export class SpoolmanAuthError extends SpoolmanError {}
+
+export interface SpoolmanClientOptions {
+  /** The address of Spoolman, such as `http://10.0.0.5:7912`; a path in it is kept. */
+  url: string;
+  /** The HTTP Basic login; null or left out sends none. */
+  username?: string | null;
+  /** The HTTP Basic password; used only with a login. */
+  password?: string | null;
+  /** How long a request may take; 3 s. Tests shorten it. */
+  timeoutMs?: number;
+}
+
+/** The three reads the farm makes of its Spoolman, and nothing else. */
+export interface SpoolmanClient {
+  info(): Promise<{ version: string }>;
+  filaments(): Promise<SpoolmanFilament[]>;
+  /** Spools that are not archived. */
+  spools(): Promise<SpoolmanStockSpool[]>;
+}
+
+/** Reads the address: `http` or `https`, a host, maybe a port and a path; no user name. */
+export function parseSpoolmanUrl(url: string): URL {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new SpoolmanError(`${url} is not an address`);
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new SpoolmanError(`${url} is not an http or https address`);
+  }
+  if (parsed.username !== '' || parsed.password !== '') {
+    throw new SpoolmanError(
+      'The address may not carry a login or password; enter them in the Login and Password fields',
+    );
+  }
+  if (parsed.hostname.startsWith('[')) {
+    throw new SpoolmanError(`${url} is an IPv6 address; give a host name or an IPv4 address`);
+  }
+  return parsed;
+}
+
+/** Whether a host is on the farm's own network: a private or loopback IPv4 address or a local name. */
+export function isLocalHost(host: string): boolean {
+  const name = host.toLowerCase();
+  if (name === 'localhost' || !name.includes('.')) return true;
+  if (/\.(local|lan|home\.arpa|internal)$/.test(name)) return true;
+  if (!isIPv4(name)) return false;
+  const [a, b] = name.split('.').map(Number);
+  return (
+    a === 10 ||
+    a === 127 ||
+    (a === 172 && b !== undefined && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168) ||
+    (a === 169 && b === 254)
+  );
+}
+
+/** Whether a login would travel as plain text: plain http to a host outside the farm's network. */
+export function sendsLoginInClear(url: string, username: string | null): boolean {
+  if (username === null) return false;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'http:' && !isLocalHost(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
+async function get(base: URL, path: string, options: SpoolmanClientOptions): Promise<unknown> {
+  const host = base.hostname;
+  const prefix = base.pathname.replace(/\/+$/, '');
+  const request = base.protocol === 'https:' ? httpsRequest : httpRequest;
+  const headers: Record<string, string> = { accept: 'application/json' };
+  if (options.username !== undefined && options.username !== null) {
+    const pair = `${options.username}:${options.password ?? ''}`;
+    headers.authorization = `Basic ${Buffer.from(pair, 'utf8').toString('base64')}`;
+  }
+  return new Promise((resolve, reject) => {
+    const outgoing = request(
+      {
+        host,
+        port: base.port === '' ? undefined : Number(base.port),
+        method: 'GET',
+        path: `${prefix}${path}`,
+        agent: false,
+        headers,
+      },
+      (response) => {
+        const status = response.statusCode ?? 0;
+        if (status !== 200) {
+          response.resume();
+          reject(
+            status === 401 || status === 403
+              ? new SpoolmanAuthError(`Spoolman refused the login or password (${status})`)
+              : new SpoolmanError(`Spoolman answered ${status}`),
+          );
+          return;
+        }
+        const chunks: Buffer[] = [];
+        let size = 0;
+        response.on('data', (chunk: Buffer) => {
+          size += chunk.length;
+          if (size > SPOOLMAN_MAX_REPLY_BYTES) {
+            outgoing.destroy(new SpoolmanError('Spoolman sent more than 4 MB'));
+            return;
+          }
+          chunks.push(chunk);
+        });
+        response.on('end', () => {
+          try {
+            resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+          } catch {
+            reject(new SpoolmanError('Spoolman sent no JSON'));
+          }
+        });
+        response.on('error', reject);
+      },
+    );
+    const timer = setTimeout(
+      () => outgoing.destroy(new SpoolmanError('Spoolman did not answer in time')),
+      options.timeoutMs ?? TIMEOUT_MS,
+    );
+    outgoing.on('error', reject);
+    outgoing.on('close', () => clearTimeout(timer));
+    outgoing.end();
+  });
+}
+
+function fields(value: unknown): Record<string, unknown> {
+  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
+}
+
+function idOf(value: unknown): string | null {
+  return typeof value === 'number' && Number.isInteger(value) ? String(value) : null;
+}
+
+function numberOf(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+function textOf(value: unknown): string | null {
+  return typeof value === 'string' && value !== '' ? value : null;
+}
+
+function list(reply: unknown): unknown[] {
+  if (!Array.isArray(reply)) throw new SpoolmanError('Spoolman sent no list');
+  return reply;
+}
+
+/** A filament of Spoolman's `GET /api/v1/filament`, or null when it has no id. */
+export function filamentFrom(raw: unknown): SpoolmanFilament | null {
+  const filament = fields(raw);
+  const id = idOf(filament.id);
+  if (id === null) return null;
+  const multi = textOf(filament.multi_color_hexes)
+    ?.split(',')
+    .map((hex) => parseHex(hex))
+    .filter((hex): hex is string => hex !== null);
+  const direction = filament.multi_color_direction;
+  const isMulti = multi !== undefined && multi.length > 0;
+  return {
+    id,
+    name: textOf(filament.name) ?? '',
+    vendor: textOf(fields(filament.vendor).name),
+    material: textOf(filament.material) ?? '',
+    colourHex: isMulti ? null : parseHex(textOf(filament.color_hex) ?? ''),
+    multiColourHexes: isMulti ? multi : null,
+    multiColourKind: isMulti ? (direction === 'longitudinal' ? 'longitudinal' : 'coaxial') : null,
+  };
+}
+
+/** A spool of Spoolman's `GET /api/v1/spool`, or null when it lacks its id or its filament's. */
+export function stockSpoolFrom(raw: unknown): SpoolmanStockSpool | null {
+  const spool = fields(raw);
+  const id = idOf(spool.id);
+  const filamentId = idOf(fields(spool.filament).id);
+  if (id === null || filamentId === null) return null;
+  const registered = textOf(spool.registered);
+  const registeredAt = registered === null ? null : new Date(registered);
+  return {
+    id,
+    filamentId,
+    remainingG: numberOf(spool.remaining_weight),
+    usedG: numberOf(spool.used_weight) ?? 0,
+    registeredAt:
+      registeredAt === null || Number.isNaN(registeredAt.getTime()) ? null : registeredAt,
+  };
+}
+
+/**
+ * Reads a Spoolman over HTTP (M2a plan, Task 6): `GET /api/v1/info`, `/api/v1/filament` and
+ * `/api/v1/spool`, nothing else; 3 s per request, no redirects, at most 4 MB per reply, with HTTP
+ * Basic credentials when a login is given. Any address the farm's admin set is allowed (owner,
+ * 4 November 2026).
+ */
+export function createSpoolmanClient(options: SpoolmanClientOptions): SpoolmanClient {
+  const base = parseSpoolmanUrl(options.url);
+  return {
+    async info() {
+      const version = textOf(fields(await get(base, '/api/v1/info', options)).version);
+      if (version === null) throw new SpoolmanError('Spoolman sent no version');
+      return { version };
+    },
+    async filaments() {
+      return list(await get(base, '/api/v1/filament', options)).flatMap((raw) => {
+        const filament = filamentFrom(raw);
+        return filament === null ? [] : [filament];
+      });
+    },
+    async spools() {
+      return list(await get(base, '/api/v1/spool', options)).flatMap((raw) => {
+        const spool = stockSpoolFrom(raw);
+        return spool === null ? [] : [spool];
+      });
+    },
+  };
+}
