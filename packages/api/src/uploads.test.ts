@@ -395,7 +395,7 @@ describe('UploadService', () => {
     if (result.kind !== 'waiting') throw new Error(`answered ${result.kind}`);
     expect(result.upload.reasons).toEqual(['new_plate', 'profile_mismatch']);
     expect(result.upload.proposal.mismatch).toEqual({
-      slicedFor: 'Kitten Mini 0.6',
+      slicedFor: 'Kitten Mini 0.6 mm',
       sentThrough: 'Cat Tower 0.4',
     });
     // The file's own profile gets its filament profiles too, so the dialog can switch to it.

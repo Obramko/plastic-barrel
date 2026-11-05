@@ -67,7 +67,7 @@ describe('matching an upload', () => {
   it('an endpoint and a file that disagree', () => {
     expect(matchProfile(kittenMiniFile, profiles, catTower.id)).toEqual({
       profileId: catTower.id,
-      mismatch: { slicedFor: 'Kitten Mini 0.6', sentThrough: 'Cat Tower 0.4' },
+      mismatch: { slicedFor: 'Kitten Mini 0.6 mm', sentThrough: 'Cat Tower 0.4' },
     });
     expect(matchProfile(wandFile, profiles, catTower.id)).toEqual({
       profileId: catTower.id,
@@ -92,6 +92,38 @@ describe('matching an upload', () => {
     const wideNozzle = { ...custom, printer: { ...custom.printer, nozzleDiametersMm: [0.6] } };
     expect(matchProfile(wideNozzle, profiles, catTower.id).mismatch).toEqual({
       slicedFor: 'My Klipper Cat',
+      sentThrough: 'Cat Tower 0.4',
+    });
+  });
+
+  it('a preset of its own name keeps the base variant; the nozzle it prints with decides', () => {
+    // A slicer preset made from the 0.4 one keeps "0.4" as its variant after its nozzle is set
+    // to 0.6, so the nozzle, not the variant, says which profile the file is for.
+    const catTowerWide: ProfileCandidate = {
+      ...catTower,
+      id: 'cat-tower-06',
+      name: 'Cat Tower 0.6',
+      variant: '0.6',
+      nozzleDiametersMm: [0.6],
+    };
+    const tabbyPreset = {
+      ...wandFile,
+      printer: {
+        settingsId: 'Tabby PB',
+        model: 'Cat Tower',
+        variant: '0.4',
+        nozzleDiametersMm: [0.6],
+      },
+    };
+    expect(matchProfile(tabbyPreset, [catTower, catTowerWide], catTowerWide.id)).toEqual({
+      profileId: catTowerWide.id,
+      mismatch: null,
+    });
+    expect(matchProfile(tabbyPreset, [catTower, catTowerWide], null).profileId).toBe(
+      catTowerWide.id,
+    );
+    expect(matchProfile(tabbyPreset, [catTower, catTowerWide], catTower.id).mismatch).toEqual({
+      slicedFor: 'Cat Tower 0.6 mm',
       sentThrough: 'Cat Tower 0.4',
     });
   });
@@ -125,7 +157,7 @@ describe('matching an upload', () => {
     const wideNozzle = { ...byKey, printer: { ...byKey.printer, nozzleDiametersMm: [0.6] } };
     expect(matchProfile(wideNozzle, profiles, null).profileId).toBeNull();
     expect(matchProfile(wideNozzle, profiles, catTower.id).mismatch).toEqual({
-      slicedFor: 'WHISKER-WORKS/CAT-TOWER 0.4',
+      slicedFor: 'WHISKER-WORKS/CAT-TOWER 0.6 mm',
       sentThrough: 'Cat Tower 0.4',
     });
   });

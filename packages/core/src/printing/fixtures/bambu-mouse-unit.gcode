@@ -176,7 +176,7 @@ M73 P100 R0
 ; filament_settings_id = "Cat PLA Matte Grey";"Cat PLA Matte Pink"
 ; filament_type = PLA;PLA
 ; hot_plate_temp_initial_layer = 55,55
-; nozzle_diameter = 0.4
+; nozzle_diameter = 0.6
 ; printer_model = Kitten Mini
 ; printer_settings_id = Kitten Mini 0.6
 ; printer_variant = 0.6

@@ -71,21 +71,36 @@ function namesPrinter(analysis: Pick<GcodeAnalysis, 'printer'>): boolean {
 }
 
 /**
- * Whether a file was sliced for this profile (M2b spec 2.3): the slicer's printer settings carry
- * the profile's name, or the model is the profile's (by name or source key) with a matching variant
- * and nozzle where both say.
+ * Whether the file's nozzles, or else its variant, disagree with the profile's. A slicer preset
+ * made from another one keeps that one's variant ("0.4") after its nozzle is changed to 0.6, so a
+ * variant counts only when the file names no nozzle.
  */
-function fits(analysis: Pick<GcodeAnalysis, 'printer'>, profile: ProfileCandidate): boolean {
-  const { settingsId, model, variant, nozzleDiametersMm } = analysis.printer;
-  if (settingsId !== null && same(settingsId, profile.name)) return true;
-  if (model === null || !profile.modelKeys.some((key) => same(key, model))) return false;
-  if (variant !== null && profile.variant !== null && !same(variant, profile.variant)) return false;
-  if (nozzleDiametersMm.length > 0 && profile.nozzleDiametersMm.length > 0) {
-    return nozzleDiametersMm.every((nozzle) =>
-      profile.nozzleDiametersMm.some((own) => Math.abs(own - nozzle) < 1e-6),
+function nozzleDiffers(
+  analysis: Pick<GcodeAnalysis, 'printer'>,
+  profile: ProfileCandidate,
+): boolean {
+  const { variant, nozzleDiametersMm } = analysis.printer;
+  if (nozzleDiametersMm.length > 0) {
+    return (
+      profile.nozzleDiametersMm.length > 0 &&
+      !nozzleDiametersMm.every((nozzle) =>
+        profile.nozzleDiametersMm.some((own) => Math.abs(own - nozzle) < 1e-6),
+      )
     );
   }
-  return true;
+  return variant !== null && profile.variant !== null && !same(variant, profile.variant);
+}
+
+/**
+ * Whether a file was sliced for this profile (M2b spec 2.3): the slicer's printer settings carry
+ * the profile's name, or the model is the profile's (by name or source key) with the profile's
+ * nozzle, or its variant when the file names no nozzle.
+ */
+function fits(analysis: Pick<GcodeAnalysis, 'printer'>, profile: ProfileCandidate): boolean {
+  const { settingsId, model } = analysis.printer;
+  if (settingsId !== null && same(settingsId, profile.name)) return true;
+  if (model === null || !profile.modelKeys.some((key) => same(key, model))) return false;
+  return !nozzleDiffers(analysis, profile);
 }
 
 /**
@@ -94,23 +109,23 @@ function fits(analysis: Pick<GcodeAnalysis, 'printer'>, profile: ProfileCandidat
  * says nothing about the printer by itself.
  */
 function conflicts(analysis: Pick<GcodeAnalysis, 'printer'>, profile: ProfileCandidate): boolean {
-  const { settingsId, model, variant, nozzleDiametersMm } = analysis.printer;
+  const { settingsId, model } = analysis.printer;
   if (settingsId !== null && same(settingsId, profile.name)) return false;
   if (model !== null && !profile.modelKeys.some((key) => same(key, model))) return true;
-  if (variant !== null && profile.variant !== null && !same(variant, profile.variant)) return true;
-  return (
-    nozzleDiametersMm.length > 0 &&
-    profile.nozzleDiametersMm.length > 0 &&
-    !nozzleDiametersMm.every((nozzle) =>
-      profile.nozzleDiametersMm.some((own) => Math.abs(own - nozzle) < 1e-6),
-    )
-  );
+  return nozzleDiffers(analysis, profile);
 }
 
-/** How a file names its printer to a person: its printer settings, else model and variant. */
+/**
+ * How a file names its printer to a person: the model with its nozzle ("Cat Tower 0.6 mm"), or
+ * its variant without one; the slicer preset's own name only when the file names no model, since
+ * a person may call a preset anything.
+ */
 function slicedFor(analysis: Pick<GcodeAnalysis, 'printer'>): string {
-  const { settingsId, model, variant } = analysis.printer;
-  return settingsId ?? [model, variant].filter((part) => part !== null).join(' ');
+  const { settingsId, model, variant, nozzleDiametersMm } = analysis.printer;
+  if (model === null) return settingsId ?? variant ?? '';
+  if (nozzleDiametersMm.length > 0)
+    return `${model} ${[...new Set(nozzleDiametersMm)].join(' + ')} mm`;
+  return variant === null ? model : `${model} ${variant}`;
 }
 
 /**

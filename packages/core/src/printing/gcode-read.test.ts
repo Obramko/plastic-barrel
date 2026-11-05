@@ -101,7 +101,7 @@ describe('the gcode reader', () => {
       settingsId: 'Kitten Mini 0.6',
       model: 'Kitten Mini',
       variant: '0.6',
-      nozzleDiametersMm: [0.4],
+      nozzleDiametersMm: [0.6],
     });
     expect(a.slots.map((s) => [s.profileName, s.grams, s.firstLayerBedC, s.feed])).toEqual([
       ['Cat PLA Matte Grey', 8.2, 55, 'unit'],
