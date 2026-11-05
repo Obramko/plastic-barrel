@@ -29,6 +29,22 @@ export interface FilamentProfileListOptions {
   search?: string;
 }
 
+/** Where a filament profile is used: the plate versions with a slot of it, and their plates. */
+export interface FilamentProfileUsage {
+  plateVersions: number;
+  plates: Array<{ id: string; name: string }>;
+}
+
+/** A filament profile that plate versions use cannot be deleted; `usage` says where. */
+export class FilamentProfileInUseError extends CatalogRuleError {
+  readonly usage: FilamentProfileUsage;
+
+  constructor(name: string, usage: FilamentProfileUsage) {
+    super('in_use', `${name} is used by ${usage.plateVersions} plate version(s)`);
+    this.usage = usage;
+  }
+}
+
 type Db = Kysely<Database> | Transaction<Database>;
 
 /** Spoolman ids in number order, so filament 9 comes before filament 10. */
@@ -270,6 +286,45 @@ export class ColourRepository {
         );
       }
       return this.#profileOrThrow(trx, row.id);
+    });
+  }
+
+  /**
+   * Deletes a filament profile with its filament links. One that a plate version's slot uses is
+   * refused with `FilamentProfileInUseError`, which says which plates; an unknown one with
+   * `not_found`.
+   */
+  async deleteProfile(id: string): Promise<void> {
+    await this.#db.transaction().execute(async (trx) => {
+      const profile = await trx
+        .selectFrom('filament_profiles')
+        .select('name')
+        .where('id', '=', id)
+        .forUpdate()
+        .executeTakeFirst();
+      if (profile === undefined)
+        throw new CatalogRuleError('not_found', 'No such filament profile');
+      const used = await trx
+        .selectFrom('plate_version_slots')
+        .innerJoin('plate_versions', 'plate_versions.id', 'plate_version_slots.version_id')
+        .innerJoin('plates', 'plates.id', 'plate_versions.plate_id')
+        .select([
+          'plate_versions.id as versionId',
+          'plates.id as plateId',
+          'plates.name as plateName',
+        ])
+        .where('plate_version_slots.filament_profile_id', '=', id)
+        .orderBy('plates.name')
+        .orderBy('plates.id')
+        .execute();
+      if (used.length > 0) {
+        const plates = new Map(used.map((row) => [row.plateId, row.plateName]));
+        throw new FilamentProfileInUseError(profile.name, {
+          plateVersions: new Set(used.map((row) => row.versionId)).size,
+          plates: [...plates].map(([plateId, name]) => ({ id: plateId, name })),
+        });
+      }
+      await trx.deleteFrom('filament_profiles').where('id', '=', id).execute();
     });
   }
 

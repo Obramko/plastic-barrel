@@ -7,6 +7,7 @@ import {
   TrashCan,
   WarningAlt,
 } from '@carbon/icons-react';
+import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
@@ -17,6 +18,7 @@ import { can, useMe } from '../../app/session.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { normalHex } from '../../ui/ColourChooser.tsx';
+import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { TextField } from '../../ui/TextField.tsx';
@@ -97,7 +99,12 @@ export function FilamentsView({ section, onSectionChange }: FilamentsViewProps) 
               onAdded={() => setAdding(false)}
             />
           ) : (
-            <FilamentProfiles map={map} adding={adding} onAdded={() => setAdding(false)} />
+            <FilamentProfiles
+              map={map}
+              manage={manage}
+              adding={adding}
+              onAdded={() => setAdding(false)}
+            />
           )}
         </div>
       </div>
@@ -556,10 +563,12 @@ function NameItDialog({
 
 function FilamentProfiles({
   map,
+  manage,
   adding,
   onAdded,
 }: {
   map: boolean;
+  manage: boolean;
   adding: boolean;
   onAdded: () => void;
 }) {
@@ -574,6 +583,8 @@ function FilamentProfiles({
   const [material, setMaterial] = useState(ALL);
   const [linking, setLinking] = useState<FilamentProfile | null>(null);
   const linkingName = linking?.name ?? '';
+  const [deleting, setDeleting] = useState<FilamentProfile | null>(null);
+  const deletingName = deleting?.name ?? '';
   const [error, setError] = useState<string | null>(null);
   const filamentOf = (id: string) => filaments.data?.filaments.find((entry) => entry.id === id);
   const printerProfileName = (id: string) =>
@@ -587,6 +598,31 @@ function FilamentProfiles({
           ? list.map((entry) => (entry.id === next.id ? next : entry))
           : [...list, next],
     );
+  }
+
+  /** Deletes the profile; a refusal says how many plate versions use it and on which plates. */
+  async function remove(profile: FilamentProfile): Promise<string | null> {
+    const { response, error: refused } = await api.DELETE('/api/filament-profiles/{id}', {
+      params: { path: { id: profile.id } },
+    });
+    if (response.ok) {
+      queryClient.setQueryData<FilamentProfile[]>(FILAMENT_PROFILES_KEY, (list) =>
+        list?.filter((entry) => entry.id !== profile.id),
+      );
+      setError(null);
+      return null;
+    }
+    if (refused !== undefined && 'usage' in refused) {
+      const { plateVersions, plates } = refused.usage;
+      const names = plates.map((plate) => plate.name).join(', ');
+      return t({
+        message: plural(plateVersions, {
+          one: `This profile is used by # plate version, on: ${names}. Remove it from the plate first.`,
+          other: `This profile is used by # plate versions, on: ${names}. Remove it from the plates first.`,
+        }),
+      });
+    }
+    return errorMessage(refused) ?? t`Could not delete the profile.`;
   }
 
   const needle = search.trim().toLocaleLowerCase();
@@ -665,12 +701,24 @@ function FilamentProfiles({
                     <Printer size={14} aria-hidden="true" />
                     {printerProfileName(profile.printerProfileId)}
                   </Chip>
-                  {unlinked && (
-                    <span className="ml-auto inline-flex min-h-6 items-center gap-1.5 rounded-full border border-check/40 px-2.5 text-check text-meta">
-                      <WarningAlt size={14} aria-hidden="true" />
-                      <Trans>No links yet</Trans>
-                    </span>
-                  )}
+                  <div className="ml-auto flex flex-wrap items-center gap-2">
+                    {unlinked && (
+                      <span className="inline-flex min-h-6 items-center gap-1.5 rounded-full border border-check/40 px-2.5 text-check text-meta">
+                        <WarningAlt size={14} aria-hidden="true" />
+                        <Trans>No links yet</Trans>
+                      </span>
+                    )}
+                    {manage && (
+                      <Button
+                        variant="quietDanger"
+                        aria-label={t`Delete ${profile.name}`}
+                        onPress={() => setDeleting(profile)}
+                      >
+                        <TrashCan size={16} aria-hidden="true" />
+                        <Trans>Delete</Trans>
+                      </Button>
+                    )}
+                  </div>
                 </div>
                 {unlinked && (
                   <p className="m-0 text-muted">
@@ -747,6 +795,23 @@ function FilamentProfiles({
           return null;
         }}
       />
+      <ConfirmDialog
+        title={t`Delete ${deletingName}?`}
+        isOpen={deleting !== null}
+        onClose={() => setDeleting(null)}
+        confirmLabel={t`Delete profile`}
+        confirmIcon={TrashCan}
+        onConfirm={() => (deleting === null ? Promise.resolve(null) : remove(deleting))}
+      >
+        {deleting !== null && deleting.filamentIds.length > 0 ? (
+          <Trans>
+            The profile and its links to Spoolman filaments are removed. A profile that plates use
+            cannot be deleted.
+          </Trans>
+        ) : (
+          <Trans>The profile is removed. A profile that plates use cannot be deleted.</Trans>
+        )}
+      </ConfirmDialog>
       <AddProfileDialog
         isOpen={adding}
         onClose={onAdded}

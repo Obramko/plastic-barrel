@@ -153,6 +153,7 @@ const ERROR_TEXTS: Record<ErrorCode, MessageDescriptor> = {
   named_colour_not_found: msg`That named colour no longer exists. Reload the page.`,
   named_colour_in_use: msg`Orders or stock still name this colour.`,
   filament_profile_not_found: msg`That filament profile no longer exists. Reload the page.`,
+  filament_profile_in_use: msg`Plates still use this filament profile.`,
   mixed_combination: msg`This named colour holds filaments of another colour combination. A named colour holds either single colours or one combination.`,
   material_mismatch: msg`This printer profile already has a filament profile with that name for another material.`,
   unknown_filament: msg`Spoolman does not list this filament. Reload the page.`,

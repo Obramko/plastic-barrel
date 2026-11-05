@@ -1,7 +1,9 @@
 import { rectangleBed, type SpoolmanFilament } from '@plastic-barrel/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CatalogRuleError } from './catalog-errors.ts';
-import { ColourRepository } from './colours.ts';
+import { ColourRepository, FilamentProfileInUseError } from './colours.ts';
+import { PartRepository } from './parts.ts';
+import { PlateRepository } from './plates.ts';
 import { PrinterModelRepository } from './printer-models.ts';
 import {
   createTestDatabase,
@@ -189,5 +191,47 @@ describe('filament profiles', () => {
     const unlinked = await colours.unlinkProfile(profile.id, '2');
     expect(unlinked.filamentIds).toEqual(['1', '3']);
     expect((await colours.profileLinks()).get(profile.id)).toEqual(['1', '3']);
+  });
+
+  it('deletes a profile nothing uses, with its filament links', async () => {
+    const spare = await colours.createProfile({
+      name: 'Cat PLA Spare',
+      printerProfileId: luna,
+      material: 'PLA',
+    });
+    await colours.linkProfile(spare.id, ['1', '2']);
+    await colours.deleteProfile(spare.id);
+    expect(await colours.getProfile(spare.id)).toBeNull();
+    expect((await colours.profileLinks()).has(spare.id)).toBe(false);
+    expect(await codeOf(colours.deleteProfile(spare.id))).toBe('not_found');
+  });
+
+  it('refuses a profile that plate versions use, and says which plates', async () => {
+    const parts = new PartRepository(test.db, storage.files);
+    const plates = new PlateRepository(test.db);
+    const handle = await parts.create('Delete test handle');
+    const used = await colours.createProfile({
+      name: 'Cat PLA Black',
+      printerProfileId: luna,
+      material: 'PLA',
+    });
+    const plate = await plates.create({
+      name: 'Wand handles x2',
+      printerProfileId: luna,
+      requiredTags: [],
+    });
+    for (let i = 0; i < 2; i += 1) {
+      await plates.addVersion(plate.id, {
+        yields: { [handle.id]: 2 },
+        slots: [{ slot: 0, filamentProfileId: used.id, grams: 10 }],
+      });
+    }
+    const error = await colours.deleteProfile(used.id).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(FilamentProfileInUseError);
+    expect(error).toMatchObject({
+      code: 'in_use',
+      usage: { plateVersions: 2, plates: [{ id: plate.id, name: 'Wand handles x2' }] },
+    });
+    expect(await colours.getProfile(used.id)).not.toBeNull();
   });
 });

@@ -27,7 +27,9 @@ export {
 } from './channels.ts';
 export {
   ColourRepository,
+  FilamentProfileInUseError,
   type FilamentProfileListOptions,
+  type FilamentProfileUsage,
   type NewFilamentProfile,
   type NewNamedColour,
 } from './colours.ts';

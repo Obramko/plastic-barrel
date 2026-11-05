@@ -120,6 +120,7 @@ export const ERROR_CODES = [
   'named_colour_not_found',
   'named_colour_in_use',
   'filament_profile_not_found',
+  'filament_profile_in_use',
   'mixed_combination',
   'material_mismatch',
   'unknown_filament',

@@ -237,6 +237,27 @@ function serve({
     }
     if (path === '/api/named-colours') return { status: 200, body: [] };
     if (path === '/api/filament-profiles') return { status: 200, body: profiles };
+    const profile = /^\/api\/filament-profiles\/([^/]+)$/.exec(path);
+    if (profile !== null && method === 'DELETE') {
+      if (profile[1] === 'fp1') {
+        return {
+          status: 409,
+          body: {
+            error: 'Cat PLA Basic is used by 3 plate version(s)',
+            code: 'filament_profile_in_use',
+            usage: {
+              plateVersions: 3,
+              plates: [
+                { id: 'pl1', name: 'Wand handles x4' },
+                { id: 'pl2', name: 'Laser mouse bodies' },
+              ],
+            },
+          },
+        };
+      }
+      profiles = profiles.filter((entry) => entry.id !== profile[1]);
+      return { status: 204 };
+    }
     const link = /^\/api\/filament-profiles\/([^/]+)\/filaments$/.exec(path);
     if (link !== null && method === 'POST') {
       const ids = (body as { filamentIds: string[] }).filamentIds;
@@ -693,6 +714,46 @@ describe('catalog screens', () => {
         body: { filamentIds: ['2', '3', '4'] },
       },
     ]);
+  });
+
+  it('deleting a profile asks first, and a used one says which plates use it', async () => {
+    const user = userEvent.setup();
+    const fetch = serve();
+    renderAt('/filaments?section=profiles', fetch);
+    await screen.findByRole('heading', { name: 'Cat PETG Basic' });
+
+    const [used, spare] = screen.getAllByRole('article');
+    await user.click(
+      within(used as HTMLElement).getByRole('button', { name: 'Delete Cat PLA Basic' }),
+    );
+    let dialog = await screen.findByRole('dialog', { name: 'Delete Cat PLA Basic?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Delete profile' }));
+    const refused = await within(dialog).findByRole('alert');
+    expect(refused).toHaveTextContent('3 plate versions');
+    expect(refused).toHaveTextContent('Wand handles x4');
+    expect(refused).toHaveTextContent('Laser mouse bodies');
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+
+    await user.click(
+      within(spare as HTMLElement).getByRole('button', { name: 'Delete Cat PETG Basic' }),
+    );
+    dialog = await screen.findByRole('dialog', { name: 'Delete Cat PETG Basic?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Delete profile' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('heading', { name: 'Cat PETG Basic' })).toBeNull(),
+    );
+    expect(fetch.calls.filter((call) => call.method === 'DELETE').map((call) => call.path)).toEqual(
+      ['/api/filament-profiles/fp1', '/api/filament-profiles/fp2'],
+    );
+  });
+
+  it('deleting a profile needs catalog.manage', async () => {
+    renderAt(
+      '/filaments?section=profiles',
+      serve({ user: me({ permissions: ['printers.view', 'filaments.map'] }) }),
+    );
+    await screen.findByRole('heading', { name: 'Cat PETG Basic' });
+    expect(screen.queryByRole('button', { name: /^Delete / })).toBeNull();
   });
 
   it('linking a filament needs filaments.map', async () => {

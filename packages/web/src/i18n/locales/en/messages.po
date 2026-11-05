@@ -572,6 +572,10 @@ msgstr "{plate}: version {version}, maps copied"
 msgid "{plateName}, version {number}"
 msgstr "{plateName}, version {number}"
 
+#: src/features/production/FilamentsView.tsx
+msgid "{plateVersions, plural, one {This profile is used by # plate version, on: {names}. Remove it from the plate first.} other {This profile is used by # plate versions, on: {names}. Remove it from the plates first.}}"
+msgstr "{plateVersions, plural, one {This profile is used by # plate version, on: {names}. Remove it from the plate first.} other {This profile is used by # plate versions, on: {names}. Remove it from the plates first.}}"
+
 #: src/features/printer/panels.tsx
 msgid "{printed} of {estimate}"
 msgstr "{printed} of {estimate}"
@@ -2601,6 +2605,10 @@ msgstr "Corrected"
 msgid "Could not compare the versions."
 msgstr "Could not compare the versions."
 
+#: src/features/production/FilamentsView.tsx
+msgid "Could not delete the profile."
+msgstr "Could not delete the profile."
+
 #: src/features/files/FilesNeedingAttention.tsx
 #: src/features/files/LinkFileDialog.tsx
 msgid "Could not discard the file."
@@ -3012,14 +3020,24 @@ msgstr "Default"
 
 #: src/features/access/RoleMenu.tsx
 #: src/features/locations/LocationDialog.tsx
+#: src/features/production/FilamentsView.tsx
 #: src/features/production/PartDetail.tsx
 msgid "Delete"
 msgstr "Delete"
+
+#. placeholder {0}: profile.name
+#: src/features/production/FilamentsView.tsx
+msgid "Delete {0}"
+msgstr "Delete {0}"
 
 #: src/features/models/LightsBlock.tsx
 #: src/features/settings/LightsTab.tsx
 msgid "Delete {deletedName}?"
 msgstr "Delete {deletedName}?"
+
+#: src/features/production/FilamentsView.tsx
+msgid "Delete {deletingName}?"
+msgstr "Delete {deletingName}?"
 
 #: src/features/access/UsersPanel.tsx
 #: src/features/farm/FarmEdit.tsx
@@ -3087,6 +3105,7 @@ msgid "Delete place"
 msgstr "Delete place"
 
 #: src/features/models/PrinterModelsView.tsx
+#: src/features/production/FilamentsView.tsx
 msgid "Delete profile"
 msgstr "Delete profile"
 
@@ -6931,6 +6950,10 @@ msgstr "Plates"
 msgid "Plates can be cleared again, and people are called to the farm as usual. The end is told to the people chosen when the hold was set or last changed."
 msgstr "Plates can be cleared again, and people are called to the farm as usual. The end is told to the people chosen when the hold was set or last changed."
 
+#: src/app/api.ts
+msgid "Plates still use this filament profile."
+msgstr "Plates still use this filament profile."
+
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "Point at a day to see the hours. Click it to change them."
 msgstr "Point at a day to see the hours. Click it to change them."
@@ -9263,9 +9286,17 @@ msgstr "The product was not saved."
 msgid "The product’s margin applies unless you set one for this order only."
 msgstr "The product’s margin applies unless you set one for this order only."
 
+#: src/features/production/FilamentsView.tsx
+msgid "The profile and its links to Spoolman filaments are removed. A profile that plates use cannot be deleted."
+msgstr "The profile and its links to Spoolman filaments are removed. A profile that plates use cannot be deleted."
+
 #: src/features/models/PrinterModelsView.tsx
 msgid "The profile is removed from its model. This cannot be undone."
 msgstr "The profile is removed from its model. This cannot be undone."
+
+#: src/features/production/FilamentsView.tsx
+msgid "The profile is removed. A profile that plates use cannot be deleted."
+msgstr "The profile is removed. A profile that plates use cannot be deleted."
 
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx

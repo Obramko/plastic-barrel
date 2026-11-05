@@ -122,6 +122,7 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `named_colour_not_found` | 404 | No named colour with that id. |
 | `named_colour_in_use` | 409 | A named colour cannot be deleted while an order's colour rule or a stock lot names it. |
 | `filament_profile_not_found` | 404 | No filament profile with that id. |
+| `filament_profile_in_use` | 409 | A filament profile cannot be deleted while a plate version has a slot of it. The body also carries `usage`: `plateVersions` and the `plates` those versions belong to. |
 | `mixed_combination` | 409 | A named colour holds either filaments of one colour or filaments of one combination of colours and kind (coextruded or one after another), never a mix; this filament differs from those it already holds. |
 | `material_mismatch` | 409 | The printer profile already has a filament profile with that name, for another material. |
 | `unknown_filament` | 400 | The farm's Spoolman lists no filament with that id. |

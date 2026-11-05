@@ -14,6 +14,7 @@ import {
 import {
   CatalogRuleError,
   type ColourRepository,
+  FilamentProfileInUseError,
   type SettingsRepository,
 } from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyReply } from 'fastify';
@@ -27,7 +28,10 @@ const namedSubject: CatalogSubject = {
   notFound: 'named_colour_not_found',
   inUse: 'named_colour_in_use',
 };
-const profileSubject: CatalogSubject = { notFound: 'filament_profile_not_found' };
+const profileSubject: CatalogSubject = {
+  notFound: 'filament_profile_not_found',
+  inUse: 'filament_profile_in_use',
+};
 
 const Hex = Type.Union(
   [Type.String({ pattern: '^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$' }), Type.Null()],
@@ -92,6 +96,18 @@ export const SpoolmanFilamentSchema = Type.Object({
 function namedOut(colour: NamedColour) {
   return { id: colour.id, name: colour.name, hex: colour.hex, filamentIds: colour.filamentIds };
 }
+
+/** The 409 of a filament profile that plate versions use: the error body and where it is used. */
+const ProfileInUseBody = Type.Object({
+  error: Type.String(),
+  code: Type.Literal('filament_profile_in_use'),
+  usage: Type.Object({
+    plateVersions: Type.Integer({ description: 'How many plate versions have a slot of it.' }),
+    plates: Type.Array(Type.Object({ id: Type.String({ format: 'uuid' }), name: Type.String() }), {
+      description: 'The plates those versions belong to, by name.',
+    }),
+  }),
+});
 
 function profileOut(profile: FilamentProfile) {
   return {
@@ -327,6 +343,38 @@ export function colourRoutes(
         const existed = before.some((candidate) => candidate.id === profile.id);
         return reply.code(existed ? 200 : 201).send(profileOut(profile));
       }),
+  );
+
+  api.delete(
+    '/api/filament-profiles/:id',
+    {
+      config: manage,
+      schema: {
+        tags,
+        description:
+          'Deletes a filament profile and its filament links. One that plate versions use answers 409 `filament_profile_in_use` with `usage`: the number of plate versions and the plates they belong to.',
+        params: IdParams,
+        response: { 204: Type.Null(), 404: ErrorBody, 409: ProfileInUseBody },
+      },
+    },
+    async (request, reply) => {
+      try {
+        await deps.colours.deleteProfile(request.params.id);
+      } catch (error) {
+        if (error instanceof FilamentProfileInUseError) {
+          return reply.code(409).send({
+            error: error.message,
+            code: 'filament_profile_in_use',
+            usage: error.usage,
+          });
+        }
+        if (error instanceof CatalogRuleError) {
+          return sendCatalogRuleError(reply, error, profileSubject);
+        }
+        throw error;
+      }
+      return reply.code(204).send(null);
+    },
   );
 
   api.post(

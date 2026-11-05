@@ -243,6 +243,49 @@ describe('filament profiles', () => {
     expect(unnamed.json().filaments.map((f: { id: string }) => f.id)).toEqual(['1', '3', '4']);
   });
 
+  it('deletes a profile nothing uses, and says where a used one is used', async () => {
+    const make = async (name: string) =>
+      (
+        await send('POST', '/api/filament-profiles', admin, {
+          name,
+          printerProfileId: luna,
+          material: 'PLA',
+        })
+      ).json().id as string;
+    const spare = await make('Cat PLA Spare');
+    const used = await make('Cat PLA Black');
+    const handle = await t.parts.create('Delete route handle');
+    const plate = await t.plates.create({
+      name: 'Wand handles x2',
+      printerProfileId: luna,
+      requiredTags: [],
+    });
+    await t.plates.addVersion(plate.id, {
+      yields: { [handle.id]: 2 },
+      slots: [{ slot: 0, filamentProfileId: used, grams: 10 }],
+    });
+
+    expect((await send('DELETE', `/api/filament-profiles/${spare}`, operator)).statusCode).toBe(
+      403,
+    );
+    const refused = await send('DELETE', `/api/filament-profiles/${used}`, admin);
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json()).toEqual({
+      error: expect.any(String),
+      code: 'filament_profile_in_use',
+      usage: { plateVersions: 1, plates: [{ id: plate.id, name: 'Wand handles x2' }] },
+    });
+    expect((await send('DELETE', `/api/filament-profiles/${spare}`, admin)).statusCode).toBe(204);
+    const gone = await send('DELETE', `/api/filament-profiles/${spare}`, admin);
+    expect(gone.statusCode).toBe(404);
+    expect(gone.json().code).toBe('filament_profile_not_found');
+    const names = (await send('GET', '/api/filament-profiles', admin))
+      .json()
+      .map((profile: { name: string }) => profile.name);
+    expect(names).toContain('Cat PLA Black');
+    expect(names).not.toContain('Cat PLA Spare');
+  });
+
   it('the filament list says unavailable when Spoolman cannot be reached', async () => {
     spoolman.setDown(true);
     t.clock.advance(61_000);
