@@ -1,0 +1,467 @@
+Farm	Ферма
+Location	Локація
+Place	Місце
+Printer	Принтер
+Model	Модель
+Profile	Профіль
+Wand handles	Ручки для махалок
+Cat wands	Котячі махалки
+Laser mice	Лазерні мишки
+Scratching post base	Основа когтеточки
+Scratching posts	Когтеточки
+Wand handle	Ручка махалки
+Feather clip A	Затискач пера A
+Feather clip B	Затискач пера B
+Laser mouse	Лазерна мишка
+Post cap	Верхівка когтеточки
+Cat wand	Котяча махалка
+Scratching post	Когтеточка
+body	корпус
+ears	вушка
+Purr Pet Shop	Зоомагазин «Мур»
+Cat Café	Котяче кафе
+Wand handles x4	Ручки махалок x4
+Laser mouse shells x8	Корпуси лазерних мишок x8
+Scratching post bases x2	Основи когтеточок x2
+Feather clips x12	Затискачі пір’я x12
+Handle and base	Ручка й основа
+Two-colour mice x4	Двоколірні мишки x4
+Scratching post tower	Вежа когтеточки
+Auto	Авто
+Manual	Вручну
+Out of service	Не працює
+Filament	Філамент
+Spoolman #42	Spoolman №42
+mustard	гірчичний
+g	г
+Send the file	Надіслати файл
+Power	Живлення
+Heat the bed	Нагріти стіл
+Start	Запуск
+new plate	нова плита
+other printer profile	інший профіль принтера
+objects changed	змінилися обʼєкти
+slots changed	змінилися слоти
+unknown slicer	невідомий слайсер
+Files that need attention	Файли, що чекають
+A file waits here until someone links it to a plate. A waiting file cannot be printed.	Файл чекає тут, доки хтось не привʼяже його до плити. Файл, що чекає, друкувати не можна.
+From the slicer, through the Cat Tower 0.4 address, 10 min ago	Зі слайсера, через адресу Cat Tower 0.4, 10 хв тому
+Next version of “Ручки махалок x4”: a fifth handle appeared.	Наступна версія «Ручки махалок x4»: зʼявилася пʼята ручка.
+sent with “Upload and print”	надіслано з «Завантажити й друкувати»
+Discard	Відкинути
+Link and print…	Привʼязати й друкувати…
+From the slicer, through the Cat Tower 0.4 address, 1 h ago	Зі слайсера, через адресу Cat Tower 0.4, 1 год тому
+Sliced for Kitten Mini 0.6, sent through Cat Tower 0.4.	Нарізано для Kitten Mini 0.6, надіслано через Cat Tower 0.4.
+Link…	Привʼязати…
+Uploaded by Pepper, yesterday 18:05	Завантажив(ла) Pepper, учора 18:05
+No plate with this name yet.	Плити з такою назвою ще нема.
+Taken from Luna (Cat Tower 0.4), yesterday 17:40	Узято з Luna (Cat Tower 0.4), учора 17:40
+The file does not say which slicer made it.	Файл не каже, який слайсер його зробив.
+Plates	Плити
+Plate	Плита
+Yields	Дає
+Printer profile	Профіль принтера
+Versions	Версії
+Slice in your slicer, send the file here, then link it to a plate	Наріжте в слайсері, надішліть файл сюди, потім привʼяжіть його до плити
+Import from a printer	Імпортувати з принтера
+Upload a file	Завантажити файл
+Or drop gcode files anywhere on this page	Або перетягніть gcode-файли будь-куди на цю сторінку
+Notifications	Сповіщення
+Printers and places	Принтери й місця
+Printer models	Моделі принтерів
+Access	Доступ
+Farm settings	Налаштування ферми
+More	Ще
+Account	Акаунт
+Production	Виробництво
+Orders	Замовлення
+Stock	Склад
+Catalog	Каталог
+Parts	Деталі
+Products	Вироби
+Filaments	Філаменти
+4 files need attention	4 файли чекають
+Scheduler	Планувальник
+Print blocks	Блокування друку
+Schedules	Розклади
+Setup	Керування
+Your account	Ваш акаунт
+Discard laser-mouse-shells-x8.gcode?	Відкинути laser-mouse-shells-x8.gcode?
+The file leaves the list and the farm deletes its copy. No plate or version changes.	Файл зникне зі списку, і ферма видалить свою копію. Жодна плита чи версія не зміниться.
+Keep it	Залишити
+Discard the file	Відкинути файл
+Slot	Слот
+Filament profile	Профіль філаменту
+Grams	Грамів
+How it is fed	Як подається
+its own tool	свій інструмент
+change at a pause	заміна на паузі
+multi-material unit	блок кількох філаментів
+Link the file	Привʼязати файл
+Slicer	Слайсер
+Print time	Час друку
+2 h 10 min	2 год 10 хв
+Bed	Стіл
+Objects	Обʼєктів
+Slots	Слотів
+Picture from the file	Зображення з файлу
+From the slicer address the file came through.	З адреси слайсера, через яку прийшов файл.
+version 4	версія 4
+Matched by the file name. New prints use version 4; queued and running ones keep version 3.	Знайдено за назвою файлу. Нові друки беруть версію 4; черга й поточний друк лишаються на версії 3.
+Which part is each object	Яка деталь який обʼєкт
+5 objects with the same name	5 обʼєктів з однією назвою
+Version 3 had 4 handles. This file has 5.	У версії 3 було 4 ручки. У цьому файлі 5.
+Not a part	Не деталь
+As in version 3.	Як у версії 3.
+Filament slots	Слоти філаменту
+Read from the file. The filament profile belongs to Cat Tower 0.4.	Прочитано з файлу. Профіль філаменту належить Cat Tower 0.4.
+Create version 4	Створити версію 4
+Cancel	Скасувати
+3 h 40 min	3 год 40 хв
+The only profile whose model and nozzle match the file.	Єдиний профіль, чия модель і сопло збігаються з файлом.
+A new plate	Нова плита
+Name of the new plate	Назва нової плити
+From the file name.	З назви файлу.
+Tags a printer must have	Теги, які має мати принтер
+Add a tag	Додати тег
+8 objects	8 обʼєктів
+Matched by name.	Знайдено за назвою.
+1 object	1 обʼєкт
+New part…	Нова деталь…
+Cat bell	Котячий дзвіночок
+Made when you link the file.	Створиться, коли ви привʼяжете файл.
+The file changes filament at a pause: Luna stops after the bodies so someone loads the ears’ colour.	Файл міняє філамент на паузі: принтер зупиниться після корпусів, щоб хтось заправив колір вушок.
+Which slot prints which colour of the part	Який слот друкує який колір деталі
+Create the plate	Створити плиту
+A file prints only on printers of the profile it was sliced for. Check the profile, or slice it again for Cat Tower 0.4.	Файл друкується лише на принтерах того профілю, для якого його нарізали. Перевірте профіль або наріжте його знову для Cat Tower 0.4.
+Printer in the file	Принтер у файлі
+1 h 25 min	1 год 25 хв
+From the file. Cat Tower 0.4 would refuse it.	З файлу. Cat Tower 0.4 його не прийме.
+Kitten Mini 0.6 has no plate with this name.	У Kitten Mini 0.6 немає плити з такою назвою.
+2 objects	2 обʼєкти
+A new filament profile of Kitten Mini 0.6, made from the file.	Новий профіль філаменту для Kitten Mini 0.6, зроблений з файлу.
+The file does not say which slicer made it. The manager found 12 objects and a picture; fill in the rest.	Файл не каже, який слайсер його зробив. Менеджер знайшов 12 обʼєктів і зображення; решту заповніть самі.
+Luna’s profile: the file was taken from Luna.	Профіль Luna: файл узято з Luna.
+h:min	год:хв
+Without it the scheduler cannot plan this plate.	Без нього планувальник не зможе планувати цю плиту.
+Bed temperature, first layer	Температура столу, перший шар
+6 objects	6 обʼєктів
+Choose…	Оберіть…
+Add a slot	Додати слот
+This is version 3 already	Це вже версія 3
+version 3	версія 3
+The file is exactly the one version 3 was made from, so nothing new was made and nothing waits.	Файл точно той, з якого зроблено версію 3, тож нічого нового не створено і нічого не чекає.
+Close	Закрити
+Open the plate	Відкрити плиту
+Bed with 6 objects	Стіл із 6 обʼєктами
+Slicer address set up. Last file 10 min ago.	Адресу для слайсера налаштовано. Останній файл 10 хв тому.
+Show the address	Показати адресу
+Replace the key…	Замінити ключ…
+No slicer address yet.	Адреси для слайсера ще нема.
+Set up a slicer address	Налаштувати адресу для слайсера
+Add model	Додати модель
+Bed 220 × 220 mm	Стіл 220 × 220 мм
+Add profile	Додати профіль
+Nozzle 0.4 mm. Luna, Mittens, Tiger	Сопло 0,4 мм. Luna, Mittens, Tiger
+Change Cat Tower 0.4	Змінити Cat Tower 0.4
+Nozzle 0.6 mm. No printers yet	Сопло 0,6 мм. Принтерів ще нема
+Change Cat Tower 0.6	Змінити Cat Tower 0.6
+Bed 150 × 150 mm	Стіл 150 × 150 мм
+Nozzle 0.6 mm. Socks	Сопло 0,6 мм. Socks
+Change Kitten Mini 0.6	Змінити Kitten Mini 0.6
+Slicer addresses	Адреси для слайсерів
+Each printer profile can have one. A slicer sends its files there.	Кожен профіль принтера може мати одну. Слайсер надсилає туди свої файли.
+Address	Адреса
+Last file	Останній файл
+10 min ago	10 хв тому
+none	немає
+Set up	Налаштувати
+Slicer address for Cat Tower 0.4	Адреса для слайсера: Cat Tower 0.4
+In your slicer, add a physical printer with host type OctoPrint and paste these two. Files sliced for Cat Tower 0.4 then land in Files that need attention.	У слайсері додайте фізичний принтер із типом хоста OctoPrint і вставте ці два значення. Файли, нарізані для Cat Tower 0.4, тоді потраплятимуть у «Файли, що чекають».
+Copy	Копіювати
+API key	API-ключ
+The key is shown only now. If you lose it, replace it; the address stays the same.	Ключ показано лише зараз. Якщо ви його загубите, замініть його; адреса лишиться тією самою.
+Done	Готово
+Replace the key?	Замінити ключ?
+The old key for Cat Tower 0.4 stops working at once. A slicer that still uses it gets refused until you paste the new one.	Старий ключ для Cat Tower 0.4 одразу перестане працювати. Слайсер, що ще ним користується, отримуватиме відмову, доки ви не вставите новий.
+Replace the key	Замінити ключ
+Archive	Архівувати
+Version 3	Версія 3
+newest	найновіша
+Came from	Звідки
+OrcaSlicer, through the Cat Tower 0.4 address, 4 Nov 14:02	OrcaSlicer, через адресу Cat Tower 0.4, 4 лис 14:02
+Linked by	Привʼязав(ла)
+On printers as	На принтерах як
+Original	Оригінал
+12.4 MB	12,4 МБ
+For printers	Для принтерів
+“For printers” is the original with one line added that tells the printer which version it prints.	«Для принтерів» — це оригінал з одним доданим рядком, що каже принтеру, яку версію він друкує.
+Version	Версія
+Time	Час
+Files	Файли
+Picture	Зображення
+2 h 15 min	2 год 15 хв
+version 3, 2 год 10 хв, 48 g	версія 3, 2 год 10 хв, 48 г
+on Luna already	вже на Luna
+version 2, 3 год 40 хв, 47 g	версія 2, 3 год 40 хв, 47 г
+stops once for the ears’ colour	один раз зупиниться для кольору вушок
+1 h 30 min	1 год 30 хв
+version 1, 1 год 30 хв, 64 g	версія 1, 1 год 30 хв, 64 г
+Search plates and files	Шукати плити й файли
+Link to a plate…	Привʼязати до плити…
+Print once	Надрукувати один раз
+Choose the plate	Вибрати плиту
+where the manager puts its files	куди менеджер кладе свої файли
+2 files	2 файли
+1 file	1 файл
+not linked, OrcaSlicer, 2 Nov	не привʼязаний, OrcaSlicer, 2 лис
+not linked, slicer unknown	не привʼязаний, слайсер невідомий
+Ручки махалок x4, version 3	«Ручки махалок x4», версія 3
+Корпуси лазерних мишок x8, version 2	«Корпуси лазерних мишок x8», версія 2
+Print on Luna	Друкувати на Luna
+Files on Luna	Файли на Luna
+Idle	Простоює
+Print	Друкувати
+Back to the farm	Назад до ферми
+Cat room	Котяча кімната
+shelf	полиця
+Printer settings	Налаштування принтера
+Overview	Огляд
+System	Система
+live	наживо
+Finished at 14:20	Завершено о 14:20
+Last print	Останній друк
+File	Файл
+State	Стан
+Heaters	Нагрівачі
+off	вимк.
+Nozzle	Сопло
+Folder	Тека
+View	Вигляд
+List	Список
+Cards	Картки
+the manager’s folder	тека менеджера
+Enlarge the picture of cat-bell-x6.gcode	Збільшити зображення cat-bell-x6.gcode
+Enlarge the picture of calibration-cube.gcode	Збільшити зображення calibration-cube.gcode
+Up a folder	На рівень вище
+Enlarge the picture of Ручки махалок x4 v3.gcode	Збільшити зображення Ручки махалок x4 v3.gcode
+Enlarge the picture of Корпуси лазерних мишок x8 v2.gcode	Збільшити зображення Корпуси лазерних мишок x8 v2.gcode
+Print on Mittens	Друкувати на Mittens
+Printing from the manager is off for Mittens on this server.	Друк із менеджера вимкнено для Mittens на цьому сервері.
+The server’s PB_PRINT_WRITE_HOSTS does not list it. Uploads, heating and starts are refused; everything else works.	Змінна сервера PB_PRINT_WRITE_HOSTS його не містить. Завантаження, нагрів і запуск заборонено; решта працює.
+≈ 640 g left, linked to Cat PLA Basic	≈ 640 г залишилось, привʼязано до Cat PLA Basic
+Other spool	Інша котушка
+Power: the Cat room socket has a free slot (2 of 3 heating).	Живлення: у розетці Котячої кімнати є вільне місце (гріються 2 з 3).
+Where the parts go	Куди йдуть деталі
+batch 2 of Котячі махалки	партія 2 замовлення «Котячі махалки»
+Needs 6 more. The oldest order first.	Треба ще 6. Спершу найстаріше замовлення.
+batch 1 of Когтеточки	партія 1 замовлення «Когтеточки»
+Print Ручка й основа on Luna	Друкувати «Ручка й основа» на Luna
+Cleared at 14:28.	Знято о 14:28.
+version 1, 1 год 30 хв, 64 g, bed 60 °C	версія 1, 1 год 30 хв, 64 г, стіл 60 °C
+Start printing	Почати друк
+Open batches that need a wand handle	Відкриті партії, яким потрібна ручка махалки
+needs 6	треба 6
+batch 3 of Котячі махалки	партія 3 замовлення «Котячі махалки»
+needs 2	треба 2
+No order: to free stock	Без замовлення: на вільний склад
+pink	рожевий
+Catnip Hot Pink is not linked to Cat PLA Basic, the file’s profile.	Catnip Hot Pink не привʼязаний до Cat PLA Basic, профілю файлу.
+This time only	Лише цього разу
+Save the link	Зберегти привʼязку
+batch 2 of Лазерні мишки	партія 2 замовлення «Лазерні мишки»
+Pink bodies will not count for партія 2 замовлення «Лазерні мишки».	Рожеві корпуси не зарахуються для партії 2 замовлення «Лазерні мишки».
+It takes grey only.	Вона бере лише сірий.
+batch 3 of Лазерні мишки	партія 3 замовлення «Лазерні мишки»
+Give them to партія 3 замовлення «Лазерні мишки»: any colour	Віддати партії 3 замовлення «Лазерні мишки»: будь-який колір
+Keep batch 2: they land in stock, not in it	Лишити партію 2: вони ляжуть на склад, не в неї
+About 30 g left, the plate needs 45 g: a spool change during the print.	Залишилось близько 30 г, плиті треба 45 г: заміна котушки під час друку.
+Spoolman tends to count high; the filament sensor pauses Luna if it runs out.	Spoolman зазвичай рахує з запасом; датчик філаменту поставить Luna на паузу, якщо філамент закінчиться.
+Print Корпуси лазерних мишок x8 on Luna	Друкувати «Корпуси лазерних мишок x8» на Luna
+version 2, 3 год 40 хв, 47 g, bed 60 °C	версія 2, 3 год 40 хв, 47 г, стіл 60 °C
+Print block “Neighbours sleep” is in force in the Cat room until 07:00.	У Котячій кімнаті діє блокування друку «Сусіди сплять» до 07:00.
+Nothing new starts there until then.	До того часу там нічого нового не стартує.
+version 3, 2 год 10 хв, 48 g, bed 60 °C	версія 3, 2 год 10 хв, 48 г, стіл 60 °C
+Print Ручки махалок x4 on Luna	Друкувати «Ручки махалок x4» на Luna
+Start anyway, during the block	Все одно запустити під час блокування
+Recorded on the print and in Luna’s log.	Записується в друк і в журнал Luna.
+Start through the block	Запустити попри блокування
+Only an admin can start through a print block. Ask one, or start after 07:00.	Лише адміністратор може запустити попри блокування. Попросіть його або запустіть після 07:00.
+The Cat room socket is full: 3 of 3 printers heat now.	Розетка Котячої кімнати заповнена: зараз гріються 3 з 3 принтерів.
+The next one finishes heating at about 14:50.	Наступний закінчить нагрів близько 14:50.
+Start when power is free	Запустити, коли буде живлення
+Luna waits and starts by itself. You can cancel while it waits.	Друк чекає й запуститься сам. Поки чекає, його можна скасувати.
+Start now, over the limit	Запустити зараз, понад ліміт
+Four printers heat at once. Admins only; recorded on the print and in Luna’s log.	Чотири принтери гріються одночасно. Лише для адміністраторів; записується в друк і в журнал Luna.
+Go on to print	Далі до друку
+Needs a check	Потрібна перевірка
+Before printing on Luna	Перед друком на Luna
+Luna is not ready for a new print yet. Look at the bed on the camera, then confirm both.	Принтер ще не готовий до нового друку. Подивіться на стіл через камеру, потім підтвердьте обидва пункти.
+Needs a check: Klipper error at 14:25	Потрібна перевірка: помилка Klipper о 14:25
+“MCU shutdown: heater extruder not heating at expected rate”	«MCU shutdown: heater extruder not heating at expected rate»
+Checked	Перевірено
+The print finished at 14:20: Корпуси лазерних мишок x8, version 2	Друк завершено о 14:20: «Корпуси лазерних мишок x8», версія 2
+8 bodies are on the bed until someone clears it.	8 корпусів лежать на столі, доки хтось не зніме.
+Cleared	Знято
+Both need permission to operate printers. The print goes on once both are done.	Обидва потребують дозволу керувати принтерами. Друк продовжиться, щойно обидва буде зроблено.
+Finished, clear the plate	Завершено, зніміть друк
+by Tabby just now	Tabby, щойно
+Cancel the start	Скасувати запуск
+Sending the file	Надсилає файл
+Sending the file to Luna	Надсилаємо файл на Luna
+5.0 / 12.4 MB	5,0 / 12,4 МБ
+1.1 MB/s, about 7 s left	1,1 МБ/с, ще близько 7 с
+started by	запустив(ла)
+version	версія
+12,4 МБ	12,4 МБ
+To	Куди
+Waiting for power	Чекає на живлення
+socket full	розетка зайнята
+The Cat room socket is full: 3 of 3 printers heat. Luna starts by itself when one finishes, at about 14:50.	Розетка Котячої кімнати зайнята: гріються 3 з 3 принтерів. Друк на Luna запуститься сам, щойно один закінчить, близько 14:50.
+Heating the bed	Гріє стіл
+slot taken	місце є
+48 °C of 60 °C. If the bed is not there by 15:05, the start stops and Luna needs a check.	48 °C з 60 °C. Якщо стіл не нагріється до 15:05, запуск зупиниться, і Luna потребуватиме перевірки.
+target	ціль
+Starting	Запускається
+Starting the print	Запускаємо друк
+sent at 14:41	надіслано о 14:41
+Waiting for Luna to report the print. From here the print is Luna’s; stop it on the printer if you must.	Чекаємо, поки Luna повідомить про друк. Тепер друк належить Luna; якщо треба, зупиніть його на принтері.
+Start unclear	Старт незрозумілий
+We do not know whether Luna started	Ми не знаємо, чи почався друк на Luna
+no answer	немає відповіді
+Sent at 14:41, then Luna stopped answering. Look at the camera: is it printing? If Luna reports the print, this clears by itself.	Надіслано о 14:41, потім принтер перестав відповідати. Подивіться на камеру: друк іде? Якщо Luna повідомить про друк, це зникне само.
+It is printing	Друк іде
+It did not start	Друк не почався
+The bed did not reach 60 °C in 30 min. It stays out of auto until someone has looked at it.	Стіл не нагрівся до 60 °C за 30 хв. Принтер не повернеться в авто, доки хтось не подивиться.
+Checked, ready to run	Перевірено, можна запускати
+The print did not start	Друк не почався
+stuck at 41 °C	зупинився на 41 °C
+The heaters are off and the power slot is free again. No parts count for the batch. Print again once Luna is checked.	Нагрівачі вимкнено, місце в розетці звільнено. Жодна деталь не зараховується партії. Запустіть знову, коли Luna перевірять.
+Prints from the manager	Друки з менеджера
+All prints	Усі друки
+Started	Запущено
+Result	Результат
+today 14:32, Tabby	сьогодні 14:32, Tabby
+Printing	Друкує
+ends at 16:45	закінчить о 16:45
+today 10:05, Pepper	сьогодні 10:05, Pepper
+Complete	Завершено
+parts landed at 14:28	деталі зараховано о 14:28
+yesterday 21:10, Tabby	учора 21:10, Tabby
+Did not start	Не почався
+the bed did not reach 60 °C in 30 min	стіл не нагрівся до 60 °C за 30 хв
+no plate	без плити
+yesterday 18:02, Pepper	учора 18:02, Pepper
+yesterday 16:40, Biscuit	учора 16:40, Biscuit
+Cancelled	Скасовано
+while it waited for power	поки чекав на живлення
+3 Nov 09:12, Tabby	3 лис 09:12, Tabby
+the manager restarted during the start	менеджер перезапустився під час запуску
+Printing, 12%, ends at 16:45	Друкує, 12%, закінчить о 16:45
+6 printers, 6 online	6 принтерів, 6 на звʼязку
+Tiles	Плитки
+Table	Таблиця
+Next visit	Наступний обхід
+in 2 hours	за 2 години
+The visit after that	Обхід після нього
+I’m going	Я йду
+Progress	Прогрес
+Ends	Закінчить
+Not where the manager would put it	Не там, куди його поклав би менеджер
+not linked	не привʼязаний
+OrcaSlicer, 28 Oct	OrcaSlicer, 28 жов
+12.1 MB	12,1 МБ
+imported	імпортовано
+Move	Перемістити
+Copy there	Скопіювати туди
+OrcaSlicer, 30 Oct	OrcaSlicer, 30 жов
+6.8 MB	6,8 МБ
+waits in Files that need attention	чекає у «Файли, що чекають»
+Import copies a file into the manager; nothing on Luna changes. Each file then opens “Link the file” in turn.	Імпорт копіює файл у менеджер; на Luna нічого не змінюється. Потім кожен файл по черзі відкриває «Привʼязати файл».
+Read from Luna 1 min ago	Прочитано з Luna 1 хв тому
+Import 2 files	Імпортувати 2 файли
+OrcaSlicer, 2 Nov	OrcaSlicer, 2 лис
+3.2 MB	3,2 МБ
+slicer unknown, 1 Sep	слайсер невідомий, 1 вер
+0.4 MB	0,4 МБ
+Enlarge the picture of wand-handles.gcode	Збільшити зображення wand-handles.gcode
+Enlarge the picture of post-base-x2.gcode	Збільшити зображення post-base-x2.gcode
+sent by the manager 4 Nov 14:05	надіслав менеджер 4 лис 14:05
+sent by the manager 3 Nov 09:40	надіслав менеджер 3 лис 09:40
+9.8 MB	9,8 МБ
+OrcaSlicer, 12.4 MB, sent by the manager 4 Nov 14:05	OrcaSlicer, 12,4 МБ, надіслав менеджер 4 лис 14:05
+Move the file on Luna?	Перемістити файл на Luna?
+From	Звідки
+Luna renames the file. Prints started from Luna’s screen with the old name will not find it. “Copy there” keeps the old file and puts a copy at the new path instead.	Luna перейменує файл. Друки, запущені з екрана Luna за старою назвою, його не знайдуть. «Скопіювати туди» лишає старий файл і кладе копію за новим шляхом.
+on Luna, 0.4 MB, about 25 min, bed 60 °C	на Luna, 0,4 МБ, близько 25 хв, стіл 60 °C
+A one-off print: no plate and no parts. It shows in Luna’s history and nothing is copied into the manager.	Разовий друк: без плити й без деталей. Він буде в історії Luna, а в менеджер нічого не копіюється.
+The manager cannot tell which printer this file was sliced for. Luna says: nozzle 0.4 mm, as Luna has.	Менеджер не знає, для якого принтера нарізано цей файл. Luna каже: сопло 0,4 мм, як і в Luna.
+≈ 640 g left	≈ 640 г залишилось
+Print calibration-cube.gcode once on Luna	Надрукувати calibration-cube.gcode один раз на Luna
+Nothing on Luna changes. Each file then opens “Link the file” in turn.	На Luna нічого не змінюється. Потім кожен файл по черзі відкриває «Привʼязати файл».
+Paths on printers	Шляхи на принтерах
+New files	Нові файли
+Sending to printers	Надсилання на принтери
+Path template	Шаблон шляху
+A slash makes a folder. The manager adds .gcode.	Скісна риска робить теку. Менеджер додає .gcode.
+How it looks on a real plate	Як це виглядає на справжній плиті
+Tiger, Latin letters only	Tiger, лише латиниця
+Затискачі пір’я x12, used by two customers	«Затискачі пір’я x12», їх використовують два замовники
+Shared	Спільне
+Path prefix	Префікс шляху
+Folders in front of every path. A model, profile or printer can set its own.	Теки перед кожним шляхом. Модель, профіль чи принтер можуть мати свій.
+Shared folder	Спільна тека
+What {customer} and {product} become when a plate belongs to several or none.	Чим стають {customer} і {product}, коли плита належить кільком або жодному.
+A change applies to files sent from now on. Files already on printers keep their paths, and the manager still knows them.	Зміна діє для файлів, надісланих відтепер. Файли, що вже на принтерах, лишаються на своїх шляхах, і менеджер їх знає.
+Save	Зберегти
+General	Загальне
+Maintenance	Обслуговування
+Personalisation	Персоналізація
+Lights	Освітлення
+Locations	Локації
+External services	Зовнішні сервіси
+Sections	Розділи
+This gives no file name. Add {plate} or another token after the last slash.	Так не виходить назви файлу. Додайте {plate} або інший токен після останньої скісної риски.
+No path: the template cannot be saved.	Шляху немає: шаблон не можна зберегти.
+A re-sliced file becomes the next version by itself	Перенарізаний файл сам стає наступною версією
+Only from a slicer address, and only when objects, slots, filament profiles and feeds match the newest version. You get a notification each time.	Лише з адреси для слайсера і лише коли обʼєкти, слоти, профілі філаменту й подача збігаються з найновішою версією. Щоразу приходить сповіщення.
+Largest gcode file	Найбільший gcode-файл
+Where new gcode files are stored	Де зберігати нові gcode-файли
+This server’s disk	Диск цього сервера
+Files already stored stay where they are.	Файли, що вже збережено, лишаються, де є.
+Files sent to printers at the same time	Скільки файлів надсилати на принтери одночасно
+Across the whole farm. More is faster on a good network and slower on Wi-Fi.	На всю ферму. Більше — швидше в добрій мережі й повільніше через Wi-Fi.
+Socks settings	Налаштування Socks
+Own settings	Власні налаштування
+Files on this printer	Файли на цьому принтері
+File names	Назви файлів
+Inherited: any letters	Успадковано: будь-які літери
+Any letters (UTF-8)	Будь-які літери (UTF-8)
+Latin letters only	Лише латиниця
+Set here; Kitten Mini says any letters. Some printer screens show only Latin letters; the manager then spells the path in them.	Задано тут; у Kitten Mini будь-які літери. Деякі екрани принтерів показують лише латиницю; тоді менеджер записує шлях нею.
+farm (from the farm)	farm (від ферми)
+Empty: as the profile, model or farm says.	Порожнє: як у профілі, моделі чи фермі.
+On Socks	На Socks
+Next version of “Wand handles x4”: a fifth handle appeared.	Наступна версія «Wand handles x4»: зʼявилася пʼята ручка.
+version 3, 2 h 10 min, 48 g	версія 3, 2 h 10 min, 48 г
+version 2, 3 h 40 min, 47 g	версія 2, 3 h 40 min, 47 г
+version 1, 1 h 30 min, 64 g	версія 1, 1 h 30 min, 64 г
+Wand handles x4, version 3	«Wand handles x4», версія 3
+Laser mouse shells x8, version 2	«Laser mouse shells x8», версія 2
+Enlarge the picture of Wand handles x4 v3.gcode	Збільшити зображення Wand handles x4 v3.gcode
+Enlarge the picture of Laser mouse shells x8 v2.gcode	Збільшити зображення Laser mouse shells x8 v2.gcode
+batch 2 of Cat wands	партія 2 замовлення «Cat wands»
+batch 1 of Scratching posts	партія 1 замовлення «Scratching posts»
+Print Handle and base on Luna	Друкувати «Handle and base» на Luna
+version 1, 1 h 30 min, 64 g, bed 60 °C	версія 1, 1 h 30 min, 64 г, стіл 60 °C
+batch 3 of Cat wands	партія 3 замовлення «Cat wands»
+batch 2 of Laser mice	партія 2 замовлення «Laser mice»
+Pink bodies will not count for batch 2 of Laser mice.	Рожеві корпуси не зарахуються для партії 2 замовлення «Laser mice».
+batch 3 of Laser mice	партія 3 замовлення «Laser mice»
+Give them to batch 3 of Laser mice: any colour	Віддати партії 3 замовлення «Laser mice»: будь-який колір
+Print Laser mouse shells x8 on Luna	Друкувати «Laser mouse shells x8» на Luna
+version 2, 3 h 40 min, 47 g, bed 60 °C	версія 2, 3 h 40 min, 47 г, стіл 60 °C
+version 3, 2 h 10 min, 48 g, bed 60 °C	версія 3, 2 h 10 min, 48 г, стіл 60 °C
+Print Wand handles x4 on Luna	Друкувати «Wand handles x4» на Luna
+The print finished at 14:20: Laser mouse shells x8, version 2	Друк завершено о 14:20: «Laser mouse shells x8», версія 2
+Feather clips x12, used by two customers	«Feather clips x12», їх використовують два замовники

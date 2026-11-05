@@ -1,0 +1,226 @@
+# M2b screens, Part 1: the owner's decisions
+
+Decided with the owner on 2026-11-05, one question at a time (twelve questions and one the owner raised,
+screenshots for each). These are the screens of Part 1 of the M2b plan
+(`docs/superpowers/plans/2026-11-05-m2b-files-printing.md`, section "Mockups", screens M1 to M10 and M17).
+Part 2's screens (M11 to M16) are not here. No app code was written.
+
+Each screen state has an id, listed under "Frames". `<id>.1440.png` is its English screenshot at a computer
+width and `<id>.375.png` at a phone width; the layout is responsive, so both show the same page.
+`strings.tsv` holds every English and Ukrainian string pair the frames use. The frames are static prototypes
+drawn with the app's tokens, not the app itself; where a picture and the spec disagree on behaviour, the
+decisions below and then the spec win. Everything is cats and cat toys.
+
+## Decisions
+
+**1a. A file does not have to become a plate (raised by the owner).** Calibration tests and one-off files
+can be printed from the manager without a plate. Part 1 adds "Print once" for a file that is already on a
+printer: a button on the file's row, which opens the same start dialog without "Where the parts go". The
+start goes through the same sequence and safety as any other (check window, power, print block, pre-heat,
+cancel). The run has no version and no parts; it shows in the printer's history as
+"calibration-cube.gcode, no plate". Nothing is copied into the manager. The manager cannot tell which
+printer such a file was sliced for, so the dialog says so and shows what the printer reports (nozzle
+0.4 mm, as Luna has). Frames `print-once`, `run-history`. "Upload and print once" from the browser or a
+slicer goes to the backlog.
+
+**1. Files that need attention stay on the Plates screen (D3 holds).** Each waiting file shows where it
+came from, what the manager makes of it and its reasons (new plate, other printer profile, objects changed,
+slots changed, unknown slicer). A file sent with "Upload and print" is marked and its button is "Link and
+print…". The Plates menu item has a badge with the count. "Discard" asks once. The page has "Upload a file",
+"Import from a printer" and accepts files dropped anywhere on it. Frames `files-attention`, `files-discard`.
+
+**2. "Link the file" groups objects by name (D7 holds).** `handle_1 … handle_5` is one row, "Wand handle
+×5", with a hint when the count differs from the previous version. The dialog shows the file's thumbnail
+next to what it read, as a visual hint (owner). A new part is made on the spot; a purge tower is "Not a
+part". Slots carry the filament profile, grams and feed; "Which slot prints which colour of the part" is
+filled in from the previous version or by itself. Picking objects on a picture of the bed goes to the
+backlog (`link-bedmap` shows the idea). Frames `link-next`, `link-new`, `link-mismatch`, `link-unknown`,
+`link-already`.
+
+**3. The slicer address lives on the printer profile, in Printer models (D2, variant A).** Each profile row
+says whether it has an address and when the last file came, with "Show the address", "Replace the key…" or
+"Set up a slicer address". The address and the key are shown once, each with "Copy". Replacing the key asks
+first. The block is visible to people with `slicer.keys`. The page of its own (`slicer-page`) was not
+chosen. Frames `slicer-models`, `slicer-created`, `slicer-replace`.
+
+**4. A version's files on the plate page, as drawn.** The newest version has a card with the thumbnail,
+where the file came from, who linked it, its path on printers and two downloads, "Original" and "For
+printers" (the marked file), with their sizes. The versions table has the same downloads. Frame
+`plate-files`.
+
+**5. "Print" opens a plate picker, then one start dialog (D1 holds).** The picker lists only the plates the
+printer can print now; the owner dropped the section "Cannot print on Luna". Below the plates, a button
+"Files on Luna" opens the printer's files: a linked file picks its plate ("Choose the plate"), any other file
+offers "Link to a plate…" and "Print once". The start dialog is one screen: the camera, the plate, "Where the
+parts go" with one line per part (another open batch or "No order: to free stock"), the spool, power.
+Frames `print-picker`, `print-picker-files`, `print-picker-cards`, `start-dialog`, `start-alloc`, `print-off`.
+
+**5b. One file browser for a printer's files (owner).** The plate picker, the printer's Files tab and
+"Import from a printer" use the same component:
+
+- folders with a breadcrumb from `gcodes` and an "Up a folder" row;
+- the folder the manager puts its files in (the prefix folder) has its own icon and the mark "the
+  manager's folder";
+- a List or Cards view; a card is a large thumbnail with the file name under it;
+- every thumbnail carries a zoom button (a magnifier with a plus) that opens the large picture over the page;
+- wherever a file offers "Print once" it also offers "Link to a plate…".
+
+The Ukrainian UI says «тека», never «папка». Frames `printer-files`, `printer-files-folder`,
+`printer-files-cards`, `file-preview`, `plates-import`.
+
+**6. Warnings in the start dialog, as drawn.** None of the spool warnings refuses the start: a filament not
+linked to the file's profile ("This time only" or "Save the link"), a colour a batch does not take (give
+the parts to another batch, no order, or keep the batch and the parts land in stock), a spool that may run
+short. A print block: an admin ticks "Start anyway, during the block" and the button becomes "Start through
+the block"; an operator sees why the button is off. A full power source: "Start when power is free" (the
+default) or "Start now, over the limit" for admins. Frames `start-warnings`, `start-block`,
+`start-block-operator`, `start-power`.
+
+**7. The check window, as drawn.** A large camera, what the manager knows (needs a check with the Klipper
+message, the last print still on the bed), "Checked" and "Cleared" on their items, and "Go on to print"
+once both are done. Frames `check-window`, `check-window-half`.
+
+**8. A start on the printer page shows four steps, and the upload has a progress bar (D6 changes).** A card
+at the top of the Overview: the plate, where the parts go, who started it, the steps "Send the file", "Power",
+"Heat the bed", "Start" with a short line under each, and "Cancel the start" until the start command is
+sent. The upload shows a bar with the bytes sent, the speed and the time left ("1.1 MB/s, about 7 s left").
+If speed and time left do not fit Part 1, they go to the backlog; the bar stays. Frames `run-upload`,
+`run-power`, `run-heat`, `run-starting`; `run-upload-plain` is the plan's version without a bar and was not
+chosen.
+
+**9. An unclear start, a failed start and the history, as drawn.** Unclear: "We do not know whether Luna
+started" with "It is printing" and "It did not start" (R11). Failed: the step that failed and what the
+manager did (heaters off, power slot free, no parts), with the usual "Needs a check" panel under it. The
+Overview lists "Prints from the manager": plate, when and who, result with its reason, parts. Frames
+`run-unclear`, `run-failed`, `run-history`.
+
+**10. The step of a start shows on the overview tiles and in the table (D4 holds).** Both read the open runs
+(R14), so `PrinterView` stays as it is. Tiles say "Heating the bed 48/60 °C", "Waiting for power", "Sending
+the file 40%", "Start unclear". The "Next visit" header stays. The kiosk is not changed. Frames
+`farm-tiles`, `farm-table`.
+
+**11. A file not where the manager would put it, as drawn.** An imported file away from the template's path
+shows the path the manager would use, with "Move" and "Copy there". "Move" asks first and warns that a print
+started from the printer's own screen under the old name will not find the file. "Import from a printer" on
+the Plates screen uses the file browser with ticks and "Import N files". Frames `printer-files-folder`,
+`printer-files-move`, `plates-import`.
+
+**12. File settings get a Farm settings tab "Files" (D5 holds).** A section list on the left: Paths on
+printers, New files, Sending to printers. The path template has buttons that insert the tokens and a live
+preview on a real plate (a printer with UTF-8, a printer with Latin letters only, a plate of two customers in
+the shared folder). A template that gives no file name cannot be saved. Model, profile and printer carry
+"File names" (inherited, any letters, Latin letters only) and the path prefix; the printer's settings show
+the path that printer gets. Frames `settings-files`, `settings-files-err`, `settings-files-new`,
+`settings-files-send`, `settings-printer-files`.
+
+## What changes in the plan
+
+Plan decisions: D1, D3, D4, D5 and D7 hold. D2 is decided as variant A. D6 changes: the upload reports its
+progress.
+
+| Task | Change |
+|---|---|
+| Spec 2.1, 4.1, 5.1, decision 4 | A one-off print: a file already on a printer starts by its path, with no plate, no version and no allocation (1a). |
+| 3.6 | "Link the file" shows the upload's thumbnail; the upload route answers with its URL. "Link to a plate…" on a printer file imports that one file and opens the dialog; from the plate picker the start dialog follows. |
+| 3.7 | Slicer endpoints go on each profile row of Printer models, shown to `slicer.keys`; the profile route carries the endpoint's state and the time of its last file. |
+| 4.4 | The printer's files are read one folder at a time (folders and files, with each file's thumbnail and slicer from Moonraker's metadata), so the browser never loads the whole `gcodes` tree. |
+| 4.7 | One file browser component (folders, breadcrumb, up, the manager's folder mark, List or Cards kept per person in the browser, a zoom overlay for thumbnails) for the Files tab, "Import from a printer" and the plate picker. Each unlinked file has "Link to a plate…" and "Print once". |
+| 5.2, 5.3 | A run may have no version and no allocation; its path is all it knows. |
+| 5.6 | The dispatcher reports bytes sent and the total on `run_changed` while it uploads. |
+| 5.7 | The start sequence takes either a version or a printer path. With a path it skips the upload and the version check. |
+| 5.8 | Start options for a printer file: no allocation; the profile cannot be checked, so the warning shows what the printer reports (nozzle). |
+| 5.9 | `GET /api/printers/:id/plates` returns only the printable plates (no `others` with refusals). `POST /api/printers/:id/print` accepts a printer path instead of `versionId`. |
+| 5.10 | The picker lists printable plates and opens the file browser; the start dialog has a variant without "Where the parts go". |
+| 5.11 | The run card shows the upload bar with speed and time left; the overview table (`PrinterTables.tsx`) shows the step as the tile does. |
+| Global constraints | A plate is «плита» in Ukrainian, not «пластина»; the scheduler's strings with «пластина» follow. |
+| 5.12 | A ninth Farm settings tab "Files" with a section list; the printer, model and profile settings show the path preview from `GET /api/printers/:id/printer-path`. |
+
+## Backlog
+
+- "Upload and print once": a file from the browser or a slicer printed once without a plate, kept for a
+  while and then removed, as a third choice in "Link the file".
+- Picking objects on a picture of the bed in "Link the file", with the thumbnail beside it (D7 variant B).
+- Export a file that OrcaSlicer imports as a printer profile, with the slicer address and key filled in.
+- Compress the gcode files stored on the server.
+- The agent on the printer's side ({12.4bh}) downloads files from the server instead of the farm uploading
+  them. It gets past the upload limits of some reverse proxies (a common default is 100 MB), lets a printer
+  download a compressed gcode and unpack it there, and lets printers download straight from external storage
+  once there is one, for example S3 through a signed URL.
+- Upload speed and time left, if they do not fit Part 1.
+
+## What the build must know
+
+- **Words.** The Ukrainian UI keeps «ви». A plate is «плита» (owner, 2026-11-05), as the catalog already
+  says; the plan's global constraints and the scheduler strings that say «пластина» change to «плита». A folder
+  is «тека». Sizes in Ukrainian use a decimal comma and «МБ».
+- **Monospace and Cyrillic.** Paths are set in Geist Mono, which has no Cyrillic. In the frames the
+  Ukrainian part of a path falls back to another font. Pick a monospace font with Cyrillic, or set paths in
+  Geist.
+- **Small buttons** in rows and cards are drawn 36 px high, as in the M2a screens. Give them a 44 px hit area
+  in the build.
+- **Not reviewed one by one with the owner:** `print-off`, `link-mismatch`, `link-unknown`, `link-already`,
+  `slicer-replace`, `settings-files-send`, and most phone (375) shots. They are built from the same
+  components as the reviewed frames.
+- **Design checks.** The better-design principles (layout, multi-step dialogs, visible states) were loaded
+  before drawing and the review rules read after. `check-comprehension` on the start dialog with all three
+  spool warnings found 175 words; the copy was cut to about 110, which is the worst case (each warning is
+  rare on its own). On the unclear start it found 77 words; cut to about 60. `inspect-spacing` was not run;
+  spacing was checked by eye on the 1440 and 375 shots. Fonts are Geist, icons are Carbon, colours are the
+  tokens of `packages/web/src/styles/tokens.css`.
+
+## Frames
+
+| Frame | What it shows |
+|---|---|
+| `files-attention` | Plates: files that need attention with their reasons, the menu badge, upload, import, drop |
+| `files-discard` | Discarding a waiting file asks once |
+| `link-next` | Link the file: the guess is right, one click makes version 4; thumbnail from the file |
+| `link-new` | Link the file: a new plate, a new part, two colours fed at a pause |
+| `link-mismatch` | Link the file: sliced for another printer profile than the address it came through |
+| `link-unknown` | Link the file: an unknown slicer, the person fills in time, bed and slots |
+| `link-already` | A file that is byte for byte the newest version: nothing new is made |
+| `link-bedmap` | Not chosen (backlog): objects picked on a picture of the bed |
+| `slicer-models` | The slicer address on each printer profile in Printer models (chosen) |
+| `slicer-page` | Not chosen: a page of its own for slicer addresses |
+| `slicer-created` | A new slicer address: the address and the key shown once |
+| `slicer-replace` | Replacing the key asks first |
+| `plate-files` | A version's files on the plate page: thumbnail, the original and the file for printers |
+| `print-picker` | Print on a printer page: the plates it can print and "Files on Luna" |
+| `print-picker-files` | The printer's files opened in the picker: choose the plate, link to a plate, print once |
+| `print-picker-cards` | Inside the manager's folder in the picker, as cards |
+| `print-off` | A server that may not print to this printer (R1) |
+| `start-dialog` | Start dialog: camera, where the parts go, the spool, power |
+| `start-alloc` | Start dialog: another batch or no order for a part |
+| `start-warnings` | Start dialog: the three spool warnings, none of them refuses |
+| `start-block` | Start dialog: a print block, an admin may start through it |
+| `start-block-operator` | Start dialog: a print block, an operator cannot |
+| `start-power` | Start dialog: the power source is full |
+| `check-window` | The check window: camera, what the manager knows, Checked and Cleared |
+| `check-window-half` | The check window: checked, the plate still to clear |
+| `run-upload` | A start sends the file: progress bar, speed, time left (chosen) |
+| `run-upload-plain` | Not chosen: sending the file without a percentage |
+| `run-power` | A start waits for power |
+| `run-heat` | A start heats the bed: 48 of 60 °C |
+| `run-starting` | The start command is sent; the print is the printer's now |
+| `run-unclear` | An unclear start and its two answers |
+| `run-failed` | A failed start with its reason; the printer needs a check |
+| `run-history` | The printer page lists its last prints from the manager, a one-off print among them |
+| `farm-tiles` | Starting printers on the overview tiles |
+| `farm-table` | Starting printers in the overview table |
+| `printer-files` | A printer's Files tab: folders, the manager's folder, two files ticked for import |
+| `printer-files-folder` | Inside a folder: an imported file away from the template's path, Move and Copy there |
+| `printer-files-cards` | The manager's folder as cards, a zoom on each picture |
+| `file-preview` | The zoom opens the large picture over the page |
+| `printer-files-move` | Move asks first and says what happens |
+| `print-once` | Print once: a file on the printer, the same start, no plate and no parts |
+| `plates-import` | Import from a printer, opened from the Plates screen |
+| `settings-files` | Farm settings, Files: template, live preview, prefix, shared folder |
+| `settings-files-err` | A template that gives no file name cannot be saved |
+| `settings-files-new` | Farm settings, Files: automatic versions, largest file, storage |
+| `settings-files-send` | Farm settings, Files: how many files go to printers at once |
+| `settings-printer-files` | Printer settings: file names and the prefix, with the printer's own path |
+
+## Strings
+
+`strings.tsv` lists every string in the frames, English first, Ukrainian second (formal «ви»). It is
+generated from the build of the mockups.
