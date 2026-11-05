@@ -33,6 +33,8 @@ export interface PrinterPower {
   sourceName: string;
   /** Units of the source's capacity the printer holds while it heats. */
   cost: number;
+  /** Where the source is set: on the printer itself, on its place or on its location. */
+  from: 'printer' | 'place' | 'location';
 }
 
 /** Who is on the way to one location after a change (spec 4.8.6a). */

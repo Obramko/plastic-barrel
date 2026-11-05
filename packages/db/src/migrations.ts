@@ -56,6 +56,8 @@ import * as m0050 from './migrations/0050-orders.ts';
 import * as m0051 from './migrations/0051-stock.ts';
 import * as m0052 from './migrations/0052-spoolman-login.ts';
 import * as m0053 from './migrations/0053-batch-numbers.ts';
+import * as m0054 from './migrations/0054-power-chain.ts';
+import * as m0055 from './migrations/0055-start-cost-setting.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -122,6 +124,8 @@ const MIGRATIONS: Record<string, Migration> = {
   '0051-stock': m0051,
   '0052-spoolman-login': m0052,
   '0053-batch-numbers': m0053,
+  '0054-power-chain': m0054,
+  '0055-start-cost-setting': m0055,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

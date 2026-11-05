@@ -3,6 +3,7 @@ import { useLingui } from '@lingui/react/macro';
 import { useQueryClient } from '@tanstack/react-query';
 import { errorMessage, type Place, type PrinterView, useApi } from '../../app/api.ts';
 import { mergePrinter } from '../../app/events.ts';
+import { POWER_SOURCES_KEY } from '../../app/locations.ts';
 import { PLACES_KEY, PRINTERS_KEY } from '../../app/printers.ts';
 
 export interface PlaceFields {
@@ -10,6 +11,10 @@ export interface PlaceFields {
   kind: Place['kind'];
   rows: number;
   columns: number;
+  /** Left out keeps the place where it is; a new place without it goes to the default location. */
+  locationId?: string;
+  /** A source of the place's location, or null to follow the location. */
+  powerSourceId?: string | null;
 }
 
 export type Placement = { placeId: string; row: number; column: number } | null;
@@ -29,6 +34,7 @@ export function useFarmChanges() {
   async function refresh(): Promise<void> {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: PLACES_KEY }),
+      queryClient.invalidateQueries({ queryKey: POWER_SOURCES_KEY }),
       queryClient.invalidateQueries({ queryKey: PRINTERS_KEY, exact: true }),
     ]);
   }

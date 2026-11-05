@@ -1,14 +1,22 @@
 import { useLingui } from '@lingui/react/macro';
 import type { OwnInherited, OwnLevel, OwnValues } from '../../app/ownSettings.ts';
+import { FieldGroup } from '../../ui/FieldGroup.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
 import { SettingLevels } from './SettingLevels.tsx';
 import { bounds, useSettingTexts } from './texts.ts';
 
-/** The two timing settings this form holds; the bed level check has its own form. */
-type TimingKey = 'coolingMin' | 'offlineNotifyMin';
+/** The number settings this form holds; the bed level check and the lights have their own blocks. */
+type NumberKey =
+  | 'coolingMin'
+  | 'offlineNotifyMin'
+  | 'preheatMin'
+  | 'startMeshMin'
+  | 'hostTemperatureLimitC'
+  | 'mcuTemperatureLimitC'
+  | 'startCost';
 
 /** The value a model, a profile or a printer uses while its own field is empty, and where it comes from. */
-export type InheritedValues = Pick<OwnInherited, TimingKey>;
+export type InheritedValues = Pick<OwnInherited, NumberKey>;
 
 export interface OwnSettingsFieldsProps {
   /** Whose values these are. */
@@ -16,52 +24,79 @@ export interface OwnSettingsFieldsProps {
   values: OwnValues;
   inherited: InheritedValues;
   onChange: (values: OwnValues) => void;
+  /** Leaves the start cost out, where a page shows it beside the power source. */
+  withoutStartCost?: boolean;
 }
 
 /**
- * The settings a printer model, a printer profile or a printer may set for itself (spec 9.4b). An empty field inherits;
- * its placeholder and the line under it say what applies then and where it comes from. What each
- * setting means is explained on the farm settings page, so these stay short.
+ * The settings a printer model, a printer profile or a printer may set for itself (spec 9.4b,
+ * plan Tasks 1.2 and 1.3). An empty field inherits; its placeholder and the line under it say what
+ * applies then and where it comes from. What each setting means is explained on the farm settings
+ * page, so these stay short.
  */
-export function OwnSettingsFields({ level, values, inherited, onChange }: OwnSettingsFieldsProps) {
+export function OwnSettingsFields({
+  level,
+  values,
+  inherited,
+  onChange,
+  withoutStartCost = false,
+}: OwnSettingsFieldsProps) {
   const { t } = useLingui();
   const texts = useSettingTexts();
-  const set = (key: TimingKey, value: number | null) => onChange({ ...values, [key]: value });
-  const inheritance = (key: TimingKey) => {
-    const minutes = texts.minutes(inherited[key].value);
+  const set = (key: NumberKey, value: number | null) => onChange({ ...values, [key]: value });
+  const amount = (key: NumberKey): string => {
+    const value = inherited[key].value;
+    if (key === 'hostTemperatureLimitC' || key === 'mcuTemperatureLimitC') return t`${value} °C`;
+    if (key === 'startCost') return String(value);
+    return texts.minutes(value);
+  };
+  const inheritance = (key: NumberKey) => {
+    const value = amount(key);
     switch (inherited[key].from) {
       case 'profile':
-        return t`Empty uses the profile’s value: ${minutes}.`;
+        return t`Empty uses the profile’s value: ${value}.`;
       case 'model':
-        return t`Empty uses the model’s value: ${minutes}.`;
+        return t`Empty uses the model’s value: ${value}.`;
       case 'farm':
-        return t`Empty uses the farm value: ${minutes}.`;
+        return t`Empty uses the farm value: ${value}.`;
     }
   };
+  const field = (key: NumberKey, label: string, more: string, less: string, help?: string) => (
+    <NumberField
+      label={label}
+      value={values[key]}
+      onChange={(value: number | null) => set(key, value)}
+      placeholder={String(inherited[key].value)}
+      {...bounds(key)}
+      labelAside={<SettingLevels setting={key} editing={level} />}
+      incrementLabel={more}
+      decrementLabel={less}
+      description={help === undefined ? inheritance(key) : `${inheritance(key)} ${help}`}
+    />
+  );
+  const minute = [t`A minute more`, t`A minute less`] as const;
+  const degree = [t`A degree more`, t`A degree less`] as const;
   return (
     <>
-      <NumberField
-        label={texts.coolingLabel}
-        value={values.coolingMin}
-        onChange={(value: number | null) => set('coolingMin', value)}
-        placeholder={String(inherited.coolingMin.value)}
-        {...bounds('coolingMin')}
-        labelAside={<SettingLevels setting="coolingMin" editing={level} />}
-        incrementLabel={t`A minute more`}
-        decrementLabel={t`A minute less`}
-        description={inheritance('coolingMin')}
-      />
-      <NumberField
-        label={texts.offlineLabel}
-        value={values.offlineNotifyMin}
-        onChange={(value: number | null) => set('offlineNotifyMin', value)}
-        placeholder={String(inherited.offlineNotifyMin.value)}
-        {...bounds('offlineNotifyMin')}
-        labelAside={<SettingLevels setting="offlineNotifyMin" editing={level} />}
-        incrementLabel={t`A minute more`}
-        decrementLabel={t`A minute less`}
-        description={inheritance('offlineNotifyMin')}
-      />
+      {field('coolingMin', texts.coolingLabel, ...minute)}
+      {field('offlineNotifyMin', texts.offlineLabel, ...minute)}
+      {field('preheatMin', t`Bed pre-heat time (minutes)`, ...minute)}
+      {field('startMeshMin', t`Start mesh time (minutes)`, ...minute)}
+      <FieldGroup
+        legend={t`Temperature limits`}
+        description={t`A warning appears when the printer’s computer or its control board gets hotter than this.`}
+      >
+        {field('hostTemperatureLimitC', t`Computer (host) limit (°C)`, ...degree)}
+        {field('mcuTemperatureLimitC', t`Control board (MCU) limit (°C)`, ...degree)}
+      </FieldGroup>
+      {!withoutStartCost &&
+        field(
+          'startCost',
+          t`Start cost`,
+          t`A unit more`,
+          t`A unit less`,
+          t`How much of its power source the printer takes while its bed heats; a big printer may take 2.`,
+        )}
     </>
   );
 }

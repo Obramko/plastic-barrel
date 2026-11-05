@@ -132,6 +132,10 @@ export const PrinterPower = Type.Object(
     sourceId: Type.String(),
     sourceName: Type.String(),
     cost: Type.Integer({ minimum: 1 }),
+    from: Type.Union([Type.Literal('printer'), Type.Literal('place'), Type.Literal('location')], {
+      description:
+        'Where the source is set: on the printer itself, else on its place, else on its location.',
+    }),
   },
   {
     description:
@@ -154,6 +158,10 @@ export const Place = Type.Object({
   columns: Type.Integer(),
   sort: Type.Integer(),
   locationId: Type.String({ description: 'The location the place is at.' }),
+  powerSourceId: Type.Union([Type.String(), Type.Null()], {
+    description:
+      'The power source of the printers in the place that have none of their own; `null` follows the location.',
+  }),
   createdAt: DateTime,
 });
 

@@ -1,14 +1,27 @@
 import type { Location } from '@plastic-barrel/core';
 import type { Kysely, Selectable } from 'kysely';
 import type { Database, LocationsTable } from './database.ts';
+import { checkSourceIn } from './power-sources.ts';
 import { liftBlocksOn } from './print-blocks.ts';
+
+/** A location as stored, with the power source its printers fall back to. */
+export interface LocationRecord extends Location {
+  /** The source of the location's printers that have none of their own or of their place; null for none. */
+  powerSourceId: string | null;
+}
 
 export interface NewLocation {
   name: string;
   timeZone: string | null;
 }
 
-export type LocationChanges = Partial<{ name: string; timeZone: string | null; sort: number }>;
+export type LocationChanges = Partial<{
+  name: string;
+  timeZone: string | null;
+  sort: number;
+  /** One of the location's own power sources, or null for none. */
+  powerSourceId: string | null;
+}>;
 
 export type LocationRuleCode = 'has_places' | 'is_default' | 'power_in_use';
 
@@ -22,7 +35,7 @@ export class LocationRuleError extends Error {
   }
 }
 
-function toLocation(row: Selectable<LocationsTable>): Location {
+function toLocation(row: Selectable<LocationsTable>): LocationRecord {
   return {
     id: row.id,
     name: row.name,
@@ -30,6 +43,7 @@ function toLocation(row: Selectable<LocationsTable>): Location {
     isDefault: row.is_default,
     sort: row.sort,
     lastVisitAt: row.last_visit_at,
+    powerSourceId: row.power_source_id,
   };
 }
 
@@ -40,7 +54,7 @@ export class LocationRepository {
     this.#db = db;
   }
 
-  async list(): Promise<Location[]> {
+  async list(): Promise<LocationRecord[]> {
     const rows = await this.#db
       .selectFrom('locations')
       .selectAll()
@@ -51,7 +65,7 @@ export class LocationRepository {
     return rows.map(toLocation);
   }
 
-  async get(id: string): Promise<Location | null> {
+  async get(id: string): Promise<LocationRecord | null> {
     const row = await this.#db
       .selectFrom('locations')
       .selectAll()
@@ -61,7 +75,7 @@ export class LocationRepository {
   }
 
   /** The default location; the migration creates it and it can never be deleted. */
-  async default(): Promise<Location> {
+  async default(): Promise<LocationRecord> {
     const row = await this.#db
       .selectFrom('locations')
       .selectAll()
@@ -71,7 +85,7 @@ export class LocationRepository {
   }
 
   /** Adds a location after every other one. */
-  async create(input: NewLocation): Promise<Location> {
+  async create(input: NewLocation): Promise<LocationRecord> {
     const last = await this.#db
       .selectFrom('locations')
       .select((eb) => eb.fn.max('sort').as('last'))
@@ -84,20 +98,27 @@ export class LocationRepository {
     return toLocation(row);
   }
 
-  /** Changes a location; null when there is none. */
-  async update(id: string, changes: LocationChanges): Promise<Location | null> {
+  /**
+   * Changes a location; null when there is none. A power source of another location is refused
+   * with a `PowerSourceRuleError`.
+   */
+  async update(id: string, changes: LocationChanges): Promise<LocationRecord | null> {
     const values: Partial<Selectable<LocationsTable>> = {};
     if (changes.name !== undefined) values.name = changes.name;
     if (changes.timeZone !== undefined) values.time_zone = changes.timeZone;
     if (changes.sort !== undefined) values.sort = changes.sort;
+    if (changes.powerSourceId !== undefined) values.power_source_id = changes.powerSourceId;
     if (Object.keys(values).length === 0) return this.get(id);
-    const row = await this.#db
-      .updateTable('locations')
-      .set(values)
-      .where('id', '=', id)
-      .returningAll()
-      .executeTakeFirst();
-    return row === undefined ? null : toLocation(row);
+    return this.#db.transaction().execute(async (trx) => {
+      if (changes.powerSourceId != null) await checkSourceIn(trx, changes.powerSourceId, id);
+      const row = await trx
+        .updateTable('locations')
+        .set(values)
+        .where('id', '=', id)
+        .returningAll()
+        .executeTakeFirst();
+      return row === undefined ? null : toLocation(row);
+    });
   }
 
   /**

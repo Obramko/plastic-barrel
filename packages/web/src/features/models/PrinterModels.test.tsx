@@ -16,6 +16,7 @@ import {
   printerProfile,
   rectangle,
   TEST_NOW,
+  timingLevels,
   visitResponse,
 } from '../../test/fixtures.ts';
 
@@ -81,6 +82,7 @@ function serve(
             'profile',
           ),
           ...lightLevels({}, 'profile'),
+          ...timingLevels({}, 'profile'),
           coolingMin: profileLevel('coolingMin', 0),
           offlineNotifyMin: profileLevel('offlineNotifyMin', 5),
         },
@@ -96,6 +98,7 @@ function serve(
         body: {
           ...bedLevels({ farm: start.farm ?? {}, model: { ...start.modelBed, ...own } }),
           ...lightLevels(),
+          ...timingLevels(),
           coolingMin: level('coolingMin', 0),
           offlineNotifyMin: level('offlineNotifyMin', 5),
         },

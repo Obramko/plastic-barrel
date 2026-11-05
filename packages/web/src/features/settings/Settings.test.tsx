@@ -474,7 +474,15 @@ describe('settings', () => {
         within(tabs)
           .getAllByRole('tab')
           .map((tab) => tab.textContent),
-      ).toEqual(['General', 'Maintenance', 'Personalisation', 'External services']);
+      ).toEqual([
+        'General',
+        'Maintenance',
+        'Personalisation',
+        'Locations',
+        'Scheduler',
+        'Power',
+        'External services',
+      ]);
       const general = await screen.findByRole('form', { name: 'Farm settings' });
       expect(within(general).queryByRole('group', { name: 'Bed level' })).toBeNull();
 

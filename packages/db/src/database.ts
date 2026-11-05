@@ -26,7 +26,6 @@ export interface PrintersTable {
   profile_id: string | null;
   image_id: string | null;
   power_source_id: string | null;
-  start_cost: Generated<number>;
   hidden_temperature_series: Generated<string[]>;
   hidden_cameras: Generated<string[]>;
   manual_filament: unknown;
@@ -84,6 +83,7 @@ export interface PlacesTable {
   columns: number;
   sort: Generated<number>;
   location_id: string;
+  power_source_id: Generated<string | null>;
   created_at: Generated<Date>;
 }
 
@@ -94,6 +94,7 @@ export interface LocationsTable {
   is_default: Generated<boolean>;
   sort: Generated<number>;
   last_visit_at: Date | null;
+  power_source_id: Generated<string | null>;
   created_at: Generated<Date>;
 }
 

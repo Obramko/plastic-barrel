@@ -1,0 +1,343 @@
+import { Add, Calendar, Checkmark, ChevronDown, Logout, Roadmap, Time } from '@carbon/icons-react';
+import { Trans, useLingui } from '@lingui/react/macro';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
+import { useState } from 'react';
+import { Form, Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components';
+import { errorMessage, useApi } from '../../app/api.ts';
+import { useNow } from '../../app/clock.ts';
+import { zonedInstant } from '../../app/dates.ts';
+import { useDevice } from '../../app/device.ts';
+import { VISIT_KEY } from '../../app/printers.ts';
+import { ROUNDS_KEY } from '../../app/rounds.ts';
+import { can, useMe } from '../../app/session.ts';
+import { useSettings } from '../../app/settings.ts';
+import { Alert } from '../../ui/Alert.tsx';
+import { Button } from '../../ui/Button.tsx';
+import { Modal } from '../../ui/Modal.tsx';
+import { NumberField } from '../../ui/NumberField.tsx';
+import { TextField } from '../../ui/TextField.tsx';
+import { addDays, localDay } from './ExceptionsList.tsx';
+
+const TIME = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
+
+type Dialog = 'stay' | 'dropin' | null;
+type Change =
+  | { kind: 'stay_until'; until: string }
+  | { kind: 'leave_at'; at: string }
+  | { kind: 'not_coming' | 'coming'; from: string; to: string };
+
+/** "21:30" in the location's zone. */
+function clock(at: Date, zone: string): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: zone,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(at);
+}
+
+export interface QuickChangeProps {
+  locationId: string;
+  /** The location's time zone, that times are typed in. */
+  zone: string;
+}
+
+/**
+ * Quick changes of your own presence (plan Task 2.6): leaving now, staying until a time, not coming
+ * tomorrow, dropping by for a while, and a link to your schedule. On a computer they are buttons
+ * beside "I'm going"; on a phone one "Presence" menu. Each one is said at once and the forecast
+ * follows.
+ */
+export function QuickChange({ locationId, zone }: QuickChangeProps) {
+  const { t } = useLingui();
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const me = useMe().data;
+  const device = useDevice();
+  const now = useNow(60_000);
+  const dropInMin = useSettings().data?.effective.dropInMin ?? 20;
+  const [dialog, setDialog] = useState<Dialog>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [said, setSaid] = useState<string | null>(null);
+  const today = localDay(now, zone);
+  const presence = useQuery({
+    queryKey: ['presence', locationId],
+    enabled: me != null,
+    queryFn: async () => {
+      const { data } = await api.GET('/api/presence', { params: { query: { locationId } } });
+      return data ?? [];
+    },
+  });
+  if (me == null || !can(me, 'printers.operate')) return null;
+  const here = (presence.data ?? []).find(
+    (stretch) =>
+      stretch.userId === me.id &&
+      Date.parse(stretch.from) <= now.getTime() &&
+      now.getTime() < Date.parse(stretch.to),
+  );
+
+  async function say(change: Change, done: string): Promise<boolean> {
+    setProblem(null);
+    try {
+      const { data, error } = await api.POST('/api/presence/changes', {
+        body: { ...change, locationId },
+      });
+      if (data === undefined) {
+        setProblem(errorMessage(error) ?? t`The server did not take the change.`);
+        return false;
+      }
+      setSaid(done);
+      await Promise.all(
+        [['presence', locationId], ROUNDS_KEY, VISIT_KEY].map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey }),
+        ),
+      );
+      return true;
+    } catch {
+      setProblem(t`Could not reach the server. Try again in a moment.`);
+      return false;
+    }
+  }
+
+  const leave = () => void say({ kind: 'leave_at', at: now.toISOString() }, t`You left.`);
+  const tomorrow = () => {
+    const day = addDays(today, 1);
+    void say(
+      {
+        kind: 'not_coming',
+        from: zonedInstant(day, '00:00', zone).toISOString(),
+        to: zonedInstant(addDays(day, 1), '00:00', zone).toISOString(),
+      },
+      t`You are not coming tomorrow.`,
+    );
+  };
+
+  const items = [
+    { id: 'leave', label: t`Leaving now`, icon: Logout, act: leave },
+    { id: 'stay', label: t`Staying until…`, icon: Time, act: () => setDialog('stay') },
+    { id: 'tomorrow', label: t`Not coming tomorrow`, icon: Calendar, act: tomorrow },
+    { id: 'dropin', label: t`Dropping by…`, icon: Add, act: () => setDialog('dropin') },
+  ];
+  const until = here === undefined ? '' : clock(new Date(here.to), zone);
+
+  return (
+    <div className="flex flex-col gap-2">
+      {here !== undefined && (
+        <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-done/15 px-2.5 py-1 text-meta text-done">
+          <Checkmark size={12} aria-hidden="true" />
+          <Trans>You are here until {until}</Trans>
+        </span>
+      )}
+      {device === 'computer' ? (
+        <div className="flex flex-wrap items-center gap-1">
+          {items.map((item) => {
+            const Icon = item.icon;
+            return (
+              <Button key={item.id} variant="quiet" onPress={item.act}>
+                <Icon size={16} aria-hidden="true" />
+                {item.label}
+              </Button>
+            );
+          })}
+          <Link
+            to="/account"
+            search={{ tab: 'schedule' }}
+            className="inline-flex min-h-11 items-center gap-2 rounded-control px-4 font-medium text-muted no-underline hover:text-text"
+          >
+            <Roadmap size={16} aria-hidden="true" />
+            <Trans>My schedule…</Trans>
+          </Link>
+        </div>
+      ) : (
+        <MenuTrigger>
+          <Button className="w-fit">
+            <Trans>Presence</Trans>
+            <ChevronDown size={16} aria-hidden="true" />
+          </Button>
+          <Popover placement="bottom start" className="surface min-w-56 p-1 shadow-surface">
+            <Menu
+              className="outline-none"
+              onAction={(key) => items.find((item) => item.id === key)?.act()}
+            >
+              {items.map((item) => (
+                <MenuItem
+                  key={item.id}
+                  id={item.id}
+                  className="flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-3 outline-none data-[focused]:bg-surface-hover"
+                >
+                  <item.icon size={16} aria-hidden="true" />
+                  {item.label}
+                </MenuItem>
+              ))}
+              <MenuItem
+                id="schedule"
+                href="/account?tab=schedule"
+                className="flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-3 outline-none data-[focused]:bg-surface-hover"
+              >
+                <Roadmap size={16} aria-hidden="true" />
+                <Trans>My schedule…</Trans>
+              </MenuItem>
+            </Menu>
+          </Popover>
+        </MenuTrigger>
+      )}
+      {said !== null && problem === null && (
+        <p role="status" className="m-0 text-meta text-done">
+          {said}
+        </p>
+      )}
+      {problem !== null && <Alert tone="error">{problem}</Alert>}
+      <StayDialog
+        isOpen={dialog === 'stay'}
+        onClose={() => setDialog(null)}
+        onSay={(time) => {
+          const day = time > clock(now, zone) ? today : addDays(today, 1);
+          return say(
+            { kind: 'stay_until', until: zonedInstant(day, time, zone).toISOString() },
+            t`You are staying until ${time}.`,
+          );
+        }}
+      />
+      <DropInDialog
+        isOpen={dialog === 'dropin'}
+        defaultMin={dropInMin}
+        onClose={() => setDialog(null)}
+        onSay={(time, min) => {
+          const day = time >= clock(now, zone) ? today : addDays(today, 1);
+          const from = zonedInstant(day, time, zone);
+          return say(
+            {
+              kind: 'coming',
+              from: from.toISOString(),
+              to: new Date(from.getTime() + min * 60_000).toISOString(),
+            },
+            t`You are dropping by at ${time}.`,
+          );
+        }}
+      />
+    </div>
+  );
+}
+
+function StayDialog({
+  isOpen,
+  onClose,
+  onSay,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  onSay: (time: string) => Promise<boolean>;
+}) {
+  const { t } = useLingui();
+  const [time, setTime] = useState('');
+  const [pending, setPending] = useState(false);
+  return (
+    <Modal title={t`Staying until`} isOpen={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <Form
+        className="flex flex-col gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setPending(true);
+          void onSay(time).then((ok) => {
+            setPending(false);
+            if (ok) onClose();
+          });
+        }}
+      >
+        <p className="m-0 text-muted">
+          <Trans>Say until when you stay; the rounds and reminders follow it.</Trans>
+        </p>
+        <TextField
+          label={t`Until`}
+          inputMode="numeric"
+          placeholder="HH:MM"
+          maxLength={5}
+          isRequired
+          autoFocus
+          value={time}
+          onChange={setTime}
+          description={t`A time already past today means tomorrow.`}
+          validate={(value) => (TIME.test(value) ? null : t`Give the time as hours and minutes.`)}
+        />
+        <div className="flex justify-end gap-2">
+          <Button variant="quiet" onPress={onClose}>
+            <Trans>Cancel</Trans>
+          </Button>
+          <Button type="submit" variant="brass" isPending={pending}>
+            <Trans>Announce</Trans>
+          </Button>
+        </div>
+      </Form>
+    </Modal>
+  );
+}
+
+function DropInDialog({
+  isOpen,
+  defaultMin,
+  onClose,
+  onSay,
+}: {
+  isOpen: boolean;
+  defaultMin: number;
+  onClose: () => void;
+  onSay: (time: string, minutes: number) => Promise<boolean>;
+}) {
+  const { t } = useLingui();
+  const [time, setTime] = useState('');
+  const [minutes, setMinutes] = useState<number | null>(null);
+  const [pending, setPending] = useState(false);
+  return (
+    <Modal title={t`Dropping by`} isOpen={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <Form
+        className="flex flex-col gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setPending(true);
+          void onSay(time, minutes ?? defaultMin).then((ok) => {
+            setPending(false);
+            if (ok) onClose();
+          });
+        }}
+      >
+        <p className="m-0 text-muted">
+          <Trans>
+            Say when you will be there. A visit you announce becomes a round of its own.
+          </Trans>
+        </p>
+        <div className="grid gap-4 desk:grid-cols-2">
+          <TextField
+            label={t`Starting at`}
+            inputMode="numeric"
+            placeholder="HH:MM"
+            maxLength={5}
+            isRequired
+            autoFocus
+            value={time}
+            onChange={setTime}
+            validate={(value) => (TIME.test(value) ? null : t`Give the time as hours and minutes.`)}
+          />
+          <NumberField
+            label={t`For how long, min`}
+            value={minutes ?? defaultMin}
+            onChange={setMinutes}
+            minValue={1}
+            maxValue={720}
+            incrementLabel={t`A minute more`}
+            decrementLabel={t`A minute less`}
+            description={t`The farm’s usual drop-in is ${defaultMin} minutes.`}
+          />
+        </div>
+        <div className="flex justify-end gap-2">
+          <Button variant="quiet" onPress={onClose}>
+            <Trans>Cancel</Trans>
+          </Button>
+          <Button type="submit" variant="brass" isPending={pending}>
+            <Trans>Announce</Trans>
+          </Button>
+        </div>
+      </Form>
+    </Modal>
+  );
+}

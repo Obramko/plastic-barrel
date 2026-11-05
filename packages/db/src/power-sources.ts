@@ -1,5 +1,5 @@
 import type { PowerSource } from '@plastic-barrel/core';
-import type { Kysely, Selectable, Transaction } from 'kysely';
+import { type Kysely, type Selectable, sql, type Transaction } from 'kysely';
 import type { Database, PowerSourcesTable } from './database.ts';
 
 export interface NewPowerSource {
@@ -20,15 +20,42 @@ export type PowerSourceRuleCode =
 /** A change that would leave a printer without its source or draw from another location's. */
 export class PowerSourceRuleError extends Error {
   readonly code: PowerSourceRuleCode;
+  /** For `in_use`: how many printers draw from the source, their own or through a place or location. */
+  readonly printers: number;
 
-  constructor(code: PowerSourceRuleCode, message: string) {
+  constructor(code: PowerSourceRuleCode, message: string, printers = 0) {
     super(message);
     this.code = code;
+    this.printers = printers;
   }
 }
 
 function toPowerSource(row: Selectable<PowerSourcesTable>): PowerSource {
   return { id: row.id, locationId: row.location_id, name: row.name, capacity: row.capacity };
+}
+
+/**
+ * Checks that whatever stands in `locationId` may draw from the source: it must be one of that
+ * location's. The source row stays locked until the transaction ends, so a delete of the source
+ * waits for the change to be saved.
+ */
+export async function checkSourceIn(
+  trx: Transaction<Database>,
+  powerSourceId: string,
+  locationId: string,
+): Promise<void> {
+  const source = await trx
+    .selectFrom('power_sources')
+    .select(['name', 'location_id'])
+    .where('id', '=', powerSourceId)
+    .forShare()
+    .executeTakeFirst();
+  if (source === undefined) {
+    throw new PowerSourceRuleError('unknown_power_source', 'No such power source');
+  }
+  if (source.location_id !== locationId) {
+    throw new PowerSourceRuleError('other_location', `${source.name} is in another location`);
+  }
 }
 
 /**
@@ -130,8 +157,9 @@ export class PowerSourceRepository {
   }
 
   /**
-   * Deletes a source. One that printers still draw from is refused, so no printer loses its limit
-   * unnoticed. Deleting one that does not exist does nothing.
+   * Deletes a source. One that a printer, a place or a location is set to is refused, so no printer
+   * loses its limit unnoticed; the refusal counts the printers that draw from it. Deleting one that
+   * does not exist does nothing.
    */
   async remove(id: string): Promise<void> {
     await this.#db.transaction().execute(async (trx) => {
@@ -142,16 +170,37 @@ export class PowerSourceRepository {
         .forUpdate()
         .executeTakeFirst();
       if (source === undefined) return;
-      const printer = await trx
-        .selectFrom('printers')
-        .select('name')
-        .where('power_source_id', '=', id)
-        .orderBy('name')
-        .executeTakeFirst();
-      if (printer !== undefined) {
+      const [own, places, locations] = await Promise.all(
+        (['printers', 'places', 'locations'] as const).map((table) =>
+          trx
+            .selectFrom(table)
+            .select((eb) => eb.fn.countAll<string>().as('count'))
+            .where('power_source_id', '=', id)
+            .executeTakeFirstOrThrow(),
+        ),
+      );
+      if ([own, places, locations].some((row) => Number(row?.count) > 0)) {
+        const drawing = await trx
+          .selectFrom('printers')
+          .leftJoin('places', 'places.id', 'printers.place_id')
+          .innerJoin('locations', (join) =>
+            join.on(
+              sql<boolean>`locations.id = coalesce(places.location_id, (select id from locations where is_default))`,
+            ),
+          )
+          .select((eb) => eb.fn.countAll<string>().as('count'))
+          .where('printers.archived_at', 'is', null)
+          .where(
+            sql<string>`coalesce(printers.power_source_id, places.power_source_id, locations.power_source_id)`,
+            '=',
+            id,
+          )
+          .executeTakeFirstOrThrow();
+        const printers = Number(drawing.count);
         throw new PowerSourceRuleError(
           'in_use',
-          `${source.name} still powers printers, such as ${printer.name}; point them elsewhere first`,
+          `${source.name} is still set on ${printers} printers, a place or the location; give them another source first`,
+          printers,
         );
       }
       await trx.deleteFrom('power_sources').where('id', '=', id).execute();

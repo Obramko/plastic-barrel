@@ -43,6 +43,7 @@ import { useUnsavedChanges } from '../../ui/unsavedChanges.tsx';
 import { ArchiveDialog } from '../archive/ArchiveDialog.tsx';
 import { splitTags, useBaseUrlRule } from '../farm/AddPrinterDialog.tsx';
 import { NoPrinterAccess } from '../farm/NoPrinterAccess.tsx';
+import { PrinterPower } from '../power/PrinterPower.tsx';
 import { PrinterOwnSettings } from './PrinterOwnSettings.tsx';
 import { PrinterPhotoSection } from './PrinterPhotoSection.tsx';
 import type { SettingsOrigin } from './settingsOrigin.ts';
@@ -558,6 +559,7 @@ export function PrinterSettings({ printerId, from }: PrinterSettingsProps) {
         profileId={printer.profileId}
         cameras={printer.cameras.map((camera) => camera.name)}
       />
+      <PrinterPower printer={printer} />
       <PrinterPhotoSection printer={printer} />
       <CameraChoices printer={printer} canOperate={canOperate} />
       <ConnectionFacts printer={printer} />

@@ -1,0 +1,227 @@
+import { FakeClock } from '@plastic-barrel/core';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import type { LocationView, PowerSourceView } from '../../app/locations.ts';
+import { fakeFetch, me, place, printer, TEST_NOW } from '../../test/fixtures.ts';
+import { renderInApp } from '../../test/render.tsx';
+import type { FarmDisplay } from '../farm/display.ts';
+import { PlaceDialog } from '../farm/PlaceDialog.tsx';
+import { Places } from '../farm/Places.tsx';
+import { LocationsPanel } from './LocationsPanel.tsx';
+
+const clock = new FakeClock(TEST_NOW);
+
+const CAT_ROOM: LocationView = {
+  id: '00000000-0000-4000-8000-0000000000a1',
+  name: 'Cat room',
+  timeZone: null,
+  isDefault: true,
+  sort: 0,
+  lastVisitAt: '2026-10-26T07:40:00.000Z',
+  powerSourceId: null,
+};
+const ATTIC: LocationView = {
+  id: '00000000-0000-4000-8000-0000000000a2',
+  name: 'Attic',
+  timeZone: 'Europe/London',
+  isDefault: false,
+  sort: 1,
+  lastVisitAt: null,
+  powerSourceId: null,
+};
+const GENERATOR: PowerSourceView = {
+  id: '00000000-0000-4000-8000-0000000000e1',
+  locationId: CAT_ROOM.id,
+  name: 'Building generator',
+  capacity: 6,
+  heating: 0,
+  drawing: [],
+  serves: { location: false, places: [], printers: [] },
+};
+
+function farmFetch(extra: (method: string, path: string, body: unknown) => unknown = () => null) {
+  return fakeFetch((method, path, body) => {
+    const answer = extra(method, path, body);
+    if (answer !== null && answer !== undefined)
+      return answer as { status: number; body?: unknown };
+    if (path === '/api/auth/me') {
+      return {
+        status: 200,
+        body: me({
+          roles: ['admin'],
+          permissions: ['locations.manage', 'printers.manage', 'printers.view', 'settings.manage'],
+        }),
+      };
+    }
+    if (path === '/api/locations') return { status: 200, body: [CAT_ROOM, ATTIC] };
+    if (path === '/api/power-sources') return { status: 200, body: [GENERATOR] };
+    if (path === '/api/places') return { status: 200, body: [place()] };
+    if (path === '/api/printers') return { status: 200, body: [printer()] };
+    if (path.endsWith('/hours')) {
+      return {
+        status: 200,
+        body: {
+          weekly: path.includes(CAT_ROOM.id)
+            ? [1, 2, 3, 4, 5].map((day) => ({ day, from: '08:00', to: '18:00' }))
+            : [],
+        },
+      };
+    }
+    if (path === '/api/schedules/exceptions') return { status: 200, body: [] };
+    return { status: 404 };
+  });
+}
+
+describe('the locations tab', () => {
+  it('shows the farm’s locations with their zones', async () => {
+    renderInApp(<LocationsPanel farmZone="Europe/Paris" />, { clock, fetch: farmFetch() });
+    const room = await screen.findByRole('region', { name: 'Cat room' });
+    expect(within(room).getByText('Default')).toBeInTheDocument();
+    expect(within(room).getByText('Follows the farm’s zone: Europe/Paris')).toBeInTheDocument();
+    expect(await within(room).findByText('Mon–Fri 08:00–18:00')).toBeInTheDocument();
+    expect(within(room).getByText('1 place, 1 printer')).toBeInTheDocument();
+    const attic = screen.getByRole('region', { name: 'Attic' });
+    expect(within(attic).getByText('Time zone Europe/London')).toBeInTheDocument();
+    expect(
+      await within(attic).findByText('Not set. This location has no rounds.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('a UTC farm zone shows the warning', async () => {
+    renderInApp(<LocationsPanel farmZone="UTC" />, { clock, fetch: farmFetch() });
+    expect(await screen.findByText(/still uses UTC/)).toBeInTheDocument();
+  });
+
+  it('saves a stretch past midnight in the staffed hours', async () => {
+    const user = userEvent.setup();
+    const fetch = farmFetch((method, path) =>
+      method === 'PUT' && path.endsWith('/hours') ? { status: 200, body: { weekly: [] } } : null,
+    );
+    renderInApp(<LocationsPanel farmZone="Europe/Paris" />, { clock, fetch });
+    const attic = await screen.findByRole('region', { name: 'Attic' });
+    await user.click(within(attic).getByRole('button', { name: 'Staffed hours' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Staffed hours: Attic' });
+    await user.click(within(dialog).getByRole('button', { name: 'Add hours on Friday' }));
+    const from = within(dialog).getByLabelText('Friday, stretch 1, from');
+    const to = within(dialog).getByLabelText('Friday, stretch 1, to');
+    // A time field takes a whole value; typing it digit by digit is the browser's business.
+    fireEvent.change(from, { target: { value: '22:00' } });
+    fireEvent.change(to, { target: { value: '00:30' } });
+    expect(within(dialog).getByText('until the next day')).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: `/api/locations/${ATTIC.id}/hours`,
+        body: { weekly: [{ day: 5, from: '22:00', to: '00:30' }] },
+      }),
+    );
+  });
+
+  it('sets a location’s power source among its own', async () => {
+    const user = userEvent.setup();
+    const fetch = farmFetch((method, path) =>
+      method === 'PUT' && path === `/api/locations/${CAT_ROOM.id}`
+        ? { status: 200, body: { ...CAT_ROOM, powerSourceId: GENERATOR.id } }
+        : null,
+    );
+    renderInApp(<LocationsPanel farmZone="Europe/Paris" />, { clock, fetch });
+    const room = await screen.findByRole('region', { name: 'Cat room' });
+    await user.click(within(room).getByRole('button', { name: 'Edit Cat room' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit location' });
+    await user.click(within(dialog).getByRole('button', { name: /Power source/ }));
+    await user.click(await screen.findByRole('option', { name: 'Building generator' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: `/api/locations/${CAT_ROOM.id}`,
+        body: { name: 'Cat room', timeZone: null, powerSourceId: GENERATOR.id },
+      }),
+    );
+  });
+});
+
+describe('the place dialog', () => {
+  it('offers every location and defaults to the default one', async () => {
+    const user = userEvent.setup();
+    const fetch = farmFetch((method, path) =>
+      method === 'POST' && path === '/api/places' ? { status: 201, body: place() } : null,
+    );
+    renderInApp(<PlaceDialog target={{ kind: 'add' }} printers={[]} onClose={() => {}} />, {
+      clock,
+      fetch,
+    });
+    const dialog = await screen.findByRole('dialog', { name: 'Add place' });
+    const location = await within(dialog).findByRole('button', { name: /Location/ });
+    expect(location).toHaveTextContent('Cat room');
+    await user.click(location);
+    expect(screen.getByRole('option', { name: 'Attic' })).toBeInTheDocument();
+    await user.click(screen.getByRole('option', { name: 'Attic' }));
+    await user.type(within(dialog).getByRole('textbox', { name: /Name/ }), 'Attic shelf');
+    await user.click(within(dialog).getByRole('button', { name: 'Add place' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual(
+        expect.objectContaining({
+          method: 'POST',
+          path: '/api/places',
+          body: expect.objectContaining({ name: 'Attic shelf', locationId: ATTIC.id }),
+        }),
+      ),
+    );
+  });
+});
+
+describe('places on the farm page', () => {
+  const display = {
+    device: 'computer',
+    style: 'cards',
+    places: 'all',
+    sort: { column: 'name', direction: 'ascending' },
+  } as unknown as FarmDisplay;
+  const rack = place({ locationId: CAT_ROOM.id });
+  const atticShelf = place({
+    id: '00000000-0000-4000-8000-0000000000c9',
+    name: 'Attic shelf',
+    locationId: ATTIC.id,
+  });
+  const luna = printer({ name: 'Luna' });
+  const oreo = printer({
+    id: '00000000-0000-4000-8000-000000000009',
+    name: 'Oreo',
+    location: { id: ATTIC.id, name: 'Attic' },
+    place: { id: atticShelf.id, name: 'Attic shelf', row: 0, column: 0 },
+  });
+
+  it('fold under a location heading only with two or more locations', async () => {
+    const render = (locations: LocationView[]) =>
+      renderInApp(
+        <Places
+          printers={[luna, oreo]}
+          places={[rack, atticShelf]}
+          now={TEST_NOW}
+          needsYou={new Set()}
+          display={display}
+          onStyleChange={() => {}}
+          onSortChange={() => {}}
+        />,
+        {
+          clock,
+          fetch: fakeFetch((_method, path) =>
+            path === '/api/locations' ? { status: 200, body: locations } : { status: 404 },
+          ),
+        },
+      );
+    const two = render([CAT_ROOM, ATTIC]);
+    const attic = await screen.findByRole('region', { name: 'Attic' });
+    expect(within(attic).getByRole('region', { name: 'Attic shelf' })).toBeInTheDocument();
+    expect(within(attic).getByText('Europe/London')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Cat room' })).toBeInTheDocument();
+    two.unmount();
+    render([CAT_ROOM]);
+    expect(await screen.findByRole('region', { name: 'Attic shelf' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Cat room' })).toBeNull();
+  });
+});

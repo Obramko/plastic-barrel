@@ -4,6 +4,9 @@ export const FARM_SETTINGS_TABS = [
   'maintenance',
   'personalisation',
   'lights',
+  'locations',
+  'scheduler',
+  'power',
   'external-services',
 ] as const;
 

@@ -57,6 +57,7 @@ const DEFAULTS = {
   deadlineMarginPct: 20,
   preheatMin: 10,
   startMeshMin: 3,
+  startCost: 1,
   dropInMin: 20,
   fullSpoolG: 1000,
   runoutIdleMaxMin: 120,
@@ -69,6 +70,7 @@ const DEFAULTS = {
   lightColour: '#ffffff',
   colourMatchDeltaE: 5,
   stockFeature: 'on',
+  printBlocksFeature: 'on',
 };
 /** What applies to a person also has the settings only a person holds. */
 const EFFECTIVE_DEFAULTS = {

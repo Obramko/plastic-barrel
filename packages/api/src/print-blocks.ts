@@ -32,6 +32,9 @@ export class PrintBlocks {
   readonly #hooks: FarmHooks;
   readonly #onError: (error: unknown, tap: string) => void;
   #blocks: PrintBlock[] = [];
+  /** The blocks that hold anything back: none while the print blocks feature is off. */
+  #active: PrintBlock[] = [];
+  #featureOn = true;
   #farmZone = 'UTC';
   #margin = { share: 0.05, minS: 600 };
   /** The same schedule the scheduler loop and the bed level runner can listen to. */
@@ -53,7 +56,7 @@ export class PrintBlocks {
     this.#onError = deps.onError;
     this.schedule = new BlockSchedule({
       clock: deps.clock,
-      blocks: () => this.#blocks,
+      blocks: () => this.#active,
       chains: () =>
         this.#farm.views().map((view) => ({
           printerId: view.id,
@@ -76,9 +79,16 @@ export class PrintBlocks {
     this.#farmZone = farm.timeZone;
     this.#margin = { share: farm.blockMarginPct / 100, minS: farm.blockMarginMin * 60 };
     this.#blocks = await this.#repository.listOpen(this.#clock.now());
+    this.#featureOn = farm.printBlocksFeature === 'on';
+    this.#active = this.#featureOn ? this.#blocks : [];
   }
 
-  /** The blocks as of the last `load`. */
+  /** Whether the print blocks feature is on, as of the last `load`. */
+  featureOn(): boolean {
+    return this.#featureOn;
+  }
+
+  /** The blocks as of the last `load`, also while the feature is off. */
   open(): PrintBlock[] {
     return this.#blocks;
   }

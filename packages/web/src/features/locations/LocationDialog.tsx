@@ -1,0 +1,202 @@
+import { TrashCan } from '@carbon/icons-react';
+import { Trans, useLingui } from '@lingui/react/macro';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { Form } from 'react-aria-components';
+import { errorMessage, useApi } from '../../app/api.ts';
+import { useNow } from '../../app/clock.ts';
+import {
+  LOCATIONS_KEY,
+  type LocationView,
+  POWER_SOURCES_KEY,
+  powerSourcesQuery,
+} from '../../app/locations.ts';
+import { PLACES_KEY, PRINTERS_KEY, VISIT_KEY } from '../../app/printers.ts';
+import { Alert } from '../../ui/Alert.tsx';
+import { Button } from '../../ui/Button.tsx';
+import { Checkbox } from '../../ui/Checkbox.tsx';
+import { Modal } from '../../ui/Modal.tsx';
+import { Select } from '../../ui/Select.tsx';
+import { TextField } from '../../ui/TextField.tsx';
+import { TimeZoneField } from '../../ui/TimeZoneField.tsx';
+
+/** The id the power source select uses for "no source". */
+export const NO_SOURCE = 'none';
+
+function LocationForm({
+  editing,
+  farmZone,
+  onDone,
+}: {
+  editing: LocationView | null;
+  farmZone: string;
+  onDone: () => void;
+}) {
+  const { t } = useLingui();
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const now = useNow(60 * 60 * 1000);
+  const sources = (useQuery(powerSourcesQuery(api)).data ?? []).filter(
+    (source) => editing !== null && source.locationId === editing.id,
+  );
+  const [name, setName] = useState(editing?.name ?? '');
+  const [follow, setFollow] = useState((editing?.timeZone ?? null) === null);
+  const [zone, setZone] = useState(editing?.timeZone ?? farmZone);
+  const [source, setSource] = useState(editing?.powerSourceId ?? NO_SOURCE);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function refresh() {
+    await Promise.all(
+      [LOCATIONS_KEY, POWER_SOURCES_KEY, PLACES_KEY, VISIT_KEY].map((queryKey) =>
+        queryClient.invalidateQueries({ queryKey }),
+      ),
+    );
+    await queryClient.invalidateQueries({ queryKey: PRINTERS_KEY, exact: true });
+  }
+
+  async function save() {
+    setPending(true);
+    setError(null);
+    const timeZone = follow ? null : zone;
+    try {
+      const { data, error: refused } =
+        editing === null
+          ? await api.POST('/api/locations', { body: { name: name.trim(), timeZone } })
+          : await api.PUT('/api/locations/{id}', {
+              params: { path: { id: editing.id } },
+              body: {
+                name: name.trim(),
+                timeZone,
+                powerSourceId: source === NO_SOURCE ? null : source,
+              },
+            });
+      if (data === undefined) {
+        setError(errorMessage(refused) ?? t`The server did not take the location.`);
+        return;
+      }
+      await refresh();
+      onDone();
+    } catch {
+      setError(t`Could not reach the server. Try again in a moment.`);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function remove(location: LocationView) {
+    setPending(true);
+    setError(null);
+    try {
+      const { response, error: refused } = await api.DELETE('/api/locations/{id}', {
+        params: { path: { id: location.id } },
+      });
+      if (!response.ok) {
+        setError(errorMessage(refused) ?? t`The location was not deleted.`);
+        return;
+      }
+      await refresh();
+      onDone();
+    } catch {
+      setError(t`Could not reach the server. Try again in a moment.`);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <Form
+      className="flex flex-col gap-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void save();
+      }}
+    >
+      <TextField
+        label={t`Name`}
+        isRequired
+        autoFocus
+        maxLength={100}
+        value={name}
+        onChange={setName}
+        validate={(value) => (value.trim() === '' ? t`Give the location a name.` : null)}
+      />
+      <div className="flex flex-col gap-1">
+        <Checkbox isSelected={follow} onChange={setFollow}>
+          <Trans>Follow the farm’s time zone ({farmZone})</Trans>
+        </Checkbox>
+        {!follow && (
+          <TimeZoneField
+            label={t`Time zone`}
+            value={zone}
+            onChange={setZone}
+            now={now}
+            description={t`Staffed hours, schedules and rounds of this location run on this clock.`}
+          />
+        )}
+      </div>
+      {editing !== null && (
+        <Select
+          label={t`Power source`}
+          layout="stacked"
+          value={source}
+          onChange={setSource}
+          options={[
+            { id: NO_SOURCE, label: t`No source` },
+            ...sources.map((entry) => ({ id: entry.id, label: entry.name })),
+          ]}
+          description={
+            sources.length === 0
+              ? t`This location has no power sources yet; add them on the Power tab.`
+              : t`Used by every place and printer here that has no source of its own.`
+          }
+        />
+      )}
+      {error !== null && <Alert tone="error">{error}</Alert>}
+      <div className="flex flex-wrap items-center gap-2">
+        {editing !== null && !editing.isDefault && (
+          <Button variant="danger" isDisabled={pending} onPress={() => void remove(editing)}>
+            <TrashCan size={16} aria-hidden="true" />
+            <Trans>Delete</Trans>
+          </Button>
+        )}
+        <span className="grow" />
+        <Button variant="quiet" onPress={onDone}>
+          <Trans>Cancel</Trans>
+        </Button>
+        <Button type="submit" variant="brass" isPending={pending}>
+          {editing === null ? <Trans>Add location</Trans> : <Trans>Save</Trans>}
+        </Button>
+      </div>
+    </Form>
+  );
+}
+
+export interface LocationDialogProps {
+  /** The location to change, `new` to add one, or null while closed. */
+  target: LocationView | 'new' | null;
+  farmZone: string;
+  onClose: () => void;
+}
+
+/** Adds a location, or renames it, gives it its own time zone and power source, or deletes it. */
+export function LocationDialog({ target, farmZone, onClose }: LocationDialogProps) {
+  const { t } = useLingui();
+  return (
+    <Modal
+      title={target === 'new' ? t`Add location` : t`Edit location`}
+      isOpen={target !== null}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      {target !== null && (
+        <LocationForm
+          editing={target === 'new' ? null : target}
+          farmZone={farmZone}
+          onDone={onClose}
+        />
+      )}
+    </Modal>
+  );
+}

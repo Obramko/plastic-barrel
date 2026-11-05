@@ -127,8 +127,8 @@ export interface StoredPrinter {
   place: PrinterPlace | null;
   /** The location the printer is in: its place's, else the default one. */
   location: PrinterLocation;
-  /** The power source the printer draws from and its start cost; null without a source. */
-  power: PrinterPower | null;
+  /** The power source the printer draws from; null without one. The start cost is a setting. */
+  power: Omit<PrinterPower, 'cost'> | null;
   profileId: string | null;
   photo: PrinterPhoto | null;
   mode: PrinterMode;
@@ -420,9 +420,12 @@ function samePlace(a: PrinterPlace | null, b: PrinterPlace | null): boolean {
   return a.id === b.id && a.name === b.name && a.row === b.row && a.column === b.column;
 }
 
-function samePower(a: PrinterPower | null, b: PrinterPower | null): boolean {
+function samePower(
+  a: Omit<PrinterPower, 'cost'> | null,
+  b: Omit<PrinterPower, 'cost'> | null,
+): boolean {
   if (a === null || b === null) return a === b;
-  return a.sourceId === b.sourceId && a.sourceName === b.sourceName && a.cost === b.cost;
+  return a.sourceId === b.sourceId && a.sourceName === b.sourceName && a.from === b.from;
 }
 
 /**
@@ -1442,20 +1445,22 @@ export class FarmRuntime {
    * Sets the farm values of the settings a model and a printer may override, such as the cooling
    * time (spec 4.1.8) and the offline delay; a printer's own value or its model's takes precedence
    * (`StoredPrinter.overrides`). A key left out falls back to its starting value. A new cooling
-   * time republishes every printer, so clients and the next visit see the new end of cooling. A new
+   * time or start cost republishes every printer, so clients and the next visit see the new end of cooling. A new
    * offline delay or health limit applies from the next check or snapshot. A change of the bed level switch or limits judges
    * each printer's latest bed measurement again (bed level spec 9.1).
    */
   async setFarmSettings(values: Partial<PrinterSettings>): Promise<void> {
     const next: PrinterSettings = { ...INITIAL_FARM_SETTINGS, ...values };
-    const coolingChanged = next.coolingMin !== this.#farmSettings.coolingMin;
+    const viewChanged =
+      next.coolingMin !== this.#farmSettings.coolingMin ||
+      next.startCost !== this.#farmSettings.startCost;
     this.#farmSettings = next;
     await Promise.all(
       [...this.#entries.values()].map((entry) =>
         this.#enqueue(entry, async () => {
           if (entry.retired) return;
           const bedChanged = await this.#applyBedSettings(entry);
-          if (coolingChanged || bedChanged) await this.#publish(entry);
+          if (viewChanged || bedChanged) await this.#publish(entry);
         }),
       ),
     );
@@ -1953,7 +1958,10 @@ export class FarmRuntime {
       tags: entry.printer.tags,
       place: entry.printer.place,
       location: entry.printer.location,
-      power: entry.printer.power,
+      power:
+        entry.printer.power === null
+          ? null
+          : { ...entry.printer.power, cost: this.#settings(entry).startCost.value },
       profileId: entry.printer.profileId,
       photo: entry.printer.photo,
       hiddenTemperatureSeries: entry.printer.hiddenTemperatureSeries,

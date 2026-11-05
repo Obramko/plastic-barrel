@@ -15,7 +15,7 @@ import type { Database, PrintersTable } from './database.ts';
 import type { FileStore } from './files/index.ts';
 import { checkPlacement, type Placement } from './places.ts';
 import { checkPowerSource } from './power-sources.ts';
-import { hasOpenBlock, liftPrinterBlocks } from './print-blocks.ts';
+import { hasOpenBlock, liftOpenBlocks, liftPrinterBlocks } from './print-blocks.ts';
 import { lockProfile } from './printer-models.ts';
 import { decryptSecret, encryptSecret } from './secrets.ts';
 
@@ -31,8 +31,6 @@ export interface NewPrinter {
   profileId?: string | null;
   /** The power source the printer draws from; left out or null for none, which means no limit. */
   powerSourceId?: string | null;
-  /** Units of the source the printer holds while it heats; 1 when left out. */
-  startCost?: number;
 }
 
 /** A stored printer. The API key is never part of it; use `getSecret` where the adapter needs it. */
@@ -45,8 +43,8 @@ export interface PrinterRecord {
   place: PrinterPlace | null;
   /** The location of the printer's place; the default location for a printer without a place. */
   location: PrinterLocation;
-  /** The printer's power source and start cost; null without a source. */
-  power: PrinterPower | null;
+  /** The printer's power source, its own or its place's or location's; null without one. */
+  power: Omit<PrinterPower, 'cost'> | null;
   profileId: string | null;
   /** The model of the printer's profile; null without a profile. */
   modelId: string | null;
@@ -80,7 +78,6 @@ export interface PrinterChanges {
   profileId?: string | null;
   /** A new power source, or null for none. It must be in the printer's location. */
   powerSourceId?: string | null;
-  startCost?: number;
 }
 
 /** Everything the printer reducer needs to resume after a restart. */
@@ -90,7 +87,9 @@ type PrinterRow = Selectable<PrintersTable> & {
   place_name: string | null;
   location_id: string;
   location_name: string;
+  effective_source_id: string | null;
   power_source_name: string | null;
+  place_source_id: string | null;
   model_image_id: string | null;
   model_id: string | null;
 };
@@ -111,12 +110,17 @@ function toRecord(row: PrinterRow): PrinterRecord {
         : { id: row.place_id, name: row.place_name, row: row.place_row, column: row.place_column },
     location: { id: row.location_id, name: row.location_name },
     power:
-      row.power_source_id === null || row.power_source_name === null
+      row.effective_source_id === null || row.power_source_name === null
         ? null
         : {
-            sourceId: row.power_source_id,
+            sourceId: row.effective_source_id,
             sourceName: row.power_source_name,
-            cost: row.start_cost,
+            from:
+              row.power_source_id !== null
+                ? 'printer'
+                : row.place_source_id !== null
+                  ? 'place'
+                  : 'location',
           },
     profileId: row.profile_id,
     modelId: row.model_id,
@@ -286,7 +290,6 @@ export class PrinterRepository {
           place_column: placement?.column ?? null,
           profile_id: profileId,
           power_source_id: powerSourceId,
-          ...(input.startCost === undefined ? {} : { start_cost: input.startCost }),
         })
         .returning('id')
         .executeTakeFirstOrThrow();
@@ -303,7 +306,11 @@ export class PrinterRepository {
           sql<boolean>`locations.id = coalesce(places.location_id, (select id from locations where is_default))`,
         ),
       )
-      .leftJoin('power_sources', 'power_sources.id', 'printers.power_source_id')
+      .leftJoin('power_sources', (join) =>
+        join.on(
+          sql<boolean>`power_sources.id = coalesce(printers.power_source_id, places.power_source_id, locations.power_source_id)`,
+        ),
+      )
       .leftJoin('printer_profiles', 'printer_profiles.id', 'printers.profile_id')
       .leftJoin('printer_models', 'printer_models.id', 'printer_profiles.model_id')
       .selectAll('printers')
@@ -311,7 +318,9 @@ export class PrinterRepository {
         'places.name as place_name',
         'locations.id as location_id',
         'locations.name as location_name',
+        'power_sources.id as effective_source_id',
         'power_sources.name as power_source_name',
+        'places.power_source_id as place_source_id',
         'printer_models.image_id as model_image_id',
         'printer_profiles.model_id as model_id',
       ]);
@@ -564,7 +573,6 @@ export class PrinterRepository {
     }
     if (changes.profileId !== undefined) values.profile_id = changes.profileId;
     if (changes.powerSourceId !== undefined) values.power_source_id = changes.powerSourceId;
-    if (changes.startCost !== undefined) values.start_cost = changes.startCost;
     if (Object.keys(values).length === 0) return;
     await this.#db.transaction().execute(async (trx) => {
       if (changes.placement != null) await checkPlacement(trx, id, changes.placement);
@@ -670,9 +678,14 @@ export class PrinterRepository {
    * committed. Cascades take the log, bed measurements, versions, backups and its own lights;
    * notifications stay with no printer id and the name they carry. `not_found` when there is no such
    * printer, `not_archived` when it is still on the farm. A printer that an open print block (open at
-   * `now`) is set on is refused with a `PrinterRuleError`; lift the block first.
+   * `now`) is set on is refused with a `PrinterRuleError`; lift the block first. With `liftBlocks`
+   * (the print blocks feature is off) its blocks are lifted with it instead.
    */
-  async deleteArchived(id: string, now: Date): Promise<'deleted' | 'not_found' | 'not_archived'> {
+  async deleteArchived(
+    id: string,
+    now: Date,
+    options: { liftBlocks?: boolean } = {},
+  ): Promise<'deleted' | 'not_found' | 'not_archived'> {
     const released: string[] = [];
     const outcome = await this.#db.transaction().execute(async (trx) => {
       const found = await trx
@@ -683,7 +696,9 @@ export class PrinterRepository {
         .executeTakeFirst();
       if (found === undefined) return 'not_found' as const;
       if (found.archived_at === null) return 'not_archived' as const;
-      if (await hasOpenBlock(trx, { kind: 'printer', id }, now)) {
+      if (options.liftBlocks === true) {
+        await liftOpenBlocks(trx, { kind: 'printer', id }, now);
+      } else if (await hasOpenBlock(trx, { kind: 'printer', id }, now)) {
         throw new PrinterRuleError(
           'has_blocks',
           'A print block is still set on this printer; lift it first',

@@ -390,6 +390,12 @@ const FARM_FIELDS = {
     description:
       'How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less.',
   },
+  startCost: {
+    type: 'integer',
+    ...bounds('startCost'),
+    description:
+      'Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value.',
+  },
   dropInMin: {
     type: 'integer',
     ...bounds('dropInMin'),
@@ -448,6 +454,12 @@ const FARM_FIELDS = {
     enum: choices('stockFeature'),
     description:
       'Whether the farm keeps stock of spare parts: `on` or `off`. Off hides stock, makes orders print every part new and refuses writes to stock; the stored stock stays and counts again when it is on.',
+  },
+  printBlocksFeature: {
+    type: 'string',
+    enum: choices('printBlocksFeature'),
+    description:
+      'Whether print blocks hold anything back: `on` or `off`. Off makes the farm ignore every block (no blocked printers, no stretches, no warnings) and the web app hide them; the stored blocks stay and work again when it is on.',
   },
 } satisfies Record<SettingKey, Field>;
 /** The same fields looked up by a key that is only known at run time. */
@@ -555,6 +567,7 @@ const AllSettings = Type.Object({
   deadlineMarginPct: field('deadlineMarginPct'),
   preheatMin: field('preheatMin'),
   startMeshMin: field('startMeshMin'),
+  startCost: field('startCost'),
   dropInMin: field('dropInMin'),
   fullSpoolG: field('fullSpoolG'),
   runoutIdleMaxMin: field('runoutIdleMaxMin'),
@@ -576,6 +589,7 @@ const AllSettings = Type.Object({
   lightColour: field('lightColour'),
   colourMatchDeltaE: field('colourMatchDeltaE'),
   stockFeature: field('stockFeature'),
+  printBlocksFeature: field('printBlocksFeature'),
 });
 /**
  * Settings a person cannot override: the farm's, a printer model's and a printer's, and the
@@ -615,6 +629,7 @@ const FARM_ONLY = [
   'deadlineMarginPct',
   'preheatMin',
   'startMeshMin',
+  'startCost',
   'dropInMin',
   'fullSpoolG',
   'runoutIdleMaxMin',
@@ -625,6 +640,7 @@ const FARM_ONLY = [
   'lightColour',
   'colourMatchDeltaE',
   'stockFeature',
+  'printBlocksFeature',
 ] as const satisfies readonly SettingKey[];
 /** Settings only a person has; the farm has no value for them. */
 const PERSONAL = [
@@ -684,6 +700,7 @@ const AllChanges = Type.Object({
   deadlineMarginPct: nullable('deadlineMarginPct'),
   preheatMin: nullable('preheatMin'),
   startMeshMin: nullable('startMeshMin'),
+  startCost: nullable('startCost'),
   dropInMin: nullable('dropInMin'),
   fullSpoolG: nullable('fullSpoolG'),
   runoutIdleMaxMin: nullable('runoutIdleMaxMin'),
@@ -705,6 +722,7 @@ const AllChanges = Type.Object({
   lightColour: nullable('lightColour'),
   colourMatchDeltaE: nullable('colourMatchDeltaE'),
   stockFeature: nullable('stockFeature'),
+  printBlocksFeature: nullable('printBlocksFeature'),
 });
 const FarmChanges = Type.Omit(AllChanges, PERSONAL);
 const OverrideChanges = Type.Omit(AllChanges, FARM_ONLY);

@@ -31,7 +31,13 @@ const KITTEN = printerProfile({
 
 const manager = me({
   username: 'tabby',
-  permissions: ['printers.view', 'catalog.manage', 'filaments.map', 'settings.manage'],
+  permissions: [
+    'printers.view',
+    'catalog.manage',
+    'filaments.map',
+    'settings.manage',
+    'presence.manage',
+  ],
 });
 const viewer = me({ username: 'tom', permissions: ['printers.view'] });
 
@@ -147,9 +153,9 @@ function serve({
     },
   ];
   const settings = {
-    farm: { language: 'en', timeZone: 'UTC', stockFeature: stock },
+    farm: { language: 'en', timeZone: 'UTC', stockFeature: stock, printBlocksFeature: 'on' },
     mine: {},
-    effective: { language: 'en', timeZone: 'UTC', stockFeature: stock },
+    effective: { language: 'en', timeZone: 'UTC', stockFeature: stock, printBlocksFeature: 'on' },
   };
   return fakeFetch((method, path, body, query) => {
     if (path === '/api/auth/me') return { status: 200, body: user };

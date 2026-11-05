@@ -257,3 +257,69 @@ describe('schedule exceptions', () => {
     await t.schedules.removeException(listed.json()[0].id);
   });
 });
+
+describe('the week of a location', () => {
+  // 26 October 2026 is a Monday; the test clock stands at 03:00 UTC that day.
+  const url = (from = '2026-10-26') => `/api/schedules/week?locationId=${farmId}&from=${from}`;
+
+  it('gives the staffed hours, every person with their week, the exceptions and the presence', async () => {
+    await call('PUT', admin, `/api/locations/${farmId}/hours`, {
+      weekly: [{ day: 1, from: '08:00', to: '18:00' }],
+    });
+    await call('PUT', admin, `/api/schedules/users/${tigerId}/${farmId}`, { weekly });
+    const off = await call('POST', admin, '/api/schedules/exceptions', {
+      locationId: farmId,
+      userId: tigerId,
+      date: '2026-10-28',
+      kind: 'off',
+    });
+    expect(off.statusCode).toBe(201);
+    const later = await call('POST', admin, '/api/schedules/exceptions', {
+      locationId: farmId,
+      userId: tigerId,
+      date: '2026-11-10',
+      kind: 'present',
+      from: '09:00',
+      to: '12:00',
+    });
+    expect(later.statusCode).toBe(201);
+    const week = await call('GET', admin, url());
+    expect(week.statusCode).toBe(200);
+    const body = week.json();
+    expect(body).toMatchObject({
+      from: '2026-10-26',
+      to: '2026-11-01',
+      timeZone: 'UTC',
+      hours: [{ day: 1, from: '08:00', to: '18:00' }],
+    });
+    expect(body.people).toContainEqual({
+      userId: tigerId,
+      username: 'tiger',
+      weekly,
+      upcomingExceptions: 2,
+    });
+    expect(body.exceptions.map((e: { date: string }) => e.date)).toEqual(['2026-10-28']);
+    const tigers = body.presence.filter((p: { userId: string | null }) => p.userId === tigerId);
+    // Monday 09:00 to 17:00 only: Wednesday is off.
+    expect(tigers).toEqual([
+      {
+        userId: tigerId,
+        username: 'tiger',
+        from: '2026-10-26T09:00:00.000Z',
+        to: '2026-10-26T17:00:00.000Z',
+      },
+    ]);
+    expect(body.presence.some((p: { userId: string | null }) => p.userId === null)).toBe(true);
+  });
+
+  it('needs presence.manage and a calendar date', async () => {
+    expect((await call('GET', tiger, url())).statusCode).toBe(403);
+    expect((await call('GET', admin, url('2026-02-30'))).statusCode).toBe(400);
+    const missing = await call(
+      'GET',
+      admin,
+      `/api/schedules/week?locationId=${unknown}&from=2026-10-26`,
+    );
+    expect(missing.statusCode).toBe(404);
+  });
+});

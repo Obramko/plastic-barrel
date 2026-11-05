@@ -65,6 +65,7 @@ export {
 } from './lights.ts';
 export {
   type LocationChanges,
+  type LocationRecord,
   LocationRepository,
   type LocationRuleCode,
   LocationRuleError,

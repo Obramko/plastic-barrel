@@ -1,6 +1,11 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import type { FarmRuntime, PowerSource } from '@plastic-barrel/core';
-import { type PowerSourceRepository, PowerSourceRuleError } from '@plastic-barrel/db';
+import { drawsFullPower, type FarmRuntime, type PowerSource } from '@plastic-barrel/core';
+import {
+  type LocationRepository,
+  type PlaceRepository,
+  type PowerSourceRepository,
+  PowerSourceRuleError,
+} from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
@@ -18,6 +23,30 @@ export const PowerSourceSchema = Type.Object({
     description:
       'How many units of start cost the printers on this source may hold at once while they heat.',
   }),
+});
+
+const Named = Type.Object({ id: Type.String({ format: 'uuid' }), name: Type.String() });
+
+const ListedSource = Type.Object({
+  ...PowerSourceSchema.properties,
+  heating: Type.Integer({
+    minimum: 0,
+    description:
+      'Units of start cost held now: the sum of the start costs of the printers on this source ' +
+      'whose beds draw full power.',
+  }),
+  drawing: Type.Array(Named, {
+    description:
+      'The printers that draw from the source: their own, through their place or through their location.',
+  }),
+  serves: Type.Object(
+    {
+      location: Type.Boolean({ description: 'Whether the source is set on its location.' }),
+      places: Type.Array(Named),
+      printers: Type.Array(Named, { description: 'Printers that have it as their own source.' }),
+    },
+    { description: 'Where the source is set.' },
+  ),
 });
 
 const Capacity = Type.Integer({
@@ -60,7 +89,12 @@ export function powerSourceRuleBody(error: PowerSourceRuleError) {
  */
 export function powerSourceRoutes(
   app: FastifyInstance,
-  deps: { farm: FarmRuntime; powerSources: PowerSourceRepository },
+  deps: {
+    farm: FarmRuntime;
+    powerSources: PowerSourceRepository;
+    locations: LocationRepository;
+    places: PlaceRepository;
+  },
 ): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
   const tags = ['power sources'];
@@ -71,11 +105,39 @@ export function powerSourceRoutes(
       config: { permission: 'printers.view' },
       schema: {
         tags,
-        description: 'Every power source of every location, by name.',
-        response: { 200: Type.Array(PowerSourceSchema) },
+        description:
+          'Every power source of every location, by name, with where it is set, the printers ' +
+          'that draw from it and how much of it they hold now.',
+        response: { 200: Type.Array(ListedSource) },
       },
     },
-    async () => (await deps.powerSources.list()).map(sourceOut),
+    async () => {
+      const [sources, locations, places] = await Promise.all([
+        deps.powerSources.list(),
+        deps.locations.list(),
+        deps.places.list(),
+      ]);
+      const views = deps.farm.views();
+      return sources.map((source) => {
+        const drawing = views.filter((view) => view.power?.sourceId === source.id);
+        return {
+          ...sourceOut(source),
+          heating: drawing
+            .filter((view) => drawsFullPower(view.snapshot))
+            .reduce((sum, view) => sum + (view.power?.cost ?? 0), 0),
+          drawing: drawing.map((view) => ({ id: view.id, name: view.name })),
+          serves: {
+            location: locations.some((location) => location.powerSourceId === source.id),
+            places: places
+              .filter((place) => place.powerSourceId === source.id)
+              .map((place) => ({ id: place.id, name: place.name })),
+            printers: drawing
+              .filter((view) => view.power?.from === 'printer')
+              .map((view) => ({ id: view.id, name: view.name })),
+          },
+        };
+      });
+    },
   );
 
   api.post(
@@ -144,8 +206,8 @@ export function powerSourceRoutes(
       schema: {
         tags,
         description:
-          'Deletes a power source. One that printers still draw from cannot be deleted (409 ' +
-          '`power_source_in_use`); point them to another source or to none first.',
+          'Deletes a power source. One that is set on a printer, a place or its location cannot ' +
+          'be deleted (409 `power_source_in_use`); give them another source or none first.',
         params: IdParams,
         response: { 204: Type.Null(), 404: ErrorBody, 409: ErrorBody },
       },

@@ -24,9 +24,11 @@ import {
 import { Trans, useLingui } from '@lingui/react/macro';
 import { Link, Outlet, useMatchRoute } from '@tanstack/react-router';
 import { type ReactNode, useContext, useEffect, useId, useState } from 'react';
+import { BlockBanner } from '../features/blocks/BlockBanner.tsx';
 import { UnreadBadge } from '../features/notifications/UnreadBadge.tsx';
 import type { Me } from './api.ts';
 import { Brand } from './Brand.tsx';
+import { usePrintBlocksFeature } from './blocks.ts';
 import { ConnectionBanner } from './ConnectionBanner.tsx';
 import { ClockContext } from './clock.ts';
 import { LiveContext, useEvents } from './events.ts';
@@ -110,6 +112,7 @@ export function useNavItems(me: Me): {
 } {
   const { t } = useLingui();
   const stock = useStockFeature();
+  const blocks = usePrintBlocksFeature();
   const main: NavItem[] = [
     { to: '/', label: t`Farm`, icon: Dashboard, alsoOn: ['/printers/$printerId', '/archive'] },
   ];
@@ -143,9 +146,12 @@ export function useNavItems(me: Me): {
     scheduler: {
       label: t`Scheduler`,
       icon: Roadmap,
+      // Print blocks leave with their feature switch; schedules of others need presence.manage.
       items: [
-        { to: '/print-blocks', label: t`Print blocks`, icon: Locked },
-        { to: '/schedules', label: t`Schedules`, icon: Calendar },
+        ...(blocks ? [{ to: '/print-blocks' as const, label: t`Print blocks`, icon: Locked }] : []),
+        ...(can(me, 'presence.manage')
+          ? [{ to: '/schedules' as const, label: t`Schedules`, icon: Calendar }]
+          : []),
       ],
     },
   };
@@ -314,7 +320,7 @@ export function Shell({ me }: { me: Me }) {
               <SideLink key={item.to} item={item} />
             ))}
             <SideFold fold={production.catalog} />
-            <SideFold fold={production.scheduler} />
+            {production.scheduler.items.length > 0 && <SideFold fold={production.scheduler} />}
           </nav>
           {setup.length > 0 && (
             <nav aria-labelledby={setupTitleId} className="flex flex-col gap-0.5">
@@ -356,6 +362,7 @@ export function Shell({ me }: { me: Me }) {
         >
           <ConnectionBanner />
           <HoldBanner />
+          <BlockBanner />
           <Outlet />
         </main>
       </div>

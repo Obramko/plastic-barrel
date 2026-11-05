@@ -14,22 +14,30 @@ import { NumberField } from '../../ui/NumberField.tsx';
 import { PAGE_TAB_CLASS, PAGE_TAB_LIST_CLASS, PAGE_TAB_PANEL_CLASS } from '../../ui/pageTabs.ts';
 import { SegmentedControl, type SegmentedOption } from '../../ui/SegmentedControl.tsx';
 import { TimeZoneField } from '../../ui/TimeZoneField.tsx';
+import { LocationsPanel } from '../locations/LocationsPanel.tsx';
+import { PowerSourcesPanel } from '../power/PowerSourcesPanel.tsx';
 import { BedLevelSettings } from './BedLevelSettings.tsx';
 import { ExternalServices } from './ExternalServices.tsx';
 import { FarmFeaturesForm, FEATURE_KEYS } from './FeaturesForm.tsx';
 import { GitHubTokenForm } from './GitHubTokenForm.tsx';
 import { LightsTab } from './LightsTab.tsx';
 import { FarmPersonalisation, PERSONALISATION_KEYS } from './Personalisation.tsx';
+import { SCHEDULER_TAB_KEYS, SchedulerSettings } from './SchedulerSettings.tsx';
 import { SettingLevels } from './SettingLevels.tsx';
 import { runSave, type SaveState, SettingsForm } from './SettingsForm.tsx';
 import { FARM_SETTINGS_TABS, type FarmSettingsTab } from './settingsTabs.ts';
-import { bounds, useSettingTexts } from './texts.ts';
+import { bounds, SCHEDULER_HELP, useSettingTexts } from './texts.ts';
 
 type FarmSettings = SettingsBody['farm'];
+
+/** The settings of the Print blocks page; the General form leaves them alone too. */
+const BLOCK_SETTING_KEYS = ['blockMarginPct', 'blockMarginMin', 'blockedPrintsCall'] as const;
 
 /** The settings on the Personalisation, Maintenance and Lights tabs; the General form leaves them alone. */
 const ELSEWHERE: ReadonlySet<string> = new Set([
   ...FEATURE_KEYS,
+  ...SCHEDULER_TAB_KEYS,
+  ...BLOCK_SETTING_KEYS,
   ...PERSONALISATION_KEYS,
   ...BED_SETTING_KEYS,
   ...LIGHT_SETTING_KEYS,
@@ -50,7 +58,7 @@ function changed(
 }
 
 function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
-  const { t } = useLingui();
+  const { i18n, t } = useLingui();
   const texts = useSettingTexts();
   const save = useSaveSettings();
   const now = useNow(60 * 60 * 1000);
@@ -165,6 +173,36 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
         incrementLabel={t`A minute more`}
         decrementLabel={t`A minute less`}
         description={texts.coolingHelp}
+      />
+      <NumberField
+        label={t`Bed pre-heat time (minutes)`}
+        value={draft.preheatMin}
+        onChange={(value) => set('preheatMin', value)}
+        {...bounds('preheatMin')}
+        labelAside={<SettingLevels setting="preheatMin" editing="farm" />}
+        incrementLabel={t`A minute more`}
+        decrementLabel={t`A minute less`}
+        description={i18n._(SCHEDULER_HELP.preheatMin)}
+      />
+      <NumberField
+        label={t`Start mesh time (minutes)`}
+        value={draft.startMeshMin}
+        onChange={(value) => set('startMeshMin', value)}
+        {...bounds('startMeshMin')}
+        labelAside={<SettingLevels setting="startMeshMin" editing="farm" />}
+        incrementLabel={t`A minute more`}
+        decrementLabel={t`A minute less`}
+        description={i18n._(SCHEDULER_HELP.startMeshMin)}
+      />
+      <NumberField
+        label={t`Start cost`}
+        value={draft.startCost}
+        onChange={(value) => set('startCost', value)}
+        {...bounds('startCost')}
+        labelAside={<SettingLevels setting="startCost" editing="farm" />}
+        incrementLabel={t`A unit more`}
+        decrementLabel={t`A unit less`}
+        description={t`How much of its power source a printer takes while its bed heats; a big printer may take 2.`}
       />
       <NumberField
         label={texts.offlineLabel}
@@ -380,6 +418,15 @@ export function FarmSettingsView({ tab, onTabChange }: FarmSettingsViewProps) {
                 <Trans>Lights</Trans>
               </Tab>
             )}
+            <Tab id="locations" className={PAGE_TAB_CLASS}>
+              <Trans>Locations</Trans>
+            </Tab>
+            <Tab id="scheduler" className={PAGE_TAB_CLASS}>
+              <Trans>Scheduler</Trans>
+            </Tab>
+            <Tab id="power" className={PAGE_TAB_CLASS}>
+              <Trans>Power</Trans>
+            </Tab>
             <Tab id="external-services" className={PAGE_TAB_CLASS}>
               <Trans>External services</Trans>
             </Tab>
@@ -400,6 +447,15 @@ export function FarmSettingsView({ tab, onTabChange }: FarmSettingsViewProps) {
               <LightsTab farm={settings.data.farm} />
             </TabPanel>
           )}
+          <TabPanel id="locations" className={PAGE_TAB_PANEL_CLASS}>
+            <LocationsPanel farmZone={settings.data.farm.timeZone} />
+          </TabPanel>
+          <TabPanel id="scheduler" className={PAGE_TAB_PANEL_CLASS}>
+            <SchedulerSettings farm={settings.data.farm} />
+          </TabPanel>
+          <TabPanel id="power" className={PAGE_TAB_PANEL_CLASS}>
+            <PowerSourcesPanel />
+          </TabPanel>
           <TabPanel id="external-services" className={PAGE_TAB_PANEL_CLASS}>
             <ExternalServices />
           </TabPanel>

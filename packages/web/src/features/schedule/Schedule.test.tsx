@@ -1,0 +1,217 @@
+import { FakeClock } from '@plastic-barrel/core';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import type { LocationView } from '../../app/locations.ts';
+import { fakeFetch, me, TEST_NOW } from '../../test/fixtures.ts';
+import { renderInApp } from '../../test/render.tsx';
+import { MySchedulePanel } from './MySchedulePanel.tsx';
+import { PeopleSchedulesPage } from './PeopleSchedulesPage.tsx';
+import { QuickChange } from './QuickChange.tsx';
+
+const clock = new FakeClock(TEST_NOW);
+
+const CAT_ROOM: LocationView = {
+  id: '00000000-0000-4000-8000-0000000000a1',
+  name: 'Cat room',
+  timeZone: null,
+  isDefault: true,
+  sort: 0,
+  lastVisitAt: null,
+  powerSourceId: null,
+};
+const ATTIC: LocationView = {
+  ...CAT_ROOM,
+  id: '00000000-0000-4000-8000-0000000000a2',
+  name: 'Attic',
+  isDefault: false,
+  timeZone: 'Europe/London',
+};
+const TABBY = me({ id: '00000000-0000-4000-8000-0000000000aa', username: 'tabby' });
+const PEPPER = '00000000-0000-4000-8000-0000000000ab';
+
+function serve(
+  who = TABBY,
+  extra: (method: string, path: string, body: unknown) => unknown = () => null,
+) {
+  return fakeFetch((method, path, body) => {
+    const answer = extra(method, path, body);
+    if (answer !== null && answer !== undefined)
+      return answer as { status: number; body?: unknown };
+    if (path === '/api/auth/me') return { status: 200, body: who };
+    if (path === '/api/locations') return { status: 200, body: [CAT_ROOM, ATTIC] };
+    if (path.startsWith('/api/schedules/me/')) return { status: 200, body: { weekly: [] } };
+    if (path === '/api/schedules/exceptions') return { status: 200, body: [] };
+    if (path === '/api/presence') return { status: 200, body: [] };
+    if (path === '/api/schedules/week') {
+      return {
+        status: 200,
+        body: {
+          locationId: CAT_ROOM.id,
+          timeZone: 'UTC',
+          from: '2026-10-26',
+          to: '2026-11-01',
+          hours: [{ day: 1, from: '08:00', to: '18:00' }],
+          people: [
+            {
+              userId: TABBY.id,
+              username: 'tabby',
+              weekly: [{ day: 1, from: '13:00', to: '21:30' }],
+              upcomingExceptions: 2,
+            },
+            { userId: PEPPER, username: 'pepper', weekly: [], upcomingExceptions: 0 },
+          ],
+          exceptions: [],
+          presence: [
+            {
+              userId: TABBY.id,
+              username: 'tabby',
+              from: '2026-10-26T13:00:00.000Z',
+              to: '2026-10-26T21:30:00.000Z',
+            },
+          ],
+        },
+      };
+    }
+    if (path === '/api/settings') {
+      return {
+        status: 200,
+        body: {
+          farm: { timeZone: 'UTC', dropInMin: 20 },
+          mine: {},
+          effective: { timeZone: 'UTC', dropInMin: 20 },
+        },
+      };
+    }
+    return { status: 404 };
+  });
+}
+
+describe('my week', () => {
+  it('saves my schedule for the chosen location', async () => {
+    const user = userEvent.setup();
+    const fetch = serve(TABBY, (method, path, body) =>
+      method === 'PUT' && path.startsWith('/api/schedules/me/') ? { status: 200, body } : null,
+    );
+    renderInApp(<MySchedulePanel />, { clock, fetch });
+    await user.click(await screen.findByRole('radio', { name: 'Attic' }));
+    await user.click(await screen.findByRole('radio', { name: 'Rows' }));
+    await user.click(await screen.findByRole('button', { name: 'Add hours on Friday' }));
+    fireEvent.change(screen.getByLabelText('Friday, stretch 1, from'), {
+      target: { value: '22:00' },
+    });
+    fireEvent.change(screen.getByLabelText('Friday, stretch 1, to'), {
+      target: { value: '00:30' },
+    });
+    expect(screen.getByText('until the next day')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: `/api/schedules/me/${ATTIC.id}`,
+        body: { weekly: [{ day: 5, from: '22:00', to: '00:30' }] },
+      }),
+    );
+  });
+
+  it('does not show a week it could not read as an empty one', async () => {
+    renderInApp(<MySchedulePanel />, {
+      clock,
+      fetch: serve(TABBY, (_method, path) =>
+        path.startsWith('/api/schedules/me/') ? { status: 500 } : null,
+      ),
+    });
+    expect(await screen.findByText('Could not load your schedule.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+  });
+
+  it('opens a day of the tracks for its hours', async () => {
+    const user = userEvent.setup();
+    renderInApp(<MySchedulePanel />, { clock, fetch: serve() });
+    await user.click(await screen.findByRole('radio', { name: 'Tracks' }));
+    await user.click(await screen.findByRole('button', { name: /Monday: not here/ }));
+    expect(await screen.findByRole('dialog', { name: 'Monday' })).toBeInTheDocument();
+  });
+});
+
+describe('exceptions', () => {
+  it('keeps an exception whose new date the server refuses', async () => {
+    const user = userEvent.setup();
+    const row = {
+      id: '00000000-0000-4000-8000-0000000000d9',
+      locationId: CAT_ROOM.id,
+      userId: TABBY.id,
+      date: '2026-11-07',
+      kind: 'off',
+      from: null,
+      to: null,
+      avoidRunouts: false,
+    };
+    const fetch = serve(TABBY, (method, path) => {
+      if (path === '/api/schedules/exceptions' && method === 'GET')
+        return { status: 200, body: [row] };
+      if (path === '/api/schedules/exceptions' && method === 'POST') {
+        return { status: 400, body: { code: 'invalid_request', error: 'no' } };
+      }
+      return null;
+    });
+    renderInApp(<MySchedulePanel />, { clock, fetch });
+    await user.click(await screen.findByRole('button', { name: /Change the exception on/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Change exception' });
+    fireEvent.change(within(dialog).getByLabelText(/Date/), { target: { value: '2026-11-08' } });
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await within(dialog).findByRole('alert');
+    expect(fetch.calls.some((call) => call.method === 'DELETE')).toBe(false);
+  });
+});
+
+describe('quick changes', () => {
+  it('posts stay_until with the typed time', async () => {
+    const user = userEvent.setup();
+    const fetch = serve(TABBY, (method, path) =>
+      method === 'POST' && path === '/api/presence/changes'
+        ? { status: 201, body: { ids: ['x'] } }
+        : null,
+    );
+    renderInApp(<QuickChange locationId={CAT_ROOM.id} zone="UTC" />, { clock, fetch });
+    await user.click(await screen.findByRole('button', { name: 'Staying until…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Staying until' });
+    const until = within(dialog).getByRole('textbox', { name: /Until/ });
+    await user.clear(until);
+    await user.type(until, '23:55');
+    await user.click(within(dialog).getByRole('button', { name: 'Announce' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'POST',
+        path: '/api/presence/changes',
+        body: { kind: 'stay_until', locationId: CAT_ROOM.id, until: '2026-10-26T23:55:00.000Z' },
+      }),
+    );
+  });
+
+  it('a drop-in asks how long, with the farm’s drop-in as the default', async () => {
+    const user = userEvent.setup();
+    renderInApp(<QuickChange locationId={CAT_ROOM.id} zone="UTC" />, { clock, fetch: serve() });
+    await user.click(await screen.findByRole('button', { name: 'Dropping by…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Dropping by' });
+    expect(await within(dialog).findByRole('textbox', { name: /For how long/ })).toHaveValue('20');
+  });
+});
+
+describe('the schedules page', () => {
+  it('needs presence.manage', async () => {
+    renderInApp(<PeopleSchedulesPage />, { clock, fetch: serve(TABBY) });
+    expect(await screen.findByText(/needs the presence\.manage permission/)).toBeInTheDocument();
+  });
+
+  it('shows everyone’s week with the staffed hours and a people list', async () => {
+    const manager = me({ ...TABBY, permissions: [...TABBY.permissions, 'presence.manage'] });
+    renderInApp(<PeopleSchedulesPage />, { clock, fetch: serve(manager) });
+    const people = await screen.findByRole('region', { name: 'People' });
+    expect(await within(people).findByText('tabby')).toBeInTheDocument();
+    expect(within(people).getByText('2 exceptions')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /tabby, Mon, Oct 26: 13:00–21:30/ }),
+    ).toBeInTheDocument();
+  });
+});

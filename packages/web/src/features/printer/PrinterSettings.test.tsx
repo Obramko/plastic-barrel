@@ -15,6 +15,7 @@ import {
   me,
   printer,
   TEST_NOW,
+  timingLevels,
   visitResponse,
 } from '../../test/fixtures.ts';
 
@@ -80,6 +81,7 @@ function serve(
       'printer',
     ),
     ...lightLevels({}, 'printer'),
+    ...timingLevels({}, 'printer'),
     coolingMin: {
       value: own.coolingMin ?? options.profileCoolingMin ?? 30,
       from:

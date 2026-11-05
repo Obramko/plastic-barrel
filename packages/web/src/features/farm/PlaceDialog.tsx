@@ -1,18 +1,24 @@
 import { Trans, useLingui } from '@lingui/react/macro';
+import { useQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { Form } from 'react-aria-components';
-import type { Place, PrinterView } from '../../app/api.ts';
+import { type Place, type PrinterView, useApi } from '../../app/api.ts';
+import { locationsQuery, powerSourcesQuery } from '../../app/locations.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
 import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
+import { Select } from '../../ui/Select.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { differs, useUnsavedChanges } from '../../ui/unsavedChanges.tsx';
 import { type PlaceFields, useFarmChanges } from './farmChanges.ts';
 
 /** The largest grid a place may have, as the API allows. */
 export const MAX_PLACE_SIZE = 20;
+
+/** The id the power source select uses for "follow the location". */
+const FOLLOW = 'follow';
 
 export type PlaceDialogTarget = { kind: 'add' } | { kind: 'edit'; place: Place };
 
@@ -39,12 +45,22 @@ function PlaceForm({
   const [kind, setKind] = useState<Place['kind']>(editing?.kind ?? 'rack');
   const [rows, setRows] = useState(editing?.rows ?? 1);
   const [columns, setColumns] = useState(editing?.columns ?? 1);
+  const api = useApi();
+  const locations = useQuery(locationsQuery(api)).data ?? [];
+  const sources = useQuery(powerSourcesQuery(api)).data ?? [];
+  const [chosenLocation, setLocation] = useState<string | null>(editing?.locationId ?? null);
+  const locationId = chosenLocation ?? locations.find((location) => location.isDefault)?.id ?? null;
+  const [source, setSource] = useState(editing?.powerSourceId ?? FOLLOW);
+  const here = sources.filter((entry) => entry.locationId === locationId);
+  const followed = here.find(
+    (entry) => entry.id === locations.find((location) => location.id === locationId)?.powerSourceId,
+  );
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [loaded] = useState(() => ({ name, kind, rows, columns }));
+  const [loaded] = useState(() => ({ name, kind, rows, columns, chosenLocation, source }));
   const formRef = useRef<HTMLFormElement>(null);
   const unsaved = useUnsavedChanges({
-    isDirty: differs({ name, kind, rows, columns }, loaded),
+    isDirty: differs({ name, kind, rows, columns, chosenLocation, source }, loaded),
     onSave: save,
     formRef,
   });
@@ -53,7 +69,20 @@ function PlaceForm({
   async function save(): Promise<boolean> {
     setPending(true);
     setError(null);
-    const fields: PlaceFields = { name: name.trim(), kind, rows, columns };
+    const fields: PlaceFields = {
+      name: name.trim(),
+      kind,
+      rows,
+      columns,
+      ...(locationId === null || locationId === editing?.locationId ? {} : { locationId }),
+      // Without a source to pick the field is not shown, and a place keeps none.
+      ...(here.length === 0 && editing?.powerSourceId == null
+        ? {}
+        : {
+            powerSourceId:
+              source === FOLLOW || !here.some((entry) => entry.id === source) ? null : source,
+          }),
+    };
     const problem =
       editing === null
         ? await changes.createPlace(fields)
@@ -84,6 +113,35 @@ function PlaceForm({
           description={t`As you call it on the farm, such as "Window sill".`}
           validate={(value) => (value.trim() === '' ? t`Give the place a name.` : null)}
         />
+        {locations.length > 0 && locationId !== null && (
+          <Select
+            label={t`Location`}
+            layout="stacked"
+            value={locationId}
+            onChange={setLocation}
+            options={locations.map((location) => ({ id: location.id, label: location.name }))}
+            description={t`The place’s printers follow this location’s clock and people.`}
+          />
+        )}
+        {here.length > 0 && (
+          <Select
+            label={t`Power source`}
+            layout="stacked"
+            value={here.some((entry) => entry.id === source) ? source : FOLLOW}
+            onChange={setSource}
+            options={[
+              {
+                id: FOLLOW,
+                label:
+                  followed === undefined
+                    ? t`Follow the location: no source`
+                    : t`Follow the location: ${followed.name}`,
+              },
+              ...here.map((entry) => ({ id: entry.id, label: entry.name })),
+            ]}
+            description={t`Set one here for a source that feeds only this place.`}
+          />
+        )}
         <SegmentedControl
           label={t`Kind`}
           layout="stacked"
@@ -128,7 +186,7 @@ function PlaceForm({
 
 export interface PlaceDialogProps {
   target: PlaceDialogTarget | null;
-  /** The farm's printers, to name the ones a smaller place would leave out. */
+  /** The farm’s printers, to name the ones a smaller place would leave out. */
   printers: PrinterView[];
   onClose: () => void;
 }

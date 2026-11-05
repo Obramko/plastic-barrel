@@ -62,7 +62,7 @@ interface OutsideHold {
  * Whether the printer's beds draw full power: every bed that reports its duty cycle above half,
  * or, without readings, a bed more than two degrees below a target that is set (C1).
  */
-function drawsFullPower(snapshot: PrinterSnapshot): boolean {
+export function drawsFullPower(snapshot: PrinterSnapshot): boolean {
   const beds = snapshot.heaters.filter((heater) => heater.kind === 'bed');
   if (snapshot.connection !== 'online' || beds.length === 0) return false;
   if (beds.every((bed) => bed.power !== null)) {

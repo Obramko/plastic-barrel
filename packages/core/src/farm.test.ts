@@ -942,17 +942,17 @@ describe('FarmRuntime', () => {
     expect(published.map((view) => view.name)).toEqual(['Mittens']);
   });
 
-  it('publishes a printer again when its power source or start cost changes', async () => {
+  it('publishes a printer again when its power source changes', async () => {
     const { store, hooks, farm } = await setup([printer('a')]);
     expect(farm.view('a')?.power).toBeNull();
     const published: PrinterView[] = [];
     hooks.printerUpdated.tapPromise('test', async (view) => {
       published.push(view);
     });
-    const power = { sourceId: 's1', sourceName: 'Shelf circuit', cost: 2 };
+    const power = { sourceId: 's1', sourceName: 'Shelf circuit', from: 'printer' as const };
     store.printers = [printer('a', { power })];
     await farm.refresh('a');
-    expect(farm.view('a')?.power).toEqual(power);
+    expect(farm.view('a')?.power).toEqual({ ...power, cost: 1 });
     store.printers = [printer('a', { power: { ...power, sourceName: 'Cat shelf' } })];
     await farm.refresh('a');
     await farm.refresh('a');

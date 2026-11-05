@@ -195,6 +195,7 @@ erDiagram
     integer sort
     timestamptz last_visit_at
     timestamptz created_at
+    uuid power_source_id FK
   }
   named_colours {
     uuid id PK
@@ -293,6 +294,7 @@ erDiagram
     integer sort
     timestamptz created_at
     uuid location_id FK
+    uuid power_source_id FK
   }
   plate_version_parts {
     uuid version_id PK,FK
@@ -433,7 +435,6 @@ erDiagram
     text_array hidden_temperature_series
     text_array hidden_cameras
     uuid power_source_id FK
-    integer start_cost
     jsonb manual_filament
     text spoolman_spool_id
     timestamptz archived_at
@@ -574,6 +575,7 @@ erDiagram
   printers |o--o{ light_modes : "printer_id"
   shared_lights |o--o{ light_modes : "shared_light_id"
   locations ||--o{ location_hours : "location_id"
+  power_sources |o--o{ locations : "power_source_id"
   notifications ||--o{ notification_reads : "notification_id"
   users ||--o{ notification_reads : "user_id"
   printers |o--o{ notifications : "printer_id"
@@ -594,6 +596,7 @@ erDiagram
   locations ||--o{ person_schedules : "location_id"
   users ||--o{ person_schedules : "user_id"
   locations ||--o{ places : "location_id"
+  power_sources |o--o{ places : "power_source_id"
   parts ||--o{ plate_version_parts : "part_id"
   plate_versions ||--o{ plate_version_parts : "version_id"
   parts ||--o{ plate_version_roles : "part_id"
@@ -1035,8 +1038,10 @@ Sites of the farm (spec 3.1, 5.1.7), each with its own places, printers, schedul
 | `sort` | `integer` | no | `0` | Order in lists; lower comes first. |
 | `last_visit_at` | `timestamp with time zone` | yes |  | The last time a person acted at this location (spec 2.1.8); null before the first visit. |
 | `created_at` | `timestamp with time zone` | no | `now()` | When the location was created. |
+| `power_source_id` | `uuid` | yes |  | The power source of every printer at the location that has none of its own and stands in no place with one; null for none. It must be one of the location’s sources. |
 
 - Primary key: `id`
+- `power_source_id` → [`power_sources`](#power_sources)`.id` (on delete no action)
 - Referenced by: [`location_hours`](#location_hours)`.location_id`, [`on_my_way`](#on_my_way)`.location_id`, [`person_schedules`](#person_schedules)`.location_id`, [`places`](#places)`.location_id`, [`power_sources`](#power_sources)`.location_id`, [`presence_changes`](#presence_changes)`.location_id`, [`schedule_exceptions`](#schedule_exceptions)`.location_id`
 
 ## named_colours
@@ -1251,9 +1256,11 @@ A named spot where printers stand: a rack, a table or the floor, with a grid of 
 | `sort` | `integer` | no | `0` | Order of the place in lists; lower comes first. |
 | `created_at` | `timestamp with time zone` | no | `now()` | When the place was added. |
 | `location_id` | `uuid` | no |  | The location the place is at; its printers belong to that location. |
+| `power_source_id` | `uuid` | yes |  | The power source of the printers in the place that have none of their own; null to follow the location. It must be a source of the place’s location. |
 
 - Primary key: `id`
 - `location_id` → [`locations`](#locations)`.id` (on delete no action)
+- `power_source_id` → [`power_sources`](#power_sources)`.id` (on delete no action)
 - Check: `CHECK (((columns >= 1) AND (columns <= 20)))`
 - Check: `CHECK ((kind = ANY (ARRAY['rack'::text, 'table'::text, 'floor'::text])))`
 - Check: `CHECK (((rows >= 1) AND (rows <= 20)))`
@@ -1359,7 +1366,7 @@ A circuit or outlet group of a location that limits how many printers heat at on
 - Primary key: `id`
 - `location_id` → [`locations`](#locations)`.id` (on delete cascade)
 - Check: `CHECK ((capacity > 0))`
-- Referenced by: [`printers`](#printers)`.power_source_id`
+- Referenced by: [`locations`](#locations)`.power_source_id`, [`places`](#places)`.power_source_id`, [`printers`](#printers)`.power_source_id`
 
 ## presence_changes
 
@@ -1524,8 +1531,7 @@ A printer the farm manages, reached through one adapter.
 | `finished_at` | `timestamp with time zone` | yes |  | When the manager saw the last print end and leave its plate to clear, so cooling before clearing survives a restart; null when no end is known, as for prints that ended before it was recorded. |
 | `hidden_temperature_series` | `text[]` | no | `'{}'::text[]` | Heaters and sensors, by their key in the temperature history (such as heater_bed or mcu), that the printer page leaves off its temperature chart for everyone; empty to show all. |
 | `hidden_cameras` | `text[]` | no | `'{}'::text[]` | Cameras, by the name the printer gives them, that the printer page leaves out for everyone; empty to show all. A camera the printer adds later is shown. |
-| `power_source_id` | `uuid` | yes |  | The power source the printer draws from while it heats; null for none, and the printer then has no power limit. A source in use cannot be deleted. |
-| `start_cost` | `integer` | no | `1` | Units of the power source the printer holds while it heats (spec 4.4); at least 1. |
+| `power_source_id` | `uuid` | yes |  | The printer’s own power source; null to follow its place, then its location, and with none of them the printer has no power limit. A source in use cannot be deleted. |
 | `manual_filament` | `jsonb` | yes |  | A filament a person entered by hand for a printer without Spoolman (I18): `{ material, colour, remainingG, initialG }`, grams null when unknown; it wins over the Spoolman spool. Null for none. |
 | `spoolman_spool_id` | `text` | yes |  | The Spoolman spool last active on the printer, as the manager bound it ("spool replaced", spec 4.5.5) or Spoolman reported it; kept so no other printer is given that spool while this one is away. Null for none. |
 | `archived_at` | `timestamp with time zone` | yes |  | When the printer was archived; null while it is active. |
@@ -1542,7 +1548,6 @@ A printer the farm manages, reached through one adapter.
 - Check: `CHECK ((place_column >= 0))`
 - Check: `CHECK ((place_row >= 0))`
 - Check: `CHECK ((((place_row IS NULL) = (place_column IS NULL)) AND ((place_id IS NULL) OR (place_row IS NOT NULL))))`
-- Check: `CHECK ((start_cost > 0))`
 - Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`
 
 ## products

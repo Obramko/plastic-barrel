@@ -80,6 +80,7 @@ describe('settings registry', () => {
       deadlineMarginPct: 20,
       preheatMin: 10,
       startMeshMin: 3,
+      startCost: 1,
       dropInMin: 20,
       spoolChangeMinS: 120,
       spoolChangeMaxS: 300,
@@ -94,6 +95,7 @@ describe('settings registry', () => {
       lightColour: '#ffffff',
       colourMatchDeltaE: 5,
       stockFeature: 'on',
+      printBlocksFeature: 'on',
     });
   });
 
@@ -216,6 +218,7 @@ describe('settings registry', () => {
       'reservationMinSavingMin',
       'preheatMin',
       'startMeshMin',
+      'startCost',
       'lightAuto',
       'lightIdleMin',
       'lightOnDelayS',
@@ -710,8 +713,12 @@ describe('the scheduler settings', () => {
     expect(isValidSetting('stockFeature', 'auto')).toBe(false);
   });
 
-  it('preheatMin may be set on a profile and not on a model', () => {
-    expect(SETTINGS.preheatMin.scopes).toEqual(['farm', 'profile', 'printer']);
+  it('preheatMin, startMeshMin and startCost sit on the catalog scale', () => {
+    expect(SETTINGS.preheatMin.scopes).toEqual(['farm', 'model', 'profile', 'printer']);
+    expect(SETTINGS.startMeshMin.scopes).toEqual(['farm', 'model', 'profile', 'printer']);
+    expect(SETTINGS.startCost.scopes).toEqual(['farm', 'model', 'profile', 'printer']);
+    expect(SETTINGS.startCost.default).toBe(1);
+    expect(isValidSetting('startCost', 0)).toBe(false);
     expect(isValidSetting('preheatMin', 0)).toBe(false);
     expect(isValidSetting('preheatMin', 60)).toBe(true);
   });

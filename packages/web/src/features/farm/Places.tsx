@@ -1,4 +1,4 @@
-import { ChevronDown } from '@carbon/icons-react';
+import { ChevronDown, Location as LocationIcon } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 import {
@@ -9,9 +9,10 @@ import {
 } from '@plastic-barrel/core';
 import { useQuery } from '@tanstack/react-query';
 import { type CSSProperties, Fragment, type ReactNode, useId, useState } from 'react';
-import { Button } from 'react-aria-components';
+import { Button, Heading } from 'react-aria-components';
 import { type Place, type PrinterView, useApi } from '../../app/api.ts';
 import type { Device } from '../../app/device.ts';
+import { locationsQuery } from '../../app/locations.ts';
 import { modelsQuery, profilesQuery } from '../../app/models.ts';
 import { InGroupContext } from '../../ui/FieldLabel.tsx';
 import { Section } from '../../ui/Section.tsx';
@@ -303,6 +304,8 @@ interface BlockProps {
   initiallyOpen: boolean;
   /** Each printer's model name, for large cards. */
   models: ReadonlyMap<string, string>;
+  /** Under a location heading the place's own heading is one level lower. */
+  nested?: boolean;
 }
 
 /**
@@ -370,7 +373,7 @@ function PlaceBlock(props: BlockProps) {
       className={`flex min-w-0 max-w-full flex-col ${device === 'computer' ? 'gap-2' : 'gap-3'} ${style === 'tablePlaces' ? 'w-full' : ''}`}
     >
       {device === 'computer' ? (
-        <h3 className="m-0 font-semibold text-label">
+        <Heading level={props.nested ? 4 : 3} className="m-0 font-semibold text-label">
           <Button
             aria-expanded={open}
             aria-controls={bodyId}
@@ -393,7 +396,7 @@ function PlaceBlock(props: BlockProps) {
               <span>{summary}</span>
             )}
           </Button>
-        </h3>
+        </Heading>
       ) : (
         <Button
           aria-expanded={open}
@@ -485,6 +488,7 @@ export function Places({
     .sort((a, b) => a.name.localeCompare(b.name));
   const grids = placeGrids(places, placed);
   const unplacedText = t`Unplaced`;
+  const locations = useQuery(locationsQuery(useApi())).data ?? [];
 
   let content: ReactNode;
   if (style === 'table') {
@@ -533,9 +537,9 @@ export function Places({
         : style === 'small'
           ? 'flex flex-col gap-4 desk:flex-row desk:flex-wrap desk:items-start desk:gap-x-8 desk:gap-y-6'
           : 'flex flex-col gap-4 desk:flex-row desk:flex-wrap desk:items-start desk:gap-x-12 desk:gap-y-8';
-    content = (
+    const drawn = (list: typeof blocks, nested: boolean) => (
       <div data-style={style} className={layout}>
-        {blocks.map((block, index) => (
+        {list.map((block) => (
           <PlaceBlock
             // A new setting, or another kind of screen, opens the places the way it says.
             key={`${block.id}:${device}:${display.places}`}
@@ -548,12 +552,47 @@ export function Places({
             needsYou={needsYou}
             style={style}
             device={device}
-            initiallyOpen={startsOpen(display.places, index)}
+            initiallyOpen={startsOpen(display.places, blocks.indexOf(block))}
             models={models}
+            nested={nested}
           />
         ))}
       </div>
     );
+    if (locations.length < 2) {
+      content = drawn(blocks, false);
+    } else {
+      // With two locations or more the places fold under their location (plan Task 0.4).
+      const defaultId = locations.find((location) => location.isDefault)?.id;
+      const locationOf = (block: (typeof blocks)[number]) =>
+        block.kind === 'unplaced'
+          ? defaultId
+          : places.find((place) => place.id === block.id)?.locationId;
+      content = (
+        <div className="flex flex-col gap-6">
+          {locations.map((location) => {
+            const own = blocks.filter((block) => locationOf(block) === location.id);
+            if (own.length === 0) return null;
+            return (
+              <section
+                key={location.id}
+                aria-label={location.name}
+                className="flex min-w-0 flex-col gap-3"
+              >
+                <h3 className="m-0 flex flex-wrap items-baseline gap-2 font-semibold text-label">
+                  <LocationIcon size={16} aria-hidden="true" className="self-center text-brass" />
+                  {location.name}
+                  {location.timeZone !== null && (
+                    <span className="font-normal text-meta text-muted">{location.timeZone}</span>
+                  )}
+                </h3>
+                {drawn(own, true)}
+              </section>
+            );
+          })}
+        </div>
+      );
+    }
   }
 
   return (

@@ -31,7 +31,16 @@ export const LIGHT_SETTING_KEYS = [
 ] as const satisfies readonly SettingKey[];
 export type LightSettingKey = (typeof LIGHT_SETTING_KEYS)[number];
 /** The settings a model, a profile and a printer may set for themselves. */
-export type OwnSettingKey = 'coolingMin' | 'offlineNotifyMin' | BedSettingKey | LightSettingKey;
+export type OwnSettingKey =
+  | 'coolingMin'
+  | 'offlineNotifyMin'
+  | 'preheatMin'
+  | 'startMeshMin'
+  | 'hostTemperatureLimitC'
+  | 'mcuTemperatureLimitC'
+  | 'startCost'
+  | BedSettingKey
+  | LightSettingKey;
 /** A model's, a profile's or a printer's own values; null inherits. */
 export type OwnValues = { [K in OwnSettingKey]: Settings[K] | null };
 /** The levels a form sets its own values at. */
@@ -44,6 +53,11 @@ export type OwnInherited = {
 export const OWN_SETTING_KEYS: readonly OwnSettingKey[] = [
   'coolingMin',
   'offlineNotifyMin',
+  'preheatMin',
+  'startMeshMin',
+  'hostTemperatureLimitC',
+  'mcuTemperatureLimitC',
+  'startCost',
   ...BED_SETTING_KEYS,
   ...LIGHT_SETTING_KEYS,
 ];

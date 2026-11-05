@@ -1,10 +1,12 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import type { Clock, FarmRuntime } from '@plastic-barrel/core';
-import { type PlaceRepository, PlaceRuleError } from '@plastic-barrel/db';
+import { type PlaceRepository, PlaceRuleError, PowerSourceRuleError } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { type ErrorCode, fail } from '../errors.ts';
+import type { PrintBlocks } from '../print-blocks.ts';
 import { DisplayName, ErrorBody, IdParams, MAX_PLACE_SIZE, Place, PlaceKind } from '../schemas.ts';
+import { powerSourceRuleBody } from './power-sources.ts';
 
 const NotFound = fail('place_not_found', 'No such place');
 
@@ -34,10 +36,21 @@ const LocationId = Type.String({
     'The location the place is at; a new place goes to the default location when it is left out.',
 });
 
+const PowerSourceId = Type.Union([Type.Null(), Type.String({ format: 'uuid' })], {
+  description:
+    'A power source of the place’s location for its printers that have none of their own ' +
+    '(400 `power_source_other_location` for another location’s); `null` follows the location.',
+});
+
 /** Named spots where printers stand: racks, tables, the floor (spec 3.1a, ADR 0011). */
 export function placeRoutes(
   app: FastifyInstance,
-  deps: { clock: Clock; farm: FarmRuntime; places: PlaceRepository },
+  deps: {
+    clock: Clock;
+    farm: FarmRuntime;
+    places: PlaceRepository;
+    blocks: Pick<PrintBlocks, 'featureOn' | 'load'>;
+  },
 ): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
   const tags = ['places'];
@@ -64,6 +77,7 @@ export function placeRoutes(
           columns: Size,
           sort: Type.Optional(Sort),
           locationId: Type.Optional(LocationId),
+          powerSourceId: Type.Optional(PowerSourceId),
         }),
         response: { 201: Place, 400: ErrorBody },
       },
@@ -75,6 +89,9 @@ export function placeRoutes(
         // A rule refuses only a location that does not exist.
         if (error instanceof PlaceRuleError) {
           return reply.code(400).send(fail(placeRuleCode(error), error.message));
+        }
+        if (error instanceof PowerSourceRuleError) {
+          return reply.code(400).send(powerSourceRuleBody(error));
         }
         throw error;
       }
@@ -98,6 +115,7 @@ export function placeRoutes(
           columns: Type.Optional(Size),
           sort: Type.Optional(Sort),
           locationId: Type.Optional(LocationId),
+          powerSourceId: Type.Optional(PowerSourceId),
         }),
         response: { 200: Place, 400: ErrorBody, 404: ErrorBody },
       },
@@ -113,6 +131,9 @@ export function placeRoutes(
         if (error instanceof PlaceRuleError) {
           return reply.code(400).send(fail(placeRuleCode(error), error.message));
         }
+        if (error instanceof PowerSourceRuleError) {
+          return reply.code(400).send(powerSourceRuleBody(error));
+        }
         throw error;
       }
     },
@@ -126,14 +147,18 @@ export function placeRoutes(
         tags,
         description:
           'Deletes a place. Its printers stay and have no place until they are moved. A place with ' +
-          'an open print block cannot be deleted (409 `place_has_blocks`); lift the block first.',
+          'an open print block cannot be deleted (409 `place_has_blocks`); lift the block first. ' +
+          'While the print blocks feature is off its blocks are lifted with it.',
         params: IdParams,
         response: { 204: Type.Null(), 404: ErrorBody, 409: ErrorBody },
       },
     },
     async (request, reply) => {
       try {
-        if (!(await deps.places.delete(request.params.id, deps.clock.now()))) {
+        // With print blocks off nobody can lift a block by hand, so the delete lifts it.
+        await deps.blocks.load();
+        const liftBlocks = !deps.blocks.featureOn();
+        if (!(await deps.places.delete(request.params.id, deps.clock.now(), { liftBlocks }))) {
           return reply.code(404).send(NotFound);
         }
       } catch (error) {

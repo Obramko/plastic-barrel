@@ -955,6 +955,8 @@ export interface paths {
                                 sourceId: string;
                                 sourceName: string;
                                 cost: number;
+                                /** @description Where the source is set: on the printer itself, else on its place, else on its location. */
+                                from: "printer" | "place" | "location";
                             } | null;
                             profileId: string | null;
                             photo: {
@@ -1134,10 +1136,8 @@ export interface paths {
                         } | null;
                         /** @description The printer’s profile (spec 3.2b); null for none. */
                         profileId?: string | null;
-                        /** @description The power source the printer draws from while it heats (`GET /api/power-sources`); null for none, which means no limit. It must be in the printer’s location (400 `power_source_other_location`). */
+                        /** @description The printer’s own power source while it heats (`GET /api/power-sources`); null follows its place, then its location, and with none of them the printer has no limit. It must be in the printer’s location (400 `power_source_other_location`). The start cost is the setting `startCost` (`/api/printers/:id/settings`). */
                         powerSourceId?: null | string;
-                        /** @description Units of the power source the printer holds while it heats; 1 when left out. */
-                        startCost?: number;
                     };
                 };
             };
@@ -1167,6 +1167,8 @@ export interface paths {
                                 sourceId: string;
                                 sourceName: string;
                                 cost: number;
+                                /** @description Where the source is set: on the printer itself, else on its place, else on its location. */
+                                from: "printer" | "place" | "location";
                             } | null;
                             profileId: string | null;
                             photo: {
@@ -1423,6 +1425,8 @@ export interface paths {
                                 sourceId: string;
                                 sourceName: string;
                                 cost: number;
+                                /** @description Where the source is set: on the printer itself, else on its place, else on its location. */
+                                from: "printer" | "place" | "location";
                             } | null;
                             profileId: string | null;
                             photo: {
@@ -1598,7 +1602,7 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        /** @description Deletes an archived printer for good (`POST /api/printers/{id}/archive` archives one). Its log, bed measurements, configuration backups, settings, photo and own lights go with it; stored files nothing else uses are removed. Notifications about it stay, with the printer’s name but no printer. 409 `not_archived` for a printer that is still on the farm; 409 `printer_has_blocks` while an open print block is set on it (lift the block first); 404 `printer_not_found` for no such printer. */
+        /** @description Deletes an archived printer for good (`POST /api/printers/{id}/archive` archives one). Its log, bed measurements, configuration backups, settings, photo and own lights go with it; stored files nothing else uses are removed. Notifications about it stay, with the printer’s name but no printer. 409 `not_archived` for a printer that is still on the farm; 409 `printer_has_blocks` while an open print block is set on it (lift the block first; while the print blocks feature is off its blocks are lifted with it); 404 `printer_not_found` for no such printer. */
         delete: {
             parameters: {
                 query?: never;
@@ -1679,10 +1683,8 @@ export interface paths {
                         } | null;
                         /** @description The printer’s profile (spec 3.2b); null for none. */
                         profileId?: string | null;
-                        /** @description The power source the printer draws from while it heats (`GET /api/power-sources`); null for none, which means no limit. It must be in the printer’s location (400 `power_source_other_location`). */
+                        /** @description The printer’s own power source while it heats (`GET /api/power-sources`); null follows its place, then its location, and with none of them the printer has no limit. It must be in the printer’s location (400 `power_source_other_location`). The start cost is the setting `startCost` (`/api/printers/:id/settings`). */
                         powerSourceId?: null | string;
-                        /** @description Units of the power source the printer holds while it heats; 1 when left out. */
-                        startCost?: number;
                     };
                 };
             };
@@ -1712,6 +1714,8 @@ export interface paths {
                                 sourceId: string;
                                 sourceName: string;
                                 cost: number;
+                                /** @description Where the source is set: on the printer itself, else on its place, else on its location. */
+                                from: "printer" | "place" | "location";
                             } | null;
                             profileId: string | null;
                             photo: {
@@ -2448,6 +2452,8 @@ export interface paths {
                                 sourceId: string;
                                 sourceName: string;
                                 cost: number;
+                                /** @description Where the source is set: on the printer itself, else on its place, else on its location. */
+                                from: "printer" | "place" | "location";
                             } | null;
                             profileId: string | null;
                             photo: {
@@ -2727,6 +2733,8 @@ export interface paths {
                                 sourceId: string;
                                 sourceName: string;
                                 cost: number;
+                                /** @description Where the source is set: on the printer itself, else on its place, else on its location. */
+                                from: "printer" | "place" | "location";
                             } | null;
                             profileId: string | null;
                             photo: {
@@ -2955,6 +2963,8 @@ export interface paths {
                                 sourceId: string;
                                 sourceName: string;
                                 cost: number;
+                                /** @description Where the source is set: on the printer itself, else on its place, else on its location. */
+                                from: "printer" | "place" | "location";
                             } | null;
                             profileId: string | null;
                             photo: {
@@ -3186,6 +3196,8 @@ export interface paths {
                                 sourceId: string;
                                 sourceName: string;
                                 cost: number;
+                                /** @description Where the source is set: on the printer itself, else on its place, else on its location. */
+                                from: "printer" | "place" | "location";
                             } | null;
                             profileId: string | null;
                             photo: {
@@ -3417,6 +3429,8 @@ export interface paths {
                                 sourceId: string;
                                 sourceName: string;
                                 cost: number;
+                                /** @description Where the source is set: on the printer itself, else on its place, else on its location. */
+                                from: "printer" | "place" | "location";
                             } | null;
                             profileId: string | null;
                             photo: {
@@ -3646,6 +3660,8 @@ export interface paths {
                                 sourceId: string;
                                 sourceName: string;
                                 cost: number;
+                                /** @description Where the source is set: on the printer itself, else on its place, else on its location. */
+                                from: "printer" | "place" | "location";
                             } | null;
                             profileId: string | null;
                             photo: {
@@ -3875,6 +3891,8 @@ export interface paths {
                                 sourceId: string;
                                 sourceName: string;
                                 cost: number;
+                                /** @description Where the source is set: on the printer itself, else on its place, else on its location. */
+                                from: "printer" | "place" | "location";
                             } | null;
                             profileId: string | null;
                             photo: {
@@ -4281,6 +4299,8 @@ export interface paths {
                                 sourceId: string;
                                 sourceName: string;
                                 cost: number;
+                                /** @description Where the source is set: on the printer itself, else on its place, else on its location. */
+                                from: "printer" | "place" | "location";
                             } | null;
                             profileId: string | null;
                             photo: {
@@ -5827,6 +5847,8 @@ export interface paths {
                             sort: number;
                             /** @description The location the place is at. */
                             locationId: string;
+                            /** @description The power source of the printers in the place that have none of their own; `null` follows the location. */
+                            powerSourceId: string | null;
                             /** Format: date-time */
                             createdAt: string;
                         }[];
@@ -5856,6 +5878,8 @@ export interface paths {
                          * @description The location the place is at; a new place goes to the default location when it is left out.
                          */
                         locationId?: string;
+                        /** @description A power source of the place’s location for its printers that have none of their own (400 `power_source_other_location` for another location’s); `null` follows the location. */
+                        powerSourceId?: null | string;
                     };
                 };
             };
@@ -5875,6 +5899,8 @@ export interface paths {
                             sort: number;
                             /** @description The location the place is at. */
                             locationId: string;
+                            /** @description The power source of the printers in the place that have none of their own; `null` follows the location. */
+                            powerSourceId: string | null;
                             /** Format: date-time */
                             createdAt: string;
                         };
@@ -5915,7 +5941,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** @description Deletes a place. Its printers stay and have no place until they are moved. A place with an open print block cannot be deleted (409 `place_has_blocks`); lift the block first. */
+        /** @description Deletes a place. Its printers stay and have no place until they are moved. A place with an open print block cannot be deleted (409 `place_has_blocks`); lift the block first. While the print blocks feature is off its blocks are lifted with it. */
         delete: {
             parameters: {
                 query?: never;
@@ -5996,6 +6022,8 @@ export interface paths {
                          * @description The location the place is at; a new place goes to the default location when it is left out.
                          */
                         locationId?: string;
+                        /** @description A power source of the place’s location for its printers that have none of their own (400 `power_source_other_location` for another location’s); `null` follows the location. */
+                        powerSourceId?: null | string;
                     };
                 };
             };
@@ -6015,6 +6043,8 @@ export interface paths {
                             sort: number;
                             /** @description The location the place is at. */
                             locationId: string;
+                            /** @description The power source of the printers in the place that have none of their own; `null` follows the location. */
+                            powerSourceId: string | null;
                             /** Format: date-time */
                             createdAt: string;
                         };
@@ -6093,6 +6123,8 @@ export interface paths {
                             sort: number;
                             /** @description When someone last went to the farm at this location, or `null`. */
                             lastVisitAt: string | null;
+                            /** @description The power source of the location’s printers that have none of their own and stand in no place with one; `null` for none, and such printers have no power limit. */
+                            powerSourceId: string | null;
                         }[];
                     };
                 };
@@ -6135,6 +6167,8 @@ export interface paths {
                             sort: number;
                             /** @description When someone last went to the farm at this location, or `null`. */
                             lastVisitAt: string | null;
+                            /** @description The power source of the location’s printers that have none of their own and stand in no place with one; `null` for none, and such printers have no power limit. */
+                            powerSourceId: string | null;
                         };
                     };
                 };
@@ -6171,7 +6205,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description Changes the fields that are sent and keeps the others. The default location can be renamed and given a time zone like any other. */
+        /** @description Changes the fields that are sent and keeps the others. The default location can be renamed and given a time zone like any other. `powerSourceId` must be one of the location’s own sources (400 `power_source_other_location`). */
         put: {
             parameters: {
                 query?: never;
@@ -6189,6 +6223,8 @@ export interface paths {
                         timeZone?: null | string;
                         /** @description Order in lists; lower comes first. */
                         sort?: number;
+                        /** @description A power source of this location, or `null` for none. */
+                        powerSourceId?: null | string;
                     };
                 };
             };
@@ -6211,6 +6247,8 @@ export interface paths {
                             sort: number;
                             /** @description When someone last went to the farm at this location, or `null`. */
                             lastVisitAt: string | null;
+                            /** @description The power source of the location’s printers that have none of their own and stand in no place with one; `null` for none, and such printers have no power limit. */
+                            powerSourceId: string | null;
                         };
                     };
                 };
@@ -6318,7 +6356,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Every power source of every location, by name. */
+        /** @description Every power source of every location, by name, with where it is set, the printers that draw from it and how much of it they hold now. */
         get: {
             parameters: {
                 query?: never;
@@ -6342,6 +6380,30 @@ export interface paths {
                             name: string;
                             /** @description How many units of start cost the printers on this source may hold at once while they heat. */
                             capacity: number;
+                            /** @description Units of start cost held now: the sum of the start costs of the printers on this source whose beds draw full power. */
+                            heating: number;
+                            /** @description The printers that draw from the source: their own, through their place or through their location. */
+                            drawing: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            }[];
+                            /** @description Where the source is set. */
+                            serves: {
+                                /** @description Whether the source is set on its location. */
+                                location: boolean;
+                                places: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                                /** @description Printers that have it as their own source. */
+                                printers: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                            };
                         }[];
                     };
                 };
@@ -6475,7 +6537,7 @@ export interface paths {
             };
         };
         post?: never;
-        /** @description Deletes a power source. One that printers still draw from cannot be deleted (409 `power_source_in_use`); point them to another source or to none first. */
+        /** @description Deletes a power source. One that is set on a printer, a place or its location cannot be deleted (409 `power_source_in_use`); give them another source or none first. */
         delete: {
             parameters: {
                 query?: never;
@@ -13436,6 +13498,8 @@ export interface paths {
                                 sourceId: string;
                                 sourceName: string;
                                 cost: number;
+                                /** @description Where the source is set: on the printer itself, else on its place, else on its location. */
+                                from: "printer" | "place" | "location";
                             } | null;
                             profileId: string | null;
                             photo: {
@@ -13715,6 +13779,8 @@ export interface paths {
                                 sourceId: string;
                                 sourceName: string;
                                 cost: number;
+                                /** @description Where the source is set: on the printer itself, else on its place, else on its location. */
+                                from: "printer" | "place" | "location";
                             } | null;
                             profileId: string | null;
                             photo: {
@@ -14595,6 +14661,141 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/week": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A week of a location from the local date `from` (seven days), for the schedules page: the staffed hours, every person who works there with their weekly schedule, the exceptions on those dates and the presence that results. */
+        get: {
+            parameters: {
+                query: {
+                    locationId: string;
+                    /** @description A local date, "YYYY-MM-DD", in the location’s time zone. */
+                    from: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            locationId: string;
+                            /** @description The zone the dates and times are in: the location’s, else the farm’s. */
+                            timeZone: string;
+                            /** @description A local date, "YYYY-MM-DD", in the location’s time zone. */
+                            from: string;
+                            /** @description The last local date of the week, "YYYY-MM-DD". */
+                            to: string;
+                            /** @description The location’s staffed hours. */
+                            hours: {
+                                /** @description The ISO weekday the stretch starts on: 1 is Monday, 7 is Sunday. */
+                                day: number;
+                                /** @description A local time, "HH:MM", in the location’s time zone. */
+                                from: string;
+                                /** @description A local time, "HH:MM"; at or before `from` it ends the next day. */
+                                to: string;
+                            }[];
+                            /** @description Everyone who works at the location: a weekly schedule there, or an exception or an announced change in the last eight weeks. By username. */
+                            people: {
+                                /** Format: uuid */
+                                userId: string;
+                                username: string;
+                                weekly: {
+                                    /** @description The ISO weekday the stretch starts on: 1 is Monday, 7 is Sunday. */
+                                    day: number;
+                                    /** @description A local time, "HH:MM", in the location’s time zone. */
+                                    from: string;
+                                    /** @description A local time, "HH:MM"; at or before `from` it ends the next day. */
+                                    to: string;
+                                }[];
+                                /** @description How many of their exceptions fall on today or later. */
+                                upcomingExceptions: number;
+                            }[];
+                            /** @description Every exception on the week’s dates. */
+                            exceptions: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                locationId: string;
+                                /** @description The person; `null` for the location’s staffed hours. */
+                                userId: string | null;
+                                /** @description A local date, "YYYY-MM-DD", in the location’s time zone. */
+                                date: string;
+                                /** @description `off`: nobody that day. `present`: an extra stretch from `from` to `to`. */
+                                kind: "off" | "present";
+                                from: string | null;
+                                to: string | null;
+                                /** @description On a row of the staffed hours: whether prints avoid running out that day. */
+                                avoidRunouts: boolean;
+                            }[];
+                            /** @description Who is there during the week, as `GET /api/presence` gives it: schedules, exceptions and the changes said so far. */
+                            presence: {
+                                /** @description The person; `null` for the location’s staffed hours. */
+                                userId: string | null;
+                                username: string | null;
+                                /** Format: date-time */
+                                from: string;
+                                /** Format: date-time */
+                                to: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "spool_on_other_printer" | "spool_printing" | "printer_not_started" | "printer_unreachable" | "plate_in_use" | "printer_has_blocks" | "printing" | "not_archived" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "camera_not_found" | "lease_not_found" | "light_not_found" | "light_address_refused" | "light_name_taken" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "customer_not_found" | "customer_in_use" | "part_not_found" | "part_in_use" | "part_role_not_found" | "unnamed_role" | "role_mismatch" | "last_role" | "product_not_found" | "product_in_use" | "duplicate_part" | "archived_part" | "unknown_part" | "unknown_customer" | "named_colour_not_found" | "named_colour_in_use" | "filament_profile_not_found" | "mixed_combination" | "material_mismatch" | "unknown_filament" | "materials_required" | "plate_not_found" | "plate_has_versions" | "role_unmapped" | "unknown_slot" | "no_yields" | "foreign_profile" | "order_not_found" | "batch_not_found" | "lot_not_found" | "version_not_found" | "below_closed" | "stock_off" | "batch_closed" | "order_not_active" | "below_zero" | "note_required" | "archived_target" | "invalid_rule" | "external_service_not_found" | "spoolman_exists" | "spoolman_address_refused" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "spool_on_other_printer" | "spool_printing" | "printer_not_started" | "printer_unreachable" | "plate_in_use" | "printer_has_blocks" | "printing" | "not_archived" | "config_version_not_found" | "diff_too_large" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "camera_not_found" | "lease_not_found" | "light_not_found" | "light_address_refused" | "light_name_taken" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "customer_not_found" | "customer_in_use" | "part_not_found" | "part_in_use" | "part_role_not_found" | "unnamed_role" | "role_mismatch" | "last_role" | "product_not_found" | "product_in_use" | "duplicate_part" | "archived_part" | "unknown_part" | "unknown_customer" | "named_colour_not_found" | "named_colour_in_use" | "filament_profile_not_found" | "mixed_combination" | "material_mismatch" | "unknown_filament" | "materials_required" | "plate_not_found" | "plate_has_versions" | "role_unmapped" | "unknown_slot" | "no_yields" | "foreign_profile" | "order_not_found" | "batch_not_found" | "lot_not_found" | "version_not_found" | "below_closed" | "stock_off" | "batch_closed" | "order_not_active" | "below_zero" | "note_required" | "archived_target" | "invalid_rule" | "external_service_not_found" | "spoolman_exists" | "spoolman_address_refused" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -17509,6 +17710,8 @@ export interface paths {
                                 preheatMin: number;
                                 /** @description How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less. */
                                 startMeshMin: number;
+                                /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. */
+                                startCost: number;
                                 /** @description How many minutes a drop-in lasts when the person does not say. */
                                 dropInMin: number;
                                 /** @description The weight in grams assumed for a new spool after a swap, when Spoolman does not say. */
@@ -17574,6 +17777,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 stockFeature: "on" | "off";
+                                /**
+                                 * @description Whether print blocks hold anything back: `on` or `off`. Off makes the farm ignore every block (no blocked printers, no stretches, no warnings) and the web app hide them; the stored blocks stay and work again when it is on.
+                                 * @enum {string}
+                                 */
+                                printBlocksFeature: "on" | "off";
                             };
                             mine: {
                                 /** @enum {string} */
@@ -17764,6 +17972,8 @@ export interface paths {
                                 preheatMin: number;
                                 /** @description How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less. */
                                 startMeshMin: number;
+                                /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. */
+                                startCost: number;
                                 /** @description How many minutes a drop-in lasts when the person does not say. */
                                 dropInMin: number;
                                 /** @description The weight in grams assumed for a new spool after a swap, when Spoolman does not say. */
@@ -17839,6 +18049,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 stockFeature: "on" | "off";
+                                /**
+                                 * @description Whether print blocks hold anything back: `on` or `off`. Off makes the farm ignore every block (no blocked printers, no stretches, no warnings) and the web app hide them; the stored blocks stay and work again when it is on.
+                                 * @enum {string}
+                                 */
+                                printBlocksFeature: "on" | "off";
                             };
                         };
                     };
@@ -17984,6 +18199,8 @@ export interface paths {
                         preheatMin?: number | null;
                         /** @description How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less. */
                         startMeshMin?: number | null;
+                        /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. */
+                        startCost?: number | null;
                         /** @description How many minutes a drop-in lasts when the person does not say. */
                         dropInMin?: number | null;
                         /** @description The weight in grams assumed for a new spool after a swap, when Spoolman does not say. */
@@ -18049,6 +18266,11 @@ export interface paths {
                          * @enum {string|null}
                          */
                         stockFeature?: "on" | "off" | null;
+                        /**
+                         * @description Whether print blocks hold anything back: `on` or `off`. Off makes the farm ignore every block (no blocked printers, no stretches, no warnings) and the web app hide them; the stored blocks stay and work again when it is on.
+                         * @enum {string|null}
+                         */
+                        printBlocksFeature?: "on" | "off" | null;
                     };
                 };
             };
@@ -18173,6 +18395,8 @@ export interface paths {
                                 preheatMin: number;
                                 /** @description How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less. */
                                 startMeshMin: number;
+                                /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. */
+                                startCost: number;
                                 /** @description How many minutes a drop-in lasts when the person does not say. */
                                 dropInMin: number;
                                 /** @description The weight in grams assumed for a new spool after a swap, when Spoolman does not say. */
@@ -18238,6 +18462,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 stockFeature: "on" | "off";
+                                /**
+                                 * @description Whether print blocks hold anything back: `on` or `off`. Off makes the farm ignore every block (no blocked printers, no stretches, no warnings) and the web app hide them; the stored blocks stay and work again when it is on.
+                                 * @enum {string}
+                                 */
+                                printBlocksFeature: "on" | "off";
                             };
                             mine: {
                                 /** @enum {string} */
@@ -18428,6 +18657,8 @@ export interface paths {
                                 preheatMin: number;
                                 /** @description How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less. */
                                 startMeshMin: number;
+                                /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. */
+                                startCost: number;
                                 /** @description How many minutes a drop-in lasts when the person does not say. */
                                 dropInMin: number;
                                 /** @description The weight in grams assumed for a new spool after a swap, when Spoolman does not say. */
@@ -18503,6 +18734,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 stockFeature: "on" | "off";
+                                /**
+                                 * @description Whether print blocks hold anything back: `on` or `off`. Off makes the farm ignore every block (no blocked printers, no stretches, no warnings) and the web app hide them; the stored blocks stay and work again when it is on.
+                                 * @enum {string}
+                                 */
+                                printBlocksFeature: "on" | "off";
                             };
                         };
                     };
@@ -18750,6 +18986,8 @@ export interface paths {
                                 preheatMin: number;
                                 /** @description How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less. */
                                 startMeshMin: number;
+                                /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. */
+                                startCost: number;
                                 /** @description How many minutes a drop-in lasts when the person does not say. */
                                 dropInMin: number;
                                 /** @description The weight in grams assumed for a new spool after a swap, when Spoolman does not say. */
@@ -18815,6 +19053,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 stockFeature: "on" | "off";
+                                /**
+                                 * @description Whether print blocks hold anything back: `on` or `off`. Off makes the farm ignore every block (no blocked printers, no stretches, no warnings) and the web app hide them; the stored blocks stay and work again when it is on.
+                                 * @enum {string}
+                                 */
+                                printBlocksFeature: "on" | "off";
                             };
                             mine: {
                                 /** @enum {string} */
@@ -19005,6 +19248,8 @@ export interface paths {
                                 preheatMin: number;
                                 /** @description How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less. */
                                 startMeshMin: number;
+                                /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. */
+                                startCost: number;
                                 /** @description How many minutes a drop-in lasts when the person does not say. */
                                 dropInMin: number;
                                 /** @description The weight in grams assumed for a new spool after a swap, when Spoolman does not say. */
@@ -19080,6 +19325,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 stockFeature: "on" | "off";
+                                /**
+                                 * @description Whether print blocks hold anything back: `on` or `off`. Off makes the farm ignore every block (no blocked printers, no stretches, no warnings) and the web app hide them; the stored blocks stay and work again when it is on.
+                                 * @enum {string}
+                                 */
+                                printBlocksFeature: "on" | "off";
                             };
                         };
                     };
@@ -19404,9 +19654,10 @@ export interface paths {
                                 /** @description What applies to the printer. */
                                 value: number;
                                 /** @description Where the value comes from; `farm` covers the default. */
-                                from: "farm" | "profile" | "printer";
+                                from: "farm" | "model" | "profile" | "printer";
                                 /** @description The farm value, or the default. */
                                 farm: number;
+                                model: number | null;
                                 profile: number | null;
                                 printer: number | null;
                             };
@@ -19415,9 +19666,22 @@ export interface paths {
                                 /** @description What applies to the printer. */
                                 value: number;
                                 /** @description Where the value comes from; `farm` covers the default. */
-                                from: "farm" | "profile" | "printer";
+                                from: "farm" | "model" | "profile" | "printer";
                                 /** @description The farm value, or the default. */
                                 farm: number;
+                                model: number | null;
+                                profile: number | null;
+                                printer: number | null;
+                            };
+                            /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. */
+                            startCost: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
                                 profile: number | null;
                                 printer: number | null;
                             };
@@ -19603,6 +19867,8 @@ export interface paths {
                         preheatMin?: number | null;
                         /** @description How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less. Null clears the override, so the next level up applies. */
                         startMeshMin?: number | null;
+                        /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies. */
+                        startCost?: number | null;
                         /**
                          * @description Whether looking at a camera turns its light on by itself: `on` or `off`. A person’s own value beats the printer’s, so one person can have it on where the printer has it off, and the other way round. Null clears the override, so the next level up applies.
                          * @enum {string|null}
@@ -19885,9 +20151,10 @@ export interface paths {
                                 /** @description What applies to the printer. */
                                 value: number;
                                 /** @description Where the value comes from; `farm` covers the default. */
-                                from: "farm" | "profile" | "printer";
+                                from: "farm" | "model" | "profile" | "printer";
                                 /** @description The farm value, or the default. */
                                 farm: number;
+                                model: number | null;
                                 profile: number | null;
                                 printer: number | null;
                             };
@@ -19896,9 +20163,22 @@ export interface paths {
                                 /** @description What applies to the printer. */
                                 value: number;
                                 /** @description Where the value comes from; `farm` covers the default. */
-                                from: "farm" | "profile" | "printer";
+                                from: "farm" | "model" | "profile" | "printer";
                                 /** @description The farm value, or the default. */
                                 farm: number;
+                                model: number | null;
+                                profile: number | null;
+                                printer: number | null;
+                            };
+                            /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. */
+                            startCost: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
                                 profile: number | null;
                                 printer: number | null;
                             };
@@ -20242,6 +20522,36 @@ export interface paths {
                                 farm: string;
                                 model: string | null;
                             };
+                            /** @description How many minutes the bed takes to heat for a print. A conservative value the printer is guaranteed to stay within, never less. */
+                            preheatMin: {
+                                /** @description What applies. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                            };
+                            /** @description How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less. */
+                            startMeshMin: {
+                                /** @description What applies. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                            };
+                            /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. */
+                            startCost: {
+                                /** @description What applies. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                            };
                             /** @description Whether looking at a camera turns its light on by itself: `on` or `off`. A person’s own value beats the printer’s, so one person can have it on where the printer has it off, and the other way round. */
                             lightAuto: {
                                 /**
@@ -20397,6 +20707,12 @@ export interface paths {
                         bedNozzleTempC?: number | null;
                         /** @description The commands of a controlled measurement, one command per line, at most 5 lines. Every line is a named command with `KEY=VALUE` parameters, such as `BED_MESH_CALIBRATE PROFILE=plastic_barrel`; commands that write the configuration or take over the heaters are refused. Null clears the override, so the next level up applies. */
                         bedCommand?: string | null;
+                        /** @description How many minutes the bed takes to heat for a print. A conservative value the printer is guaranteed to stay within, never less. Null clears the override, so the next level up applies. */
+                        preheatMin?: number | null;
+                        /** @description How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less. Null clears the override, so the next level up applies. */
+                        startMeshMin?: number | null;
+                        /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies. */
+                        startCost?: number | null;
                         /**
                          * @description Whether looking at a camera turns its light on by itself: `on` or `off`. A person’s own value beats the printer’s, so one person can have it on where the printer has it off, and the other way round. Null clears the override, so the next level up applies.
                          * @enum {string|null}
@@ -20599,6 +20915,36 @@ export interface paths {
                                 /** @description The farm value, or the default. */
                                 farm: string;
                                 model: string | null;
+                            };
+                            /** @description How many minutes the bed takes to heat for a print. A conservative value the printer is guaranteed to stay within, never less. */
+                            preheatMin: {
+                                /** @description What applies. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                            };
+                            /** @description How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less. */
+                            startMeshMin: {
+                                /** @description What applies. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                            };
+                            /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. */
+                            startCost: {
+                                /** @description What applies. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
                             };
                             /** @description Whether looking at a camera turns its light on by itself: `on` or `off`. A person’s own value beats the printer’s, so one person can have it on where the printer has it off, and the other way round. */
                             lightAuto: {
@@ -20947,9 +21293,10 @@ export interface paths {
                                 /** @description What applies to the profile. */
                                 value: number;
                                 /** @description Where the value comes from; `farm` covers the default. */
-                                from: "farm" | "profile";
+                                from: "farm" | "model" | "profile";
                                 /** @description The farm value, or the default. */
                                 farm: number;
+                                model: number | null;
                                 profile: number | null;
                             };
                             /** @description How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less. */
@@ -20957,9 +21304,21 @@ export interface paths {
                                 /** @description What applies to the profile. */
                                 value: number;
                                 /** @description Where the value comes from; `farm` covers the default. */
-                                from: "farm" | "profile";
+                                from: "farm" | "model" | "profile";
                                 /** @description The farm value, or the default. */
                                 farm: number;
+                                model: number | null;
+                                profile: number | null;
+                            };
+                            /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. */
+                            startCost: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
                                 profile: number | null;
                             };
                             /** @description Whether looking at a camera turns its light on by itself: `on` or `off`. A person’s own value beats the printer’s, so one person can have it on where the printer has it off, and the other way round. */
@@ -21128,6 +21487,8 @@ export interface paths {
                         preheatMin?: number | null;
                         /** @description How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less. Null clears the override, so the next level up applies. */
                         startMeshMin?: number | null;
+                        /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies. */
+                        startCost?: number | null;
                         /**
                          * @description Whether looking at a camera turns its light on by itself: `on` or `off`. A person’s own value beats the printer’s, so one person can have it on where the printer has it off, and the other way round. Null clears the override, so the next level up applies.
                          * @enum {string|null}
@@ -21352,9 +21713,10 @@ export interface paths {
                                 /** @description What applies to the profile. */
                                 value: number;
                                 /** @description Where the value comes from; `farm` covers the default. */
-                                from: "farm" | "profile";
+                                from: "farm" | "model" | "profile";
                                 /** @description The farm value, or the default. */
                                 farm: number;
+                                model: number | null;
                                 profile: number | null;
                             };
                             /** @description How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less. */
@@ -21362,9 +21724,21 @@ export interface paths {
                                 /** @description What applies to the profile. */
                                 value: number;
                                 /** @description Where the value comes from; `farm` covers the default. */
-                                from: "farm" | "profile";
+                                from: "farm" | "model" | "profile";
                                 /** @description The farm value, or the default. */
                                 farm: number;
+                                model: number | null;
+                                profile: number | null;
+                            };
+                            /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. */
+                            startCost: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
                                 profile: number | null;
                             };
                             /** @description Whether looking at a camera turns its light on by itself: `on` or `off`. A person’s own value beats the printer’s, so one person can have it on where the printer has it off, and the other way round. */

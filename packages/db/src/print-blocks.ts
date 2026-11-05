@@ -148,6 +148,26 @@ export async function hasOpenBlock(
   return row !== undefined;
 }
 
+/**
+ * Lifts every open block set on a place or a printer, as part of deleting it while the print blocks
+ * feature is off and nobody can lift them by hand.
+ */
+export async function liftOpenBlocks(
+  trx: Transaction<Database>,
+  scope: { kind: 'place' | 'printer'; id: string },
+  at: Date,
+): Promise<string[]> {
+  const rows = await trx
+    .updateTable('print_blocks')
+    .set({ lifted_at: at, lifted_by: LIFTED_BY_SYSTEM, updated_at: at })
+    .where('scope_kind', '=', scope.kind)
+    .where('scope_id', '=', scope.id)
+    .where('lifted_at', 'is', null)
+    .returning('id')
+    .execute();
+  return rows.map((row) => row.id);
+}
+
 /** The name `lifted_by` gets when a block is lifted because the thing it was on is gone. */
 export const LIFTED_BY_SYSTEM = 'system';
 

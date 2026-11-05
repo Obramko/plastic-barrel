@@ -19,7 +19,7 @@ const Hhmm = Type.String({
   description: 'A local time, "HH:MM", in the location’s time zone.',
 });
 
-const LocalDate = Type.String({
+export const LocalDate = Type.String({
   pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}$',
   description: 'A local date, "YYYY-MM-DD", in the location’s time zone.',
 });
@@ -52,7 +52,7 @@ const UserLocationParams = Type.Object({
 });
 const LocationParams = Type.Object({ locationId: Type.String({ format: 'uuid' }) });
 
-const ExceptionSchema = Type.Object({
+export const ExceptionSchema = Type.Object({
   id: Type.String({ format: 'uuid' }),
   locationId: Type.String({ format: 'uuid' }),
   userId: Type.Union([Type.String({ format: 'uuid' }), Type.Null()], {
@@ -70,7 +70,7 @@ const ExceptionSchema = Type.Object({
 });
 
 /** Whether `date` is a real calendar date written "YYYY-MM-DD". */
-function isRealDate(date: string): boolean {
+export function isRealDate(date: string): boolean {
   const [year, month, day] = date.split('-').map(Number);
   const parsed = new Date(Date.UTC(year ?? 0, (month ?? 1) - 1, day ?? 1));
   return parsed.toISOString().slice(0, 10) === date;

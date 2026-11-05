@@ -13,10 +13,13 @@ import {
   type VisitResponse,
 } from '../../app/api.ts';
 import { mergeVisit } from '../../app/events.ts';
+import { locationsQuery } from '../../app/locations.ts';
 import { VISIT_KEY, visitQuery } from '../../app/printers.ts';
 import { can, useMe } from '../../app/session.ts';
+import { useSettings } from '../../app/settings.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
+import { QuickChange } from '../schedule/QuickChange.tsx';
 import { NOW_WITHIN_S, secondsUntil, useTimeText } from './time.ts';
 
 function VisitPrinters({ visit }: { visit: Visit }) {
@@ -164,6 +167,8 @@ function LocationBlock({
   const { t } = useLingui();
   const time = useTimeText();
   const titleId = useId();
+  const locations = useQuery(locationsQuery(useApi())).data ?? [];
+  const farmZone = useSettings().data?.farm.timeZone ?? 'UTC';
   const next = entry?.plan.next;
   let body: ReactNode;
   if (entry === null || next === undefined) {
@@ -282,7 +287,17 @@ function LocationBlock({
       {blockedNames !== '' && (
         <p className="m-0 text-meta text-muted">{t`Blocked: ${blockedNames}`}</p>
       )}
-      {entry !== null && <OnMyWay locationId={entry.location.id} plan={entry.plan} now={now} />}
+      {entry !== null && (
+        <div className="flex flex-wrap items-start gap-x-2 gap-y-2">
+          <OnMyWay locationId={entry.location.id} plan={entry.plan} now={now} />
+          <QuickChange
+            locationId={entry.location.id}
+            zone={
+              locations.find((location) => location.id === entry.location.id)?.timeZone ?? farmZone
+            }
+          />
+        </div>
+      )}
     </section>
   );
 }

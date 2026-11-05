@@ -22,6 +22,7 @@ import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
 import { receiveUpload, sendFileError } from '../files.ts';
+import type { PrintBlocks } from '../print-blocks.ts';
 import {
   ApiKey,
   BaseUrl,
@@ -54,14 +55,10 @@ const ProfileId = Type.Union([Type.String({ format: 'uuid' }), Type.Null()], {
 // `null` comes first: the body parser coerces a `null` to "" for a string branch that is tried before it.
 const PowerSourceId = Type.Union([Type.Null(), Type.String({ format: 'uuid' })], {
   description:
-    'The power source the printer draws from while it heats (`GET /api/power-sources`); null for ' +
-    'none, which means no limit. It must be in the printer’s location (400 `power_source_other_location`).',
-});
-
-const StartCost = Type.Integer({
-  minimum: 1,
-  maximum: 1_000_000,
-  description: 'Units of the power source the printer holds while it heats; 1 when left out.',
+    'The printer’s own power source while it heats (`GET /api/power-sources`); null follows its ' +
+    'place, then its location, and with none of them the printer has no limit. It must be in the ' +
+    'printer’s location (400 `power_source_other_location`). The start cost is the setting ' +
+    '`startCost` (`/api/printers/:id/settings`).',
 });
 
 const FILE_PROBLEM_STATUS = { not_found: 404, too_large: 413, unavailable: 503 } as const;
@@ -79,6 +76,7 @@ export function printerRoutes(
     printers: PrinterRepository;
     printerLog: PrinterLogRepository;
     files: FileStore;
+    blocks: Pick<PrintBlocks, 'featureOn' | 'load'>;
   },
 ): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
@@ -286,7 +284,6 @@ export function printerRoutes(
           placement: Type.Optional(Type.Union([Placement, Type.Null()])),
           profileId: Type.Optional(ProfileId),
           powerSourceId: Type.Optional(PowerSourceId),
-          startCost: Type.Optional(StartCost),
         }),
         response: { 201: PrinterView, 400: ErrorBody, 409: ErrorBody, 500: ErrorBody },
       },
@@ -331,7 +328,6 @@ export function printerRoutes(
           placement: Type.Optional(Type.Union([Placement, Type.Null()])),
           profileId: Type.Optional(ProfileId),
           powerSourceId: Type.Optional(PowerSourceId),
-          startCost: Type.Optional(StartCost),
         }),
         response: { 200: PrinterView, 400: ErrorBody, 404: ErrorBody, 409: ErrorBody },
       },
@@ -374,7 +370,8 @@ export function printerRoutes(
           'with it; stored files nothing else uses are removed. Notifications about it stay, ' +
           'with the printer’s name but no printer. 409 `not_archived` for a printer that is ' +
           'still on the farm; 409 `printer_has_blocks` while an open print block is set on it ' +
-          '(lift the block first); 404 `printer_not_found` for no such printer.',
+          '(lift the block first; while the print blocks feature is off its blocks are lifted with ' +
+          'it); 404 `printer_not_found` for no such printer.',
         params: IdParams,
         response: { 204: Type.Null(), 404: ErrorBody, 409: ErrorBody },
       },
@@ -382,7 +379,11 @@ export function printerRoutes(
     async (request, reply) => {
       let outcome: Awaited<ReturnType<PrinterRepository['deleteArchived']>>;
       try {
-        outcome = await deps.printers.deleteArchived(request.params.id, deps.clock.now());
+        // With print blocks off nobody can lift a block by hand, so the delete lifts it.
+        await deps.blocks.load();
+        outcome = await deps.printers.deleteArchived(request.params.id, deps.clock.now(), {
+          liftBlocks: !deps.blocks.featureOn(),
+        });
       } catch (error) {
         if (error instanceof PrinterRuleError) {
           return reply.code(409).send(fail(`printer_${error.code}`, error.message));

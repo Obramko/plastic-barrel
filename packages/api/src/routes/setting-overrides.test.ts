@@ -44,7 +44,12 @@ afterAll(async () => {
   await t?.close();
 });
 
-function request(session: string, method: 'GET' | 'PUT' | 'POST', url: string, payload?: object) {
+function request(
+  session: string,
+  method: 'GET' | 'PUT' | 'POST' | 'PATCH',
+  url: string,
+  payload?: object,
+) {
   return t.app.inject({
     method,
     url,
@@ -154,8 +159,16 @@ describe('model, profile and printer setting overrides', () => {
         place: null,
         printer: null,
       },
-      preheatMin: { value: 10, from: 'farm', farm: 10, profile: null, printer: null },
-      startMeshMin: { value: 3, from: 'farm', farm: 3, profile: null, printer: null },
+      preheatMin: {
+        value: 10,
+        from: 'farm',
+        farm: 10,
+        model: null,
+        profile: null,
+        printer: null,
+      },
+      startMeshMin: { value: 3, from: 'farm', farm: 3, model: null, profile: null, printer: null },
+      startCost: { value: 1, from: 'farm', farm: 1, model: null, profile: null, printer: null },
       ...BED_AT_FARM_DEFAULTS.printer,
     });
     expect((await request(viewer, 'GET', profileUrl())).json()).toEqual({
@@ -163,8 +176,9 @@ describe('model, profile and printer setting overrides', () => {
       mcuTemperatureLimitC: { value: 80, from: 'farm', farm: 80, model: null, profile: null },
       coolingMin: { value: 0, from: 'farm', farm: 0, model: null, profile: null },
       offlineNotifyMin: { value: 5, from: 'farm', farm: 5, model: null, profile: null },
-      preheatMin: { value: 10, from: 'farm', farm: 10, profile: null },
-      startMeshMin: { value: 3, from: 'farm', farm: 3, profile: null },
+      preheatMin: { value: 10, from: 'farm', farm: 10, model: null, profile: null },
+      startMeshMin: { value: 3, from: 'farm', farm: 3, model: null, profile: null },
+      startCost: { value: 1, from: 'farm', farm: 1, model: null, profile: null },
       ...BED_AT_FARM_DEFAULTS.profile,
     });
     expect((await request(viewer, 'GET', modelUrl())).json()).toEqual({
@@ -172,6 +186,9 @@ describe('model, profile and printer setting overrides', () => {
       mcuTemperatureLimitC: { value: 80, from: 'farm', farm: 80, model: null },
       coolingMin: { value: 0, from: 'farm', farm: 0, model: null },
       offlineNotifyMin: { value: 5, from: 'farm', farm: 5, model: null },
+      preheatMin: { value: 10, from: 'farm', farm: 10, model: null },
+      startMeshMin: { value: 3, from: 'farm', farm: 3, model: null },
+      startCost: { value: 1, from: 'farm', farm: 1, model: null },
       ...BED_AT_FARM_DEFAULTS.model,
     });
   });
@@ -269,6 +286,37 @@ describe('model, profile and printer setting overrides', () => {
       printer: null,
     });
     expect(t.farm.view(printerId)?.coolingS).toBe(1800);
+  });
+
+  it('a printer holds its model’s start cost unless it has its own', async () => {
+    const source = await request(admin, 'POST', '/api/power-sources', {
+      locationId: (await t.locations.default()).id,
+      name: 'Shelf circuit',
+      capacity: 4,
+    });
+    await request(admin, 'PATCH', `/api/printers/${printerId}`, {
+      powerSourceId: source.json().id,
+    });
+    expect(t.farm.view(printerId)?.power?.cost).toBe(1);
+    expect((await request(admin, 'PUT', modelUrl(), { startCost: 2 })).statusCode).toBe(200);
+    expect(t.farm.view(printerId)?.power?.cost).toBe(2);
+    const own = await request(admin, 'PUT', printerUrl(), { startCost: 3 });
+    expect(own.json().startCost).toMatchObject({ value: 3, from: 'printer', model: 2 });
+    expect(t.farm.view(printerId)?.power?.cost).toBe(3);
+    await request(admin, 'PUT', printerUrl(), { startCost: null });
+    await request(admin, 'PUT', modelUrl(), { startCost: null });
+    await request(admin, 'PATCH', `/api/printers/${printerId}`, { powerSourceId: null });
+  });
+
+  it('a model has its own pre-heat and start mesh times', async () => {
+    const set = await request(admin, 'PUT', modelUrl(), { preheatMin: 15, startMeshMin: 5 });
+    expect(set.statusCode).toBe(200);
+    expect(set.json().preheatMin).toMatchObject({ value: 15, from: 'model' });
+    expect((await request(viewer, 'GET', printerUrl())).json().startMeshMin).toMatchObject({
+      value: 5,
+      from: 'model',
+    });
+    await request(admin, 'PUT', modelUrl(), { preheatMin: null, startMeshMin: null });
   });
 
   it('sets a temperature limit for a printer, within sensible temperatures', async () => {

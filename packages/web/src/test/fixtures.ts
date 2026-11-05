@@ -27,6 +27,7 @@ export function place(overrides: Partial<Place> = {}): Place {
     columns: 4,
     sort: 0,
     locationId: FARM_LOCATION.id,
+    powerSourceId: null,
     createdAt: '2026-10-01T00:00:00.000Z',
     ...overrides,
   };
@@ -321,6 +322,25 @@ export function bedLevels(
   answer: 'model' | 'profile' | 'printer' = 'model',
 ) {
   return levelsOf(BED_DEFAULTS, levels, answer);
+}
+
+/** The pre-heat, start mesh, temperature limit and start cost settings as the server defaults them. */
+export const TIMING_DEFAULTS = {
+  preheatMin: 10,
+  startMeshMin: 3,
+  hostTemperatureLimitC: 80,
+  mcuTemperatureLimitC: 80,
+  startCost: 1,
+} as const;
+
+export type TimingKey = keyof typeof TIMING_DEFAULTS;
+
+/** The pre-heat, start mesh, temperature limit and start cost values of a settings answer. */
+export function timingLevels(
+  levels: Parameters<typeof levelsOf<TimingKey>>[1] = {},
+  answer: 'model' | 'profile' | 'printer' = 'model',
+) {
+  return levelsOf(TIMING_DEFAULTS, levels, answer);
 }
 
 /** The camera light settings as the server defaults them (camera light spec, section 7). */

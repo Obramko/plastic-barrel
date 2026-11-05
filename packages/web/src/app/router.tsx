@@ -66,10 +66,13 @@ const StockHistoryPage = lazyRouteComponent(
 const PlatesPage = lazyRouteComponent(() => import('../pages/CatalogPages.tsx'), 'PlatesPage');
 const PlatePage = lazyRouteComponent(() => import('../pages/CatalogPages.tsx'), 'PlatePage');
 const PrintBlocksPage = lazyRouteComponent(
-  () => import('../pages/LaterPages.tsx'),
+  () => import('../pages/PrintBlocksPage.tsx'),
   'PrintBlocksPage',
 );
-const SchedulesPage = lazyRouteComponent(() => import('../pages/LaterPages.tsx'), 'SchedulesPage');
+const SchedulesPage = lazyRouteComponent(
+  () => import('../features/schedule/PeopleSchedulesPage.tsx'),
+  'PeopleSchedulesPage',
+);
 const AccountPage = lazyRouteComponent(() => import('../pages/AccountPage.tsx'), 'AccountPage');
 
 const rootRoute = createRootRoute({ component: Root, notFoundComponent: NotFoundPage });

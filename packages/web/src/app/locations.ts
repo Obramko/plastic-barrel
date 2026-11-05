@@ -1,0 +1,74 @@
+import type { paths } from '@plastic-barrel/sdk';
+import { queryOptions } from '@tanstack/react-query';
+import { type Api, ApiError } from './api.ts';
+
+/** A location as `GET /api/locations` answers. */
+export type LocationView =
+  paths['/api/locations']['get']['responses'][200]['content']['application/json'][number];
+/** A power source with where it is set and who draws from it, as `GET /api/power-sources` answers. */
+export type PowerSourceView =
+  paths['/api/power-sources']['get']['responses'][200]['content']['application/json'][number];
+/** A weekly stretch: an ISO weekday and two local times; `to` at or before `from` ends the next day. */
+export type WeeklyStretch =
+  paths['/api/locations/{id}/hours']['get']['responses'][200]['content']['application/json']['weekly'][number];
+/** A date exception of a person or of a location's staffed hours. */
+export type ScheduleException =
+  paths['/api/schedules/exceptions']['get']['responses'][200]['content']['application/json'][number];
+
+export const LOCATIONS_KEY = ['locations'] as const;
+export const POWER_SOURCES_KEY = ['power-sources'] as const;
+
+export function locationsQuery(api: Api) {
+  return queryOptions({
+    queryKey: LOCATIONS_KEY,
+    queryFn: async () => {
+      const { data, response } = await api.GET('/api/locations');
+      if (data === undefined) throw new ApiError('GET /api/locations', response.status);
+      return data;
+    },
+  });
+}
+
+export function powerSourcesQuery(api: Api) {
+  return queryOptions({
+    queryKey: POWER_SOURCES_KEY,
+    queryFn: async () => {
+      const { data, response } = await api.GET('/api/power-sources');
+      if (data === undefined) throw new ApiError('GET /api/power-sources', response.status);
+      return data;
+    },
+  });
+}
+
+export function hoursKey(locationId: string) {
+  return [...LOCATIONS_KEY, locationId, 'hours'] as const;
+}
+
+export function hoursQuery(api: Api, locationId: string) {
+  return queryOptions({
+    queryKey: hoursKey(locationId),
+    queryFn: async () => {
+      const { data, response } = await api.GET('/api/locations/{id}/hours', {
+        params: { path: { id: locationId } },
+      });
+      if (data === undefined) throw new ApiError('GET /api/locations/:id/hours', response.status);
+      return data.weekly;
+    },
+  });
+}
+
+export const EXCEPTIONS_KEY = ['schedule-exceptions'] as const;
+
+/** The exceptions at a location on the local dates from `from` to `to`, both inclusive. */
+export function exceptionsQuery(api: Api, locationId: string, from: string, to: string) {
+  return queryOptions({
+    queryKey: [...EXCEPTIONS_KEY, locationId, from, to] as const,
+    queryFn: async () => {
+      const { data, response } = await api.GET('/api/schedules/exceptions', {
+        params: { query: { locationId, from, to } },
+      });
+      if (data === undefined) throw new ApiError('GET /api/schedules/exceptions', response.status);
+      return data;
+    },
+  });
+}

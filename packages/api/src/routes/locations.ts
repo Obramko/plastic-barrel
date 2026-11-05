@@ -1,11 +1,17 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { type Clock, type FarmRuntime, isValidSetting, type Location } from '@plastic-barrel/core';
-import { type LocationRepository, LocationRuleError } from '@plastic-barrel/db';
+import { type Clock, type FarmRuntime, isValidSetting } from '@plastic-barrel/core';
+import {
+  type LocationRecord,
+  type LocationRepository,
+  LocationRuleError,
+  PowerSourceRuleError,
+} from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
 import type { PrintBlocks } from '../print-blocks.ts';
 import { DateTime, DisplayName, ErrorBody, IdParams } from '../schemas.ts';
+import { powerSourceRuleBody } from './power-sources.ts';
 
 const NotFound = fail('location_not_found', 'No such location');
 
@@ -23,6 +29,11 @@ export const LocationSchema = Type.Object({
   lastVisitAt: Type.Union([DateTime, Type.Null()], {
     description: 'When someone last went to the farm at this location, or `null`.',
   }),
+  powerSourceId: Type.Union([Type.String({ format: 'uuid' }), Type.Null()], {
+    description:
+      'The power source of the location’s printers that have none of their own and stand in no ' +
+      'place with one; `null` for none, and such printers have no power limit.',
+  }),
 });
 
 // `null` comes first: the body parser coerces a `null` to "" for a string branch that is tried before it.
@@ -38,7 +49,7 @@ const Sort = Type.Integer({
   description: 'Order in lists; lower comes first.',
 });
 
-function locationOut(location: Location) {
+function locationOut(location: LocationRecord) {
   return {
     id: location.id,
     name: location.name,
@@ -46,6 +57,7 @@ function locationOut(location: Location) {
     isDefault: location.isDefault,
     sort: location.sort,
     lastVisitAt: location.lastVisitAt,
+    powerSourceId: location.powerSourceId,
   };
 }
 
@@ -113,19 +125,33 @@ export function locationRoutes(
         tags,
         description:
           'Changes the fields that are sent and keeps the others. The default location can be ' +
-          'renamed and given a time zone like any other.',
+          'renamed and given a time zone like any other. `powerSourceId` must be one of the ' +
+          'location’s own sources (400 `power_source_other_location`).',
         params: IdParams,
         body: Type.Object({
           name: Type.Optional(DisplayName),
           timeZone: Type.Optional(TimeZone),
           sort: Type.Optional(Sort),
+          powerSourceId: Type.Optional(
+            Type.Union([Type.Null(), Type.String({ format: 'uuid' })], {
+              description: 'A power source of this location, or `null` for none.',
+            }),
+          ),
         }),
         response: { 200: LocationSchema, 400: ErrorBody, 404: ErrorBody },
       },
     },
     async (request, reply) => {
       if (badZone(request.body.timeZone)) return reply.code(400).send(BadZone);
-      const changed = await deps.locations.update(request.params.id, request.body);
+      let changed: LocationRecord | null;
+      try {
+        changed = await deps.locations.update(request.params.id, request.body);
+      } catch (error) {
+        if (error instanceof PowerSourceRuleError) {
+          return reply.code(400).send(powerSourceRuleBody(error));
+        }
+        throw error;
+      }
       if (changed === null) return reply.code(404).send(NotFound);
       await deps.farm.refreshAll();
       return locationOut(changed);

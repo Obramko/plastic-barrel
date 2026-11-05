@@ -68,7 +68,7 @@ function MoreList({ me }: { me: Me }) {
             <Row key={item.to} item={item} />
           ))}
           <Fold fold={production.catalog} />
-          <Fold fold={production.scheduler} />
+          {production.scheduler.items.length > 0 && <Fold fold={production.scheduler} />}
         </ul>
       </nav>
       {setup.length > 0 && (

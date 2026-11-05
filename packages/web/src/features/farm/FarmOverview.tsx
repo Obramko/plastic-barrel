@@ -17,6 +17,8 @@ import { Button } from '../../ui/Button.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { ArchiveLink } from '../archive/ArchiveLink.tsx';
 import { archivePrintersQuery } from '../archive/queries.ts';
+import { OverrunWarnings } from '../blocks/BlockBanner.tsx';
+import { NextRounds } from '../rounds/NextRound.tsx';
 import { attentionList } from './attention.ts';
 import { useFarmDisplay, useSaveMyDisplay } from './display.ts';
 import { EndHoldDialog, HoldDialog } from './HoldDialog.tsx';
@@ -199,7 +201,11 @@ export function FarmOverview() {
         </section>
       ) : (
         <LastKnown innerClassName="flex flex-col gap-6">
-          <NextVisit printers={all} now={now} />
+          <OverrunWarnings />
+          <div className="grid items-start gap-6 desk:grid-cols-[minmax(0,1fr)_minmax(0,36rem)]">
+            <NextVisit printers={all} now={now} />
+            <NextRounds />
+          </div>
           <NeedsYou
             items={attention}
             places={placeList}

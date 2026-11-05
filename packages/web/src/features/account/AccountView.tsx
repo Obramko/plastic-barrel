@@ -5,6 +5,7 @@ import { PageHeader } from '../../app/PageHeader.tsx';
 import { SignOutButton } from '../../app/SignOutButton.tsx';
 import { can, useMe } from '../../app/session.ts';
 import { PAGE_TAB_CLASS, PAGE_TAB_LIST_CLASS, PAGE_TAB_PANEL_CLASS } from '../../ui/pageTabs.ts';
+import { MySchedulePanel } from '../schedule/MySchedulePanel.tsx';
 import {
   MyGeneralSettings,
   MyLightSettings,
@@ -33,10 +34,15 @@ export function AccountView({ tab, onTabChange }: AccountViewProps) {
   if (me == null) return null;
   const tokens = can(me, 'tokens.own');
   const lights = can(me, 'lights.use');
+  const schedule = can(me, 'printers.operate');
   const wanted = tab ?? ownTab;
   // A link to a tab opens General for someone who may not use it.
   const current =
-    (wanted === 'tokens' && !tokens) || (wanted === 'lights' && !lights) ? 'general' : wanted;
+    (wanted === 'tokens' && !tokens) ||
+    (wanted === 'lights' && !lights) ||
+    (wanted === 'schedule' && !schedule)
+      ? 'general'
+      : wanted;
   const changeTab = onTabChange ?? setOwnTab;
   return (
     <>
@@ -61,6 +67,11 @@ export function AccountView({ tab, onTabChange }: AccountViewProps) {
           <Tab id="visits" className={PAGE_TAB_CLASS}>
             <Trans>Visits</Trans>
           </Tab>
+          {schedule && (
+            <Tab id="schedule" className={PAGE_TAB_CLASS}>
+              <Trans>Schedule</Trans>
+            </Tab>
+          )}
           {lights && (
             <Tab id="lights" className={PAGE_TAB_CLASS}>
               <Trans>Lights</Trans>
@@ -84,6 +95,11 @@ export function AccountView({ tab, onTabChange }: AccountViewProps) {
         <TabPanel id="visits" className={PAGE_TAB_PANEL_CLASS}>
           <MyVisitSettings />
         </TabPanel>
+        {schedule && (
+          <TabPanel id="schedule" className={PAGE_TAB_PANEL_CLASS}>
+            <MySchedulePanel />
+          </TabPanel>
+        )}
         {lights && (
           <TabPanel id="lights" className={PAGE_TAB_PANEL_CLASS}>
             <MyLightSettings />

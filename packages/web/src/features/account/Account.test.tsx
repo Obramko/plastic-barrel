@@ -204,7 +204,7 @@ describe('account', () => {
       within(tabs)
         .getAllByRole('tab')
         .map((tab) => tab.textContent),
-    ).toEqual(['General', 'Visits', 'Notifications', 'Personalisation', 'Tokens']);
+    ).toEqual(['General', 'Visits', 'Schedule', 'Notifications', 'Personalisation', 'Tokens']);
     expect(within(tabs).getByRole('tab', { name: 'Notifications' })).toHaveAttribute(
       'aria-selected',
       'true',
@@ -365,7 +365,15 @@ describe('account', () => {
       within(tabs)
         .getAllByRole('tab')
         .map((tab) => tab.textContent),
-    ).toEqual(['General', 'Visits', 'Lights', 'Notifications', 'Personalisation', 'Tokens']);
+    ).toEqual([
+      'General',
+      'Visits',
+      'Schedule',
+      'Lights',
+      'Notifications',
+      'Personalisation',
+      'Tokens',
+    ]);
   });
 
   it('the Lights tab of Your account saves Auto light and Idle limit', async () => {

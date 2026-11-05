@@ -202,6 +202,8 @@ export interface Settings {
   dropInMin: number;
   /** The shortest time a person takes to change a spool, in seconds (scheduler spec 4.13). */
   spoolChangeMinS: number;
+  /** Units of its power source's capacity a printer holds while its bed heats (spec 4.4). */
+  startCost: number;
   /** The longest time a person takes to change a spool, in seconds (scheduler spec 4.13). */
   spoolChangeMaxS: number;
   /** The weight in grams assumed for a new spool after a swap when Spoolman does not say (scheduler spec 8.2). */
@@ -235,6 +237,11 @@ export interface Settings {
   colourMatchDeltaE: number;
   /** Whether the farm keeps stock of spare parts; `off` makes orders print every part new (M2a spec 3.9). */
   stockFeature: OnOff;
+  /**
+   * Whether print blocks hold anything back (scheduler spec 5); `off` makes the farm ignore every
+   * block and hides them, and the stored blocks work again when it is `on`.
+   */
+  printBlocksFeature: OnOff;
 }
 
 export type SettingKey = keyof Settings;
@@ -292,6 +299,7 @@ export type PrinterSettingKey =
   | 'reservationMinSavingMin'
   | 'preheatMin'
   | 'startMeshMin'
+  | 'startCost'
   | 'lightAuto'
   | 'lightIdleMin'
   | 'lightOnDelayS'
@@ -578,12 +586,17 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   preheatMin: {
     type: { kind: 'integer', minimum: 1, maximum: 60 },
     default: 10,
-    scopes: ['farm', 'profile', 'printer'],
+    scopes: CATALOG,
   },
   startMeshMin: {
     type: { kind: 'integer', minimum: 0, maximum: 30 },
     default: 3,
-    scopes: ['farm', 'profile', 'printer'],
+    scopes: CATALOG,
+  },
+  startCost: {
+    type: { kind: 'integer', minimum: 1, maximum: 100 },
+    default: 1,
+    scopes: CATALOG,
   },
   dropInMin: {
     type: { kind: 'integer', minimum: 5, maximum: 240 },
@@ -649,6 +662,11 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
     scopes: ['farm', 'order'],
   },
   stockFeature: { type: { kind: 'choice', values: ON_OFF }, default: 'on', scopes: ['farm'] },
+  printBlocksFeature: {
+    type: { kind: 'choice', values: ON_OFF },
+    default: 'on',
+    scopes: ['farm'],
+  },
 };
 
 export const SETTING_KEYS = Object.keys(SETTINGS) as SettingKey[];

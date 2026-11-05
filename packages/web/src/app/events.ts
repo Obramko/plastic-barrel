@@ -10,6 +10,7 @@ import type {
   VisitPlan,
   VisitResponse,
 } from './api.ts';
+import { BLOCK_WARNINGS_KEY, BLOCKS_KEY, type BlockWarning } from './blocks.ts';
 import { HOLD_KEY } from './hold.ts';
 import {
   ARCHIVE_PRINTERS_KEY,
@@ -63,7 +64,9 @@ export type EventMessage =
   | { type: 'light.changed'; lightId: string; printerIds: string[] }
   | { type: 'order_changed'; orderId: string }
   | { type: 'stock_changed'; partId: string }
-  | { type: 'rounds'; forecast: RoundForecast };
+  | { type: 'rounds'; forecast: RoundForecast }
+  | { type: 'blocks'; blockId: string }
+  | { type: 'block_warnings'; warnings: BlockWarning[] };
 
 const TYPES = new Set<unknown>([
   'printer',
@@ -79,6 +82,8 @@ const TYPES = new Set<unknown>([
   'order_changed',
   'stock_changed',
   'rounds',
+  'blocks',
+  'block_warnings',
 ]);
 
 /** Failed attempts after which the stream counts as offline rather than reconnecting. */
@@ -246,6 +251,10 @@ export function useEvents(options: UseEventsOptions = {}): LiveState {
           void queryClient.invalidateQueries({ queryKey: ORDERS_KEY });
         } else if (message.type === 'rounds') {
           queryClient.setQueryData(ROUNDS_KEY, message.forecast);
+        } else if (message.type === 'blocks') {
+          void queryClient.invalidateQueries({ queryKey: BLOCKS_KEY });
+        } else if (message.type === 'block_warnings') {
+          queryClient.setQueryData(BLOCK_WARNINGS_KEY, message.warnings);
         } else if (message.type === 'hold') {
           queryClient.setQueryData<HoldBody>(HOLD_KEY, { hold: message.hold });
         } else {

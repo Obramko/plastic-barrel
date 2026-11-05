@@ -361,6 +361,53 @@ describe('print block routes', () => {
     expect((await visit()).blocked).toEqual([]);
   });
 
+  it('with the print blocks feature off a block holds nothing back and is kept', async () => {
+    await liftAll();
+    const visit = async () =>
+      (await send('GET', '/api/visit', viewer)).json().locations[0].plan as {
+        blocked: Array<{ name: string }>;
+      };
+    const created = await create(admin, {
+      scope: { kind: 'printer', id: ids.Mittens },
+      note: 'moving Mittens',
+      timing: { kind: 'once', until: null },
+    });
+    const put = (value: 'on' | 'off') =>
+      send('PUT', '/api/settings/farm', admin, { printBlocksFeature: value });
+    const settle = async (count: number) => {
+      for (let i = 0; i < 300 && (await visit()).blocked.length !== count; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+    };
+    expect((await put('off')).statusCode).toBe(200);
+    await settle(0);
+    expect((await visit()).blocked).toEqual([]);
+    const off = (await read(admin)).json();
+    expect(off.blocks.map((b: { id: string }) => b.id)).toEqual([created.json().block.id]);
+    expect(off.printers).toEqual([]);
+    expect((await put('on')).statusCode).toBe(200);
+    await settle(1);
+    expect((await visit()).blocked.map((p) => p.name)).toEqual(['Mittens']);
+    await liftAll();
+  });
+
+  it('with the feature off a place with a block is deleted and its block lifted', async () => {
+    await liftAll();
+    const shed = (await t.places.create({ name: 'Cat shed', kind: 'table', rows: 1, columns: 1 }))
+      .id;
+    const created = await create(admin, {
+      scope: { kind: 'place', id: shed },
+      note: 'cleaning the shed',
+      timing: { kind: 'once', until: null },
+    });
+    expect(created.statusCode).toBe(201);
+    expect((await send('DELETE', `/api/places/${shed}`, admin)).statusCode).toBe(409);
+    await send('PUT', '/api/settings/farm', admin, { printBlocksFeature: 'off' });
+    expect((await send('DELETE', `/api/places/${shed}`, admin)).statusCode).toBe(204);
+    expect((await read(admin)).json().blocks).toEqual([]);
+    await send('PUT', '/api/settings/farm', admin, { printBlocksFeature: 'on' });
+  });
+
   it('shows blocks to anyone who sees printers and to nobody else', async () => {
     expect((await read(operator)).statusCode).toBe(200);
     await t.createUser('stray', 'hiss-hiss', []);

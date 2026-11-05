@@ -59,6 +59,7 @@ describe('location routes', () => {
         isDefault: true,
         sort: 0,
         lastVisitAt: null,
+        powerSourceId: null,
       },
     ]);
   });

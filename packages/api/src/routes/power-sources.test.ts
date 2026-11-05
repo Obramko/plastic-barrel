@@ -66,7 +66,14 @@ describe('power source routes', () => {
     shelf = created.json().id;
     const listed = await list(viewer);
     expect(listed.statusCode).toBe(200);
-    expect(listed.json()).toEqual([created.json()]);
+    expect(listed.json()).toEqual([
+      {
+        ...created.json(),
+        heating: 0,
+        drawing: [],
+        serves: { location: false, places: [], printers: [] },
+      },
+    ]);
   });
 
   it.each([
@@ -120,12 +127,13 @@ describe('power source routes', () => {
   });
 
   it('shows the source and the start cost on the printer and keeps them current', async () => {
-    const added = await addPrinter('Mittens', { powerSourceId: shelf, startCost: 2 });
+    const added = await addPrinter('Mittens', { powerSourceId: shelf });
     expect(added.statusCode).toBe(201);
     expect(added.json().power).toEqual({
       sourceId: shelf,
       sourceName: 'Cat shelf circuit',
-      cost: 2,
+      cost: 1,
+      from: 'printer',
     });
     const seen: string[] = [];
     t.hooks.printerUpdated.tap('power-view-test', (printer) => {
@@ -133,10 +141,14 @@ describe('power source routes', () => {
     });
     expect((await change(admin, shelf, { name: 'Shelf fuse' })).statusCode).toBe(200);
     expect(seen).toContain('Shelf fuse');
-    const moved = await send('PATCH', `/api/printers/${added.json().id}`, admin, {
-      startCost: 3,
+    await send('PUT', `/api/printers/${added.json().id}/settings`, admin, { startCost: 3 });
+    const moved = await send('GET', `/api/printers/${added.json().id}`, admin);
+    expect(moved.json().power).toEqual({
+      sourceId: shelf,
+      sourceName: 'Shelf fuse',
+      cost: 3,
+      from: 'printer',
     });
-    expect(moved.json().power).toEqual({ sourceId: shelf, sourceName: 'Shelf fuse', cost: 3 });
     const cleared = await send('PATCH', `/api/printers/${added.json().id}`, admin, {
       powerSourceId: null,
     });
@@ -150,7 +162,7 @@ describe('power source routes', () => {
     const refused = await remove(admin, shelf);
     expect(refused.statusCode).toBe(409);
     expect(refused.json().code).toBe('power_source_in_use');
-    expect(refused.json().error).toContain('Socks');
+    expect(refused.json().error).toContain('1 printers');
     expect((await list(admin)).json()).toHaveLength(1);
     await send('PATCH', `/api/printers/${added.json().id}`, admin, { powerSourceId: null });
     expect((await remove(admin, shelf)).statusCode).toBe(204);
@@ -192,6 +204,52 @@ describe('power source routes', () => {
     });
     expect(placed.statusCode).toBe(201);
     expect(placed.json().power).toMatchObject({ sourceId: fuse, cost: 1 });
+  });
+
+  it('a source on a location or a place serves the printers that follow it', async () => {
+    const loft = (await send('POST', '/api/locations', admin, { name: 'Loft' })).json().id;
+    const main = (await create(admin, { locationId: loft, name: 'Loft main', capacity: 4 })).json()
+      .id;
+    const inverter = (
+      await create(admin, { locationId: loft, name: 'Loft inverter', capacity: 2 })
+    ).json().id;
+    const set = await send('PUT', `/api/locations/${loft}`, admin, { powerSourceId: main });
+    expect(set.statusCode).toBe(200);
+    expect(set.json().powerSourceId).toBe(main);
+    const elsewhere = await send('PUT', `/api/locations/${farmId}`, admin, { powerSourceId: main });
+    expect(elsewhere.statusCode).toBe(400);
+    expect(elsewhere.json().code).toBe('power_source_other_location');
+    const shelfPlace = await send('POST', '/api/places', admin, {
+      name: 'Loft shelf',
+      kind: 'rack',
+      rows: 1,
+      columns: 2,
+      locationId: loft,
+      powerSourceId: inverter,
+    });
+    expect(shelfPlace.statusCode).toBe(201);
+    expect(shelfPlace.json().powerSourceId).toBe(inverter);
+    const pumpkin = await addPrinter('Pumpkin', {
+      placement: { placeId: shelfPlace.json().id, row: 0, column: 0 },
+    });
+    expect(pumpkin.json().power).toMatchObject({ sourceId: inverter, from: 'place' });
+    const byId = async () =>
+      Object.fromEntries(
+        (await list(viewer)).json().map((source: { id: string }) => [source.id, source]),
+      );
+    expect((await byId())[inverter]).toMatchObject({
+      drawing: [{ id: pumpkin.json().id, name: 'Pumpkin' }],
+      serves: { location: false, places: [{ id: shelfPlace.json().id, name: 'Loft shelf' }] },
+    });
+    expect((await byId())[main]).toMatchObject({ drawing: [], serves: { location: true } });
+    const unset = await send('PATCH', `/api/places/${shelfPlace.json().id}`, admin, {
+      powerSourceId: null,
+    });
+    expect(unset.statusCode).toBe(200);
+    expect((await byId())[main].drawing.map((p: { name: string }) => p.name)).toEqual(['Pumpkin']);
+    const refused = await remove(admin, main);
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json().code).toBe('power_source_in_use');
   });
 
   it('lets only power.manage create, change and delete', async () => {
