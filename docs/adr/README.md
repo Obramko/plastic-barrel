@@ -25,3 +25,4 @@ Context, Decision and Consequences. One page at most.
 | [0014](0014-file-storage-layer.md) | Files are stored once by content in pluggable backends |
 | [0015](0015-camera-light.md) | Camera lights follow leases; a printer's lights come from its model, profile and printer |
 | [0016](0016-contributor-licence-agreement.md) | Contributors sign a licence grant that allows relicensing; the contributor keeps the copyright |
+| [0017](0017-planned-visits-replace-rounds.md) | Planned visits replace the scheduler's rounds: one model for the engine, the farm page and the bots |
