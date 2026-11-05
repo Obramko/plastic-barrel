@@ -24,7 +24,8 @@ section numbers below are its sections). Braced numbers such as {4.6.4} are the 
 `docs/superpowers/specs/2026-10-25-farm-manager-design.md`. "F21" is the file storage design
 `docs/superpowers/specs/2026-10-30-file-storage-design.md`. "The M3 plan" is
 `docs/superpowers/plans/2026-10-30-m3-scheduler.md`; "the M2a plan" is
-`docs/superpowers/plans/2026-10-31-m2a-catalog.md`.
+`docs/superpowers/plans/2026-10-31-m2a-catalog.md`. "The frames" are `docs/design/m2b/`, the screens the
+owner reviewed on 5 November 2026; its README ("the screens README") holds the decisions, numbered 1 to 12.
 
 **Where `main` stands (5 November 2026, `b7531601`):** M2a is merged (#115): parts, products,
 customers, named colours, filament profiles per printer profile (`ColourRepository.createProfile`),
@@ -53,7 +54,8 @@ in a branch that can be merged on its own.
 endpoint and the printers themselves (a sliced file already on a printer is imported and adopted); the manager reads them, matches the profile and the plate, and a person confirms them into
 versions (automatic versions included). Files go onto printers under the path template with its
 prefix and transliteration, recorded in `printer_files`. A person starts a print from a printer's page
-on a printer whose plate has one tool: the start sequence of 5.7, the check window of 5.4, the spool
+on a printer whose plate has one tool, or prints a file already on the printer once, without a plate
+(screens README 1a): the start sequence of 5.7, the check window of 5.4, the spool
 warnings of 5.5, the overrides of 5.6. Every start is a run with its allocation and its filament;
 running work counts for batches, and a complete run lands its parts when the plate is cleared.
 
@@ -126,10 +128,11 @@ Choices in this cut, and why:
 - Permissions reach the built-in roles through `PERMISSIONS`, the labels in
   `packages/web/src/features/access/permissions.ts` and `BUILTIN_ROLES`, not through a migration.
 - English and Ukrainian strings together; `pnpm i18n:extract` and `pnpm i18n:check` after UI changes.
-  The Ukrainian UI keeps «ви»; a plate is «пластина»; the UI says "colour of the part", never "role".
+  The Ukrainian UI keeps «ви»; a plate is «плита» and a folder is «тека» (owner, 5 November 2026); the UI
+  says "colour of the part", never "role".
   UI goes through the better-design skill and its review rules (ADR 0010); its kits and token files
-  are never committed. Every UI task builds to the M2b mockups once the owner has reviewed them
-  (section "Mockups").
+  are never committed. Every UI task builds to the frames it names in `docs/design/m2b/` and follows
+  the decisions of the screens README.
 - Examples are cats and cat toys: the cat wand toy (handle, feather clip A, feather clip B), the laser
   mouse (colours "body" and "ears"), the scratching post base; printers Luna, Mittens, Tiger, Socks
   and the IDEX printer Twins; printer profiles "Cat Tower 0.4" and "Kitten Mini 0.6"; the customer
@@ -273,8 +276,9 @@ packages/api/src/
   routes/printer-path.ts  routes/print-runs.ts  routes/print-start.ts
 packages/adapter-moonraker/src/  adapter.ts (gcodeDirectory, uploadGcode, setBedTargets, heatersOff, startPrint), write-guard.ts
 packages/moonraker-sim/src/      files.ts (SimFiles), heaters.ts (SimHeaters), sim.ts (wiring, print jobs)
-packages/web/src/features/files/     UploadButton, FilesNeedingAttention, LinkFileDialog, SlicerEndpoints, VersionFiles
-packages/web/src/features/printing/  PlatePicker, StartDialog, CheckWindow, RunStatus, RunHistory
+packages/web/src/features/files/     UploadButton, FilesNeedingAttention, LinkFileDialog, SlicerEndpoint, VersionFiles, PrinterFileBrowser, ThumbnailZoom, ImportFromPrinter
+packages/web/src/features/printing/  PlatePicker, StartDialog, CheckWindow, RunStatus, RunHistory, uploadRate
+packages/web/src/features/settings/  FilesSettings
 ```
 
 ## Phases
@@ -292,7 +296,7 @@ packages/web/src/features/printing/  PlatePicker, StartDialog, CheckWindow, RunS
 
 Order of work in Part 1: 1.1 → (2.1 → 2.2 → 2.3) and (4.1, 4.2) in parallel → 3.1 → 3.2 → 3.3 → 3.4
 → 3.5 → 4.3 → 4.4 → 4.5 → 4.6 → 5.1 → 5.2 → 5.3 → 5.4 → 5.5 → 5.6 → 5.7 → 5.8 → 5.9, then the screens 3.6, 3.7, 4.7,
-5.10, 5.11, 5.12 once the mockups are reviewed, and 5.13 last. Part 2: 6 and 7 in parallel, 8 last.
+5.10, 5.11, 5.12 (their frames are reviewed), and 5.13 last. Part 2: 6 and 7 in parallel, 8 last.
 
 ---
 
@@ -479,7 +483,7 @@ test('a settings value with " = " inside it is read whole', ...);
 - Modify: `packages/db/src/database.ts`, `packages/db/src/migrations.ts`, `packages/db/src/index.ts`, `packages/db/src/plates.ts` (`hasFile` from `plate_version_files`; `addVersion` takes `feed` and `pauseShares` per slot), `packages/core/src/production/plates.ts` (`VersionSlot` gains `feed: SlotFeed`), `docs/schema.md`
 
 Tables (each with `describeTable`):
-- `plate_uploads(id uuid pk, original_name text, source text check in ('browser','api','slicer','printer'), sent_by uuid null references accounts on delete set null, slicer_endpoint_id uuid null, source_printer_id uuid null references printers on delete set null, source_path text null, sha256 text not null, analysis jsonb not null, proposal jsonb not null, reasons text[] not null, state text check in ('waiting','confirmed','discarded'), version_id uuid null references plate_versions, created_at, decided_at null, decided_by uuid null)`; index on `state` where `state = 'waiting'`.
+- `plate_uploads(id uuid pk, original_name text, source text check in ('browser','api','slicer','printer'), sent_by uuid null references accounts on delete set null, slicer_endpoint_id uuid null, source_printer_id uuid null references printers on delete set null, source_path text null, sha256 text not null, thumbnail_sha256 text null, print_requested boolean not null default false, analysis jsonb not null, proposal jsonb not null, reasons text[] not null, state text check in ('waiting','confirmed','discarded'), version_id uuid null references plate_versions, created_at, decided_at null, decided_by uuid null)`; index on `state` where `state = 'waiting'`.
 - `plate_version_files(version_id uuid references plate_versions on delete cascade, role text check in ('original','marked','thumbnail'), sha256 text not null, primary key (version_id, role))`.
 - `plate_version_objects(version_id uuid references plate_versions on delete cascade, position int, name text, outline jsonb null, part_id uuid null references parts on delete restrict, primary key (version_id, position))`.
 - `plate_version_slots` gains `feed text not null default 'tool' check in ('tool','pause','unit')`.
@@ -489,7 +493,8 @@ Tables (each with `describeTable`):
 - Produces: `PlateUploadRepository` with `create(input: NewUpload): Promise<PlateUpload>`, `get(id)`, `list({ state? })`, `waitingCount(): Promise<number>`, `findWaitingBySha(sha256: string): Promise<PlateUpload | null>`, `markConfirmed(trx, id, versionId, by)`, `markDiscarded(id, by)`. `PlateUpload` mirrors the row with `analysis: GcodeAnalysis`, `proposal: UploadProposal` (Task 3.2), `reasons: UploadReason[]`.
 - Produces: `PlateFileRepository` with `attach(trx, versionId, role, sha256)` (also attaches the file use with consumer `plate_version`), `files(versionId): Promise<Record<'original'|'marked'|'thumbnail', string | null>>`, `setObjects(trx, versionId, objects: Array<{ name; outline; partId: string | null }>)`, `objects(versionId)`, `newestOriginal(plateId): Promise<{ versionNumber: number; sha256: string } | null>`.
 
-- [ ] **Step 1: Write the failing tests:** `an upload is stored with its analysis and reasons`, `waiting
+- [ ] **Step 1: Write the failing tests:** `an upload is stored with its analysis and reasons`, `an upload
+  keeps its thumbnail hash and whether print was asked`, `waiting
   uploads are counted`, `a version's three files are attached and released with the version`, `a
   version has a file only when it has a marked file`, `objects keep their order and their part`, `a
   slot keeps its feed`, `a part used by an object cannot be deleted`.
@@ -576,7 +581,7 @@ test('the previous version map wins over the name', ...);
     bedTempC: number | null;
   }
   export class UploadService {
-    receive(file: StoredFile, meta: { name: string; source: 'browser' | 'api' | 'slicer'; by: string | null; endpointId: string | null }): Promise<ReceiveResult>;
+    receive(file: StoredFile, meta: { name: string; source: 'browser' | 'api' | 'slicer'; by: string | null; endpointId: string | null; printRequested?: boolean }): Promise<ReceiveResult>;
     confirm(uploadId: string, input: ConfirmInput, by: string): Promise<StoredPlateVersion>;
     discard(uploadId: string, by: string): Promise<void>;
   }
@@ -587,7 +592,8 @@ test('the previous version map wins over the name', ...);
   ```
 
 `receive` reads the stored file through `FileStore.open` line by line, creates missing filament
-profiles for the matched profile (2.2), stores the thumbnail as an `image`, then: a file byte for
+profiles for the matched profile (2.2), stores the thumbnail as an `image` and keeps its hash on the
+upload (`thumbnail_sha256`), then: a file byte for
 byte the newest version's original → `already`; a slicer upload with `plateAutoVersion` on whose
 `autoVersionFits` → a version made by `confirm` with the copied maps and tags and the notification
 "Wand handles x4: version 3 from OrcaSlicer, maps copied"; anything else → a waiting upload with its
@@ -619,14 +625,16 @@ released. A browser upload never versions itself.
 
 **Interfaces:**
 - `POST /api/uploads` (`files.upload`; raw body or multipart through `registerUploadParsers`; `?source=api` is the default, the web sends `source=browser`) → 201 `{ result: ReceiveResult }`; refusals 415 `binary_gcode` / `three_mf` / `not_gcode`, 413 `file_too_large`.
-- `GET /api/uploads?state=waiting` and `GET /api/uploads/:id` (sign-in) → the upload with its analysis, proposal, reasons and, for the dialog, the candidate profiles, plates and parts.
+- `GET /api/uploads?state=waiting` and `GET /api/uploads/:id` (sign-in) → the upload with its analysis, proposal, reasons, `thumbnailUrl: string | null`, `printRequested: boolean` and, for the dialog, the candidate profiles, plates and parts.
+- `GET /api/uploads/:id/thumbnail` (sign-in) streams the stored thumbnail with `sendStored`; 404 when the file has none.
 - `POST /api/uploads/:id/confirm` (`files.confirm`) body `ConfirmInput` → 201 the version; `POST /api/uploads/:id/discard` (`files.confirm`) → 204.
-- `GET /api/plate-versions/:id/files` (sign-in) → `{ original, marked, thumbnail }` with sizes; `GET /api/plate-versions/:id/files/:role` streams it with `sendStored` and a download name `"<plate> v<n>.gcode"`.
+- `GET /api/plate-versions/:id/files` (sign-in) → `{ original, marked, thumbnail }` with sizes, and `printerPath`: the path `printerPath` (Task 4.1) gives with the farm's template and prefix, UTF-8 on; `GET /api/plate-versions/:id/files/:role` streams it with `sendStored` and a download name `"<plate> v<n>.gcode"`.
 - Event `upload_changed { waiting }` to people with `files.confirm`.
 
 - [ ] **Step 1: Write the failing tests:** `an operator uploads, a viewer gets 403`, `a .bgcode answers 415
   binary_gcode`, `a file over gcodeMaxMiB answers 413 before the body is read`, `a client that aborts
-  mid-body leaves no upload`, `confirm answers the version and the waiting count drops`, `the marked
+  mid-body leaves no upload`, `confirm answers the version and the waiting count drops`, `a waiting upload's thumbnail is served and one
+  without a thumbnail answers 404`, `the marked
   file downloads with the plate's name`, `upload_changed reaches a confirmer and not a viewer`.
 - [ ] **Step 2: Run** `pnpm exec vitest run packages/api/src/routes/uploads.test.ts packages/api/src/routes/plate-files.test.ts`; expected FAIL.
 - [ ] **Step 3: Implement**; `pnpm api:generate`.
@@ -639,59 +647,69 @@ released. A browser upload never versions itself.
 - Create: `packages/db/src/migrations/0057-slicer-endpoints.ts`, `packages/db/src/slicer-endpoints.ts`, `packages/db/src/slicer-endpoints.test.ts`, `packages/api/src/routes/slicer-endpoints.ts`, `packages/api/src/routes/slicer.ts`, tests for both
 - Modify: `packages/api/src/app.ts` (the `/slicer/` prefix skips the session check and CSRF), `packages/api/src/security-headers.ts` if it blocks the prefix, `docs/schema.md`, `docs/api/permissions.md`, a page in `docs/` on setting a slicer up (`docs/guide/slicer-upload.md`)
 
-Table `slicer_endpoints(id uuid pk, printer_profile_id uuid unique references printer_profiles on delete cascade, segment text unique, key_hash text, created_at, replaced_at null)`; the key is 32 random bytes in base64url, stored as SHA-256, shown once.
+Table `slicer_endpoints(id uuid pk, printer_profile_id uuid unique references printer_profiles on delete cascade, segment text unique, key_hash text, created_at, replaced_at null, last_file_at timestamptz null)`; the key is 32 random bytes in base64url, stored as SHA-256, shown once.
 
 **Interfaces:**
 - `SlicerEndpointRepository`: `create(profileId): Promise<{ endpoint; key: string }>`, `replaceKey(id)`, `list()`, `bySegment(segment)`, `delete(id)`.
 - `GET/POST /api/slicer-endpoints`, `POST /api/slicer-endpoints/:id/key`, `DELETE /api/slicer-endpoints/:id` (`slicer.keys`). The list never returns a key.
 - `GET /slicer/:segment/api/version` → `{ api: '0.1', server: '1.10.0', text: 'OctoPrint 1.10.0' }` with a right key; 403 otherwise.
-- `POST /slicer/:segment/api/files/local` multipart `file`, optional `print`, `select`, `path` (ignored) → 201 `{ done: true, files: { local: { name, origin: 'local' } } }`; the file goes through `UploadService.receive` with `source: 'slicer'`; with `print=true` the notification carries a "Print" link to `/printers?start=<plateId>` or to the upload when it waits (2.6).
+- `POST /slicer/:segment/api/files/local` multipart `file`, optional `print`, `select`, `path` (ignored) → 201 `{ done: true, files: { local: { name, origin: 'local' } } }`; the file goes through `UploadService.receive` with `source: 'slicer'` and sets the endpoint's `last_file_at`; with `print=true` the upload keeps `print_requested` and the notification carries a "Print" link to `/printers?start=<plateId>` or to the upload when it waits (2.6).
 
 - [ ] **Step 1: Write the failing tests:** `a wrong key gets 403 and stores nothing`, `the key is shown once
   and only its hash is stored`, `replacing the key makes the old one fail`, `an upload through the
-  endpoint takes the endpoint's profile`, `print=true starts nothing and the notification links to the
-  start`, `the endpoint answers nothing but its two routes` (404 for `/slicer/:segment/api/job`).
+  endpoint takes the endpoint's profile`, `print=true starts nothing, marks the upload print_requested and the notification links to the
+  start`, `a received file sets last_file_at`, `the endpoint answers nothing but its two routes` (404 for `/slicer/:segment/api/job`).
 - [ ] **Step 2: Run** the tests; expected FAIL.
 - [ ] **Step 3: Implement**; `pnpm docs:schema`, `pnpm api:generate`.
 - [ ] **Step 4: Run**; expected PASS.
 - [ ] **Step 5: Commit** `feat(api): slicer endpoints that speak the upload part of OctoPrint`
 
-### Task 3.6: Files that need attention and linking a file [mockups]
+### Task 3.6: Files that need attention and linking a file
 
-**Depends on the M2b mockups** (screens M1, M2 below). Do not start before the owner has reviewed them;
-then read `docs/design/m2b/README.md` and build to the frames named there.
+**Frames:** `files-attention`, `files-discard`, `link-next`, `link-new`, `link-mismatch`, `link-unknown`,
+`link-already`; screens README decisions 1 and 2.
 
 **Files:**
 - Create: `packages/web/src/features/files/UploadButton.tsx`, `FilesNeedingAttention.tsx`, `LinkFileDialog.tsx`, `ObjectMap.tsx`, `queries.ts`, `Files.test.tsx`
-- Modify: `packages/web/src/features/production/PlatesView.tsx` (the list and "Upload a file"), the menu (badge with the waiting count from `upload_changed`), `packages/web/src/i18n/locales/*`
+- Modify: `packages/web/src/features/production/PlatesView.tsx` (the list, "Upload a file", "Import from a printer" from Task 4.7, a drop target on the whole page), the menu (badge on Plates with the waiting count from `upload_changed`), `packages/web/src/i18n/locales/*` (every «пластина» of the scheduler's strings becomes «плита»)
+
+**Interfaces:**
+- Produces: `LinkFileDialog({ uploadId, onDone }: { uploadId: string; onDone: (result: { versionId: string } | null) => void })`, which Task 4.7 opens for each imported file and Task 5.10 opens before its start dialog.
 
 What the screens do (spec 2.4): a dropped or chosen file opens the dialog "Link the file" filled in from
-the file; the dialog sets the profile, the plate or a new plate with its name and tags, the object map
-(with "not a part" and "new part"), the colours of the part per slot, each slot's filament profile,
-grams and feed, and print time and bed temperature when the file did not say. "this is version 3
-already" when the upload answers `already`. The plates screen lists waiting uploads with their
-reasons; confirm opens the dialog, discard asks once.
+the file, with the file's thumbnail beside what was read; the dialog sets the profile, the plate or a new
+plate with its name and tags, the object map grouped by name ("handle_1 … handle_5" is one row, "Wand
+handle ×5", with a hint when the count differs from the previous version), "Not a part" and "New part…",
+the colours of the part per slot, each slot's filament profile, grams and feed, and print time and bed
+temperature when the file did not say. "This is version 3 already" when the upload answers `already`.
+The plates screen lists waiting uploads with where each came from and its reasons; a `printRequested`
+upload is marked and its button is "Link and print…", which opens the start dialog of Task 5.10 after the
+version is made; "Discard" asks once.
 
 - [ ] **Step 1: Write the failing tests:** `dropping a file opens the dialog with the proposed plate`,
-  `a correct guess confirms in one click`, `four handle objects show as four handles`, `a mismatch
-  shows "sliced for Kitten Mini 0.6, sent through Cat Tower 0.4"`, `the badge counts waiting uploads
-  for a confirmer only`, `a byte-identical file says this is version 3 already`.
+  `a correct guess confirms in one click`, `four handle objects show as four handles`, `five handles
+  where version 3 had four shows the hint`, `the dialog shows the file's thumbnail`, `a mismatch shows
+  "sliced for Kitten Mini 0.6, sent through Cat Tower 0.4"`, `the badge counts waiting uploads for a
+  confirmer only`, `a byte-identical file says this is version 3 already`, `an upload sent with Upload
+  and print offers Link and print`, `no Ukrainian string says «пластина»`.
 - [ ] **Step 2: Run** `pnpm exec vitest run packages/web/src/features/files`; expected FAIL.
 - [ ] **Step 3: Implement** with the better-design principles loaded first.
 - [ ] **Step 4: Run** the tests, `pnpm i18n:extract`, `pnpm i18n:check`; review with the better-design
   rules, render at 1440 and 375 and fix what the review finds.
 - [ ] **Step 5: Commit** `feat(web): link uploaded files to plates`
 
-### Task 3.7: Slicer endpoints and a version's files on screen [mockups]
+### Task 3.7: Slicer endpoints and a version's files on screen
 
-**Depends on the M2b mockups** (screens M3, M4).
+**Frames:** `slicer-models`, `slicer-created`, `slicer-replace`, `plate-files`; screens README decisions 3
+and 4 (D2 decided: on each printer profile, variant A).
 
 **Files:**
-- Create: `packages/web/src/features/files/SlicerEndpoints.tsx`, `VersionFiles.tsx`, tests
-- Modify: where the mockups put the endpoints (the printer profile's page or a Farm settings section; decision D2), `packages/web/src/features/production/PlateDetail.tsx` (thumbnail, download original and marked)
+- Create: `packages/web/src/features/files/SlicerEndpoint.tsx` (the block on one profile row), `VersionFiles.tsx`, tests
+- Modify: `packages/web/src/features/models/PrinterModelsView.tsx` (the block under each profile, shown to `slicer.keys`), `packages/api/src/routes/printer-models.ts` and its test (each profile carries `slicerEndpoint: { id: string; lastFileAt: string | null } | null` for a principal with `slicer.keys`, `undefined` otherwise), `packages/web/src/features/production/PlateDetail.tsx` (the newest version's card: thumbnail, where it came from, who linked it, its path on printers (`printerPath` of the files route, Task 3.4), downloads "Original" and "For printers" with sizes; the same downloads in the versions table)
 
-- [ ] **Step 1: Write the failing tests:** `creating an endpoint shows the address and the key once with
-  a copy button`, `replacing asks first and shows the new key`, `a viewer sees no endpoint section`,
+- [ ] **Step 1: Write the failing tests:** `a profile row says when the last file came`, `the printer
+  models route hides the endpoint from a principal without slicer.keys`, `creating an endpoint shows the
+  address and the key once with a copy button`, `replacing asks first and shows the new key`, `a viewer sees no endpoint section`,
   `the plate page shows the version's thumbnail and both downloads`.
 - [ ] Steps 2 to 4 as in Task 3.6.
 - [ ] **Step 5: Commit** `feat(web): slicer endpoints and version files`
@@ -861,20 +879,23 @@ Rule 2 checks the version's records first (R7); it lists the record's folder to 
 ### Task 4.5: Import a sliced file from a printer
 
 **Files:**
-- Modify: `packages/core/src/adapter.ts` (`PrinterAdapter.gcodeFiles?`, `downloadGcode?`), `packages/adapter-moonraker/src/adapter.ts` (`READ_ONLY_HTTP_PATHS` gains `/server/files/gcodes/`), `packages/moonraker-sim/src/files.ts` and `sim.ts` (serve `GET /server/files/gcodes/<path>` and `server.files.list` with metadata), `packages/api/src/uploads.ts` (source `printer`), `packages/db/src/plate-uploads.ts` (reads `source_printer_id` and `source_path`, created by Task 3.1)
+- Modify: `packages/core/src/adapter.ts` (`PrinterAdapter.gcodeFolder?`, `downloadGcode?`), `packages/adapter-moonraker/src/adapter.ts` (`READ_ONLY_HTTP_PATHS` gains `/server/files/gcodes/`), `packages/moonraker-sim/src/files.ts` and `sim.ts` (serve `GET /server/files/gcodes/<path>` and `server.files.get_directory` with extended metadata and thumbnails), `packages/api/src/uploads.ts` (source `printer`), `packages/db/src/plate-uploads.ts` (reads `source_printer_id` and `source_path`, created by Task 3.1)
 - Create: `packages/api/src/routes/printer-gcode-files.ts`, `packages/api/src/routes/printer-gcode-files.test.ts`
 
 **Interfaces:**
 - Produces:
   ```ts
   // PrinterAdapter
-  gcodeFiles?(): Promise<Array<GcodeEntry & { estimatedTimeS: number | null; slicer: string | null; thumbnailPath: string | null }>>;   // server.files.list root gcodes, then server.files.metadata per file
-  downloadGcode?(path: string): Promise<Readable>;    // GET, streamed; rejects with PrinterFileError('unavailable') on 404
+  gcodeFolder?(dir: string): Promise<{ folders: string[]; files: Array<GcodeEntry & { estimatedTimeS: number | null; slicer: string | null; nozzleMm: number | null; bedTempC: number | null; thumbnailPath: string | null }> }>;   // server.files.get_directory of gcodes/<dir> with extended metadata; one folder, never the whole tree; '' is the root
+  downloadGcode?(path: string): Promise<Readable>;    // GET, streamed; rejects with PrinterFileError('unavailable') on 404; also serves a thumbnail's path under gcodes
   ```
-- `GET /api/printers/:id/gcode-files` (sign-in) → the printer's gcode files with their metadata and, for each, the version it is recorded as when it is one (`printer_files`).
+- `GET /api/printers/:id/gcode-files?dir=` (sign-in) → `{ dir: string; folders: Array<{ name: string; managed: boolean }>; files: Array<…metadata, recorded: { versionId; plateName; versionNumber } | null, thumbnailUrl: string | null> }` for one folder (`dir` empty is the `gcodes` root). A folder is `managed` when it is the printer's resolved `printerPathPrefix` or lies inside it (screens README 5b).
+- `GET /api/printers/:id/gcode-files/thumbnail?path=` (sign-in) streams the file's thumbnail through `downloadGcode`; 404 when there is none.
 - `POST /api/printers/:id/gcode-files/import` (`files.upload`) body `{ paths: string[] }` → `{ results: Array<{ path; result: ReceiveResult } | { path; error: string }> }`, one upload per file, received with `source: 'printer'`, the printer's profile in place of an endpoint's (R16) and `{ printerId, path }` kept on the upload.
 
-- [ ] **Step 1: Write the failing tests:** `the files on Luna are listed with time and slicer`,
+- [ ] **Step 1: Write the failing tests:** `the files on Luna are listed with time and slicer`, `a
+  folder is read on its own and lists its subfolders`, `the prefix folder farm is managed and Cat Café is
+  not`, `a file's thumbnail is served and one without answers 404`,
   `importing two files makes two waiting uploads`, `a file sliced for Kitten Mini 0.6 on Luna waits
   with "taken from Luna"`, `a viewer cannot import`, `a download streams without holding the file`,
   `nothing but GET reaches the printer during an import` (the simulator's `received` and
@@ -915,21 +936,48 @@ Rule 2 checks the version's records first (R7); it lists the record's folder to 
 - [ ] **Step 4: Run**; expected PASS.
 - [ ] **Step 5: Commit** `feat(api): adopt a printer's files, move them or copy them`
 
-### Task 4.7: A printer's files on screen [mockups]
+### Task 4.7: A printer's files on screen
 
-**Depends on the M2b mockups** (screen M17).
+**Frames:** `printer-files`, `printer-files-folder`, `printer-files-cards`, `file-preview`,
+`printer-files-move`, `plates-import`; screens README decisions 5b and 11.
 
 **Files:**
-- Create: `packages/web/src/features/files/PrinterGcodeFiles.tsx`, `ImportFromPrinter.tsx`, tests
-- Modify: `packages/web/src/features/printer/PrinterDetail.tsx` (a "Files" section), the plates screen ("Import from a printer"), i18n catalogs
+- Create: `packages/web/src/features/files/PrinterFileBrowser.tsx` (the one file browser of a printer), `ThumbnailZoom.tsx`, `ImportFromPrinter.tsx`, `PrinterFileBrowser.test.tsx`
+- Modify: `packages/web/src/features/printer/printerTabs.ts` (`PrinterTab` gains `'files'`, `?tab=files`), `packages/web/src/features/printer/PrinterDetail.tsx` (a tab "Files" between Overview and System), `packages/web/src/features/production/PlatesView.tsx` ("Import from a printer"), i18n catalogs
 
-What it does: the printer's files with time, slicer and thumbnail; tick several and "Import", which
-opens "Link the file" for each in turn (Task 3.6); a recorded file shows its plate and version; an
-adopted file away from the template's path shows "not where the manager would put it:
-farm/Cat Café/Wand handles x4 v1.gcode" with "Move" and "Copy there".
+**Interfaces:**
+- Produces:
+  ```ts
+  export interface PrinterFileBrowserProps {
+    printerId: string;
+    mode: 'manage' | 'import' | 'pick';   // the Files tab | the import dialog | the plate picker (Task 5.10)
+    onChoosePlate?: (plateId: string) => void;                 // pick: a recorded file chooses its plate
+    onPrintOnce?: (file: { path: string; sizeBytes: number; modifiedAt: string }) => void;   // manage and pick (Task 5.10)
+    onLinked?: (versionId: string) => void;                    // after "Link to a plate…" made a version
+  }
+  export function PrinterFileBrowser(props: PrinterFileBrowserProps): JSX.Element;
+  ```
+- The view, "list" or "cards", is kept in `localStorage` under `pb.printerFiles.view` (one choice for every
+  browser on that device).
 
-- [ ] **Step 1: Write the failing tests:** `ticking two files and Import opens the dialog for the
-  first`, `a misplaced file shows the wanted path with Move and Copy there`, `a viewer sees no Import`.
+What it does: one folder at a time from `GET /api/printers/:id/gcode-files?dir=`, a breadcrumb from
+`gcodes` whose every level is a link, an "Up a folder" row inside a folder, the manager's folder (a
+`managed` folder) with its own icon and the mark "the manager's folder", a switch List | Cards, and on
+every thumbnail a zoom button (Carbon `ZoomIn`, 44 px hit area) that opens `ThumbnailZoom`, a modal with
+the large picture that Escape closes. A recorded file shows its plate and version; an unlinked file offers
+"Link to a plate…" (imports that one file, then opens `LinkFileDialog` of Task 3.6) and "Print once"
+(Task 5.10). In `manage` mode files can be ticked for "Import N files", which opens "Link the file" for
+each in turn; an adopted file away from the template's path shows "not where the manager would put it:
+farm/Cat Café/Wand handles x4 v1.gcode" with "Move" (asks first: the old name stops working for prints
+started from the printer's screen) and "Copy there". `import` mode is the dialog on the Plates screen:
+a printer select, ticks and "Import N files", no row buttons.
+
+- [ ] **Step 1: Write the failing tests:** `the breadcrumb leads back to gcodes`, `Up a folder leaves the
+  folder`, `the manager's folder has its own icon and mark`, `Cards is remembered after a reload`, `the
+  zoom opens the large picture and Escape closes it`, `ticking two files and Import opens the dialog for
+  the first`, `an unlinked file offers Link to a plate and Print once`, `a recorded file in pick mode
+  chooses its plate`, `a misplaced file shows the wanted path with Move and Copy there`, `Move asks
+  first`, `a viewer sees no Import, Move, Link to a plate or Print once`.
 - [ ] Steps 2 to 4 as in Task 3.6.
 - [ ] **Step 5: Commit** `feat(web): import, move and copy a printer's files`
 
@@ -970,7 +1018,11 @@ Tables:
 **Interfaces:**
 - Produces: `PrintRunRepository` with `create(trx?, input: NewRun): Promise<PrintRun>`, `setState(id, state: RunState, at: Date, extra?: { outcome?; reason?; path?; jobId? })`, `open(printerId): Promise<PrintRun | null>`, `openRuns(): Promise<PrintRun[]>`, `get(id)`, `list(filter: { printerId?; versionId?; orderId?; batchId?; limit })`, `recordSpoolChange(id, change)`, `markSettled(id, at)`, `forBatches(batchIds)` (implements `RunningWork`, counting lines of runs `runCountsAsRunning`), and `toRunningWork(): RunningWork`.
 
-- [ ] **Step 1: Write the failing tests:** `a run is stored with its allocation, slots and yields`,
+A one-off print (spec 5.1, screens README 1a) is a run with `version_id` null, `source` `manager`, its
+`path`, `yields` `{}` and no allocation lines.
+
+- [ ] **Step 1: Write the failing tests:** `a run is stored with its allocation, slots and yields`, `a
+  one-off run is stored with its path and no version, yields or allocation`,
   `a second open run on one printer is refused`, `deleting an archived printer keeps its runs with the
   name`, `a run waiting for power counts for its batch`, `a cancelled run stops counting`, `a settled
   run stops counting`, `a "handle + post base" run counts for two orders' batches`.
@@ -1002,8 +1054,11 @@ Tables:
   outcome; another file printing while the run is `printing` → `ended` `error` "another print replaced
   it". `runCountsAsRunning`: not `ended`, or `ended` `complete` and not settled.
 
-- [ ] **Step 1: Write the failing tests** for each transition above and `a complete run counts until it
-  is settled`.
+A one-off run follows its path like any other run; it has no allocation, so `forBatches` never counts
+it.
+
+- [ ] **Step 1: Write the failing tests** for each transition above, `a complete run counts until it
+  is settled` and `a one-off run follows its path to complete and counts for no batch`.
 - [ ] **Step 2: Run** `pnpm exec vitest run packages/core/src/printing/run.test.ts`; expected FAIL.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run** the test and `pnpm exec vitest run packages/api/src/routes/orders.test.ts`; expected PASS.
@@ -1025,7 +1080,8 @@ Tables:
 
 - [ ] **Step 1: Write the failing tests** on the simulator: `a run follows its print to complete`, `a
   cancel on the printer ends the run cancelled`, `clearing the plate lands every part as good in its
-  batch` (spec 4.3), `a second clear lands nothing more`, `a cancelled run lands nothing`, `a spool
+  batch` (spec 4.3), `a second clear lands nothing more`, `a cancelled run lands nothing`, `clearing after a
+  complete one-off run lands nothing and settles it`, `a spool
   change during the print is recorded with its time`, `a restart ends a run that was pre-heating with
   "the manager restarted"`, `the job id is read once the run prints`.
 - [ ] **Step 2: Run** `pnpm exec vitest run packages/api/src/run-tracker.test.ts`; expected FAIL.
@@ -1063,7 +1119,7 @@ Tables:
 
 **Files:**
 - Create: `packages/api/src/dispatcher.ts`, `packages/api/src/dispatcher.test.ts`, `packages/api/src/power.ts`, `packages/api/src/power.test.ts`
-- Modify: `packages/core/src/scheduler/model.ts` (`Dispatcher` gains `openRun`, `endRun`), `packages/api/src/config.ts` (`printWriteHosts: string[] | null`, R1), `CONTRIBUTING.md` (what `PB_PRINT_WRITE_HOSTS` does), `AGENTS.md` and `docs/contributing/agent-contributors.md` (an agent's own server sets it to `127.0.0.1`), `packages/api/src/main.ts`, `packages/api/src/app.ts`
+- Modify: `packages/core/src/scheduler/model.ts` (`Dispatcher` gains `openRun`, `endRun`), `packages/core/src/adapter.ts` and `packages/adapter-moonraker/src/adapter.ts` (`uploadGcode` input gains `onProgress?: (sentBytes: number) => void`, called as the body streams), `packages/api/src/printer-files.ts` (`ensure` gains `onProgress?: (sentBytes: number, totalBytes: number) => void`), `packages/api/src/events.ts` and `docs/api/events.md` (`run_changed` gains `upload?: { sentBytes: number; totalBytes: number }`), `packages/api/src/config.ts` (`printWriteHosts: string[] | null`, R1), `CONTRIBUTING.md` (what `PB_PRINT_WRITE_HOSTS` does), `AGENTS.md` and `docs/contributing/agent-contributors.md` (an agent's own server sets it to `127.0.0.1`), `packages/api/src/main.ts`, `packages/api/src/app.ts`
 
 **Interfaces:**
 - Produces in `model.ts`:
@@ -1077,13 +1133,15 @@ Tables:
   endRun(printerId: string, outcome: 'cancelled' | 'error', reason: string): Promise<void>;
   ```
   The other methods keep the M3 signatures and act on the printer's open run; `uploadPlate` calls
-  `PrinterFileService.ensure` and moves the run to `uploading` while it transfers; `preheat` clamps
+  `PrinterFileService.ensure` and moves the run to `uploading` while it transfers, raising `run_changed`
+  with `upload` at most once a second and once at the end (D6, screens README 8); the last report is kept
+  in memory for `GET /api/print-runs/:id` (Task 5.9); `preheat` clamps
   to each bed's `max_temp` and moves the run to `preheating`; `startPrint` moves it to `starting` and
   then `printing`, or `unclear`.
 - Produces in `power.ts`: `createFarmPower(deps: { farm; sources: PowerSourceRepository; hooks; clock; settings }): PowerBudget` with sources reloaded on `powerChanged`, printers from `farm.views()` (`power` and `preheatMin` × 60), `observeSnapshot` wired into `FarmDeps`, and `onFreed` raising `powerFreed`.
 
 - [ ] **Step 1: Write the failing tests:** `uploadPlate puts the marked file on the printer and records
-  it`, `preheat sets every bed to the version's temperature, clamped`, `waitForBed resolves within 2 °C
+  it`, `an upload reports the bytes sent at most once a second, then the total`, `preheat sets every bed to the version's temperature, clamped`, `waitForBed resolves within 2 °C
   and rejects on abort`, `startPrint resolves once the simulator prints the recorded path`,
   `heatersOff does nothing while a job prints`, `a version
   named Laser mouse #2 "ears" 50% starts exactly the recorded path`, `openRun is refused while another run is open`, `a
@@ -1103,8 +1161,11 @@ Tables:
 - Consumes: `Dispatcher` (Task 5.6), `PowerBudget`, `PrintBlocks.schedule`, `FarmHooks.beforeStart`, `readyForCommand`.
 - Produces:
   ```ts
+  export type StartTarget =
+    | { kind: 'version'; versionId: string; lines: AllocationLine[] }
+    | { kind: 'file'; path: string; sizeBytes: number; modifiedAt: Date; bedTempC: number | null };   // a one-off print (spec 5.1)
   export interface StartRequest {
-    printerId: string; versionId: string; lines: AllocationLine[]; slots: RunSlot[];
+    printerId: string; target: StartTarget; slots: RunSlot[];
     by: string; overrideBlock: boolean; power: 'wait' | 'over_budget';
   }
   export class PrinterStarts {
@@ -1115,6 +1176,11 @@ Tables:
     resolveUnclear(runId: string, printing: boolean, by: string): Promise<void>;   // R11
   }
   ```
+- A `file` target creates its run through `PrintRunRepository.create` (no version, no allocation, `yields`
+  `{}`), skips `uploadPlate`, and before `startPrint` lists the file's folder with `gcodeDirectory`: the
+  file must still have the size and time the person saw, else the run ends `error` with `file_changed`.
+  `startPrint` then gets the recorded paths plus that one path. A `bedTempC` of null skips the farm's
+  pre-heat and `waitForBed`; the file heats the bed itself.
 - The sequence: `openRun`; `uploadPlate`; claim power (`tryClaim`, or wait in `waiting_for_power` on
   `powerFreed` when `power` is `wait`; over budget records `overrides.overBudget` and a printer log
   line); `preheat`; `waitForBed` with a timeout of 3 × `preheatMin` (on timeout `heatersOff`, release,
@@ -1135,7 +1201,10 @@ Tables:
   pre-heat never sends the print and switches off the farm's targets`, `a cancel while waiting for
   power releases nothing it did not hold`, `two starts on one printer at once: one run, the other
   start_in_progress`, `the printer going offline during pre-heat ends the run error and releases the
-  claim`, `a block starting during the wait stops the start unless it was overridden`.
+  claim`, `a block starting during the wait stops the start unless it was overridden`, `a one-off file on
+  Luna starts without an upload and its run has no version`, `a one-off file that changed since it was
+  listed ends file_changed and sends no start`, `a one-off file without a bed temperature skips the
+  farm's pre-heat`.
 - [ ] **Step 2: Run** `pnpm exec vitest run packages/api/src/print-start.e2e.test.ts`; expected FAIL.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run**; expected PASS.
@@ -1163,6 +1232,10 @@ Tables:
     | { kind: 'colour_refused'; slot: number; orderId: string; batchId: string; partId: string; roleId: string }
     | { kind: 'may_run_short'; slot: number; remainingG: number; neededG: number };
   export function spoolWarnings(input: { slots: VersionSlot[]; spool: { filamentId: string | null; remainingG: number | null } | null; profiles: FilamentProfile[]; lines: AllocationLine[]; book: OrderBook; roles: RoleSlot[] }): SpoolWarning[];
+  /** A one-off print of a file on the printer (spec 5.1): only the printer's refusals apply. */
+  export function fileStartRefusals(input: { view: PrinterView; openRun: boolean; writesAllowed: boolean }): StartRefusal[];
+  /** What the dialog says about a file the manager did not read: the nozzle the printer reports against the profile's. */
+  export function fileProfileNote(fileNozzleMm: number | null, profileNozzleMm: number | null): { fileNozzleMm: number | null; profileNozzleMm: number | null; matches: boolean | null };
   ```
 - `BedGeometry` (`packages/core/src/bed.ts`) is the profile's bed, or its model's when the profile has
   none; objects without an outline do not count against the bed.
@@ -1173,7 +1246,9 @@ Tables:
   refused`, `copy mode is refused`, `a printing printer is refused`), `a printer that needs a check
   shows the check window, not a refusal`, `the allocation of a handle and a scratching post base gives
   two lines in two orders`, `started from an order, that order comes first`, `a spool whose filament is
-  not linked warns`, `pink ears refused by batch 2 of Cat Café warn`, `30 g left for 45 g warns`.
+  not linked warns`, `pink ears refused by batch 2 of Cat Café warn`, `30 g left for 45 g warns`, `a
+  one-off file on a printing printer is refused`, `a 0.4 mm file on a 0.4 mm profile matches and an
+  unknown nozzle gives matches null`.
 - [ ] **Step 2: Run** `pnpm exec vitest run packages/core/src/printing/start-options.test.ts`; expected FAIL.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run**; expected PASS.
@@ -1186,14 +1261,15 @@ Tables:
 - Modify: `packages/api/src/app.ts`, `packages/api/src/errors.ts`, `docs/api/permissions.md`, the generated SDK, `packages/api/src/routes/archive.ts` (a printer with a run that has not reached `ended` or `unclear` cannot be archived: 409 `printer_has_run`, printer archive design)
 
 **Interfaces:**
-- `GET /api/printers/:id/plates` (sign-in) → `{ printable: PlateChoice[]; others: Array<PlateChoice & { refusals: StartRefusal[] }>; hurdles: StartHurdle[] }`; a `PlateChoice` has the plate, its newest version, thumbnail URL, print time and grams.
-- `GET /api/printers/:id/start-preview?versionId=&orderId=` (sign-in) → `{ allocation: AllocationLine[]; spool; warnings: SpoolWarning[]; block: { id; note; endsAt } | null; power: { free: boolean; source: string } | null; hurdles; refusals }`.
-- `POST /api/printers/:id/print` (`prints.start`; `prints.override` when `overrideBlock` or `power: 'over_budget'`) body `{ versionId, allocation, spool: { save: boolean } | null, overrideBlock, power }` → 202 `{ runId }`; 409 with the refusal code; 403 `override_needed`. `spool.save` saves the compatibility and needs `filaments.map`.
+- `GET /api/printers/:id/plates` (sign-in) → `{ printable: PlateChoice[]; hurdles: StartHurdle[] }`; a `PlateChoice` has the plate, its newest version, thumbnail URL, print time, grams and whether the printer holds its file. Plates the printer cannot print are not listed (screens README 5).
+- `GET /api/printers/:id/start-preview?versionId=&orderId=` or `?path=` (sign-in) → `{ allocation: AllocationLine[]; spool; warnings: SpoolWarning[]; block: { id; note; endsAt } | null; power: { free: boolean; source: string } | null; hurdles; refusals }`; with `path` the allocation is empty, the refusals are `fileStartRefusals` and the answer adds `file: { sizeBytes; modifiedAt; bedTempC; note: ReturnType<typeof fileProfileNote> }`.
+- `POST /api/printers/:id/print` (`prints.start`; `prints.override` when `overrideBlock` or `power: 'over_budget'`) body `{ versionId, allocation, spool: { save: boolean } | null, overrideBlock, power }` or, for a one-off print, `{ path, sizeBytes, modifiedAt, spool, overrideBlock, power }` → 202 `{ runId }`; 409 with the refusal code; 403 `override_needed`; 404 `not_found` for a path the printer does not list. `spool.save` saves the compatibility and needs `filaments.map`.
 - `POST /api/print-runs/:id/cancel` (`prints.start`), `POST /api/print-runs/:id/resolve` body `{ printing: boolean }` (`prints.start`).
-- `GET /api/print-runs?printerId=&open=&limit=` and `GET /api/print-runs/:id` (sign-in).
+- `GET /api/print-runs?printerId=&open=&limit=` and `GET /api/print-runs/:id` (sign-in); a run in `uploading` carries the last `upload` report of Task 5.6.
 
-- [ ] **Step 1: Write the failing tests:** `the plates of Luna list the printable ones first and the
-  others with reasons`, `a start answers 202 with the run`, `an operator cannot override a block`,
+- [ ] **Step 1: Write the failing tests:** `the plates of Luna list only the printable ones`, `a one-off
+  start answers 202 with a run that has no version`, `a one-off start of a path Luna does not list
+  answers 404`, `a start answers 202 with the run`, `an operator cannot override a block`,
   `start now over the budget needs prints.override`, `"save this compatibility" needs filaments.map`,
   `a start on a printer that needs a check answers 409 needs_check`, `cancel after starting answers
   409 too_late`, `open runs list the run waiting for power`, `a printer with a run waiting for power cannot be
@@ -1203,23 +1279,34 @@ Tables:
 - [ ] **Step 4: Run**; expected PASS.
 - [ ] **Step 5: Commit** `feat(api): routes to start a print by hand and read runs`
 
-### Task 5.10: Print from a printer's page [mockups]
+### Task 5.10: Print from a printer's page
 
-**Depends on the M2b mockups** (screens M5, M6, M7).
+**Frames:** `print-picker`, `print-picker-files`, `print-picker-cards`, `print-off`, `start-dialog`,
+`start-alloc`, `start-warnings`, `start-block`, `start-block-operator`, `start-power`, `check-window`,
+`check-window-half`, `print-once`; screens README decisions 1a, 5, 6 and 7 (D1 holds).
 
 **Files:**
 - Create: `packages/web/src/features/printing/PlatePicker.tsx`, `StartDialog.tsx`, `AllocationLines.tsx`, `SpoolWarnings.tsx`, `StartOverrides.tsx`, `CheckWindow.tsx`, `queries.ts`, `Printing.test.tsx`
-- Modify: `packages/web/src/features/printer/PrinterDetail.tsx` ("Print" for people with `prints.start`), `packages/web/src/features/spools/SpoolPicker.tsx` (opened from the dialog for the slot), i18n catalogs
+- Modify: `packages/web/src/features/printer/PrinterDetail.tsx` ("Print" for people with `prints.start`, beside the mode switch), `packages/web/src/features/spools/SpoolPicker.tsx` (opened from the dialog for the slot), i18n catalogs
 
-What it does: "Print" opens the plate picker (printable plates first, the others with their reason);
-picking a plate opens the start dialog with the camera, the allocation lines (another open batch or
+**Interfaces:**
+- Consumes: `PrinterFileBrowser` in `pick` mode (Task 4.7), `LinkFileDialog` (Task 3.6).
+
+What it does: "Print" opens the plate picker: a search over plates and files, the plates the printer can
+print (no section for the others), and a button "Files on Luna" that opens `PrinterFileBrowser` in
+`pick` mode. A recorded file chooses its plate; "Link to a plate…" links the file and goes on to the
+start dialog; "Print once" opens the start dialog for the file, without "Where the parts go", with the
+note "A one-off print: no plate and no parts" and the nozzle the printer reports against the profile's.
+The same dialog opens from "Print once" in the Files tab. Picking a plate opens the start dialog with the camera, the allocation lines (another open batch or
 "no order" per part), the spool with its warnings (5.5, with "save this compatibility" and "this time
 only"), a block warning with "start anyway" for `prints.override`, and for a full power source "start
 when power is free" or "start now". A printer that needs a check or whose plate is not cleared opens
 the check window first: camera, what the manager knows ("print finished at 14:20", "needs check:
 Klipper error"), "Checked" and "Cleared" (`printers.operate`); the dialog goes on once both are done.
 
-- [ ] **Step 1: Write the failing tests:** `Print lists printable plates first`, `the dialog proposes
+- [ ] **Step 1: Write the failing tests:** `Print lists only printable plates`, `Files on Luna opens the
+  printer's files`, `Print once opens the dialog without Where the parts go and sends the path`, `Link
+  to a plate goes on to the start dialog for the new version`, `the dialog proposes
   "1 handle: batch 2 of Cat wands" and "1 base: batch 1 of Scratching posts"`, `choosing "no order"
   sends a free line`, `a short spool shows "about 30 g left, the plate needs 45 g"`, `a needs-check
   printer opens the check window and goes on after Checked and Cleared`, `an operator sees no "start
@@ -1227,39 +1314,53 @@ Klipper error"), "Checked" and "Cleared" (`printers.operate`); the dialog goes o
 - [ ] Steps 2 to 4 as in Task 3.6.
 - [ ] **Step 5: Commit** `feat(web): start a print from a printer's page`
 
-### Task 5.11: A run on the printer's page and tile [mockups]
+### Task 5.11: A run on the printer's page, tile and table
 
-**Depends on the M2b mockups** (screens M8, M9).
+**Frames:** `run-upload`, `run-power`, `run-heat`, `run-starting`, `run-unclear`, `run-failed`,
+`run-history`, `farm-tiles`, `farm-table`; screens README decisions 8, 9 and 10 (D4 holds, D6 changed).
 
 **Files:**
-- Create: `packages/web/src/features/printing/RunStatus.tsx`, `RunHistory.tsx`, `useOpenRuns.ts`, tests
-- Modify: `packages/web/src/features/printer/PrinterDetail.tsx`, `packages/web/src/features/farm/PrinterTile.tsx`, `packages/web/src/features/farm/status.ts`
+- Create: `packages/web/src/features/printing/RunStatus.tsx`, `RunHistory.tsx`, `useOpenRuns.ts`, `uploadRate.ts` (`uploadRate(reports: Array<{ sentBytes: number; at: number }>, totalBytes: number): { bytesPerS: number; leftS: number } | null`, from the reports of the last 5 s; null with fewer than two), tests
+- Modify: `packages/web/src/features/printer/PrinterDetail.tsx`, `packages/web/src/features/farm/PrinterTile.tsx`, `packages/web/src/features/farm/PrinterTables.tsx` (the State and Progress columns show the step as the tile does), `packages/web/src/features/farm/status.ts`
 
-What it does: an open run shows its step (waiting for power, uploading with a progress bar when the
-API sends one, pre-heating with the bed temperature against the target, starting, unclear) and
-"Cancel" before `starting`; an unclear run shows "We do not know whether Luna started" with "It is
+What it does: an open run shows a card at the top of the Overview with the plate, where the parts go,
+who started it, and four steps ("Send the file", "Power", "Heat the bed", "Start") with a short line
+under each: uploading with a progress bar, the bytes sent of the total, the speed and the time left
+("5.0 / 12.4 MB", "1.1 MB/s, about 7 s left"), waiting for power, pre-heating with the bed temperature
+against the target, starting, unclear, and "Cancel the start" before `starting`; an unclear run shows "We do not know whether Luna started" with "It is
 printing" and "It did not start"; a failed start shows its reason. The printer page lists its last
-runs (plate, version, when, who, outcome, allocation). The tile shows the step in a word.
+runs (plate, version, when, who, outcome with its reason, allocation); a one-off print shows its file
+name and "no plate". The tile and the table show the step in a few words ("Heating the bed 48/60 °C",
+"Waiting for power", "Sending the file 40%", "Start unclear"); the kiosk does not change.
 
-- [ ] **Step 1: Write the failing tests:** `waiting for power shows Cancel`, `pre-heating shows 48 of 60
-  °C`, `an unclear run offers the two answers`, `a run that timed out shows the reason`, `the history
+- [ ] **Step 1: Write the failing tests:** `uploadRate gives 1.1 MB/s and about 7 s from two reports`,
+  `uploading shows 5.0 of 12.4 MB, the speed and the time left`, `waiting for power shows Cancel`,
+  `pre-heating shows 48 of 60 °C`, `the table shows Heating the bed 48/60 °C as the tile does`, `a
+  one-off print in the history says no plate`, `an unclear run offers the two answers`, `a run that timed out shows the reason`, `the history
   lists the last runs`.
 - [ ] Steps 2 to 4 as in Task 3.6.
 - [ ] **Step 5: Commit** `feat(web): show a print's start on the printer page and tile`
 
-### Task 5.12: File and path settings [mockups]
+### Task 5.12: File and path settings
 
-**Depends on the M2b mockups** (screen M10).
+**Frames:** `settings-files`, `settings-files-err`, `settings-files-new`, `settings-files-send`,
+`settings-printer-files`; screens README decision 12 (D5 holds).
 
 **Files:**
-- Modify: the Farm settings section the mockups pick (decision D5), `packages/web/src/features/printer/PrinterSettings.tsx` and the model and profile settings (UTF-8 and prefix), `packages/web/src/features/settings/*`, tests
+- Create: `packages/web/src/features/settings/FilesSettings.tsx` (the tab with its section list), `FilesSettings.test.tsx`
+- Modify: `packages/web/src/features/settings/settingsTabs.ts` and `FarmSettingsView.tsx` (a ninth tab "Files" after External services), `packages/web/src/features/printer/PrinterOwnSettings.tsx`, `packages/web/src/features/settings/OwnSettingsFields.tsx`, `packages/web/src/features/models/ModelDialog.tsx` and `ProfileDialog.tsx` (the two fields on model, profile and printer), tests
 
-What it does: the template with a live preview from `POST /api/printer-path/preview` on a real plate
+What it does: the tab "Files" has a section list on the left (Paths on printers, New files, Sending to
+printers), never tabs inside the tab. Paths on printers: the template with buttons that insert the tokens
+and a live preview from `POST /api/printer-path/preview` on a real plate
 ("Wand handles x4 v3 lands at farm/Cat Café/Wand handles x4 v3.gcode"), the prefix, the shared folder,
 `plateAutoVersion`, the upload concurrency, `gcodeMaxMiB`, `fileBackendGcode`; on model, profile and
-printer: UTF-8 in file names and the prefix, with the transliterated preview when UTF-8 is off.
+printer: "File names" (inherited, any letters, Latin letters only, which is `printerFileNamesUtf8` unset,
+on or off) and the prefix, with the path that printer gets from `GET /api/printers/:id/printer-path`
+for the newest version of a plate of its profile.
 
-- [ ] **Step 1: Write the failing tests:** `the preview follows the template as it is typed`, `a template
+- [ ] **Step 1: Write the failing tests:** `the Files tab lists its three sections on the left`, `the
+  preview follows the template as it is typed`, `a template
   that gives an empty path cannot be saved`, `UTF-8 off on Socks shows the transliterated path`.
 - [ ] Steps 2 to 4 as in Task 3.6.
 - [ ] **Step 5: Commit** `feat(web): settings for files on printers`
@@ -1274,7 +1375,9 @@ printer: UTF-8 in file names and the prefix, with the transliterated preview whe
   upload waits as a new plate, a person confirms it with four handles, starts it on the simulated
   Luna for batch 1 of "Cat wands" with the loaded spool, the file lands at `Cat Café/Wand handles x4
   v1.gcode`, the bed heats, the print runs and completes, the plate is cleared and four handles land in
-  batch 1; then the slicer sends a re-slice and it becomes version 2 by itself.
+  batch 1; then the slicer sends a re-slice and it becomes version 2 by itself; then
+  `calibration-cube.gcode`, put on the simulated Luna by the test, is printed once from its path, its run
+  has no version, and clearing the plate lands nothing.
 - [ ] **Step 2: Run** it; fix what fails in the task that owns the code.
 - [ ] **Step 3: Run** `pnpm check`; expected PASS.
 - [ ] **Step 4: Commit** `test(api): print by hand from slicer to landed parts`
@@ -1409,9 +1512,10 @@ tests.
 
 ## Mockups
 
-M2b has no mockups yet. The owner goes through them after this plan; then the plan is checked against
-them. Every task marked **[mockups]** waits for that review. The screens to draw, in the order of the
-build:
+The owner reviewed Part 1's screens (M1 to M10 and M17) on 5 November 2026. The frames and the
+decisions are in `docs/design/m2b/`, and each Part 1 screen task names its frames. Part 2's screens (M11 to
+M16) are not drawn yet; every Part 2 task marked **[mockups]** waits for their review. The screens, in the
+order of the build:
 
 | # | Screen | Part | Task |
 |---|---|---|---|
@@ -1436,26 +1540,24 @@ build:
 M1 and M2 were drawn as previews in the M2a review (`plate-inbox`, `upload-confirm` in
 `docs/design/m2a/`); M2b draws them in full.
 
-Plan decisions a mockup could overturn:
+Plan decisions the mockups could overturn, as the review settled them on 5 November 2026:
 
-- **D1. The start is one dialog.** Plate picker, then one dialog with allocation, spool, overrides and
-  camera; the check window opens inside it. A mockup with steps (a wizard) changes only Task 5.10.
-  A mockup that starts from the plate instead of the printer moves Task 7.1's route into Part 1.
-- **D2. Where slicer endpoints live.** The plan assumes a section of their own; on the printer
-  profile's page they need the profile route to carry the endpoint (Task 3.7 only).
-- **D3. "Files that need attention" sits on the plates screen**, as the spec says. A page of its own
-  adds a route to the menu; nothing in the API changes.
-- **D4. A run's progress shows on the printer page and the tile, from `GET /api/print-runs?open=true`
-  (R14).** A mockup that puts it into every list of printers (table, kiosk) may make `PrinterView.run`
-  worth adding, which touches `farm.ts`.
-- **D5. File settings go in a Farm settings section**, with the per-printer ones on the model, profile
-  and printer settings pages. A mockup that wants the path preview per printer on the printer page
-  needs `GET /api/printers/:id/printer-path` (already in Task 4.4).
-- **D6. Upload progress to a printer.** The plan shows "uploading" without a percentage. A mockup with
-  a progress bar needs the dispatcher to report bytes sent on `run_changed` (Task 5.6).
-- **D7. The object map groups objects by name** ("4 × handle"). A mockup that maps each object on a
-  picture of the bed needs the outlines in the upload route's answer (they are stored; Task 3.4 sends
-  them anyway).
+- **D1. The start is one dialog. Holds.** Plate picker, then one dialog with allocation, spool, overrides
+  and camera; the check window opens inside it. The picker lists only the plates the printer can print and
+  opens the printer's files behind a button (screens README 5); Task 5.9's plates route drops `others`.
+- **D2. Where slicer endpoints live. Decided: on each printer profile in Printer models** (variant A).
+  The profile route carries the endpoint and the time of its last file (Tasks 3.5 and 3.7).
+- **D3. "Files that need attention" sits on the plates screen. Holds**, with the badge on Plates.
+- **D4. A run's progress shows from `GET /api/print-runs?open=true` (R14). Holds.** The tile and the
+  overview table both show the step; `PrinterView` does not change; the kiosk does not change (Task 5.11).
+- **D5. File settings go in Farm settings. Holds**, as a ninth tab "Files" with a section list, and the
+  per-printer fields with the printer's own path from `GET /api/printers/:id/printer-path` (Task 5.12).
+- **D6. Upload progress to a printer. Changed:** a progress bar with the bytes sent, the speed and the
+  time left. The dispatcher reports bytes sent on `run_changed` (Task 5.6); the card computes speed and
+  time left (Task 5.11). If speed and time left do not fit Part 1, they move to the backlog and the bar
+  stays.
+- **D7. The object map groups objects by name. Holds.** Picking objects on a picture of the bed goes to
+  the backlog ({12.4bj}); the dialog shows the file's thumbnail instead (Tasks 3.4 and 3.6).
 
 ## Questions for the owner
 
@@ -1496,7 +1598,9 @@ Times assume subagent-driven execution at the pace of the M2a build.
 
 | Part | Tasks without UI | Screen groups | Weekly limit | Time |
 |---|---|---|---|---|
-| 1 | 25 (1.1, 2.1 to 2.3, 3.1 to 3.5, 4.1 to 4.6, 5.1 to 5.9, 5.13) | 6 (3.6, 3.7, 4.7, 5.10, 5.11, 5.12) | ≈ 5.5 % + 4.5 % + review ≈ 11 % | ≈ 9 to 10 hours |
+| 1 | 25 (1.1, 2.1 to 2.3, 3.1 to 3.5, 4.1 to 4.6, 5.1 to 5.9, 5.13) | 6 (3.6, 3.7, 4.7, 5.10, 5.11, 5.12) | ≈ 5.5 % + 4.5 % + 0.5 % for the larger 4.5, 4.7, 5.7 and 5.10 + review ≈ 12 % | ≈ 10 to 11 hours |
 | 2 | 8 (6.1, 6.3, 7.1, 7.4, 7.5, 7.6, 8.1, 8.2) | 4 (6.2, 6.4, 7.2, 7.3 with the plate-page bits of 7.4 and 7.5) | ≈ 1.8 % + 3 % + review ≈ 5.5 % | ≈ 4 hours |
 
-The M2b mockups themselves (17 screens) come before the screen tasks and are not in these numbers.
+Part 1's mockups are done. Part 2's six screens (M11 to M16) come before its screen tasks and are not in
+these numbers. The screen review of 5 November added no task to Part 1: the one-off print and the shared
+file browser grew Tasks 4.5, 4.7, 5.2, 5.3, 5.7 to 5.11 instead.

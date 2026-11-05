@@ -1545,6 +1545,24 @@ manager could not reach it, and reports it once the connection is back. The mana
 whether a start it sent was taken, how a print ended and what was paused, resumed or cancelled in the
 meantime, instead of holding the printer for a person to resolve an unclear start (M2b R11) or
 ending unfinished starts after a restart (M2b R10). Raised by the owner on 5 November 2026.
+The agent should also download files from the manager instead of the manager uploading them to the
+printer. That gets past the upload limits of some reverse proxies in front of the printers (a common
+default is 100 MB), lets the printer download a compressed gcode ({12.4bl}) and unpack it there, and lets
+printers download straight from external storage once the manager has one, for example S3 through a signed
+URL. Raised by the owner on 5 November 2026, in the M2b screen review.
+
+{12.4bi} "Upload and print once": a file from the browser or a slicer printed once without becoming a
+plate, kept for a while and then removed, offered as a third choice in "Link the file". M2b prints only a
+file that is already on a printer once (M2b design 5.1). Raised by the owner on 5 November 2026.
+
+{12.4bj} Picking objects on a picture of the bed in "Link the file", numbered on the bed and with the file's
+thumbnail beside it, for plates whose object names do not say what they are. M2b groups objects by name
+(M2b screens, `docs/design/m2b/README.md`, decision 2).
+
+{12.4bk} Exporting a file that OrcaSlicer imports as a printer profile, with the slicer address and its
+key already filled in.
+
+{12.4bl} Compressing the gcode files the manager stores.
 
 {12.5} Doubtful: a customer portal.
 

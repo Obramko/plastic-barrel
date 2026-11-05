@@ -26,6 +26,9 @@ them (decision 17, 3.1); a path prefix can be set down to one printer (decision 
 Revised on 2026-11-05: a sliced file already on a printer can be imported, and the manager adopts it
 there (decision 19, 2.1, 3.2).
 
+Revised on 2026-11-05 after the M2b screen review (`docs/design/m2b/README.md`): a file already on a
+printer can be printed once without becoming a plate (decision 4, 2.1, 4.1, 5.1).
+
 Where this document and the main design disagree, this document wins. It replaces the path template
 of {4.6.4} and the "only under its configured paths" rule of {4.6.6} (decisions 7 and 8), and it adds
 the confirmation step to {4.11.3} (decisions 3 and 4).
@@ -46,6 +49,8 @@ the confirmation step to {4.11.3} (decisions 3 and 4).
    guess takes one click. A file from a slicer endpoint takes the endpoint's printer profile. When the
    file names a different printer than the endpoint, it waits for a person in the list of files that
    need attention, and the menu shows a badge. A file that waits, from any source, cannot be printed.
+   A file already on a printer can be printed there once without becoming a plate: a calibration test or
+   a file printed a single time does not need a plate or a version (5.1). (Revised on 2026-11-05.)
 5. In M2b a printer has one filament slot. Files with a manual filament change at a pause print like
    any other. Files for several tools (an IDEX printer, `T0` and `T1`) can be started by hand on a
    printer of their profile. Multi-material units and printers with several slots go to the backlog.
@@ -111,6 +116,9 @@ Files arrive four ways ({4.6.2}):
   printer's profile takes the place of an endpoint's in 2.3, so a file sliced for another profile
   waits with "sliced for Kitten Mini 0.6, taken from Luna (Cat Tower 0.4)". Once confirmed, the file
   is adopted on that printer (3.2).
+
+A file already on a printer can also be printed once without coming in at all (5.1): nothing is
+copied into the manager and no upload is made.
 
 The bytes are stored with kind `gcode` (F21 section 3) as they arrive: streamed to disk, hashed while
 received, never held in memory. The upload uses the file with consumer `plate_upload` and role
@@ -342,9 +350,9 @@ The manager never deletes files from printers in M2b (backlog {12.4az}).
 A print run ({3.11}) is one print on one printer. It records:
 
 - the printer with a copy of its name, so the run survives deleting an archived printer (printer archive
-  design), and the plate version when the file is known;
+  design), and the plate version when the file is known; a one-off print (5.1) has a path and no version;
 - its allocation: how many of each part go to which batch, of one order or several, or to none
-  (decision 11, M2a 3.8); a start by the scheduler gets its batches when the run is created (11.1,
+  (decision 11, M2a 3.8); a one-off print has none and delivers nothing (4.3); a start by the scheduler gets its batches when the run is created (11.1,
   item 1);
 - the yields of the version at the time, so that later version changes do not alter it;
 - its source: `manager` (started from the manager), `printer` (a file of the manager's started from the
@@ -405,6 +413,19 @@ When a print starts without the manager, the adapter sees the file name in `prin
 - On a printer's page: "Print", then a plate.
 - On an order's page: "Print for this batch", then a printer.
 - From the notification about an upload, through its "Print" link (2.6).
+- On a printer's page, on a file of that printer that no plate version holds: "Print once". (Revised on
+  2026-11-05.) The start dialog has no allocation and says that the print has no plate and no parts. The
+  manager did not read the file, so it cannot check the file's profile; the dialog shows the nozzle the
+  printer reports for the file beside the profile's. The start sequence of 5.7 runs without step 1, and
+  just before the start it checks that the file still has the size and time the person saw. A file
+  without a first-layer bed temperature in the printer's metadata skips the farm's pre-heat (steps 3 and
+  4) and heats the bed itself. The refusals of 5.3 that concern the printer apply; those that need the
+  manager's reading of the file do not. The run (4.1) records the path, no version and no allocation, and
+  delivers nothing when the plate is cleared.
+
+The plate picker on a printer's page lists only the plates that printer can print now, and opens that
+printer's files behind a button; a file that a plate version holds chooses its plate, any other offers
+"Link to a plate…" and "Print once" (`docs/design/m2b/README.md`, decisions 1a and 5).
 
 The printer picker lists printers that can print the plate first, then the rest with the reason they
 cannot. A suggestion for the mockups, not a requirement: the picker as a dialog with the list on the
@@ -775,6 +796,17 @@ Added to the main design:
 - {12.4ba} Automatic cleanup of version files in storage, for example "keep the last 3 versions" or
   "files nobody printed for 90 days".
 - {12.4bb} Planning filament changes at a pause around when people are at the farm.
+
+Added after the M2b screen review on 2026-11-05 (`docs/design/m2b/README.md`):
+
+- {12.4bi} "Upload and print once": a file from the browser or a slicer printed once without a plate, kept
+  for a while and then removed, as a third choice in "Link the file".
+- {12.4bj} Picking objects on a picture of the bed in "Link the file", with the file's thumbnail beside it.
+- {12.4bk} Exporting a file that OrcaSlicer imports as a printer profile, with the slicer address and key
+  filled in.
+- {12.4bl} Compressing the gcode files stored on the server.
+- {12.4bh}, extended: the printer-side agent downloads files from the server instead of the farm
+  uploading them.
 
 ## 16. Values the owner did not rule on
 
