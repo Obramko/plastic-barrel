@@ -106,9 +106,22 @@ export {
   PlaceRuleError,
 } from './places.ts';
 export {
+  PlateFileRepository,
+  VERSION_FILE_ROLES,
+  type VersionFileRole,
+  type VersionObject,
+} from './plate-files.ts';
+export {
+  type NewUpload,
+  type PlateUpload,
+  PlateUploadRepository,
+  UploadNotFoundError,
+  type UploadState,
+  UploadStateError,
+} from './plate-uploads.ts';
+export {
   type NewPlate,
   type NewPlateVersion,
-  PLATE_FILE_KIND,
   PlateRepository,
   type PlateWithVersions,
   type StoredPlateVersion,
@@ -181,5 +194,10 @@ export {
   UnknownSettingTargetError,
   type UserSettingChanges,
 } from './settings.ts';
+export {
+  type SlicerEndpoint,
+  SlicerEndpointExistsError,
+  SlicerEndpointRepository,
+} from './slicer-endpoints.ts';
 export { type StockLot, type StockMovement, StockRepository, type StockSummary } from './stock.ts';
 export { SystemStateRepository } from './system.ts';

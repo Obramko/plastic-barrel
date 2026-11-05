@@ -118,7 +118,9 @@ export type NeedsCheckReason =
   | 'left_out_of_service'
   | 'unclean_shutdown'
   | 'restart'
-  | 'reconnected';
+  | 'reconnected'
+  /** The bed did not reach the farm's target within three times `preheatMin` (M2b spec 5.7). */
+  | 'preheat_timeout';
 
 /**
  * Why the manager could not see the printer before its first snapshot online: the manager started

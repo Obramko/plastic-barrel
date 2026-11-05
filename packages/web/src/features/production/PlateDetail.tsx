@@ -11,6 +11,7 @@ import { can, useMe } from '../../app/session.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Select } from '../../ui/Select.tsx';
+import { NewestVersionCard, VersionFilesCell } from '../files/VersionFiles.tsx';
 import { BackLink, Chip, LoadState, ROW, TH } from './bits.tsx';
 import { ChangePrinterProfileDialog } from './ChangePrinterProfileDialog.tsx';
 import { NameDialog } from './NameDialog.tsx';
@@ -87,6 +88,7 @@ export function PlateDetail({ plateId }: { plateId: string }) {
   const profileName = (id: string) =>
     printerProfiles.data?.find((entry) => entry.id === id)?.name ?? '…';
 
+  const newest = plate.versions.at(-1);
   return (
     <>
       <BackLink to="/plates">
@@ -141,6 +143,7 @@ export function PlateDetail({ plateId }: { plateId: string }) {
           <PlateTags tags={plate.requiredTags} manage={manage} onChange={patch} />
         </div>
         <UnmappedWarning plate={plate} parts={parts.data} />
+        {newest !== undefined && <NewestVersionCard plateName={plate.name} version={newest} />}
         <VersionTable plate={plate} parts={parts.data} />
       </div>
       <ChangePrinterProfileDialog
@@ -399,7 +402,10 @@ function VersionTable({ plate, parts }: { plate: Plate; parts: readonly Part[] |
                   <span className={INLINE}>
                     <Trans>File:</Trans>
                   </span>
-                  <FileState version={version} />
+                  <VersionFilesCell
+                    versionId={version.id}
+                    fallback={<FileState version={version} />}
+                  />
                 </td>
               </tr>
             ))}

@@ -151,6 +151,22 @@ describe('model, profile and printer setting overrides', () => {
         place: null,
         printer: null,
       },
+      printerFileNamesUtf8: {
+        value: 'on',
+        from: 'farm',
+        farm: 'on',
+        model: null,
+        profile: null,
+        printer: null,
+      },
+      printerPathPrefix: {
+        value: '',
+        from: 'farm',
+        farm: '',
+        model: null,
+        profile: null,
+        printer: null,
+      },
       reservationMinSavingMin: {
         value: 15,
         from: 'farm',
@@ -179,6 +195,8 @@ describe('model, profile and printer setting overrides', () => {
       preheatMin: { value: 10, from: 'farm', farm: 10, model: null, profile: null },
       startMeshMin: { value: 3, from: 'farm', farm: 3, model: null, profile: null },
       startCost: { value: 1, from: 'farm', farm: 1, model: null, profile: null },
+      printerFileNamesUtf8: { value: 'on', from: 'farm', farm: 'on', model: null, profile: null },
+      printerPathPrefix: { value: '', from: 'farm', farm: '', model: null, profile: null },
       ...BED_AT_FARM_DEFAULTS.profile,
     });
     expect((await request(viewer, 'GET', modelUrl())).json()).toEqual({
@@ -189,6 +207,8 @@ describe('model, profile and printer setting overrides', () => {
       preheatMin: { value: 10, from: 'farm', farm: 10, model: null },
       startMeshMin: { value: 3, from: 'farm', farm: 3, model: null },
       startCost: { value: 1, from: 'farm', farm: 1, model: null },
+      printerFileNamesUtf8: { value: 'on', from: 'farm', farm: 'on', model: null },
+      printerPathPrefix: { value: '', from: 'farm', farm: '', model: null },
       ...BED_AT_FARM_DEFAULTS.model,
     });
   });

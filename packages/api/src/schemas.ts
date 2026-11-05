@@ -635,6 +635,43 @@ export const Notification = Type.Object({
       },
     ),
   ),
+  upload: Nullable(
+    Type.Object(
+      {
+        uploadId: Nullable(
+          Type.String({ description: 'The upload that waits; null for a version made by itself.' }),
+        ),
+        fileName: Type.String(),
+        plateId: Nullable(
+          Type.String({ description: 'Null for a file that would make a new plate.' }),
+        ),
+        plateName: Nullable(Type.String()),
+        versionNumber: Nullable(
+          Type.Integer({ description: 'The version it became, for `plate_version_added`.' }),
+        ),
+        slicer: Nullable(
+          Type.String({ description: 'The slicer that wrote it, such as OrcaSlicer.' }),
+        ),
+        reasons: Type.Array(Type.String(), {
+          description:
+            'Why it waits: `new_plate`, `profile_mismatch`, `changed_objects`, `changed_slots`, `unknown_slicer`.',
+        }),
+        mismatch: Nullable(
+          Type.Object(
+            { slicedFor: Type.String(), sentThrough: Type.String() },
+            { description: 'The printer the file names and the one it came through.' },
+          ),
+        ),
+        printRequested: Type.Boolean({
+          description: 'Whether the slicer asked to print it; the notification links to the start.',
+        }),
+      },
+      {
+        description:
+          'The file, for `upload_waiting` and `plate_version_added`; null for other kinds.',
+      },
+    ),
+  ),
   recipientIds: Nullable(
     Type.Array(Type.String(), {
       description:
@@ -855,6 +892,20 @@ export const PrinterProfile = Type.Object({
   source: Nullable(CatalogOrigin),
   printerCount: Type.Integer({ description: 'Printers with this profile.' }),
   createdAt: DateTime,
+  slicerEndpoint: Type.Optional(
+    Nullable(
+      Type.Object(
+        {
+          id: Type.String(),
+          lastFileAt: Nullable(DateTime),
+        },
+        {
+          description:
+            'Its slicer address and when the last file came through it; null without one. Only for principals with `slicer.keys`; left out for everyone else.',
+        },
+      ),
+    ),
+  ),
 });
 
 /** One bed measurement as the history lists it: the numbers, without the probed points. */

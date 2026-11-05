@@ -6,6 +6,7 @@ import {
   type Plate,
   type PlateVersion,
   type RoleSlot,
+  type SlotFeed,
   unmappedRoles,
   type VersionSlot,
   validateVersion,
@@ -13,26 +14,16 @@ import {
 import { type Kysely, type Selectable, sql, type Transaction } from 'kysely';
 import { CatalogRuleError } from './catalog-errors.ts';
 import type { Database, PlatesTable } from './database.ts';
-import type { FileKind } from './files/kind.ts';
-import type { FileStore } from './files/store.ts';
 
 type Db = Kysely<Database> | Transaction<Database>;
 
 /**
- * A sliced file of a plate version, stored by M2b when it reads files and by the fixtures and the
- * development seed until then. Any bytes up to 512 MiB; M2b checks what a sliced file holds.
+ * A plate version as the plate page reads it, with the colours its map leaves without a slot and
+ * its filament changes at a pause (M2b spec 2.2).
  */
-export const PLATE_FILE_KIND: FileKind = {
-  name: 'plate_file',
-  maxBytes: 512 * 1024 * 1024,
-  headBytes: 0,
-  detect: () => 'text/x-gcode',
-  defaultBackend: 'disk',
-};
-
-/** A plate version as the plate page reads it, with the colours its map leaves without a slot. */
 export interface StoredPlateVersion extends PlateVersion {
   unmapped: Array<{ partId: string; roleId: string }>;
+  pauseChanges: Array<{ toSlot: number | null; share: number | null }>;
 }
 
 export interface PlateWithVersions extends Plate {
@@ -47,12 +38,16 @@ export interface NewPlate {
 }
 
 export interface NewPlateVersion {
+  /** The version's id, when the caller needs it before the version exists (the marker); new otherwise. */
+  id?: string;
   yields: Record<string, number>;
-  slots: VersionSlot[];
+  /** The slots; one without a feed is fed by a tool of its own. */
+  slots: Array<Omit<VersionSlot, 'feed'> & { feed?: SlotFeed }>;
   /** The role map; left out, it fills itself or copies the newest version's (spec 2.5). */
   roles?: RoleSlot[];
   durationS?: number | null;
   bedTempC?: number | null;
+  pauseChanges?: StoredPlateVersion['pauseChanges'];
 }
 
 function toPlate(row: Selectable<PlatesTable>): Plate {
@@ -101,17 +96,15 @@ async function partsById(db: Db, ids: string[]): Promise<Part[]> {
 }
 
 /**
- * Plates and their immutable versions (M2a spec 2.5). M2a creates neither through the UI or the API
- * (plan R32): `create`, `addVersion` and `attachFile` serve M2b's confirmation, the fixtures and the
- * development seed.
+ * Plates and their immutable versions (M2a spec 2.5). They are made by confirming an upload (M2b
+ * spec 2.4), which passes its own transaction to `create` and `addVersion`; the fixtures and the
+ * development seed call them too. A version's files are kept by `PlateFileRepository`.
  */
 export class PlateRepository {
   readonly #db: Kysely<Database>;
-  readonly #files: FileStore;
 
-  constructor(db: Kysely<Database>, files: FileStore) {
+  constructor(db: Kysely<Database>) {
     this.#db = db;
-    this.#files = files;
   }
 
   async list(options: { archived?: boolean } = {}): Promise<PlateWithVersions[]> {
@@ -132,8 +125,8 @@ export class PlateRepository {
   }
 
   /** Refuses a printer profile that does not exist with `unknown_printer_profile`. */
-  async create(input: NewPlate): Promise<PlateWithVersions> {
-    return this.#db.transaction().execute(async (trx) => {
+  async create(input: NewPlate, within?: Transaction<Database>): Promise<PlateWithVersions> {
+    return this.#transaction(within, async (trx) => {
       await this.#checkPrinterProfile(trx, input.printerProfileId);
       const row = await trx
         .insertInto('plates')
@@ -252,9 +245,17 @@ export class PlateRepository {
    * copies the newest version's; a version `validateVersion` refuses throws its problem as a
    * `CatalogRuleError`.
    */
-  async addVersion(plateId: string, input: NewPlateVersion): Promise<StoredPlateVersion> {
-    return this.#db.transaction().execute(async (trx) => {
+  async addVersion(
+    plateId: string,
+    input: NewPlateVersion,
+    within?: Transaction<Database>,
+  ): Promise<StoredPlateVersion> {
+    return this.#transaction(within, async (trx) => {
       const plate = await this.#lock(trx, plateId);
+      const slots: VersionSlot[] = input.slots.map((slot) => ({
+        ...slot,
+        feed: slot.feed ?? 'tool',
+      }));
       const parts = await partsById(trx, Object.keys(input.yields));
       if (parts.length !== Object.keys(input.yields).length) {
         throw new CatalogRuleError('unknown_part', 'A yielded part does not exist');
@@ -263,10 +264,10 @@ export class PlateRepository {
       const newest = versions.at(-1);
       const roles =
         input.roles ??
-        autoRoleMap(input.slots, parts) ??
-        (newest === undefined ? null : copyRoleMap(newest, input.slots, parts)) ??
+        autoRoleMap(slots, parts) ??
+        (newest === undefined ? null : copyRoleMap(newest, slots, parts)) ??
         [];
-      const profileIds = input.slots.map((slot) => slot.filamentProfileId);
+      const profileIds = slots.map((slot) => slot.filamentProfileId);
       const profiles =
         profileIds.length === 0
           ? []
@@ -276,7 +277,7 @@ export class PlateRepository {
               .where('id', 'in', profileIds)
               .execute();
       const problem = validateVersion(
-        { yields: input.yields, slots: input.slots, roles },
+        { yields: input.yields, slots, roles },
         parts,
         profiles,
         plate.printer_profile_id,
@@ -287,10 +288,12 @@ export class PlateRepository {
       const row = await trx
         .insertInto('plate_versions')
         .values({
+          ...(input.id === undefined ? {} : { id: input.id }),
           plate_id: plateId,
           number: (newest?.number ?? 0) + 1,
           duration_s: input.durationS ?? null,
           bed_temp_c: input.bedTempC ?? null,
+          pause_changes: JSON.stringify(input.pauseChanges ?? []),
         })
         .returning('id')
         .executeTakeFirstOrThrow();
@@ -304,15 +307,16 @@ export class PlateRepository {
           })),
         )
         .execute();
-      if (input.slots.length > 0) {
+      if (slots.length > 0) {
         await trx
           .insertInto('plate_version_slots')
           .values(
-            input.slots.map((slot) => ({
+            slots.map((slot) => ({
               version_id: row.id,
               slot: slot.slot,
               filament_profile_id: slot.filamentProfileId,
               grams: slot.grams,
+              feed: slot.feed,
             })),
           )
           .execute();
@@ -349,16 +353,12 @@ export class PlateRepository {
     return version === undefined ? null : { ...version, plateId: row.plate_id };
   }
 
-  /** Gives a version its sliced file (consumer `plate_version`, role `original`). */
-  async attachFile(versionId: string, sha256: string): Promise<void> {
-    await this.#db.transaction().execute(async (trx) => {
-      await this.#files.attach(trx, {
-        sha256,
-        consumer: 'plate_version',
-        refId: versionId,
-        role: 'original',
-      });
-    });
+  /** Runs `work` in the caller's transaction, or in one of its own. */
+  #transaction<T>(
+    within: Transaction<Database> | undefined,
+    work: (trx: Transaction<Database>) => Promise<T>,
+  ): Promise<T> {
+    return within === undefined ? this.#db.transaction().execute(work) : work(within);
   }
 
   async #checkPrinterProfile(trx: Transaction<Database>, id: string): Promise<void> {
@@ -421,11 +421,10 @@ export class PlateRepository {
               .where('version_id', 'in', ids)
               .execute(),
             db
-              .selectFrom('file_usage')
-              .select('ref_id')
-              .where('consumer', '=', 'plate_version')
-              .where('role', '=', 'original')
-              .where('ref_id', 'in', ids)
+              .selectFrom('plate_version_files')
+              .select('version_id as ref_id')
+              .where('role', '=', 'marked')
+              .where('version_id', 'in', ids)
               .execute(),
           ]);
     const parts = await partsById(db, [...new Set(yields.map((entry) => entry.part_id))]);
@@ -448,13 +447,18 @@ export class PlateRepository {
             slot: slot.slot,
             filamentProfileId: slot.filament_profile_id,
             grams: Number(slot.grams),
+            feed: slot.feed as SlotFeed,
           })),
         roles: roles
           .filter((entry) => entry.version_id === version.id)
           .map((entry) => ({ partId: entry.part_id, roleId: entry.role_id, slot: entry.slot })),
         hasFile: withFile.has(version.id),
       };
-      return { ...stored, unmapped: unmappedRoles(stored, parts) };
+      return {
+        ...stored,
+        unmapped: unmappedRoles(stored, parts),
+        pauseChanges: version.pause_changes as StoredPlateVersion['pauseChanges'],
+      };
     });
     return { ...toPlate(row), versions };
   }

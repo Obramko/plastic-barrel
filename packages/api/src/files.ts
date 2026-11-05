@@ -27,10 +27,14 @@ const STATUS: Record<FileStorageError['code'], number> = {
  * holding the file in memory. Fastify applies no body limit to such a body; the kind's size limit
  * does the work while the bytes arrive.
  */
-export function registerUploadParsers(app: FastifyInstance, mediaTypes: readonly string[]): void {
-  app.addContentTypeParser([...mediaTypes, 'multipart/form-data'], (_request, payload, done) =>
-    done(null, payload),
-  );
+export function registerUploadParsers(
+  app: FastifyInstance,
+  mediaTypes: readonly string[],
+  options: { multipart?: boolean } = {},
+): void {
+  const types =
+    options.multipart === false ? [...mediaTypes] : [...mediaTypes, 'multipart/form-data'];
+  app.addContentTypeParser(types, (_request, payload, done) => done(null, payload));
 }
 
 /**
@@ -122,6 +126,82 @@ function receiveForm(
     body.on('error', (error) => {
       if (received === null) reject(error);
       else received.destroy(error);
+    });
+    body.pipe(busboy);
+  });
+}
+
+/** A stored upload with the name the form gave the file and the form's other fields. */
+export interface ReceivedFile {
+  file: StoredFile;
+  /** The file name of a form's file part; null for a raw body. */
+  name: string | null;
+  /** The form's text fields, read whole; empty for a raw body. */
+  fields: Record<string, string>;
+}
+
+/**
+ * Stores what a request uploads like `receiveUpload`, and also gives the form's file name and its
+ * text fields, wherever they stand in the form: the answer comes once the whole form is read.
+ */
+export function receiveNamedUpload(
+  request: FastifyRequest,
+  files: FileStore,
+  kind: FileKind,
+  options: { maxBytes?: number } = {},
+): Promise<ReceivedFile> {
+  const body = request.body;
+  const contentType = request.headers['content-type'] ?? '';
+  if (!(body instanceof Readable) || !/^multipart\/form-data\b/i.test(contentType)) {
+    return receiveUpload(request, files, kind, options).then((file) => ({
+      file,
+      name: null,
+      fields: {},
+    }));
+  }
+  return new Promise((resolve, reject) => {
+    let busboy: BusboyInstance;
+    try {
+      busboy = new Busboy({
+        headers: request.headers as BusboyHeaders,
+        limits: { files: 1, parts: 20, fieldSize: 64 * 1024 },
+      });
+    } catch (error) {
+      reject(new UploadRejected(error instanceof Error ? error.message : 'Invalid form'));
+      return;
+    }
+    const fields: Record<string, string> = {};
+    let received: Readable | null = null;
+    let stored: Promise<StoredFile> | null = null;
+    let name: string | null = null;
+    busboy.on('field', (field: string, value: string) => {
+      fields[field] = value;
+    });
+    busboy.on('file', (_field: string, stream: Readable, filename: string) => {
+      received = stream;
+      name = filename === '' ? null : filename;
+      stored = files.put(stream, kind, options);
+      // A refused file is answered at once; the rest of the form is read and dropped.
+      stored.catch((error: unknown) => {
+        stream.resume();
+        reject(error);
+      });
+    });
+    busboy.on('partsLimit', () => {
+      if (received === null) reject(new UploadRejected('The form has too many parts'));
+    });
+    busboy.on('finish', () => {
+      if (stored === null) {
+        reject(new UploadRejected('The form has no file'));
+        return;
+      }
+      stored.then((file) => resolve({ file, name, fields }), reject);
+    });
+    busboy.on('error', (error: Error) => reject(new UploadRejected(error.message)));
+    // A request that breaks off ends neither busboy nor the file: fail both, and the answer.
+    body.on('error', (error) => {
+      (received as Readable | null)?.destroy(error);
+      reject(error);
     });
     body.pipe(busboy);
   });

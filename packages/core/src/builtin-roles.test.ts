@@ -28,11 +28,14 @@ describe('built-in roles', () => {
     expect(builtinRole('operator')?.permissions).toEqual([
       'batches.close',
       'filaments.map',
+      'files.confirm',
+      'files.upload',
       'lights.control',
       'lights.use',
       'notifications.view',
       'printers.operate',
       'printers.view',
+      'prints.start',
       'stock.adjust',
       'tokens.own',
     ]);
@@ -62,6 +65,14 @@ describe('built-in roles', () => {
       expect(role.permissions, role.name).not.toContain('printers.archive');
       expect(role.permissions, role.name).not.toContain('printers.delete');
     }
+  });
+
+  it('operators get files.upload, files.confirm and prints.start, not prints.override or slicer.keys', () => {
+    const held = builtinRole('operator')?.permissions ?? [];
+    expect(held).toEqual(expect.arrayContaining(['files.upload', 'files.confirm', 'prints.start']));
+    expect(held).not.toContain('prints.override');
+    expect(held).not.toContain('slicer.keys');
+    expect(builtinRole('viewer')?.permissions).not.toContain('files.upload');
   });
 
   it('the operator role holds filaments.map, batches.close and stock.adjust', () => {

@@ -23,6 +23,7 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { PictureUpload } from '../../ui/PictureUpload.tsx';
 import { Select } from '../../ui/Select.tsx';
+import { SlicerEndpoint } from '../files/SlicerEndpoint.tsx';
 import { ModelDialog } from './ModelDialog.tsx';
 import { ModelPicture } from './ModelPicture.tsx';
 import { ProfileDialog } from './ProfileDialog.tsx';
@@ -90,6 +91,11 @@ function ProfileRow({ model, profile, others, onAddProfile }: ProfileRowProps) {
             .join(' · ')}
         </span>
       </span>
+      {profile.slicerEndpoint !== undefined && (
+        <span className="w-full desk:ml-auto desk:w-auto">
+          <SlicerEndpoint profile={{ ...profile, slicerEndpoint: profile.slicerEndpoint }} />
+        </span>
+      )}
       <span className="flex gap-1">
         <Button
           variant="quiet"

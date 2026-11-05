@@ -416,6 +416,66 @@ describe('notifications', () => {
     },
   );
 
+  it.each([
+    [
+      'en',
+      'Wand handles x4.gcode waits to be linked to a plate: a new plate, sliced for Kitten Mini 0.6, sent through Cat Tower 0.4',
+      'Wand handles x4: version 3 from OrcaSlicer, maps copied',
+    ],
+    [
+      'uk',
+      'Wand handles x4.gcode чекає на прив’язку до плити: нова плита, нарізано для Kitten Mini 0.6, надіслано через Cat Tower 0.4',
+      'Wand handles x4: версія 3 з OrcaSlicer, зіставлення скопійовано',
+    ],
+  ] as const)(
+    'says which file waits and which version a re-slice became, in %s',
+    async (language, waiting, added) => {
+      activateLocale(language);
+      const upload = {
+        uploadId: 'u1',
+        fileName: 'Wand handles x4.gcode',
+        plateId: null,
+        plateName: null,
+        versionNumber: null,
+        slicer: 'OrcaSlicer',
+        reasons: ['new_plate', 'profile_mismatch'],
+        mismatch: { slicedFor: 'Kitten Mini 0.6', sentThrough: 'Cat Tower 0.4' },
+        printRequested: false,
+      };
+      renderNotifications(
+        serve(
+          [
+            notification({
+              id: idFor(9, 1),
+              kind: 'upload_waiting',
+              printerId: null,
+              printerName: '',
+              upload,
+            }),
+            notification({
+              id: idFor(9, 2),
+              kind: 'plate_version_added',
+              printerId: null,
+              printerName: '',
+              upload: {
+                ...upload,
+                uploadId: null,
+                plateId: 'p1',
+                plateName: 'Wand handles x4',
+                versionNumber: 3,
+                reasons: [],
+                mismatch: null,
+              },
+            }),
+          ],
+          { language },
+        ),
+      );
+      expect(await screen.findByText(waiting)).toBeVisible();
+      expect(screen.getByText(added)).toBeVisible();
+    },
+  );
+
   it('names the day of a hold end that is not today', async () => {
     renderNotifications(
       serve([

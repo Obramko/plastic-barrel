@@ -1,0 +1,348 @@
+import { FakeClock } from '@plastic-barrel/core';
+import { createMemoryHistory } from '@tanstack/react-router';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../../app/App.tsx';
+import type { Me } from '../../app/api.ts';
+import { messages as ukrainian } from '../../i18n/locales/uk/messages.po';
+import { fakeFetch, me, printerProfile, TEST_NOW } from '../../test/fixtures.ts';
+
+const clock = new FakeClock(TEST_NOW);
+
+class SilentSocket {
+  onopen = null;
+  onmessage = null;
+  onclose = null;
+  close() {}
+}
+
+const CAT_TOWER = printerProfile({
+  id: '00000000-0000-4000-8000-0000000000e1',
+  name: 'Cat Tower 0.4',
+});
+const KITTEN = printerProfile({
+  id: '00000000-0000-4000-8000-0000000000e2',
+  name: 'Kitten Mini 0.6',
+});
+const HANDLE = '00000000-0000-4000-8000-00000000a001';
+const WANDS = '00000000-0000-4000-8000-00000000c002';
+const BLACK = '00000000-0000-4000-8000-00000000d001';
+const UPLOAD = '00000000-0000-4000-8000-00000000f001';
+const SLICED = '00000000-0000-4000-8000-00000000f002';
+
+const confirmer = me({
+  username: 'mittens',
+  permissions: ['printers.view', 'files.upload', 'files.confirm'],
+});
+const viewer = me({ username: 'socks', permissions: ['printers.view'] });
+
+const handles = (count: number) =>
+  Array.from({ length: count }, (_, i) => ({ name: `handle_${i + 1}`, outline: null }));
+
+/** "Wand handles x4" sliced again: the file the browser upload answers with. */
+function upload(id: string, count: number, overrides: Record<string, unknown> = {}) {
+  return {
+    id,
+    originalName: 'Wand handles x4.gcode',
+    source: 'browser',
+    sentBy: confirmer.id,
+    sentByName: 'mittens',
+    slicerEndpointId: null,
+    sourcePrinterId: null,
+    sourcePath: null,
+    printRequested: false,
+    state: 'waiting',
+    reasons: count === 4 ? [] : ['changed_objects'],
+    analysis: {
+      slicer: { family: 'prusa', name: 'OrcaSlicer', version: '2.2.0' },
+      printTimeS: 8045,
+      printer: {
+        settingsId: 'Cat Tower 0.4',
+        model: 'Cat Tower',
+        variant: '0.4',
+        nozzleDiametersMm: [0.4],
+      },
+      slots: [
+        {
+          slot: 0,
+          profileName: 'Cat PLA Black',
+          material: 'PLA',
+          grams: 41.3,
+          firstLayerBedC: 60,
+          feed: 'tool',
+        },
+      ],
+      pauseChanges: [],
+      objects: handles(count),
+      idexMode: null,
+      thumbnail: { width: 300, height: 300, mediaType: 'image/png' },
+    },
+    proposal: {
+      profileId: CAT_TOWER.id,
+      plateId: WANDS,
+      newPlateName: 'Wand handles x4',
+      objectMap: handles(count).map((object) => ({
+        object: object.name,
+        partId: HANDLE,
+        newPartName: null,
+      })),
+      mismatch: null,
+    },
+    versionId: null,
+    createdAt: '2026-10-26T02:50:00.000Z',
+    decidedAt: null,
+    thumbnailUrl: `/api/uploads/${id}/thumbnail`,
+    ...overrides,
+  };
+}
+
+const candidates = {
+  profiles: [
+    { id: CAT_TOWER.id, name: 'Cat Tower 0.4', modelName: 'Cat Tower' },
+    { id: KITTEN.id, name: 'Kitten Mini 0.6', modelName: 'Kitten Mini' },
+  ],
+  plates: [
+    {
+      id: WANDS,
+      name: 'Wand handles x4',
+      printerProfileId: CAT_TOWER.id,
+      requiredTags: [],
+      newest: { number: 3, objects: handles(4).map((o) => ({ name: o.name, partId: HANDLE })) },
+    },
+  ],
+  parts: [{ id: HANDLE, name: 'Wand handle' }],
+  filamentProfiles: [
+    { id: BLACK, name: 'Cat PLA Black', printerProfileId: CAT_TOWER.id, material: 'PLA' },
+  ],
+};
+
+const wandPlate = {
+  id: WANDS,
+  name: 'Wand handles x4',
+  printerProfileId: CAT_TOWER.id,
+  requiredTags: [],
+  archived: false,
+  versions: [3].map((number) => ({
+    id: '00000000-0000-4000-8000-0000000f0003',
+    number,
+    createdAt: '2026-10-20T10:00:00Z',
+    durationS: 8000,
+    bedTempC: 60,
+    yields: { [HANDLE]: 4 },
+    slots: [{ slot: 0, filamentProfileId: BLACK, grams: 41, feed: 'tool' }],
+    roles: [],
+    hasFile: true,
+    unmapped: [],
+    pauseChanges: [],
+  })),
+};
+
+interface Served {
+  user?: Me;
+  waiting?: ReturnType<typeof upload>[];
+  /** What POST /api/uploads answers. */
+  result?: unknown;
+}
+
+function serve({ user = confirmer, waiting = [], result }: Served = {}) {
+  const details = new Map<string, ReturnType<typeof upload>>(waiting.map((u) => [u.id, u]));
+  return fakeFetch((method, path) => {
+    if (path === '/api/auth/me') return { status: 200, body: user };
+    if (path === '/api/settings') {
+      const values = { language: 'en', timeZone: 'UTC', stockFeature: 'on' };
+      return { status: 200, body: { farm: values, mine: {}, effective: values } };
+    }
+    if (['/api/notifications', '/api/printers', '/api/places', '/api/orders'].includes(path)) {
+      return { status: 200, body: [] };
+    }
+    if (path === '/api/parts') {
+      return {
+        status: 200,
+        body: [
+          {
+            id: HANDLE,
+            name: 'Wand handle',
+            archived: false,
+            imageId: null,
+            roles: [{ id: 'r1', name: '', position: 0 }],
+          },
+        ],
+      };
+    }
+    if (path === '/api/printer-profiles') return { status: 200, body: [CAT_TOWER, KITTEN] };
+    if (path === '/api/plates') return { status: 200, body: [wandPlate] };
+    if (path === '/api/uploads' && method === 'GET')
+      return { status: 200, body: [...details.values()] };
+    if (path === '/api/uploads' && method === 'POST') {
+      const answered = result as { kind: string; upload?: ReturnType<typeof upload> };
+      if (answered.upload !== undefined) details.set(answered.upload.id, answered.upload);
+      return { status: 201, body: { result } };
+    }
+    const one = /^\/api\/uploads\/([^/]+)(\/confirm|\/discard)?$/.exec(path);
+    if (one !== null && one[2] === undefined) {
+      const found = details.get(one[1] ?? '');
+      return found === undefined
+        ? { status: 404 }
+        : { status: 200, body: { ...found, candidates } };
+    }
+    if (one?.[2] === '/confirm') {
+      details.delete(one[1] ?? '');
+      return {
+        status: 201,
+        body: { ...wandPlate.versions[0], number: 4, plateId: WANDS, plateName: 'Wand handles x4' },
+      };
+    }
+    if (one?.[2] === '/discard') {
+      details.delete(one[1] ?? '');
+      return { status: 204 };
+    }
+    return { status: 404, body: { error: 'Not found' } };
+  });
+}
+
+function renderAt(path: string, fetch: typeof globalThis.fetch) {
+  return render(
+    <App fetch={fetch} clock={clock} history={createMemoryHistory({ initialEntries: [path] })} />,
+  );
+}
+
+const gcode = () => new File(['; generated by OrcaSlicer 2.2.0\nG28\n'], 'Wand handles x4.gcode');
+
+async function chooseFile(user: ReturnType<typeof userEvent.setup>) {
+  const input = document.querySelector<HTMLInputElement>('input[type="file"]');
+  if (input === null) throw new Error('no file input');
+  await user.upload(input, gcode());
+}
+
+describe('files that need attention and linking a file', () => {
+  beforeEach(() => {
+    vi.stubGlobal('WebSocket', SilentSocket);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('dropping a file opens the dialog with the proposed plate', async () => {
+    const user = userEvent.setup();
+    const fetch = serve({ result: { kind: 'waiting', upload: upload(UPLOAD, 4) } });
+    renderAt('/plates', fetch);
+    await screen.findByRole('button', { name: 'Upload a file' });
+    await chooseFile(user);
+    const dialog = await screen.findByRole('dialog', { name: 'Link the file' });
+    expect(
+      within(dialog).getByRole('button', { name: /Wand handles x4: version 4/ }),
+    ).toBeVisible();
+    const sent = fetch.calls.find((call) => call.method === 'POST' && call.path === '/api/uploads');
+    expect(sent?.body).toMatchObject({ contentType: 'application/octet-stream' });
+  });
+
+  it('a correct guess confirms in one click', async () => {
+    const user = userEvent.setup();
+    const fetch = serve({ result: { kind: 'waiting', upload: upload(UPLOAD, 4) } });
+    renderAt('/plates', fetch);
+    await screen.findByRole('button', { name: 'Upload a file' });
+    await chooseFile(user);
+    const dialog = await screen.findByRole('dialog', { name: 'Link the file' });
+    await user.click(await within(dialog).findByRole('button', { name: 'Create version 4' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    const confirm = fetch.calls.find((call) => call.path === `/api/uploads/${UPLOAD}/confirm`);
+    expect(confirm?.body).toEqual({
+      profileId: CAT_TOWER.id,
+      plate: { id: WANDS },
+      objects: handles(4).map((o) => ({ object: o.name, partId: HANDLE })),
+      slots: [{ slot: 0, filamentProfileId: BLACK, grams: 41.3, feed: 'tool' }],
+      durationS: 8045,
+      bedTempC: 60,
+    });
+  });
+
+  it('four handle objects show as four handles', async () => {
+    renderAt(`/plates?link=${UPLOAD}`, serve({ waiting: [upload(UPLOAD, 4)] }));
+    const dialog = await screen.findByRole('dialog', { name: 'Link the file' });
+    expect(await within(dialog).findByText('handle_1 … handle_4')).toBeVisible();
+    expect(within(dialog).getByText('4 objects with the same name')).toBeVisible();
+    expect(within(dialog).getByRole('button', { name: /Wand handle ×4/ })).toBeVisible();
+  });
+
+  it('five handles where version 3 had four shows the hint', async () => {
+    renderAt(`/plates?link=${UPLOAD}`, serve({ waiting: [upload(UPLOAD, 5)] }));
+    const dialog = await screen.findByRole('dialog', { name: 'Link the file' });
+    expect(
+      await within(dialog).findByText('Version 3 had 4 of them. This file has 5.'),
+    ).toBeVisible();
+  });
+
+  it('the dialog shows the file’s thumbnail', async () => {
+    renderAt(`/plates?link=${UPLOAD}`, serve({ waiting: [upload(UPLOAD, 4)] }));
+    const dialog = await screen.findByRole('dialog', { name: 'Link the file' });
+    const picture = await within(dialog).findByRole('img', { name: 'The file’s thumbnail' });
+    expect(picture).toHaveAttribute('src', `/api/uploads/${UPLOAD}/thumbnail`);
+  });
+
+  it('a mismatch shows "sliced for Kitten Mini 0.6, sent through Cat Tower 0.4"', async () => {
+    const mismatched = upload(UPLOAD, 4, {
+      source: 'slicer',
+      reasons: ['profile_mismatch'],
+      proposal: {
+        ...upload(UPLOAD, 4).proposal,
+        mismatch: { slicedFor: 'Kitten Mini 0.6', sentThrough: 'Cat Tower 0.4' },
+      },
+    });
+    renderAt('/plates', serve({ waiting: [mismatched] }));
+    expect(
+      await screen.findByText('Sliced for Kitten Mini 0.6, sent through Cat Tower 0.4.'),
+    ).toBeVisible();
+    expect(screen.getByText('other printer profile')).toBeVisible();
+  });
+
+  it('the badge counts waiting uploads for a confirmer only', async () => {
+    const waiting = [upload(UPLOAD, 4), upload(SLICED, 5)];
+    const { unmount } = renderAt('/plates', serve({ waiting }));
+    const nav = await screen.findAllByRole('link', { name: /^Plates/ });
+    await waitFor(() => expect(nav[0]).toHaveAccessibleName('Plates, 2 files need attention'));
+    unmount();
+    renderAt('/plates', serve({ user: viewer, waiting }));
+    const plain = await screen.findAllByRole('link', { name: /^Plates/ });
+    expect(plain[0]).toHaveAccessibleName('Plates');
+    expect(await screen.findByText('Files that need attention')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Link…' })).toBeNull();
+  });
+
+  it('a byte-identical file says this is version 3 already', async () => {
+    const user = userEvent.setup();
+    renderAt(
+      '/plates',
+      serve({ result: { kind: 'already', plateName: 'Wand handles x4', versionNumber: 3 } }),
+    );
+    await screen.findByRole('button', { name: 'Upload a file' });
+    await chooseFile(user);
+    const dialog = await screen.findByRole('dialog', { name: 'This is version 3 already' });
+    expect(within(dialog).getByText(/exactly the one version 3 was made from/)).toBeVisible();
+  });
+
+  it('an upload sent with Upload and print offers Link and print', async () => {
+    renderAt(
+      '/plates',
+      serve({ waiting: [upload(UPLOAD, 5, { source: 'slicer', printRequested: true })] }),
+    );
+    expect(await screen.findByRole('button', { name: 'Link and print…' })).toBeVisible();
+    expect(screen.getByText('sent with “Upload and print”')).toBeVisible();
+  });
+
+  it('discarding asks once', async () => {
+    const user = userEvent.setup();
+    const fetch = serve({ waiting: [upload(UPLOAD, 4)] });
+    renderAt('/plates', fetch);
+    await user.click(await screen.findByRole('button', { name: 'Discard' }));
+    const ask = await screen.findByRole('dialog', { name: 'Discard Wand handles x4.gcode?' });
+    await user.click(within(ask).getByRole('button', { name: 'Discard the file' }));
+    await waitFor(() =>
+      expect(fetch.calls.some((call) => call.path === `/api/uploads/${UPLOAD}/discard`)).toBe(true),
+    );
+  });
+
+  it('no Ukrainian string says «пластина»', () => {
+    expect(JSON.stringify(ukrainian).toLowerCase()).not.toContain('пластин');
+  });
+});

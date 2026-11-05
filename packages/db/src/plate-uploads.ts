@@ -1,0 +1,248 @@
+import type {
+  UploadAnalysis,
+  UploadProposal,
+  UploadReason,
+  UploadSource,
+} from '@plastic-barrel/core';
+import { type Kysely, type Selectable, sql, type Transaction } from 'kysely';
+import type { Database, PlateUploadsTable } from './database.ts';
+import type { FileStore } from './files/store.ts';
+
+export type UploadState = 'waiting' | 'confirmed' | 'discarded';
+
+/** An upload of M2b spec 2.1, as stored. */
+export interface PlateUpload {
+  id: string;
+  originalName: string;
+  source: UploadSource;
+  sentBy: string | null;
+  slicerEndpointId: string | null;
+  sourcePrinterId: string | null;
+  sourcePath: string | null;
+  sha256: string;
+  thumbnailSha256: string | null;
+  printRequested: boolean;
+  analysis: UploadAnalysis;
+  proposal: UploadProposal;
+  reasons: UploadReason[];
+  state: UploadState;
+  versionId: string | null;
+  createdAt: Date;
+  decidedAt: Date | null;
+  decidedBy: string | null;
+}
+
+export interface NewUpload {
+  originalName: string;
+  source: UploadSource;
+  sentBy: string | null;
+  slicerEndpointId: string | null;
+  sourcePrinterId?: string | null;
+  sourcePath?: string | null;
+  sha256: string;
+  thumbnailSha256: string | null;
+  printRequested: boolean;
+  analysis: UploadAnalysis;
+  proposal: UploadProposal;
+  reasons: UploadReason[];
+}
+
+/** A decision on an upload that is no longer waiting. */
+export class UploadStateError extends Error {
+  readonly state: UploadState;
+
+  constructor(state: UploadState) {
+    super(`The upload is ${state} already`);
+    this.state = state;
+  }
+}
+
+const CONSUMER = 'plate_upload';
+
+function toUpload(row: Selectable<PlateUploadsTable>): PlateUpload {
+  return {
+    id: row.id,
+    originalName: row.original_name,
+    source: row.source as UploadSource,
+    sentBy: row.sent_by,
+    slicerEndpointId: row.slicer_endpoint_id,
+    sourcePrinterId: row.source_printer_id,
+    sourcePath: row.source_path,
+    sha256: row.sha256,
+    thumbnailSha256: row.thumbnail_sha256,
+    printRequested: row.print_requested,
+    analysis: row.analysis as UploadAnalysis,
+    proposal: row.proposal as UploadProposal,
+    reasons: row.reasons as UploadReason[],
+    state: row.state as UploadState,
+    versionId: row.version_id,
+    createdAt: row.created_at,
+    decidedAt: row.decided_at,
+    decidedBy: row.decided_by,
+  };
+}
+
+/**
+ * Uploads that wait to become plate versions (M2b spec 2.1, 2.4). An upload uses its file with
+ * consumer `plate_upload` and role `original`, and its thumbnail with role `thumbnail`, until it is
+ * confirmed or discarded.
+ */
+export class PlateUploadRepository {
+  readonly #db: Kysely<Database>;
+  readonly #files: FileStore;
+
+  constructor(db: Kysely<Database>, files: FileStore) {
+    this.#db = db;
+    this.#files = files;
+  }
+
+  /** Runs `work` in one transaction, for a confirmation that writes a plate, a version and the upload. */
+  transaction<T>(work: (trx: Transaction<Database>) => Promise<T>): Promise<T> {
+    return this.#db.transaction().execute(work);
+  }
+
+  async create(input: NewUpload): Promise<PlateUpload> {
+    return this.#db.transaction().execute(async (trx) => {
+      const row = await trx
+        .insertInto('plate_uploads')
+        .values({
+          original_name: input.originalName,
+          source: input.source,
+          sent_by: input.sentBy,
+          slicer_endpoint_id: input.slicerEndpointId,
+          source_printer_id: input.sourcePrinterId ?? null,
+          source_path: input.sourcePath ?? null,
+          sha256: input.sha256,
+          thumbnail_sha256: input.thumbnailSha256,
+          print_requested: input.printRequested,
+          analysis: JSON.stringify(input.analysis),
+          proposal: JSON.stringify(input.proposal),
+          reasons: input.reasons,
+        })
+        .returningAll()
+        .executeTakeFirstOrThrow();
+      await this.#files.attach(trx, {
+        sha256: input.sha256,
+        consumer: CONSUMER,
+        refId: row.id,
+        role: 'original',
+      });
+      if (input.thumbnailSha256 !== null) {
+        await this.#files.attach(trx, {
+          sha256: input.thumbnailSha256,
+          consumer: CONSUMER,
+          refId: row.id,
+          role: 'thumbnail',
+        });
+      }
+      return toUpload(row);
+    });
+  }
+
+  async get(id: string): Promise<PlateUpload | null> {
+    const row = await this.#db
+      .selectFrom('plate_uploads')
+      .selectAll()
+      .where('id', '=', id)
+      .executeTakeFirst();
+    return row === undefined ? null : toUpload(row);
+  }
+
+  /** Uploads newest first, in one state or all. */
+  async list(options: { state?: UploadState } = {}): Promise<PlateUpload[]> {
+    let query = this.#db.selectFrom('plate_uploads').selectAll();
+    if (options.state !== undefined) query = query.where('state', '=', options.state);
+    const rows = await query.orderBy('created_at', 'desc').orderBy('id').execute();
+    return rows.map(toUpload);
+  }
+
+  async waitingCount(): Promise<number> {
+    const row = await this.#db
+      .selectFrom('plate_uploads')
+      .select((eb) => eb.fn.countAll<string>().as('count'))
+      .where('state', '=', 'waiting')
+      .executeTakeFirstOrThrow();
+    return Number(row.count);
+  }
+
+  /** The upload a version was made from; null for a version made otherwise, such as by the seed. */
+  async byVersion(versionId: string): Promise<PlateUpload | null> {
+    const row = await this.#db
+      .selectFrom('plate_uploads')
+      .selectAll()
+      .where('version_id', '=', versionId)
+      .executeTakeFirst();
+    return row === undefined ? null : toUpload(row);
+  }
+
+  /** The oldest waiting upload of these bytes, so the same file sent twice waits once. */
+  async findWaitingBySha(sha256: string): Promise<PlateUpload | null> {
+    const row = await this.#db
+      .selectFrom('plate_uploads')
+      .selectAll()
+      .where('sha256', '=', sha256)
+      .where('state', '=', 'waiting')
+      .orderBy('created_at')
+      .executeTakeFirst();
+    return row === undefined ? null : toUpload(row);
+  }
+
+  /**
+   * Records the version a confirmation made, in its transaction, and releases the upload's files;
+   * the version holds them now. One that is not waiting throws `UploadStateError`.
+   */
+  async markConfirmed(
+    trx: Transaction<Database>,
+    id: string,
+    versionId: string,
+    by: string | null,
+  ): Promise<PlateUpload> {
+    const row = await this.#decide(trx, id, { state: 'confirmed', version_id: versionId, by });
+    await this.#files.detach(trx, { consumer: CONSUMER, refId: id });
+    return row;
+  }
+
+  /** Discards a waiting upload and deletes its files when nothing else uses them. */
+  async markDiscarded(id: string, by: string | null): Promise<PlateUpload> {
+    const { upload, released } = await this.#db.transaction().execute(async (trx) => {
+      const upload = await this.#decide(trx, id, { state: 'discarded', version_id: null, by });
+      return { upload, released: await this.#files.detach(trx, { consumer: CONSUMER, refId: id }) };
+    });
+    await this.#files.purge(released);
+    return upload;
+  }
+
+  async #decide(
+    trx: Transaction<Database>,
+    id: string,
+    decision: { state: UploadState; version_id: string | null; by: string | null },
+  ): Promise<PlateUpload> {
+    const current = await trx
+      .selectFrom('plate_uploads')
+      .select('state')
+      .where('id', '=', id)
+      .forUpdate()
+      .executeTakeFirst();
+    if (current === undefined) throw new UploadNotFoundError(id);
+    if (current.state !== 'waiting') throw new UploadStateError(current.state as UploadState);
+    const row = await trx
+      .updateTable('plate_uploads')
+      .set({
+        state: decision.state,
+        version_id: decision.version_id,
+        decided_at: sql<Date>`now()`,
+        decided_by: decision.by,
+      })
+      .where('id', '=', id)
+      .returningAll()
+      .executeTakeFirstOrThrow();
+    return toUpload(row);
+  }
+}
+
+/** No upload has this id. */
+export class UploadNotFoundError extends Error {
+  constructor(id: string) {
+    super(`No upload ${id}`);
+  }
+}

@@ -96,6 +96,14 @@ describe('settings registry', () => {
       colourMatchDeltaE: 5,
       stockFeature: 'on',
       printBlocksFeature: 'on',
+      plateAutoVersion: 'on',
+      printerPathTemplate: '{customer}/{plate} v{version}',
+      printerFileNamesUtf8: 'on',
+      printerPathPrefix: '',
+      sharedFolderName: 'Shared',
+      printerUploadConcurrency: 2,
+      gcodeMaxMiB: 512,
+      fileBackendGcode: 'disk',
     });
   });
 
@@ -153,6 +161,59 @@ describe('settings registry', () => {
 
     expect(isValidSetting('hostTemperatureLimitC', 39)).toBe(false);
     expect(isValidSetting('mcuTemperatureLimitC', 150)).toBe(true);
+  });
+
+  it('the M2b settings have the spec defaults and levels', () => {
+    expect(DEFAULT_SETTINGS.plateAutoVersion).toBe('on');
+    expect(DEFAULT_SETTINGS.printerPathTemplate).toBe('{customer}/{plate} v{version}');
+    expect(DEFAULT_SETTINGS.printerPathPrefix).toBe('');
+    expect(DEFAULT_SETTINGS.printerFileNamesUtf8).toBe('on');
+    expect(DEFAULT_SETTINGS.sharedFolderName).toBe('Shared');
+    expect(DEFAULT_SETTINGS.printerUploadConcurrency).toBe(2);
+    expect(DEFAULT_SETTINGS.gcodeMaxMiB).toBe(512);
+    expect(DEFAULT_SETTINGS.fileBackendGcode).toBe('disk');
+    expect(SETTINGS.printerFileNamesUtf8.scopes).toEqual(['model', 'profile', 'printer']);
+    expect(SETTINGS.printerPathPrefix.scopes).toEqual(['farm', 'model', 'profile', 'printer']);
+    for (const key of [
+      'plateAutoVersion',
+      'printerPathTemplate',
+      'sharedFolderName',
+      'printerUploadConcurrency',
+      'gcodeMaxMiB',
+      'fileBackendGcode',
+    ] as const) {
+      expect(SETTINGS[key].scopes, key).toEqual(['farm']);
+    }
+  });
+
+  it('a template that gives an empty path is refused', () => {
+    expect(isValidSetting('printerPathTemplate', '/')).toBe(false);
+    expect(isValidSetting('printerPathTemplate', '')).toBe(false);
+    expect(isValidSetting('printerPathTemplate', '{plate}')).toBe(true);
+  });
+
+  it('a prefix with a leading slash, .., an empty folder or a backslash is refused', () => {
+    for (const bad of ['/farm', 'farm/../x', 'farm//shelf', 'farm\\shelf', 'farm\u0007']) {
+      expect(isValidSetting('printerPathPrefix', bad), bad).toBe(false);
+    }
+    for (const good of ['', 'farm', 'farm/', 'cat-tower/shelf-2']) {
+      expect(isValidSetting('printerPathPrefix', good), good).toBe(true);
+    }
+  });
+
+  it('upload concurrency, the gcode size and the shared folder have their bounds', () => {
+    expect(isValidSetting('printerUploadConcurrency', 0)).toBe(false);
+    expect(isValidSetting('printerUploadConcurrency', 8)).toBe(true);
+    expect(isValidSetting('printerUploadConcurrency', 9)).toBe(false);
+    expect(isValidSetting('gcodeMaxMiB', 0)).toBe(false);
+    expect(isValidSetting('gcodeMaxMiB', 4096)).toBe(true);
+    expect(isValidSetting('gcodeMaxMiB', 4097)).toBe(false);
+    expect(isValidSetting('sharedFolderName', 'Cat things')).toBe(true);
+    expect(isValidSetting('sharedFolderName', '')).toBe(false);
+    expect(isValidSetting('sharedFolderName', '..')).toBe(false);
+    expect(isValidSetting('sharedFolderName', 'x'.repeat(61))).toBe(false);
+    expect(isValidSetting('fileBackendGcode', 'database')).toBe(true);
+    expect(isValidSetting('fileBackendGcode', 's3')).toBe(false);
   });
 
   it('lets a person override everything but the settings only the farm holds', () => {
@@ -226,6 +287,8 @@ describe('settings registry', () => {
       'lightControl',
       'lightBrightnessPct',
       'lightColour',
+      'printerFileNamesUtf8',
+      'printerPathPrefix',
     ]);
     expect(SETTINGS.coolingMin.scopes).toEqual(['farm', 'model', 'profile', 'printer']);
     expect(SETTINGS.offlineNotifyMin.scopes).toEqual(['farm', 'model', 'profile', 'printer']);

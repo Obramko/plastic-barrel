@@ -1,0 +1,544 @@
+import { randomUUID } from 'node:crypto';
+import { createInterface } from 'node:readline';
+import { Readable, Transform } from 'node:stream';
+import {
+  autoVersionFits,
+  callSafely,
+  createGcodeReader,
+  createMarker,
+  effectiveSettings,
+  type FarmHooks,
+  type FarmRuntime,
+  type GcodeAnalysis,
+  matchPlate,
+  matchProfile,
+  type NewestVersion,
+  type ProfileCandidate,
+  plateBaseName,
+  proposeObjectMap,
+  type RoleSlot,
+  type SlotFeed,
+  type UploadNotice,
+  uploadAnalysis,
+  uploadReasons,
+} from '@plastic-barrel/core';
+import {
+  type AccountRepository,
+  CatalogRuleError,
+  type ColourRepository,
+  FileStorageError,
+  type FileStore,
+  GCODE_KIND,
+  IMAGE_KIND,
+  type PartRepository,
+  type PlateFileRepository,
+  type PlateRepository,
+  type PlateUpload,
+  type PlateUploadRepository,
+  type PrinterModelRepository,
+  type SettingsRepository,
+  type StoredFile,
+  type StoredPlateVersion,
+  UploadNotFoundError,
+  UploadStateError,
+} from '@plastic-barrel/db';
+
+/** What a person confirms an upload into (M2b spec 2.4). */
+export interface ConfirmInput {
+  profileId: string;
+  plate: { id: string } | { name: string; requiredTags: string[] };
+  /**
+   * One entry per object of the file, in file order, naming the object: its part, a new part made
+   * on the spot, or `partId` null for "not a part". A file without objects names its parts with
+   * `count`, the number one print gives; with objects each entry is one piece.
+   */
+  objects: Array<
+    | { object: string; partId: string | null; count?: number }
+    | { object: string; newPart: { name: string }; count?: number }
+  >;
+  /**
+   * Which slot prints each colour of each part; a new part, which has one colour, is named by its
+   * `newPart` name. Left out, the map fills itself or copies the newest version's.
+   */
+  roles?: Array<RoleSlot | { newPart: string; slot: number }>;
+  slots: Array<{ slot: number; filamentProfileId: string; grams: number; feed: SlotFeed }>;
+  durationS: number | null;
+  bedTempC: number | null;
+}
+
+export type ReceiveResult =
+  | { kind: 'waiting'; upload: PlateUpload }
+  | { kind: 'version_added'; version: StoredPlateVersion; plateName: string }
+  | { kind: 'already'; plateName: string; versionNumber: number };
+
+/** Where a file came from and who sent it. */
+export interface ReceiveMeta {
+  name: string;
+  source: 'browser' | 'api' | 'slicer';
+  by: string | null;
+  /** The slicer endpoint it came through, with its printer profile; null for the browser and the API. */
+  endpoint: { id: string | null; profileId: string } | null;
+  printRequested?: boolean;
+}
+
+/** A confirmation that does not fit its upload, such as an object map for other objects. */
+export class UploadInputError extends Error {
+  readonly code: 'invalid_object_map';
+
+  constructor(message: string) {
+    super(message);
+    this.code = 'invalid_object_map';
+  }
+}
+
+export { UploadNotFoundError, UploadStateError };
+
+export interface UploadDeps {
+  uploads: PlateUploadRepository;
+  plateFiles: PlateFileRepository;
+  plates: PlateRepository;
+  parts: PartRepository;
+  colours: ColourRepository;
+  models: PrinterModelRepository;
+  files: FileStore;
+  settings: SettingsRepository;
+  accounts: AccountRepository;
+  farm: Pick<FarmRuntime, 'announce'>;
+  hooks: FarmHooks;
+  /** Told when an `uploadChanged` listener fails; the change itself stands. */
+  onHookError?: (error: unknown, tap: string) => void;
+}
+
+/**
+ * A byte stream that puts the version marker into a gcode file once (R4), around the core's
+ * `createMarker`.
+ */
+export function markerTransform(versionId: string): Transform {
+  const marker = createMarker(versionId);
+  return new Transform({
+    transform(chunk: Buffer, _encoding, done) {
+      for (const part of marker.push(chunk)) this.push(part);
+      done();
+    },
+    flush(done) {
+      for (const part of marker.end()) this.push(part);
+      done();
+    },
+  });
+}
+
+/**
+ * Takes gcode files in, reads them and turns them into plate versions (M2b spec 2.1 to 2.4): a
+ * file waits for a person, or, from a slicer endpoint, becomes the next version of its plate by
+ * itself when it matches the newest one. Every stored file is read as a stream, line by line, so a
+ * large file never sits in memory.
+ */
+export class UploadService {
+  readonly #deps: UploadDeps;
+
+  constructor(deps: UploadDeps) {
+    this.#deps = deps;
+  }
+
+  /** Reads a stored file and answers what became of it. */
+  async receive(file: StoredFile, meta: ReceiveMeta): Promise<ReceiveResult> {
+    const { uploads, plateFiles, plates, parts } = this.#deps;
+    // The same bytes as a version's file are that version, whatever the file is called now.
+    const known = await plateFiles.versionOfOriginal(file.sha256);
+    if (known !== null) {
+      return { kind: 'already', plateName: known.plateName, versionNumber: known.versionNumber };
+    }
+    const analysis = await this.#analyse(file);
+    const candidates = await this.#candidates();
+    const { profileId, mismatch } = matchProfile(
+      analysis,
+      candidates,
+      meta.endpoint?.profileId ?? null,
+    );
+    if (profileId !== null) await this.#createFilamentProfiles(analysis, profileId);
+    // A file sliced for another profile than its endpoint's may be linked to its own profile.
+    const own = mismatch === null ? null : matchProfile(analysis, candidates, null).profileId;
+    if (own !== null && own !== profileId) await this.#createFilamentProfiles(analysis, own);
+
+    const all = await plates.list();
+    const baseName = plateBaseName(meta.name);
+    const plateId = matchPlate(baseName, all, profileId);
+    const plate = plateId === null ? null : (all.find((p) => p.id === plateId) ?? null);
+    const waiting = await uploads.findWaitingBySha(file.sha256);
+    if (waiting !== null) return { kind: 'waiting', upload: waiting };
+
+    const newestVersion = plate?.versions.at(-1) ?? null;
+    const previous = newestVersion === null ? null : await plateFiles.objects(newestVersion.id);
+    const proposal = {
+      profileId,
+      plateId,
+      newPlateName: baseName,
+      objectMap: proposeObjectMap(
+        analysis.objects.map((object) => object.name),
+        await parts.list({ archived: false }),
+        previous,
+      ),
+      mismatch,
+    };
+    const newest =
+      newestVersion === null || previous === null
+        ? null
+        : await this.#newest(
+            newestVersion,
+            previous.map((object) => object.name),
+          );
+    const reasons = uploadReasons({ analysis, proposal, newest });
+    const upload = await uploads.create({
+      originalName: meta.name,
+      source: meta.source,
+      sentBy: meta.by,
+      slicerEndpointId: meta.endpoint?.id ?? null,
+      sha256: file.sha256,
+      thumbnailSha256: await this.#storeThumbnail(analysis),
+      printRequested: meta.printRequested ?? false,
+      analysis: uploadAnalysis(analysis),
+      proposal,
+      reasons,
+    });
+
+    const settings = effectiveSettings(await this.#deps.settings.farm(), {});
+    if (
+      meta.source === 'slicer' &&
+      settings.plateAutoVersion === 'on' &&
+      plate !== null &&
+      newestVersion !== null &&
+      mismatch === null &&
+      autoVersionFits(analysis, newest)
+    ) {
+      const version = await this.#autoVersion(
+        upload,
+        analysis,
+        plate.printerProfileId,
+        plate.id,
+        newestVersion,
+        proposal.objectMap,
+      );
+      if (version !== null) {
+        await this.#tell('plate_version_added', meta.by, {
+          ...this.#notice(upload, plate.name),
+          uploadId: null,
+          versionNumber: version.number,
+          reasons: [],
+        });
+        return { kind: 'version_added', version, plateName: plate.name };
+      }
+    }
+
+    // The person who dropped a file in the browser is linking it in the dialog already.
+    if (meta.source !== 'browser') {
+      await this.#tell('upload_waiting', meta.by, this.#notice(upload, plate?.name ?? null));
+    }
+    await this.#announceWaiting();
+    return { kind: 'waiting', upload };
+  }
+
+  /**
+   * Makes the upload the next version of a plate, new or existing, in one transaction (M2b spec
+   * 2.4): new parts, the version with its slots, feeds, roles and pause changes, its original, its
+   * marked copy and its thumbnail, its objects, and the upload confirmed. Parts without a picture
+   * take the thumbnail.
+   */
+  async confirm(
+    uploadId: string,
+    input: ConfirmInput,
+    by: string | null,
+  ): Promise<StoredPlateVersion> {
+    const { uploads, plateFiles, plates, parts, files } = this.#deps;
+    const upload = await uploads.get(uploadId);
+    if (upload === null) throw new UploadNotFoundError(uploadId);
+    if (upload.state !== 'waiting') throw new UploadStateError(upload.state);
+    const objects = upload.analysis.objects;
+    if (
+      objects.length > 0 &&
+      (input.objects.length !== objects.length ||
+        input.objects.some((entry, i) => entry.object !== objects[i]?.name))
+    ) {
+      throw new UploadInputError('The object map names other objects than the file has');
+    }
+    const original = await files.stat(upload.sha256);
+    if (original === null) throw new UploadNotFoundError(uploadId);
+    const versionId = randomUUID();
+    const marked = await this.#mark(original, versionId);
+
+    const version = await uploads.transaction(async (trx) => {
+      let plateId: string;
+      if ('id' in input.plate) {
+        const plate = await plates.get(input.plate.id);
+        if (plate === null) throw new CatalogRuleError('not_found', 'No such plate');
+        if (plate.printerProfileId !== input.profileId) {
+          throw new CatalogRuleError(
+            'foreign_profile',
+            `${plate.name} is sliced for another printer profile`,
+          );
+        }
+        plateId = plate.id;
+      } else {
+        const plate = await plates.create(
+          {
+            name: input.plate.name.trim(),
+            printerProfileId: input.profileId,
+            requiredTags: input.plate.requiredTags,
+          },
+          trx,
+        );
+        plateId = plate.id;
+      }
+      const made = new Map<string, { id: string; roleId: string | null }>();
+      const partOf: Array<string | null> = [];
+      for (const entry of input.objects) {
+        if ('newPart' in entry) {
+          const name = entry.newPart.name.trim();
+          const key = name.toLowerCase();
+          let part = made.get(key);
+          if (part === undefined) {
+            const created = await parts.create(name, trx);
+            part = { id: created.id, roleId: created.roles[0]?.id ?? null };
+            made.set(key, part);
+          }
+          partOf.push(part.id);
+        } else partOf.push(entry.partId);
+      }
+      const yields: Record<string, number> = {};
+      input.objects.forEach((entry, i) => {
+        const partId = partOf[i];
+        if (partId === null || partId === undefined) return;
+        yields[partId] = (yields[partId] ?? 0) + (objects.length > 0 ? 1 : (entry.count ?? 1));
+      });
+      const stored = await plates.addVersion(
+        plateId,
+        {
+          id: versionId,
+          yields,
+          slots: input.slots,
+          ...(input.roles === undefined
+            ? {}
+            : {
+                roles: input.roles.map((entry): RoleSlot => {
+                  if (!('newPart' in entry)) return entry;
+                  const part = made.get(entry.newPart.trim().toLowerCase());
+                  if (part === undefined || part.roleId === null) {
+                    throw new UploadInputError(`No new part is called ${entry.newPart}`);
+                  }
+                  return { partId: part.id, roleId: part.roleId, slot: entry.slot };
+                }),
+              }),
+          durationS: input.durationS,
+          bedTempC: input.bedTempC,
+          pauseChanges: upload.analysis.pauseChanges,
+        },
+        trx,
+      );
+      await plateFiles.attach(trx, versionId, 'original', upload.sha256);
+      await plateFiles.attach(trx, versionId, 'marked', marked.sha256);
+      if (upload.thumbnailSha256 !== null) {
+        await plateFiles.attach(trx, versionId, 'thumbnail', upload.thumbnailSha256);
+        for (const partId of Object.keys(yields)) {
+          await parts.pictureIfNone(trx, partId, upload.thumbnailSha256);
+        }
+      }
+      if (objects.length > 0) {
+        await plateFiles.setObjects(
+          trx,
+          versionId,
+          objects.map((object, i) => ({
+            name: object.name,
+            outline: object.outline,
+            partId: partOf[i] ?? null,
+          })),
+        );
+      }
+      await uploads.markConfirmed(trx, upload.id, versionId, by);
+      return { ...stored, hasFile: true };
+    });
+    await this.#announceWaiting();
+    return version;
+  }
+
+  /**
+   * Makes a re-slice the plate's next version with the newest version's maps (M2b spec 2.4): the
+   * object map by object name, the yields of a file without objects as they were, and the colour map
+   * copied by `addVersion`. Null when the version cannot be stored as it is, such as when a part
+   * gained a colour the copied map does not cover; the upload then waits for a person.
+   */
+  async #autoVersion(
+    upload: PlateUpload,
+    analysis: GcodeAnalysis,
+    profileId: string,
+    plateId: string,
+    newest: StoredPlateVersion,
+    objectMap: Array<{ object: string; partId: string | null }>,
+  ): Promise<StoredPlateVersion | null> {
+    const objects: ConfirmInput['objects'] =
+      analysis.objects.length > 0
+        ? objectMap.map((entry) => ({ object: entry.object, partId: entry.partId }))
+        : Object.entries(newest.yields).map(([partId, count]) => ({ object: '', partId, count }));
+    try {
+      return await this.confirm(
+        upload.id,
+        {
+          profileId,
+          plate: { id: plateId },
+          objects,
+          slots: analysis.slots.map((slot, i) => {
+            const before = newest.slots[i];
+            if (before === undefined) throw new Error('A slot of the newest version is missing');
+            return {
+              slot: slot.slot,
+              filamentProfileId: before.filamentProfileId,
+              grams: slot.grams ?? before.grams,
+              feed: slot.feed,
+            };
+          }),
+          durationS: analysis.printTimeS ?? newest.durationS,
+          bedTempC: analysis.slots[0]?.firstLayerBedC ?? newest.bedTempC,
+        },
+        null,
+      );
+    } catch (error) {
+      if (error instanceof CatalogRuleError || error instanceof UploadInputError) return null;
+      throw error;
+    }
+  }
+
+  /** Discards a waiting upload; its file goes once nothing else uses it. */
+  async discard(uploadId: string, by: string | null): Promise<void> {
+    const upload = await this.#deps.uploads.get(uploadId);
+    if (upload === null) throw new UploadNotFoundError(uploadId);
+    await this.#deps.uploads.markDiscarded(uploadId, by);
+    await this.#announceWaiting();
+  }
+
+  async #analyse(file: StoredFile): Promise<GcodeAnalysis> {
+    const reader = createGcodeReader();
+    const lines = createInterface({
+      input: await this.#deps.files.open(file),
+      crlfDelay: Infinity,
+    });
+    for await (const line of lines) reader.line(line);
+    return reader.finish();
+  }
+
+  /** Every printer profile with its model's name, vendor and name, and source key. */
+  async #candidates(): Promise<ProfileCandidate[]> {
+    const [models, profiles] = await Promise.all([
+      this.#deps.models.listModels(),
+      this.#deps.models.listProfiles(),
+    ]);
+    const byId = new Map(models.map((model) => [model.id, model]));
+    return profiles.flatMap((profile) => {
+      const model = byId.get(profile.modelId);
+      if (model === undefined) return [];
+      return [
+        {
+          id: profile.id,
+          name: profile.name,
+          modelName: model.name,
+          modelKeys: [
+            model.name,
+            `${model.vendor} ${model.name}`,
+            ...(model.source === null ? [] : [model.source.key]),
+          ],
+          variant: profile.variant,
+          nozzleDiametersMm: profile.nozzleDiameters,
+        },
+      ];
+    });
+  }
+
+  /**
+   * Creates the filament profiles the file names that the printer profile lacks (M2b spec 2.2); a
+   * name the profile has with another material is left as it is.
+   */
+  async #createFilamentProfiles(analysis: GcodeAnalysis, printerProfileId: string): Promise<void> {
+    for (const slot of analysis.slots) {
+      if (slot.profileName === null || slot.material === null) continue;
+      try {
+        await this.#deps.colours.createProfile({
+          name: slot.profileName,
+          printerProfileId,
+          material: slot.material,
+        });
+      } catch (error) {
+        if (!(error instanceof CatalogRuleError)) throw error;
+      }
+    }
+  }
+
+  /** The newest version as matching compares a re-slice with it: object names, slot profiles and feeds. */
+  async #newest(version: StoredPlateVersion, objects: string[]): Promise<NewestVersion> {
+    const names = new Map(
+      (await this.#deps.colours.listProfiles()).map((profile) => [profile.id, profile.name]),
+    );
+    return {
+      objects,
+      slots: version.slots.map((slot) => ({
+        profileName: names.get(slot.filamentProfileId) ?? '',
+        feed: slot.feed,
+      })),
+    };
+  }
+
+  /** Stores the file's thumbnail as a picture; null when it has none or it is not one. */
+  async #storeThumbnail(analysis: GcodeAnalysis): Promise<string | null> {
+    if (analysis.thumbnail === null) return null;
+    try {
+      const stored = await this.#deps.files.put(
+        Readable.from([Buffer.from(analysis.thumbnail.bytes)]),
+        IMAGE_KIND,
+      );
+      return stored.sha256;
+    } catch (error) {
+      if (error instanceof FileStorageError) return null;
+      throw error;
+    }
+  }
+
+  /** Writes the marked copy of the original: the original's bytes with the marker, as a stream. */
+  async #mark(original: StoredFile, versionId: string): Promise<StoredFile> {
+    const source = await this.#deps.files.open(original);
+    const marking = markerTransform(versionId);
+    source.on('error', (error) => marking.destroy(error));
+    return this.#deps.files.put(source.pipe(marking), GCODE_KIND, {
+      maxBytes: original.sizeBytes + 4096,
+    });
+  }
+
+  #notice(upload: PlateUpload, plateName: string | null): UploadNotice {
+    return {
+      uploadId: upload.id,
+      fileName: upload.originalName,
+      plateId: upload.proposal.plateId,
+      plateName,
+      versionNumber: null,
+      slicer: upload.analysis.slicer.name,
+      reasons: upload.reasons,
+      mismatch: upload.proposal.mismatch,
+      printRequested: upload.printRequested,
+    };
+  }
+
+  /** Tells the people who confirm uploads, and the sender, about a file (M2b spec 9). */
+  async #tell(
+    kind: 'upload_waiting' | 'plate_version_added',
+    sender: string | null,
+    upload: UploadNotice,
+  ) {
+    const confirmers = (await this.#deps.accounts.listUsers())
+      .filter((user) => user.permissions.includes('files.confirm'))
+      .map((user) => user.id);
+    const recipientIds = [...new Set([...confirmers, ...(sender === null ? [] : [sender])])];
+    await this.#deps.farm.announce(kind, null, { recipientIds, toGroupChats: false }, { upload });
+  }
+
+  async #announceWaiting(): Promise<void> {
+    const waiting = await this.#deps.uploads.waitingCount();
+    await callSafely(this.#deps.hooks.uploadChanged, { waiting }, (error, tap) =>
+      this.#deps.onHookError?.(error, tap),
+    );
+  }
+}

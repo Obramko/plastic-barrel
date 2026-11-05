@@ -194,6 +194,7 @@ export interface PlateVersionsTable {
   duration_s: number | null;
   bed_temp_c: number | null;
   created_at: Generated<Date>;
+  pause_changes: JsonWithDefault;
 }
 
 export interface PlateVersionPartsTable {
@@ -208,6 +209,52 @@ export interface PlateVersionSlotsTable {
   filament_profile_id: string;
   /** numeric: pg returns it as text. */
   grams: string | number;
+  feed: Generated<string>;
+}
+
+export interface PlateUploadsTable {
+  id: Generated<string>;
+  original_name: string;
+  source: string;
+  sent_by: string | null;
+  slicer_endpoint_id: string | null;
+  source_printer_id: string | null;
+  source_path: string | null;
+  sha256: string;
+  thumbnail_sha256: string | null;
+  print_requested: Generated<boolean>;
+  analysis: Json;
+  proposal: Json;
+  reasons: string[];
+  state: Generated<string>;
+  version_id: string | null;
+  created_at: Generated<Date>;
+  decided_at: Date | null;
+  decided_by: string | null;
+}
+
+export interface SlicerEndpointsTable {
+  id: Generated<string>;
+  printer_profile_id: string;
+  segment: string;
+  key_hash: string;
+  created_at: Generated<Date>;
+  replaced_at: Date | null;
+  last_file_at: Date | null;
+}
+
+export interface PlateVersionFilesTable {
+  version_id: string;
+  role: string;
+  sha256: string;
+}
+
+export interface PlateVersionObjectsTable {
+  version_id: string;
+  position: number;
+  name: string;
+  outline: NullableJson;
+  part_id: string | null;
 }
 
 export interface PlateVersionRolesTable {
@@ -349,6 +396,7 @@ export interface NotificationsTable {
   hold_by: string | null;
   hold_ends_at: Date | null;
   bed: unknown;
+  upload: NullableJson;
   recipient_ids: string[] | null;
   to_group_chats: Generated<boolean>;
   created_at: Date;
@@ -624,6 +672,10 @@ export interface Database {
   plate_version_parts: PlateVersionPartsTable;
   plate_version_slots: PlateVersionSlotsTable;
   plate_version_roles: PlateVersionRolesTable;
+  plate_uploads: PlateUploadsTable;
+  plate_version_files: PlateVersionFilesTable;
+  plate_version_objects: PlateVersionObjectsTable;
+  slicer_endpoints: SlicerEndpointsTable;
   queues: QueuesTable;
   orders: OrdersTable;
   order_parts: OrderPartsTable;

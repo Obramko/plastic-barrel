@@ -1,4 +1,4 @@
-import { useParams } from '@tanstack/react-router';
+import { useParams, useSearch } from '@tanstack/react-router';
 import { PartDetail } from '../features/production/PartDetail.tsx';
 import { PartsView } from '../features/production/PartsView.tsx';
 import { PlateDetail } from '../features/production/PlateDetail.tsx';
@@ -26,7 +26,8 @@ export function ProductPage() {
 }
 
 export function PlatesPage() {
-  return <PlatesView />;
+  const { link } = useSearch({ from: '/plates' });
+  return <PlatesView linkId={link ?? null} />;
 }
 
 export function PlatePage() {

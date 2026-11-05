@@ -83,8 +83,9 @@ function levelsBody(level: Level) {
           key,
           level === 'model' ? 'What applies.' : `What applies to the ${level}.`,
         ),
+        // `farm` stands for the default too, so a setting without a farm level still has it.
         from: Type.Union(
-          levels.map((from) => Type.Literal(from)),
+          [...new Set<SettingScope>(['farm', ...levels])].map((from) => Type.Literal(from)),
           { description: 'Where the value comes from; `farm` covers the default.' },
         ),
         farm: settingValueSchema(key, 'The farm value, or the default.'),

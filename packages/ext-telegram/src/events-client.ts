@@ -14,6 +14,19 @@ export interface BedNotice {
 export type RoundForecast =
   paths['/api/rounds']['get']['responses'][200]['content']['application/json'];
 
+/** What a notification about an uploaded file says: the file, its plate and why it waits. */
+export interface UploadNotice {
+  uploadId: string | null;
+  fileName: string;
+  plateId: string | null;
+  plateName: string | null;
+  versionNumber: number | null;
+  slicer: string | null;
+  reasons: string[];
+  mismatch: { slicedFor: string; sentThrough: string } | null;
+  printRequested: boolean;
+}
+
 /** A notification as the core's event stream and REST API carry it. */
 export interface FarmEvent {
   id: string;
@@ -29,6 +42,8 @@ export interface FarmEvent {
   hold?: { by: string | null; note: string; endsAt: string | null } | null;
   /** The bed numbers of a `printer_warning` about a bed out of level; null or missing otherwise. */
   bed?: BedNotice | null;
+  /** The file of `upload_waiting` and `plate_version_added`; null or missing otherwise. */
+  upload?: UploadNotice | null;
   /** The people it is for; null or missing means everyone (H10). */
   recipientIds?: string[] | null;
   /** Whether the group chats get it too; missing from older servers means yes. */

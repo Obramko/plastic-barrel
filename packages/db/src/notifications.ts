@@ -16,6 +16,19 @@ export interface NotificationBed {
   limitMm: number;
 }
 
+/** What a notification about an uploaded file says (M2b spec 9). */
+export interface NotificationUpload {
+  uploadId: string | null;
+  fileName: string;
+  plateId: string | null;
+  plateName: string | null;
+  versionNumber: number | null;
+  slicer: string | null;
+  reasons: string[];
+  mismatch: { slicedFor: string; sentThrough: string } | null;
+  printRequested: boolean;
+}
+
 export interface NotificationRecord {
   id: string;
   kind: string;
@@ -27,6 +40,8 @@ export interface NotificationRecord {
   hold: NotificationHold | null;
   /** The bed numbers, for a `printer_warning` about a bed out of level; null for every other kind. */
   bed: NotificationBed | null;
+  /** The file, for `upload_waiting` and `plate_version_added`; null for every other kind. */
+  upload: NotificationUpload | null;
   /** The people it is for; null means everyone (H10). */
   recipientIds: string[] | null;
   /** Whether the group chats get it too. */
@@ -74,11 +89,13 @@ export class NotificationRepository {
       | 'closedReason'
       | 'hold'
       | 'bed'
+      | 'upload'
       | 'recipientIds'
       | 'toGroupChats'
     > & {
       hold?: NotificationHold | null;
       bed?: NotificationBed | null;
+      upload?: NotificationUpload | null;
       /** Everyone when left out. */
       recipientIds?: string[] | null;
       /** True when left out. */
@@ -98,6 +115,7 @@ export class NotificationRepository {
         hold_by: hold?.by ?? null,
         hold_ends_at: hold?.endsAt ?? null,
         bed: bed === null ? null : JSON.stringify(bed),
+        upload: input.upload == null ? null : JSON.stringify(input.upload),
         recipient_ids: input.recipientIds ?? null,
         to_group_chats: input.toGroupChats ?? true,
         created_at: input.createdAt,
@@ -229,6 +247,7 @@ function toRecord(row: {
   hold_by: string | null;
   hold_ends_at: Date | null;
   bed: unknown;
+  upload: unknown;
   recipient_ids: string[] | null;
   to_group_chats: boolean;
   created_at: Date;
@@ -247,6 +266,7 @@ function toRecord(row: {
         ? null
         : { by: row.hold_by, note: row.hold_note, endsAt: row.hold_ends_at },
     bed: row.bed as NotificationBed | null,
+    upload: (row.upload ?? null) as NotificationUpload | null,
     recipientIds: row.recipient_ids,
     toGroupChats: row.to_group_chats,
     createdAt: row.created_at,

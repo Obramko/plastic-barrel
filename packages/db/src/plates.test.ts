@@ -3,8 +3,10 @@ import { rectangleBed } from '@plastic-barrel/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CatalogRuleError } from './catalog-errors.ts';
 import { ColourRepository } from './colours.ts';
+import { GCODE_KIND } from './files/gcode-kind.ts';
 import { PartRepository } from './parts.ts';
-import { PLATE_FILE_KIND, PlateRepository } from './plates.ts';
+import { PlateFileRepository } from './plate-files.ts';
+import { PlateRepository } from './plates.ts';
 import { PrinterModelRepository } from './printer-models.ts';
 import {
   createTestDatabase,
@@ -25,7 +27,7 @@ let basic: string;
 beforeAll(async () => {
   test = await createTestDatabase();
   storage = await createTestFiles(test.db);
-  plates = new PlateRepository(test.db, storage.files);
+  plates = new PlateRepository(test.db);
   parts = new PartRepository(test.db, storage.files);
   colours = new ColourRepository(test.db);
   const models = new PrinterModelRepository(test.db, storage.files);
@@ -54,7 +56,7 @@ async function codeOf(work: Promise<unknown>): Promise<string | undefined> {
 }
 
 async function gcode(text: string): Promise<string> {
-  return (await storage.files.put(Readable.from([Buffer.from(text)]), PLATE_FILE_KIND)).sha256;
+  return (await storage.files.put(Readable.from([Buffer.from(text)]), GCODE_KIND)).sha256;
 }
 
 describe('PlateRepository', () => {
@@ -87,9 +89,23 @@ describe('PlateRepository', () => {
       number: 1,
       hasFile: false,
       roles: [{ partId: handle.id, roleId: handle.roles[0]?.id, slot: 0 }],
-      slots: [{ slot: 0, filamentProfileId: basic, grams: 42.5 }],
+      slots: [{ slot: 0, filamentProfileId: basic, grams: 42.5, feed: 'tool' }],
     });
-    await plates.attachFile(first.id, await gcode('; cat wand handles\nG28\n'));
+    const versionFiles = new PlateFileRepository(test.db, storage.files);
+    await test.db.transaction().execute(async (trx) => {
+      await versionFiles.attach(
+        trx,
+        first.id,
+        'original',
+        await gcode('; cat wand handles\nG28\n'),
+      );
+      await versionFiles.attach(
+        trx,
+        first.id,
+        'marked',
+        await gcode('; cat wand handles\nM118\nG28\n'),
+      );
+    });
     const read = await plates.get(plate.id);
     expect(read?.versions.map((v) => [v.number, v.hasFile])).toEqual([[1, true]]);
     expect(read).toMatchObject({
@@ -97,6 +113,39 @@ describe('PlateRepository', () => {
       requiredTags: ['small'],
       archived: false,
     });
+  });
+
+  it('a slot keeps its feed and a version its pause changes', async () => {
+    const mouse = await parts.create('Laser mouse shell');
+    const plate = await plates.create({
+      name: 'Laser mouse shells x8',
+      printerProfileId: luna,
+      requiredTags: [],
+    });
+    const roles = [{ partId: mouse.id, roleId: mouse.roles[0]?.id ?? '', slot: 0 }];
+    const pauseChanges = [
+      { toSlot: 1, share: 0.42 },
+      { toSlot: 0, share: 0.77 },
+    ];
+    const stored = await plates.addVersion(plate.id, {
+      yields: { [mouse.id]: 8 },
+      slots: [
+        { slot: 0, filamentProfileId: basic, grams: 12.1, feed: 'pause' },
+        { slot: 1, filamentProfileId: basic, grams: 3.4, feed: 'pause' },
+      ],
+      roles,
+      pauseChanges,
+    });
+    expect(stored.slots.map((slot) => slot.feed)).toEqual(['pause', 'pause']);
+    expect(stored.pauseChanges).toEqual(pauseChanges);
+    // A slot without a feed is fed by a tool of its own.
+    const tool = await plates.addVersion(plate.id, {
+      yields: { [mouse.id]: 8 },
+      slots: [{ slot: 0, filamentProfileId: basic, grams: 15 }],
+      roles,
+    });
+    expect(tool.slots[0]?.feed).toBe('tool');
+    expect(tool.pauseChanges).toEqual([]);
   });
 
   it('a version that leaves a colour unmapped is refused, and a mapped one copies on', async () => {

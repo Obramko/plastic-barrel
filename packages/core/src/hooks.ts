@@ -175,7 +175,13 @@ export type NotificationKind =
   | 'print_block_changed'
   | 'print_block_lifted'
   /** An order's forecast misses its deadline (scheduler spec 6.8). */
-  | 'deadline_at_risk';
+  | 'deadline_at_risk'
+  /** An uploaded file needs a person to confirm it (M2b spec 2.4); about the farm, not a printer. */
+  | 'upload_waiting'
+  /** A plate version was made from a re-sliced file without a person (M2b spec 2.4). */
+  | 'plate_version_added'
+  /** A print started by hand was refused, timed out or is unclear (M2b spec 9). */
+  | 'print_start_failed';
 
 /** What a notification about the clearing hold says (spec 4.2.15). */
 export interface HoldNotice {
@@ -193,6 +199,26 @@ export interface BedNotice {
   deviationMm: number;
   /** The limit it was judged against, in millimetres. */
   limitMm: number;
+}
+
+/** What a notification about an uploaded file says (M2b spec 9). */
+export interface UploadNotice {
+  /** The upload that waits for a person; null for a version that was made by itself. */
+  uploadId: string | null;
+  fileName: string;
+  /** The plate it belongs to; null for a file that would make a new plate. */
+  plateId: string | null;
+  plateName: string | null;
+  /** The version it became, for `plate_version_added`; null otherwise. */
+  versionNumber: number | null;
+  /** The slicer that wrote it, such as OrcaSlicer; null when the file does not say. */
+  slicer: string | null;
+  /** Why it waits (`new_plate`, `profile_mismatch` and so on); empty for a version. */
+  reasons: string[];
+  /** The printer the file names and the one it came through, when they disagree. */
+  mismatch: { slicedFor: string; sentThrough: string } | null;
+  /** Whether the slicer asked to print it, so the notification links to the start. */
+  printRequested: boolean;
 }
 
 export interface FarmNotification {
@@ -215,6 +241,8 @@ export interface FarmNotification {
   hold: HoldNotice | null;
   /** The bed numbers, for a `printer_warning` about a bed out of level; null for every other kind. */
   bed: BedNotice | null;
+  /** The file, for `upload_waiting` and `plate_version_added`; missing or null for every other kind. */
+  upload?: UploadNotice | null;
   /**
    * The people it is for (H10): the centre, its badge, the event stream and the bots show it only to
    * them. Null means everyone, as for every notification before recipients existed.
@@ -290,6 +318,15 @@ export interface FarmHooks {
   orderChanged: AsyncParallelHook<[{ orderId: string }]>;
   /** Stock of a part changed: a lot of it was made, moved or corrected (M2a spec 6). */
   stockChanged: AsyncParallelHook<[{ partId: string }]>;
+  /**
+   * People cleared the plates of these printers, which were not cleared before; `by` is the
+   * account that did it, null when it is not known. Runs that ended settle on it (M2b R13).
+   */
+  plateCleared: AsyncParallelHook<[{ printerIds: string[]; by: string | null }]>;
+  /** A print run changed its state or its spools (M2b spec 10); carries its id and printer. */
+  runChanged: AsyncParallelHook<[{ runId: string; printerId: string | null }]>;
+  /** The number of uploads that wait for a person changed (M2b spec 10). */
+  uploadChanged: AsyncParallelHook<[{ waiting: number }]>;
 }
 
 /** What the farm's Spoolman is after a change: `configured` is false once it was removed. */
@@ -321,6 +358,9 @@ export function createFarmHooks(): FarmHooks {
     spoolmanChanged: new AsyncParallelHook(['change']),
     orderChanged: new AsyncParallelHook(['change']),
     stockChanged: new AsyncParallelHook(['change']),
+    plateCleared: new AsyncParallelHook(['change']),
+    runChanged: new AsyncParallelHook(['change']),
+    uploadChanged: new AsyncParallelHook(['change']),
   };
 }
 

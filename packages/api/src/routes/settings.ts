@@ -461,6 +461,53 @@ const FARM_FIELDS = {
     description:
       'Whether print blocks hold anything back: `on` or `off`. Off makes the farm ignore every block (no blocked printers, no stretches, no warnings) and the web app hide them; the stored blocks stay and work again when it is on.',
   },
+  plateAutoVersion: {
+    type: 'string',
+    enum: choices('plateAutoVersion'),
+    description:
+      'Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.',
+  },
+  printerPathTemplate: {
+    type: 'string',
+    maxLength: maxLength('printerPathTemplate'),
+    description:
+      'Where a version’s file goes under the printer’s `gcodes` root, without `.gcode`, which the manager adds. Tokens: `{plate}`, `{version}`, `{profile}`, `{customer}`, `{product}`, `{material}` (joined with `+`) and `{date}` (`YYYY-MM-DD`); `/` makes folders. A template that gives an empty path or names another token is refused (`invalid_setting`).',
+  },
+  printerFileNamesUtf8: {
+    type: 'string',
+    enum: choices('printerFileNamesUtf8'),
+    description:
+      'Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate the path it puts there to ASCII. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`).',
+  },
+  printerPathPrefix: {
+    type: 'string',
+    maxLength: maxLength('printerPathPrefix'),
+    description:
+      'Folders in front of every path the template gives, under the printer’s `gcodes` root, such as `farm/`; empty puts files straight under the root. No leading `/`, no `..`, no empty folder, no backslash. A model, a profile or a printer may have its own value.',
+  },
+  sharedFolderName: {
+    type: 'string',
+    maxLength: maxLength('sharedFolderName'),
+    description:
+      'What `{customer}` and `{product}` become when a plate belongs to several customers or products, or to none.',
+  },
+  printerUploadConcurrency: {
+    type: 'integer',
+    ...bounds('printerUploadConcurrency'),
+    description: 'How many files go to printers at the same time.',
+  },
+  gcodeMaxMiB: {
+    type: 'integer',
+    ...bounds('gcodeMaxMiB'),
+    description:
+      'The largest gcode file the manager accepts, in MiB. A larger upload is refused before its body is read.',
+  },
+  fileBackendGcode: {
+    type: 'string',
+    enum: choices('fileBackendGcode'),
+    description:
+      'Where new gcode files are stored: `disk` or `database`. It applies to new files only; files already stored stay where they are.',
+  },
 } satisfies Record<SettingKey, Field>;
 /** The same fields looked up by a key that is only known at run time. */
 const FIELDS: Record<SettingKey, Field> = FARM_FIELDS;
@@ -590,6 +637,14 @@ const AllSettings = Type.Object({
   colourMatchDeltaE: field('colourMatchDeltaE'),
   stockFeature: field('stockFeature'),
   printBlocksFeature: field('printBlocksFeature'),
+  plateAutoVersion: field('plateAutoVersion'),
+  printerPathTemplate: field('printerPathTemplate'),
+  printerFileNamesUtf8: field('printerFileNamesUtf8'),
+  printerPathPrefix: field('printerPathPrefix'),
+  sharedFolderName: field('sharedFolderName'),
+  printerUploadConcurrency: field('printerUploadConcurrency'),
+  gcodeMaxMiB: field('gcodeMaxMiB'),
+  fileBackendGcode: field('fileBackendGcode'),
 });
 /**
  * Settings a person cannot override: the farm's, a printer model's and a printer's, and the
@@ -641,13 +696,25 @@ const FARM_ONLY = [
   'colourMatchDeltaE',
   'stockFeature',
   'printBlocksFeature',
+  'plateAutoVersion',
+  'printerPathTemplate',
+  'printerFileNamesUtf8',
+  'printerPathPrefix',
+  'sharedFolderName',
+  'printerUploadConcurrency',
+  'gcodeMaxMiB',
+  'fileBackendGcode',
 ] as const satisfies readonly SettingKey[];
 /** Settings only a person has; the farm has no value for them. */
 const PERSONAL = [
   'displaySortComputer',
   'displaySortPhone',
 ] as const satisfies readonly SettingKey[];
-const FarmSettings = Type.Omit(AllSettings, PERSONAL);
+/** Settings only a printer model, a profile or a printer has; the farm has no value for them. */
+const PRINTER_ONLY = ['printerFileNamesUtf8'] as const satisfies readonly SettingKey[];
+/** Settings the farm layer has no value for. */
+const NOT_FARM = [...PERSONAL, ...PRINTER_ONLY] as const;
+const FarmSettings = Type.Omit(AllSettings, NOT_FARM);
 const Overrides = Type.Partial(Type.Omit(AllSettings, FARM_ONLY));
 const SettingsBody = Type.Object({
   farm: FarmSettings,
@@ -723,15 +790,23 @@ const AllChanges = Type.Object({
   colourMatchDeltaE: nullable('colourMatchDeltaE'),
   stockFeature: nullable('stockFeature'),
   printBlocksFeature: nullable('printBlocksFeature'),
+  plateAutoVersion: nullable('plateAutoVersion'),
+  printerPathTemplate: nullable('printerPathTemplate'),
+  printerFileNamesUtf8: nullable('printerFileNamesUtf8'),
+  printerPathPrefix: nullable('printerPathPrefix'),
+  sharedFolderName: nullable('sharedFolderName'),
+  printerUploadConcurrency: nullable('printerUploadConcurrency'),
+  gcodeMaxMiB: nullable('gcodeMaxMiB'),
+  fileBackendGcode: nullable('fileBackendGcode'),
 });
-const FarmChanges = Type.Omit(AllChanges, PERSONAL);
+const FarmChanges = Type.Omit(AllChanges, NOT_FARM);
 const OverrideChanges = Type.Omit(AllChanges, FARM_ONLY);
 
 /** The farm layer as the API shows it: every setting the farm has, a default where none is stored. */
 function farmValues(farm: Partial<Settings>) {
   const values: Partial<Settings> = effectiveSettings(farm, {});
-  for (const key of PERSONAL) delete values[key];
-  return values as Omit<Settings, (typeof PERSONAL)[number]>;
+  for (const key of NOT_FARM) delete values[key];
+  return values as Omit<Settings, (typeof NOT_FARM)[number]>;
 }
 
 /**
@@ -746,9 +821,14 @@ function problem(
   for (const [key, value] of Object.entries(body)) {
     if (!isSettingKey(key)) return fail('unknown_setting', `Unknown setting ${key}`);
     if (!SETTINGS[key].scopes.includes(scope)) {
-      return scope === 'farm'
+      if (scope !== 'farm')
+        return fail('farm_only_setting', `${key} is set for the whole farm only`);
+      return SETTINGS[key].scopes.includes('user')
         ? fail('personal_setting', `${key} is each person’s own; the farm has no value for it`)
-        : fail('farm_only_setting', `${key} is set for the whole farm only`);
+        : fail(
+            'printer_only_setting',
+            `${key} is set on a printer model, a printer profile or a printer; the farm has no value for it`,
+          );
     }
     if (value === null && scope === 'user') continue;
     if (!isValidSetting(key, value)) return fail('invalid_setting', `Invalid value for ${key}`);
@@ -822,7 +902,7 @@ export function settingsRoutes(app: FastifyInstance, deps: { settings: SettingsS
         tags,
         description:
           'Changes farm values. Keys left out keep their value; a farm value cannot be cleared, ' +
-          'so null is refused, and so is a setting that only a person holds (`personal_setting`). A change of `clearMinS` or `clearMaxS` that leaves the shortest ' +
+          'so null is refused, and so is a setting that only a person holds (`personal_setting`) or only a printer model, profile or printer holds (`printer_only_setting`). A change of `clearMinS` or `clearMaxS` that leaves the shortest ' +
           'clearing time above the longest is refused (`clearing_range_inverted`); a change of ' +
           '`spoolChangeMinS` or `spoolChangeMaxS` does the same for spool changes ' +
           '(`spool_change_range_inverted`). A person whose own value it inverts keeps theirs, and ' +

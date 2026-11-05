@@ -9,6 +9,7 @@ import { accountSearch } from '../features/account/accountTabs.ts';
 import { printerSearch } from '../features/printer/printerTabs.ts';
 import { settingsSearch } from '../features/printer/settingsOrigin.ts';
 import { filamentsSearch } from '../features/production/filamentSections.ts';
+import { platesSearch } from '../features/production/platesSearch.ts';
 import { farmSettingsSearch } from '../features/settings/settingsTabs.ts';
 import { FarmPage } from '../pages/FarmPage.tsx';
 import { NotFoundPage } from '../pages/NotFoundPage.tsx';
@@ -143,7 +144,12 @@ const routeTree = rootRoute.addChildren([
     path: '/products/$productId',
     component: ProductPage,
   }),
-  createRoute({ getParentRoute: () => rootRoute, path: '/plates', component: PlatesPage }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/plates',
+    validateSearch: platesSearch,
+    component: PlatesPage,
+  }),
   createRoute({ getParentRoute: () => rootRoute, path: '/plates/$plateId', component: PlatePage }),
   createRoute({
     getParentRoute: () => rootRoute,

@@ -10,7 +10,7 @@ import {
   SelectValue,
   Text,
 } from 'react-aria-components';
-import { FieldLabel } from './FieldLabel.tsx';
+import { FieldLabel, type FieldLabelSize } from './FieldLabel.tsx';
 
 export interface SelectOption {
   id: string;
@@ -31,6 +31,9 @@ export interface SelectProps {
   labelAside?: ReactNode;
   /** Lines under the field, read with it: what the choice means, where it comes from. */
   description?: ReactNode;
+  /** Keeps the label for assistive technology only, where a row already names the choice. */
+  labelHidden?: boolean;
+  labelSize?: FieldLabelSize;
 }
 
 /** A labelled single choice on React Aria, with the label beside the field or above it. */
@@ -45,7 +48,18 @@ export function Select({
   layout = 'inline',
   labelAside,
   description,
+  labelHidden = false,
+  labelSize,
 }: SelectProps) {
+  const fieldLabel = (
+    <FieldLabel
+      isRequired={isRequired}
+      aside={labelAside}
+      {...(labelSize === undefined ? {} : { labelSize })}
+    >
+      {label}
+    </FieldLabel>
+  );
   return (
     <AriaSelect
       autoFocus={autoFocus}
@@ -56,9 +70,7 @@ export function Select({
       }}
       className={`flex ${layout === 'inline' ? 'items-center gap-2' : 'flex-col items-stretch gap-1.5'} ${className}`}
     >
-      <FieldLabel isRequired={isRequired} aside={labelAside}>
-        {label}
-      </FieldLabel>
+      {labelHidden ? <span className="sr-only">{fieldLabel}</span> : fieldLabel}
       <Button className="field inline-flex min-h-11 min-w-40 cursor-pointer items-center justify-between gap-3 px-3 text-text outline-brass-hi data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2 desk:min-h-10">
         <SelectValue className="truncate" />
         <ChevronDown size={16} aria-hidden="true" className="text-muted" />

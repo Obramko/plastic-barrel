@@ -1,7 +1,8 @@
 import { type Clock, systemClock } from '@plastic-barrel/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { ORDERS_KEY, STOCK_KEY } from '../features/production/queries.ts';
+import { UPLOADS_KEY } from '../features/files/queries.ts';
+import { ORDERS_KEY, PLATES_KEY, STOCK_KEY } from '../features/production/queries.ts';
 import type {
   ClearingHold,
   HoldBody,
@@ -64,6 +65,7 @@ export type EventMessage =
   | { type: 'light.changed'; lightId: string; printerIds: string[] }
   | { type: 'order_changed'; orderId: string }
   | { type: 'stock_changed'; partId: string }
+  | { type: 'upload_changed'; waiting: number }
   | { type: 'rounds'; forecast: RoundForecast }
   | { type: 'blocks'; blockId: string }
   | { type: 'block_warnings'; warnings: BlockWarning[] };
@@ -81,6 +83,7 @@ const TYPES = new Set<unknown>([
   'light.changed',
   'order_changed',
   'stock_changed',
+  'upload_changed',
   'rounds',
   'blocks',
   'block_warnings',
@@ -247,6 +250,10 @@ export function useEvents(options: UseEventsOptions = {}): LiveState {
           // batch has comes from its lots, so the orders ask again too.
           void queryClient.invalidateQueries({ queryKey: STOCK_KEY });
           void queryClient.invalidateQueries({ queryKey: ORDERS_KEY });
+        } else if (message.type === 'upload_changed') {
+          // A file came in, was linked or discarded: the list and the badge read again.
+          void queryClient.invalidateQueries({ queryKey: UPLOADS_KEY });
+          void queryClient.invalidateQueries({ queryKey: PLATES_KEY });
         } else if (message.type === 'order_changed') {
           void queryClient.invalidateQueries({ queryKey: ORDERS_KEY });
         } else if (message.type === 'rounds') {

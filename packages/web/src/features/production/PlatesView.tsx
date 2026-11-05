@@ -1,12 +1,22 @@
-import { ChevronRight, WarningAlt } from '@carbon/icons-react';
+import { ChevronRight, Upload as UploadIcon, WarningAlt } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useApi } from '../../app/api.ts';
 import { profilesQuery } from '../../app/models.ts';
 import { PageHeader } from '../../app/PageHeader.tsx';
+import { useMe } from '../../app/session.ts';
+import { Alert } from '../../ui/Alert.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
+import { FilesNeedingAttention } from '../files/FilesNeedingAttention.tsx';
+import { LinkFileDialog } from '../files/LinkFileDialog.tsx';
+import {
+  AlreadyDialog,
+  FileDropZone,
+  UploadButton,
+  useFileUploads,
+} from '../files/UploadButton.tsx';
 import { Chip, LoadState, ROW, SearchBox, TH } from './bits.tsx';
 import { type Part, type Plate, partsQuery, platesQuery } from './queries.ts';
 
@@ -24,12 +34,21 @@ export function hasUnmapped(plate: Plate): boolean {
 }
 
 /**
- * The plates list (M2a spec 2.5): what each plate yields, its printer profile and how many versions
- * it has. Plates and versions come from sliced files (M2b), so the list creates nothing.
+ * The plates screen (M2a spec 2.5, M2b spec 2.4): files sent here wait under "Files that need
+ * attention" until someone links them to a plate; below, every plate with what it yields, its
+ * printer profile and how many versions it has. A file chosen or dropped anywhere on the page opens
+ * "Link the file".
  */
-export function PlatesView() {
+export function PlatesView({ linkId = null }: { linkId?: string | null }) {
   const { t } = useLingui();
   const api = useApi();
+  const me = useMe().data;
+  const navigate = useNavigate();
+  const canUpload = me?.permissions.includes('files.upload') ?? false;
+  const canConfirm = me?.permissions.includes('files.confirm') ?? false;
+  const openLink = (id: string | null) =>
+    void navigate({ to: '/plates', search: id === null ? {} : { link: id } });
+  const uploads = useFileUploads((id) => openLink(id));
   const plates = useQuery(platesQuery(api));
   const parts = useQuery(partsQuery(api));
   const printerProfiles = useQuery(profilesQuery(api));
@@ -44,11 +63,40 @@ export function PlatesView() {
   );
 
   return (
-    <>
+    <FileDropZone enabled={canUpload} onFiles={(files) => void uploads.send(files)}>
       <PageHeader
         title={t`Plates`}
-        summary={<span>{t`A plate is one sliced file with the parts it prints`}</span>}
+        summary={
+          <span>{t`Slice in your slicer, send the file here, then link it to a plate`}</span>
+        }
+        actions={
+          canUpload && (
+            <UploadButton
+              isPending={uploads.sending}
+              onFiles={(files) => void uploads.send(files)}
+            />
+          )
+        }
       />
+      {canUpload && (
+        <p className="m-0 flex items-center gap-3 rounded-surface border border-control-edge border-dashed px-4 py-3 text-muted">
+          <UploadIcon size={18} aria-hidden="true" />
+          <Trans>Or drop gcode files anywhere on this page</Trans>
+        </p>
+      )}
+      {uploads.problems.length > 0 && (
+        <Alert tone="error">
+          <ul className="m-0 flex list-none flex-col gap-1 p-0">
+            {uploads.problems.map((problem) => (
+              <li key={problem}>{problem}</li>
+            ))}
+          </ul>
+        </Alert>
+      )}
+      <FilesNeedingAttention canConfirm={canConfirm} onLink={(upload) => openLink(upload.id)} />
+      <h2 className="m-0 font-semibold text-label">
+        <Trans>Plates</Trans>
+      </h2>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <SearchBox
           label={t`Search plates`}
@@ -130,6 +178,29 @@ export function PlatesView() {
           </tbody>
         </table>
       )}
-    </>
+      {linkId !== null && canConfirm && (
+        <LinkFileDialog
+          uploadId={linkId}
+          onDone={(done) => {
+            if (done === null) openLink(null);
+            else void navigate({ to: '/plates/$plateId', params: { plateId: done.plateId } });
+          }}
+        />
+      )}
+      <AlreadyDialog
+        already={uploads.already}
+        thumbnailUrl={null}
+        onClose={uploads.closeAlready}
+        onOpenPlate={(() => {
+          const plate = plates.data?.find((p) => p.name === uploads.already?.plateName);
+          return plate === undefined
+            ? null
+            : () => {
+                uploads.closeAlready();
+                void navigate({ to: '/plates/$plateId', params: { plateId: plate.id } });
+              };
+        })()}
+      />
+    </FileDropZone>
   );
 }

@@ -1,5 +1,5 @@
 import { endSentence } from '@plastic-barrel/core';
-import type { BedNotice } from './events-client.ts';
+import type { BedNotice, UploadNotice } from './events-client.ts';
 
 /** Bot texts. Ukrainian and English ship together (spec 2.1.7); there is no Russian. */
 export type Language = 'en' | 'uk';
@@ -327,13 +327,68 @@ function bedText(language: Language, bed: BedNotice): string {
   return BED[language](deviation, limit, bed.kind);
 }
 
+/** Why an upload waits, as a list item. */
+const UPLOAD_REASONS: Record<Language, Record<string, string>> = {
+  en: {
+    new_plate: 'a new plate',
+    changed_objects: 'the objects changed',
+    changed_slots: 'the filaments changed',
+    unknown_slicer: 'a slicer the manager does not read',
+  },
+  uk: {
+    new_plate: 'нова плита',
+    changed_objects: 'змінилися об’єкти',
+    changed_slots: 'змінилися філаменти',
+    unknown_slicer: 'слайсер, який менеджер не читає',
+  },
+};
+
+const UPLOADS = {
+  en: {
+    waiting: (file: string, why: string) =>
+      why === ''
+        ? `${file} waits to be linked to a plate`
+        : `${file} waits to be linked to a plate: ${why}`,
+    mismatch: (m: { slicedFor: string; sentThrough: string }) =>
+      `sliced for ${m.slicedFor}, sent through ${m.sentThrough}`,
+    added: (plate: string, version: number, slicer: string | null) =>
+      `${plate}: version ${version}${slicer === null ? '' : ` from ${slicer}`}, maps copied`,
+  },
+  uk: {
+    waiting: (file: string, why: string) =>
+      why === ''
+        ? `${file} чекає на прив’язку до плити`
+        : `${file} чекає на прив’язку до плити: ${why}`,
+    mismatch: (m: { slicedFor: string; sentThrough: string }) =>
+      `нарізано для ${m.slicedFor}, надіслано через ${m.sentThrough}`,
+    added: (plate: string, version: number, slicer: string | null) =>
+      `${plate}: версія ${version}${slicer === null ? '' : ` з ${slicer}`}, зіставлення скопійовано`,
+  },
+};
+
+function uploadLine(language: Language, kind: string, upload: UploadNotice): string {
+  const words = UPLOADS[language];
+  if (kind === 'plate_version_added' && upload.versionNumber !== null) {
+    return words.added(upload.plateName ?? upload.fileName, upload.versionNumber, upload.slicer);
+  }
+  const why = upload.reasons.flatMap((reason) => {
+    if (reason === 'profile_mismatch')
+      return upload.mismatch === null ? [] : [words.mismatch(upload.mismatch)];
+    const said = UPLOAD_REASONS[language][reason];
+    return said === undefined ? [] : [said];
+  });
+  return words.waiting(upload.fileName, why.join(', '));
+}
+
 export function notificationLine(
   language: Language,
   kind: string,
   printer: string,
   reason: string | null = null,
   bed: BedNotice | null = null,
+  upload: UploadNotice | null = null,
 ): string {
+  if (upload !== null) return uploadLine(language, kind, upload);
   if (kind === 'printer_warning') {
     if (bed !== null) return `${printer}: ${bedText(language, bed)}`;
     const what =

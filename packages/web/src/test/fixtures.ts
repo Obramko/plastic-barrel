@@ -155,6 +155,7 @@ export function notification(overrides: Partial<Notification> = {}): Notificatio
     reason: null,
     hold: null,
     bed: null,
+    upload: null,
     recipientIds: null,
     toGroupChats: true,
     createdAt: '2026-10-26T23:10:00.000Z',
@@ -179,11 +180,13 @@ export function fakeFetch(
     const request = input instanceof Request ? input : new Request(input, init);
     const text = await request.text();
     const type = request.headers.get('content-type') ?? '';
-    // A picture upload is recorded by its type and size; everything else the app sends is JSON.
+    // A picture or file upload is recorded by its type and size; everything else the app sends is JSON.
     const body: unknown =
       text === ''
         ? undefined
-        : type.startsWith('image/')
+        : type.startsWith('image/') ||
+            type.startsWith('application/octet-stream') ||
+            type.startsWith('text/x-gcode')
           ? { contentType: type, size: text.length }
           : JSON.parse(text);
     const url = new URL(request.url);

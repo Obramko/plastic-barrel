@@ -1,0 +1,68 @@
+# Sending files from a slicer
+
+Each printer profile can have a slicer address. A slicer sends its files there the way it sends them to
+OctoPrint, and every file that arrives is taken for that printer profile. This page sets one up for the
+profile "Cat Tower 0.4" in OrcaSlicer; PrusaSlicer, SuperSlicer and Bambu Studio work the same way.
+
+## Make the address
+
+You need the `slicer.keys` permission (admins have it).
+
+1. Open **Printer models** and find the profile "Cat Tower 0.4".
+2. Press **Set up a slicer address**. The manager shows the address and the key once. Copy both now: the
+   key is not shown again, and the manager keeps only a hash of it.
+
+The address looks like `https://farm.example/slicer/Xy3kP0qWm8sT1aB2/`, where the last part is random.
+
+Through the API: `POST /api/slicer-endpoints` with `{ "printerProfileId": "…" }` answers the endpoint and
+its `key`.
+
+## Set up the slicer
+
+In OrcaSlicer, open the printer "Cat Tower 0.4" and add a physical printer:
+
+- **Host type**: OctoPrint
+- **Hostname, IP or URL**: the address you copied
+- **API key**: the key you copied
+
+The manager finds a file's plate by the file name, without `.gcode` and without a version suffix such as
+` v3`. Slicers put the filament and the print time into the name by default (OrcaSlicer writes
+`{input_filename_base}_{filament_type[0]}_{print_time}.gcode`), so a re-slice of the same project would
+look like a new plate. Set the output file name to `{input_filename_base}.gcode` in the slicer's print
+settings, and name the project after the plate.
+
+**Test** should answer that the connection works. The manager answers `GET …/api/version` like OctoPrint
+1.10.0 and checks the key in `X-Api-Key`; a wrong key gets 403.
+
+## What happens to a file
+
+**Upload** sends the file to the manager, which reads it on the server. Then:
+
+- It is a re-slice of a plate you have, with the same object names, slots, filament profiles and feeds as
+  the newest version. It becomes the next version by itself, with the object map and the colour map copied,
+  and the people who link files get a notification such as "Wand handles x4: version 3 from OrcaSlicer, maps
+  copied". The farm setting `plateAutoVersion` turns this off.
+- It is byte for byte the newest version's file. Nothing changes.
+- Anything else waits under **Files that need attention** on the Plates screen, with its reasons: a new
+  plate, sliced for another printer profile, changed objects, changed slots, or a slicer the manager does
+  not read. Someone with `files.confirm` links it to a plate or discards it.
+
+A file sliced for another printer, such as "Kitten Mini 0.6" sent through the "Cat Tower 0.4" address,
+always waits, with the reason "sliced for Kitten Mini 0.6, sent through Cat Tower 0.4".
+
+**Upload and print** stores the file in the same way and starts nothing. The notification about it links
+to the start of a print; a file that waits is linked to a plate first.
+
+The manager takes plain gcode only. Binary gcode (`.bgcode`) is refused, since Klipper does not read it;
+turn binary G-code off in the slicer's printer settings. A 3MF project is refused too; slice it first.
+Files larger than the farm setting `gcodeMaxMiB` (512 MiB unless changed) are refused before they are read.
+
+## Replacing the key
+
+**Replace the key…** gives the address a new key. The old key stops working at once, so paste the new one
+into every slicer that sends files there. The address stays the same.
+
+## When the farm is behind a reverse proxy
+
+The slicer routes live under `/slicer/`, next to `/api/`. Pass both through to the manager, with the
+original `Host` header and without a body size limit lower than `gcodeMaxMiB`.

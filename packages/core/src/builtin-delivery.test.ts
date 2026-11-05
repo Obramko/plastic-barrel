@@ -105,8 +105,11 @@ describe('the camera light permissions', () => {
         permissions: [
           'batches.close',
           'filaments.map',
+          'files.confirm',
+          'files.upload',
           'lights.control',
           'lights.use',
+          'prints.start',
           'stock.adjust',
         ],
       },
@@ -114,6 +117,20 @@ describe('the camera light permissions', () => {
     ]);
     expect(plan.record.operator).toContain('lights.control');
     expect(plan.record.viewer).toContain('lights.use');
+  });
+});
+
+describe('the files and printing permissions', () => {
+  it('an install delivered before M2b gets files.upload, files.confirm and prints.start for operators', () => {
+    const operator = BUILTIN_ROLES.find((role) => role.name === 'operator')?.permissions ?? [];
+    const added = ['files.confirm', 'files.upload', 'prints.start'];
+    const record: DeliveryRecord = {
+      admin: [],
+      operator: operator.filter((name) => !added.includes(name)),
+      viewer: ['lights.use', 'notifications.view', 'printers.view'],
+    };
+    const plan = planDelivery(BUILTIN_ROLES, record, new Set(['admin', 'operator', 'viewer']));
+    expect(plan.add).toEqual([{ name: 'operator', permissions: added }]);
   });
 });
 

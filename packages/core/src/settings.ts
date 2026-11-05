@@ -1,5 +1,6 @@
 import { DEFAULT_MEASUREMENT_COMMAND, parseMeasurementCommand } from './bed-command.ts';
 import type { BedSettingKey } from './bed-level-settings.ts';
+import { checkPathPrefix, checkPathTemplate, cleansToSomething } from './printing/printer-path.ts';
 import type { RunoutPolicy, SwapStrategy } from './scheduler/model.ts';
 
 /** The languages the product ships. There is no Russian translation and there will be none. */
@@ -242,6 +243,31 @@ export interface Settings {
    * block and hides them, and the stored blocks work again when it is `on`.
    */
   printBlocksFeature: OnOff;
+  /**
+   * Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next
+   * version without a person (M2b spec 2.4).
+   */
+  plateAutoVersion: OnOff;
+  /**
+   * Where a version's file goes under the printer's `gcodes` root, with the tokens of M2b spec 3.1;
+   * the manager adds `.gcode`.
+   */
+  printerPathTemplate: string;
+  /**
+   * Whether the printer takes UTF-8 in file names; off makes the manager transliterate the path to
+   * ASCII (M2b spec 3.1). Set on a model, a profile or a printer; the farm has no value.
+   */
+  printerFileNamesUtf8: OnOff;
+  /** Folders in front of every path the template gives, under the printer's `gcodes` root (M2b spec 3.1). */
+  printerPathPrefix: string;
+  /** What `{customer}` and `{product}` become when a plate belongs to several or none (M2b spec 3.1). */
+  sharedFolderName: string;
+  /** How many files go to printers at the same time (M2b spec 3.3). */
+  printerUploadConcurrency: number;
+  /** The largest gcode file the manager accepts, in MiB (file storage spec 3). */
+  gcodeMaxMiB: number;
+  /** Where new gcode files are stored; files already stored stay where they are. */
+  fileBackendGcode: FileBackend;
 }
 
 export type SettingKey = keyof Settings;
@@ -306,7 +332,9 @@ export type PrinterSettingKey =
   | 'lightOffGraceS'
   | 'lightControl'
   | 'lightBrightnessPct'
-  | 'lightColour';
+  | 'lightColour'
+  | 'printerFileNamesUtf8'
+  | 'printerPathPrefix';
 export type PrinterSettings = Pick<Settings, PrinterSettingKey>;
 
 export type SettingType =
@@ -665,6 +693,43 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   printBlocksFeature: {
     type: { kind: 'choice', values: ON_OFF },
     default: 'on',
+    scopes: ['farm'],
+  },
+  // Files and printing (M2b spec, section 7).
+  plateAutoVersion: { type: { kind: 'choice', values: ON_OFF }, default: 'on', scopes: ['farm'] },
+  printerPathTemplate: {
+    type: { kind: 'text', maxLength: 200, check: checkPathTemplate },
+    default: '{customer}/{plate} v{version}',
+    scopes: ['farm'],
+  },
+  printerFileNamesUtf8: {
+    type: { kind: 'choice', values: ON_OFF },
+    default: 'on',
+    scopes: ['model', 'profile', 'printer'],
+  },
+  printerPathPrefix: {
+    type: { kind: 'text', maxLength: 200, check: checkPathPrefix },
+    default: '',
+    scopes: CATALOG,
+  },
+  sharedFolderName: {
+    type: { kind: 'text', maxLength: 60, check: cleansToSomething },
+    default: 'Shared',
+    scopes: ['farm'],
+  },
+  printerUploadConcurrency: {
+    type: { kind: 'integer', minimum: 1, maximum: 8 },
+    default: 2,
+    scopes: ['farm'],
+  },
+  gcodeMaxMiB: {
+    type: { kind: 'integer', minimum: 1, maximum: 4096 },
+    default: 512,
+    scopes: ['farm'],
+  },
+  fileBackendGcode: {
+    type: { kind: 'choice', values: FILE_BACKENDS },
+    default: 'disk',
     scopes: ['farm'],
   },
 };

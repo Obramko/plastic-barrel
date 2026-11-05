@@ -71,12 +71,20 @@ const DEFAULTS = {
   colourMatchDeltaE: 5,
   stockFeature: 'on',
   printBlocksFeature: 'on',
+  plateAutoVersion: 'on',
+  printerPathTemplate: '{customer}/{plate} v{version}',
+  printerPathPrefix: '',
+  sharedFolderName: 'Shared',
+  printerUploadConcurrency: 2,
+  gcodeMaxMiB: 512,
+  fileBackendGcode: 'disk',
 };
-/** What applies to a person also has the settings only a person holds. */
+/** What applies to a person also has the settings only a person or a printer holds. */
 const EFFECTIVE_DEFAULTS = {
   ...DEFAULTS,
   displaySortComputer: 'name:asc',
   displaySortPhone: 'name:asc',
+  printerFileNamesUtf8: 'on',
 };
 
 beforeAll(async () => {
@@ -347,9 +355,41 @@ describe('settings API', () => {
     ['a command over the length', 'farm', { bedCommand: `BED_MESH_CALIBRATE ${'A'.repeat(1000)}` }],
     ['a bed limit as a personal override', 'mine', { bedLimitMm: 0.3 }],
     ['null for a farm value', 'farm', { language: null }],
+    ['a path template that gives no path', 'farm', { printerPathTemplate: '/' }],
+    ['a path template with an unknown token', 'farm', { printerPathTemplate: '{cat}' }],
+    ['a path prefix that leaves the root', 'farm', { printerPathPrefix: 'farm/../x' }],
+    ['nine uploads at once, over the limit of 8', 'farm', { printerUploadConcurrency: 9 }],
+    ['a gcode size of 0 MiB', 'farm', { gcodeMaxMiB: 0 }],
+    ['a shared folder of dots', 'farm', { sharedFolderName: '..' }],
+    ['a path template as a personal override', 'mine', { printerPathTemplate: '{plate}' }],
   ] as const)('refuses %s', async (_, layer, payload) => {
     const response = await put(admin, layer, payload);
     expect(response.statusCode).toBe(400);
+  });
+
+  it('refuses a farm value for UTF-8 names, which a model, a profile or a printer holds', async () => {
+    const response = await put(admin, 'farm', { printerFileNamesUtf8: 'off' });
+    expect(response.statusCode).toBe(400);
+    expect(response.json().code).toBe('printer_only_setting');
+  });
+
+  it('stores the farm values of files and printing', async () => {
+    const response = await put(admin, 'farm', {
+      printerPathTemplate: '{profile}/{plate} v{version}',
+      printerPathPrefix: 'farm/',
+      plateAutoVersion: 'off',
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json().farm).toMatchObject({
+      printerPathTemplate: '{profile}/{plate} v{version}',
+      printerPathPrefix: 'farm/',
+      plateAutoVersion: 'off',
+    });
+    await put(admin, 'farm', {
+      printerPathTemplate: '{customer}/{plate} v{version}',
+      printerPathPrefix: '',
+      plateAutoVersion: 'on',
+    });
   });
 
   it.each([

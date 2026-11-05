@@ -30,6 +30,7 @@ export * from './notification-closing.ts';
 export * from './on-my-way.ts';
 export * from './power-budget.ts';
 export * from './printer.ts';
+export * from './printing/index.ts';
 export * from './production/index.ts';
 export * from './recipients.ts';
 export * from './scheduler/index.ts';

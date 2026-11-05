@@ -31,7 +31,9 @@ import {
   OrderRepository,
   PartRepository,
   PlaceRepository,
+  PlateFileRepository,
   PlateRepository,
+  PlateUploadRepository,
   PowerSourceRepository,
   PrintBlockRepository,
   PrinterLogRepository,
@@ -40,6 +42,7 @@ import {
   ProductRepository,
   ScheduleRepository,
   SettingsRepository,
+  SlicerEndpointRepository,
   StockRepository,
   SystemStateRepository,
   type UserRecord,
@@ -78,6 +81,9 @@ export interface TestApp {
   parts: PartRepository;
   products: ProductRepository;
   plates: PlateRepository;
+  uploads: PlateUploadRepository;
+  plateFiles: PlateFileRepository;
+  slicerEndpoints: SlicerEndpointRepository;
   bookStore: OrderBookStore;
   orders: OrderRepository;
   stock: StockRepository;
@@ -149,7 +155,10 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const customers = new CustomerRepository(database.db);
   const parts = new PartRepository(database.db, storage.files);
   const products = new ProductRepository(database.db);
-  const plates = new PlateRepository(database.db, storage.files);
+  const plates = new PlateRepository(database.db);
+  const uploads = new PlateUploadRepository(database.db, storage.files);
+  const plateFiles = new PlateFileRepository(database.db, storage.files);
+  const slicerEndpoints = new SlicerEndpointRepository(database.db);
   const bookStore = new OrderBookStore(database.db, { clock });
   const orders = new OrderRepository(database.db, bookStore);
   const stock = new StockRepository(database.db, bookStore);
@@ -208,6 +217,9 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     parts,
     products,
     plates,
+    uploads,
+    plateFiles,
+    slicerEndpoints,
     bookStore,
     orders,
     stock,
@@ -252,6 +264,9 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     parts,
     products,
     plates,
+    uploads,
+    plateFiles,
+    slicerEndpoints,
     bookStore,
     orders,
     stock,

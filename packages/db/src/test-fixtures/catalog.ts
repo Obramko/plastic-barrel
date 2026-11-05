@@ -1,14 +1,16 @@
 import { Readable } from 'node:stream';
-import { type Clock, rectangleBed, systemClock } from '@plastic-barrel/core';
+import { type Clock, createMarker, rectangleBed, systemClock } from '@plastic-barrel/core';
 import { type Kysely, sql } from 'kysely';
 import { ColourRepository } from '../colours.ts';
 import { CustomerRepository } from '../customers.ts';
 import type { Database } from '../database.ts';
+import { GCODE_KIND } from '../files/gcode-kind.ts';
 import type { FileStore } from '../files/store.ts';
 import { OrderBookStore } from '../order-book-store.ts';
 import { OrderRepository } from '../orders.ts';
 import { PartRepository } from '../parts.ts';
-import { PLATE_FILE_KIND, PlateRepository } from '../plates.ts';
+import { PlateFileRepository } from '../plate-files.ts';
+import { PlateRepository } from '../plates.ts';
 import { PrinterModelRepository } from '../printer-models.ts';
 import { ProductRepository } from '../products.ts';
 
@@ -24,9 +26,26 @@ export interface SeededCatalog {
   plates: { handles: string; clips: string; mice: string };
 }
 
-async function sliced(files: FileStore, name: string): Promise<string> {
+/**
+ * Gives a version a sliced file: an original and its marked copy (M2b spec 2.5), so the version
+ * prints.
+ */
+async function giveFile(
+  db: Kysely<Database>,
+  files: FileStore,
+  versionId: string,
+  name: string,
+): Promise<void> {
   const text = `; ${name}, sliced for the development catalog\nG28\nG1 Z0.2 F600\n`;
-  return (await files.put(Readable.from([Buffer.from(text)]), PLATE_FILE_KIND)).sha256;
+  const marker = createMarker(versionId);
+  const marked = Buffer.concat([...marker.push(Buffer.from(text)), ...marker.end()]);
+  const original = (await files.put(Readable.from([Buffer.from(text)]), GCODE_KIND)).sha256;
+  const markedSha = (await files.put(Readable.from([marked]), GCODE_KIND)).sha256;
+  const versionFiles = new PlateFileRepository(db, files);
+  await db.transaction().execute(async (trx) => {
+    await versionFiles.attach(trx, versionId, 'original', original);
+    await versionFiles.attach(trx, versionId, 'marked', markedSha);
+  });
 }
 
 /**
@@ -45,7 +64,7 @@ export async function seedCatalog(
   const products = new ProductRepository(db);
   const customers = new CustomerRepository(db);
   const colours = new ColourRepository(db);
-  const plates = new PlateRepository(db, files);
+  const plates = new PlateRepository(db);
 
   let printerProfileId = options.printerProfileId;
   if (printerProfileId === undefined) {
@@ -108,7 +127,7 @@ export async function seedCatalog(
     durationS: 2 * 3600,
     bedTempC: 60,
   });
-  await plates.attachFile(handlesV1.id, await sliced(files, 'Wand handles x4'));
+  await giveFile(db, files, handlesV1.id, 'Wand handles x4');
 
   const clips = await plates.create({ name: 'Feather clips', printerProfileId, requiredTags: [] });
   const clipsV1 = await plates.addVersion(clips.id, {
@@ -117,7 +136,7 @@ export async function seedCatalog(
     durationS: 3600,
     bedTempC: 60,
   });
-  await plates.attachFile(clipsV1.id, await sliced(files, 'Feather clips'));
+  await giveFile(db, files, clipsV1.id, 'Feather clips');
   // A newer version whose file is gone: never printable, so version 1 stays the one that prints.
   await plates.addVersion(clips.id, {
     yields: { [clipA.id]: 8, [clipB.id]: 8 },
@@ -134,7 +153,7 @@ export async function seedCatalog(
     durationS: 3 * 3600,
     bedTempC: 60,
   });
-  await plates.attachFile(miceV1.id, await sliced(files, 'Laser mice, one colour'));
+  await giveFile(db, files, miceV1.id, 'Laser mice, one colour');
   mouse = await parts.addRole(mouse.id, 'ears');
   const ears = roleOf(mouse, 1);
   const miceV2 = await plates.addVersion(mice.id, {
@@ -150,7 +169,7 @@ export async function seedCatalog(
     durationS: 3.5 * 3600,
     bedTempC: 60,
   });
-  await plates.attachFile(miceV2.id, await sliced(files, 'Laser mice'));
+  await giveFile(db, files, miceV2.id, 'Laser mice');
 
   return {
     printerProfileId,

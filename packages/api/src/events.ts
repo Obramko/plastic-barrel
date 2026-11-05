@@ -41,7 +41,8 @@ type Message =
   | { type: 'rounds'; forecast: ForecastOut }
   | { type: 'light.changed'; lightId: string; printerIds: string[] }
   | { type: 'order_changed'; orderId: string }
-  | { type: 'stock_changed'; partId: string };
+  | { type: 'stock_changed'; partId: string }
+  | { type: 'upload_changed'; waiting: number };
 
 /**
  * What a client would notice in the warnings: which print runs into which block, and the minute it
@@ -349,6 +350,13 @@ export async function registerEvents(
   deps.hooks.stockChanged.tapPromise(TAP, async ({ partId }) => {
     for (const client of clients) {
       sendThrottled(client, `stock:${partId}`, { type: 'stock_changed', partId });
+    }
+  });
+  // How many uploads wait for a person: the menu badge of the people who confirm them (M2b 2.4).
+  deps.hooks.uploadChanged.tapPromise(TAP, async ({ waiting }) => {
+    for (const client of clients) {
+      if (!client.principal.permissions.has('files.confirm')) continue;
+      send(client, { type: 'upload_changed', waiting });
     }
   });
   const stopWatchingSettings = deps.settings.onChange((change) => {

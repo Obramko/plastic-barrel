@@ -19,6 +19,7 @@ export const ERROR_CODES = [
   'unknown_setting',
   'farm_only_setting',
   'personal_setting',
+  'printer_only_setting',
   'not_overridable_setting',
   'invalid_setting',
   'clearing_range_inverted',
@@ -130,6 +131,19 @@ export const ERROR_CODES = [
   'unknown_slot',
   'no_yields',
   'foreign_profile',
+  // Uploads and the files of plate versions
+  'upload_not_found',
+  'upload_decided',
+  'invalid_object_map',
+  'binary_gcode',
+  'three_mf',
+  'not_gcode',
+  'thumbnail_not_found',
+  'version_file_not_found',
+  // Slicer endpoints
+  'slicer_endpoint_not_found',
+  'slicer_endpoint_exists',
+  'invalid_slicer_key',
   // Orders, batches and stock
   'order_not_found',
   'batch_not_found',

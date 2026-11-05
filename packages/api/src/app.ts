@@ -34,7 +34,9 @@ import {
   type OrderRepository,
   type PartRepository,
   type PlaceRepository,
+  type PlateFileRepository,
   type PlateRepository,
+  type PlateUploadRepository,
   type PowerSourceRepository,
   type PrintBlockRepository,
   type PrinterLogRepository,
@@ -43,6 +45,7 @@ import {
   type ProductRepository,
   type ScheduleRepository,
   type SettingsRepository,
+  type SlicerEndpointRepository,
   type StockRepository,
 } from '@plastic-barrel/db';
 import Fastify, { type FastifyInstance } from 'fastify';
@@ -80,6 +83,7 @@ import { orderRoutes } from './routes/orders.ts';
 import { partRoutes } from './routes/parts.ts';
 import { permissionRoutes } from './routes/permissions.ts';
 import { placeRoutes } from './routes/places.ts';
+import { plateFileRoutes } from './routes/plate-files.ts';
 import { plateRoutes } from './routes/plates.ts';
 import { powerSourceRoutes } from './routes/power-sources.ts';
 import { presenceRoutes } from './routes/presence.ts';
@@ -94,10 +98,13 @@ import { scheduleWeekRoutes } from './routes/schedule-week.ts';
 import { scheduleRoutes } from './routes/schedules.ts';
 import { settingOverrideRoutes } from './routes/setting-overrides.ts';
 import { settingsRoutes } from './routes/settings.ts';
+import { slicerRoutes } from './routes/slicer.ts';
+import { slicerEndpointRoutes } from './routes/slicer-endpoints.ts';
 import { spoolListRoutes } from './routes/spool-list.ts';
 import { spoolRoutes } from './routes/spools.ts';
 import { stockRoutes } from './routes/stock.ts';
 import { tokenRoutes } from './routes/tokens.ts';
+import { GCODE_MEDIA_TYPES, uploadRoutes } from './routes/uploads.ts';
 import { userRoutes } from './routes/users.ts';
 import { visitRoutes } from './routes/visit.ts';
 import { SchedulerInputs } from './scheduler-input.ts';
@@ -106,6 +113,7 @@ import { SettingsService } from './settings.ts';
 import { createSpoolmanClient, parseSpoolmanUrl } from './spoolman-client.ts';
 import { createSpoolmanDirectory, type SpoolmanTarget } from './spoolman-directory.ts';
 import { registerWebApp } from './static.ts';
+import { UploadService } from './uploads.ts';
 
 export interface AppDeps {
   /** Every permission the farm knows; the same registry gives the admin role its permissions. */
@@ -130,6 +138,12 @@ export interface AppDeps {
   stock: StockRepository;
   /** Plates and their versions (M2a spec 2.5). */
   plates: PlateRepository;
+  /** Files that came in and wait to become plate versions (M2b spec 2.1). */
+  uploads: PlateUploadRepository;
+  /** The files and objects of plate versions (M2b spec 2.5). */
+  plateFiles: PlateFileRepository;
+  /** The slicer endpoints of printer profiles (M2b spec 2.6). */
+  slicerEndpoints: SlicerEndpointRepository;
   /** Named colours and filament profiles with their Spoolman filaments (M2a spec 2.4). */
   colours: ColourRepository;
   /** The farm's external services: its one Spoolman (M2a plan R2). */
@@ -313,6 +327,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await followFarmSettings(app, deps.farm, settings);
   const backups = await startConfigBackups(app, deps, settings);
   registerUploadParsers(app, IMAGE_MEDIA_TYPES);
+  registerUploadParsers(app, GCODE_MEDIA_TYPES, { multipart: false });
+  const uploadService = new UploadService({
+    ...deps,
+    onHookError: (error, tap) => app.log.warn({ err: error, tap }, 'uploadChanged listener failed'),
+  });
   const blocks = new PrintBlocks({
     repository: deps.printBlocks,
     farm: deps.farm,
@@ -363,6 +382,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   partRoutes(app, deps);
   productRoutes(app, deps);
   plateRoutes(app, deps);
+  uploadRoutes(app, { ...deps, uploadService });
+  plateFileRoutes(app, deps);
+  slicerEndpointRoutes(app, deps);
+  slicerRoutes(app, { ...deps, uploadService });
   queueRoutes(app, deps);
   externalServiceRoutes(app, {
     externalServices: deps.externalServices,

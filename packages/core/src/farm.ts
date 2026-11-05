@@ -51,6 +51,7 @@ import {
   type PrinterPlace,
   type PrinterPower,
   type PrinterView,
+  type UploadNotice,
 } from './hooks.ts';
 import type { HostInfo, PrinterFile } from './host.ts';
 import type { ResolvedLight } from './light/light.ts';
@@ -922,9 +923,10 @@ export class FarmRuntime {
    * cleared is recorded (spec 4.2.15). When any of them is printing or paused, nothing changes and
    * `PlateInUseError` names those printers.
    * Clearing at least one plate that waited, on a printer in service, records a visit before the
-   * printers are published.
+   * printers are published. The printers whose plates waited are then announced on `plateCleared`
+   * with `by`, the account that cleared them.
    */
-  async clearPlates(ids: string[]): Promise<PrinterView[]> {
+  async clearPlates(ids: string[], by: string | null = null): Promise<PrinterView[]> {
     const inUse = ids.flatMap((id) => {
       const entry = this.#entries.get(id);
       return entry !== undefined && plateInUse(entry.snapshot)
@@ -933,6 +935,7 @@ export class FarmRuntime {
     });
     if (inUse.length > 0) throw new PlateInUseError(inUse);
     const visited = this.#inService(ids).filter((entry) => !entry.runtime.plateCleared);
+    const waiting = ids.filter((id) => this.#entries.get(id)?.runtime.plateCleared === false);
     const visit = visited.length > 0;
     if (visit) await this.#recordVisit(visited.map((entry) => entry.printer.location.id));
     const views: PrinterView[] = [];
@@ -940,6 +943,11 @@ export class FarmRuntime {
       for (const id of ids) views.push(await this.#update(id, clearPlate));
     } finally {
       if (visit) await this.#cameOnMyWay(visited.map((entry) => entry.printer.location.id));
+    }
+    if (waiting.length > 0) {
+      await callSafely(this.#deps.hooks.plateCleared, { printerIds: waiting, by }, (error, tap) =>
+        this.#hookError(error, tap),
+      );
     }
     return views;
   }
@@ -2117,6 +2125,7 @@ export class FarmRuntime {
       recipientIds: null,
       toGroupChats: true,
     },
+    about: { upload?: UploadNotice } = {},
   ): Promise<FarmNotification> {
     const notification = await this.#deps.store.addNotification({
       kind,
@@ -2125,6 +2134,7 @@ export class FarmRuntime {
       reason,
       hold: null,
       bed: null,
+      upload: about.upload ?? null,
       recipientIds: audience.recipientIds,
       toGroupChats: audience.toGroupChats,
       createdAt: this.#deps.clock.now(),

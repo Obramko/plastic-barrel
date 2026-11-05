@@ -45,8 +45,15 @@ describe('file policy', () => {
 
   it('answers null for a kind that has no setting, so the kind keeps its default', async () => {
     const policy = filePolicy(settings);
-    expect(await policy.backendFor(kind('gcode'))).toBeNull();
     expect(await policy.backendFor(kind('cat toy'))).toBeNull();
+  });
+
+  it('gcode files go to the backend fileBackendGcode names', async () => {
+    const policy = filePolicy(settings);
+    expect(await policy.backendFor(kind('gcode'))).toBe('disk');
+    await settings.setFarm({ fileBackendGcode: 'database' }, NOW);
+    expect(await policy.backendFor(kind('gcode'))).toBe('database');
+    await settings.setFarm({ fileBackendGcode: 'disk' }, NOW);
   });
 
   it('turns the reserve from MiB into bytes', async () => {

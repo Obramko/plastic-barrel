@@ -26,7 +26,7 @@ afterAll(async () => {
 describe('the development seed', () => {
   it('the seed fills an empty database and refuses one with plates', async () => {
     const seeded = await seedDevelopment(test.db, storage.files);
-    const plates = new PlateRepository(test.db, storage.files);
+    const plates = new PlateRepository(test.db);
     const all = await plates.list();
     expect(all.map((plate) => plate.name)).toEqual([
       'Feather clips',

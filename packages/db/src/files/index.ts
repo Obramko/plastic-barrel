@@ -2,6 +2,7 @@ export type { ByteRange, Delivery, StagedFile, StorageBackend } from './backend.
 export { DATABASE_BACKEND_MAX_BYTES, DatabaseBackend } from './database-backend.ts';
 export { DiskBackend, type DiskBackendOptions } from './disk.ts';
 export { type FileErrorCode, FileStorageError } from './errors.ts';
+export { GCODE_KIND, type GcodeRefusal, gcodeRefusal } from './gcode-kind.ts';
 export type { BackendName, FileKind } from './kind.ts';
 export { refillFromOldPictures } from './old-pictures.ts';
 export {

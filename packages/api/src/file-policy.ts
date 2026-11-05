@@ -18,6 +18,8 @@ export function filePolicy(settings: SettingsRepository): FilePolicy {
           return farm.fileBackendImage;
         case 'config':
           return farm.fileBackendConfig;
+        case 'gcode':
+          return farm.fileBackendGcode;
         default:
           return null;
       }

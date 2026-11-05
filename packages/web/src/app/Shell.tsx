@@ -25,6 +25,7 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import { Link, Outlet, useMatchRoute } from '@tanstack/react-router';
 import { type ReactNode, useContext, useEffect, useId, useState } from 'react';
 import { BlockBanner } from '../features/blocks/BlockBanner.tsx';
+import { UploadsBadge } from '../features/files/UploadsBadge.tsx';
 import { UnreadBadge } from '../features/notifications/UnreadBadge.tsx';
 import type { Me } from './api.ts';
 import { Brand } from './Brand.tsx';
@@ -139,7 +140,15 @@ export function useNavItems(me: Me): {
       items: [
         { to: '/parts', label: t`Parts`, icon: Cube },
         { to: '/products', label: t`Products`, icon: Box },
-        { to: '/plates', label: t`Plates`, icon: Document },
+        {
+          to: '/plates',
+          label: t`Plates`,
+          icon: Document,
+          // The count of files to link, for the people who link them (M2b spec 2.4).
+          ...(can(me, 'files.confirm')
+            ? { badge: (placement: 'side' | 'corner') => <UploadsBadge placement={placement} /> }
+            : {}),
+        },
         { to: '/filaments', label: t`Filaments`, icon: CircleDash },
       ],
     },

@@ -1,7 +1,43 @@
 import { describe, expect, it } from 'vitest';
 import { closedSuffix, notificationLine, statusText, text } from './messages.ts';
 
+const WAITING = {
+  uploadId: 'u1',
+  fileName: 'Wand handles x4.gcode',
+  plateId: null,
+  plateName: null,
+  versionNumber: null,
+  slicer: 'OrcaSlicer',
+  reasons: ['new_plate', 'profile_mismatch'],
+  mismatch: { slicedFor: 'Kitten Mini 0.6', sentThrough: 'Cat Tower 0.4' },
+  printRequested: false,
+};
+
 describe('notificationLine', () => {
+  it('says which file waits and why, and which version a re-slice became', () => {
+    expect(notificationLine('en', 'upload_waiting', '', null, null, WAITING)).toBe(
+      'Wand handles x4.gcode waits to be linked to a plate: a new plate, sliced for Kitten Mini 0.6, sent through Cat Tower 0.4',
+    );
+    expect(notificationLine('uk', 'upload_waiting', '', null, null, WAITING)).toBe(
+      'Wand handles x4.gcode чекає на прив’язку до плити: нова плита, нарізано для Kitten Mini 0.6, надіслано через Cat Tower 0.4',
+    );
+    const added = {
+      ...WAITING,
+      uploadId: null,
+      plateId: 'p1',
+      plateName: 'Wand handles x4',
+      versionNumber: 3,
+      reasons: [],
+      mismatch: null,
+    };
+    expect(notificationLine('en', 'plate_version_added', '', null, null, added)).toBe(
+      'Wand handles x4: version 3 from OrcaSlicer, maps copied',
+    );
+    expect(notificationLine('uk', 'plate_version_added', '', null, null, added)).toBe(
+      'Wand handles x4: версія 3 з OrcaSlicer, зіставлення скопійовано',
+    );
+  });
+
   it('says what a printer warning is about, in both languages', () => {
     expect(notificationLine('en', 'printer_warning', 'Mittens', 'driver_overheated')).toBe(
       'Mittens: a stepper driver overheated',

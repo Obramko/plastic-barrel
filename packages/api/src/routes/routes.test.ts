@@ -19,6 +19,12 @@ const PUBLIC = new Set([
   'GET /api/openapi.json',
 ]);
 
+/** Routes a slicer calls with its endpoint's key instead of a session or a token (M2b spec 2.6). */
+const SLICER_KEY = new Set([
+  'GET /slicer/:segment/api/version',
+  'POST /slicer/:segment/api/files/local',
+]);
+
 describe('route table', () => {
   it('requires authentication on every non-public route', async () => {
     const routes = t.app.routeTable.filter((route) => route.method !== 'HEAD');
@@ -27,6 +33,13 @@ describe('route table', () => {
       const key = `${route.method} ${route.url}`;
       if (PUBLIC.has(key)) {
         expect(route.permission, key).toBeNull();
+        continue;
+      }
+      if (SLICER_KEY.has(key)) {
+        expect(route.permission, key).toBeNull();
+        const url = route.url.replace(':segment', 'no-such-endpoint');
+        const response = await t.app.inject({ method: route.method as 'GET', url, payload: {} });
+        expect(response.statusCode, key).toBe(403);
         continue;
       }
       expect(route.permission, key).not.toBeNull();

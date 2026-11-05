@@ -122,6 +122,25 @@ describe('PrinterRepository', () => {
     });
   });
 
+  it('keeps a check after a pre-heat that timed out', async () => {
+    const created = await printers.create({
+      name: 'Warm Whiskers',
+      adapter: 'moonraker',
+      baseUrl: 'http://warm-whiskers.local',
+      apiKey: null,
+    });
+    await printers.updateRuntime(created.id, {
+      mode: 'manual',
+      needsCheck: { reason: 'preheat_timeout' },
+      everConnected: true,
+      plateCleared: true,
+      lastJobState: 'standby',
+      lastKlippy: 'ready',
+      finishedAt: null,
+    });
+    expect((await printers.get(created.id))?.needsCheck).toEqual({ reason: 'preheat_timeout' });
+  });
+
   it('keeps the Spoolman spool active on a printer', async () => {
     const created = await printers.create({
       name: 'Ginger',

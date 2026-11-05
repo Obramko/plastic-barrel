@@ -114,6 +114,39 @@ describe('NotificationRepository', () => {
     expect(await notifications.countUnread(socks)).toBe(600);
   });
 
+  it('keeps the upload a notification is about', async () => {
+    const upload = {
+      uploadId: '3a0c8c3e-2a7b-4c15-9f0e-5d4f7a2b9c61',
+      fileName: 'Wand handles x4.gcode',
+      plateId: null,
+      plateName: null,
+      versionNumber: null,
+      slicer: 'OrcaSlicer',
+      reasons: ['new_plate', 'profile_mismatch'],
+      mismatch: { slicedFor: 'Kitten Mini 0.6', sentThrough: 'Cat Tower 0.4' },
+      printRequested: true,
+    };
+    const added = await notifications.add({
+      kind: 'upload_waiting',
+      printerId: null,
+      printerName: '',
+      reason: null,
+      upload,
+      createdAt: at('06:00'),
+    });
+    expect(added.upload).toEqual(upload);
+    const listed = await notifications.list({ userId: mittens, limit: 1, unreadOnly: false });
+    expect(listed[0]?.upload).toEqual(upload);
+    const plain = await notifications.add({
+      kind: 'printer_online',
+      printerId: null,
+      printerName: 'Mittens',
+      reason: null,
+      createdAt: at('06:05'),
+    });
+    expect(plain.upload).toBeNull();
+  });
+
   it('keeps who set a clearing hold, its note and its end time', async () => {
     const added = await notifications.add({
       kind: 'clearing_hold_set',

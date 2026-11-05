@@ -302,6 +302,7 @@ export class Notifier {
         event.printerName,
         event.reason ?? null,
         event.bed ?? null,
+        event.upload ?? null,
       );
       const reason = closed.get(event.id);
       return reason === undefined ? line : `${line} ${closedSuffix(language, reason)}`;

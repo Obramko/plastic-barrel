@@ -1796,6 +1796,27 @@ describe('FarmRuntime', () => {
       expect(farm.lastVisitAt()).toBeNull();
     });
 
+    it('clearing plates raises plateCleared with the printers whose plates were not cleared yet', async () => {
+      const { adapters, farm, hooks } = await setup([
+        finished('a'),
+        printer('b', { everConnected: true }),
+      ]);
+      adapters.get('a')?.push(online('complete'));
+      adapters.get('b')?.push(online());
+      await farm.whenIdle();
+      const raised: Array<{ printerIds: string[]; by: string | null }> = [];
+      hooks.plateCleared.tap('test', (change) => {
+        raised.push(change);
+      });
+
+      await farm.clearPlates(['a', 'b'], 'account-1');
+      expect(raised).toEqual([{ printerIds: ['a'], by: 'account-1' }]);
+
+      // Nothing was waiting the second time, so no hook.
+      await farm.clearPlates(['a', 'b']);
+      expect(raised).toHaveLength(1);
+    });
+
     it('records a cleared plate as the last visit, before publishing the printer', async () => {
       const { store, adapters, farm, clock, hooks } = await setup([
         finished('a'),

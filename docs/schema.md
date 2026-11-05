@@ -223,6 +223,7 @@ erDiagram
     boolean to_group_chats
     timestamptz closed_at
     text closed_reason
+    jsonb upload
   }
   on_my_way {
     uuid id PK
@@ -296,6 +297,38 @@ erDiagram
     uuid location_id FK
     uuid power_source_id FK
   }
+  plate_uploads {
+    uuid id PK
+    text original_name
+    text source
+    uuid sent_by FK
+    uuid slicer_endpoint_id FK
+    uuid source_printer_id FK
+    text source_path
+    text sha256
+    text thumbnail_sha256
+    boolean print_requested
+    jsonb analysis
+    jsonb proposal
+    text_array reasons
+    text state
+    uuid version_id FK
+    timestamptz created_at
+    timestamptz decided_at
+    uuid decided_by FK
+  }
+  plate_version_files {
+    uuid version_id PK,FK
+    text role PK
+    text sha256 FK
+  }
+  plate_version_objects {
+    uuid version_id PK,FK
+    integer position PK
+    text name
+    jsonb outline
+    uuid part_id FK
+  }
   plate_version_parts {
     uuid version_id PK,FK
     uuid part_id PK,FK
@@ -312,6 +345,7 @@ erDiagram
     integer slot PK
     uuid filament_profile_id FK
     numeric grams
+    text feed
   }
   plate_versions {
     uuid id PK
@@ -320,6 +354,7 @@ erDiagram
     integer duration_s
     integer bed_temp_c
     timestamptz created_at
+    jsonb pause_changes
   }
   plates {
     uuid id PK
@@ -496,6 +531,15 @@ erDiagram
     uuid driving_printer_id FK
     timestamptz created_at
   }
+  slicer_endpoints {
+    uuid id PK
+    uuid printer_profile_id FK
+    text segment
+    text key_hash
+    timestamptz created_at
+    timestamptz replaced_at
+    timestamptz last_file_at
+  }
   stock_lots {
     uuid id PK
     uuid part_id FK
@@ -597,6 +641,15 @@ erDiagram
   users ||--o{ person_schedules : "user_id"
   locations ||--o{ places : "location_id"
   power_sources |o--o{ places : "power_source_id"
+  users |o--o{ plate_uploads : "decided_by"
+  users |o--o{ plate_uploads : "sent_by"
+  slicer_endpoints |o--o{ plate_uploads : "slicer_endpoint_id"
+  printers |o--o{ plate_uploads : "source_printer_id"
+  plate_versions |o--o{ plate_uploads : "version_id"
+  stored_files ||--o{ plate_version_files : "sha256"
+  plate_versions ||--o{ plate_version_files : "version_id"
+  parts |o--o{ plate_version_objects : "part_id"
+  plate_versions ||--o{ plate_version_objects : "version_id"
   parts ||--o{ plate_version_parts : "part_id"
   plate_versions ||--o{ plate_version_parts : "version_id"
   parts ||--o{ plate_version_roles : "part_id"
@@ -625,6 +678,7 @@ erDiagram
   shared_lights ||--o{ shared_light_printers : "light_id"
   printers ||--o{ shared_light_printers : "printer_id"
   printers |o--o{ shared_lights : "driving_printer_id"
+  printer_profiles ||--o{ slicer_endpoints : "printer_profile_id"
   batches |o--o{ stock_lots : "batch_id"
   stock_lots |o--o{ stock_lots : "origin_lot_id"
   parts ||--o{ stock_lots : "part_id"
@@ -1093,6 +1147,7 @@ Events shown in the notification centre and sent to channels.
 | `to_group_chats` | `boolean` | no | `true` | Whether the group chats get it too: every group chat whose binding covers its subject. |
 | `closed_at` | `timestamp with time zone` | yes |  | When the state the notification describes ended and it closed by itself (notification cleanup spec 1.2); null while it is open and for kinds that never close. A closed notification stays in the history and is unread for nobody. |
 | `closed_reason` | `text` | yes |  | Why it closed: plate_cleared, print_started, checked, online, warning_cleared, hold_ended, printer_removed or printer_archived; null while open. |
+| `upload` | `jsonb` | yes |  | The file, for `upload_waiting` and `plate_version_added`, as JSON: the upload, the file name, the plate, the version it became, the slicer, the reasons it waits and whether the slicer asked to print it; null for every other kind. |
 
 - Primary key: `id`
 - `printer_id` → [`printers`](#printers)`.id` (on delete set null)
@@ -1225,7 +1280,7 @@ A printable piece, such as the handle of a cat wand toy (M2a spec 2.1). Its pict
 
 - Primary key: `id`
 - `image_id` → [`stored_files`](#stored_files)`.sha256` (on delete restrict)
-- Referenced by: [`batch_parts`](#batch_parts)`.part_id`, [`bom_lines`](#bom_lines)`.part_id`, [`order_colour_rules`](#order_colour_rules)`.part_id`, [`order_parts`](#order_parts)`.part_id`, [`orders`](#orders)`.part_id`, [`part_roles`](#part_roles)`.part_id`, [`plate_version_parts`](#plate_version_parts)`.part_id`, [`plate_version_roles`](#plate_version_roles)`.part_id`, [`stock_lots`](#stock_lots)`.part_id`
+- Referenced by: [`batch_parts`](#batch_parts)`.part_id`, [`bom_lines`](#bom_lines)`.part_id`, [`order_colour_rules`](#order_colour_rules)`.part_id`, [`order_parts`](#order_parts)`.part_id`, [`orders`](#orders)`.part_id`, [`part_roles`](#part_roles)`.part_id`, [`plate_version_objects`](#plate_version_objects)`.part_id`, [`plate_version_parts`](#plate_version_parts)`.part_id`, [`plate_version_roles`](#plate_version_roles)`.part_id`, [`stock_lots`](#stock_lots)`.part_id`
 
 ## person_schedules
 
@@ -1265,6 +1320,72 @@ A named spot where printers stand: a rack, a table or the floor, with a grid of 
 - Check: `CHECK ((kind = ANY (ARRAY['rack'::text, 'table'::text, 'floor'::text])))`
 - Check: `CHECK (((rows >= 1) AND (rows <= 20)))`
 - Referenced by: [`printers`](#printers)`.place_id`
+
+## plate_uploads
+
+A gcode file that came in and is not a plate version yet (M2b spec 2.1). It waits until a person confirms it into a version or discards it; nothing expires it.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
+| `original_name` | `text` | no |  | The file name it came with. |
+| `source` | `text` | no |  | Where it came from: `browser`, `api`, `slicer` (a slicer endpoint) or `printer` (imported from a printer). |
+| `sent_by` | `uuid` | yes |  | The person who sent it; null for a slicer endpoint or a deleted user. |
+| `slicer_endpoint_id` | `uuid` | yes |  | The slicer endpoint it came through; null for other sources. |
+| `source_printer_id` | `uuid` | yes |  | The printer it was imported from; null for other sources. |
+| `source_path` | `text` | yes |  | The file's path on that printer; null for other sources. |
+| `sha256` | `text` | no |  | The stored file, used with consumer plate_upload and role original until the upload is decided; once discarded, the file may be gone. |
+| `thumbnail_sha256` | `text` | yes |  | The file's largest thumbnail as a stored image, used with role thumbnail; null when it has none. |
+| `print_requested` | `boolean` | no | `false` | Whether the slicer asked to print it ("Upload and print"); the manager starts nothing by itself. |
+| `analysis` | `jsonb` | no |  | What reading the file found (M2b spec 2.2), as JSON, without the thumbnail bytes. |
+| `proposal` | `jsonb` | no |  | The printer profile, plate and object map the manager proposes (M2b spec 2.3), as JSON. |
+| `reasons` | `text[]` | no |  | Why it needs attention: `new_plate`, `profile_mismatch`, `changed_objects`, `changed_slots`, `unknown_slicer`. |
+| `state` | `text` | no | `'waiting'::text` | `waiting`, `confirmed` or `discarded`. |
+| `version_id` | `uuid` | yes |  | The plate version a confirmation made; null otherwise. |
+| `created_at` | `timestamp with time zone` | no | `now()` | When it came in. |
+| `decided_at` | `timestamp with time zone` | yes |  | When it was confirmed or discarded; null while it waits. |
+| `decided_by` | `uuid` | yes |  | Who confirmed or discarded it; null while it waits, or for a version made by itself. |
+
+- Primary key: `id`
+- `decided_by` → [`users`](#users)`.id` (on delete set null)
+- `sent_by` → [`users`](#users)`.id` (on delete set null)
+- `slicer_endpoint_id` → [`slicer_endpoints`](#slicer_endpoints)`.id` (on delete set null)
+- `source_printer_id` → [`printers`](#printers)`.id` (on delete set null)
+- `version_id` → [`plate_versions`](#plate_versions)`.id` (on delete no action)
+- Check: `CHECK ((source = ANY (ARRAY['browser'::text, 'api'::text, 'slicer'::text, 'printer'::text])))`
+- Check: `CHECK ((state = ANY (ARRAY['waiting'::text, 'confirmed'::text, 'discarded'::text])))`
+
+## plate_version_files
+
+The files of a plate version (M2b spec 2.5), each also used with consumer plate_version and its role. A version prints only with a marked file.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `version_id` | `uuid` | no |  | The version. |
+| `role` | `text` | no |  | `original` (the bytes as uploaded), `marked` (with the version marker; the file printers get) or `thumbnail` (the picture). |
+| `sha256` | `text` | no |  | The stored file. |
+
+- Primary key: `version_id`, `role`
+- `sha256` → [`stored_files`](#stored_files)`.sha256` (on delete restrict)
+- `version_id` → [`plate_versions`](#plate_versions)`.id` (on delete cascade)
+- Check: `CHECK ((role = ANY (ARRAY['original'::text, 'marked'::text, 'thumbnail'::text])))`
+
+## plate_version_objects
+
+The objects of a plate version's file (`EXCLUDE_OBJECT_DEFINE`) and the part each one is.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `version_id` | `uuid` | no |  | The version. |
+| `position` | `integer` | no |  | The object’s place in the file, from 0. |
+| `name` | `text` | no |  | The name the file gives it. |
+| `outline` | `jsonb` | yes |  | Its outline on the bed as JSON pairs of millimetres; null when the file has none. |
+| `part_id` | `uuid` | yes |  | The part it prints; null for "not a part", such as a purge tower. |
+
+- Primary key: `version_id`, `position`
+- `part_id` → [`parts`](#parts)`.id` (on delete restrict)
+- `version_id` → [`plate_versions`](#plate_versions)`.id` (on delete cascade)
+- Check: `CHECK (("position" >= 0))`
 
 ## plate_version_parts
 
@@ -1307,17 +1428,19 @@ The filament slots of a plate version as the file numbers them, each with the sl
 | `slot` | `integer` | no |  | The slot index as the file numbers it, from 0. |
 | `filament_profile_id` | `uuid` | no |  | The filament profile the slot was sliced with, one of the plate's printer profile; it follows the plate when its printer profile changes. |
 | `grams` | `numeric` | no |  | The grams of filament the slot uses. |
+| `feed` | `text` | no | `'tool'::text` | How the slot reaches the nozzle: `tool` (a tool of its own), `pause` (a change at a pause) or `unit` (a multi-material unit). |
 
 - Primary key: `version_id`, `slot`
 - `filament_profile_id` → [`filament_profiles`](#filament_profiles)`.id` (on delete no action)
 - `version_id` → [`plate_versions`](#plate_versions)`.id` (on delete cascade)
+- Check: `CHECK ((feed = ANY (ARRAY['tool'::text, 'pause'::text, 'unit'::text])))`
 - Check: `CHECK ((grams >= (0)::numeric))`
 - Check: `CHECK ((slot >= 0))`
 - Referenced by: [`plate_version_roles`](#plate_version_roles)`.version_id, slot`
 
 ## plate_versions
 
-An immutable version of a plate (M2a spec 2.5). Its sliced file is a stored file used with consumer plate_version and role original; a version without one never prints.
+An immutable version of a plate (M2a spec 2.5). Its files are in plate_version_files; a version without a marked file never prints.
 
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
@@ -1327,12 +1450,13 @@ An immutable version of a plate (M2a spec 2.5). Its sliced file is a stored file
 | `duration_s` | `integer` | yes |  | The print time the slicer gives, in seconds; null when unknown. |
 | `bed_temp_c` | `integer` | yes |  | The first-layer bed temperature, in °C; null when unknown. |
 | `created_at` | `timestamp with time zone` | no | `now()` | When the version was made. |
+| `pause_changes` | `jsonb` | no | `'[]'::jsonb` | The filament changes at a pause, in file order, as JSON: the slot each changes to and the share of the print time before it (M2b spec 2.2). |
 
 - Primary key: `id`
 - Unique: `plate_id`, `number`
 - `plate_id` → [`plates`](#plates)`.id` (on delete no action)
 - Check: `CHECK ((duration_s >= 0))`
-- Referenced by: [`plate_version_parts`](#plate_version_parts)`.version_id`, [`plate_version_slots`](#plate_version_slots)`.version_id`
+- Referenced by: [`plate_uploads`](#plate_uploads)`.version_id`, [`plate_version_files`](#plate_version_files)`.version_id`, [`plate_version_objects`](#plate_version_objects)`.version_id`, [`plate_version_parts`](#plate_version_parts)`.version_id`, [`plate_version_slots`](#plate_version_slots)`.version_id`
 
 ## plates
 
@@ -1502,7 +1626,7 @@ One way a model is set up on the farm, usually one nozzle; printers have a profi
 - Check: `CHECK ((((bed_polygon IS NULL) = (max_height IS NULL)) AND ((bed_polygon IS NOT NULL) OR (bed_exclude IS NULL))))`
 - Check: `CHECK ((max_height > (0)::double precision))`
 - Check: `CHECK (((source IS NULL) = (source_key IS NULL)))`
-- Referenced by: [`filament_profiles`](#filament_profiles)`.printer_profile_id`, [`light_descriptors`](#light_descriptors)`.profile_id`, [`plates`](#plates)`.printer_profile_id`, [`printers`](#printers)`.profile_id`
+- Referenced by: [`filament_profiles`](#filament_profiles)`.printer_profile_id`, [`light_descriptors`](#light_descriptors)`.profile_id`, [`plates`](#plates)`.printer_profile_id`, [`printers`](#printers)`.profile_id`, [`slicer_endpoints`](#slicer_endpoints)`.printer_profile_id`
 
 ## printers
 
@@ -1517,7 +1641,7 @@ A printer the farm manages, reached through one adapter.
 | `api_key_encrypted` | `text` | yes |  | Printer API key encrypted with AES-256-GCM (`PB_SECRET_KEY`); never returned by the API. |
 | `tags` | `text[]` | no | `'{}'::text[]` | Free-form tags used to match plates and queues to printers. |
 | `mode` | `text` | no | `'auto'::text` | Set by people: `auto` (the scheduler may use it), `manual`, `out_of_service`. |
-| `needs_check_reason` | `text` | yes |  | Why the printer needs a check by a person before it may run again; null when it does not. `restart` and `reconnected`: the manager started again, or lost and regained the connection, while the printer was not printing or paused (spec 4.1.4). |
+| `needs_check_reason` | `text` | yes |  | Why the printer needs a check by a person before it may run again; null when it does not. `restart` and `reconnected`: the manager started again, or lost and regained the connection, while the printer was not printing or paused (spec 4.1.4). `preheat_timeout`: the bed did not reach the farm's target within three times the pre-heat time of a start (M2b spec 5.7). |
 | `ever_connected` | `boolean` | no | `false` | Whether the manager has ever reached the printer; the first connection sets a check. |
 | `plate_cleared` | `boolean` | no | `true` | Whether the bed is known to be empty and ready for the next print. |
 | `last_job_state` | `text` | yes |  | Last job state seen, so a restart does not replay an old job as a new transition. |
@@ -1544,11 +1668,11 @@ A printer the farm manages, reached through one adapter.
 - `power_source_id` → [`power_sources`](#power_sources)`.id` (on delete no action)
 - `profile_id` → [`printer_profiles`](#printer_profiles)`.id` (on delete restrict)
 - Check: `CHECK ((mode = ANY (ARRAY['auto'::text, 'manual'::text, 'out_of_service'::text])))`
-- Check: `CHECK (((needs_check_reason IS NULL) OR (needs_check_reason = ANY (ARRAY['first_connection'::text, 'klipper_error'::text, 'emergency_stop'::text, 'print_failed'::text, 'print_cancelled'::text, 'left_out_of_service'::text, 'unclean_shutdown'::text, 'restart'::text, 'reconnected'::text]))))`
+- Check: `CHECK (((needs_check_reason IS NULL) OR (needs_check_reason = ANY (ARRAY['first_connection'::text, 'klipper_error'::text, 'emergency_stop'::text, 'print_failed'::text, 'print_cancelled'::text, 'left_out_of_service'::text, 'unclean_shutdown'::text, 'restart'::text, 'reconnected'::text, 'preheat_timeout'::text]))))`
 - Check: `CHECK ((place_column >= 0))`
 - Check: `CHECK ((place_row >= 0))`
 - Check: `CHECK ((((place_row IS NULL) = (place_column IS NULL)) AND ((place_id IS NULL) OR (place_row IS NOT NULL))))`
-- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`
+- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`
 
 ## products
 
@@ -1678,6 +1802,26 @@ One physical light that several printers use, such as a lamp over a table (camer
 - Check: `CHECK ((kind = ANY (ARRAY['klipper_pin'::text, 'klipper_led'::text, 'klipper_macro'::text, 'moonraker_power'::text, 'moonraker_wled'::text, 'wled_http'::text])))`
 - Referenced by: [`light_modes`](#light_modes)`.shared_light_id`, [`shared_light_printers`](#shared_light_printers)`.light_id`
 
+## slicer_endpoints
+
+A slicer endpoint of a printer profile (M2b spec 2.6): its own address under /slicer/ and a key, through which a slicer sends files as it would to OctoPrint.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
+| `printer_profile_id` | `uuid` | no |  | The printer profile every file sent here is taken for; one endpoint each. |
+| `segment` | `text` | no |  | The part of the address after /slicer/, random and unique. |
+| `key_hash` | `text` | no |  | The SHA-256 of the key, in hex; the key itself is shown once and never stored. |
+| `created_at` | `timestamp with time zone` | no | `now()` | When the endpoint was made. |
+| `replaced_at` | `timestamp with time zone` | yes |  | When its key was last replaced; null while it has its first key. |
+| `last_file_at` | `timestamp with time zone` | yes |  | When the last file came through it; null before the first. |
+
+- Primary key: `id`
+- Unique: `printer_profile_id`
+- Unique: `segment`
+- `printer_profile_id` → [`printer_profiles`](#printer_profiles)`.id` (on delete cascade)
+- Referenced by: [`plate_uploads`](#plate_uploads)`.slicer_endpoint_id`
+
 ## stock_lots
 
 A lot of one part with the filament of each of its colours (M2a spec 2.8). Without a batch it is free stock; with one it is held for that batch. Its count is the sum of its movements; a lot at 0 stays for the history.
@@ -1752,7 +1896,7 @@ One row per unique stored content, addressed by the SHA-256 of its bytes (file s
 - Primary key: `sha256`
 - Check: `CHECK ((backend = ANY (ARRAY['disk'::text, 'database'::text])))`
 - Check: `CHECK ((sha256 ~ '^[0-9a-f]{64}$'::text))`
-- Referenced by: [`config_versions`](#config_versions)`.sha256`, [`file_usage`](#file_usage)`.sha256`, [`parts`](#parts)`.image_id`, [`printer_models`](#printer_models)`.image_id`, [`printers`](#printers)`.image_id`, [`stored_file_bytes`](#stored_file_bytes)`.sha256`
+- Referenced by: [`config_versions`](#config_versions)`.sha256`, [`file_usage`](#file_usage)`.sha256`, [`parts`](#parts)`.image_id`, [`plate_version_files`](#plate_version_files)`.sha256`, [`printer_models`](#printer_models)`.image_id`, [`printers`](#printers)`.image_id`, [`stored_file_bytes`](#stored_file_bytes)`.sha256`
 
 ## system_state
 
@@ -1804,4 +1948,4 @@ A person who can sign in.
 
 - Primary key: `id`
 - Unique: `username`
-- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`batches`](#batches)`.closed_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`person_schedules`](#person_schedules)`.user_id`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`sessions`](#sessions)`.user_id`, [`stock_movements`](#stock_movements)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`
+- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`batches`](#batches)`.closed_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`sessions`](#sessions)`.user_id`, [`stock_movements`](#stock_movements)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`

@@ -58,6 +58,10 @@ import * as m0052 from './migrations/0052-spoolman-login.ts';
 import * as m0053 from './migrations/0053-batch-numbers.ts';
 import * as m0054 from './migrations/0054-power-chain.ts';
 import * as m0055 from './migrations/0055-start-cost-setting.ts';
+import * as m0056 from './migrations/0056-preheat-timeout-reason.ts';
+import * as m0057 from './migrations/0057-plate-uploads.ts';
+import * as m0058 from './migrations/0058-notification-upload.ts';
+import * as m0059 from './migrations/0059-slicer-endpoints.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -126,6 +130,10 @@ const MIGRATIONS: Record<string, Migration> = {
   '0053-batch-numbers': m0053,
   '0054-power-chain': m0054,
   '0055-start-cost-setting': m0055,
+  '0056-preheat-timeout-reason': m0056,
+  '0057-plate-uploads': m0057,
+  '0058-notification-upload': m0058,
+  '0059-slicer-endpoints': m0059,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

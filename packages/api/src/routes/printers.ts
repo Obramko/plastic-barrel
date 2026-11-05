@@ -583,7 +583,7 @@ export function printerRoutes(
           .code(404)
           .send(fail('printer_not_found', `No such printers: ${unknown.join(', ')}`));
       try {
-        return await deps.farm.clearPlates(request.body.ids);
+        return await deps.farm.clearPlates(request.body.ids, request.principal?.userId ?? null);
       } catch (error) {
         if (!(error instanceof PlateInUseError)) throw error;
         const names = error.printers.map((printer) => printer.name).join(', ');

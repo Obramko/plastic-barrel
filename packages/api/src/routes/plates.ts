@@ -1,5 +1,10 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { CatalogRuleError, type PlateRepository, type PlateWithVersions } from '@plastic-barrel/db';
+import {
+  CatalogRuleError,
+  type PlateRepository,
+  type PlateWithVersions,
+  type StoredPlateVersion,
+} from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import Type from 'typebox';
 import { DisplayName, ErrorBody, IdParams, Tags } from '../schemas.ts';
@@ -7,7 +12,7 @@ import { type CatalogSubject, sendCatalogRuleError } from './catalog-rules.ts';
 
 const subject: CatalogSubject = { notFound: 'plate_not_found', inUse: 'plate_has_versions' };
 
-const VersionSchema = Type.Object({
+export const VersionSchema = Type.Object({
   id: Type.String({ format: 'uuid' }),
   number: Type.Integer({ minimum: 1 }),
   createdAt: Type.String({ format: 'date-time' }),
@@ -21,6 +26,10 @@ const VersionSchema = Type.Object({
       slot: Type.Integer({ minimum: 0 }),
       filamentProfileId: Type.String({ format: 'uuid' }),
       grams: Type.Number(),
+      feed: Type.Union([Type.Literal('tool'), Type.Literal('pause'), Type.Literal('unit')], {
+        description:
+          'How the slot reaches the nozzle: a tool of its own, a filament change at a pause, or a multi-material unit.',
+      }),
     }),
     { description: 'The filament slots as the file numbers them. A version has no colour.' },
   ),
@@ -32,7 +41,20 @@ const VersionSchema = Type.Object({
     }),
     { description: 'Which slot prints which colour of a part.' },
   ),
-  hasFile: Type.Boolean({ description: 'A version without its file never prints.' }),
+  hasFile: Type.Boolean({
+    description:
+      'Whether it has its file for printers (the marked copy); one without never prints.',
+  }),
+  pauseChanges: Type.Array(
+    Type.Object({
+      toSlot: Type.Union([Type.Integer(), Type.Null()]),
+      share: Type.Union([Type.Number(), Type.Null()], {
+        description:
+          'The share of the print time before the change, from 0 to 1; null when unknown.',
+      }),
+    }),
+    { description: 'The filament changes at a pause, in file order.' },
+  ),
   unmapped: Type.Array(
     Type.Object({
       partId: Type.String({ format: 'uuid' }),
@@ -54,6 +76,23 @@ export const PlateSchema = Type.Object({
   versions: Type.Array(VersionSchema, { description: 'Every version, oldest first.' }),
 });
 
+/** A version as the API shows it. */
+export function versionOut(version: StoredPlateVersion) {
+  return {
+    id: version.id,
+    number: version.number,
+    createdAt: version.createdAt.toISOString(),
+    durationS: version.durationS,
+    bedTempC: version.bedTempC,
+    yields: version.yields,
+    slots: version.slots,
+    roles: version.roles,
+    hasFile: version.hasFile,
+    unmapped: version.unmapped,
+    pauseChanges: version.pauseChanges,
+  };
+}
+
 function plateOut(plate: PlateWithVersions) {
   return {
     id: plate.id,
@@ -61,25 +100,14 @@ function plateOut(plate: PlateWithVersions) {
     printerProfileId: plate.printerProfileId,
     requiredTags: plate.requiredTags,
     archived: plate.archived,
-    versions: plate.versions.map((version) => ({
-      id: version.id,
-      number: version.number,
-      createdAt: version.createdAt.toISOString(),
-      durationS: version.durationS,
-      bedTempC: version.bedTempC,
-      yields: version.yields,
-      slots: version.slots,
-      roles: version.roles,
-      hasFile: version.hasFile,
-      unmapped: version.unmapped,
-    })),
+    versions: plate.versions.map(versionOut),
   };
 }
 
 /**
  * Plates and their versions, read-only apart from a plate's name, tags, printer profile and
- * archiving (M2a spec 2.5). No route creates a plate or a version: they come from sliced files in
- * M2b (plan R32).
+ * archiving (M2a spec 2.5). Plates and versions are made by confirming an upload
+ * (`POST /api/uploads/{id}/confirm`, M2b spec 2.4).
  */
 export function plateRoutes(app: FastifyInstance, deps: { plates: PlateRepository }): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();

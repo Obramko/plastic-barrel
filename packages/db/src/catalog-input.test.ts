@@ -15,10 +15,12 @@ import { laserMouse as laserMouseFarm } from '@plastic-barrel/core/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CatalogInputRepository } from './catalog-input.ts';
 import { ColourRepository } from './colours.ts';
+import { GCODE_KIND } from './files/gcode-kind.ts';
 import { OrderBookStore } from './order-book-store.ts';
 import { OrderRepository } from './orders.ts';
 import { PartRepository } from './parts.ts';
-import { PLATE_FILE_KIND, PlateRepository } from './plates.ts';
+import { PlateFileRepository } from './plate-files.ts';
+import { PlateRepository } from './plates.ts';
 import { SettingsRepository } from './settings.ts';
 import { StockRepository } from './stock.ts';
 import {
@@ -60,6 +62,19 @@ const FILAMENTS = [
   filament('f-pink', 'PLA', '#ff88aa'),
 ];
 
+/** Gives a version a sliced file and its marked copy, so it prints. */
+async function markedFile(versionId: string, text: string): Promise<void> {
+  const original = (await storage.files.put(Readable.from([Buffer.from(text)]), GCODE_KIND)).sha256;
+  const marked = (
+    await storage.files.put(Readable.from([Buffer.from(`${text}\nM118`)]), GCODE_KIND)
+  ).sha256;
+  const files = new PlateFileRepository(test.db, storage.files);
+  await test.db.transaction().execute(async (trx) => {
+    await files.attach(trx, versionId, 'original', original);
+    await files.attach(trx, versionId, 'marked', marked);
+  });
+}
+
 beforeAll(async () => {
   test = await createTestDatabase();
   storage = await createTestFiles(test.db);
@@ -68,7 +83,7 @@ beforeAll(async () => {
   catalog = new CatalogInputRepository(test.db, storage.files);
   orders = new OrderRepository(test.db, store);
   stock = new StockRepository(test.db, store);
-  plates = new PlateRepository(test.db, storage.files);
+  plates = new PlateRepository(test.db);
   parts = new PartRepository(test.db, storage.files);
   const colours = new ColourRepository(test.db);
   const byId = new Map(FILAMENTS.map((f) => [f.id, f]));
@@ -92,10 +107,7 @@ beforeAll(async () => {
     durationS: 3600,
     bedTempC: 60,
   });
-  await plates.attachFile(
-    version.id,
-    (await storage.files.put(Readable.from([Buffer.from('; bodies')]), PLATE_FILE_KIND)).sha256,
-  );
+  await markedFile(version.id, '; bodies');
 });
 
 afterAll(async () => {
@@ -202,10 +214,7 @@ describe('the scheduler’s catalog input', () => {
       durationS: 600,
       bedTempC: 60,
     });
-    await plates.attachFile(
-      version.id,
-      (await storage.files.put(Readable.from([Buffer.from('; bells')]), PLATE_FILE_KIND)).sha256,
-    );
+    await markedFile(version.id, '; bells');
     expect((await build()).plates.map((p) => p.id)).toContain(bells.id);
     await parts.renameRole(ball.id, ball.roles[0]?.id ?? '', 'shell');
     await parts.addRole(ball.id, 'bell');

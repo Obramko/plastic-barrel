@@ -1,0 +1,341 @@
+import { readFileSync } from 'node:fs';
+import { request as httpRequest } from 'node:http';
+import { rectangleBed } from '@plastic-barrel/core';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import WebSocket from 'ws';
+import { createTestApp, type TestApp } from '../test-app.ts';
+
+let t: TestApp;
+let admin: string;
+let operator: string;
+let viewer: string;
+let catTower: string;
+let base: string;
+
+function fixture(name: string): Buffer {
+  return readFileSync(new URL(`../../../core/src/printing/fixtures/${name}`, import.meta.url));
+}
+
+const WAND = fixture('orca-wand-handles-one-slot.gcode');
+const unique = (bytes: Buffer, note: string) => Buffer.concat([bytes, Buffer.from(`; ${note}\n`)]);
+
+function upload(session: string, bytes: Buffer, name: string, source = 'browser') {
+  return t.app.inject({
+    method: 'POST',
+    url: `/api/uploads?source=${source}&name=${encodeURIComponent(name)}`,
+    headers: { 'content-type': 'application/octet-stream' },
+    cookies: { pb_session: session },
+    payload: bytes,
+  });
+}
+
+function send(method: 'GET' | 'POST', url: string, session: string, payload?: object) {
+  return t.app.inject({
+    method,
+    url,
+    cookies: { pb_session: session },
+    ...(payload === undefined ? {} : { payload }),
+  });
+}
+
+async function waitingCount(): Promise<number> {
+  return (await send('GET', '/api/uploads?state=waiting', viewer)).json().length;
+}
+
+/** The confirmation the dialog sends for the wand handles. */
+async function wandConfirm(uploadId: string, plateName: string) {
+  const detail = (await send('GET', `/api/uploads/${uploadId}`, operator)).json();
+  const pla = detail.candidates.filamentProfiles.find(
+    (p: { name: string; printerProfileId: string }) =>
+      p.name === 'Cat PLA Black' && p.printerProfileId === catTower,
+  );
+  return {
+    profileId: catTower,
+    plate: { name: plateName, requiredTags: [] },
+    objects: detail.analysis.objects.map((o: { name: string }) => ({
+      object: o.name,
+      newPart: { name: `${plateName} handle` },
+    })),
+    slots: [{ slot: 0, filamentProfileId: pla.id, grams: 41.3, feed: 'tool' }],
+    durationS: 8045,
+    bedTempC: 60,
+  };
+}
+
+beforeAll(async () => {
+  t = await createTestApp();
+  await t.createUser('whiskers', 'purr-purr', ['admin']);
+  await t.createUser('mittens', 'mew-mew-mew', ['operator']);
+  await t.createUser('socks', 'socks-socks', ['viewer']);
+  admin = await t.login('whiskers', 'purr-purr');
+  operator = await t.login('mittens', 'mew-mew-mew');
+  viewer = await t.login('socks', 'socks-socks');
+  const bed = { polygon: rectangleBed(220, 220), exclude: [], maxHeight: 250 };
+  const model = await t.models.createModel({ vendor: 'Whisker Works', name: 'Cat Tower', bed });
+  catTower = (
+    await t.models.createProfile({
+      modelId: model.id,
+      name: 'Cat Tower 0.4',
+      variant: '0.4',
+      nozzleDiameters: [0.4],
+    })
+  ).id;
+  const address = await t.app.listen({ port: 0, host: '127.0.0.1' });
+  base = address;
+});
+
+afterAll(async () => {
+  await t?.close();
+});
+
+describe('upload routes', () => {
+  it('an operator uploads, a viewer gets 403', async () => {
+    const refused = await upload(viewer, WAND, 'Wand handles x4.gcode');
+    expect(refused.statusCode).toBe(403);
+    const response = await upload(operator, WAND, 'Wand handles x4.gcode');
+    expect(response.statusCode).toBe(201);
+    expect(response.json().result).toMatchObject({
+      kind: 'waiting',
+      upload: {
+        originalName: 'Wand handles x4.gcode',
+        source: 'browser',
+        sentByName: 'mittens',
+        reasons: ['new_plate'],
+        proposal: { profileId: catTower, newPlateName: 'Wand handles x4' },
+        analysis: { slicer: { name: 'OrcaSlicer' }, thumbnail: { width: 300 } },
+      },
+    });
+  });
+
+  it('a multipart form gives the file its name', async () => {
+    const boundary = 'cat-wand-boundary';
+    const body = Buffer.concat([
+      Buffer.from(
+        `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="Laser mouse #2 \\"ears\\" 50%.gcode"\r\nContent-Type: application/octet-stream\r\n\r\n`,
+      ),
+      unique(WAND, 'multipart'),
+      Buffer.from(`\r\n--${boundary}--\r\n`),
+    ]);
+    const response = await t.app.inject({
+      method: 'POST',
+      url: '/api/uploads',
+      headers: { 'content-type': `multipart/form-data; boundary=${boundary}` },
+      cookies: { pb_session: operator },
+      payload: body,
+    });
+    expect(response.statusCode).toBe(201);
+    expect(response.json().result.upload).toMatchObject({
+      originalName: 'Laser mouse #2 "ears" 50%.gcode',
+      source: 'api',
+      proposal: { newPlateName: 'Laser mouse #2 "ears" 50%' },
+    });
+  });
+
+  it('a .bgcode answers 415 binary_gcode, a 3MF three_mf and a picture not_gcode', async () => {
+    const bgcode = Buffer.concat([Buffer.from('GCDE'), Buffer.alloc(64, 1)]);
+    const zip = Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.alloc(64)]);
+    const png = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
+    for (const [bytes, code] of [
+      [bgcode, 'binary_gcode'],
+      [zip, 'three_mf'],
+      [png, 'not_gcode'],
+    ] as const) {
+      const response = await upload(operator, bytes, 'cat.gcode');
+      expect(response.statusCode).toBe(415);
+      expect(response.json().code).toBe(code);
+    }
+  });
+
+  it('a file over gcodeMaxMiB answers 413 before the body is read', async () => {
+    await t.settings.setFarm({ gcodeMaxMiB: 1 }, t.clock.now());
+    try {
+      const response = await t.app.inject({
+        method: 'POST',
+        url: '/api/uploads?name=big.gcode',
+        headers: {
+          'content-type': 'application/octet-stream',
+          'content-length': String(2 * 1024 * 1024),
+        },
+        cookies: { pb_session: operator },
+        payload: Buffer.alloc(2 * 1024 * 1024, 0x47),
+      });
+      expect(response.statusCode).toBe(413);
+      expect(response.json().code).toBe('file_too_large');
+    } finally {
+      await t.settings.setFarm({ gcodeMaxMiB: 512 }, t.clock.now());
+    }
+  });
+
+  it('a client that aborts mid-body leaves no upload', async () => {
+    const before = await t.database.db
+      .selectFrom('plate_uploads')
+      .select((eb) => eb.fn.countAll<string>().as('n'))
+      .executeTakeFirstOrThrow();
+    const uses = async () =>
+      (await t.database.db.selectFrom('file_usage').select('sha256').execute()).length;
+    const usesBefore = await uses();
+    await new Promise<void>((resolve) => {
+      const request = httpRequest(`${base}/api/uploads?name=half.gcode`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/octet-stream',
+          'content-length': String(WAND.length * 4),
+          cookie: `pb_session=${operator}`,
+        },
+      });
+      request.on('error', () => resolve());
+      request.on('close', () => resolve());
+      request.write(WAND, () => setTimeout(() => request.destroy(), 50));
+    });
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    const after = await t.database.db
+      .selectFrom('plate_uploads')
+      .select((eb) => eb.fn.countAll<string>().as('n'))
+      .executeTakeFirstOrThrow();
+    expect(after.n).toBe(before.n);
+    expect(await uses()).toBe(usesBefore);
+  });
+
+  it('confirm answers the version and the waiting count drops', async () => {
+    const received = (
+      await upload(operator, unique(WAND, 'confirm'), 'Confirmed wand x4.gcode')
+    ).json().result.upload;
+    const before = await waitingCount();
+    const viewerTry = await send(
+      'POST',
+      `/api/uploads/${received.id}/confirm`,
+      viewer,
+      await wandConfirm(received.id, 'Confirmed wand x4'),
+    );
+    expect(viewerTry.statusCode).toBe(403);
+    const response = await send(
+      'POST',
+      `/api/uploads/${received.id}/confirm`,
+      operator,
+      await wandConfirm(received.id, 'Confirmed wand x4'),
+    );
+    expect(response.statusCode).toBe(201);
+    expect(response.json()).toMatchObject({
+      number: 1,
+      hasFile: true,
+      plateName: 'Confirmed wand x4',
+    });
+    expect(await waitingCount()).toBe(before - 1);
+    const again = await send(
+      'POST',
+      `/api/uploads/${received.id}/confirm`,
+      operator,
+      await wandConfirm(received.id, 'Confirmed wand x4'),
+    );
+    expect(again.statusCode).toBe(409);
+    expect(again.json().code).toBe('upload_decided');
+  });
+
+  it('a confirmation with other objects answers 400 invalid_object_map', async () => {
+    const received = (await upload(operator, unique(WAND, 'objects'), 'Odd wand x4.gcode')).json()
+      .result.upload;
+    const input = await wandConfirm(received.id, 'Odd wand x4');
+    const response = await send('POST', `/api/uploads/${received.id}/confirm`, operator, {
+      ...input,
+      objects: input.objects.slice(1),
+    });
+    expect(response.statusCode).toBe(400);
+    expect(response.json().code).toBe('invalid_object_map');
+  });
+
+  it('discarding answers 204 and then 409', async () => {
+    const received = (await upload(operator, unique(WAND, 'discard'), 'Gone wand.gcode')).json()
+      .result.upload;
+    expect((await send('POST', `/api/uploads/${received.id}/discard`, viewer)).statusCode).toBe(
+      403,
+    );
+    expect((await send('POST', `/api/uploads/${received.id}/discard`, operator)).statusCode).toBe(
+      204,
+    );
+    const again = await send('POST', `/api/uploads/${received.id}/discard`, operator);
+    expect(again.statusCode).toBe(409);
+    expect(
+      (await send('POST', '/api/uploads/00000000-0000-4000-8000-000000000000/discard', operator))
+        .statusCode,
+    ).toBe(404);
+  });
+
+  it("a waiting upload's thumbnail is served and one without a thumbnail answers 404", async () => {
+    const withThumb = (await upload(operator, unique(WAND, 'thumb'), 'Thumb wand.gcode')).json()
+      .result.upload;
+    const picture = await send('GET', withThumb.thumbnailUrl, viewer);
+    expect(picture.statusCode).toBe(200);
+    expect(picture.headers['content-type']).toBe('image/png');
+    const plain = (
+      await upload(operator, Buffer.from('; generated by OrcaSlicer 2.2.0\nG28\n'), 'Plain.gcode')
+    ).json().result.upload;
+    expect(plain.thumbnailUrl).toBeNull();
+    const missing = await send('GET', `/api/uploads/${plain.id}/thumbnail`, viewer);
+    expect(missing.statusCode).toBe(404);
+    expect(missing.json().code).toBe('thumbnail_not_found');
+  });
+
+  it('the dialog reads the upload with what it can link it to', async () => {
+    const received = (await upload(operator, unique(WAND, 'detail'), 'Detail wand.gcode')).json()
+      .result.upload;
+    const detail = (await send('GET', `/api/uploads/${received.id}`, viewer)).json();
+    expect(detail.candidates.profiles).toContainEqual({
+      id: catTower,
+      name: 'Cat Tower 0.4',
+      modelName: 'Cat Tower',
+    });
+    expect(detail.candidates.filamentProfiles.map((p: { name: string }) => p.name)).toContain(
+      'Cat PLA Black',
+    );
+    expect(
+      detail.candidates.plates.find((p: { name: string }) => p.name === 'Confirmed wand x4'),
+    ).toMatchObject({
+      newest: {
+        number: 1,
+        objects: [
+          { name: 'handle_1' },
+          { name: 'handle_2' },
+          { name: 'handle_3' },
+          { name: 'handle_4' },
+        ],
+      },
+    });
+  });
+
+  it('upload_changed reaches a confirmer and not a viewer', async () => {
+    const open = async (session: string) => {
+      const socket = new WebSocket(`${base.replace('http', 'ws')}/api/events`, {
+        headers: { cookie: `pb_session=${session}` },
+      });
+      const messages: Array<{ type: string; waiting?: number }> = [];
+      socket.on('message', (data) => messages.push(JSON.parse(String(data))));
+      await new Promise<void>((resolve, reject) => {
+        socket.once('open', () => resolve());
+        socket.once('error', reject);
+      });
+      return { socket, messages };
+    };
+    const confirmer = await open(operator);
+    const onlyViewer = await open(viewer);
+    try {
+      await upload(operator, unique(WAND, 'event'), 'Event wand.gcode');
+      for (
+        let i = 0;
+        i < 100 && !confirmer.messages.some((m) => m.type === 'upload_changed');
+        i++
+      ) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      const changed = confirmer.messages.find((m) => m.type === 'upload_changed');
+      expect(changed?.waiting).toBe(await waitingCount());
+      expect(onlyViewer.messages.some((m) => m.type === 'upload_changed')).toBe(false);
+    } finally {
+      confirmer.socket.close();
+      onlyViewer.socket.close();
+    }
+  });
+
+  it('an admin may upload too', async () => {
+    expect((await upload(admin, unique(WAND, 'admin'), 'Admin wand.gcode')).statusCode).toBe(201);
+  });
+});

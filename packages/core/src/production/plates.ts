@@ -1,3 +1,4 @@
+import type { SlotFeed } from '../printing/gcode-read.ts';
 import type { Part } from './model.ts';
 
 /** A filament slot of a plate version as the file numbers it (spec 2.5). */
@@ -6,6 +7,8 @@ export interface VersionSlot {
   /** One of the plate's printer profile's filament profiles. */
   filamentProfileId: string;
   grams: number;
+  /** How the slot reaches the nozzle: a tool of its own, a change at a pause or a unit (M2b 2.2). */
+  feed: SlotFeed;
 }
 
 /** Which slot prints one colour (role) of a part the version yields: its only link to colour. */

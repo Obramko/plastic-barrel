@@ -1,0 +1,589 @@
+import { readFileSync } from 'node:fs';
+import { Readable } from 'node:stream';
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
+import { type FarmNotification, markerLine, rectangleBed } from '@plastic-barrel/core';
+import { CatalogRuleError, GCODE_KIND, UploadStateError } from '@plastic-barrel/db';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createTestApp, type TestApp } from './test-app.ts';
+import { type ConfirmInput, UploadService } from './uploads.ts';
+
+let t: TestApp;
+let uploads: UploadService;
+let whiskers: string;
+let mittens: string;
+let catTower: string;
+let kittenMini: string;
+const notifications: FarmNotification[] = [];
+const waitingCounts: number[] = [];
+
+function fixture(name: string): Buffer {
+  return readFileSync(new URL(`../../core/src/printing/fixtures/${name}`, import.meta.url));
+}
+
+const WAND = fixture('orca-wand-handles-one-slot.gcode');
+
+async function store(bytes: Buffer) {
+  return t.files.put(Readable.from([bytes]), GCODE_KIND);
+}
+
+/** The same file sliced again: other bytes, the same objects and slots. */
+function resliced(bytes: Buffer, note: string): Buffer {
+  return Buffer.concat([bytes, Buffer.from(`; re-sliced: ${note}\n`)]);
+}
+
+async function profileId(name: string): Promise<string> {
+  const found = (await t.colours.listProfiles({ printerProfileId: catTower })).find(
+    (profile) => profile.name === name,
+  );
+  if (found === undefined) throw new Error(`No filament profile ${name}`);
+  return found.id;
+}
+
+/** What the dialog sends for the wand handles when every guess was right. */
+async function confirmWand(plateName: string): Promise<ConfirmInput> {
+  return {
+    profileId: catTower,
+    plate: { name: plateName, requiredTags: ['small bed'] },
+    objects: ['handle_1', 'handle_2', 'handle_3', 'handle_4'].map((object) => ({
+      object,
+      newPart: { name: `${plateName} handle` },
+    })),
+    slots: [
+      { slot: 0, filamentProfileId: await profileId('Cat PLA Black'), grams: 41.3, feed: 'tool' },
+    ],
+    durationS: 8045,
+    bedTempC: 60,
+  };
+}
+
+beforeAll(async () => {
+  t = await createTestApp();
+  whiskers = (await t.createUser('whiskers', 'purr-purr', ['admin'])).id;
+  mittens = (await t.createUser('mittens', 'mew-mew-mew', ['operator'])).id;
+  await t.createUser('socks', 'socks-socks', ['viewer']);
+  const bed = { polygon: rectangleBed(220, 220), exclude: [], maxHeight: 250 };
+  const tower = await t.models.createModel({ vendor: 'Whisker Works', name: 'Cat Tower', bed });
+  catTower = (
+    await t.models.createProfile({
+      modelId: tower.id,
+      name: 'Cat Tower 0.4',
+      variant: '0.4',
+      nozzleDiameters: [0.4],
+    })
+  ).id;
+  const mini = await t.models.createModel({ vendor: 'Whisker Works', name: 'Kitten Mini', bed });
+  kittenMini = (
+    await t.models.createProfile({
+      modelId: mini.id,
+      name: 'Kitten Mini 0.6',
+      variant: '0.6',
+      nozzleDiameters: [0.6],
+    })
+  ).id;
+  t.hooks.notification.tap('test', (notification) => {
+    notifications.push(notification);
+  });
+  t.hooks.uploadChanged.tap('test', ({ waiting }) => {
+    waitingCounts.push(waiting);
+  });
+  uploads = new UploadService(t);
+});
+
+afterAll(async () => {
+  await t?.close();
+});
+
+describe('UploadService', () => {
+  it('a browser upload waits with its proposal', async () => {
+    const result = await uploads.receive(await store(WAND), {
+      name: 'Wand handles x4.gcode',
+      source: 'browser',
+      by: mittens,
+      endpoint: null,
+    });
+    if (result.kind !== 'waiting') throw new Error(`answered ${result.kind}`);
+    expect(result.upload).toMatchObject({
+      source: 'browser',
+      sentBy: mittens,
+      state: 'waiting',
+      reasons: ['new_plate'],
+      proposal: {
+        profileId: catTower,
+        plateId: null,
+        newPlateName: 'Wand handles x4',
+        mismatch: null,
+        objectMap: [1, 2, 3, 4].map((n) => ({
+          object: `handle_${n}`,
+          partId: null,
+          newPartName: 'Handle',
+        })),
+      },
+    });
+    expect(result.upload.analysis.slicer.name).toBe('OrcaSlicer');
+    expect(result.upload.thumbnailSha256).not.toBeNull();
+    expect(waitingCounts.at(-1)).toBe(
+      await t.database.db
+        .selectFrom('plate_uploads')
+        .select((eb) => eb.fn.countAll<string>().as('n'))
+        .where('state', '=', 'waiting')
+        .executeTakeFirstOrThrow()
+        .then((row) => Number(row.n)),
+    );
+  });
+
+  it('a filament profile the farm has not seen is created for the profile', async () => {
+    const created = (await t.colours.listProfiles({ printerProfileId: catTower })).map((p) => [
+      p.name,
+      p.material,
+    ]);
+    expect(created).toContainEqual(['Cat PLA Black', 'PLA']);
+    expect(await t.colours.listProfiles({ printerProfileId: kittenMini })).toEqual([]);
+  });
+
+  it('confirming creates the plate, the parts, the version, its original, marked and thumbnail files and its objects', async () => {
+    const received = await uploads.receive(await store(resliced(WAND, 'confirm')), {
+      name: 'Laser wand x4.gcode',
+      source: 'browser',
+      by: mittens,
+      endpoint: null,
+    });
+    if (received.kind !== 'waiting') throw new Error(`answered ${received.kind}`);
+    const version = await uploads.confirm(
+      received.upload.id,
+      await confirmWand('Laser wand x4'),
+      mittens,
+    );
+    expect(version).toMatchObject({ number: 1, hasFile: true, durationS: 8045, bedTempC: 60 });
+    const plate = (await t.plates.list()).find((p) => p.name === 'Laser wand x4');
+    expect(plate).toMatchObject({ printerProfileId: catTower, requiredTags: ['small bed'] });
+    const part = (await t.parts.list()).find((p) => p.name === 'Laser wand x4 handle');
+    expect(version.yields).toEqual({ [part?.id ?? '']: 4 });
+    expect(version.slots).toEqual([
+      { slot: 0, filamentProfileId: await profileId('Cat PLA Black'), grams: 41.3, feed: 'tool' },
+    ]);
+    const files = await t.plateFiles.files(version.id);
+    expect(files.original).toBe(received.upload.sha256);
+    expect(files.marked).not.toBeNull();
+    expect(files.thumbnail).toBe(received.upload.thumbnailSha256);
+    // A part without a picture takes the thumbnail.
+    expect(part?.imageId).toBe(received.upload.thumbnailSha256);
+    expect((await t.plateFiles.objects(version.id)).map((o) => [o.name, o.partId])).toEqual(
+      [1, 2, 3, 4].map((n) => [`handle_${n}`, part?.id]),
+    );
+    expect(await t.uploads.get(received.upload.id)).toMatchObject({
+      state: 'confirmed',
+      versionId: version.id,
+      decidedBy: mittens,
+    });
+    const uses = await t.database.db
+      .selectFrom('file_usage')
+      .select('consumer')
+      .where('ref_id', '=', received.upload.id)
+      .execute();
+    expect(uses).toEqual([]);
+  });
+
+  it('the marked file differs from the original by one line', async () => {
+    const received = await uploads.receive(await store(resliced(WAND, 'marked')), {
+      name: 'Marked wand x4.gcode',
+      source: 'api',
+      by: mittens,
+      endpoint: null,
+    });
+    if (received.kind !== 'waiting') throw new Error(`answered ${received.kind}`);
+    const version = await uploads.confirm(
+      received.upload.id,
+      await confirmWand('Marked wand x4'),
+      whiskers,
+    );
+    const files = await t.plateFiles.files(version.id);
+    const read = async (sha: string | null) => {
+      const stat = await t.files.stat(sha ?? '');
+      if (stat === null) throw new Error('missing');
+      const chunks: Buffer[] = [];
+      for await (const chunk of await t.files.open(stat)) chunks.push(chunk as Buffer);
+      return Buffer.concat(chunks).toString('utf8');
+    };
+    const original = await read(files.original);
+    const marked = await read(files.marked);
+    expect(marked.replace(`${markerLine(version.id)}\n`, '')).toBe(original);
+    expect(marked.split('\n').length).toBe(original.split('\n').length + 1);
+  });
+
+  it('confirming twice is refused', async () => {
+    const received = await uploads.receive(await store(resliced(WAND, 'twice')), {
+      name: 'Twice wand x4.gcode',
+      source: 'browser',
+      by: mittens,
+      endpoint: null,
+    });
+    if (received.kind !== 'waiting') throw new Error(`answered ${received.kind}`);
+    const input = await confirmWand('Twice wand x4');
+    await uploads.confirm(received.upload.id, input, mittens);
+    await expect(uploads.confirm(received.upload.id, input, mittens)).rejects.toBeInstanceOf(
+      UploadStateError,
+    );
+    expect((await t.plates.list()).filter((p) => p.name === 'Twice wand x4')).toHaveLength(1);
+  });
+
+  it('a slicer upload that matches the newest version becomes the next version with copied maps and a notification', async () => {
+    const first = await uploads.receive(await store(resliced(WAND, 'auto 1')), {
+      name: 'Auto wand x4.gcode',
+      source: 'browser',
+      by: mittens,
+      endpoint: null,
+    });
+    if (first.kind !== 'waiting') throw new Error(`answered ${first.kind}`);
+    const v1 = await uploads.confirm(first.upload.id, await confirmWand('Auto wand x4'), mittens);
+    notifications.length = 0;
+    const second = await uploads.receive(await store(resliced(WAND, 'auto 2')), {
+      name: 'Auto wand x4 v1.gcode',
+      source: 'slicer',
+      by: null,
+      endpoint: { id: null, profileId: catTower },
+    });
+    if (second.kind !== 'version_added') throw new Error(`answered ${second.kind}`);
+    expect(second.plateName).toBe('Auto wand x4');
+    expect(second.version).toMatchObject({
+      number: 2,
+      hasFile: true,
+      yields: v1.yields,
+      roles: v1.roles,
+    });
+    expect((await t.plateFiles.objects(second.version.id)).map((o) => o.partId)).toEqual(
+      (await t.plateFiles.objects(v1.id)).map((o) => o.partId),
+    );
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0]).toMatchObject({
+      kind: 'plate_version_added',
+      upload: { plateName: 'Auto wand x4', versionNumber: 2, slicer: 'OrcaSlicer', uploadId: null },
+    });
+    expect(notifications[0]?.recipientIds?.sort()).toEqual([whiskers, mittens].sort());
+
+    // The same bytes again answer that this is the version already, and make nothing.
+    const again = await uploads.receive(await store(resliced(WAND, 'auto 2')), {
+      name: 'Auto wand x4.gcode',
+      source: 'slicer',
+      by: null,
+      endpoint: { id: null, profileId: catTower },
+    });
+    expect(again).toEqual({ kind: 'already', plateName: 'Auto wand x4', versionNumber: 2 });
+    expect((await t.plates.list()).find((p) => p.name === 'Auto wand x4')?.versions).toHaveLength(
+      2,
+    );
+  });
+
+  it('a re-slice of a plate whose files have no objects becomes its next version with the same yields', async () => {
+    const plain = (note: string) =>
+      Buffer.from(
+        `; generated by OrcaSlicer 2.2.0\nG28\nG1 X10 E1\n; ${note}\n; filament_settings_id = "Cat PLA Black"\n; filament_type = PLA\n; printer_settings_id = Cat Tower 0.4\n`,
+      );
+    const first = await uploads.receive(await store(plain('one')), {
+      name: 'Post bases x2.gcode',
+      source: 'browser',
+      by: mittens,
+      endpoint: null,
+    });
+    if (first.kind !== 'waiting') throw new Error(`answered ${first.kind}`);
+    const v1 = await uploads.confirm(
+      first.upload.id,
+      {
+        profileId: catTower,
+        plate: { name: 'Post bases x2', requiredTags: [] },
+        objects: [{ object: '', newPart: { name: 'Post base' }, count: 2 }],
+        slots: [
+          { slot: 0, filamentProfileId: await profileId('Cat PLA Black'), grams: 80, feed: 'tool' },
+        ],
+        durationS: 3600,
+        bedTempC: 60,
+      },
+      mittens,
+    );
+    const second = await uploads.receive(await store(plain('two')), {
+      name: 'Post bases x2.gcode',
+      source: 'slicer',
+      by: null,
+      endpoint: { id: null, profileId: catTower },
+    });
+    expect(second.kind).toBe('version_added');
+    if (second.kind === 'version_added') expect(second.version.yields).toEqual(v1.yields);
+  });
+
+  it('a re-slice that cannot become a version by itself waits and says so', async () => {
+    const first = await uploads.receive(await store(resliced(WAND, 'colour 1')), {
+      name: 'Colour wand x4.gcode',
+      source: 'browser',
+      by: mittens,
+      endpoint: null,
+    });
+    if (first.kind !== 'waiting') throw new Error(`answered ${first.kind}`);
+    const v1 = await uploads.confirm(first.upload.id, await confirmWand('Colour wand x4'), mittens);
+    // The handle gains a second colour, which version 1 does not map.
+    const handle = Object.keys(v1.yields)[0] ?? '';
+    await t.parts.renameRole(handle, (await t.parts.get(handle))?.roles[0]?.id ?? '', 'shaft');
+    await t.parts.addRole(handle, 'grip');
+    notifications.length = 0;
+    const second = await uploads.receive(await store(resliced(WAND, 'colour 2')), {
+      name: 'Colour wand x4.gcode',
+      source: 'slicer',
+      by: null,
+      endpoint: { id: null, profileId: catTower },
+    });
+    expect(second.kind).toBe('waiting');
+    expect(notifications.map((n) => n.kind)).toEqual(['upload_waiting']);
+  });
+
+  it('a version’s file sent again under another name is that version already', async () => {
+    const bytes = resliced(WAND, 'renamed');
+    const first = await uploads.receive(await store(bytes), {
+      name: 'Named wand x4.gcode',
+      source: 'browser',
+      by: mittens,
+      endpoint: null,
+    });
+    if (first.kind !== 'waiting') throw new Error(`answered ${first.kind}`);
+    await uploads.confirm(first.upload.id, await confirmWand('Named wand x4'), mittens);
+    const again = await uploads.receive(await store(bytes), {
+      name: 'Named wand x4_PLA_2h14m.gcode',
+      source: 'browser',
+      by: mittens,
+      endpoint: null,
+    });
+    expect(again).toEqual({ kind: 'already', plateName: 'Named wand x4', versionNumber: 1 });
+  });
+
+  it('plateAutoVersion off makes it wait', async () => {
+    const first = await uploads.receive(await store(resliced(WAND, 'off 1')), {
+      name: 'Manual wand x4.gcode',
+      source: 'browser',
+      by: mittens,
+      endpoint: null,
+    });
+    if (first.kind !== 'waiting') throw new Error(`answered ${first.kind}`);
+    await uploads.confirm(first.upload.id, await confirmWand('Manual wand x4'), mittens);
+    await t.settings.setFarm({ plateAutoVersion: 'off' }, t.clock.now());
+    try {
+      notifications.length = 0;
+      const second = await uploads.receive(await store(resliced(WAND, 'off 2')), {
+        name: 'Manual wand x4.gcode',
+        source: 'slicer',
+        by: null,
+        endpoint: { id: null, profileId: catTower },
+        printRequested: true,
+      });
+      if (second.kind !== 'waiting') throw new Error(`answered ${second.kind}`);
+      expect(second.upload).toMatchObject({ reasons: [], printRequested: true, source: 'slicer' });
+      expect(notifications.map((n) => n.kind)).toEqual(['upload_waiting']);
+      expect(notifications[0]?.upload).toMatchObject({
+        fileName: 'Manual wand x4.gcode',
+        printRequested: true,
+      });
+    } finally {
+      await t.settings.setFarm({ plateAutoVersion: 'on' }, t.clock.now());
+    }
+  });
+
+  it('a file from the endpoint sliced for another profile waits with the mismatch', async () => {
+    notifications.length = 0;
+    const result = await uploads.receive(await store(fixture('bambu-mouse-unit.gcode')), {
+      name: 'Laser mouse shells x8.gcode',
+      source: 'slicer',
+      by: null,
+      endpoint: { id: null, profileId: catTower },
+    });
+    if (result.kind !== 'waiting') throw new Error(`answered ${result.kind}`);
+    expect(result.upload.reasons).toEqual(['new_plate', 'profile_mismatch']);
+    expect(result.upload.proposal.mismatch).toEqual({
+      slicedFor: 'Kitten Mini 0.6',
+      sentThrough: 'Cat Tower 0.4',
+    });
+    // The file's own profile gets its filament profiles too, so the dialog can switch to it.
+    expect(
+      (await t.colours.listProfiles({ printerProfileId: kittenMini })).map((p) => p.name),
+    ).toEqual(['Cat PLA Matte Grey', 'Cat PLA Matte Pink']);
+    expect(notifications[0]).toMatchObject({
+      kind: 'upload_waiting',
+      upload: { uploadId: result.upload.id, reasons: ['new_plate', 'profile_mismatch'] },
+    });
+  });
+
+  it('the same file sent twice while it waits waits once', async () => {
+    const bytes = resliced(fixture('unknown-slicer-post-base.gcode'), 'twice');
+    const meta = { name: 'Post base.gcode', source: 'api' as const, by: mittens, endpoint: null };
+    const first = await uploads.receive(await store(bytes), meta);
+    const second = await uploads.receive(await store(bytes), meta);
+    if (first.kind !== 'waiting' || second.kind !== 'waiting') throw new Error('not waiting');
+    expect(second.upload.id).toBe(first.upload.id);
+    expect(first.upload.reasons).toEqual(['new_plate', 'unknown_slicer']);
+  });
+
+  it('discarding releases the file', async () => {
+    const received = await uploads.receive(await store(resliced(WAND, 'discard')), {
+      name: 'Discarded wand.gcode',
+      source: 'browser',
+      by: mittens,
+      endpoint: null,
+    });
+    if (received.kind !== 'waiting') throw new Error(`answered ${received.kind}`);
+    await uploads.discard(received.upload.id, mittens);
+    expect((await t.uploads.get(received.upload.id))?.state).toBe('discarded');
+    const uses = await t.database.db
+      .selectFrom('file_usage')
+      .select('sha256')
+      .where('ref_id', '=', received.upload.id)
+      .execute();
+    expect(uses).toEqual([]);
+    expect(waitingCounts.length).toBeGreaterThan(0);
+  });
+
+  it('a waiting upload cannot be confirmed with a slot profile of another printer profile', async () => {
+    const received = await uploads.receive(await store(resliced(WAND, 'foreign')), {
+      name: 'Foreign wand x4.gcode',
+      source: 'browser',
+      by: mittens,
+      endpoint: null,
+    });
+    if (received.kind !== 'waiting') throw new Error(`answered ${received.kind}`);
+    const foreign = await t.colours.createProfile({
+      name: 'Kitten PLA',
+      printerProfileId: kittenMini,
+      material: 'PLA',
+    });
+    const input = await confirmWand('Foreign wand x4');
+    const refused = await uploads
+      .confirm(
+        received.upload.id,
+        {
+          ...input,
+          slots: [{ slot: 0, filamentProfileId: foreign.id, grams: 41.3, feed: 'tool' }],
+        },
+        mittens,
+      )
+      .catch((error: unknown) => error);
+    expect(refused).toBeInstanceOf(CatalogRuleError);
+    expect((refused as CatalogRuleError).code).toBe('foreign_profile');
+    expect((await t.uploads.get(received.upload.id))?.state).toBe('waiting');
+    expect((await t.plates.list()).some((p) => p.name === 'Foreign wand x4')).toBe(false);
+  });
+
+  it('a new part in a file with two slots gets its colour mapped by name', async () => {
+    const received = await uploads.receive(
+      await store(fixture('prusa-laser-mouse-pause-change.gcode')),
+      {
+        name: 'Laser mouse shells x8.gcode',
+        source: 'browser',
+        by: mittens,
+        endpoint: null,
+      },
+    );
+    if (received.kind !== 'waiting') throw new Error(`answered ${received.kind}`);
+    const grey = await t.colours.createProfile({
+      name: 'Cat PLA Grey',
+      printerProfileId: catTower,
+      material: 'PLA',
+    });
+    const version = await uploads.confirm(
+      received.upload.id,
+      {
+        profileId: catTower,
+        plate: { name: 'Laser mouse shells x8', requiredTags: [] },
+        objects: received.upload.analysis.objects.map((o) => ({
+          object: o.name,
+          newPart: { name: 'Mouse shell' },
+        })),
+        roles: [{ newPart: 'Mouse shell', slot: 1 }],
+        slots: [
+          { slot: 0, filamentProfileId: grey.id, grams: 12.1, feed: 'pause' },
+          { slot: 1, filamentProfileId: grey.id, grams: 3.4, feed: 'pause' },
+        ],
+        durationS: 3750,
+        bedTempC: 60,
+      },
+      mittens,
+    );
+    const shell = (await t.parts.list()).find((p) => p.name === 'Mouse shell');
+    expect(version.roles).toEqual([{ partId: shell?.id, roleId: shell?.roles[0]?.id, slot: 1 }]);
+    expect(version.pauseChanges).toEqual([
+      { toSlot: 1, share: 0.42 },
+      { toSlot: 0, share: 0.77 },
+    ]);
+  });
+
+  it('a file without objects is confirmed with a count per part', async () => {
+    const received = await uploads.receive(
+      await store(
+        Buffer.from(
+          '; generated by OrcaSlicer 2.2.0\nG28\nG1 X10 E1\n; filament_settings_id = "Cat PLA Black"\n; filament_type = PLA\n; printer_settings_id = Cat Tower 0.4\n',
+        ),
+      ),
+      { name: 'Scratching post bases.gcode', source: 'browser', by: mittens, endpoint: null },
+    );
+    if (received.kind !== 'waiting') throw new Error(`answered ${received.kind}`);
+    const version = await uploads.confirm(
+      received.upload.id,
+      {
+        profileId: catTower,
+        plate: { name: 'Scratching post bases', requiredTags: [] },
+        objects: [{ object: '', newPart: { name: 'Scratching post base' }, count: 2 }],
+        slots: [
+          { slot: 0, filamentProfileId: await profileId('Cat PLA Black'), grams: 80, feed: 'tool' },
+        ],
+        durationS: null,
+        bedTempC: null,
+      },
+      mittens,
+    );
+    expect(Object.values(version.yields)).toEqual([2]);
+    expect(await t.plateFiles.objects(version.id)).toEqual([]);
+  });
+});
+
+/** The garbage collector, exposed for this test only. */
+function exposedGc(): (() => void) | null {
+  try {
+    setFlagsFromString('--expose-gc');
+    return runInNewContext('gc') as () => void;
+  } catch {
+    return null;
+  }
+}
+
+describe('a large upload', () => {
+  const gc = exposedGc();
+  it.skipIf(gc === null)(
+    'a 400 MiB upload keeps the heap growth under 64 MiB',
+    { timeout: 120_000 },
+    async () => {
+      const line = 'G1 X120.512 Y80.233 E0.04123 ; a move of the scratching post\n';
+      const lines = Math.ceil((400 * 1024 * 1024) / line.length);
+      async function* big() {
+        yield '; generated by OrcaSlicer 2.2.0 on 2026-11-05 at 09:12:44\n';
+        yield 'EXCLUDE_OBJECT_DEFINE NAME=post_base CENTER=10,10\n';
+        const block = line.repeat(1024);
+        for (let i = 0; i < lines / 1024; i++) yield block;
+        yield '; filament_settings_id = "Cat PLA Black"\n; filament_type = PLA\n; printer_settings_id = Cat Tower 0.4\n';
+      }
+      const stored = await t.files.put(Readable.from(big()), GCODE_KIND);
+      expect(stored.sizeBytes).toBeGreaterThanOrEqual(400 * 1024 * 1024);
+      gc?.();
+      const before = process.memoryUsage().heapUsed;
+      let peak = before;
+      const timer = setInterval(() => {
+        peak = Math.max(peak, process.memoryUsage().heapUsed);
+      }, 20);
+      try {
+        const result = await uploads.receive(stored, {
+          name: 'Big post bases.gcode',
+          source: 'api',
+          by: mittens,
+          endpoint: null,
+        });
+        expect(result.kind).toBe('waiting');
+      } finally {
+        clearInterval(timer);
+      }
+      expect(peak - before).toBeLessThan(64 * 1024 * 1024);
+    },
+  );
+});

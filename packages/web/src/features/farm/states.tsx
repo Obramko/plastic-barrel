@@ -112,6 +112,7 @@ export function useCheckReason(): (reason: string) => string {
     unclean_shutdown: t`The server stopped unexpectedly`,
     restart: t`The server restarted`,
     reconnected: t`Back after a lost connection`,
+    preheat_timeout: t`The bed did not heat in time`,
   };
   return (reason) => reasons[reason] ?? reason;
 }

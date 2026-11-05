@@ -3,6 +3,8 @@ import {
   CheckmarkOutline,
   ConnectionSignal,
   ConnectionSignalOff,
+  DocumentAdd,
+  DocumentImport,
   MisuseOutline,
   Notification as NotificationIcon,
   PauseOutline,
@@ -57,6 +59,17 @@ export function useKindLook(): (kind: string) => KindLook {
       icon: WarningAlt,
       tone: 'text-check',
     },
+    upload_waiting: {
+      text: t`A file waits to be linked to a plate`,
+      icon: DocumentImport,
+      tone: 'text-check',
+    },
+    plate_version_added: {
+      text: t`A plate got a new version`,
+      icon: DocumentAdd,
+      tone: 'text-done',
+    },
+    print_start_failed: { text: t`A print did not start`, icon: MisuseOutline, tone: 'text-err' },
   };
   return (kind) => looks[kind] ?? { text: kind, icon: NotificationIcon, tone: 'text-muted' };
 }
@@ -132,18 +145,60 @@ function useBedText(): (bed: Notification['bed'] | undefined) => string | null {
 }
 
 /**
+ * "Wand handles x4.gcode waits to be linked to a plate: a new plate" or "Wand handles x4: version 3
+ * from OrcaSlicer, maps copied", for a notification about an uploaded file; null otherwise.
+ */
+function useUploadText(): (notification: {
+  kind: string;
+  upload?: Notification['upload'] | undefined;
+}) => string | null {
+  const { t } = useLingui();
+  const reasons: Record<string, string> = {
+    new_plate: t`a new plate`,
+    changed_objects: t`the objects changed`,
+    changed_slots: t`the filaments changed`,
+    unknown_slicer: t`a slicer the manager does not read`,
+  };
+  return ({ kind, upload }) => {
+    if (upload == null) return null;
+    if (kind === 'plate_version_added' && upload.versionNumber !== null) {
+      const plate = upload.plateName ?? upload.fileName;
+      const version = upload.versionNumber;
+      const slicer = upload.slicer;
+      return slicer === null
+        ? t`${plate}: version ${version}, maps copied`
+        : t`${plate}: version ${version} from ${slicer}, maps copied`;
+    }
+    const file = upload.fileName;
+    const why = upload.reasons
+      .flatMap((reason) => {
+        if (reason !== 'profile_mismatch') return reasons[reason] ?? [];
+        if (upload.mismatch === null) return [];
+        const { slicedFor, sentThrough } = upload.mismatch;
+        return [t`sliced for ${slicedFor}, sent through ${sentThrough}`];
+      })
+      .join(', ');
+    return why === ''
+      ? t`${file} waits to be linked to a plate`
+      : t`${file} waits to be linked to a plate: ${why}`;
+  };
+}
+
+/**
  * What happened, in plain words: the kind's text, for a check also why ("Needs a check after an
  * emergency stop"), for a warning what it is about ("A stepper driver overheated"), and for a
  * clearing hold who, why and until when. A reason from a newer server falls back to the plain kind
  * text.
  */
 export function useNotificationText(): (
-  notification: Pick<Notification, 'kind' | 'reason'> & Partial<Pick<Notification, 'hold' | 'bed'>>,
+  notification: Pick<Notification, 'kind' | 'reason'> &
+    Partial<Pick<Notification, 'hold' | 'bed' | 'upload'>>,
 ) => string {
   const { t } = useLingui();
   const look = useKindLook();
   const holdText = useHoldText();
   const bedText = useBedText();
+  const uploadText = useUploadText();
   const checks: Record<string, string> = {
     first_connection: t`Needs a check: connected for the first time`,
     klipper_error: t`Needs a check after a Klipper error`,
@@ -154,6 +209,7 @@ export function useNotificationText(): (
     unclean_shutdown: t`Needs a check: the server stopped unexpectedly`,
     restart: t`Needs a check: the server restarted`,
     reconnected: t`Needs a check: back after a lost connection`,
+    preheat_timeout: t`Needs a check: the bed did not heat in time`,
   };
   const warnings: Record<string, string> = {
     host_under_voltage: t`Low voltage on the host board`,
@@ -172,7 +228,8 @@ export function useNotificationText(): (
     anonymous: t`GitHub limited the printer database import. A GitHub token in Farm settings raises the limit.`,
     token: t`GitHub limited the printer database import, even with the farm’s GitHub token. Try again later.`,
   };
-  return ({ kind, reason, hold, bed }) =>
+  return ({ kind, reason, hold, bed, upload }) =>
+    uploadText({ kind, upload }) ??
     (kind === 'printer_warning' ? bedText(bed) : undefined) ??
     (reason === null
       ? undefined
@@ -195,5 +252,7 @@ export function useSubject(): (notification: { kind: string; printerName: string
       ? printerName
       : kind === 'catalog_rate_limited'
         ? t`Printer database`
-        : t`Farm`;
+        : kind === 'upload_waiting' || kind === 'plate_version_added'
+          ? t`Files`
+          : t`Farm`;
 }

@@ -68,9 +68,9 @@ export class PartRepository {
     return this.#read(this.#db, id);
   }
 
-  /** Creates a part with one unnamed role. */
-  async create(name: string): Promise<Part> {
-    return this.#db.transaction().execute(async (trx) => {
+  /** Creates a part with one unnamed role, in the caller's transaction when it passes one. */
+  async create(name: string, within?: Transaction<Database>): Promise<Part> {
+    const work = async (trx: Transaction<Database>) => {
       const row = await trx
         .insertInto('parts')
         .values({ name })
@@ -78,7 +78,25 @@ export class PartRepository {
         .executeTakeFirstOrThrow();
       await trx.insertInto('part_roles').values({ part_id: row.id, position: 0 }).execute();
       return this.#readOrThrow(trx, row.id);
-    });
+    };
+    return within === undefined ? this.#db.transaction().execute(work) : work(within);
+  }
+
+  /**
+   * Gives a part a picture in the caller's transaction, only when it has none: a part made from an
+   * upload takes the file's thumbnail (M2b spec 2.2). Returns whether it took it.
+   */
+  async pictureIfNone(trx: Transaction<Database>, id: string, sha256: string): Promise<boolean> {
+    const row = await trx
+      .updateTable('parts')
+      .set({ image_id: sha256 })
+      .where('id', '=', id)
+      .where('image_id', 'is', null)
+      .returning('id')
+      .executeTakeFirst();
+    if (row === undefined) return false;
+    await this.#files.attach(trx, { sha256, consumer: 'part', refId: id, role: 'picture' });
+    return true;
   }
 
   async rename(id: string, name: string): Promise<Part> {

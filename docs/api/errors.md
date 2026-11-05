@@ -35,6 +35,7 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `unknown_setting` | 400 | A settings body names a key the server does not know. |
 | `farm_only_setting` | 400 | A personal override was sent for a farm-only setting, such as `onMyWayTimeoutMin`. |
 | `personal_setting` | 400 | A farm value was sent for a setting each person holds alone, such as the sort of the one table on the farm page (`displaySortComputer`). |
+| `printer_only_setting` | 400 | A farm value was sent for a setting that only a printer model, a printer profile or a printer holds, such as whether the printer takes UTF-8 in file names (`printerFileNamesUtf8`). |
 | `not_overridable_setting` | 400 | A printer model's or a printer's value was sent for a setting that cannot be set there; only `coolingMin` and `offlineNotifyMin` can. |
 | `invalid_setting` | 400 | A value the schema cannot check is wrong, such as an unknown time zone, or `null` for a farm value. |
 | `clearing_range_inverted` | 400 | A settings change would leave the shortest clearing time (`clearMinS`) above the longest (`clearMaxS`). A person's change counts the farm values they follow. |
@@ -127,6 +128,17 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `materials_required` | 400 | A colour rule names no materials: send one or more, or null for "Any material". The `filament` mode needs none. |
 | `plate_not_found` | 404 | No plate with that id. |
 | `plate_has_versions` | 409 | A plate with versions cannot be deleted; archive it instead. |
+| `upload_not_found` | 404 | No upload with that id. |
+| `upload_decided` | 409 | The upload was confirmed or discarded already; nothing changed. |
+| `invalid_object_map` | 400 | A confirmation's objects are not the file's objects in the file's order. |
+| `binary_gcode` | 415 | The file is binary gcode (`.bgcode`), which Klipper does not read; export plain gcode from the slicer. |
+| `three_mf` | 415 | The file is a 3MF project, not gcode; slice it first. |
+| `not_gcode` | 415 | The file does not start like gcode. |
+| `thumbnail_not_found` | 404 | The upload's file has no thumbnail. |
+| `slicer_endpoint_not_found` | 404 | No slicer endpoint with that id. |
+| `slicer_endpoint_exists` | 409 | The printer profile has a slicer endpoint already; replace its key instead. |
+| `invalid_slicer_key` | 403 | A slicer endpoint was called with a wrong address or key, or none. Nothing was stored. |
+| `version_file_not_found` | 404 | The plate version has no file in that role, such as a version made before M2b without a marked copy. |
 | `role_unmapped` | 400 | A plate version leaves a colour of a part it yields without a slot. |
 | `unknown_slot` | 400 | A plate version maps a colour to a slot it does not have. |
 | `no_yields` | 400 | A plate version yields no part. |

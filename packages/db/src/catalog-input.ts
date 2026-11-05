@@ -16,7 +16,7 @@ export class CatalogInputRepository {
 
   constructor(db: Kysely<Database>, files: FileStore) {
     this.#db = db;
-    this.#plates = new PlateRepository(db, files);
+    this.#plates = new PlateRepository(db);
     this.#parts = new PartRepository(db, files);
     this.#colours = new ColourRepository(db);
   }

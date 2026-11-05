@@ -19,7 +19,13 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import { sql } from 'kysely';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { registerErrorHandler } from './errors.ts';
-import { receiveUpload, registerUploadParsers, sendFileError, sendStored } from './files.ts';
+import {
+  receiveNamedUpload,
+  receiveUpload,
+  registerUploadParsers,
+  sendFileError,
+  sendStored,
+} from './files.ts';
 
 /** A cat toy file starts with `MEOW`. */
 const catToy: FileKind = {
@@ -468,5 +474,55 @@ describe('sendStored', () => {
     expect(response.body).toBe('OW0');
     await inDb.close();
     await dbBackend.remove();
+  });
+});
+
+describe('receiveNamedUpload', () => {
+  let named: TestFiles;
+  beforeEach(async () => {
+    named = await createTestFiles(database.db, {
+      clock: new FakeClock(new Date('2026-11-05T10:00:00Z')),
+    });
+  });
+  afterEach(async () => {
+    await named.remove();
+  });
+
+  const BOUNDARY = 'cat-toy-boundary';
+  const head = Buffer.from(
+    `--${BOUNDARY}\r\nContent-Disposition: form-data; name="file"; filename="wand.toy"\r\nContent-Type: application/octet-stream\r\n\r\n`,
+  );
+  const request = (body: Readable) =>
+    ({
+      body,
+      headers: { 'content-type': `multipart/form-data; boundary=${BOUNDARY}` },
+    }) as unknown as FastifyRequest;
+
+  /** Settles within a second, or says it hung. */
+  const settled = (work: Promise<unknown>) =>
+    Promise.race([
+      work.then(
+        () => 'resolved',
+        () => 'rejected',
+      ),
+      new Promise((resolve) => setTimeout(() => resolve('hung'), 1000)),
+    ]);
+
+  it('a form that breaks off in the middle of the file fails at once', async () => {
+    const body = new Readable({ read() {} });
+    const received = receiveNamedUpload(request(body), named.files, catToy);
+    body.push(Buffer.concat([head, Buffer.from('MEOW part of a feather')]));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    body.destroy(new Error('aborted'));
+    expect(await settled(received)).toBe('rejected');
+  });
+
+  it('a refused file is answered before the rest of the form arrives', async () => {
+    const body = new Readable({ read() {} });
+    const received = receiveNamedUpload(request(body), named.files, catToy);
+    // Not a cat toy: the kind refuses it on its first bytes; the form is never finished.
+    body.push(Buffer.concat([head, Buffer.from('DOGTOY '.repeat(4096))]));
+    expect(await settled(received)).toBe('rejected');
+    body.destroy();
   });
 });

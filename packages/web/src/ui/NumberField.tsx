@@ -1,7 +1,7 @@
 import { Add, Subtract } from '@carbon/icons-react';
 import { type ReactNode, useId } from 'react';
 import { NumberField as AriaNumberField, Button, Group, Input, Text } from 'react-aria-components';
-import { FieldLabel } from './FieldLabel.tsx';
+import { FieldLabel, type FieldLabelSize } from './FieldLabel.tsx';
 
 interface CommonProps {
   label: string;
@@ -17,6 +17,7 @@ interface CommonProps {
   labelAside?: ReactNode;
   /** The size of one step and the finest value typed in; 1 (whole numbers) by default, 0.01 for hundredths. */
   step?: number;
+  labelSize?: FieldLabelSize;
 }
 
 /** Always holds a number. */
@@ -79,7 +80,11 @@ export function NumberField(props: NumberFieldProps) {
       formatOptions={{ maximumFractionDigits: fractionDigits(step) }}
       className="flex flex-col gap-1.5"
     >
-      <FieldLabel isRequired={isRequired} aside={labelAside}>
+      <FieldLabel
+        isRequired={isRequired}
+        aside={labelAside}
+        {...(props.labelSize === undefined ? {} : { labelSize: props.labelSize })}
+      >
         {label}
       </FieldLabel>
       <Group className="field inline-flex w-fit items-center outline-brass-hi data-[focus-within]:outline-2 data-[focus-within]:outline-offset-2">

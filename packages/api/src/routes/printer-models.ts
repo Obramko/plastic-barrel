@@ -14,6 +14,7 @@ import {
   type PrinterModelRecord,
   type PrinterModelRepository,
   type PrinterProfileRecord,
+  type SlicerEndpointRepository,
 } from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import Type, { type Static } from 'typebox';
@@ -96,6 +97,7 @@ export function printerModelRoutes(
     models: PrinterModelRepository;
     files: FileStore;
     clock: Clock;
+    slicerEndpoints: SlicerEndpointRepository;
   },
 ): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
@@ -252,7 +254,22 @@ export function printerModelRoutes(
       config: { permission: 'printers.view' },
       schema: { tags, response: { 200: Type.Array(PrinterProfile) } },
     },
-    async () => (await deps.models.listProfiles()).map(profileView),
+    async (request) => {
+      const profiles = (await deps.models.listProfiles()).map(profileView);
+      // Slicer addresses are for the people who manage their keys (M2b spec 2.6).
+      if (request.principal?.permissions.has('slicer.keys') !== true) return profiles;
+      const endpoints = await deps.slicerEndpoints.list();
+      return profiles.map((profile) => {
+        const endpoint = endpoints.find((e) => e.printerProfileId === profile.id);
+        return {
+          ...profile,
+          slicerEndpoint:
+            endpoint === undefined
+              ? null
+              : { id: endpoint.id, lastFileAt: endpoint.lastFileAt?.toISOString() ?? null },
+        };
+      });
+    },
   );
 
   api.post(
