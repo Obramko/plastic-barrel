@@ -316,7 +316,7 @@ calling it one when the night produced nothing.
   behind reminders and announcements).
 - A new ADR, since 4.3 and H24 are owner-settled decisions (SQ12, D2, D8): ADR 0017,
   `docs/adr/0017-planned-visits-replace-rounds.md`, drafted with this review after the owner's
-  answers and proposed until the plan that builds it is accepted.
+  answers accepted by the owner on 5 November 2026 with the plan `docs/superpowers/plans/2026-11-05-planned-visits.md`.
 - `docs/design/m3/README.md` item 3 (the words) and item 5 (the card).
 
 About half a day of an agent session.
@@ -342,9 +342,11 @@ About half a day of an agent session.
 | `packages/web` | `features/rounds` folds into `features/farm/NextVisit.tsx`; the walk list, "then likely", the visit after, the near-miss line; the i18n catalogs lose «раунд» | a mockup through the design process, then ~300 lines |
 | `packages/ext-telegram` | `rounds.ts` announces planned visits; `messages.ts` words | ~60 lines |
 
-Roughly a week of agent sessions in four to six pull requests: core planner and engine; API and
-stream; web card; bot; specs and ADR first. The engine's change is the risky one; the simulation
-(Task 5.11) and the fixture tests guard it.
+Four to six pull requests: specs and ADR first; core planner and engine; API and stream; web card;
+bot. The plan `docs/superpowers/plans/2026-11-05-planned-visits.md` sizes it at about 4 % of the
+weekly limit, about three hours of agent work (a first draft of this paragraph said "a week", an
+overestimate by an order of magnitude against the farm's build calibration). The engine's change is
+the risky one; the simulation (Task 5.11) and the fixture tests guard it.
 
 ## 8. Open decisions
 

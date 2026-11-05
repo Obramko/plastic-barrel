@@ -1,6 +1,6 @@
 # 0017. Planned visits replace the scheduler's rounds
 
-Status: Proposed · Date: 2026-11-05 · Spec: 2.1.8, 3.12, 4.3.4, 4.3.12; scheduler design section 4; rounds review
+Status: Accepted · Date: 2026-11-05 · Spec: 2.1.8, 3.12, 4.3.4, 4.3.12; scheduler design section 4; rounds review
 
 ## Context
 
