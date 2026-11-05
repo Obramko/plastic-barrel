@@ -1539,6 +1539,13 @@ printers online exists (start, stop, pause, temperatures, moves and the like), t
 chats. Until then the app shows them to everyone and the bots send them only to the group chats
 (4.8.8).
 
+{12.4bh} An agent on the printer's side: a small process of its own on the printer's host, like the
+companion of Mobileraker, that keeps a log of what happened to the printer and its prints while the
+manager could not reach it, and reports it once the connection is back. The manager then knows
+whether a start it sent was taken, how a print ended and what was paused, resumed or cancelled in the
+meantime, instead of holding the printer for a person to resolve an unclear start (M2b R11) or
+ending unfinished starts after a restart (M2b R10). Raised by the owner on 5 November 2026.
+
 {12.5} Doubtful: a customer portal.
 
 ## 13. Left to the builder

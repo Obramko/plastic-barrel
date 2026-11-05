@@ -23,6 +23,9 @@ belongs to one printer profile (M2a decision 14); the UI calls a role "colour of
 Revised on 2026-11-04: a printer may not take UTF-8 in file names, and then the manager transliterates
 them (decision 17, 3.1); a path prefix can be set down to one printer (decision 18, 3.1).
 
+Revised on 2026-11-05: a sliced file already on a printer can be imported, and the manager adopts it
+there (decision 19, 2.1, 3.2).
+
 Where this document and the main design disagree, this document wins. It replaces the path template
 of {4.6.4} and the "only under its configured paths" rule of {4.6.6} (decisions 7 and 8), and it adds
 the confirmation step to {4.11.3} (decisions 3 and 4).
@@ -79,6 +82,9 @@ the confirmation step to {4.11.3} (decisions 3 and 4).
 18. A path prefix goes in front of every path the template gives. It is a setting on the farm, the
     printer model, the printer profile and the printer, so one printer can keep the manager's files in a
     folder of its own.
+19. A sliced file already on a printer can be imported instead of slicing it again. The manager adopts
+    the file on that printer, marks it when it is not where the template would put it, and offers to
+    move it there or to upload a copy there.
 
 Backlog items that came up are listed in section 15.
 
@@ -95,11 +101,16 @@ name it came with, its source, the person who sent it (none for a slicer endpoin
 found (2.2), the plate and profile the manager proposes (2.3), the reasons it needs attention, and a
 state: `waiting`, `confirmed` or `discarded`.
 
-Files arrive three ways ({4.6.2}):
+Files arrive four ways ({4.6.2}):
 
 - dropped in the browser, which opens the confirmation dialog of 2.4 at once;
 - sent by a slicer to the endpoint of a printer profile (2.6);
-- posted to the public API, which behaves like the browser without the dialog: the upload waits.
+- posted to the public API, which behaves like the browser without the dialog: the upload waits;
+- imported from a printer: a person picks sliced files in the printer's `gcodes` root, the manager
+  downloads each (a read; nothing on the printer changes) and it waits like a browser upload. The
+  printer's profile takes the place of an endpoint's in 2.3, so a file sliced for another profile
+  waits with "sliced for Kitten Mini 0.6, taken from Luna (Cat Tower 0.4)". Once confirmed, the file
+  is adopted on that printer (3.2).
 
 The bytes are stored with kind `gcode` (F21 section 3) as they arrive: streamed to disk, hashed while
 received, never held in memory. The upload uses the file with consumer `plate_upload` and role
@@ -298,6 +309,13 @@ Before an upload the manager reads the directory of the target path through Moon
    beside it, with ` v{version}` added to the name when the template has no version in it.
 5. A file the manager did not put there, or one whose size or time changed since: never overwrite it.
    Add ` v{version}` to the name, then a short hash if that is taken too.
+
+An imported file, once confirmed, is adopted: the manager records it on its printer as its own, with
+the original's hash and the size and time the printer listed, so a start there uses it without an
+upload. It has no marker; its prints are found by path. When its path is not the one the template
+gives, the manager marks it "not where the manager would put it" and offers "Move" (rename it on the
+printer to the template's path, checked as above) and "Copy there" (upload the marked file to that
+path and keep the adopted one). With both on a printer, a start uses the copy.
 
 The write guard (`createWriteGuard`) loses its `plastic-barrel/` prefix: an upload may go anywhere
 under `gcodes`, but only to a path the caller has just checked this way. The guard keeps refusing
