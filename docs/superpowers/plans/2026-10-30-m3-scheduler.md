@@ -1656,6 +1656,8 @@ filament for this print only`, `the bot saves the compatibility only for a user 
 
 **Delegate:** sonnet. Mockups first; the texts are translations of the `explain` structure, built in the web app (spec 11.1).
 
+*Amended on 5 November 2026.* The farm page no longer shows the next round card of Task 3.3: until the scheduler starts prints, its rounds named times with nothing to clear beside the next visit, and the owner found them noise. This task puts `NextRounds` (`packages/web/src/features/rounds/NextRound.tsx`) back beside `NextVisit` in `FarmOverview.tsx`, with the "then likely" lines, and reverses the test `shows the next visit and no next round, even when the forecast has one`. Whether a round with no printer is shown at all is a question for its mockup.
+
 - [ ] Steps: mockup, owner review; failing tests (`Luna's decision of spec 11.2 renders in Ukrainian with the same numbers`, `a wait shows its one reason`, `the confirm button needs printers.operate`, `a frozen reservation shows the better-plate hint`); implement; `pnpm i18n:extract`; `pnpm check`; design review; commit `feat(web): why the scheduler chose what it chose`.
 
 ### Task 7.8: Deadline warnings

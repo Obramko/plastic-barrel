@@ -18,7 +18,6 @@ import { Select } from '../../ui/Select.tsx';
 import { ArchiveLink } from '../archive/ArchiveLink.tsx';
 import { archivePrintersQuery } from '../archive/queries.ts';
 import { OverrunWarnings } from '../blocks/BlockBanner.tsx';
-import { NextRounds } from '../rounds/NextRound.tsx';
 import { attentionList } from './attention.ts';
 import { useFarmDisplay, useSaveMyDisplay } from './display.ts';
 import { EndHoldDialog, HoldDialog } from './HoldDialog.tsx';
@@ -202,10 +201,8 @@ export function FarmOverview() {
       ) : (
         <LastKnown innerClassName="flex flex-col gap-6">
           <OverrunWarnings />
-          <div className="grid items-start gap-6 desk:grid-cols-[minmax(0,1fr)_minmax(0,36rem)]">
-            <NextVisit printers={all} now={now} />
-            <NextRounds />
-          </div>
+          {/* The next round card comes back with the scheduler's decisions (M3 Task 7.7). */}
+          <NextVisit printers={all} now={now} />
           <NeedsYou
             items={attention}
             places={placeList}

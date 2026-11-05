@@ -164,6 +164,8 @@ function serve(
     clearFails?: boolean;
     /** What applies to the user; the server answers no settings without it. */
     settings?: Record<string, unknown>;
+    /** The answer of `GET /api/rounds`; the server answers 404 without it. */
+    rounds?: unknown;
   } = {},
 ) {
   return fakeFetch((method, path, body) => {
@@ -173,6 +175,9 @@ function serve(
       return { status: 200, body: { farm: DEFAULT_SETTINGS, mine: {}, effective } };
     }
     if (path === '/api/printers' && method === 'GET') return { status: 200, body: printers };
+    if (path === '/api/rounds' && options.rounds !== undefined) {
+      return { status: 200, body: options.rounds };
+    }
     if (path === '/api/visit')
       return { status: 200, body: options.visits ?? visitResponse(options.visit) };
     if (path === '/api/places') {
@@ -1430,5 +1435,52 @@ describe('farm page: on my way (spec 4.8.6a)', () => {
       expect(await visitHeader()).toHaveTextContent('socks уже в дорозі з 23:40'),
     );
     expect(screen.getByRole('button', { name: 'Я йду' })).toBeInTheDocument();
+  });
+});
+
+describe('farm page: no round card until the scheduler starts prints', () => {
+  beforeEach(() => {
+    vi.stubGlobal('WebSocket', SilentSocket);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('shows the next visit and no next round, even when the forecast has one', async () => {
+    renderInApp(<FarmOverview />, {
+      clock,
+      fetch: serve(operator, [luna], {
+        visit: visitPlan({
+          next: {
+            canGoAt: at(141),
+            shouldGoAt: at(141),
+            printers: [{ id: luna.id, name: 'Luna', readyAt: at(141) }],
+          },
+        }),
+        rounds: {
+          locations: [
+            {
+              locationId: FARM_LOCATION.id,
+              rounds: [
+                {
+                  locationId: FARM_LOCATION.id,
+                  at: at(5),
+                  latestAt: at(20),
+                  userIds: [],
+                  printers: [],
+                },
+              ],
+            },
+          ],
+          advice: {},
+          onHold: false,
+          computedAt: TEST_NOW.toISOString(),
+        },
+      }),
+    });
+    expect(await visitHeader()).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByRole('region', { name: /Next round|Наступний раунд/ })).toBeNull();
   });
 });
