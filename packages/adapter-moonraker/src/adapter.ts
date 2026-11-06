@@ -73,6 +73,14 @@ export interface MoonrakerConfig {
   apiKey: string | null;
 }
 
+/** Moonraker answers a folder that does not exist yet with 400 and these words, not 404. */
+function isMissingFolder(error: unknown): boolean {
+  return (
+    error instanceof RpcError &&
+    (error.code === 404 || (error.code === 400 && /does not exist/i.test(error.message)))
+  );
+}
+
 export interface MoonrakerOptions {
   version: string;
   backoffInitialMs?: number;
@@ -414,7 +422,7 @@ class MoonrakerAdapter implements PrinterAdapter {
         path: dir === '' ? 'gcodes' : `gcodes/${dir}`,
       });
     } catch (error) {
-      if (error instanceof RpcError && error.code === 404) return [];
+      if (isMissingFolder(error)) return [];
       throw new PrinterFileError('unavailable', `The printer did not list ${dir}: ${error}`);
     }
     return gcodeEntriesFrom(answer, dir);
@@ -428,7 +436,7 @@ class MoonrakerAdapter implements PrinterAdapter {
       });
       return gcodeFolderFrom(answer, dir);
     } catch (error) {
-      if (error instanceof RpcError && error.code === 404) return { folders: [], files: [] };
+      if (isMissingFolder(error)) return { folders: [], files: [] };
       throw new PrinterFileError('unavailable', `The printer did not list ${dir}: ${error}`);
     }
   }

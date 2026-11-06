@@ -1012,7 +1012,8 @@ export class MoonrakerSim {
         const failure = this.#failures.get(method);
         if (failure !== undefined) throw new RpcError(500, failure);
         const dir = String(params.path ?? 'gcodes').replace(/^gcodes\/?/, '');
-        if (!this.files.hasDir(dir)) throw new RpcError(404, `Directory does not exist (${dir})`);
+        // Moonraker answers a missing folder with 400, not 404.
+        if (!this.files.hasDir(dir)) throw new RpcError(400, `Directory does not exist (${dir})`);
         return {
           ...this.files.list(dir, params.extended === true),
           disk_usage: { total: 31_000_000_000, used: 6_200_000_000, free: 24_800_000_000 },
