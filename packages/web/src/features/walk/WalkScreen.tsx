@@ -181,6 +181,8 @@ export function WalkScreen({ search }: { search: WalkScreenSearch }) {
     function onKey(event: KeyboardEvent) {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.shiftKey) return;
+      // An open dialog owns the keys, wherever the focus is: the walk does not move behind it.
+      if (document.querySelector(ESCAPE_OWNERS) !== null) return;
       const owners = event.key === 'Escape' ? ESCAPE_OWNERS : ARROW_KEY_OWNERS;
       if (event.target instanceof Element && event.target.closest(owners) !== null) return;
       if (event.key === 'ArrowLeft') keys.current.goPrevious();

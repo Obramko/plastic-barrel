@@ -7596,6 +7596,7 @@ msgid "Previous printer: {name}"
 msgstr "Попередній принтер: {name}"
 
 #: src/features/printer/PrinterDetail.tsx
+#: src/features/walk/SlidePrint.tsx
 msgid "Print"
 msgstr "Друкувати"
 

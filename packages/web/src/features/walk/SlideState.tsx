@@ -9,6 +9,7 @@ import { TILE_HEIGHT, TileBody, useTilePadding } from '../farm/PrinterTile.tsx';
 import { OUT_OF_SERVICE_TILE, useCheckReason } from '../farm/states.tsx';
 import { EmergencyStop, KlipperShutDown } from '../printer/EmergencyStop.tsx';
 import { SlideActions } from './SlideActions.tsx';
+import { SlidePrint } from './SlidePrint.tsx';
 
 /**
  * The state of the printer on screen: the dashboard's tile without the name, which the screen's
@@ -52,6 +53,8 @@ export function SlideState({
           {checkReason(printer.needsCheck.reason)}
         </p>
       )}
+      {/* New for each printer, so a start does not follow the walk. */}
+      <SlidePrint key={`print-${printer.id}`} printer={printer} onAsking={onAsking} />
       {/* New for each printer, so a failed action does not follow the walk. */}
       <SlideActions key={`actions-${printer.id}`} printer={printer} onAsking={onAsking} />
       <Link

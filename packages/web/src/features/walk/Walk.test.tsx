@@ -506,6 +506,28 @@ describe('actions on a slide', () => {
     expect(screen.queryByRole('button', { name: 'Checked, ready to run' })).toBeNull();
   });
 
+  it('"Print" opens the start for the printer on screen, and the arrows stay put', async () => {
+    const printerOperator = me({ permissions: ['printers.view', 'prints.start'] });
+    const { history } = open(`/walk?printer=${fluffy.id}`, {
+      user: printerOperator,
+      route: (_method, path) =>
+        path === `/api/printers/${fluffy.id}/plates`
+          ? { status: 200, body: { printable: [], hurdles: [], refusals: [] } }
+          : null,
+    });
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Print' }));
+    await screen.findByRole('dialog', { name: /Fluffy/ });
+    const before = history.location.search;
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(history.location.search).toBe(before);
+  });
+
+  it('a person who may not start prints gets no "Print"', async () => {
+    open(`/walk?printer=${fluffy.id}`);
+    await shown('Fluffy');
+    expect(screen.queryByRole('button', { name: 'Print' })).toBeNull();
+  });
+
   it('says so when the server does not take it', async () => {
     open(`/walk?printer=${fluffy.id}`, { printers: [...others, waiting], actionsFail: true });
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Cleared' }));
