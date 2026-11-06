@@ -62,6 +62,7 @@ import * as m0056 from './migrations/0056-preheat-timeout-reason.ts';
 import * as m0057 from './migrations/0057-plate-uploads.ts';
 import * as m0058 from './migrations/0058-notification-upload.ts';
 import * as m0059 from './migrations/0059-slicer-endpoints.ts';
+import * as m0060 from './migrations/0060-printer-files.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -134,6 +135,7 @@ const MIGRATIONS: Record<string, Migration> = {
   '0057-plate-uploads': m0057,
   '0058-notification-upload': m0058,
   '0059-slicer-endpoints': m0059,
+  '0060-printer-files': m0060,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

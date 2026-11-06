@@ -320,6 +320,9 @@ importers:
 
   packages/moonraker-sim:
     dependencies:
+      '@fastify/busboy':
+        specifier: 3.2.4
+        version: 3.2.4
       '@plastic-barrel/core':
         specifier: workspace:*
         version: link:../core

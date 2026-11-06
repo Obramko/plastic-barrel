@@ -1,5 +1,4 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { effectiveSettings, pathTokens, printerPath } from '@plastic-barrel/core';
 import type {
   AccountRepository,
   ColourRepository,
@@ -11,13 +10,13 @@ import type {
   PrinterModelRepository,
   ProductRepository,
   SettingsRepository,
-  StoredPlateVersion,
   VersionFileRole,
 } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
 import { sendStored } from '../files.ts';
+import { versionPath } from '../printer-files.ts';
 import { ErrorBody, IdParams } from '../schemas.ts';
 
 const FileInfo = Type.Union([
@@ -45,43 +44,6 @@ interface PlateFileDeps {
   colours: ColourRepository;
   uploads: PlateUploadRepository;
   accounts: AccountRepository;
-}
-
-/**
- * The path the farm's template and prefix give a version on a printer that takes UTF-8 names
- * (M2b spec 3.1); a printer's own prefix or ASCII names come with the files on printers.
- */
-async function farmPath(
-  deps: PlateFileDeps,
-  plate: { name: string; printerProfileId: string },
-  version: StoredPlateVersion,
-): Promise<string> {
-  const settings = effectiveSettings(await deps.settings.farm(), {});
-  const [profiles, products, customers, filamentProfiles] = await Promise.all([
-    deps.models.listProfiles(),
-    deps.products.list(),
-    deps.customers.list(),
-    deps.colours.listProfiles({ printerProfileId: plate.printerProfileId }),
-  ]);
-  const customerNames = new Map(customers.map((customer) => [customer.id, customer.name]));
-  const materials = new Map(filamentProfiles.map((profile) => [profile.id, profile.material]));
-  const tokens = pathTokens({
-    plateName: plate.name,
-    versionNumber: version.number,
-    versionCreatedAt: version.createdAt,
-    timeZone: settings.timeZone,
-    profileName: profiles.find((profile) => profile.id === plate.printerProfileId)?.name ?? '',
-    slotMaterials: version.slots.map((slot) => materials.get(slot.filamentProfileId) ?? ''),
-    products: products.map((product) => ({
-      name: product.name,
-      customerName:
-        product.customerId === null ? null : (customerNames.get(product.customerId) ?? null),
-      partIds: product.lines.map((line) => line.partId),
-    })),
-    yieldedPartIds: Object.keys(version.yields),
-    sharedFolderName: settings.sharedFolderName,
-  });
-  return `${printerPath(settings.printerPathTemplate, settings.printerPathPrefix, tokens, true)}.gcode`;
 }
 
 /** The download name of a version's file: "Wand handles x4 v3.gcode", or `.png` for the picture. */
@@ -173,7 +135,7 @@ export function plateFileRoutes(app: FastifyInstance, deps: PlateFileDeps): void
         original: await info('original'),
         marked: await info('marked'),
         thumbnail: await info('thumbnail'),
-        printerPath: await farmPath(deps, found.plate, found.version),
+        printerPath: await versionPath(deps, found.plate, found.version),
         origin:
           upload === null
             ? null

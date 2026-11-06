@@ -1,0 +1,254 @@
+import { createHash } from 'node:crypto';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { Busboy, type BusboyHeaders } from '@fastify/busboy';
+
+/** The first `modified` a file gets; each later write is a second on, so times differ. */
+const FIRST_MODIFIED_S = 1_793_100_000;
+
+/** One upload the printer received, kept or refused. */
+export interface SimUpload {
+  path: string;
+  sizeBytes: number;
+  checksum: string | null;
+  /** The request's `Content-Length`; null for a chunked one. */
+  contentLength: number | null;
+}
+
+interface SimFile {
+  bytes: Uint8Array;
+  modifiedS: number;
+}
+
+/** The `gcodes` root of a simulated printer, held in memory: it stores test files only. */
+export class SimFiles {
+  /** The file the printer prints now; uploads over it are refused. */
+  inUse: string | null = null;
+  /** Every upload received, in order. */
+  readonly uploads: SimUpload[] = [];
+  #files = new Map<string, SimFile>();
+  #nextModifiedS = FIRST_MODIFIED_S;
+  #failChecksum = false;
+  /** Set while uploads wait unread; see `holdUploads`. */
+  #held: Promise<void> | null = null;
+  /** Set while downloads stop after their start; see `holdDownloads`. */
+  #heldDownloads: Promise<void> | null = null;
+  #breakDownload = false;
+  /** What `get_directory` adds to a file when asked for extended metadata, by path. */
+  #metadata = new Map<string, Record<string, unknown>>();
+
+  /** A file a person put there, not through the manager. */
+  put(path: string, bytes: Uint8Array, modifiedS?: number): void {
+    this.#files.set(path, { bytes, modifiedS: modifiedS ?? this.#nextModifiedS++ });
+  }
+
+  get(path: string): Uint8Array | null {
+    return this.#files.get(path)?.bytes ?? null;
+  }
+
+  /** What the printer read from a file: `slicer`, `estimated_time`, `thumbnails` and the like. */
+  setMetadata(path: string, metadata: Record<string, unknown>): void {
+    this.#metadata.set(path, metadata);
+  }
+
+  /** Whether a folder exists: the root always, any other when a file lies somewhere under it. */
+  hasDir(dir: string): boolean {
+    return dir === '' || [...this.#files.keys()].some((path) => path.startsWith(`${dir}/`));
+  }
+
+  /** What `server.files.get_directory` lists of one folder; `''` is the root. */
+  list(
+    dir: string,
+    extended = false,
+  ): {
+    dirs: Array<{ dirname: string; size: number; modified: number; permissions: string }>;
+    files: Array<{
+      filename: string;
+      size: number;
+      modified: number;
+      permissions: string;
+      [metadata: string]: unknown;
+    }>;
+  } {
+    const prefix = dir === '' ? '' : `${dir}/`;
+    const dirs = new Map<string, number>();
+    const files = [];
+    for (const [path, file] of this.#files) {
+      if (!path.startsWith(prefix)) continue;
+      const rest = path.slice(prefix.length);
+      const slash = rest.indexOf('/');
+      if (slash === -1) {
+        files.push({
+          ...(extended ? this.#metadata.get(path) : {}),
+          filename: rest,
+          size: file.bytes.byteLength,
+          modified: file.modifiedS,
+          permissions: 'rw',
+        });
+        continue;
+      }
+      const name = rest.slice(0, slash);
+      dirs.set(name, Math.max(dirs.get(name) ?? 0, file.modifiedS));
+    }
+    return {
+      dirs: [...dirs]
+        .map(([dirname, modified]) => ({ dirname, size: 4096, modified, permissions: 'rw' }))
+        .sort((a, b) => a.dirname.localeCompare(b.dirname)),
+      files: files.sort((a, b) => a.filename.localeCompare(b.filename)),
+    };
+  }
+
+  /** What `server.files.list` answers for the root: every file, at any depth. */
+  all(): Array<{ path: string; size: number; modified: number; permissions: string }> {
+    return [...this.#files]
+      .map(([path, file]) => ({
+        path,
+        size: file.bytes.byteLength,
+        modified: file.modifiedS,
+        permissions: 'rw',
+      }))
+      .sort((a, b) => a.path.localeCompare(b.path));
+  }
+
+  /** The next upload answers 422 whatever its checksum. */
+  failChecksumOnce(): void {
+    this.#failChecksum = true;
+  }
+
+  /** Uploads wait unread until the returned function is called, as on a stalled network. */
+  holdUploads(): () => void {
+    let release = () => {};
+    this.#held = new Promise((resolve) => {
+      release = resolve;
+    });
+    return () => {
+      this.#held = null;
+      release();
+    };
+  }
+
+  /** A file as Moonraker's upload and move answers describe it. */
+  item(path: string): Record<string, unknown> {
+    const file = this.#files.get(path);
+    return {
+      path,
+      root: 'gcodes',
+      modified: file?.modifiedS,
+      size: file?.bytes.byteLength,
+      permissions: 'rw',
+    };
+  }
+
+  /** `server.files.move`; a file keeps its time. Answers false for a file it does not have. */
+  move(source: string, dest: string): boolean {
+    const file = this.#files.get(source);
+    if (file === undefined) return false;
+    this.#files.delete(source);
+    this.#files.set(dest, file);
+    return true;
+  }
+
+  /** The next download breaks off after its first KiB, as when the printer drops the connection. */
+  breakDownloadOnce(): void {
+    this.#breakDownload = true;
+  }
+
+  /** Downloads send their first KiB and stop until the returned function is called. */
+  holdDownloads(): () => void {
+    let release = () => {};
+    this.#heldDownloads = new Promise((resolve) => {
+      release = resolve;
+    });
+    return () => {
+      this.#heldDownloads = null;
+      release();
+    };
+  }
+
+  /** Moonraker's `GET /server/files/gcodes/{path}`. */
+  async serveDownload(path: string, res: ServerResponse): Promise<void> {
+    const bytes = this.get(path);
+    if (bytes === null) {
+      res.writeHead(404).end();
+      return;
+    }
+    res.writeHead(200, {
+      'content-type': 'application/octet-stream',
+      'content-length': bytes.byteLength,
+    });
+    if (this.#breakDownload) {
+      this.#breakDownload = false;
+      res.write(bytes.subarray(0, 1024), () => res.destroy());
+      return;
+    }
+    if (this.#heldDownloads !== null) {
+      res.write(bytes.subarray(0, 1024));
+      await this.#heldDownloads;
+      res.end(bytes.subarray(1024));
+      return;
+    }
+    res.end(bytes);
+  }
+
+  /** Moonraker's `POST /server/files/upload`. */
+  async serveUpload(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    await this.#held;
+    const fields = new Map<string, string>();
+    const chunks: Buffer[] = [];
+    let name: string | null = null;
+    const busboy = new Busboy({ headers: req.headers as BusboyHeaders, defCharset: 'utf8' });
+    busboy.on('field', (field, value) => fields.set(field, value));
+    busboy.on('file', (_field, stream, filename) => {
+      name = filename;
+      stream.on('data', (chunk: Buffer) => chunks.push(chunk));
+    });
+    busboy.on('finish', () => {
+      if (name === null) {
+        res.writeHead(400).end('No file in the form');
+        return;
+      }
+      const dir = (fields.get('path') ?? '').replace(/^\/+|\/+$/g, '');
+      const path = dir === '' ? name : `${dir}/${name}`;
+      const length = req.headers['content-length'];
+      this.#store(
+        { path, contentLength: length === undefined ? null : Number(length) },
+        fields,
+        Buffer.concat(chunks),
+        res,
+      );
+    });
+    busboy.on('error', (error: Error) => res.writeHead(400).end(error.message));
+    req.pipe(busboy);
+  }
+
+  #store(
+    request: { path: string; contentLength: number | null },
+    fields: Map<string, string>,
+    bytes: Uint8Array,
+    res: ServerResponse,
+  ): void {
+    const { path, contentLength } = request;
+    const checksum = fields.get('checksum') ?? null;
+    this.uploads.push({ path, sizeBytes: bytes.byteLength, checksum, contentLength });
+    if ((fields.get('root') ?? 'gcodes') !== 'gcodes') {
+      res.writeHead(400).end('Only the gcodes root takes uploads here');
+      return;
+    }
+    if (path === this.inUse) {
+      res.writeHead(403).end('File is loaded, upload not permitted');
+      return;
+    }
+    const failed = this.#failChecksum;
+    this.#failChecksum = false;
+    const wrong =
+      checksum !== null && createHash('sha256').update(bytes).digest('hex') !== checksum;
+    if (failed || wrong) {
+      res.writeHead(422).end('File checksum mismatch');
+      return;
+    }
+    const action = this.#files.has(path) ? 'modify_file' : 'create_file';
+    this.put(path, new Uint8Array(bytes));
+    res
+      .writeHead(201, { 'content-type': 'application/json' })
+      .end(JSON.stringify({ item: this.item(path), action }));
+  }
+}

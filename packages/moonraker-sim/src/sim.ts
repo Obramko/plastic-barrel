@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { isDeepStrictEqual } from 'node:util';
 import type { KlippyState } from '@plastic-barrel/core';
 import { type WebSocket, WebSocketServer } from 'ws';
+import { SimFiles } from './files.ts';
 
 type ObjectState = Record<string, Record<string, unknown>>;
 type Subscription = Record<string, string[] | null>;
@@ -67,6 +68,7 @@ const METHODS = new Set([
   'machine.system_info',
   'server.files.list',
   'server.files.get_directory',
+  'server.files.move',
   'server.spoolman.get_spool_id',
   'server.spoolman.proxy',
   'server.spoolman.post_spool_id',
@@ -375,6 +377,8 @@ export class MoonrakerSim {
   #samples: Record<string, Record<string, unknown[]>> = {};
   #host: SimHost = { cpuTemp: 45.2, cpuUsage: 12.5, throttledBits: 0, bootedAtS: 1_793_070_000 };
   #configFiles = new Map<string, string>([['printer.cfg', '[printer]\nkinematics: corexy\n']]);
+  /** The files of the `gcodes` root. */
+  readonly files = new SimFiles();
   /** Every HTTP request, as `METHOD /path`. */
   readonly httpRequests: string[] = [];
   #warnings: string[] = [];
@@ -858,6 +862,7 @@ export class MoonrakerSim {
       case 'machine.system_info':
         return { system_info: SYSTEM_INFO };
       case 'server.files.list': {
+        if (params.root === 'gcodes') return this.files.all();
         if (params.root !== 'config') return [];
         return [...this.#configFiles]
           .map(([path, content]) => ({
@@ -868,13 +873,17 @@ export class MoonrakerSim {
           }))
           .sort((a, b) => a.path.localeCompare(b.path));
       }
-      case 'server.files.get_directory':
+      case 'server.files.get_directory': {
+        const failure = this.#failures.get(method);
+        if (failure !== undefined) throw new RpcError(500, failure);
+        const dir = String(params.path ?? 'gcodes').replace(/^gcodes\/?/, '');
+        if (!this.files.hasDir(dir)) throw new RpcError(404, `Directory does not exist (${dir})`);
         return {
-          dirs: [],
-          files: [],
+          ...this.files.list(dir, params.extended === true),
           disk_usage: { total: 31_000_000_000, used: 6_200_000_000, free: 24_800_000_000 },
           root_info: { name: 'gcodes', permissions: 'rw' },
         };
+      }
       case 'printer.objects.list':
         return { objects: this.#objectNames ?? Object.keys(this.#objects) };
       case 'printer.objects.query':
@@ -895,6 +904,19 @@ export class MoonrakerSim {
           this.setStatus(patch);
         }
         return reply;
+      }
+      case 'server.files.move': {
+        const inGcodes = (value: unknown) => String(value).replace(/^gcodes\//, '');
+        const [source, dest] = [inGcodes(params.source), inGcodes(params.dest)];
+        if (source === this.files.inUse || dest === this.files.inUse) {
+          throw new RpcError(403, 'File is loaded, move not permitted');
+        }
+        if (!this.files.move(source, dest)) throw new RpcError(404, `No file ${source}`);
+        return {
+          item: this.files.item(dest),
+          source_item: { path: source, root: 'gcodes' },
+          action: 'move_file',
+        };
       }
       case 'server.files.metadata': {
         const metadata = this.#metadata.get(String(params.filename));
@@ -1158,13 +1180,31 @@ export class MoonrakerSim {
 
   /**
    * Moonraker's file download: `GET /server/files/config/{path}` with the API key, if one is set; and
-   * the camera, which a web server next to Moonraker serves without a key.
+   * the camera, which a web server next to Moonraker serves without a key; and the one write over
+   * HTTP, `POST /server/files/upload`.
    */
   #serveHttp(req: IncomingMessage, res: ServerResponse): void {
     const url = new URL(req.url ?? '/', 'http://sim');
     this.httpRequests.push(`${req.method} ${url.pathname}`);
     if (req.method === 'GET' && url.pathname === '/webcam/') {
       this.#serveCamera(url.searchParams.get('action'), res);
+      return;
+    }
+    if (req.method === 'POST' && url.pathname === '/server/files/upload') {
+      if (this.#apiKey !== null && req.headers['x-api-key'] !== this.#apiKey) {
+        res.writeHead(401).end();
+        return;
+      }
+      void this.files.serveUpload(req, res);
+      return;
+    }
+    const gcodes = '/server/files/gcodes/';
+    if (req.method === 'GET' && url.pathname.startsWith(gcodes)) {
+      if (this.#apiKey !== null && req.headers['x-api-key'] !== this.#apiKey) {
+        res.writeHead(401).end();
+        return;
+      }
+      void this.files.serveDownload(decodeURIComponent(url.pathname.slice(gcodes.length)), res);
       return;
     }
     const prefix = '/server/files/config/';

@@ -17,7 +17,6 @@ export {
   type GuardedPrinter,
   type PrinterLightNames,
   stepLine,
-  UPLOAD_PREFIX,
   type WriteGuard,
   WriteRefusedError,
 } from './write-guard.ts';

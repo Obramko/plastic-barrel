@@ -36,6 +36,7 @@ import {
   PlateUploadRepository,
   PowerSourceRepository,
   PrintBlockRepository,
+  PrinterFileRepository,
   PrinterLogRepository,
   PrinterModelRepository,
   PrinterRepository,
@@ -83,6 +84,7 @@ export interface TestApp {
   plates: PlateRepository;
   uploads: PlateUploadRepository;
   plateFiles: PlateFileRepository;
+  printerFiles: PrinterFileRepository;
   slicerEndpoints: SlicerEndpointRepository;
   bookStore: OrderBookStore;
   orders: OrderRepository;
@@ -158,6 +160,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const plates = new PlateRepository(database.db);
   const uploads = new PlateUploadRepository(database.db, storage.files);
   const plateFiles = new PlateFileRepository(database.db, storage.files);
+  const printerFiles = new PrinterFileRepository(database.db);
   const slicerEndpoints = new SlicerEndpointRepository(database.db);
   const bookStore = new OrderBookStore(database.db, { clock });
   const orders = new OrderRepository(database.db, bookStore);
@@ -219,6 +222,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     plates,
     uploads,
     plateFiles,
+    printerFiles,
     slicerEndpoints,
     bookStore,
     orders,
@@ -266,6 +270,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     plates,
     uploads,
     plateFiles,
+    printerFiles,
     slicerEndpoints,
     bookStore,
     orders,

@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@fastify/busboy": "3.2.4",
     "@plastic-barrel/core": "workspace:*",
     "ws": "8.22.0"
   },

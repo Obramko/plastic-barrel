@@ -18,7 +18,48 @@ export type ConfirmBody = NonNullable<
 >['content']['application/json'];
 export type SlotFeed = ConfirmBody['slots'][number]['feed'];
 
+/** One folder of a printer's gcode files. */
+export type PrinterFolder =
+  paths['/api/printers/{id}/gcode-files']['get']['responses'][200]['content']['application/json'];
+export type PrinterFolderFile = PrinterFolder['files'][number];
+/** What became of each file of `POST /api/printers/{id}/gcode-files/import`. */
+type ImportResults =
+  paths['/api/printers/{id}/gcode-files/import']['post']['responses'][200]['content']['application/json']['results'];
+
 export const UPLOADS_KEY = ['uploads'] as const;
+export const PRINTER_FILES_KEY = ['printer-files'] as const;
+
+/** One folder of a printer, `''` being the `gcodes` root. */
+export function printerFolderQuery(api: Api, printerId: string, dir: string) {
+  return queryOptions({
+    queryKey: [...PRINTER_FILES_KEY, printerId, dir],
+    queryFn: async () => {
+      const { data, response } = await api.GET('/api/printers/{id}/gcode-files', {
+        params: { path: { id: printerId }, query: { dir } },
+      });
+      if (data === undefined) {
+        throw new ApiError('GET /api/printers/{id}/gcode-files', response.status);
+      }
+      return data;
+    },
+  });
+}
+
+/** Imports files from a printer and answers what became of each. */
+export async function importPrinterFiles(
+  api: Api,
+  printerId: string,
+  paths: string[],
+): Promise<ImportResults> {
+  const { data, response } = await api.POST('/api/printers/{id}/gcode-files/import', {
+    params: { path: { id: printerId } },
+    body: { paths },
+  });
+  if (data === undefined) {
+    throw new ApiError('POST /api/printers/{id}/gcode-files/import', response.status);
+  }
+  return data.results as ImportResults;
+}
 
 /** The uploads that wait for a person; `upload_changed` makes it read again. */
 export function waitingUploadsQuery(api: Api) {

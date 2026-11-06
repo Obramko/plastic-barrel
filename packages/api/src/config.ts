@@ -15,6 +15,11 @@ export interface ServerConfig {
    * (`PB_ORCA_PROFILES_DIR`), for farms without internet access; null reads Orca's GitHub releases.
    */
   orcaProfilesDir: string | null;
+  /**
+   * The printer hosts that may receive a file or a print command (`PB_PRINT_WRITE_HOSTS`,
+   * comma-separated); null means every printer (R1).
+   */
+  printWriteHosts: string[] | null;
   /** The folder of the `disk` file backend (`PB_FILES_DIR`), holding `blobs/` and `tmp/`. */
   filesDir: string;
   /**
@@ -89,7 +94,14 @@ export function loadConfig(env: NodeJS.ProcessEnv): ServerConfig {
     filesDir,
     filesAccelPrefix: accelPrefix === '' ? null : accelPrefix,
     allowPublicLightAddresses: env.PB_ALLOW_PUBLIC_LIGHT_ADDRESSES === 'true',
+    printWriteHosts: printWriteHosts(env.PB_PRINT_WRITE_HOSTS),
   };
+}
+
+/** The hosts of `PB_PRINT_WRITE_HOSTS`; unset or empty means every printer. */
+function printWriteHosts(value: string | undefined): string[] | null {
+  const hosts = (value ?? '').split(',').flatMap((host) => host.trim() || []);
+  return hosts.length === 0 ? null : hosts;
 }
 
 /** Variables earlier versions read that a setting has replaced (ADR 0011), with that setting. */

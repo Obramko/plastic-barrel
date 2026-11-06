@@ -140,6 +140,7 @@ export {
   type PrintBlockChanges,
   PrintBlockRepository,
 } from './print-blocks.ts';
+export { PrinterFileRepository } from './printer-files.ts';
 export {
   type OpenLogWarning,
   type PrinterLogEntry,

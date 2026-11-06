@@ -1,10 +1,14 @@
+import { createHash } from 'node:crypto';
 import { createServer, type Server, type Socket } from 'node:net';
+import { Readable } from 'node:stream';
 import {
   type AdapterEvent,
+  type CheckedUploadPath,
   classifyMeshUpdate,
   type PrinterAdapter,
   PrinterFileError,
   type PrinterSnapshot,
+  PrinterUploadError,
 } from '@plastic-barrel/core';
 import { MoonrakerSim, type SimSpoolman } from '@plastic-barrel/moonraker-sim';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -15,6 +19,7 @@ const FAST = {
   backoffMaxMs: 80,
   pollMs: 20,
   requestTimeoutMs: 2000,
+  uploadIdleMs: 1000,
   livenessMs: 1000,
 };
 
@@ -924,7 +929,7 @@ describe('Moonraker adapter host details and config files', () => {
     expect(await read('../moonraker.conf', 1024)).toBe('not_found');
     expect(await read('printer.cfg', 5)).toBe('too_large');
     expect(sim.httpRequests).toEqual([]);
-    expect(READ_ONLY_HTTP_PATHS).toEqual(['/server/files/config/']);
+    expect(READ_ONLY_HTTP_PATHS).toEqual(['/server/files/config/', '/server/files/gcodes/']);
   });
 
   it('says the files are unavailable while the printer cannot be asked', async () => {
@@ -1126,5 +1131,265 @@ describe('Moonraker adapter host details and config files', () => {
       expect(spoolEvents(events)).toEqual([]);
       expect(sim.received.some((r) => r.method.startsWith('server.spoolman.'))).toBe(false);
     });
+  });
+});
+
+describe('the gcode files of a printer', () => {
+  const WAND = new TextEncoder().encode('; a wand handle\nG28\n');
+  const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
+  const once = (bytes: Uint8Array) => () => Readable.from([bytes]);
+  const toPrinter = (path: string, bytes: Uint8Array = WAND) => ({
+    path: path as CheckedUploadPath,
+    open: once(bytes),
+    sizeBytes: bytes.byteLength,
+    sha256: sha256(bytes),
+  });
+
+  it('a directory read lists files with size and time', async () => {
+    const h = await connect('cat-key', (s) => {
+      s.files.put('farm/wand.gcode', WAND, 1_800_000_000);
+      s.files.put('farm/deep/other.gcode', WAND);
+    });
+    await h.waitFor(online, 'online');
+    expect(await adapter?.gcodeDirectory?.('farm')).toEqual([
+      {
+        path: 'farm/wand.gcode',
+        sizeBytes: WAND.byteLength,
+        modifiedAt: new Date(1_800_000_000_000),
+      },
+    ]);
+    expect(await adapter?.gcodeDirectory?.('none')).toEqual([]);
+  });
+
+  it('an upload streams to the simulator and returns the entry it then lists', async () => {
+    const h = await connect();
+    await h.waitFor(online, 'online');
+    const entry = await adapter?.uploadGcode?.(toPrinter('farm/Cat Café/wand v3.gcode'));
+    expect(h.sim.files.get('farm/Cat Café/wand v3.gcode')).toEqual(WAND);
+    expect(h.sim.files.uploads).toEqual([
+      {
+        path: 'farm/Cat Café/wand v3.gcode',
+        sizeBytes: WAND.byteLength,
+        checksum: sha256(WAND),
+        contentLength: expect.any(Number),
+      },
+    ]);
+    expect(entry).toMatchObject({
+      path: 'farm/Cat Café/wand v3.gcode',
+      sizeBytes: WAND.byteLength,
+    });
+    expect(await adapter?.gcodeDirectory?.('farm/Cat Café')).toEqual([entry]);
+  });
+
+  it('an upload the printer answered stands when its folder cannot be listed', async () => {
+    const h = await connect();
+    await h.waitFor(online, 'online');
+    h.sim.fail('server.files.get_directory', 'The printer went away');
+    const entry = await adapter?.uploadGcode?.(toPrinter('farm/wand.gcode'));
+    expect(entry).toMatchObject({ path: 'farm/wand.gcode', sizeBytes: WAND.byteLength });
+    expect(entry?.modifiedAt).toBeInstanceOf(Date);
+  });
+
+  it('a move the printer answered stands when its folder cannot be listed', async () => {
+    const h = await connect('cat-key', (s) => s.files.put('wand.gcode', WAND, 1_800_000_000));
+    await h.waitFor(online, 'online');
+    h.sim.fail('server.files.get_directory', 'The printer went away');
+    const entry = await adapter?.moveGcode?.(
+      'wand.gcode',
+      'farm/wand.gcode' as CheckedUploadPath,
+      new Set(['wand.gcode']),
+    );
+    expect(entry).toEqual({
+      path: 'farm/wand.gcode',
+      sizeBytes: WAND.byteLength,
+      modifiedAt: new Date(1_800_000_000_000),
+    });
+  });
+
+  it('an upload that stalls gives up and closes its file', async () => {
+    const h = await connect();
+    await h.waitFor(online, 'online');
+    const chunk = new Uint8Array(1024 * 1024);
+    const source = Readable.from(
+      (async function* () {
+        for (let i = 0; i < 64; i++) yield chunk;
+      })(),
+    );
+    const release = h.sim.files.holdUploads();
+    await expect(
+      adapter?.uploadGcode?.({
+        path: 'stuck.gcode' as CheckedUploadPath,
+        open: () => source,
+        sizeBytes: 64 * chunk.byteLength,
+        sha256: 'a'.repeat(64),
+      }),
+    ).rejects.toMatchObject({ code: 'unavailable' });
+    release();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(source.destroyed).toBe(true);
+  });
+
+  it('a 403 from the printer is in_use', async () => {
+    const h = await connect('cat-key', (s) => {
+      s.files.put('wand.gcode', WAND);
+      s.files.inUse = 'wand.gcode';
+    });
+    await h.waitFor(online, 'online');
+    await expect(adapter?.uploadGcode?.(toPrinter('wand.gcode'))).rejects.toMatchObject({
+      code: 'in_use',
+    });
+  });
+
+  it('a 422 is checksum', async () => {
+    const h = await connect();
+    await h.waitFor(online, 'online');
+    h.sim.files.failChecksumOnce();
+    await expect(adapter?.uploadGcode?.(toPrinter('wand.gcode'))).rejects.toBeInstanceOf(
+      PrinterUploadError,
+    );
+    expect(h.sim.files.get('wand.gcode')).toBeNull();
+    h.sim.files.failChecksumOnce();
+    await expect(adapter?.uploadGcode?.(toPrinter('wand.gcode'))).rejects.toMatchObject({
+      code: 'checksum',
+    });
+  });
+
+  it('a printer that cannot be reached is unavailable', async () => {
+    const h = await connect();
+    await h.waitFor(online, 'online');
+    await h.sim.stop();
+    await expect(adapter?.uploadGcode?.(toPrinter('wand.gcode'))).rejects.toMatchObject({
+      code: 'unavailable',
+    });
+  });
+
+  it('the upload body is never buffered whole', async () => {
+    const h = await connect();
+    await h.waitFor(online, 'online');
+    const chunk = new Uint8Array(1024 * 1024);
+    const sizeBytes = 64 * chunk.byteLength;
+    let produced = 0;
+    const open = () =>
+      Readable.from(
+        (async function* () {
+          for (let i = 0; i < 64; i++) {
+            produced += chunk.byteLength;
+            yield chunk;
+          }
+        })(),
+      );
+    const hash = createHash('sha256');
+    for (let i = 0; i < 64; i++) hash.update(chunk);
+    const release = h.sim.files.holdUploads();
+    const sent = adapter?.uploadGcode?.({
+      path: 'big.gcode' as CheckedUploadPath,
+      open,
+      sizeBytes,
+      sha256: hash.digest('hex'),
+    });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    // The printer reads nothing, so only what the sockets hold may have left the file.
+    expect(produced).toBeLessThan(sizeBytes / 2);
+    release();
+    await expect(sent).resolves.toMatchObject({ path: 'big.gcode', sizeBytes });
+    expect(h.sim.files.uploads[0]?.contentLength).toBeGreaterThan(sizeBytes);
+  });
+
+  it('a path with # and % uploads to that exact name', async () => {
+    const h = await connect();
+    await h.waitFor(online, 'online');
+    const path = 'Котики/Laser mouse #2 "ears" 50%.gcode';
+    const entry = await adapter?.uploadGcode?.(toPrinter(path));
+    expect(entry?.path).toBe(path);
+    expect(h.sim.files.get(path)).toEqual(WAND);
+  });
+
+  it('a folder lists its subfolders and files with what the printer knows of them', async () => {
+    const h = await connect('cat-key', (s) => {
+      s.files.put('farm/wand.gcode', WAND, 1_800_000_000);
+      s.files.setMetadata('farm/wand.gcode', {
+        estimated_time: 8045,
+        slicer: 'OrcaSlicer',
+        nozzle_diameter: 0.4,
+        first_layer_bed_temp: 60,
+        thumbnails: [
+          { width: 32, height: 32, relative_path: '.thumbs/wand-32x32.png' },
+          { width: 300, height: 300, relative_path: '.thumbs/wand-300x300.png' },
+        ],
+      });
+      s.files.put('farm/.thumbs/wand-300x300.png', WAND);
+      s.files.put('farm/Cat Café/near.gcode', WAND);
+    });
+    await h.waitFor(online, 'online');
+    expect(await adapter?.gcodeFolder?.('farm')).toEqual({
+      folders: ['Cat Café'],
+      files: [
+        {
+          path: 'farm/wand.gcode',
+          sizeBytes: WAND.byteLength,
+          modifiedAt: new Date(1_800_000_000_000),
+          estimatedTimeS: 8045,
+          slicer: 'OrcaSlicer',
+          nozzleMm: 0.4,
+          bedTempC: 60,
+          thumbnailPath: 'farm/.thumbs/wand-300x300.png',
+        },
+      ],
+    });
+    expect(await adapter?.gcodeFolder?.('none')).toEqual({ folders: [], files: [] });
+  });
+
+  it('a download streams without holding the file', async () => {
+    const h = await connect('cat-key', (s) =>
+      s.files.put('big.gcode', new Uint8Array(1024 * 1024)),
+    );
+    await h.waitFor(online, 'online');
+    const release = h.sim.files.holdDownloads();
+    const body = await adapter?.downloadGcode?.('big.gcode');
+    const reader = body?.[Symbol.asyncIterator]();
+    const first = await reader?.next();
+    expect(first?.value?.byteLength).toBeLessThan(1024 * 1024);
+    release();
+    await reader?.return?.();
+  });
+
+  it('a file the printer no longer has is not_found', async () => {
+    const h = await connect();
+    await h.waitFor(online, 'online');
+    await expect(adapter?.downloadGcode?.('gone #1.gcode')).rejects.toMatchObject({
+      problem: 'not_found',
+    });
+  });
+
+  it('moves a recorded file and answers the entry the printer gives', async () => {
+    const h = await connect('cat-key', (s) => s.files.put('wand.gcode', WAND, 1_800_000_000));
+    await h.waitFor(online, 'online');
+    const entry = await adapter?.moveGcode?.(
+      'wand.gcode',
+      'farm/Cat Café/wand.gcode' as CheckedUploadPath,
+      new Set(['wand.gcode']),
+    );
+    expect(entry).toEqual({
+      path: 'farm/Cat Café/wand.gcode',
+      sizeBytes: WAND.byteLength,
+      modifiedAt: new Date(1_800_000_000_000),
+    });
+    expect(h.sim.files.get('wand.gcode')).toBeNull();
+    expect(h.sim.received.at(-1)).toMatchObject({
+      method: 'server.files.move',
+      params: { source: 'gcodes/wand.gcode', dest: 'gcodes/farm/Cat Café/wand.gcode' },
+    });
+  });
+
+  it('a file in use is not moved', async () => {
+    const h = await connect('cat-key', (s) => {
+      s.files.put('wand.gcode', WAND);
+      s.files.inUse = 'wand.gcode';
+    });
+    await h.waitFor(online, 'online');
+    await expect(
+      adapter?.moveGcode?.('wand.gcode', 'a.gcode' as CheckedUploadPath, new Set(['wand.gcode'])),
+    ).rejects.toMatchObject({ code: 'in_use' });
+    expect(h.sim.files.get('wand.gcode')).toEqual(WAND);
   });
 });

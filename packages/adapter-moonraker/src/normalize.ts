@@ -6,6 +6,8 @@ import type {
   DriverFault,
   DriverReading,
   FilamentSensorReading,
+  GcodeEntry,
+  GcodeFolderFile,
   HeaterReading,
   HostHealth,
   HostInfo,
@@ -654,6 +656,77 @@ export function configFilesFrom(answer: unknown): PrinterFile[] {
     files.push({ path, sizeBytes: size, modifiedAt: new Date(Math.round(modified * 1000)) });
   }
   return files.sort((a, b) => a.path.localeCompare(b.path));
+}
+
+/** The files of one folder from `server.files.get_directory`, the paths relative to `gcodes`. */
+export function gcodeEntriesFrom(answer: unknown, dir: string): GcodeEntry[] {
+  const listed = fields(answer).files;
+  if (!Array.isArray(listed)) return [];
+  const prefix = dir === '' ? '' : `${dir}/`;
+  const entries: GcodeEntry[] = [];
+  for (const entry of listed.map(fields)) {
+    const name = text(entry.filename);
+    const size = num(entry.size);
+    const modified = num(entry.modified);
+    if (name === null || size === null || modified === null) continue;
+    entries.push({
+      path: `${prefix}${name}`,
+      sizeBytes: size,
+      modifiedAt: new Date(Math.round(modified * 1000)),
+    });
+  }
+  return entries.sort((a, b) => a.path.localeCompare(b.path));
+}
+
+/** The file an upload or a move answers with; null when the answer does not describe it. */
+export function answeredGcodeEntry(answer: unknown): GcodeEntry | null {
+  const item = fields(fields(answer).item);
+  const path = text(item.path);
+  const size = num(item.size);
+  const modified = num(item.modified);
+  if (path === null || size === null || modified === null) return null;
+  return { path, sizeBytes: size, modifiedAt: new Date(Math.round(modified * 1000)) };
+}
+
+/** The largest thumbnail of a file, as a path under `gcodes`; Moonraker gives it from the file's folder. */
+function largestThumbnail(thumbnails: unknown, dir: string): string | null {
+  if (!Array.isArray(thumbnails)) return null;
+  const sized = thumbnails
+    .map(fields)
+    .filter((thumbnail) => text(thumbnail.relative_path) !== null)
+    .sort((a, b) => (num(b.width) ?? 0) - (num(a.width) ?? 0));
+  const path = sized[0] === undefined ? null : text(sized[0].relative_path);
+  if (path === null) return null;
+  return dir === '' ? path : `${dir}/${path}`;
+}
+
+/** One folder from `server.files.get_directory` with `extended`; hidden folders stay hidden. */
+export function gcodeFolderFrom(
+  answer: unknown,
+  dir: string,
+): { folders: string[]; files: GcodeFolderFile[] } {
+  const { dirs, files: listed } = fields(answer);
+  const details = new Map(
+    (Array.isArray(listed) ? listed : []).map(fields).map((file) => [file.filename, file]),
+  );
+  const prefix = dir === '' ? '' : `${dir}/`;
+  return {
+    folders: (Array.isArray(dirs) ? dirs : [])
+      .map((entry) => text(fields(entry).dirname))
+      .filter((name): name is string => name !== null && !name.startsWith('.'))
+      .sort((a, b) => a.localeCompare(b)),
+    files: gcodeEntriesFrom(answer, dir).map((entry) => {
+      const file = details.get(entry.path.slice(prefix.length)) ?? {};
+      return {
+        ...entry,
+        estimatedTimeS: num(file.estimated_time),
+        slicer: text(file.slicer),
+        nozzleMm: num(file.nozzle_diameter),
+        bedTempC: num(file.first_layer_bed_temp),
+        thumbnailPath: largestThumbnail(file.thumbnails, dir),
+      };
+    }),
+  };
 }
 
 /**

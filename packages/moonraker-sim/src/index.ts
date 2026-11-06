@@ -1,3 +1,4 @@
+export { SimFiles, type SimUpload } from './files.ts';
 export {
   MoonrakerSim,
   type SimHost,

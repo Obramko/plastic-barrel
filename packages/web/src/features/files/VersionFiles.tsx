@@ -25,7 +25,7 @@ export function versionFilesQuery(api: Api, versionId: string) {
 }
 
 /** "12.4 MB", or "9 KB" under a megabyte. */
-function useSize(): (bytes: number) => string {
+export function useSize(): (bytes: number) => string {
   const { t, i18n } = useLingui();
   return (bytes) => {
     if (bytes < 1_000_000) {

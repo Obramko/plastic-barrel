@@ -267,6 +267,10 @@ msgstr "{count, plural, one {# version} other {# versions}}"
 msgid "{count, plural, one {# warning} other {# warnings}}"
 msgstr "{count, plural, one {# warning} other {# warnings}}"
 
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "{count, plural, one {Import # file} other {Import # files}}"
+msgstr "{count, plural, one {Import # file} other {Import # files}}"
+
 #: src/features/production/LinkFilamentsDialog.tsx
 msgid "{count, plural, one {Link # filament} other {Link # filaments}}"
 msgstr "{count, plural, one {Link # filament} other {Link # filaments}}"
@@ -457,6 +461,14 @@ msgstr "{name} comes back without a place and needs a check before it prints on 
 msgid "{name} has no known filament"
 msgstr "{name} has no known filament"
 
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "{name} is no longer on {printerName}."
+msgstr "{name} is no longer on {printerName}."
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "{name} is not a gcode file the manager can read."
+msgstr "{name} is not a gcode file the manager can read."
+
 #: src/features/farm/NextVisit.tsx
 msgid "{name} is on the way since {since}"
 msgstr "{name} is on the way since {since}"
@@ -568,6 +580,14 @@ msgstr "{plate}: version {version} from {slicer}, maps copied"
 msgid "{plate}: version {version}, maps copied"
 msgstr "{plate}: version {version}, maps copied"
 
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "{plateName}, v{versionNumber}"
+msgstr "{plateName}, v{versionNumber}"
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "{plateName}, v{versionNumber}, imported"
+msgstr "{plateName}, v{versionNumber}, imported"
+
 #: src/features/files/VersionFiles.tsx
 msgid "{plateName}, version {number}"
 msgstr "{plateName}, version {number}"
@@ -579,6 +599,18 @@ msgstr "{plateVersions, plural, one {This profile is used by # plate version, on
 #: src/features/printer/panels.tsx
 msgid "{printed} of {estimate}"
 msgstr "{printed} of {estimate}"
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "{printerName} cannot be asked for its files right now."
+msgstr "{printerName} cannot be asked for its files right now."
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "{printerName} did not send {name}."
+msgstr "{printerName} did not send {name}."
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "{printerName} renames the file. Prints started from {printerName}’s screen with the old name will not find it. “Copy there” keeps the old file and puts a copy at the new path instead."
+msgstr "{printerName} renames the file. Prints started from {printerName}’s screen with the old name will not find it. “Copy there” keeps the old file and puts a copy at the new path instead."
 
 #: src/features/locations/LocationsPanel.tsx
 msgid "{printers, plural, one {# printer} other {# printers}}"
@@ -1990,6 +2022,7 @@ msgstr "Can go"
 #: src/features/farm/MoveDialog.tsx
 #: src/features/farm/PlaceDialog.tsx
 #: src/features/files/LinkFileDialog.tsx
+#: src/features/files/PrinterFileBrowser.tsx
 #: src/features/locations/LocationDialog.tsx
 #: src/features/locations/StaffedHoursDialog.tsx
 #: src/features/models/LightsBlock.tsx
@@ -2057,6 +2090,7 @@ msgid "Capacity: {capacity} start-cost units"
 msgstr "Capacity: {capacity} start-cost units"
 
 #: src/features/farm/display.ts
+#: src/features/files/PrinterFileBrowser.tsx
 msgid "Cards"
 msgstr "Cards"
 
@@ -2573,6 +2607,10 @@ msgstr "Copy Monday to every day"
 msgid "Copy the link command"
 msgstr "Copy the link command"
 
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "Copy there"
+msgstr "Copy there"
+
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Copy to all parts"
 msgstr "Copy to all parts"
@@ -2613,6 +2651,10 @@ msgstr "Could not delete the profile."
 #: src/features/files/LinkFileDialog.tsx
 msgid "Could not discard the file."
 msgstr "Could not discard the file."
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "Could not import from {printerName}."
+msgstr "Could not import from {printerName}."
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Could not link the file."
@@ -3659,8 +3701,13 @@ msgid "File:"
 msgstr "File:"
 
 #: src/features/notifications/kinds.tsx
+#: src/features/printer/PrinterDetail.tsx
 msgid "Files"
 msgstr "Files"
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "Files on {printerName}"
+msgstr "Files on {printerName}"
 
 #: src/features/files/FilesNeedingAttention.tsx
 msgid "Files that need attention"
@@ -3705,6 +3752,10 @@ msgstr "Fixed temperature (°C)"
 #: src/features/farm/PlaceDialog.tsx
 msgid "Floor"
 msgstr "Floor"
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "Folder"
+msgstr "Folder"
 
 #: src/features/locations/LocationDialog.tsx
 msgid "Follow the farm’s time zone ({farmZone})"
@@ -3839,6 +3890,7 @@ msgstr "Free space to keep (MiB)"
 msgid "free stock"
 msgstr "free stock"
 
+#: src/features/files/PrinterFileBrowser.tsx
 #: src/features/printer/ConfigHistory.tsx
 #: src/features/schedule/ExceptionsList.tsx
 msgid "From"
@@ -4354,6 +4406,19 @@ msgstr "If you leave without saving, the changes are lost."
 msgid "Import"
 msgstr "Import"
 
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "Import {name}"
+msgstr "Import {name}"
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "Import copies a file into the manager; nothing on {printerName} changes. Each file then opens “Link the file” in turn."
+msgstr "Import copies a file into the manager; nothing on {printerName} changes. Each file then opens “Link the file” in turn."
+
+#: src/features/files/ImportFromPrinter.tsx
+#: src/features/production/PlatesView.tsx
+msgid "Import from a printer"
+msgstr "Import from a printer"
+
 #: src/features/models/OrcaPicker.tsx
 msgid "Imported"
 msgstr "Imported"
@@ -4361,6 +4426,14 @@ msgstr "Imported"
 #: src/features/models/OrcaPicker.tsx
 msgid "Imported {modelsText} with {profilesText}."
 msgstr "Imported {modelsText} with {profilesText}."
+
+#: src/features/files/describe.tsx
+msgid "Imported by {who}, {when}"
+msgstr "Imported by {who}, {when}"
+
+#: src/features/files/describe.tsx
+msgid "Imported from a printer, {when}"
+msgstr "Imported from a printer, {when}"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "Imported: {importedVariants}"
@@ -4744,6 +4817,10 @@ msgstr "Link files to plates"
 msgid "Link the file"
 msgstr "Link the file"
 
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "Link to a plate…"
+msgstr "Link to a plate…"
+
 #: src/features/access/permissions.ts
 msgid "link uploaded files to plates or discard them"
 msgstr "link uploaded files to plates or discard them"
@@ -4782,6 +4859,10 @@ msgstr "Linked: {linkedName}"
 #: src/features/account/TelegramPanel.tsx
 msgid "Links point to {stored}."
 msgstr "Links point to {stored}."
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "List"
+msgstr "List"
 
 #: src/app/LiveIndicator.tsx
 msgid "live"
@@ -5350,6 +5431,7 @@ msgid "More rows"
 msgstr "More rows"
 
 #: src/features/farm/MoveDialog.tsx
+#: src/features/files/PrinterFileBrowser.tsx
 msgid "Move"
 msgstr "Move"
 
@@ -5383,6 +5465,10 @@ msgstr "Move it to"
 #: src/features/access/permissions.ts
 msgid "move printers to the archive and back"
 msgstr "move printers to the archive and back"
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "Move the file on {printerName}?"
+msgstr "Move the file on {printerName}?"
 
 #: src/features/printer/LightControl.tsx
 msgid "Move the mouse or touch the screen to turn it on again."
@@ -6091,6 +6177,7 @@ msgstr "Not known"
 msgid "not known yet"
 msgstr "not known yet"
 
+#: src/features/files/PrinterFileBrowser.tsx
 #: src/features/spools/SpoolPicker.tsx
 msgid "not linked"
 msgstr "not linked"
@@ -6122,6 +6209,10 @@ msgstr "Not started"
 #: src/features/printer/PrinterSettings.tsx
 msgid "not supported"
 msgstr "not supported"
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "Not where the manager would put it:"
+msgstr "Not where the manager would put it:"
 
 #: src/features/production/AddKitsDialog.tsx
 #: src/features/production/LotCorrection.tsx
@@ -6156,6 +6247,10 @@ msgstr "Nothing logged yet: no problems reported and no configuration changes."
 #: src/features/production/OrderDetail.tsx
 msgid "Nothing more is printed for it. Parts its open batches hold go back to free stock."
 msgstr "Nothing more is printed for it. Parts its open batches hold go back to free stock."
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "Nothing on {printerName} changes. Each file then opens “Link the file” in turn."
+msgstr "Nothing on {printerName} changes. Each file then opens “Link the file” in turn."
 
 #: src/features/farm/NextVisit.tsx
 msgid "Nothing to collect"
@@ -7050,6 +7145,10 @@ msgstr "Print in several colours"
 msgid "Print in several colours: {partName}"
 msgstr "Print in several colours: {partName}"
 
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "Print once"
+msgstr "Print once"
+
 #: src/features/files/LinkFileDialog.tsx
 #: src/features/printer/panels.tsx
 msgid "Print time"
@@ -7069,6 +7168,7 @@ msgstr "Printed parts waiting for an order, and parts held for one"
 
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/farm/display.ts
+#: src/features/files/ImportFromPrinter.tsx
 #: src/features/printer/PrinterDetail.tsx
 #: src/features/settings/ExternalServices.tsx
 msgid "Printer"
@@ -7176,6 +7276,10 @@ msgstr "Printers would stand outside the new size. Move them first."
 #: src/features/printer/panels.tsx
 msgid "Printing"
 msgstr "Printing"
+
+#: src/app/api.ts
+msgid "Printing from the manager is off for this printer on this server."
+msgstr "Printing from the manager is off for this printer on this server."
 
 #: src/features/schedule/ExceptionsList.tsx
 msgid "Prints avoid running out this day"
@@ -7353,6 +7457,10 @@ msgstr "Reachable"
 msgid "Read at {at}: {filamentCount} and {spoolCount}. The farm reads it directly; nothing is written to it."
 msgstr "Read at {at}: {filamentCount} and {spoolCount}. The farm reads it directly; nothing is written to it."
 
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "Read from {printerName} at {readAt}"
+msgstr "Read from {printerName} at {readAt}"
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "Read from the file. The filament profile belongs to {profileName}."
 msgstr "Read from the file. The filament profile belongs to {profileName}."
@@ -7364,6 +7472,10 @@ msgstr "Read from the printer just now and shown as it is. Config files may hold
 #: src/features/access/permissions.ts
 msgid "read notifications"
 msgstr "read notifications"
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "Reading the folder…"
+msgstr "Reading the folder…"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "Reading the models from the printer database…"
@@ -8134,6 +8246,10 @@ msgstr "sliced for {slicedFor}, sent through {sentThrough}"
 msgid "Sliced for {slicedFor}, sent through {sentThrough}."
 msgstr "Sliced for {slicedFor}, sent through {sentThrough}."
 
+#: src/features/files/describe.tsx
+msgid "Sliced for {slicedFor}, taken from {takenFrom} ({sentThrough})."
+msgstr "Sliced for {slicedFor}, taken from {takenFrom} ({sentThrough})."
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "Slicer"
 msgstr "Slicer"
@@ -8149,6 +8265,10 @@ msgstr "Slicer address set up. Last file {lastFile}."
 #: src/features/files/SlicerEndpoint.tsx
 msgid "Slicer address set up. No file has come yet."
 msgstr "Slicer address set up. No file has come yet."
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "slicer unknown"
+msgstr "slicer unknown"
 
 #. placeholder {0}: slot.slot
 #: src/features/production/PlateDetail.tsx
@@ -8951,6 +9071,14 @@ msgstr "The file is too large to show here."
 msgid "The file leaves the list and the farm deletes its copy. No plate or version changes."
 msgstr "The file leaves the list and the farm deletes its copy. No plate or version changes."
 
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "The file was not copied."
+msgstr "The file was not copied."
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "The file was not moved."
+msgstr "The file was not moved."
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "The file’s thumbnail"
 msgstr "The file’s thumbnail"
@@ -9053,6 +9181,10 @@ msgstr "The manager owns the light, so it is off when nobody looks."
 #: src/features/settings/lightTexts.ts
 msgid "The manager turns on a light it finds off and off again afterwards, and leaves one the printer turned on."
 msgstr "The manager turns on a light it finds off and off again afterwards, and leaves one the printer turned on."
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "the manager’s folder"
+msgstr "the manager’s folder"
 
 #: src/features/production/FilamentsView.tsx
 msgid "The material starts as the profile’s own. Filaments already linked to this profile are not listed."
@@ -9193,6 +9325,10 @@ msgstr "The printer did not answer. Check that it is on and try again."
 msgid "The printer did not report its lights. Type the name."
 msgstr "The printer did not report its lights. Type the name."
 
+#: src/app/api.ts
+msgid "The printer did not take the file. Try again in a moment."
+msgstr "The printer did not take the file. Try again in a moment."
+
 #: src/features/printer/Cameras.tsx
 msgid "The printer gives no address for this camera."
 msgstr "The printer gives no address for this camera."
@@ -9204,6 +9340,14 @@ msgstr "The printer has no cameras. The light follows every camera it gets."
 #: src/app/api.ts
 msgid "The printer has no known filament yet."
 msgstr "The printer has no known filament yet."
+
+#: src/app/api.ts
+msgid "The printer has this file loaded, so it stays as it is."
+msgstr "The printer has this file loaded, so it stays as it is."
+
+#: src/app/api.ts
+msgid "The printer is printing this file. Try again after the print."
+msgstr "The printer is printing this file. Try again after the print."
 
 #: src/app/api.ts
 msgid "The printer is printing. Archive it when the print is over."
@@ -9775,6 +9919,14 @@ msgstr "This farm’s colours"
 msgid "This file is not waiting any more. Reload the page."
 msgstr "This file is not waiting any more. Reload the page."
 
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "This file is version {versionNumber} of “{plateName}” already."
+msgstr "This file is version {versionNumber} of “{plateName}” already."
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "This folder is empty."
+msgstr "This folder is empty."
+
 #: src/features/settings/SettingLevels.tsx
 msgid "This form sets the farm value."
 msgstr "This form sets the farm value."
@@ -9912,6 +10064,10 @@ msgid "This spool is on another printer."
 msgstr "This spool is on another printer."
 
 #: src/app/api.ts
+msgid "This version has no file for printers."
+msgstr "This version has no file for printers."
+
+#: src/app/api.ts
 msgid "This version has no such file."
 msgstr "This version has no such file."
 
@@ -9982,6 +10138,7 @@ msgstr "Times are in this location’s time zone: {zone}. Rounds and reminders f
 msgid "Times are shown in this zone to everyone who has not chosen their own."
 msgstr "Times are shown in this zone to everyone who has not chosen their own."
 
+#: src/features/files/PrinterFileBrowser.tsx
 #: src/features/printer/ConfigHistory.tsx
 #: src/features/schedule/ExceptionsList.tsx
 msgid "To"
@@ -10090,6 +10247,10 @@ msgstr "Until, date"
 #: src/features/blocks/BlockDialog.tsx
 msgid "Until, time"
 msgstr "Until, time"
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "Up a folder"
+msgstr "Up a folder"
 
 #: src/app/models.ts
 msgid "up to {height} mm high"
@@ -10344,6 +10505,10 @@ msgstr "Version {version} had {0} of them. This file has {count}."
 msgid "Versions"
 msgstr "Versions"
 
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "View"
+msgstr "View"
+
 #: src/features/access/permissions.ts
 msgid "View notifications"
 msgstr "View notifications"
@@ -10375,6 +10540,10 @@ msgstr "waiting {minutes} min"
 #: src/features/blocks/BlocksPage.tsx
 msgid "waits for your start after"
 msgstr "waits for your start after"
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "waits in Files that need attention"
+msgstr "waits in Files that need attention"
 
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Walk down the ranked plates; each step down has to save the threshold on its own."
@@ -10485,6 +10654,10 @@ msgstr "Where new configuration backups are stored"
 #: src/features/settings/texts.ts
 msgid "Where new pictures are stored"
 msgstr "Where new pictures are stored"
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "where the manager puts its files"
+msgstr "where the manager puts its files"
 
 #: src/features/settings/SettingLevels.tsx
 msgid "Where this setting can be set"
@@ -10707,3 +10880,7 @@ msgstr "Your week is saved."
 msgctxt "set for"
 msgid "yourself"
 msgstr "yourself"
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "Zoom {name}"
+msgstr "Zoom {name}"

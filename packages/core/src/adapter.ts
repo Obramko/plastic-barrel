@@ -4,6 +4,7 @@ import type { HostInfo, PrinterFile } from './host.ts';
 import type { ResolvedLight } from './light/light.ts';
 import type { LightDriver } from './light/runner.ts';
 import type { ConnectionState, PrinterSnapshot } from './printer.ts';
+import type { CheckedUploadPath, GcodeEntry, GcodeFolderFile } from './printing/placement.ts';
 import type { TemperatureSeries } from './temperatures.ts';
 
 /** Features a printer may or may not offer; adapters find them by probing the printer (spec 5.2.3). */
@@ -147,6 +148,43 @@ export interface PrinterAdapter {
    * printer does not drive (WLED over HTTP). Every command goes through the adapter's write guard.
    */
   lightDriver?(light: ResolvedLight): LightDriver | null;
+  /**
+   * The files directly in one folder under the printer's `gcodes` root, `''` being the root; none
+   * when the folder does not exist. Rejects with `PrinterFileError` when the printer cannot be asked.
+   * Optional: only adapters of printers that keep files offer it.
+   */
+  gcodeDirectory?(dir: string): Promise<GcodeEntry[]>;
+  /**
+   * One folder under `gcodes` with what the printer read from its files, `''` being the root; one
+   * folder, never the whole tree; empty when the folder does not exist. Rejects with
+   * `PrinterFileError`. Optional, like `gcodeDirectory`.
+   */
+  gcodeFolder?(dir: string): Promise<{ folders: string[]; files: GcodeFolderFile[] }>;
+  /**
+   * Streams a file under `gcodes`, a thumbnail too, without holding it. Rejects with
+   * `PrinterFileError`, `not_found` when the printer lacks it. Optional, like `gcodeDirectory`.
+   */
+  downloadGcode?(path: string): Promise<AsyncIterable<Uint8Array>>;
+  /**
+   * Renames a file the manager recorded to a path `placeFile` checked and answers the entry the
+   * printer then lists. Rejects with `PrinterUploadError`. Optional, like `gcodeDirectory`.
+   */
+  moveGcode?(
+    from: string,
+    to: CheckedUploadPath,
+    recordedPaths: ReadonlySet<string>,
+  ): Promise<GcodeEntry>;
+  /**
+   * Streams a file to a path `placeFile` checked and answers the entry the printer then lists.
+   * `open` is called once per try. Rejects with `PrinterUploadError`. Optional, like `gcodeDirectory`.
+   */
+  uploadGcode?(input: {
+    path: CheckedUploadPath;
+    open: () => AsyncIterable<Uint8Array>;
+    sizeBytes: number;
+    sha256: string;
+    signal?: AbortSignal;
+  }): Promise<GcodeEntry>;
 }
 
 export function emptySnapshot(connection: ConnectionState = 'connecting'): PrinterSnapshot {

@@ -1,0 +1,233 @@
+import { FakeClock } from '@plastic-barrel/core';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeFetch, me, TEST_NOW } from '../../test/fixtures.ts';
+import { renderInApp } from '../../test/render.tsx';
+import { PrinterFileBrowser, type PrinterFileBrowserProps } from './PrinterFileBrowser.tsx';
+
+const LUNA = '00000000-0000-4000-8000-00000000aaaa';
+const PLATE = '00000000-0000-4000-8000-00000000bbbb';
+const VERSION = '00000000-0000-4000-8000-00000000cccc';
+const STAFF = ['files.upload', 'files.confirm', 'prints.start'];
+
+function file(path: string, overrides: Record<string, unknown> = {}) {
+  return {
+    path,
+    name: path.slice(path.lastIndexOf('/') + 1),
+    sizeBytes: 3_200_000,
+    modifiedAt: '2026-11-02T10:00:00.000Z',
+    estimatedTimeS: 3600,
+    slicer: 'OrcaSlicer',
+    nozzleMm: 0.4,
+    bedTempC: 60,
+    recorded: null,
+    adopted: false,
+    wanted: null,
+    thumbnailUrl: null,
+    ...overrides,
+  };
+}
+
+const ROOT = {
+  dir: '',
+  folders: [
+    { name: 'farm', managed: true },
+    { name: 'Cat Café', managed: false },
+  ],
+  files: [
+    file('cat-bell-x6.gcode', {
+      thumbnailUrl: `/api/printers/${LUNA}/gcode-files/thumbnail?path=cat-bell-x6.gcode`,
+    }),
+    file('calibration-cube.gcode'),
+  ],
+};
+const RECORDED = {
+  versionId: VERSION,
+  plateId: PLATE,
+  plateName: 'Wand handles x4',
+  versionNumber: 1,
+};
+const CAFE = {
+  dir: 'Cat Café',
+  folders: [],
+  files: [
+    file('Cat Café/wand-handles.gcode', {
+      recorded: RECORDED,
+      adopted: true,
+      wanted: 'farm/Cat Café/Wand handles x4 v1.gcode',
+    }),
+  ],
+};
+
+function open(options: { permissions?: string[]; props?: Partial<PrinterFileBrowserProps> } = {}) {
+  const fetch = fakeFetch((_method, path, body, query) => {
+    if (path === '/api/auth/me') {
+      return { status: 200, body: me({ permissions: options.permissions ?? STAFF }) };
+    }
+    if (path === `/api/printers/${LUNA}/gcode-files`) {
+      return { status: 200, body: query.get('dir') === 'Cat Café' ? CAFE : ROOT };
+    }
+    if (path === `/api/printers/${LUNA}/gcode-files/import`) {
+      const { paths } = body as { paths: string[] };
+      return {
+        status: 200,
+        body: {
+          results: paths.map((filePath, i) => ({
+            path: filePath,
+            result: { kind: 'waiting', upload: { id: `upload-${i}` } },
+          })),
+        },
+      };
+    }
+    if (path === `/api/printers/${LUNA}/gcode-files/move`) {
+      return { status: 200, body: { path: 'farm/Cat Café/Wand handles x4 v1.gcode' } };
+    }
+    if (path === '/api/uploads') return { status: 200, body: [] };
+    return { status: 404 };
+  });
+  const clock = new FakeClock(TEST_NOW);
+  renderInApp(
+    <PrinterFileBrowser printerId={LUNA} printerName="Luna" mode="manage" {...options.props} />,
+    { fetch, clock },
+  );
+  return { fetch };
+}
+
+const row = (name: string) => screen.findByText(name).then((el) => el.closest('li') as HTMLElement);
+
+beforeEach(() => {
+  localStorage.clear();
+});
+
+describe('PrinterFileBrowser', () => {
+  it('the breadcrumb leads back to gcodes', async () => {
+    const user = userEvent.setup();
+    open();
+    await user.click(await screen.findByRole('button', { name: /Cat Café/ }));
+    await screen.findByText('wand-handles.gcode');
+    await user.click(screen.getByRole('link', { name: 'gcodes' }));
+    expect(await screen.findByText('cat-bell-x6.gcode')).toBeInTheDocument();
+  });
+
+  it('Up a folder leaves the folder', async () => {
+    const user = userEvent.setup();
+    open();
+    await user.click(await screen.findByRole('button', { name: /Cat Café/ }));
+    await user.click(await screen.findByRole('button', { name: 'Up a folder' }));
+    expect(await screen.findByText('cat-bell-x6.gcode')).toBeInTheDocument();
+  });
+
+  it("the manager's folder has its own icon and mark", async () => {
+    open();
+    const farm = await row('farm');
+    expect(within(farm).getByText('the manager’s folder')).toBeInTheDocument();
+    expect(farm.querySelector('[data-folder="managed"]')).not.toBeNull();
+    expect((await row('Cat Café')).querySelector('[data-folder="managed"]')).toBeNull();
+  });
+
+  it('Cards is remembered after a reload', async () => {
+    const user = userEvent.setup();
+    open();
+    await user.click(await screen.findByRole('radio', { name: 'Cards' }));
+    expect(localStorage.getItem('pb.printerFiles.view')).toBe('cards');
+    document.body.innerHTML = '';
+    open();
+    expect(await screen.findByRole('radio', { name: 'Cards' })).toBeChecked();
+  });
+
+  it('the zoom opens the large picture and Escape closes it', async () => {
+    const user = userEvent.setup();
+    open();
+    await user.click(await screen.findByRole('button', { name: 'Zoom cat-bell-x6.gcode' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('img', { name: 'cat-bell-x6.gcode' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('ticking two files and Import opens the dialog for the first', async () => {
+    const user = userEvent.setup();
+    const { fetch } = open();
+    await user.click(await screen.findByRole('checkbox', { name: 'Import cat-bell-x6.gcode' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Import calibration-cube.gcode' }));
+    await user.click(screen.getByRole('button', { name: 'Import 2 files' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'POST',
+        path: `/api/printers/${LUNA}/gcode-files/import`,
+        body: { paths: ['cat-bell-x6.gcode', 'calibration-cube.gcode'] },
+      }),
+    );
+    await waitFor(() =>
+      expect(fetch.calls.some((call) => call.path === '/api/uploads/upload-0')).toBe(true),
+    );
+  });
+
+  it('an unlinked file offers Link to a plate and Print once', async () => {
+    const user = userEvent.setup();
+    const onPrintOnce = vi.fn();
+    open({ props: { onPrintOnce } });
+    const bell = await row('cat-bell-x6.gcode');
+    expect(within(bell).getByText('not linked')).toBeInTheDocument();
+    expect(within(bell).getByRole('button', { name: 'Link to a plate…' })).toBeInTheDocument();
+    await user.click(within(bell).getByRole('button', { name: 'Print once' }));
+    expect(onPrintOnce).toHaveBeenCalledWith({
+      path: 'cat-bell-x6.gcode',
+      sizeBytes: 3_200_000,
+      modifiedAt: '2026-11-02T10:00:00.000Z',
+    });
+  });
+
+  it('a recorded file in pick mode chooses its plate', async () => {
+    const user = userEvent.setup();
+    const onChoosePlate = vi.fn();
+    open({ props: { mode: 'pick', onChoosePlate } });
+    await user.click(await screen.findByRole('button', { name: /Cat Café/ }));
+    await user.click(await screen.findByRole('button', { name: /Wand handles x4, v1/ }));
+    expect(onChoosePlate).toHaveBeenCalledWith(PLATE);
+  });
+
+  it('a misplaced file shows the wanted path with Move and Copy there', async () => {
+    const user = userEvent.setup();
+    open();
+    await user.click(await screen.findByRole('button', { name: /Cat Café/ }));
+    const wand = await row('wand-handles.gcode');
+    expect(wand).toHaveTextContent('Not where the manager would put it:');
+    expect(wand).toHaveTextContent('farm/Cat Café/Wand handles x4 v1.gcode');
+    expect(within(wand).getByRole('button', { name: 'Copy there' })).toBeInTheDocument();
+    expect(within(wand).getByRole('button', { name: 'Move' })).toBeInTheDocument();
+  });
+
+  it('Move asks first', async () => {
+    const user = userEvent.setup();
+    const { fetch } = open();
+    await user.click(await screen.findByRole('button', { name: /Cat Café/ }));
+    const wand = await row('wand-handles.gcode');
+    await user.click(within(wand).getByRole('button', { name: 'Move' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('Prints started from Luna’s screen');
+    expect(fetch.calls.some((call) => call.path.endsWith('/move'))).toBe(false);
+    await user.click(within(dialog).getByRole('button', { name: 'Move' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'POST',
+        path: `/api/printers/${LUNA}/gcode-files/move`,
+        body: { path: 'Cat Café/wand-handles.gcode' },
+      }),
+    );
+  });
+
+  it('a viewer sees no Import, Move, Link to a plate or Print once', async () => {
+    const user = userEvent.setup();
+    open({ permissions: [], props: { onPrintOnce: vi.fn() } });
+    await screen.findByText('cat-bell-x6.gcode');
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Link to a plate…' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Print once' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: /Cat Café/ }));
+    await screen.findByText('wand-handles.gcode');
+    expect(screen.queryByRole('button', { name: 'Move' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Copy there' })).toBeNull();
+  });
+});

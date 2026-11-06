@@ -648,6 +648,11 @@ export class FarmRuntime {
     return entry === undefined ? null : entry.temperatures.read(this.#deps.clock.now(), sinceS);
   }
 
+  /** The printer's adapter, or null for an unknown printer. */
+  adapter(id: string): PrinterAdapter | null {
+    return this.#entries.get(id)?.adapter ?? null;
+  }
+
   /** What the printer's host has reported about itself, or null for an unknown printer. */
   hostInfo(id: string): HostInfo | null {
     return this.#entries.get(id)?.adapter.hostInfo() ?? null;

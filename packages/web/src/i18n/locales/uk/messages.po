@@ -267,6 +267,10 @@ msgstr "{count, plural, one {# версія} few {# версії} many {# вер
 msgid "{count, plural, one {# warning} other {# warnings}}"
 msgstr "{count, plural, one {# попередження} few {# попередження} many {# попереджень} other {# попередження}}"
 
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "{count, plural, one {Import # file} other {Import # files}}"
+msgstr "{count, plural, one {Імпортувати # файл} few {Імпортувати # файли} many {Імпортувати # файлів} other {Імпортувати # файлу}}"
+
 #: src/features/production/LinkFilamentsDialog.tsx
 msgid "{count, plural, one {Link # filament} other {Link # filaments}}"
 msgstr "{count, plural, one {Привʼязати # філамент} few {Привʼязати # філаменти} many {Привʼязати # філаментів} other {Привʼязати # філаменту}}"
@@ -457,6 +461,14 @@ msgstr "{name} повернеться без місця, і перед само�
 msgid "{name} has no known filament"
 msgstr "Для {name} невідомий філамент"
 
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "{name} is no longer on {printerName}."
+msgstr "{name} більше немає на {printerName}."
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "{name} is not a gcode file the manager can read."
+msgstr "{name} не є файлом gcode, який менеджер може прочитати."
+
 #: src/features/farm/NextVisit.tsx
 msgid "{name} is on the way since {since}"
 msgstr "{name} уже в дорозі з {since}"
@@ -568,6 +580,14 @@ msgstr "{plate}: версія {version} з {slicer}, зіставлення ск
 msgid "{plate}: version {version}, maps copied"
 msgstr "{plate}: версія {version}, зіставлення скопійовано"
 
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "{plateName}, v{versionNumber}"
+msgstr "{plateName}, v{versionNumber}"
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "{plateName}, v{versionNumber}, imported"
+msgstr "{plateName}, v{versionNumber}, імпортовано"
+
 #: src/features/files/VersionFiles.tsx
 msgid "{plateName}, version {number}"
 msgstr "{plateName}, версія {number}"
@@ -579,6 +599,18 @@ msgstr "{plateVersions, plural, one {Цей профіль використов�
 #: src/features/printer/panels.tsx
 msgid "{printed} of {estimate}"
 msgstr "{printed} з {estimate}"
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "{printerName} cannot be asked for its files right now."
+msgstr "Зараз не вдається запитати файли в {printerName}."
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "{printerName} did not send {name}."
+msgstr "{printerName} не надіслав {name}."
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "{printerName} renames the file. Prints started from {printerName}’s screen with the old name will not find it. “Copy there” keeps the old file and puts a copy at the new path instead."
+msgstr "{printerName} перейменує файл. Друки, запущені з екрана {printerName} за старою назвою, його не знайдуть. «Скопіювати туди» лишає старий файл і кладе копію за новим шляхом."
 
 #: src/features/locations/LocationsPanel.tsx
 msgid "{printers, plural, one {# printer} other {# printers}}"
@@ -1990,6 +2022,7 @@ msgstr "Можна йти"
 #: src/features/farm/MoveDialog.tsx
 #: src/features/farm/PlaceDialog.tsx
 #: src/features/files/LinkFileDialog.tsx
+#: src/features/files/PrinterFileBrowser.tsx
 #: src/features/locations/LocationDialog.tsx
 #: src/features/locations/StaffedHoursDialog.tsx
 #: src/features/models/LightsBlock.tsx
@@ -2057,6 +2090,7 @@ msgid "Capacity: {capacity} start-cost units"
 msgstr "Потужність: {capacity} од. вартості запуску"
 
 #: src/features/farm/display.ts
+#: src/features/files/PrinterFileBrowser.tsx
 msgid "Cards"
 msgstr "Картки"
 
@@ -2573,6 +2607,10 @@ msgstr "Копіювати понеділок на всі дні"
 msgid "Copy the link command"
 msgstr "Копіювати команду прив’язки"
 
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "Copy there"
+msgstr "Скопіювати туди"
+
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Copy to all parts"
 msgstr "Скопіювати у всі деталі"
@@ -2613,6 +2651,10 @@ msgstr "Не вдалося видалити профіль."
 #: src/features/files/LinkFileDialog.tsx
 msgid "Could not discard the file."
 msgstr "Не вдалося відкинути файл."
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "Could not import from {printerName}."
+msgstr "Не вдалося імпортувати з {printerName}."
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Could not link the file."
@@ -3659,8 +3701,13 @@ msgid "File:"
 msgstr "Файл:"
 
 #: src/features/notifications/kinds.tsx
+#: src/features/printer/PrinterDetail.tsx
 msgid "Files"
 msgstr "Файли"
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "Files on {printerName}"
+msgstr "Файли на {printerName}"
 
 #: src/features/files/FilesNeedingAttention.tsx
 msgid "Files that need attention"
@@ -3705,6 +3752,10 @@ msgstr "Фіксована температура (°C)"
 #: src/features/farm/PlaceDialog.tsx
 msgid "Floor"
 msgstr "Підлога"
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "Folder"
+msgstr "Тека"
 
 #: src/features/locations/LocationDialog.tsx
 msgid "Follow the farm’s time zone ({farmZone})"
@@ -3839,6 +3890,7 @@ msgstr "Скільки вільного місця залишати (МіБ)"
 msgid "free stock"
 msgstr "вільний склад"
 
+#: src/features/files/PrinterFileBrowser.tsx
 #: src/features/printer/ConfigHistory.tsx
 #: src/features/schedule/ExceptionsList.tsx
 msgid "From"
@@ -4354,6 +4406,19 @@ msgstr "Якщо піти без збереження, зміни пропаду
 msgid "Import"
 msgstr "Імпортувати"
 
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "Import {name}"
+msgstr "Імпортувати {name}"
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "Import copies a file into the manager; nothing on {printerName} changes. Each file then opens “Link the file” in turn."
+msgstr "Імпорт копіює файл у менеджер; на {printerName} нічого не змінюється. Потім кожен файл по черзі відкриває «Привʼязати файл»."
+
+#: src/features/files/ImportFromPrinter.tsx
+#: src/features/production/PlatesView.tsx
+msgid "Import from a printer"
+msgstr "Імпортувати з принтера"
+
 #: src/features/models/OrcaPicker.tsx
 msgid "Imported"
 msgstr "Імпортовано"
@@ -4361,6 +4426,14 @@ msgstr "Імпортовано"
 #: src/features/models/OrcaPicker.tsx
 msgid "Imported {modelsText} with {profilesText}."
 msgstr "Імпортовано: {modelsText}, {profilesText}."
+
+#: src/features/files/describe.tsx
+msgid "Imported by {who}, {when}"
+msgstr "Імпортував {who}, {when}"
+
+#: src/features/files/describe.tsx
+msgid "Imported from a printer, {when}"
+msgstr "Імпортовано з принтера, {when}"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "Imported: {importedVariants}"
@@ -4744,6 +4817,10 @@ msgstr "Прив’язувати файли до плит"
 msgid "Link the file"
 msgstr "Прив’язати файл"
 
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "Link to a plate…"
+msgstr "Привʼязати до плити…"
+
 #: src/features/access/permissions.ts
 msgid "link uploaded files to plates or discard them"
 msgstr "прив’язувати завантажені файли до плит або відкидати їх"
@@ -4782,6 +4859,10 @@ msgstr "Прив’язано: {linkedName}"
 #: src/features/account/TelegramPanel.tsx
 msgid "Links point to {stored}."
 msgstr "Посилання ведуть до {stored}."
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "List"
+msgstr "Список"
 
 #: src/app/LiveIndicator.tsx
 msgid "live"
@@ -5350,6 +5431,7 @@ msgid "More rows"
 msgstr "Більше рядів"
 
 #: src/features/farm/MoveDialog.tsx
+#: src/features/files/PrinterFileBrowser.tsx
 msgid "Move"
 msgstr "Перемістити"
 
@@ -5383,6 +5465,10 @@ msgstr "Перевести на"
 #: src/features/access/permissions.ts
 msgid "move printers to the archive and back"
 msgstr "архівування й відновлення принтерів"
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "Move the file on {printerName}?"
+msgstr "Перемістити файл на {printerName}?"
 
 #: src/features/printer/LightControl.tsx
 msgid "Move the mouse or touch the screen to turn it on again."
@@ -6091,6 +6177,7 @@ msgstr "Невідомий"
 msgid "not known yet"
 msgstr "ще не відомо"
 
+#: src/features/files/PrinterFileBrowser.tsx
 #: src/features/spools/SpoolPicker.tsx
 msgid "not linked"
 msgstr "не привʼязана"
@@ -6122,6 +6209,10 @@ msgstr "Не почато"
 #: src/features/printer/PrinterSettings.tsx
 msgid "not supported"
 msgstr "не підтримується"
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "Not where the manager would put it:"
+msgstr "Не там, куди його поклав би менеджер:"
 
 #: src/features/production/AddKitsDialog.tsx
 #: src/features/production/LotCorrection.tsx
@@ -6156,6 +6247,10 @@ msgstr "Поки нічого не записано: ні повідомлень
 #: src/features/production/OrderDetail.tsx
 msgid "Nothing more is printed for it. Parts its open batches hold go back to free stock."
 msgstr "Для нього більше нічого не друкується. Деталі, закріплені за його відкритими партіями, повертаються у вільний склад."
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "Nothing on {printerName} changes. Each file then opens “Link the file” in turn."
+msgstr "На {printerName} нічого не змінюється. Потім кожен файл по черзі відкриває «Привʼязати файл»."
 
 #: src/features/farm/NextVisit.tsx
 msgid "Nothing to collect"
@@ -7050,6 +7145,10 @@ msgstr "Друк у кількох кольорах"
 msgid "Print in several colours: {partName}"
 msgstr "Друк у кількох кольорах: {partName}"
 
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "Print once"
+msgstr "Надрукувати один раз"
+
 #: src/features/files/LinkFileDialog.tsx
 #: src/features/printer/panels.tsx
 msgid "Print time"
@@ -7069,6 +7168,7 @@ msgstr "Надруковані деталі, що чекають на замов
 
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/farm/display.ts
+#: src/features/files/ImportFromPrinter.tsx
 #: src/features/printer/PrinterDetail.tsx
 #: src/features/settings/ExternalServices.tsx
 msgid "Printer"
@@ -7176,6 +7276,10 @@ msgstr "Деякі принтери опиняться поза новим ро�
 #: src/features/printer/panels.tsx
 msgid "Printing"
 msgstr "Друкує"
+
+#: src/app/api.ts
+msgid "Printing from the manager is off for this printer on this server."
+msgstr "Друк із менеджера для цього принтера вимкнений на цьому сервері."
 
 #: src/features/schedule/ExceptionsList.tsx
 msgid "Prints avoid running out this day"
@@ -7353,6 +7457,10 @@ msgstr "Доступний"
 msgid "Read at {at}: {filamentCount} and {spoolCount}. The farm reads it directly; nothing is written to it."
 msgstr "Прочитано о {at}: {filamentCount} і {spoolCount}. Ферма читає його напряму; нічого в нього не пишеться."
 
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "Read from {printerName} at {readAt}"
+msgstr "Прочитано з {printerName} о {readAt}"
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "Read from the file. The filament profile belongs to {profileName}."
 msgstr "Прочитано з файлу. Профіль філаменту належить {profileName}."
@@ -7364,6 +7472,10 @@ msgstr "Щойно прочитано з принтера й показано я
 #: src/features/access/permissions.ts
 msgid "read notifications"
 msgstr "читання сповіщень"
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "Reading the folder…"
+msgstr "Читаємо теку…"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "Reading the models from the printer database…"
@@ -8134,6 +8246,10 @@ msgstr "нарізано для {slicedFor}, надіслано через {sent
 msgid "Sliced for {slicedFor}, sent through {sentThrough}."
 msgstr "Нарізано для {slicedFor}, надіслано через {sentThrough}."
 
+#: src/features/files/describe.tsx
+msgid "Sliced for {slicedFor}, taken from {takenFrom} ({sentThrough})."
+msgstr "Нарізано для {slicedFor}, взято з {takenFrom} ({sentThrough})."
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "Slicer"
 msgstr "Слайсер"
@@ -8149,6 +8265,10 @@ msgstr "Адресу для слайсера налаштовано. Остан�
 #: src/features/files/SlicerEndpoint.tsx
 msgid "Slicer address set up. No file has come yet."
 msgstr "Адресу для слайсера налаштовано. Файлів ще не було."
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "slicer unknown"
+msgstr "слайсер невідомий"
 
 #. placeholder {0}: slot.slot
 #: src/features/production/PlateDetail.tsx
@@ -8951,6 +9071,14 @@ msgstr "Файл завеликий, щоб показати його тут."
 msgid "The file leaves the list and the farm deletes its copy. No plate or version changes."
 msgstr "Файл зникне зі списку, і ферма видалить свою копію. Жодна плита чи версія не зміниться."
 
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "The file was not copied."
+msgstr "Файл не скопійовано."
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "The file was not moved."
+msgstr "Файл не переміщено."
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "The file’s thumbnail"
 msgstr "Мініатюра файлу"
@@ -9053,6 +9181,10 @@ msgstr "Менеджер володіє світлом, тож коли ніхт
 #: src/features/settings/lightTexts.ts
 msgid "The manager turns on a light it finds off and off again afterwards, and leaves one the printer turned on."
 msgstr "Менеджер вмикає світло, яке застає вимкненим, і потім знову вимикає; те, що увімкнув принтер, залишає як є."
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "the manager’s folder"
+msgstr "тека менеджера"
 
 #: src/features/production/FilamentsView.tsx
 msgid "The material starts as the profile’s own. Filaments already linked to this profile are not listed."
@@ -9193,6 +9325,10 @@ msgstr "Принтер не відповів. Перевірте, чи він у
 msgid "The printer did not report its lights. Type the name."
 msgstr "Принтер не повідомив про своє світло. Введіть назву."
 
+#: src/app/api.ts
+msgid "The printer did not take the file. Try again in a moment."
+msgstr "Принтер не прийняв файл. Спробуйте ще раз за хвилину."
+
 #: src/features/printer/Cameras.tsx
 msgid "The printer gives no address for this camera."
 msgstr "Принтер не вказує адреси цієї камери."
@@ -9204,6 +9340,14 @@ msgstr "У принтера немає камер. Світло стосуват
 #: src/app/api.ts
 msgid "The printer has no known filament yet."
 msgstr "Для цього принтера ще не вказано філамент."
+
+#: src/app/api.ts
+msgid "The printer has this file loaded, so it stays as it is."
+msgstr "Принтер тримає цей файл завантаженим, тому він лишається як є."
+
+#: src/app/api.ts
+msgid "The printer is printing this file. Try again after the print."
+msgstr "Принтер друкує цей файл. Спробуйте ще раз після друку."
 
 #: src/app/api.ts
 msgid "The printer is printing. Archive it when the print is over."
@@ -9775,6 +9919,14 @@ msgstr "Кольори ферми"
 msgid "This file is not waiting any more. Reload the page."
 msgstr "Цей файл уже не чекає. Оновіть сторінку."
 
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "This file is version {versionNumber} of “{plateName}” already."
+msgstr "Цей файл уже є версією {versionNumber} плити «{plateName}»."
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "This folder is empty."
+msgstr "Ця тека порожня."
+
 #: src/features/settings/SettingLevels.tsx
 msgid "This form sets the farm value."
 msgstr "Ця форма задає значення ферми."
@@ -9912,6 +10064,10 @@ msgid "This spool is on another printer."
 msgstr "Ця котушка стоїть на іншому принтері."
 
 #: src/app/api.ts
+msgid "This version has no file for printers."
+msgstr "Ця версія не має файлу для принтерів."
+
+#: src/app/api.ts
 msgid "This version has no such file."
 msgstr "У цієї версії немає такого файлу."
 
@@ -9982,6 +10138,7 @@ msgstr "Час вказано за часовим поясом цієї лока
 msgid "Times are shown in this zone to everyone who has not chosen their own."
 msgstr "Час показується в цьому поясі всім, хто не вибрав власний."
 
+#: src/features/files/PrinterFileBrowser.tsx
 #: src/features/printer/ConfigHistory.tsx
 #: src/features/schedule/ExceptionsList.tsx
 msgid "To"
@@ -10090,6 +10247,10 @@ msgstr "До, дата"
 #: src/features/blocks/BlockDialog.tsx
 msgid "Until, time"
 msgstr "До, час"
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "Up a folder"
+msgstr "На рівень вище"
 
 #: src/app/models.ts
 msgid "up to {height} mm high"
@@ -10344,6 +10505,10 @@ msgstr "У версії {version} їх було {0}. У цьому файлі {c
 msgid "Versions"
 msgstr "Версії"
 
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "View"
+msgstr "Вигляд"
+
 #: src/features/access/permissions.ts
 msgid "View notifications"
 msgstr "Переглядати сповіщення"
@@ -10375,6 +10540,10 @@ msgstr "чекає {minutes} хв"
 #: src/features/blocks/BlocksPage.tsx
 msgid "waits for your start after"
 msgstr "після нього чекає вашого старту"
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "waits in Files that need attention"
+msgstr "чекає у «Файли, що чекають»"
 
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Walk down the ranked plates; each step down has to save the threshold on its own."
@@ -10485,6 +10654,10 @@ msgstr "Де зберігати нові резервні копії конфі�
 #: src/features/settings/texts.ts
 msgid "Where new pictures are stored"
 msgstr "Де зберігати нові зображення"
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "where the manager puts its files"
+msgstr "куди менеджер кладе свої файли"
 
 #: src/features/settings/SettingLevels.tsx
 msgid "Where this setting can be set"
@@ -10707,3 +10880,7 @@ msgstr "Ваш тиждень збережено."
 msgctxt "set for"
 msgid "yourself"
 msgstr "себе"
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "Zoom {name}"
+msgstr "Збільшити {name}"

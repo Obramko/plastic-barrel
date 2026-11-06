@@ -148,6 +148,11 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `batch_not_found` | 404 | No batch with that id. |
 | `lot_not_found` | 404 | No stock lot with that id. |
 | `version_not_found` | 404 | No plate version with that id. |
+| `print_writes_off` | 409 | This server may not write to that printer (`PB_PRINT_WRITE_HOSTS`). |
+| `version_without_file` | 409 | The version has no marked file to put on a printer. |
+| `printer_file_in_use` | 409 | The printer has that file loaded and refused to replace it. |
+| `file_printing` | 409 | The printer prints that file now, so it is neither moved nor copied. |
+| `printer_upload_failed` | 502 | The printer could not be reached for the file, or the bytes arrived damaged twice. |
 | `below_closed` | 409 | An order's quantity cannot go below what its closed batches hold. |
 | `stock_off` | 409 | Stock is switched off on this farm (`stockFeature`), so it cannot be corrected or added to. Reading still works. |
 | `batch_closed` | 409 | The batch is closed already. |

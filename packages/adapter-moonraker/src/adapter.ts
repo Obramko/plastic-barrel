@@ -1,8 +1,12 @@
+import { randomUUID } from 'node:crypto';
 import {
   type AdapterEvent,
   type BedMeshReading,
   type Capability,
+  type CheckedUploadPath,
   type ConnectionState,
+  type GcodeEntry,
+  type GcodeFolderFile,
   type HostHealth,
   type HostInfo,
   type KlippyState,
@@ -12,6 +16,7 @@ import {
   type PrinterFile,
   PrinterFileError,
   type PrinterSnapshot,
+  PrinterUploadError,
   type ResolvedLight,
   type SensorReading,
   type SpoolIdentity,
@@ -20,6 +25,7 @@ import {
 } from '@plastic-barrel/core';
 import { createLightDriver, type LightObjects, type LightPort } from './light-driver.ts';
 import {
+  answeredGcodeEntry,
   bedMeshFrom,
   camerasFrom,
   capabilitiesFrom,
@@ -28,6 +34,8 @@ import {
   driverStepper,
   filamentIdFrom,
   filamentSensorName,
+  gcodeEntriesFrom,
+  gcodeFolderFrom,
   heaterKind,
   historyFrom,
   hostFrom,
@@ -71,6 +79,11 @@ export interface MoonrakerOptions {
   pollMs?: number;
   requestTimeoutMs?: number;
   /**
+   * How long an upload may send nothing and hear nothing before it gives up, so a printer gone
+   * silent frees its turn. It is no limit on the whole upload, which may take far longer.
+   */
+  uploadIdleMs?: number;
+  /**
    * How long G-code the manager sends (a light's SET_PIN, SET_LED or macro) may wait for its answer.
    * Klipper runs G-code one command at a time, so a line sent while the bed heats (M190) or a mesh
    * is probed is answered only after that; 20 minutes by default.
@@ -105,10 +118,14 @@ export const READ_ONLY_METHODS = [
 ] as const;
 
 /**
- * The only HTTP requests this adapter makes: `GET` of a file under these paths, a configuration file
- * that someone asked to see. Nothing is ever uploaded or changed.
+ * The `GET` requests this adapter makes: a configuration file that someone asked to see, a gcode file
+ * or thumbnail that someone asked to import or look at. The one other
+ * HTTP request is the guarded upload to `UPLOAD_HTTP_PATH`.
  */
-export const READ_ONLY_HTTP_PATHS = ['/server/files/config/'] as const;
+export const READ_ONLY_HTTP_PATHS = ['/server/files/config/', '/server/files/gcodes/'] as const;
+
+/** Where a file goes to a printer; the only `POST` this adapter makes. */
+const UPLOAD_HTTP_PATH = '/server/files/upload';
 
 type ReadOnlyMethod = (typeof READ_ONLY_METHODS)[number];
 
@@ -188,6 +205,38 @@ export function lightObjectsFrom(
   return result;
 }
 
+/** A multipart form built around the file stream, so its length is known without reading the file. */
+function uploadForm(input: {
+  dir: string;
+  name: string;
+  open: () => AsyncIterable<Uint8Array>;
+  sizeBytes: number;
+  sha256: string;
+}): { contentType: string; contentLength: number; body: AsyncIterable<Uint8Array> } {
+  const boundary = `----pb-${randomUUID()}`;
+  const field = (name: string, value: string) =>
+    `--${boundary}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${value}\r\n`;
+  // Field values travel as they are; only the file name sits in a quoted header parameter.
+  const quoted = input.name.replaceAll('"', '\\"');
+  const head = Buffer.from(
+    field('root', 'gcodes') +
+      (input.dir === '' ? '' : field('path', input.dir)) +
+      field('checksum', input.sha256) +
+      `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${quoted}"\r\n` +
+      'Content-Type: application/octet-stream\r\n\r\n',
+  );
+  const tail = Buffer.from(`\r\n--${boundary}--\r\n`);
+  return {
+    contentType: `multipart/form-data; boundary=${boundary}`,
+    contentLength: head.byteLength + input.sizeBytes + tail.byteLength,
+    body: (async function* () {
+      yield head;
+      yield* input.open();
+      yield tail;
+    })(),
+  };
+}
+
 class MoonrakerAdapter implements PrinterAdapter {
   readonly #config: MoonrakerConfig;
   readonly #userAgent: string;
@@ -195,6 +244,7 @@ class MoonrakerAdapter implements PrinterAdapter {
   readonly #backoffMaxMs: number;
   readonly #pollMs: number;
   readonly #requestTimeoutMs: number;
+  readonly #uploadIdleMs: number;
   readonly #gcodeTimeoutMs: number;
   readonly #livenessMs: number;
   readonly #onRawMessage: ((text: string) => void) | undefined;
@@ -261,6 +311,7 @@ class MoonrakerAdapter implements PrinterAdapter {
     this.#backoffMaxMs = options.backoffMaxMs ?? 30_000;
     this.#pollMs = options.pollMs ?? 2000;
     this.#requestTimeoutMs = options.requestTimeoutMs ?? 10_000;
+    this.#uploadIdleMs = options.uploadIdleMs ?? 120_000;
     this.#gcodeTimeoutMs = options.gcodeTimeoutMs ?? 20 * 60_000;
     this.#livenessMs = options.livenessMs ?? 15_000;
     this.#onRawMessage = options.onRawMessage;
@@ -339,6 +390,158 @@ class MoonrakerAdapter implements PrinterAdapter {
       chunks.push(chunk);
     }
     return Buffer.concat(chunks).toString('utf8');
+  }
+
+  async gcodeDirectory(dir: string): Promise<GcodeEntry[]> {
+    let answer: unknown;
+    try {
+      answer = await this.#call('server.files.get_directory', {
+        path: dir === '' ? 'gcodes' : `gcodes/${dir}`,
+      });
+    } catch (error) {
+      if (error instanceof RpcError && error.code === 404) return [];
+      throw new PrinterFileError('unavailable', `The printer did not list ${dir}: ${error}`);
+    }
+    return gcodeEntriesFrom(answer, dir);
+  }
+
+  async gcodeFolder(dir: string): Promise<{ folders: string[]; files: GcodeFolderFile[] }> {
+    try {
+      const answer = await this.#call('server.files.get_directory', {
+        path: dir === '' ? 'gcodes' : `gcodes/${dir}`,
+        extended: true,
+      });
+      return gcodeFolderFrom(answer, dir);
+    } catch (error) {
+      if (error instanceof RpcError && error.code === 404) return { folders: [], files: [] };
+      throw new PrinterFileError('unavailable', `The printer did not list ${dir}: ${error}`);
+    }
+  }
+
+  async downloadGcode(path: string): Promise<AsyncIterable<Uint8Array>> {
+    const encoded = path.split('/').map(encodeURIComponent).join('/');
+    // The timeout covers the printer's answer; a large file may take far longer to arrive.
+    const answered = new AbortController();
+    const timer = setTimeout(() => answered.abort(), this.#requestTimeoutMs);
+    let response: Response;
+    try {
+      response = await this.#httpGet(`/server/files/gcodes/${encoded}`, answered.signal);
+    } catch (error) {
+      throw new PrinterFileError('unavailable', `The printer did not send ${path}: ${error}`);
+    } finally {
+      clearTimeout(timer);
+    }
+    if (response.status === 404) {
+      await response.body?.cancel();
+      throw new PrinterFileError('not_found', `No file ${path}`);
+    }
+    if (!response.ok || response.body === null) {
+      await response.body?.cancel();
+      throw new PrinterFileError('unavailable', `The printer answered ${response.status}`);
+    }
+    return response.body;
+  }
+
+  async moveGcode(
+    from: string,
+    to: CheckedUploadPath,
+    recordedPaths: ReadonlySet<string>,
+  ): Promise<GcodeEntry> {
+    this.#guard.move(from, to, recordedPaths);
+    if (this.#rpc === null) throw new PrinterUploadError('unavailable', 'Not connected');
+    let answer: unknown;
+    try {
+      answer = await this.#rpc.call('server.files.move', {
+        source: `gcodes/${from}`,
+        dest: `gcodes/${to}`,
+      });
+    } catch (error) {
+      if (error instanceof RpcError && error.code === 403) {
+        throw new PrinterUploadError('in_use', `The printer has ${from} in use`);
+      }
+      throw new PrinterUploadError('unavailable', `The printer did not move ${from}: ${error}`);
+    }
+    // The file has moved, so what the printer answered counts even if it can no longer be asked.
+    return answeredGcodeEntry(answer) ?? this.#listedEntry(to);
+  }
+
+  /** The entry the printer lists for a path it was just given. */
+  async #listedEntry(path: string): Promise<GcodeEntry> {
+    const dir = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
+    let entries: GcodeEntry[];
+    try {
+      entries = await this.gcodeDirectory(dir);
+    } catch (error) {
+      throw new PrinterUploadError('unavailable', `The printer did not list ${dir}: ${error}`);
+    }
+    const entry = entries.find((candidate) => candidate.path === path);
+    if (entry === undefined) {
+      throw new PrinterUploadError('unavailable', `The printer does not list ${path}`);
+    }
+    return entry;
+  }
+
+  async uploadGcode(input: {
+    path: CheckedUploadPath;
+    open: () => AsyncIterable<Uint8Array>;
+    sizeBytes: number;
+    sha256: string;
+    signal?: AbortSignal;
+  }): Promise<GcodeEntry> {
+    const { path } = input;
+    this.#guard.upload(path, 'gcodes', path);
+    const slash = path.lastIndexOf('/');
+    const dir = slash === -1 ? '' : path.slice(0, slash);
+    const form = uploadForm({ ...input, dir, name: path.slice(slash + 1) });
+    const stalled = new AbortController();
+    let idle = setTimeout(() => stalled.abort(), this.#uploadIdleMs);
+    const sent = () => {
+      clearTimeout(idle);
+      idle = setTimeout(() => stalled.abort(), this.#uploadIdleMs);
+    };
+    const body = (async function* () {
+      for await (const chunk of form.body) {
+        sent();
+        yield chunk;
+      }
+      sent();
+    })();
+    const signals = input.signal === undefined ? [stalled.signal] : [stalled.signal, input.signal];
+    let response: Response;
+    let answer: unknown;
+    try {
+      if (this.#stopped) throw new RpcError(-1, 'Not connected');
+      const url = new URL(this.#config.baseUrl);
+      url.pathname = `${url.pathname.replace(/\/$/, '')}${UPLOAD_HTTP_PATH}`;
+      response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'User-Agent': this.#userAgent,
+          'Content-Type': form.contentType,
+          'Content-Length': String(form.contentLength),
+          ...(this.#config.apiKey === null ? {} : { 'X-Api-Key': this.#config.apiKey }),
+        },
+        body: ReadableStream.from(body),
+        duplex: 'half',
+        signal: AbortSignal.any(signals),
+      } as RequestInit);
+      answer = await response.json().catch(() => null);
+    } catch (error) {
+      throw new PrinterUploadError('unavailable', `The printer did not take ${path}: ${error}`);
+    } finally {
+      clearTimeout(idle);
+    }
+    if (response.status === 403) {
+      throw new PrinterUploadError('in_use', `The printer has ${path} in use`);
+    }
+    if (response.status === 422) {
+      throw new PrinterUploadError('checksum', `The printer got other bytes for ${path}`);
+    }
+    if (!response.ok) {
+      throw new PrinterUploadError('unavailable', `The printer answered ${response.status}`);
+    }
+    // The file is there, so what the printer answered counts even if it can no longer be asked.
+    return answeredGcodeEntry(answer) ?? this.#listedEntry(path);
   }
 
   async bedMesh(): Promise<BedMeshReading | null> {
@@ -520,7 +723,7 @@ class MoonrakerAdapter implements PrinterAdapter {
   }
 
   /** Sends the one kind of HTTP request this adapter makes (`READ_ONLY_HTTP_PATHS`). */
-  #httpGet(path: string): Promise<Response> {
+  #httpGet(path: string, signal?: AbortSignal): Promise<Response> {
     if (
       !READ_ONLY_HTTP_PATHS.some((prefix) => path.startsWith(prefix)) ||
       path.split('/').some((part) => part === '..' || part === '.')
@@ -536,7 +739,7 @@ class MoonrakerAdapter implements PrinterAdapter {
         'User-Agent': this.#userAgent,
         ...(this.#config.apiKey === null ? {} : { 'X-Api-Key': this.#config.apiKey }),
       },
-      signal: AbortSignal.timeout(this.#requestTimeoutMs),
+      signal: signal ?? AbortSignal.timeout(this.#requestTimeoutMs),
     });
   }
 

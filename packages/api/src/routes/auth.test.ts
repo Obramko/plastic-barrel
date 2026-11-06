@@ -100,6 +100,7 @@ describe('access control', () => {
       places: t.places,
       uploads: t.uploads,
       plateFiles: t.plateFiles,
+      printerFiles: t.printerFiles,
       slicerEndpoints: t.slicerEndpoints,
       locations: t.locations,
       powerSources: t.powerSources,

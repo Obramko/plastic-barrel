@@ -1,4 +1,9 @@
-import { ChevronRight, Upload as UploadIcon, WarningAlt } from '@carbon/icons-react';
+import {
+  ChevronRight,
+  DocumentImport,
+  Upload as UploadIcon,
+  WarningAlt,
+} from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
@@ -8,8 +13,10 @@ import { profilesQuery } from '../../app/models.ts';
 import { PageHeader } from '../../app/PageHeader.tsx';
 import { useMe } from '../../app/session.ts';
 import { Alert } from '../../ui/Alert.tsx';
+import { Button } from '../../ui/Button.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
 import { FilesNeedingAttention } from '../files/FilesNeedingAttention.tsx';
+import { ImportFromPrinter } from '../files/ImportFromPrinter.tsx';
 import { LinkFileDialog } from '../files/LinkFileDialog.tsx';
 import {
   AlreadyDialog,
@@ -46,6 +53,7 @@ export function PlatesView({ linkId = null }: { linkId?: string | null }) {
   const navigate = useNavigate();
   const canUpload = me?.permissions.includes('files.upload') ?? false;
   const canConfirm = me?.permissions.includes('files.confirm') ?? false;
+  const [importing, setImporting] = useState(false);
   const openLink = (id: string | null) =>
     void navigate({ to: '/plates', search: id === null ? {} : { link: id } });
   const uploads = useFileUploads((id) => openLink(id));
@@ -71,10 +79,18 @@ export function PlatesView({ linkId = null }: { linkId?: string | null }) {
         }
         actions={
           canUpload && (
-            <UploadButton
-              isPending={uploads.sending}
-              onFiles={(files) => void uploads.send(files)}
-            />
+            <div className="flex flex-wrap gap-2">
+              {canConfirm && (
+                <Button onPress={() => setImporting(true)}>
+                  <DocumentImport size={16} aria-hidden="true" />
+                  <Trans>Import from a printer</Trans>
+                </Button>
+              )}
+              <UploadButton
+                isPending={uploads.sending}
+                onFiles={(files) => void uploads.send(files)}
+              />
+            </div>
           )
         }
       />
@@ -187,6 +203,7 @@ export function PlatesView({ linkId = null }: { linkId?: string | null }) {
           }}
         />
       )}
+      {importing && <ImportFromPrinter onClose={() => setImporting(false)} />}
       <AlreadyDialog
         already={uploads.already}
         thumbnailUrl={null}

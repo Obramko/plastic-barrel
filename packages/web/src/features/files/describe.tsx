@@ -62,6 +62,8 @@ export function useOrigin(): (
         ? t`From the slicer, ${when}`
         : t`From the slicer, through the ${through} address, ${when}`;
     }
+    if (upload.source === 'printer')
+      return who === '' ? t`Imported from a printer, ${when}` : t`Imported by ${who}, ${when}`;
     if (upload.source === 'api')
       return who === ''
         ? t`Sent through the API, ${when}`
@@ -76,8 +78,10 @@ export function useSummary(): (upload: Upload, plateName: string | null) => stri
   return (upload, plateName) => {
     const { mismatch } = upload.proposal;
     if (mismatch !== null) {
-      const { slicedFor, sentThrough } = mismatch;
-      return t`Sliced for ${slicedFor}, sent through ${sentThrough}.`;
+      const { slicedFor, sentThrough, takenFrom } = mismatch;
+      return takenFrom === undefined
+        ? t`Sliced for ${slicedFor}, sent through ${sentThrough}.`
+        : t`Sliced for ${slicedFor}, taken from ${takenFrom} (${sentThrough}).`;
     }
     if (upload.reasons.includes('unknown_slicer'))
       return t`The file does not say which slicer made it.`;

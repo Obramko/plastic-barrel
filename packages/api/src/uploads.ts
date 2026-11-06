@@ -74,11 +74,13 @@ export type ReceiveResult =
 /** Where a file came from and who sent it. */
 export interface ReceiveMeta {
   name: string;
-  source: 'browser' | 'api' | 'slicer';
+  source: 'browser' | 'api' | 'slicer' | 'printer';
   by: string | null;
   /** The slicer endpoint it came through, with its printer profile; null for the browser and the API. */
   endpoint: { id: string | null; profileId: string } | null;
   printRequested?: boolean;
+  /** The printer and path of a file imported from a printer, whose profile is the `endpoint`'s (R16). */
+  printer?: { id: string; name: string; path: string };
 }
 
 /** A confirmation that does not fit its upload, such as an object map for other objects. */
@@ -105,6 +107,13 @@ export interface UploadDeps {
   accounts: AccountRepository;
   farm: Pick<FarmRuntime, 'announce'>;
   hooks: FarmHooks;
+  /** Records a confirmed file on the printer it was imported from (R16). */
+  adoptFile?: (input: {
+    printerId: string;
+    path: string;
+    versionId: string;
+    sha256: string;
+  }) => Promise<void>;
   /** Told when an `uploadChanged` listener fails; the change itself stands. */
   onHookError?: (error: unknown, tap: string) => void;
 }
@@ -150,11 +159,12 @@ export class UploadService {
     }
     const analysis = await this.#analyse(file);
     const candidates = await this.#candidates();
-    const { profileId, mismatch } = matchProfile(
-      analysis,
-      candidates,
-      meta.endpoint?.profileId ?? null,
-    );
+    const matched = matchProfile(analysis, candidates, meta.endpoint?.profileId ?? null);
+    const { profileId } = matched;
+    const mismatch =
+      matched.mismatch !== null && meta.printer !== undefined
+        ? { ...matched.mismatch, takenFrom: meta.printer.name }
+        : matched.mismatch;
     if (profileId !== null) await this.#createFilamentProfiles(analysis, profileId);
     // A file sliced for another profile than its endpoint's may be linked to its own profile.
     const own = mismatch === null ? null : matchProfile(analysis, candidates, null).profileId;
@@ -193,6 +203,8 @@ export class UploadService {
       source: meta.source,
       sentBy: meta.by,
       slicerEndpointId: meta.endpoint?.id ?? null,
+      sourcePrinterId: meta.printer?.id ?? null,
+      sourcePath: meta.printer?.path ?? null,
       sha256: file.sha256,
       thumbnailSha256: await this.#storeThumbnail(analysis),
       printRequested: meta.printRequested ?? false,
@@ -355,6 +367,16 @@ export class UploadService {
       await uploads.markConfirmed(trx, upload.id, versionId, by);
       return { ...stored, hasFile: true };
     });
+    if (upload.sourcePrinterId !== null && upload.sourcePath !== null) {
+      await this.#deps
+        .adoptFile?.({
+          printerId: upload.sourcePrinterId,
+          path: upload.sourcePath,
+          versionId: version.id,
+          sha256: upload.sha256,
+        })
+        .catch((error: unknown) => this.#deps.onHookError?.(error, 'adoptFile'));
+    }
     await this.#announceWaiting();
     return version;
   }

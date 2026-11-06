@@ -243,6 +243,17 @@ export interface SlicerEndpointsTable {
   last_file_at: Date | null;
 }
 
+export interface PrinterFilesTable {
+  printer_id: string;
+  path: string;
+  version_id: string | null;
+  sha256: string;
+  size_bytes: ColumnType<string, number, number>;
+  modified_at: Date;
+  uploaded_at: Date;
+  origin: Generated<string>;
+}
+
 export interface PlateVersionFilesTable {
   version_id: string;
   role: string;
@@ -676,6 +687,7 @@ export interface Database {
   plate_version_files: PlateVersionFilesTable;
   plate_version_objects: PlateVersionObjectsTable;
   slicer_endpoints: SlicerEndpointsTable;
+  printer_files: PrinterFilesTable;
   queues: QueuesTable;
   orders: OrdersTable;
   order_parts: OrderPartsTable;

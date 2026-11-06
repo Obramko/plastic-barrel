@@ -24,7 +24,12 @@ export interface UploadProposal {
   newPlateName: string;
   /** One entry per object, in file order: its part, or null with a name for a new part or "not a part". */
   objectMap: Array<{ object: string; partId: string | null; newPartName: string | null }>;
-  mismatch: { slicedFor: string; sentThrough: string } | null;
+  mismatch: {
+    slicedFor: string;
+    sentThrough: string;
+    /** The printer the file was imported from; absent for a file that came any other way. */
+    takenFrom?: string;
+  } | null;
 }
 
 /** The analysis without the thumbnail's bytes, as an upload stores it. */

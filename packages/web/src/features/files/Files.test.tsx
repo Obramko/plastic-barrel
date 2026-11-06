@@ -296,6 +296,23 @@ describe('files that need attention and linking a file', () => {
     expect(screen.getByText('other printer profile')).toBeVisible();
   });
 
+  it('a file imported from a printer says which printer it came from', async () => {
+    const imported = upload(UPLOAD, 4, {
+      source: 'printer',
+      sentByName: 'whiskers',
+      reasons: ['profile_mismatch'],
+      proposal: {
+        ...upload(UPLOAD, 4).proposal,
+        mismatch: { slicedFor: 'Kitten Mini 0.6', sentThrough: 'Cat Tower 0.4', takenFrom: 'Luna' },
+      },
+    });
+    renderAt('/plates', serve({ waiting: [imported] }));
+    expect(
+      await screen.findByText('Sliced for Kitten Mini 0.6, taken from Luna (Cat Tower 0.4).'),
+    ).toBeVisible();
+    expect(screen.getByText(/^Imported by whiskers/)).toBeVisible();
+  });
+
   it('the badge counts waiting uploads for a confirmer only', async () => {
     const waiting = [upload(UPLOAD, 4), upload(SLICED, 5)];
     const { unmount } = renderAt('/plates', serve({ waiting }));

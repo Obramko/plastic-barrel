@@ -1,0 +1,99 @@
+/** A path under a printer's `gcodes` root that `placeFile` has checked; nothing else makes one. */
+export type CheckedUploadPath = string & { readonly checked: unique symbol };
+
+/** One file in a printer's `gcodes` root, the path relative to it. */
+export interface GcodeEntry {
+  path: string;
+  sizeBytes: number;
+  modifiedAt: Date;
+}
+
+/** A file as the printer describes it: what it read from the file, null where it knows nothing. */
+export interface GcodeFolderFile extends GcodeEntry {
+  estimatedTimeS: number | null;
+  slicer: string | null;
+  nozzleMm: number | null;
+  bedTempC: number | null;
+  /** The file's largest thumbnail, as a path under `gcodes`. */
+  thumbnailPath: string | null;
+}
+
+/** A file the manager put on a printer, or took over from it. */
+export interface PrinterFileRecord {
+  path: string;
+  /** The version the file holds; null once that version is gone. */
+  versionId: string | null;
+  plateId: string | null;
+  sha256: string;
+  sizeBytes: number;
+  modifiedAt: Date;
+  /** `adopted`: a file already on the printer that the manager took over (R16). */
+  origin: 'uploaded' | 'adopted';
+}
+
+export type Placement =
+  | { kind: 'present'; path: string }
+  | { kind: 'upload'; path: CheckedUploadPath; replaces: string | null };
+
+/** Whether the printer still lists a recorded file as the manager left it (M2b spec 3.2). */
+export function sameEntry(record: PrinterFileRecord, entry: GcodeEntry | undefined): boolean {
+  if (entry === undefined || entry.sizeBytes !== record.sizeBytes) return false;
+  const seconds = (at: Date) => Math.floor(at.getTime() / 1000);
+  return seconds(entry.modifiedAt) === seconds(record.modifiedAt);
+}
+
+/** `path` with text added before its `.gcode`. */
+function withSuffix(path: string, suffix: string): string {
+  const stem = path.replace(/\.gcode$/, '');
+  return `${stem}${suffix}.gcode`;
+}
+
+/**
+ * Decides where a version's file goes on a printer (M2b spec 3.2, R7). `listing` holds the target
+ * folder and the folders of this version's records; `busyPath` is the file printing or paused.
+ */
+export function placeFile(input: {
+  /** `printerPath(...)` with `.gcode`. */
+  wanted: string;
+  version: { id: string; plateId: string; number: number; sha256: string };
+  templateHasVersion: boolean;
+  listing: GcodeEntry[];
+  /** Every record on this printer. */
+  records: PrinterFileRecord[];
+  busyPath: string | null;
+}): Placement {
+  const { wanted, version, listing, records, busyPath } = input;
+  const entries = new Map(listing.map((entry) => [entry.path, entry]));
+  // The version first, at any path, so a changed template never uploads a file the printer has.
+  const ownCopies = records.filter(
+    (record) => record.versionId === version.id && sameEntry(record, entries.get(record.path)),
+  );
+  const copy = ownCopies.find((record) => record.origin === 'uploaded') ?? ownCopies[0];
+  if (copy !== undefined) return { kind: 'present', path: copy.path };
+
+  const checked = (path: string, replaces: string | null): Placement => ({
+    kind: 'upload',
+    path: path as CheckedUploadPath,
+    replaces,
+  });
+  const entry = entries.get(wanted);
+  if (entry === undefined) return checked(wanted, null);
+  const record = records.find((candidate) => candidate.path === wanted);
+  const own = record !== undefined && sameEntry(record, entry);
+  const samePlate = own && record.plateId === version.plateId;
+  if (samePlate && wanted !== busyPath) return checked(wanted, wanted);
+
+  // Rule 4 needs the version only when the template gave none; rule 5 always tries it.
+  const versioned = ` v${version.number}`;
+  const hash = `-${version.sha256.slice(0, 8)}`;
+  const names =
+    samePlate && input.templateHasVersion
+      ? [withSuffix(wanted, hash)]
+      : [withSuffix(wanted, versioned), withSuffix(wanted, `${versioned}${hash}`)];
+  const free = names.find((name) => !entries.has(name));
+  if (free !== undefined) return checked(free, null);
+  for (let n = 2; ; n++) {
+    const name = withSuffix(names.at(-1) as string, `-${n}`);
+    if (!entries.has(name)) return checked(name, null);
+  }
+}

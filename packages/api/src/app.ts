@@ -39,6 +39,7 @@ import {
   type PlateUploadRepository,
   type PowerSourceRepository,
   type PrintBlockRepository,
+  type PrinterFileRepository,
   type PrinterLogRepository,
   type PrinterModelRepository,
   type PrinterRepository,
@@ -62,6 +63,7 @@ import { NotificationChanges } from './notification-changes.ts';
 import { announceTouched } from './order-events.ts';
 import type { PermissionRegistry } from './permissions.ts';
 import { PrintBlocks } from './print-blocks.ts';
+import { PrinterFileService } from './printer-files.ts';
 import { holdAudience } from './recipients.ts';
 import { archiveRoutes } from './routes/archive.ts';
 import { authRoutes } from './routes/auth.ts';
@@ -88,7 +90,9 @@ import { plateRoutes } from './routes/plates.ts';
 import { powerSourceRoutes } from './routes/power-sources.ts';
 import { presenceRoutes } from './routes/presence.ts';
 import { printBlockRoutes } from './routes/print-blocks.ts';
+import { printerGcodeFileRoutes } from './routes/printer-gcode-files.ts';
 import { printerModelRoutes } from './routes/printer-models.ts';
+import { printerPathRoutes } from './routes/printer-path.ts';
 import { printerRoutes } from './routes/printers.ts';
 import { productRoutes } from './routes/products.ts';
 import { queueRoutes } from './routes/queues.ts';
@@ -142,6 +146,9 @@ export interface AppDeps {
   uploads: PlateUploadRepository;
   /** The files and objects of plate versions (M2b spec 2.5). */
   plateFiles: PlateFileRepository;
+  printerFiles: PrinterFileRepository;
+  /** The printer hosts that may receive a file or a print command; null or left out means all (R1). */
+  printWriteHosts?: string[] | null;
   /** The slicer endpoints of printer profiles (M2b spec 2.6). */
   slicerEndpoints: SlicerEndpointRepository;
   /** Named colours and filament profiles with their Spoolman filaments (M2a spec 2.4). */
@@ -328,8 +335,19 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const backups = await startConfigBackups(app, deps, settings);
   registerUploadParsers(app, IMAGE_MEDIA_TYPES);
   registerUploadParsers(app, GCODE_MEDIA_TYPES, { multipart: false });
+  const printWriteHosts = deps.printWriteHosts ?? null;
+  const printerFileService = new PrinterFileService({
+    ...deps,
+    adapters: (id) => deps.farm.adapter(id),
+    writesAllowed: async (id) => {
+      if (printWriteHosts === null) return true;
+      const printer = await deps.printers.get(id);
+      return printer !== null && printWriteHosts.includes(new URL(printer.baseUrl).hostname);
+    },
+  });
   const uploadService = new UploadService({
     ...deps,
+    adoptFile: (input) => printerFileService.adopt(input),
     onHookError: (error, tap) => app.log.warn({ err: error, tap }, 'uploadChanged listener failed'),
   });
   const blocks = new PrintBlocks({
@@ -369,6 +387,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   roleRoutes(app, { ...deps, accountChanges });
   tokenRoutes(app, { ...deps, accountChanges });
   permissionRoutes(app, { permissions: deps.permissions });
+  printerPathRoutes(app, { ...deps, printerFileService });
+  printerGcodeFileRoutes(app, { ...deps, printerFileService, uploadService });
   printerRoutes(app, { ...deps, blocks });
   archiveRoutes(app, { ...deps, blocks });
   bedMeasurementRoutes(app, deps);

@@ -13,7 +13,7 @@ export function PrinterPage() {
       tab={tab ?? 'overview'}
       // Switching tabs replaces the address, so Back leaves the printer instead of the tab.
       onTabChange={(next) =>
-        void navigate({ search: next === 'system' ? { tab: 'system' } : {}, replace: true })
+        void navigate({ search: next === 'overview' ? {} : { tab: next }, replace: true })
       }
     />
   );

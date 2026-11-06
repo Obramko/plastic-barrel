@@ -1,3 +1,4 @@
+import type { Readable } from 'node:stream';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import { effectiveSettings } from '@plastic-barrel/core';
 import {
@@ -17,6 +18,7 @@ import {
   type PlateUploadRepository,
   type PrinterModelRepository,
   type SettingsRepository,
+  type StoredFile,
 } from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import Type from 'typebox';
@@ -78,6 +80,33 @@ export async function receiveGcode(
   }
 }
 
+/**
+ * Stores bytes as a gcode file under the farm's size limit; a refusal answers its code, the one
+ * `sendGcodeError` would send, instead of throwing.
+ */
+export async function storeGcode(
+  deps: Pick<UploadRouteDeps, 'files' | 'settings'>,
+  source: Readable,
+): Promise<{ file: StoredFile } | { refused: string }> {
+  let refusal: GcodeRefusal | null = null;
+  const kind: FileKind = {
+    ...GCODE_KIND,
+    detect: (head) => {
+      refusal = gcodeRefusal(head);
+      return refusal === null ? 'text/x-gcode' : null;
+    },
+  };
+  const maxBytes = effectiveSettings(await deps.settings.farm(), {}).gcodeMaxMiB * MIB;
+  try {
+    return { file: await deps.files.put(source, kind, { maxBytes }) };
+  } catch (error) {
+    if (!(error instanceof FileStorageError)) throw error;
+    return {
+      refused: error.code === 'file_type_not_allowed' ? (refusal ?? 'not_gcode') : error.code,
+    };
+  }
+}
+
 /** Answers a refused gcode file: 415 with why it is not gcode, else the storage's own answer. */
 export function sendGcodeError(
   reply: FastifyReply,
@@ -107,7 +136,13 @@ const Reason = Type.Union(
   { description: 'Why it waits for a person.' },
 );
 const Mismatch = Type.Object(
-  { slicedFor: Type.String(), sentThrough: Type.String() },
+  {
+    slicedFor: Type.String(),
+    sentThrough: Type.String(),
+    takenFrom: Type.Optional(
+      Type.String({ description: 'The printer the file was imported from.' }),
+    ),
+  },
   {
     description: 'The printer the file names and the profile it came through, when they disagree.',
   },
@@ -254,7 +289,7 @@ const VersionWithPlate = Type.Intersect([
   Type.Object({ plateId: Uuid, plateName: Type.String() }),
 ]);
 
-const ResultSchema = Type.Union(
+export const ReceiveResultSchema = Type.Union(
   [
     Type.Object({ kind: Type.Literal('waiting'), upload: UploadSchema }),
     Type.Object({
@@ -439,7 +474,7 @@ export function uploadRoutes(app: FastifyInstance, deps: UploadRouteDeps): void 
           ]),
         },
         response: {
-          201: Type.Object({ result: ResultSchema }),
+          201: Type.Object({ result: ReceiveResultSchema }),
           400: ErrorBody,
           413: ErrorBody,
           415: ErrorBody,

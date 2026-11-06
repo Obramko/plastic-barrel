@@ -1,3 +1,4 @@
+import type { CheckedUploadPath } from '@plastic-barrel/core';
 import { describe, expect, it } from 'vitest';
 import {
   createWriteGuard,
@@ -127,16 +128,55 @@ describe('the write guard', () => {
     ).toThrow(WriteRefusedError);
   });
 
+  const checked = (path: string) => path as CheckedUploadPath;
+
   it('an upload outside gcodes is refused', () => {
-    expect(() => guard.upload('plastic-barrel/wand-handles-x4.gcode', 'gcodes')).not.toThrow();
-    expect(() => guard.upload('plastic-barrel/wand-handles-x4.gcode', 'config')).toThrow(
+    const path = 'Cat Café/wand-handles-x4.gcode';
+    expect(() => guard.upload(path, 'gcodes', checked(path))).not.toThrow();
+    expect(() => guard.upload(path, 'config', checked(path))).toThrow(WriteRefusedError);
+  });
+
+  it('an upload to a path nobody checked is refused', () => {
+    expect(() => guard.upload('printer.gcode', 'gcodes', checked('wand.gcode'))).toThrow(
       WriteRefusedError,
     );
-    expect(() => guard.upload('wand-handles-x4.gcode', 'gcodes')).toThrow(WriteRefusedError);
-    expect(() => guard.upload('plastic-barrel/../printer.cfg', 'gcodes')).toThrow(
+  });
+
+  it('an upload with .. or an empty segment is refused', () => {
+    for (const path of ['../printer.cfg', 'farm//wand.gcode', 'farm/./wand.gcode', '/wand.gcode']) {
+      expect(() => guard.upload(path, 'gcodes', checked(path))).toThrow(WriteRefusedError);
+    }
+    expect(() => guard.upload('farm\\wand.gcode', 'gcodes', checked('farm\\wand.gcode'))).toThrow(
       WriteRefusedError,
     );
-    expect(() => guard.upload('plastic-barrel/', 'gcodes')).toThrow(WriteRefusedError);
+    expect(() => guard.upload('', 'gcodes', checked(''))).toThrow(WriteRefusedError);
+  });
+
+  it('a move goes from a recorded path to a checked one under gcodes', () => {
+    const recorded = new Set(['wand.gcode']);
+    expect(() => guard.move('wand.gcode', checked('farm/wand.gcode'), recorded)).not.toThrow();
+  });
+
+  it('the guard refuses a move of a path the manager never recorded', () => {
+    expect(() => guard.move('printer.gcode', checked('a.gcode'), new Set(['wand.gcode']))).toThrow(
+      WriteRefusedError,
+    );
+  });
+
+  it('a move to .. or an empty segment is refused', () => {
+    const recorded = new Set(['wand.gcode']);
+    expect(() => guard.move('wand.gcode', checked('../printer.cfg'), recorded)).toThrow(
+      WriteRefusedError,
+    );
+    expect(() => guard.move('wand.gcode', checked('farm//a.gcode'), recorded)).toThrow(
+      WriteRefusedError,
+    );
+  });
+
+  it('server.files.move is refused as a plain call', () => {
+    expect(() => guard.rpc('server.files.move', { source: 'a', dest: 'b' })).toThrow(
+      WriteRefusedError,
+    );
   });
 });
 

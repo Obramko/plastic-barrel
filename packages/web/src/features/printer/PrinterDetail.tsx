@@ -18,6 +18,7 @@ import { ArchiveDialog } from '../archive/ArchiveDialog.tsx';
 import { NoPrinterAccess } from '../farm/NoPrinterAccess.tsx';
 import { formatCell, shortCell } from '../farm/position.ts';
 import { useOfflineReason, useOutOfServiceLook, usePrinterLook } from '../farm/states.tsx';
+import { PrinterFileBrowser } from '../files/PrinterFileBrowser.tsx';
 import { BedLevelPanel } from './BedLevelPanel.tsx';
 import { Cameras } from './Cameras.tsx';
 import { ConfigFilesPanel } from './ConfigFiles.tsx';
@@ -200,12 +201,17 @@ export function PrinterDetail({ printerId, tab, onTabChange }: PrinterDetailProp
       )}
       <Tabs
         selectedKey={currentTab}
-        onSelectionChange={(key) => changeTab(key === 'system' ? 'system' : 'overview')}
+        onSelectionChange={(key) =>
+          changeTab(key === 'overview' ? 'overview' : (key as PrinterTab))
+        }
         className="flex min-w-0 flex-col gap-6"
       >
         <TabList aria-label={t`Printer page`} className={PAGE_TAB_LIST_CLASS}>
           <Tab id="overview" className={PAGE_TAB_CLASS}>
             <Trans>Overview</Trans>
+          </Tab>
+          <Tab id="files" className={PAGE_TAB_CLASS}>
+            <Trans>Files</Trans>
           </Tab>
           <Tab id="system" className={PAGE_TAB_CLASS}>
             <Trans>System</Trans>
@@ -228,6 +234,9 @@ export function PrinterDetail({ printerId, tab, onTabChange }: PrinterDetailProp
             </div>
             <TemperaturePanel printer={printer} canOperate={canOperate} />
             <BedLevelPanel printer={printer} />
+          </TabPanel>
+          <TabPanel id="files" className={PAGE_TAB_PANEL_CLASS}>
+            <PrinterFileBrowser printerId={printer.id} printerName={printer.name} mode="manage" />
           </TabPanel>
           {/* What the printer's software and host say about themselves, seldom needed. */}
           <TabPanel id="system" className={PAGE_TAB_PANEL_CLASS}>

@@ -1,3 +1,4 @@
+import type { CheckedUploadPath } from '@plastic-barrel/core';
 import { READ_ONLY_METHODS } from './adapter.ts';
 
 /**
@@ -92,12 +93,17 @@ export interface WriteGuard {
    * `gcode`.
    */
   rpc(method: string, params: unknown, printer?: GuardedPrinter): void;
-  /** Uploads go to the `gcodes` root, under the manager's own folder, and nowhere else. */
-  upload(path: string, root: string): void;
+  /**
+   * Uploads go to the `gcodes` root, to the path `placeFile` has just checked and nowhere else, with
+   * no `..`, `.` or empty segment and no backslash.
+   */
+  upload(path: string, root: string, checked: CheckedUploadPath): void;
+  /**
+   * A move inside `gcodes`, from a path the manager recorded to a path `placeFile` has just checked.
+   * `server.files.move` goes through here and never through `rpc`.
+   */
+  move(from: string, to: CheckedUploadPath, recordedPaths: ReadonlySet<string>): void;
 }
-
-/** The folder of the `gcodes` root the manager uploads into, so it never touches people's files. */
-export const UPLOAD_PREFIX = 'plastic-barrel/';
 
 const HEATER_LINE = /^SET_HEATER_TEMPERATURE HEATER=([A-Za-z0-9_]+) TARGET=(\d+(?:\.\d+)?)$/;
 const FIXED_LINES: ReadonlySet<string> = new Set(['TURN_OFF_HEATERS', 'M84']);
@@ -156,6 +162,14 @@ function checkLightLine(line: string, printer: GuardedPrinter): void {
   const macro = MACRO_LINE.exec(line);
   if (macro !== null && lights !== undefined && listed(lights.macros, macro[1] ?? '')) return;
   refuse(`Not a typed step: ${line}`);
+}
+
+/** Refuses a path that could leave `gcodes`. */
+function checkInsideGcodes(path: string): void {
+  const parts = path.split('/');
+  if (parts.some((part) => part === '..' || part === '.' || part === '') || path.includes('\\')) {
+    refuse(`Not a path under gcodes: ${path}`);
+  }
 }
 
 function record(value: unknown): Record<string, unknown> {
@@ -239,17 +253,16 @@ export function createWriteGuard(): WriteGuard {
       refuse(`Refusing ${method}`);
     },
 
-    upload(path, root) {
+    upload(path, root, checked) {
       if (root !== 'gcodes') refuse(`Uploads go to the gcodes root, not ${root}`);
-      const parts = path.split('/');
-      if (
-        !path.startsWith(UPLOAD_PREFIX) ||
-        path.length === UPLOAD_PREFIX.length ||
-        parts.some((part) => part === '..' || part === '.' || part === '') ||
-        path.includes('\\')
-      ) {
-        refuse(`Uploads stay under ${UPLOAD_PREFIX}: ${path}`);
-      }
+      if (path !== checked) refuse(`Nobody checked the path ${path}`);
+      checkInsideGcodes(path);
+    },
+
+    move(from, to, recordedPaths) {
+      if (!recordedPaths.has(from)) refuse(`The manager never recorded ${from}`);
+      checkInsideGcodes(from);
+      checkInsideGcodes(to);
     },
   };
 }

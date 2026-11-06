@@ -404,6 +404,16 @@ erDiagram
     timestamptz lifted_at
     text lifted_by
   }
+  printer_files {
+    uuid printer_id PK,FK
+    text path PK
+    uuid version_id FK
+    text sha256
+    bigint size_bytes
+    timestamptz modified_at
+    timestamptz uploaded_at
+    text origin
+  }
   printer_log {
     uuid id PK
     uuid printer_id FK
@@ -664,6 +674,8 @@ erDiagram
   users |o--o{ presence_changes : "said_by_id"
   users |o--o{ presence_changes : "user_id"
   users |o--o{ print_blocks : "set_by_id"
+  printers ||--o{ printer_files : "printer_id"
+  plate_versions |o--o{ printer_files : "version_id"
   printers ||--o{ printer_log : "printer_id"
   stored_files |o--o{ printer_models : "image_id"
   printer_models ||--o{ printer_profiles : "model_id"
@@ -1456,7 +1468,7 @@ An immutable version of a plate (M2a spec 2.5). Its files are in plate_version_f
 - Unique: `plate_id`, `number`
 - `plate_id` → [`plates`](#plates)`.id` (on delete no action)
 - Check: `CHECK ((duration_s >= 0))`
-- Referenced by: [`plate_uploads`](#plate_uploads)`.version_id`, [`plate_version_files`](#plate_version_files)`.version_id`, [`plate_version_objects`](#plate_version_objects)`.version_id`, [`plate_version_parts`](#plate_version_parts)`.version_id`, [`plate_version_slots`](#plate_version_slots)`.version_id`
+- Referenced by: [`plate_uploads`](#plate_uploads)`.version_id`, [`plate_version_files`](#plate_version_files)`.version_id`, [`plate_version_objects`](#plate_version_objects)`.version_id`, [`plate_version_parts`](#plate_version_parts)`.version_id`, [`plate_version_slots`](#plate_version_slots)`.version_id`, [`printer_files`](#printer_files)`.version_id`
 
 ## plates
 
@@ -1549,6 +1561,26 @@ A window in which no new print starts, set on the farm, a location, a place or o
 - Check: `CHECK (((scope_kind = 'farm'::text) = (scope_id IS NULL)))`
 - Check: `CHECK ((timing_kind = ANY (ARRAY['once'::text, 'weekly'::text])))`
 - Check: `CHECK ((((timing_kind = 'weekly'::text) = (weekly IS NOT NULL)) AND ((timing_kind = 'once'::text) OR ((once_from IS NULL) AND (once_until IS NULL)))))`
+
+## printer_files
+
+A file the manager put on a printer or took over from it (M2b spec 3.2): how it recognises its own files and knows what it may overwrite.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `printer_id` | `uuid` | no |  | The printer the file is on. |
+| `path` | `text` | no |  | The path under the printer’s gcodes root. |
+| `version_id` | `uuid` | yes |  | The plate version the file holds; null once that version is gone. |
+| `sha256` | `text` | no |  | The SHA-256 of the bytes: the marked file, or the original of an adopted file. |
+| `size_bytes` | `bigint` | no |  | The size the printer reported. |
+| `modified_at` | `timestamp with time zone` | no |  | The modification time the printer reported; a file that differs from it counts as a person’s. |
+| `uploaded_at` | `timestamp with time zone` | no |  | When the manager recorded the file. |
+| `origin` | `text` | no | `'uploaded'::text` | uploaded when the manager put the file there, adopted when it took over a file already on the printer. |
+
+- Primary key: `printer_id`, `path`
+- `printer_id` → [`printers`](#printers)`.id` (on delete cascade)
+- `version_id` → [`plate_versions`](#plate_versions)`.id` (on delete set null)
+- Check: `CHECK ((origin = ANY (ARRAY['uploaded'::text, 'adopted'::text])))`
 
 ## printer_log
 
@@ -1672,7 +1704,7 @@ A printer the farm manages, reached through one adapter.
 - Check: `CHECK ((place_column >= 0))`
 - Check: `CHECK ((place_row >= 0))`
 - Check: `CHECK ((((place_row IS NULL) = (place_column IS NULL)) AND ((place_id IS NULL) OR (place_row IS NOT NULL))))`
-- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`
+- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`
 
 ## products
 

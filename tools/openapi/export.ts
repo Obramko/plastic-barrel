@@ -49,6 +49,7 @@ const app = await buildApp({
   plates: unused,
   uploads: unused,
   plateFiles: unused,
+  printerFiles: unused,
   slicerEndpoints: unused,
   bookStore: { useFilaments: () => {} } as never,
   orders: unused,
