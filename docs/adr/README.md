@@ -26,3 +26,4 @@ Context, Decision and Consequences. One page at most.
 | [0015](0015-camera-light.md) | Camera lights follow leases; a printer's lights come from its model, profile and printer |
 | [0016](0016-contributor-licence-agreement.md) | Contributors sign a licence grant that allows relicensing; the contributor keeps the copyright |
 | [0017](0017-planned-visits-replace-rounds.md) | Planned visits replace the scheduler's rounds: one model for the engine, the farm page and the bots |
+| [0018](0018-modules.md) | Optional features are modules, installed from a list in the environment (proposed) |
