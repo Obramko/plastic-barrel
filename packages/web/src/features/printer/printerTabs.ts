@@ -1,11 +1,19 @@
+import { type PrinterListSearch, walkSearch } from '../farm/farmOrder.ts';
+
 /** The parts of the printer page; the main view has no `tab` in its address. */
 export type PrinterTab = 'overview' | 'files' | 'system';
 
-export interface PrinterSearch {
+export interface PrinterSearch extends PrinterListSearch {
   tab?: 'files' | 'system';
 }
 
-/** Keeps `tab` only when it names a tab other than the main view, so a link can open it. */
+/**
+ * Keeps `tab` only when it names a tab other than the main view, so a link can open it, and the
+ * context of the page the printer was opened from.
+ */
 export function printerSearch(search: Record<string, unknown>): PrinterSearch {
-  return search.tab === 'system' || search.tab === 'files' ? { tab: search.tab } : {};
+  return {
+    ...walkSearch(search),
+    ...(search.tab === 'system' || search.tab === 'files' ? { tab: search.tab } : {}),
+  };
 }

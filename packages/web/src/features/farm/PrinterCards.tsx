@@ -1,11 +1,12 @@
 import { Construction, Tools, WarningAlt } from '@carbon/icons-react';
 import { useLingui } from '@lingui/react/macro';
 import { Link } from '@tanstack/react-router';
-import { useId } from 'react';
+import { useContext, useId } from 'react';
 import type { PrinterView } from '../../app/api.ts';
 import { imageUrl } from '../../app/models.ts';
 import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
+import { ListSearchContext } from './farmOrder.ts';
 import { OUT_OF_SERVICE_TILE, useModeLabel } from './states.tsx';
 import { type LegendEntry, useLegendEntries, usePrinterStatus } from './status.ts';
 import { describedWith, useWarningSummary, WarningMark } from './WarningMark.tsx';
@@ -40,6 +41,7 @@ export interface LargeCardProps {
  * person, and the file. The whole card is the link to the printer page.
  */
 export function LargeCard({ printer, now, model }: LargeCardProps) {
+  const search = useContext(ListSearchContext);
   const { t } = useLingui();
   const status = usePrinterStatus()(printer, now);
   const warnings = useWarningSummary()(printer);
@@ -56,6 +58,7 @@ export function LargeCard({ printer, now, model }: LargeCardProps) {
     <Link
       to="/printers/$printerId"
       params={{ printerId: printer.id }}
+      search={search}
       aria-labelledby={nameId}
       aria-describedby={stateId}
       data-out-of-service={outOfService}
@@ -135,6 +138,7 @@ const BAR_COLOURS = { busy: 'bg-busy', paused: 'bg-off', overrun: 'bg-check' } a
  * tooltip; a phone has no hover, so a tap simply opens the printer.
  */
 export function SmallCard({ printer, now }: { printer: PrinterView; now: Date }) {
+  const search = useContext(ListSearchContext);
   const { t } = useLingui();
   const status = usePrinterStatus()(printer, now);
   const warnings = useWarningSummary()(printer);
@@ -146,6 +150,7 @@ export function SmallCard({ printer, now }: { printer: PrinterView; now: Date })
     <Link
       to="/printers/$printerId"
       params={{ printerId: printer.id }}
+      search={search}
       aria-label={label}
       title={label}
       data-out-of-service={outOfService}

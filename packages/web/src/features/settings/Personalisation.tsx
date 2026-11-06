@@ -7,6 +7,8 @@ import {
   type OnOff,
   PLACES_OPEN,
   type PlacesOpen,
+  WALK_BUTTONS,
+  type WalkButtons,
 } from '@plastic-barrel/core';
 import { useId, useState } from 'react';
 import { Radio, RadioGroup } from 'react-aria-components';
@@ -20,6 +22,7 @@ import {
 } from '../../app/settings.ts';
 import { Button } from '../../ui/Button.tsx';
 import { InGroupContext } from '../../ui/FieldLabel.tsx';
+import { NumberField } from '../../ui/NumberField.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { Select } from '../../ui/Select.tsx';
@@ -40,6 +43,10 @@ export const PERSONALISATION_KEYS = [
   'attentionGroupOrder',
   'animations',
   'tabBadge',
+  'walkButtonsComputer',
+  'walkButtonsPhone',
+  'walkIntervalS',
+  'walkLightAhead',
 ] as const;
 type Key = (typeof PERSONALISATION_KEYS)[number];
 type Effective = SettingsBody['effective'];
@@ -52,6 +59,9 @@ const DEVICE_KEYS = {
   computer: { style: 'displayStyleComputer', places: 'displayPlacesComputer' },
   phone: { style: 'displayStylePhone', places: 'displayPlacesPhone' },
 } as const;
+
+/** How many neighbours "Light the neighbours" can be set to light on each side. */
+const LIGHT_AHEAD = ['0', '1', '2'] as const;
 
 /** Whether two setting values are the same; an order is a list, so it compares by content. */
 function same(a: unknown, b: unknown): boolean {
@@ -214,12 +224,61 @@ function DeviceDisplay(props: DeviceDisplayProps) {
   );
 }
 
+interface DeviceWalkButtonsProps {
+  device: Device;
+  level: Level;
+  value: WalkButtons;
+  /** The farm's value, shown on a person's account. */
+  farmValue: WalkButtons;
+  own: boolean;
+  onChange: (value: WalkButtons) => void;
+  onReset: () => void;
+}
+
+/** Where the walk-through's buttons sit on one kind of screen. */
+function DeviceWalkButtons(props: DeviceWalkButtonsProps) {
+  const { t } = useLingui();
+  const headingId = useId();
+  const Icon = DEVICE_ICONS[props.device];
+  const words: Record<WalkButtons, string> = {
+    beside: t`Beside the camera`,
+    above: t`Above the camera`,
+    below: t`Below the camera`,
+  };
+  return (
+    <fieldset aria-labelledby={headingId} className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0">
+      <h3 id={headingId} className="m-0 flex items-center gap-2 font-semibold text-label">
+        <Icon size={16} aria-hidden="true" className="text-muted" />
+        {props.device === 'computer' ? t`On a computer` : t`On a phone`}
+      </h3>
+      {props.level === 'user' && (
+        <FarmLine
+          own={props.own}
+          farmValue={words[props.farmValue]}
+          resetLabel={t`Use the farm’s buttons`}
+          onReset={props.onReset}
+        />
+      )}
+      <InGroupContext.Provider value={true}>
+        <SegmentedControl
+          label={t`Previous and next`}
+          layout="stacked"
+          value={props.value}
+          onChange={props.onChange}
+          options={WALK_BUTTONS.map((id) => ({ id, label: words[id] }))}
+        />
+      </InGroupContext.Provider>
+    </fieldset>
+  );
+}
+
 function PersonalisationForm({ settings, level }: { settings: SettingsBody; level: Level }) {
   const { t } = useLingui();
   const save = useSaveSettings();
-  // The badge is for people who see the printers; to anyone else the setting would mean nothing.
+  // The badge and the walk-through are for people who see the printers; to anyone else these
+  // settings would mean nothing.
   const me = useMe().data;
-  const showsBadge = me != null && can(me, 'printers.view');
+  const seesPrinters = me != null && can(me, 'printers.view');
   const looks = useGroupLook();
   const stored = storedDraft(settings, level);
   const [draft, setDraft] = useState<Draft>(stored);
@@ -251,6 +310,9 @@ function PersonalisationForm({ settings, level }: { settings: SettingsBody; leve
     order.map((group) => looks[group].label).join(' → ');
   const orderLabel = t`Order of the “Needs you” groups`;
   const onOffWords: Record<OnOff, string> = { on: t`On`, off: t`Off` };
+  const lightAheadWords = (ahead: number) =>
+    ahead === 0 ? t`Off` : ahead === 1 ? t`1 on each side` : t`2 on each side`;
+  const farmInterval = farm.walkIntervalS;
   const device = (kind: Device) => {
     const keys = DEVICE_KEYS[kind];
     return (
@@ -335,7 +397,7 @@ function PersonalisationForm({ settings, level }: { settings: SettingsBody; leve
           />
         </InGroupContext.Provider>
       </Section>
-      {showsBadge && (
+      {seesPrinters && (
         <Section
           title={t`Badge on the tab icon`}
           aside={<SettingLevels setting="tabBadge" editing={level} />}
@@ -362,6 +424,95 @@ function PersonalisationForm({ settings, level }: { settings: SettingsBody; leve
           </InGroupContext.Provider>
           <TabIconExplainer />
         </Section>
+      )}
+      {seesPrinters && (
+        <>
+          <Section
+            title={t({ context: 'settings section', message: 'Walk-through' })}
+            aside={<SettingLevels setting="walkButtonsComputer" editing={level} />}
+          >
+            <p className="m-0 max-w-prose text-meta text-muted">
+              {t`Where the previous and next buttons sit on the walk-through screen.`}
+            </p>
+            <div className="grid gap-8 desk:grid-cols-2">
+              <DeviceWalkButtons
+                device="computer"
+                level={level}
+                value={value('walkButtonsComputer')}
+                farmValue={farm.walkButtonsComputer}
+                own={draft.walkButtonsComputer !== null}
+                onChange={(next) => set('walkButtonsComputer', next)}
+                onReset={() => set('walkButtonsComputer', null)}
+              />
+              <DeviceWalkButtons
+                device="phone"
+                level={level}
+                value={value('walkButtonsPhone')}
+                farmValue={farm.walkButtonsPhone}
+                own={draft.walkButtonsPhone !== null}
+                onChange={(next) => set('walkButtonsPhone', next)}
+                onReset={() => set('walkButtonsPhone', null)}
+              />
+            </div>
+          </Section>
+          <Section
+            title={t`Slideshow interval`}
+            aside={<SettingLevels setting="walkIntervalS" editing={level} />}
+          >
+            <p className="m-0 max-w-prose text-meta text-muted">
+              {t`How long the slideshow stays on each printer.`}
+            </p>
+            {level === 'user' && (
+              <FarmLine
+                own={draft.walkIntervalS !== null}
+                farmValue={t`${farmInterval} s`}
+                resetLabel={t`Use the farm’s interval`}
+                onReset={() => set('walkIntervalS', null)}
+              />
+            )}
+            <InGroupContext.Provider value={true}>
+              <div className="max-w-40">
+                <NumberField
+                  label={t`Seconds per printer`}
+                  value={value('walkIntervalS')}
+                  minValue={3}
+                  maxValue={120}
+                  incrementLabel={t`More seconds`}
+                  decrementLabel={t`Fewer seconds`}
+                  onChange={(next) => set('walkIntervalS', next)}
+                />
+              </div>
+            </InGroupContext.Provider>
+          </Section>
+          <Section
+            title={t`Light the neighbours`}
+            aside={<SettingLevels setting="walkLightAhead" editing={level} />}
+          >
+            <p className="m-0 max-w-prose text-meta text-muted">
+              {t`Turns on the camera light of the printers on each side of the one on screen, so the next picture is already bright. Works only while Auto light is on.`}
+            </p>
+            {level === 'user' && (
+              <FarmLine
+                own={draft.walkLightAhead !== null}
+                farmValue={lightAheadWords(farm.walkLightAhead)}
+                resetLabel={t`Use the farm’s value`}
+                onReset={() => set('walkLightAhead', null)}
+              />
+            )}
+            <InGroupContext.Provider value={true}>
+              <SegmentedControl
+                label={t`Light the neighbours`}
+                layout="stacked"
+                value={String(value('walkLightAhead'))}
+                onChange={(next) => set('walkLightAhead', Number(next))}
+                options={LIGHT_AHEAD.map((id) => ({
+                  id,
+                  label: lightAheadWords(Number(id)),
+                }))}
+              />
+            </InGroupContext.Provider>
+          </Section>
+        </>
       )}
     </SettingsForm>
   );

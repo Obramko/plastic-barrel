@@ -176,6 +176,29 @@ const USER_FIELDS = {
     description:
       'Whether the browser tab shows a dot on its icon and a word in its title when the farm needs a person: `on` or `off`.',
   },
+  walkButtonsComputer: {
+    type: 'string',
+    enum: choices('walkButtonsComputer'),
+    description:
+      'Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.',
+  },
+  walkButtonsPhone: {
+    type: 'string',
+    enum: choices('walkButtonsPhone'),
+    description: 'The same on a phone.',
+  },
+  walkIntervalS: {
+    type: 'integer',
+    ...bounds('walkIntervalS'),
+    description:
+      'How long the walk-through’s slideshow stays on each printer, in seconds, 3 to 120.',
+  },
+  walkLightAhead: {
+    type: 'integer',
+    ...bounds('walkLightAhead'),
+    description:
+      'How many printers on each side of the one on the walk-through screen hold a light lease, 0 to 2. It switches nothing while `lightAuto` is off for the person.',
+  },
   lightAuto: {
     type: 'string',
     enum: choices('lightAuto'),
@@ -627,6 +650,10 @@ const AllSettings = Type.Object({
   attentionGroupOrder: field('attentionGroupOrder'),
   animations: field('animations'),
   tabBadge: field('tabBadge'),
+  walkButtonsComputer: field('walkButtonsComputer'),
+  walkButtonsPhone: field('walkButtonsPhone'),
+  walkIntervalS: field('walkIntervalS'),
+  walkLightAhead: field('walkLightAhead'),
   lightAuto: field('lightAuto'),
   lightIdleMin: field('lightIdleMin'),
   lightOnDelayS: field('lightOnDelayS'),
@@ -780,6 +807,10 @@ const AllChanges = Type.Object({
   attentionGroupOrder: nullable('attentionGroupOrder'),
   animations: nullable('animations'),
   tabBadge: nullable('tabBadge'),
+  walkButtonsComputer: nullable('walkButtonsComputer'),
+  walkButtonsPhone: nullable('walkButtonsPhone'),
+  walkIntervalS: nullable('walkIntervalS'),
+  walkLightAhead: nullable('walkLightAhead'),
   lightAuto: nullable('lightAuto'),
   lightIdleMin: nullable('lightIdleMin'),
   lightOnDelayS: nullable('lightOnDelayS'),

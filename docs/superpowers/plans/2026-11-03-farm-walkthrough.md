@@ -1018,3 +1018,22 @@ The owner confirmed every **[default]** in this file on 2026-11-03.
 
 The pull request adds its own rulings here, each with a link to the owner's comment when it records a
 decision.
+
+Built on one branch by the project's own session on 2026-11-06, against main at `0ab1a7e`, phases A to E.
+The issues found no outside contributor. The owner's addition and what changed from this plan:
+
+- The owner asked for "Cleared" and "Checked" on a slide, so the walk-through spec moves them out of its
+  backlog. `SlideActions` uses `useConfirm` of "Needs you", the printer page's strings and its hold question.
+  A "Print" button joins that row once the start dialog is in.
+- The printer page has a Files tab now. Previous and next keep whichever tab is open.
+- `FarmOverview` takes the tag as a prop and `FarmPage` reads the address, as `PrinterDetail` does with its tab.
+- A slide's tile leaves the name out and shows the state word on its first line, as spec 3 and the mockups
+  say; `TileBody` has a `named` prop for it.
+- "Full screen" goes on `<html>`, not on `<main>`: a dialog is drawn in `body` and would not show otherwise.
+- The hook needed a change for the idle limit after all. A camera that a slideshow opens counts from its own
+  start, and a 5 s slide never reaches a 15 s beat. `PersonWatch` shares the last activity and the idle limit
+  among the cameras of the screen.
+- A printer that changes role, from the screen to a neighbour or back, swaps its lease; the server's off grace
+  covers the swap. A printer that stays a neighbour keeps its lease.
+- A question open on a slide holds the slideshow, and a move by hand restarts the countdown.
+- Esc closes the screen from the camera switch too; the arrows stay with the switch.

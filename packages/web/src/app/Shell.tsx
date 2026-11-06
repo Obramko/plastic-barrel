@@ -275,6 +275,7 @@ function BottomLink({ item }: { item: NavItem }) {
 export function Shell({ me }: { me: Me }) {
   const { t } = useLingui();
   const live = useEvents({ clock: useContext(ClockContext) });
+  const matchRoute = useMatchRoute();
   const { main, production, setup, account } = useNavItems(me);
   const productionTitleId = useId();
   const setupTitleId = useId();
@@ -298,6 +299,16 @@ export function Shell({ me }: { me: Me }) {
     },
     account,
   ];
+
+  // The walk-through fills the screen; it draws its own head and connection banner.
+  if (matchRoute({ to: '/walk' }) !== false) {
+    return (
+      <LiveContext value={live}>
+        {can(me, 'printers.view') && <TabBadge />}
+        <Outlet />
+      </LiveContext>
+    );
+  }
 
   return (
     <LiveContext value={live}>

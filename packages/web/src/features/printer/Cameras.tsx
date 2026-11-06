@@ -14,7 +14,7 @@ import type { PrinterView } from '../../app/api.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { LightControl, LightNote } from './LightControl.tsx';
-import { useCameraLight } from './useCameraLight.ts';
+import { type CameraLight, useCameraLight } from './useCameraLight.ts';
 
 type Camera = PrinterView['cameras'][number];
 
@@ -74,6 +74,16 @@ function frame(camera: Camera): { box: CSSProperties; ratio: number; image: CSSP
       transform,
     },
   };
+}
+
+/** The picture's width over its height as shown, turned or not. */
+export function pictureRatio(camera: Camera): number {
+  return frame(camera).ratio;
+}
+
+/** Whether the picture is a snapshot of a stream the browser cannot play, with a link to the stream. */
+export function linksToStream(camera: Camera): boolean {
+  return camera.streamFormat !== 'mjpeg' && camera.streamUrl !== null;
 }
 
 /** The element the browser shows full screen, if any; jsdom and old browsers do not have the property. */
@@ -197,6 +207,23 @@ function Stage({
   );
 }
 
+/** Whether the tab is shown; a hidden tab keeps no stream open (walk-through spec 7). */
+export function useTabShown(): boolean {
+  const [shown, setShown] = useState(() => document.visibilityState === 'visible');
+  useEffect(() => {
+    const follow = () => setShown(document.visibilityState === 'visible');
+    document.addEventListener('visibilitychange', follow);
+    return () => document.removeEventListener('visibilitychange', follow);
+  }, []);
+  return shown;
+}
+
+/** An image taken out of the page can go on loading a stream, so the stream is stopped by hand. */
+function stopLoadingOnRemoval(image: HTMLImageElement | null) {
+  if (image === null) return;
+  return () => image.removeAttribute('src');
+}
+
 function Picture({
   camera,
   url,
@@ -216,6 +243,7 @@ function Picture({
     <>
       {url !== null && (
         <img
+          ref={stopLoadingOnRemoval}
           src={url}
           alt={camera.name}
           hidden={failed}
@@ -244,15 +272,26 @@ function Picture({
   );
 }
 
-function CameraView({
-  camera,
-  printerId,
-  refreshMs,
-}: {
+export interface CameraViewProps {
   camera: Camera;
   printerId: string;
-  refreshMs: number;
-}) {
+  refreshMs?: number | undefined;
+  /**
+   * `slide` is the picture alone, as large as the walk-through screen's cell allows: the slide
+   * shows the light's note and the camera's switch itself, and a hidden tab closes the stream.
+   */
+  layout?: 'section' | 'slide';
+  /** Called with the state of the camera's light when it changes. */
+  onLight?: (light: CameraLight) => void;
+}
+
+export function CameraView({
+  camera,
+  printerId,
+  refreshMs = SNAPSHOT_REFRESH_MS,
+  layout = 'section',
+  onLight,
+}: CameraViewProps) {
   const { t } = useLingui();
   const live = camera.streamFormat === 'mjpeg' && camera.streamUrl !== null;
   const url = live ? camera.streamUrl : camera.snapshotUrl;
@@ -265,6 +304,21 @@ function CameraView({
   // The light comes on while the camera is in view, and goes off when nobody looks.
   const light = useCameraLight(printerId, camera.name, figure);
 
+  const { state: lightState, note: lightNote } = light;
+  const report = useRef(onLight);
+  report.current = onLight;
+  useEffect(() => {
+    report.current?.({ state: lightState, note: lightNote });
+  }, [lightState, lightNote]);
+
+  // Back from a hidden tab the picture loads afresh, so the stream does not resume a stale frame.
+  const tabShown = useTabShown();
+  const wasShown = useRef(tabShown);
+  useEffect(() => {
+    if (layout === 'slide' && tabShown && !wasShown.current) setCount((n) => n + 1);
+    wasShown.current = tabShown;
+  }, [layout, tabShown]);
+
   // A snapshot is loaded again every few seconds; a live stream only after it failed.
   const ticking = url !== null && (!live || failed);
   useEffect(() => {
@@ -274,7 +328,7 @@ function CameraView({
   }, [ticking, live, refreshMs]);
 
   const name = camera.name;
-  const openStream = !live && camera.streamUrl !== null ? camera.streamUrl : null;
+  const openStream = linksToStream(camera) ? camera.streamUrl : null;
   const overlay = fullScreen.mode === 'overlay';
   const picture = (
     <Picture
@@ -285,6 +339,29 @@ function CameraView({
       onLoaded={() => setFailed(false)}
     />
   );
+
+  const streamLink = openStream !== null && (
+    <a
+      href={openStream}
+      target="_blank"
+      rel="noreferrer"
+      className="inline-flex min-h-11 items-center gap-1"
+    >
+      <Trans>Open stream</Trans>
+      <Launch size={12} aria-hidden="true" />
+    </a>
+  );
+
+  if (layout === 'slide') {
+    return (
+      <figure ref={figure} className="m-0 flex min-w-0 flex-col gap-2">
+        <Stage camera={camera} full={false} onExit={fullScreen.leave}>
+          {tabShown ? picture : null}
+        </Stage>
+        {streamLink}
+      </figure>
+    );
+  }
 
   return (
     <figure ref={figure} className="m-0 flex min-w-0 flex-col gap-2">
@@ -316,17 +393,7 @@ function CameraView({
       <figcaption className="flex min-h-11 flex-wrap items-center justify-between gap-x-4">
         <span className="font-medium">{name}</span>
         <span className="flex flex-wrap items-center gap-x-4">
-          {openStream !== null && (
-            <a
-              href={openStream}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex min-h-11 items-center gap-1"
-            >
-              <Trans>Open stream</Trans>
-              <Launch size={12} aria-hidden="true" />
-            </a>
-          )}
+          {streamLink}
           <LightControl printerId={printerId} camera={camera.name} />
           {url !== null && (
             <Button
@@ -346,6 +413,15 @@ function CameraView({
   );
 }
 
+/** The printer's enabled cameras, and those of them not hidden in the printer settings. */
+export function shownCameras(printer: PrinterView): { listed: Camera[]; shown: Camera[] } {
+  const listed = printer.cameras.filter((camera) => camera.enabled);
+  return {
+    listed,
+    shown: listed.filter((camera) => !printer.hiddenCameras.includes(camera.name)),
+  };
+}
+
 export interface CamerasProps {
   printer: PrinterView;
   /** How often a snapshot is loaded again, in milliseconds; for tests. */
@@ -360,8 +436,7 @@ export interface CamerasProps {
  */
 export function Cameras({ printer, refreshMs = SNAPSHOT_REFRESH_MS }: CamerasProps) {
   const { t } = useLingui();
-  const listed = printer.cameras.filter((camera) => camera.enabled);
-  const shown = listed.filter((camera) => !printer.hiddenCameras.includes(camera.name));
+  const { listed, shown } = shownCameras(printer);
   if (shown.length === 0) {
     return (
       <p className="m-0 flex min-h-11 items-center gap-2 border-rule border-t pt-4 text-muted">

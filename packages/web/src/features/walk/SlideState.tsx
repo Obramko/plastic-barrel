@@ -1,0 +1,64 @@
+import { ArrowRight, WarningAlt } from '@carbon/icons-react';
+import { Trans } from '@lingui/react/macro';
+import { Link } from '@tanstack/react-router';
+import type { PrinterView } from '../../app/api.ts';
+import { useNow } from '../../app/clock.ts';
+import { LastKnown } from '../../app/LastKnown.tsx';
+import type { PrinterListSearch } from '../farm/farmOrder.ts';
+import { TILE_HEIGHT, TileBody, useTilePadding } from '../farm/PrinterTile.tsx';
+import { OUT_OF_SERVICE_TILE, useCheckReason } from '../farm/states.tsx';
+import { SlideActions } from './SlideActions.tsx';
+
+/**
+ * The state of the printer on screen: the dashboard's tile without the name, which the screen's
+ * head already says, then the file, the reason for a check and what a person can do about it.
+ */
+export function SlideState({
+  printer,
+  search,
+  onAsking,
+}: {
+  printer: PrinterView;
+  search: PrinterListSearch;
+  onAsking?: ((asking: boolean) => void) | undefined;
+}) {
+  const now = useNow();
+  const checkReason = useCheckReason();
+  const padding = useTilePadding(printer);
+  const { filename } = printer.snapshot.job;
+  const outOfService = printer.mode === 'out_of_service';
+  return (
+    <LastKnown innerClassName="flex flex-col gap-4">
+      <div
+        className={`surface flex ${TILE_HEIGHT} min-w-0 items-center gap-3 ${padding} ${outOfService ? `${OUT_OF_SERVICE_TILE} text-muted` : 'text-text'}`}
+      >
+        <TileBody printer={printer} now={now} named={false} />
+      </div>
+      {filename !== null && (
+        <dl className="m-0 flex flex-col gap-0.5">
+          <dt className="text-meta text-muted">
+            <Trans>File</Trans>
+          </dt>
+          <dd className="mono m-0 break-all">{filename}</dd>
+        </dl>
+      )}
+      {printer.needsCheck !== null && (
+        <p className="m-0 inline-flex items-center gap-1.5 font-medium text-check">
+          <WarningAlt size={16} aria-hidden="true" className="shrink-0" />
+          {checkReason(printer.needsCheck.reason)}
+        </p>
+      )}
+      {/* New for each printer, so a failed action does not follow the walk. */}
+      <SlideActions key={printer.id} printer={printer} onAsking={onAsking} />
+      <Link
+        to="/printers/$printerId"
+        params={{ printerId: printer.id }}
+        search={search}
+        className="inline-flex min-h-11 items-center gap-1.5 self-start font-medium text-text underline decoration-control-edge underline-offset-4 hover:decoration-text"
+      >
+        <Trans>Open printer</Trans>
+        <ArrowRight size={16} aria-hidden="true" />
+      </Link>
+    </LastKnown>
+  );
+}

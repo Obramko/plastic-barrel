@@ -18,6 +18,7 @@ import { InGroupContext } from '../../ui/FieldLabel.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { type FarmDisplay, startsOpen, useColumnTexts } from './display.ts';
+import { inCellOrder, placeGrids } from './farmOrder.ts';
 import { LARGE_HEIGHT, LargeCard, Legend, SMALL_HEIGHT, SmallCard } from './PrinterCards.tsx';
 import { PrinterRows, PrinterTable, type SortControl } from './PrinterTables.tsx';
 import { PrinterTile, TILE_HEIGHT } from './PrinterTile.tsx';
@@ -27,30 +28,6 @@ import { parseSort, sortPrinters } from './tableSort.ts';
 
 /** How a block is drawn: a place's kind, or the printers that have no place. */
 export type BlockKind = Place['kind'] | 'unplaced';
-
-/** What a place block needs: its name, kind and size. */
-export type PlaceGrid = Pick<Place, 'id' | 'name' | 'kind' | 'rows' | 'columns'>;
-
-/**
- * The places to draw, in their order. A printer's place that the list does not have yet (it is still
- * loading) is drawn from the printer's own place, as a rack as large as its printers need.
- */
-export function placeGrids(places: Place[], placed: PrinterView[]): PlaceGrid[] {
-  const grids = new Map<string, PlaceGrid>(places.map((place) => [place.id, place]));
-  const listed = new Set(grids.keys());
-  for (const { place } of placed) {
-    if (place === null || listed.has(place.id)) continue;
-    const known = grids.get(place.id);
-    grids.set(place.id, {
-      id: place.id,
-      name: place.name,
-      kind: 'rack',
-      rows: Math.max(known?.rows ?? 1, place.row + 1),
-      columns: Math.max(known?.columns ?? 1, place.column + 1),
-    });
-  }
-  return [...grids.values()];
-}
 
 /** Edge classes per kind, written out whole so Tailwind finds them. */
 const EDGES = {
@@ -278,16 +255,6 @@ export function PlaceCells({
         ))}
       </div>
     </div>
-  );
-}
-
-/** The printers of a place in the order of its cells, row by row; unplaced ones by name. */
-function inCellOrder(printers: PrinterView[]): PrinterView[] {
-  return [...printers].sort(
-    (a, b) =>
-      (a.place?.row ?? 0) - (b.place?.row ?? 0) ||
-      (a.place?.column ?? 0) - (b.place?.column ?? 0) ||
-      a.name.localeCompare(b.name),
   );
 }
 

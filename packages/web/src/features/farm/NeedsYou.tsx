@@ -33,7 +33,7 @@ type ConfirmPath = '/api/printers/needs-check/clear' | '/api/printers/plate-clea
  * Confirms checks or cleared plates; `pending` holds the printers whose confirmation is on its way.
  * `confirm` resolves to false when the server did not take it.
  */
-function useConfirm(path: ConfirmPath) {
+export function useConfirm(path: ConfirmPath) {
   const api = useApi();
   const queryClient = useQueryClient();
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set());

@@ -101041,6 +101041,10 @@
                         "attentionGroupOrder",
                         "animations",
                         "tabBadge",
+                        "walkButtonsComputer",
+                        "walkButtonsPhone",
+                        "walkIntervalS",
+                        "walkLightAhead",
                         "lightAuto",
                         "lightIdleMin",
                         "lightOnDelayS",
@@ -101435,6 +101439,36 @@
                             "off"
                           ]
                         },
+                        "walkButtonsComputer": {
+                          "type": "string",
+                          "description": "Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.",
+                          "enum": [
+                            "beside",
+                            "above",
+                            "below"
+                          ]
+                        },
+                        "walkButtonsPhone": {
+                          "type": "string",
+                          "description": "The same on a phone.",
+                          "enum": [
+                            "beside",
+                            "above",
+                            "below"
+                          ]
+                        },
+                        "walkIntervalS": {
+                          "type": "integer",
+                          "minimum": 3,
+                          "maximum": 120,
+                          "description": "How long the walk-through’s slideshow stays on each printer, in seconds, 3 to 120."
+                        },
+                        "walkLightAhead": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 2,
+                          "description": "How many printers on each side of the one on the walk-through screen hold a light lease, 0 to 2. It switches nothing while `lightAuto` is off for the person."
+                        },
                         "lightAuto": {
                           "type": "string",
                           "description": "Whether looking at a camera turns its light on by itself: `on` or `off`. A person’s own value beats the printer’s, so one person can have it on where the printer has it off, and the other way round.",
@@ -101727,6 +101761,36 @@
                             "off"
                           ]
                         },
+                        "walkButtonsComputer": {
+                          "type": "string",
+                          "description": "Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.",
+                          "enum": [
+                            "beside",
+                            "above",
+                            "below"
+                          ]
+                        },
+                        "walkButtonsPhone": {
+                          "type": "string",
+                          "description": "The same on a phone.",
+                          "enum": [
+                            "beside",
+                            "above",
+                            "below"
+                          ]
+                        },
+                        "walkIntervalS": {
+                          "type": "integer",
+                          "minimum": 3,
+                          "maximum": 120,
+                          "description": "How long the walk-through’s slideshow stays on each printer, in seconds, 3 to 120."
+                        },
+                        "walkLightAhead": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 2,
+                          "description": "How many printers on each side of the one on the walk-through screen hold a light lease, 0 to 2. It switches nothing while `lightAuto` is off for the person."
+                        },
                         "lightAuto": {
                           "type": "string",
                           "description": "Whether looking at a camera turns its light on by itself: `on` or `off`. A person’s own value beats the printer’s, so one person can have it on where the printer has it off, and the other way round.",
@@ -101803,6 +101867,10 @@
                         "attentionGroupOrder",
                         "animations",
                         "tabBadge",
+                        "walkButtonsComputer",
+                        "walkButtonsPhone",
+                        "walkIntervalS",
+                        "walkLightAhead",
                         "lightAuto",
                         "lightIdleMin",
                         "lightOnDelayS",
@@ -102233,6 +102301,36 @@
                             "on",
                             "off"
                           ]
+                        },
+                        "walkButtonsComputer": {
+                          "type": "string",
+                          "description": "Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.",
+                          "enum": [
+                            "beside",
+                            "above",
+                            "below"
+                          ]
+                        },
+                        "walkButtonsPhone": {
+                          "type": "string",
+                          "description": "The same on a phone.",
+                          "enum": [
+                            "beside",
+                            "above",
+                            "below"
+                          ]
+                        },
+                        "walkIntervalS": {
+                          "type": "integer",
+                          "minimum": 3,
+                          "maximum": 120,
+                          "description": "How long the walk-through’s slideshow stays on each printer, in seconds, 3 to 120."
+                        },
+                        "walkLightAhead": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 2,
+                          "description": "How many printers on each side of the one on the walk-through screen hold a light lease, 0 to 2. It switches nothing while `lightAuto` is off for the person."
                         },
                         "lightAuto": {
                           "type": "string",
@@ -102929,6 +103027,50 @@
                       null
                     ]
                   },
+                  "walkButtonsComputer": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.",
+                    "enum": [
+                      "beside",
+                      "above",
+                      "below",
+                      null
+                    ]
+                  },
+                  "walkButtonsPhone": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The same on a phone.",
+                    "enum": [
+                      "beside",
+                      "above",
+                      "below",
+                      null
+                    ]
+                  },
+                  "walkIntervalS": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 3,
+                    "maximum": 120,
+                    "description": "How long the walk-through’s slideshow stays on each printer, in seconds, 3 to 120."
+                  },
+                  "walkLightAhead": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 2,
+                    "description": "How many printers on each side of the one on the walk-through screen hold a light lease, 0 to 2. It switches nothing while `lightAuto` is off for the person."
+                  },
                   "lightAuto": {
                     "type": [
                       "string",
@@ -103171,6 +103313,10 @@
                         "attentionGroupOrder",
                         "animations",
                         "tabBadge",
+                        "walkButtonsComputer",
+                        "walkButtonsPhone",
+                        "walkIntervalS",
+                        "walkLightAhead",
                         "lightAuto",
                         "lightIdleMin",
                         "lightOnDelayS",
@@ -103565,6 +103711,36 @@
                             "off"
                           ]
                         },
+                        "walkButtonsComputer": {
+                          "type": "string",
+                          "description": "Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.",
+                          "enum": [
+                            "beside",
+                            "above",
+                            "below"
+                          ]
+                        },
+                        "walkButtonsPhone": {
+                          "type": "string",
+                          "description": "The same on a phone.",
+                          "enum": [
+                            "beside",
+                            "above",
+                            "below"
+                          ]
+                        },
+                        "walkIntervalS": {
+                          "type": "integer",
+                          "minimum": 3,
+                          "maximum": 120,
+                          "description": "How long the walk-through’s slideshow stays on each printer, in seconds, 3 to 120."
+                        },
+                        "walkLightAhead": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 2,
+                          "description": "How many printers on each side of the one on the walk-through screen hold a light lease, 0 to 2. It switches nothing while `lightAuto` is off for the person."
+                        },
                         "lightAuto": {
                           "type": "string",
                           "description": "Whether looking at a camera turns its light on by itself: `on` or `off`. A person’s own value beats the printer’s, so one person can have it on where the printer has it off, and the other way round.",
@@ -103857,6 +104033,36 @@
                             "off"
                           ]
                         },
+                        "walkButtonsComputer": {
+                          "type": "string",
+                          "description": "Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.",
+                          "enum": [
+                            "beside",
+                            "above",
+                            "below"
+                          ]
+                        },
+                        "walkButtonsPhone": {
+                          "type": "string",
+                          "description": "The same on a phone.",
+                          "enum": [
+                            "beside",
+                            "above",
+                            "below"
+                          ]
+                        },
+                        "walkIntervalS": {
+                          "type": "integer",
+                          "minimum": 3,
+                          "maximum": 120,
+                          "description": "How long the walk-through’s slideshow stays on each printer, in seconds, 3 to 120."
+                        },
+                        "walkLightAhead": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 2,
+                          "description": "How many printers on each side of the one on the walk-through screen hold a light lease, 0 to 2. It switches nothing while `lightAuto` is off for the person."
+                        },
                         "lightAuto": {
                           "type": "string",
                           "description": "Whether looking at a camera turns its light on by itself: `on` or `off`. A person’s own value beats the printer’s, so one person can have it on where the printer has it off, and the other way round.",
@@ -103933,6 +104139,10 @@
                         "attentionGroupOrder",
                         "animations",
                         "tabBadge",
+                        "walkButtonsComputer",
+                        "walkButtonsPhone",
+                        "walkIntervalS",
+                        "walkLightAhead",
                         "lightAuto",
                         "lightIdleMin",
                         "lightOnDelayS",
@@ -104363,6 +104573,36 @@
                             "on",
                             "off"
                           ]
+                        },
+                        "walkButtonsComputer": {
+                          "type": "string",
+                          "description": "Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.",
+                          "enum": [
+                            "beside",
+                            "above",
+                            "below"
+                          ]
+                        },
+                        "walkButtonsPhone": {
+                          "type": "string",
+                          "description": "The same on a phone.",
+                          "enum": [
+                            "beside",
+                            "above",
+                            "below"
+                          ]
+                        },
+                        "walkIntervalS": {
+                          "type": "integer",
+                          "minimum": 3,
+                          "maximum": 120,
+                          "description": "How long the walk-through’s slideshow stays on each printer, in seconds, 3 to 120."
+                        },
+                        "walkLightAhead": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 2,
+                          "description": "How many printers on each side of the one on the walk-through screen hold a light lease, 0 to 2. It switches nothing while `lightAuto` is off for the person."
                         },
                         "lightAuto": {
                           "type": "string",
@@ -104921,6 +105161,50 @@
                       null
                     ]
                   },
+                  "walkButtonsComputer": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.",
+                    "enum": [
+                      "beside",
+                      "above",
+                      "below",
+                      null
+                    ]
+                  },
+                  "walkButtonsPhone": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The same on a phone.",
+                    "enum": [
+                      "beside",
+                      "above",
+                      "below",
+                      null
+                    ]
+                  },
+                  "walkIntervalS": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 3,
+                    "maximum": 120,
+                    "description": "How long the walk-through’s slideshow stays on each printer, in seconds, 3 to 120."
+                  },
+                  "walkLightAhead": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 2,
+                    "description": "How many printers on each side of the one on the walk-through screen hold a light lease, 0 to 2. It switches nothing while `lightAuto` is off for the person."
+                  },
                   "lightAuto": {
                     "type": [
                       "string",
@@ -105018,6 +105302,10 @@
                         "attentionGroupOrder",
                         "animations",
                         "tabBadge",
+                        "walkButtonsComputer",
+                        "walkButtonsPhone",
+                        "walkIntervalS",
+                        "walkLightAhead",
                         "lightAuto",
                         "lightIdleMin",
                         "lightOnDelayS",
@@ -105412,6 +105700,36 @@
                             "off"
                           ]
                         },
+                        "walkButtonsComputer": {
+                          "type": "string",
+                          "description": "Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.",
+                          "enum": [
+                            "beside",
+                            "above",
+                            "below"
+                          ]
+                        },
+                        "walkButtonsPhone": {
+                          "type": "string",
+                          "description": "The same on a phone.",
+                          "enum": [
+                            "beside",
+                            "above",
+                            "below"
+                          ]
+                        },
+                        "walkIntervalS": {
+                          "type": "integer",
+                          "minimum": 3,
+                          "maximum": 120,
+                          "description": "How long the walk-through’s slideshow stays on each printer, in seconds, 3 to 120."
+                        },
+                        "walkLightAhead": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 2,
+                          "description": "How many printers on each side of the one on the walk-through screen hold a light lease, 0 to 2. It switches nothing while `lightAuto` is off for the person."
+                        },
                         "lightAuto": {
                           "type": "string",
                           "description": "Whether looking at a camera turns its light on by itself: `on` or `off`. A person’s own value beats the printer’s, so one person can have it on where the printer has it off, and the other way round.",
@@ -105704,6 +106022,36 @@
                             "off"
                           ]
                         },
+                        "walkButtonsComputer": {
+                          "type": "string",
+                          "description": "Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.",
+                          "enum": [
+                            "beside",
+                            "above",
+                            "below"
+                          ]
+                        },
+                        "walkButtonsPhone": {
+                          "type": "string",
+                          "description": "The same on a phone.",
+                          "enum": [
+                            "beside",
+                            "above",
+                            "below"
+                          ]
+                        },
+                        "walkIntervalS": {
+                          "type": "integer",
+                          "minimum": 3,
+                          "maximum": 120,
+                          "description": "How long the walk-through’s slideshow stays on each printer, in seconds, 3 to 120."
+                        },
+                        "walkLightAhead": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 2,
+                          "description": "How many printers on each side of the one on the walk-through screen hold a light lease, 0 to 2. It switches nothing while `lightAuto` is off for the person."
+                        },
                         "lightAuto": {
                           "type": "string",
                           "description": "Whether looking at a camera turns its light on by itself: `on` or `off`. A person’s own value beats the printer’s, so one person can have it on where the printer has it off, and the other way round.",
@@ -105780,6 +106128,10 @@
                         "attentionGroupOrder",
                         "animations",
                         "tabBadge",
+                        "walkButtonsComputer",
+                        "walkButtonsPhone",
+                        "walkIntervalS",
+                        "walkLightAhead",
                         "lightAuto",
                         "lightIdleMin",
                         "lightOnDelayS",
@@ -106210,6 +106562,36 @@
                             "on",
                             "off"
                           ]
+                        },
+                        "walkButtonsComputer": {
+                          "type": "string",
+                          "description": "Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.",
+                          "enum": [
+                            "beside",
+                            "above",
+                            "below"
+                          ]
+                        },
+                        "walkButtonsPhone": {
+                          "type": "string",
+                          "description": "The same on a phone.",
+                          "enum": [
+                            "beside",
+                            "above",
+                            "below"
+                          ]
+                        },
+                        "walkIntervalS": {
+                          "type": "integer",
+                          "minimum": 3,
+                          "maximum": 120,
+                          "description": "How long the walk-through’s slideshow stays on each printer, in seconds, 3 to 120."
+                        },
+                        "walkLightAhead": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 2,
+                          "description": "How many printers on each side of the one on the walk-through screen hold a light lease, 0 to 2. It switches nothing while `lightAuto` is off for the person."
                         },
                         "lightAuto": {
                           "type": "string",

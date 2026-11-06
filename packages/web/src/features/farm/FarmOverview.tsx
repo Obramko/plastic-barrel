@@ -1,4 +1,10 @@
-import { Edit, OverflowMenuVertical, PauseOutline, PlayOutline } from '@carbon/icons-react';
+import {
+  CarouselHorizontal,
+  Edit,
+  OverflowMenuVertical,
+  PauseOutline,
+  PlayOutline,
+} from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
@@ -13,13 +19,14 @@ import { PageHeader } from '../../app/PageHeader.tsx';
 import { isForbidden, placesQuery, printersQuery } from '../../app/printers.ts';
 import { can, useMe } from '../../app/session.ts';
 import { useSettings } from '../../app/settings.ts';
-import { Button } from '../../ui/Button.tsx';
+import { Button, buttonClass } from '../../ui/Button.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { ArchiveLink } from '../archive/ArchiveLink.tsx';
 import { archivePrintersQuery } from '../archive/queries.ts';
 import { OverrunWarnings } from '../blocks/BlockBanner.tsx';
 import { attentionList } from './attention.ts';
 import { useFarmDisplay, useSaveMyDisplay } from './display.ts';
+import { ListSearchContext } from './farmOrder.ts';
 import { EndHoldDialog, HoldDialog } from './HoldDialog.tsx';
 import { NeedsYou } from './NeedsYou.tsx';
 import { NextVisit } from './NextVisit.tsx';
@@ -105,7 +112,13 @@ function FarmMenu({ canManage, canHold }: { canManage: boolean; canHold: boolean
  * The farm at a glance (spec 7.4): first when to go to the printers next, then what needs you, then
  * the places with every printer where it stands. Nothing here sets the farm up; that lives behind "Edit farm".
  */
-export function FarmOverview() {
+export interface FarmOverviewProps {
+  /** The tag that narrows the places; the page keeps it in its address. */
+  tag?: string | undefined;
+  onTagChange?: (tag: string | undefined) => void;
+}
+
+export function FarmOverview({ tag = ALL, onTagChange }: FarmOverviewProps) {
   const { t } = useLingui();
   const me = useMe().data;
   const canView = me != null && can(me, 'printers.view');
@@ -118,7 +131,6 @@ export function FarmOverview() {
   const settings = useSettings().data?.effective;
   const display = useFarmDisplay();
   const saveDisplay = useSaveMyDisplay();
-  const [tag, setTag] = useState(ALL);
   const canOperate = me != null && can(me, 'printers.operate');
   const canManage = me != null && can(me, 'printers.manage');
   const canHold = me != null && can(me, 'clearing.hold');
@@ -146,18 +158,28 @@ export function FarmOverview() {
         title={t`Farm`}
         summary={printers.data === undefined ? null : <Summary printers={all} />}
         actions={
-          (tags.length > 0 || canManage || canHold || archived > 0) && (
+          (all.length > 0 || tags.length > 0 || canManage || canHold || archived > 0) && (
             <div className="flex flex-wrap items-center gap-2">
               {tags.length > 0 && (
                 <Select
                   label={t`Tag`}
                   value={activeTag}
-                  onChange={setTag}
+                  onChange={(next) => onTagChange?.(next === ALL ? undefined : next)}
                   options={[
                     { id: ALL, label: t`All printers` },
                     ...tags.map((name) => ({ id: name, label: name })),
                   ]}
                 />
+              )}
+              {all.length > 0 && (
+                <Link
+                  to="/walk"
+                  search={activeTag === ALL ? {} : { tag: activeTag }}
+                  className={buttonClass('plain', 'md')}
+                >
+                  <CarouselHorizontal size={16} aria-hidden="true" />
+                  {t({ context: 'walk-through button', message: 'Walk-through' })}
+                </Link>
               )}
               {archived > 0 && <ArchiveLink count={archived} />}
               {(canManage || canHold) && <FarmMenu canManage={canManage} canHold={canHold} />}
@@ -210,15 +232,17 @@ export function FarmOverview() {
             canOperate={canOperate}
             order={settings?.attentionGroupOrder}
           />
-          <Places
-            printers={shown}
-            places={placeList}
-            now={now}
-            needsYou={new Set(attention.map((item) => item.printer.id))}
-            display={display}
-            onStyleChange={(style) => saveDisplay(display.device, { style })}
-            onSortChange={(sort) => saveDisplay(display.device, { sort })}
-          />
+          <ListSearchContext value={activeTag === ALL ? {} : { tag: activeTag }}>
+            <Places
+              printers={shown}
+              places={placeList}
+              now={now}
+              needsYou={new Set(attention.map((item) => item.printer.id))}
+              display={display}
+              onStyleChange={(style) => saveDisplay(display.device, { style })}
+              onSortChange={(sort) => saveDisplay(display.device, { sort })}
+            />
+          </ListSearchContext>
         </LastKnown>
       )}
     </>

@@ -1522,9 +1522,8 @@ start such plates without a person confirming each one.
 
 {12.4bc} Print block notifications that close. A notification that a print block was set or changed stays open after the block is lifted, because it does not record which block it is about while several can be in force. Storing the block on the notification lets it close when that block is lifted or runs out, as clearing hold notifications already do.
 
-{12.4bd} Farm walk-through (see 4.9.5): actions on a slide. Go to the printer page, start, stop and pause, and
-the "Cleared" and "Checked" buttons. Start, stop and pause wait for printer control, since the app sends
-printers no print commands yet. Designed in `2026-11-01-farm-walkthrough-design.md`, which has the rest of
+{12.4bd} Farm walk-through (see 4.9.5): actions on a slide. The check and the cleared plate are in; start,
+stop, pause and "Print" wait for printer control and the start dialog. Designed in `2026-11-01-farm-walkthrough-design.md`, which has the rest of
 its backlog.
 
 {12.4be} A dashboard display style of very large tiles with cameras, so that one or two printers fill the

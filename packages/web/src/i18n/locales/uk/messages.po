@@ -316,6 +316,10 @@ msgid "{extraCount, plural, one {What happens to the # extra part} other {What h
 msgstr "{extraCount, plural, one {Що буде з # зайвою деталлю} few {Що буде з # зайвими деталями} many {Що буде з # зайвими деталями} other {Що буде з # зайвої деталі}}"
 
 #: src/features/settings/Personalisation.tsx
+msgid "{farmInterval} s"
+msgstr "{farmInterval} с"
+
+#: src/features/settings/Personalisation.tsx
 msgid "{farmStyle}, {farmPlaces}"
 msgstr "{farmStyle}, {farmPlaces}"
 
@@ -391,6 +395,10 @@ msgstr "{hours} год {rest} хв"
 #: src/features/farm/NextVisit.tsx
 msgid "{idle, plural, one {Nobody is called: # printer idle, within the allowance} other {Nobody is called: # printers idle, within the allowance}}"
 msgstr "{idle, plural, one {Нікого не кличемо: # принтер простоює, у межах дозволеного} few {Нікого не кличемо: # принтери простоюють, у межах дозволеного} many {Нікого не кличемо: # принтерів простоюють, у межах дозволеного} other {Нікого не кличемо: # принтера простоюють, у межах дозволеного}}"
+
+#: src/features/walk/WalkScreen.tsx
+msgid "{index} of {count}"
+msgstr "{index} з {count}"
 
 #: src/features/files/VersionFiles.tsx
 msgid "{kilobytes} KB"
@@ -820,6 +828,10 @@ msgstr "1 — ледь помітна різниця, 10 — явно інший
 msgid "1 is the highest."
 msgstr "1 — найвищий."
 
+#: src/features/settings/Personalisation.tsx
+msgid "1 on each side"
+msgstr "По 1 з кожного боку"
+
 #: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/printer/BedLevelPanel.tsx
 msgid "1 year"
@@ -828,6 +840,10 @@ msgstr "1 рік"
 #: src/features/settings/BedLevelSettings.tsx
 msgid "2 × L ({twice})"
 msgstr "2 × L ({twice})"
+
+#: src/features/settings/Personalisation.tsx
+msgid "2 on each side"
+msgstr "По 2 з кожного боку"
 
 #: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/printer/BedLevelPanel.tsx
@@ -1308,6 +1324,10 @@ msgstr "Версія зберігається щоразу, коли файл з
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "A warning appears when the printer’s computer or its control board gets hotter than this."
 msgstr "З’являється попередження, коли комп’ютер принтера або його плата керування гарячіші за цю межу."
+
+#: src/features/settings/Personalisation.tsx
+msgid "Above the camera"
+msgstr "Над камерою"
 
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Accepted colours"
@@ -1951,6 +1971,14 @@ msgstr "Температура столу, перший шар, °C"
 msgid "Before an order is forecast to miss its deadline. An order can set its own."
 msgstr "До прогнозованого зриву дедлайну замовлення. Замовлення може мати власне значення."
 
+#: src/features/settings/Personalisation.tsx
+msgid "Below the camera"
+msgstr "Під камерою"
+
+#: src/features/settings/Personalisation.tsx
+msgid "Beside the camera"
+msgstr "Обабіч камери"
+
 #: src/ui/ColourChooser.tsx
 msgid "black"
 msgstr "чорний"
@@ -1993,6 +2021,7 @@ msgid "Came from"
 msgstr "Звідки"
 
 #: src/features/printer/Cameras.tsx
+#: src/features/walk/Slide.tsx
 msgid "Camera"
 msgstr "Камера"
 
@@ -2240,6 +2269,7 @@ msgid "checked"
 msgstr "перевірено"
 
 #: src/features/printer/panels.tsx
+#: src/features/walk/SlideActions.tsx
 msgid "Checked, ready to run"
 msgstr "Перевірено, можна запускати"
 
@@ -2316,6 +2346,7 @@ msgstr "Зняти друк"
 
 #: src/features/farm/NeedsYou.tsx
 #: src/features/printer/panels.tsx
+#: src/features/walk/SlideActions.tsx
 msgid "Cleared"
 msgstr "Знято"
 
@@ -2376,6 +2407,7 @@ msgid "Clearing time per printer (seconds)"
 msgstr "Тривалість зняття одного принтера (секунди)"
 
 #: src/features/files/UploadButton.tsx
+#: src/features/walk/WalkScreen.tsx
 #: src/ui/Modal.tsx
 msgid "Close"
 msgstr "Закрити"
@@ -2777,6 +2809,7 @@ msgstr "Не вдалося завантажити власні налаштув
 #: src/features/farm/FarmOverview.tsx
 #: src/features/printer/PrinterDetail.tsx
 #: src/features/printer/PrinterSettings.tsx
+#: src/features/walk/WalkScreen.tsx
 msgid "Could not load the printers."
 msgstr "Не вдалося завантажити принтери."
 
@@ -2833,10 +2866,12 @@ msgstr "Не вдалося позначити сповіщення як про�
 
 #: src/features/farm/NeedsYou.tsx
 #: src/features/printer/panels.tsx
+#: src/features/walk/SlideActions.tsx
 msgid "Could not mark the plate as cleared. Try again."
 msgstr "Не вдалося позначити, що друк знято. Спробуйте ще раз."
 
 #: src/features/printer/panels.tsx
+#: src/features/walk/SlideActions.tsx
 msgid "Could not mark the printer as checked. Try again."
 msgstr "Не вдалося позначити принтер перевіреним. Спробуйте ще раз."
 
@@ -3546,6 +3581,7 @@ msgid "Existing colour"
 msgstr "Наявний колір"
 
 #: src/features/printer/Cameras.tsx
+#: src/features/walk/WalkScreen.tsx
 msgid "Exit full screen"
 msgstr "Вийти з повного екрана"
 
@@ -3625,6 +3661,10 @@ msgstr "Менше стовпців"
 msgid "Fewer rows"
 msgstr "Менше рядів"
 
+#: src/features/settings/Personalisation.tsx
+msgid "Fewer seconds"
+msgstr "Менше секунд"
+
 #: src/features/models/ModelDialog.tsx
 #: src/features/printer/SpoolCard.tsx
 #: src/features/production/FilamentsView.tsx
@@ -3699,6 +3739,7 @@ msgstr "Філаменти без назви кольору"
 #: src/features/farm/display.ts
 #: src/features/printer/panels.tsx
 #: src/features/production/PlateDetail.tsx
+#: src/features/walk/SlideState.tsx
 msgid "File"
 msgstr "Файл"
 
@@ -3964,6 +4005,7 @@ msgid "From, time"
 msgstr "З, час"
 
 #: src/features/printer/Cameras.tsx
+#: src/features/walk/WalkScreen.tsx
 msgid "Full screen"
 msgstr "На весь екран"
 
@@ -4282,6 +4324,10 @@ msgstr "Як довго стіл тримається за своєї темпе
 #: src/features/settings/LightSettingsFields.tsx
 msgid "How long the light stays on after the last viewer left."
 msgstr "Скільки світло лишається ввімкненим після того, як пішов останній глядач."
+
+#: src/features/settings/Personalisation.tsx
+msgid "How long the slideshow stays on each printer."
+msgstr "Скільки часу автопоказ показує кожен принтер."
 
 #: src/features/settings/LightSettingsFields.tsx
 msgid "How long to wait after the light switches on before a camera takes a picture."
@@ -4726,6 +4772,10 @@ msgstr "Світло вимкнено вручну"
 msgid "Light switched on by hand"
 msgstr "Світло увімкнено вручну"
 
+#: src/features/settings/Personalisation.tsx
+msgid "Light the neighbours"
+msgstr "Підсвічувати сусідів"
+
 #: src/features/printer/LightControl.tsx
 msgid "Light: {camera}"
 msgstr "Світло: {camera}"
@@ -5047,6 +5097,7 @@ msgid "Loading the printer’s own settings…"
 msgstr "Завантаження власних налаштувань принтера…"
 
 #: src/features/farm/FarmOverview.tsx
+#: src/features/walk/WalkScreen.tsx
 msgid "Loading the printers…"
 msgstr "Завантаження принтерів…"
 
@@ -5440,6 +5491,10 @@ msgstr "Більше стовпців"
 msgid "More rows"
 msgstr "Більше рядів"
 
+#: src/features/settings/Personalisation.tsx
+msgid "More seconds"
+msgstr "Більше секунд"
+
 #: src/features/farm/MoveDialog.tsx
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Move"
@@ -5703,6 +5758,11 @@ msgstr "найновіша"
 #: src/features/spools/SpoolPicker.tsx
 msgid "Next on {0}: {1}, slot {2} uses the profile <0>{3}</0> ({4})."
 msgstr "Далі на {0}: {1}, слот {2} використовує профіль <0>{3}</0> ({4})."
+
+#: src/features/printer/OtherPrinters.tsx
+#: src/features/walk/WalkButtons.tsx
+msgid "Next printer: {name}"
+msgstr "Наступний принтер: {name}"
 
 #: src/features/rounds/NextRound.tsx
 msgid "Next round"
@@ -5996,6 +6056,10 @@ msgstr "Там не стоїть жоден принтер."
 #: src/features/archive/ArchiveList.tsx
 msgid "No printers are archived."
 msgstr "В архіві немає принтерів."
+
+#: src/features/walk/WalkScreen.tsx
+msgid "No printers to show"
+msgstr "Немає принтерів для показу"
 
 #: src/features/farm/FarmOverview.tsx
 msgid "No printers yet"
@@ -6661,6 +6725,10 @@ msgstr "Відкрити у складі"
 msgid "Open in Telegram"
 msgstr "Відкрити в Telegram"
 
+#: src/features/walk/SlideState.tsx
+msgid "Open printer"
+msgstr "Відкрити принтер"
+
 #: src/features/printer/Cameras.tsx
 msgid "Open stream"
 msgstr "Відкрити трансляцію"
@@ -6747,6 +6815,11 @@ msgstr "інший матеріал"
 #: src/features/files/describe.tsx
 msgid "other printer profile"
 msgstr "інший профіль принтера"
+
+#: src/features/printer/OtherPrinters.tsx
+#: src/features/walk/WalkButtons.tsx
+msgid "Other printers"
+msgstr "Інші принтери"
 
 #: src/features/spools/SpoolPicker.tsx
 msgid "Other spools"
@@ -6863,6 +6936,15 @@ msgstr "Довше за оцінку на {minutes} хв"
 #: src/features/production/OrderDetail.tsx
 msgid "Pause"
 msgstr "Призупинити"
+
+#: src/features/walk/WalkScreen.tsx
+msgctxt "slideshow"
+msgid "Pause"
+msgstr "Пауза"
+
+#: src/features/walk/WalkScreen.tsx
+msgid "Pause the slideshow"
+msgstr "Призупинити автопоказ"
 
 #: src/features/farm/groupLooks.ts
 #: src/features/farm/states.tsx
@@ -7062,6 +7144,10 @@ msgstr "Друк знову можна знімати, і людей кличу�
 msgid "Plates still use this filament profile."
 msgstr "Цей профіль філаменту ще використовують плити."
 
+#: src/features/walk/WalkScreen.tsx
+msgid "Play"
+msgstr "Автопоказ"
+
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "Point at a day to see the hours. Click it to change them."
 msgstr "Наведіть на день, щоб побачити години. Клацніть, щоб змінити."
@@ -7108,6 +7194,15 @@ msgstr "Присутність і котушки"
 #: src/features/printer/TemperatureChart.tsx
 msgid "Press a sensor below to hide or show its line."
 msgstr "Натисніть на датчик нижче, щоб сховати або показати його лінію."
+
+#: src/features/settings/Personalisation.tsx
+msgid "Previous and next"
+msgstr "Попередній і наступний"
+
+#: src/features/printer/OtherPrinters.tsx
+#: src/features/walk/WalkButtons.tsx
+msgid "Previous printer: {name}"
+msgstr "Попередній принтер: {name}"
 
 #: src/features/notifications/kinds.tsx
 msgid "Print block changed"
@@ -8020,6 +8115,10 @@ msgstr "Шукати котушки: номер, назва, колір"
 msgid "Search vendors and models"
 msgstr "Пошук виробників і моделей"
 
+#: src/features/settings/Personalisation.tsx
+msgid "Seconds per printer"
+msgstr "Секунд на принтер"
+
 #: src/app/Shell.tsx
 #: src/features/production/FilamentsView.tsx
 msgid "Sections"
@@ -8283,6 +8382,10 @@ msgstr "Адресу для слайсера налаштовано. Файлі�
 msgid "slicer unknown"
 msgstr "слайсер невідомий"
 
+#: src/features/settings/Personalisation.tsx
+msgid "Slideshow interval"
+msgstr "Інтервал автопоказу"
+
 #. placeholder {0}: slot.slot
 #: src/features/production/PlateDetail.tsx
 msgid "Slot {0}"
@@ -8502,6 +8605,10 @@ msgstr "Час сітки на старті (хвилини)"
 #: src/features/access/permissions.ts
 msgid "Start prints"
 msgstr "Запускати друк"
+
+#: src/features/walk/WalkScreen.tsx
+msgid "Start the slideshow"
+msgstr "Запустити автопоказ"
 
 #: src/features/farm/AddPrinterDialog.tsx
 msgid "Start the URL with http:// or https://."
@@ -8925,6 +9032,7 @@ msgid "The camera light lost track of this page. It starts again by itself."
 msgstr "Світло камери втратило зв’язок із цією сторінкою. Воно під’єднається знову саме."
 
 #: src/features/printer/Cameras.tsx
+#: src/features/walk/Slide.tsx
 msgid "The cameras are hidden in the printer settings."
 msgstr "Камери приховано в налаштуваннях принтера."
 
@@ -10036,6 +10144,10 @@ msgstr "Ця плита має версії. Натомість заархіву
 msgid "This printer has no bed mesh set up, so its bed cannot be measured."
 msgstr "У цього принтера не налаштована сітка столу, тому стіл не можна виміряти."
 
+#: src/features/walk/Slide.tsx
+msgid "This printer has no camera"
+msgstr "У цього принтера немає камери"
+
 #: src/features/printer/BedLevelPanel.tsx
 msgid "This printer has no probe, so its bed cannot be measured."
 msgstr "У цього принтера немає щупа, тому стіл не можна виміряти."
@@ -10219,6 +10331,10 @@ msgstr "Вимкніть те, чим ферма не користується. 
 msgid "Turn-on delay, s"
 msgstr "Затримка ввімкнення, с"
 
+#: src/features/settings/Personalisation.tsx
+msgid "Turns on the camera light of the printers on each side of the one on screen, so the next picture is already bright. Works only while Auto light is on."
+msgstr "Вмикає світло камер у принтерів обабіч того, що на екрані, щоб наступна картинка вже була світлою. Працює, лише коли ввімкнено автосвітло."
+
 #: src/features/archive/DeleteArchivedDialog.tsx
 msgid "Type {name} to confirm"
 msgstr "Введіть {name} для підтвердження"
@@ -10242,6 +10358,7 @@ msgstr "Відв’язати {name}"
 
 #: src/features/farm/FarmEdit.tsx
 #: src/features/farm/Places.tsx
+#: src/features/walk/WalkScreen.tsx
 msgid "Unplaced"
 msgstr "Без місця"
 
@@ -10362,6 +10479,10 @@ msgstr "Використовувати автосвітло ферми"
 msgid "Use the farm’s badge"
 msgstr "Використати індикатор ферми"
 
+#: src/features/settings/Personalisation.tsx
+msgid "Use the farm’s buttons"
+msgstr "Використати кнопки ферми"
+
 #: src/features/settings/MySettings.tsx
 msgid "Use the farm’s choice for sent messages"
 msgstr "Використовувати вибір ферми для надісланих повідомлень"
@@ -10381,6 +10502,10 @@ msgstr "Використати допустимий простій ферми"
 #: src/features/settings/MySettings.tsx
 msgid "Use the farm’s idle limit"
 msgstr "Використовувати ліміт бездіяльності ферми"
+
+#: src/features/settings/Personalisation.tsx
+msgid "Use the farm’s interval"
+msgstr "Використати інтервал ферми"
 
 #: src/features/settings/MySettings.tsx
 msgid "Use the farm’s language"
@@ -10416,6 +10541,7 @@ msgstr "Використати часовий пояс ферми"
 
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
+#: src/features/settings/Personalisation.tsx
 msgid "Use the farm’s value"
 msgstr "Використати значення ферми"
 
@@ -10562,6 +10688,18 @@ msgstr "чекає у «Файли, що чекають»"
 msgid "Walk down the ranked plates; each step down has to save the threshold on its own."
 msgstr "Йти вниз за рангом; кожен крок вниз має сам заощадити поріг."
 
+#: src/features/settings/Personalisation.tsx
+msgctxt "settings section"
+msgid "Walk-through"
+msgstr "Обхід принтерів"
+
+#: src/features/farm/FarmOverview.tsx
+#: src/features/printer/OtherPrinters.tsx
+#: src/features/walk/WalkScreen.tsx
+msgctxt "walk-through button"
+msgid "Walk-through"
+msgstr "Обхід"
+
 #: src/features/settings/SwapTimeline.tsx
 msgid "Wand handles"
 msgstr "Ручки для махалок"
@@ -10671,6 +10809,10 @@ msgstr "Де зберігати нові зображення"
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "where the manager puts its files"
 msgstr "куди менеджер кладе свої файли"
+
+#: src/features/settings/Personalisation.tsx
+msgid "Where the previous and next buttons sit on the walk-through screen."
+msgstr "Де стоять кнопки «Попередній» і «Наступний» на екрані обходу."
 
 #: src/features/settings/SettingLevels.tsx
 msgid "Where this setting can be set"

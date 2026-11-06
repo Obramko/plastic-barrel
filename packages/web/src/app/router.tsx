@@ -6,11 +6,13 @@ import {
   type RouterHistory,
 } from '@tanstack/react-router';
 import { accountSearch } from '../features/account/accountTabs.ts';
+import { walkSearch } from '../features/farm/farmOrder.ts';
 import { printerSearch } from '../features/printer/printerTabs.ts';
 import { settingsSearch } from '../features/printer/settingsOrigin.ts';
 import { filamentsSearch } from '../features/production/filamentSections.ts';
 import { platesSearch } from '../features/production/platesSearch.ts';
 import { farmSettingsSearch } from '../features/settings/settingsTabs.ts';
+import { walkScreenSearch } from '../features/walk/walkSearch.ts';
 import { FarmPage } from '../pages/FarmPage.tsx';
 import { NotFoundPage } from '../pages/NotFoundPage.tsx';
 import { PrinterPage } from '../pages/PrinterPage.tsx';
@@ -75,12 +77,24 @@ const SchedulesPage = lazyRouteComponent(
   'PeopleSchedulesPage',
 );
 const AccountPage = lazyRouteComponent(() => import('../pages/AccountPage.tsx'), 'AccountPage');
+const WalkPage = lazyRouteComponent(() => import('../pages/WalkPage.tsx'), 'WalkPage');
 
 const rootRoute = createRootRoute({ component: Root, notFoundComponent: NotFoundPage });
 
 const routeTree = rootRoute.addChildren([
-  createRoute({ getParentRoute: () => rootRoute, path: '/', component: FarmPage }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/',
+    validateSearch: walkSearch,
+    component: FarmPage,
+  }),
   createRoute({ getParentRoute: () => rootRoute, path: '/farm/edit', component: FarmEditPage }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/walk',
+    validateSearch: walkScreenSearch,
+    component: WalkPage,
+  }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/printers/$printerId',

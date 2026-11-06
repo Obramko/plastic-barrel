@@ -15,8 +15,9 @@ import { Button } from '../../ui/Button.tsx';
 import { PAGE_TAB_CLASS, PAGE_TAB_LIST_CLASS, PAGE_TAB_PANEL_CLASS } from '../../ui/pageTabs.ts';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { ArchiveDialog } from '../archive/ArchiveDialog.tsx';
+import type { PrinterListSearch } from '../farm/farmOrder.ts';
 import { NoPrinterAccess } from '../farm/NoPrinterAccess.tsx';
-import { formatCell, shortCell } from '../farm/position.ts';
+import { placeLine } from '../farm/position.ts';
 import { useOfflineReason, useOutOfServiceLook, usePrinterLook } from '../farm/states.tsx';
 import { PrinterFileBrowser } from '../files/PrinterFileBrowser.tsx';
 import { BedLevelPanel } from './BedLevelPanel.tsx';
@@ -26,6 +27,7 @@ import { FilamentSensorsPanel } from './FilamentSensors.tsx';
 import { ActiveWarnings, HealthPanel } from './HealthPanel.tsx';
 import { HostPanel } from './HostPanel.tsx';
 import { ModeSwitch } from './ModeSwitch.tsx';
+import { OtherPrinters } from './OtherPrinters.tsx';
 import {
   HeatersPanel,
   NeedsCheckPanel,
@@ -36,14 +38,6 @@ import {
 import type { PrinterTab } from './printerTabs.ts';
 import { SpoolCard } from './SpoolCard.tsx';
 import { TemperaturePanel } from './TemperatureChart.tsx';
-
-/** "Cat tower · B2", or only the name where the place has one cell. */
-function placeLine(place: NonNullable<PrinterView['place']>, places: Place[]): string {
-  const size = places.find((candidate) => candidate.id === place.id);
-  const cell = size === undefined ? formatCell(place) : shortCell(size, place);
-  const name = place.name;
-  return cell === '' ? name : `${name} · ${cell}`;
-}
 
 function StateLine({ printer, places }: { printer: PrinterView; places: Place[] }) {
   const stale = useIsStale();
@@ -92,9 +86,11 @@ export interface PrinterDetailProps {
   /** The tab shown; the page keeps it in its address. Without it the detail keeps its own. */
   tab?: PrinterTab;
   onTabChange?: (tab: PrinterTab) => void;
+  /** The context of the page it was opened from, for previous, next and the way back. */
+  search?: PrinterListSearch;
 }
 
-export function PrinterDetail({ printerId, tab, onTabChange }: PrinterDetailProps) {
+export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: PrinterDetailProps) {
   const { t } = useLingui();
   const [ownTab, setOwnTab] = useState<PrinterTab>('overview');
   const currentTab = tab ?? ownTab;
@@ -116,6 +112,7 @@ export function PrinterDetail({ printerId, tab, onTabChange }: PrinterDetailProp
   const back = (
     <Link
       to="/"
+      search={search}
       className="inline-flex min-h-11 items-center gap-1.5 self-start text-muted no-underline hover:text-text"
     >
       <ArrowLeft size={16} aria-hidden="true" />
@@ -153,7 +150,16 @@ export function PrinterDetail({ printerId, tab, onTabChange }: PrinterDetailProp
 
   return (
     <>
-      {back}
+      <div className="flex min-h-11 items-center justify-between gap-4">
+        {back}
+        <OtherPrinters
+          printerId={printer.id}
+          printers={printers.data ?? []}
+          places={places}
+          search={search}
+          tab={currentTab}
+        />
+      </div>
       <div className="flex items-end gap-4">
         {printer.photo !== null && (
           <img

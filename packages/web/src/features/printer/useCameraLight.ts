@@ -1,6 +1,6 @@
 import { useLingui } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
-import { type RefObject, useEffect, useRef, useState } from 'react';
+import { createContext, type RefObject, useContext, useEffect, useRef, useState } from 'react';
 import { type Api, useApi } from '../../app/api.ts';
 import { useClock } from '../../app/clock.ts';
 import { can, useMe } from '../../app/session.ts';
@@ -23,6 +23,45 @@ export interface CameraLight {
   state: CameraLightState;
   /** The line to show by the camera for this state, in the app language; null when nothing needs saying. */
   note: string | null;
+}
+
+/** What is known of the person looking: when they last used the device, and their idle limit. */
+export interface PersonWatch {
+  /** In milliseconds since the epoch. */
+  lastActivity: number;
+  /** As the last lease came with it; null is never, or not known yet. */
+  idleLimitS: number | null;
+}
+
+/**
+ * Shared by the cameras of a screen that changes them by itself: a camera that a slideshow opens
+ * did not see the person's last move, so it would count from its own start and never go idle.
+ * Without it each camera watches for itself.
+ */
+export const PersonWatchContext = createContext<RefObject<PersonWatch> | null>(null);
+
+/** Starts a watch for a screen to give its cameras through `PersonWatchContext`. */
+export function usePersonWatch(): RefObject<PersonWatch> {
+  const clock = useClock();
+  const watch = useRef<PersonWatch>({ lastActivity: clock.now().getTime(), idleLimitS: null });
+  useEffect(() => {
+    const onActivity = () => {
+      watch.current.lastActivity = clock.now().getTime();
+    };
+    for (const type of ACTIVITY_EVENTS) {
+      window.addEventListener(type, onActivity, { passive: true, capture: true });
+    }
+    return () => {
+      for (const type of ACTIVITY_EVENTS) {
+        window.removeEventListener(type, onActivity, { capture: true });
+      }
+    };
+  }, [clock]);
+  return watch;
+}
+
+function wentIdle({ lastActivity, idleLimitS }: PersonWatch, now: number): boolean {
+  return idleLimitS !== null && now - lastActivity >= idleLimitS * 1000;
 }
 
 /** One lease held for one stretch of time; ended by `release`. */
@@ -48,15 +87,16 @@ async function giveBack(api: Api, id: string): Promise<void> {
 
 /**
  * Whether the person is looking at the camera's box: it is in the viewport and the tab is shown. An
- * environment without `IntersectionObserver` counts the box as in view.
+ * environment without `IntersectionObserver` counts the box as in view, and so does a camera without
+ * a box.
  */
-function useLooking(ref: RefObject<Element | null>): boolean {
-  const [inView, setInView] = useState(typeof IntersectionObserver === 'undefined');
+function useLooking(ref: RefObject<Element | null> | null): boolean {
+  const [inView, setInView] = useState(ref === null || typeof IntersectionObserver === 'undefined');
   const [shown, setShown] = useState(() => document.visibilityState === 'visible');
   const [away, setAway] = useState(false);
 
   useEffect(() => {
-    const element = ref.current;
+    const element = ref?.current ?? null;
     if (element === null || typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver((entries) => {
       const last = entries.at(-1);
@@ -86,7 +126,9 @@ function useLooking(ref: RefObject<Element | null>): boolean {
 /**
  * Holds a lease on the light of a camera while the person looks at it (camera light spec, section
  * 4): the camera's box is in the viewport, the tab is shown and the person may use lights. Every
- * place that shows a camera goes through this hook, so the rule is written once.
+ * place that shows a camera goes through this hook, so the rule is written once. A `ref` of null is
+ * a camera without a box, such as a neighbour on the walk-through: it counts as in view, and every
+ * other rule stays.
  *
  * The lease is renewed every 15 seconds with the seconds since the last pointer, touch, key or
  * scroll event. At the idle limit the lease says the person has gone, the hook gives it back itself
@@ -96,7 +138,7 @@ function useLooking(ref: RefObject<Element | null>): boolean {
 export function useCameraLight(
   printerId: string,
   camera: string,
-  ref: RefObject<Element | null>,
+  ref: RefObject<Element | null> | null,
 ): CameraLight {
   const { t } = useLingui();
   const api = useApi();
@@ -106,8 +148,10 @@ export function useCameraLight(
   const mayUse = me != null && can(me, 'lights.use');
   const own = lights === undefined ? [] : lightsOfCamera(lights, camera);
   const looking = useLooking(ref);
-  const [idle, setIdle] = useState(false);
-  const lastActivity = useRef(clock.now().getTime());
+  const shared = useContext(PersonWatchContext);
+  const ownWatch = useRef<PersonWatch>({ lastActivity: clock.now().getTime(), idleLimitS: null });
+  const watch = shared ?? ownWatch;
+  const [idle, setIdle] = useState(() => wentIdle(watch.current, clock.now().getTime()));
   const idleNow = useRef(false);
   idleNow.current = idle;
   /** The end of the previous session, so a new lease is opened only after the old one is gone. */
@@ -116,7 +160,7 @@ export function useCameraLight(
   // Activity is tracked whenever the hook lives, so the first movement after idle is noticed.
   useEffect(() => {
     const onActivity = () => {
-      lastActivity.current = clock.now().getTime();
+      watch.current.lastActivity = clock.now().getTime();
       if (idleNow.current) setIdle(false);
     };
     for (const type of ACTIVITY_EVENTS) {
@@ -127,7 +171,7 @@ export function useCameraLight(
         window.removeEventListener(type, onActivity, { capture: true });
       }
     };
-  }, [clock]);
+  }, [clock, watch]);
 
   // The notes are for everyone who sees the printer; only holding a lease needs lights.use.
   const hasLight = own.length > 0;
@@ -154,6 +198,7 @@ export function useCameraLight(
           }
           session.leaseId = data.id;
           idleLimitS = data.idleLimitS;
+          watch.current.idleLimitS = data.idleLimitS;
         } catch {
           // Tried again at the next beat.
         }
@@ -166,7 +211,7 @@ export function useCameraLight(
     };
 
     const idleSeconds = () =>
-      Math.max(0, Math.floor((clock.now().getTime() - lastActivity.current) / 1000));
+      Math.max(0, Math.floor((clock.now().getTime() - watch.current.lastActivity) / 1000));
 
     const beat = async () => {
       if (session.stopped || session.opening !== null) return;
@@ -219,7 +264,7 @@ export function useCameraLight(
       window.removeEventListener('pagehide', release);
       release();
     };
-  }, [holding, api, clock, printerId, camera]);
+  }, [holding, api, clock, printerId, camera, watch]);
 
   if (!hasLight) return { state: 'unavailable', note: null };
   const manual = own.filter((light) => light.mode !== 'auto');

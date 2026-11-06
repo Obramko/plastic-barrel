@@ -36,6 +36,10 @@ export const LIGHT_CONTROLS = ['together', 'manager', 'enforced'] as const;
 export const FILE_BACKENDS = ['disk', 'database'] as const;
 export type FileBackend = (typeof FILE_BACKENDS)[number];
 
+/** Where the walk-through's previous and next buttons sit around the camera (walk-through spec 10). */
+export const WALK_BUTTONS = ['beside', 'above', 'below'] as const;
+export type WalkButtons = (typeof WALK_BUTTONS)[number];
+
 /** The columns the one table can be sorted by. */
 export const TABLE_SORT_COLUMNS = ['name', 'place', 'state', 'progress', 'ends', 'file'] as const;
 export type TableSortColumn = (typeof TABLE_SORT_COLUMNS)[number];
@@ -150,6 +154,17 @@ export interface Settings {
    * needs a person (favicon badge spec).
    */
   tabBadge: OnOff;
+  /** Where the walk-through's previous and next buttons sit on a wide screen (walk-through spec 10). */
+  walkButtonsComputer: WalkButtons;
+  /** Where the walk-through's previous and next buttons sit on a phone (walk-through spec 10). */
+  walkButtonsPhone: WalkButtons;
+  /** How long the walk-through's slideshow stays on each printer, in seconds (walk-through spec 5). */
+  walkIntervalS: number;
+  /**
+   * How many printers on each side of the one on the walk-through screen hold a light lease
+   * (walk-through spec 6). It does nothing while `lightAuto` is off for the person.
+   */
+  walkLightAhead: number;
   /** Whether the bed level check is on; the other bed level settings apply only while it is. */
   bedCheck: OnOff;
   /** Whether the scheduler measures a bed by itself; only while the check is on. */
@@ -310,6 +325,10 @@ export type UserSettingKey =
   | 'attentionGroupOrder'
   | 'animations'
   | 'tabBadge'
+  | 'walkButtonsComputer'
+  | 'walkButtonsPhone'
+  | 'walkIntervalS'
+  | 'walkLightAhead'
   | 'lightAuto'
   | 'lightIdleMin';
 export type UserSettings = Pick<Settings, UserSettingKey>;
@@ -506,6 +525,26 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   tabBadge: {
     type: { kind: 'choice', values: ON_OFF },
     default: 'on',
+    scopes: BOTH,
+  },
+  walkButtonsComputer: {
+    type: { kind: 'choice', values: WALK_BUTTONS },
+    default: 'beside',
+    scopes: BOTH,
+  },
+  walkButtonsPhone: {
+    type: { kind: 'choice', values: WALK_BUTTONS },
+    default: 'below',
+    scopes: BOTH,
+  },
+  walkIntervalS: {
+    type: { kind: 'integer', minimum: 3, maximum: 120 },
+    default: 10,
+    scopes: BOTH,
+  },
+  walkLightAhead: {
+    type: { kind: 'integer', minimum: 0, maximum: 2 },
+    default: 1,
     scopes: BOTH,
   },
   // The bed level check (bed level spec 7.3). Every value is exactly the spec's default.

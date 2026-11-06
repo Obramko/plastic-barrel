@@ -50,6 +50,16 @@ export function placeText(
   return cell === '' ? place.name : `${place.name} ${cell}`;
 }
 
+/** "Cat tower · B2", or only the name where the place has one cell. */
+export function placeLine(
+  place: Cell & { id: string; name: string },
+  places: readonly { id: string; rows: number; columns: number }[],
+): string {
+  const size = places.find((candidate) => candidate.id === place.id);
+  const cell = size === undefined ? formatCell(place) : shortCell(size, place);
+  return cell === '' ? place.name : `${place.name} · ${cell}`;
+}
+
 /** "1:2" for row 1, column 2: a key for a cell in maps and selects. */
 export function cellKey(cell: Cell): string {
   return `${cell.row}:${cell.column}`;

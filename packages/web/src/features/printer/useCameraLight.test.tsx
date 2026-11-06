@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiContext, createApi, type LightView } from '../../app/api.ts';
 import { i18n } from '../../i18n/i18n.ts';
 import { fakeFetch, me } from '../../test/fixtures.ts';
-import { useCameraLight } from './useCameraLight.ts';
+import { type PersonWatch, PersonWatchContext, useCameraLight } from './useCameraLight.ts';
 
 const PRINTER = '00000000-0000-4000-8000-000000000001';
 const CAMERA = 'Frame camera';
@@ -65,6 +65,10 @@ interface Setup {
   idleLimitS?: number | null;
   /** What a renewal answers; defaults to a lease that lives. */
   renew?: (count: number) => { status: number; body?: unknown };
+  /** A camera without a box on screen, as a neighbour on the walk-through. */
+  noBox?: boolean;
+  /** What the cameras of one screen know together of the person; each camera on its own without it. */
+  watch?: RefObject<PersonWatch>;
 }
 
 function setup(options: Setup = {}) {
@@ -110,11 +114,14 @@ function setup(options: Setup = {}) {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <I18nProvider i18n={i18n}>
       <QueryClientProvider client={queryClient}>
-        <ApiContext value={api}>{children}</ApiContext>
+        <ApiContext value={api}>
+          <PersonWatchContext value={options.watch ?? null}>{children}</PersonWatchContext>
+        </ApiContext>
       </QueryClientProvider>
     </I18nProvider>
   );
-  const ref: RefObject<Element | null> = { current: document.createElement('div') };
+  const ref: RefObject<Element | null> | null =
+    options.noBox === true ? null : { current: document.createElement('div') };
   const view = renderHook(() => useCameraLight(PRINTER, CAMERA, ref), { wrapper });
   /** The requests about leases, as `METHOD path` with the body. */
   const leaseCalls = () =>
@@ -407,5 +414,77 @@ describe('useCameraLight', () => {
     expect(calls.filter((call) => call.method === 'DELETE')).toEqual([]);
     expect(calls.filter((call) => call.method === 'PUT')).toHaveLength(480);
     expect(result.current.state).not.toBe('idle');
+  });
+});
+
+describe('a camera without a box', () => {
+  it('holds a lease for a camera without a box while the tab is shown', async () => {
+    const { leaseCalls } = setup({ noBox: true });
+    await pass(0);
+    expect(leaseCalls()).toEqual([
+      {
+        method: 'POST',
+        path: '/api/camera-leases',
+        body: { printerId: PRINTER, camera: CAMERA },
+      },
+    ]);
+    expect(FakeObserver.all).toEqual([]);
+  });
+
+  it('a camera without a box lets go when the tab is hidden and on pagehide', async () => {
+    const { leaseCalls } = setup({ noBox: true });
+    await pass(0);
+    setVisibility('hidden');
+    await pass(0);
+    expect(leaseCalls().map((call) => call.method)).toEqual(['POST', 'DELETE']);
+    setVisibility('visible');
+    await pass(0);
+    expect(leaseCalls().map((call) => call.method)).toEqual(['POST', 'DELETE', 'POST']);
+    act(() => void window.dispatchEvent(new Event('pagehide')));
+    await pass(0);
+    expect(leaseCalls().map((call) => call.method)).toEqual(['POST', 'DELETE', 'POST', 'DELETE']);
+  });
+
+  it('a camera without a box goes idle after the idle limit like any other', async () => {
+    const { leaseCalls, result } = setup({ noBox: true, idleLimitS: 60 });
+    await pass(0);
+    await pass(75_000);
+    expect(result.current.state).toBe('idle');
+    expect(leaseCalls().at(-1)?.method).toBe('DELETE');
+  });
+});
+
+describe('cameras that share what they know of the person', () => {
+  const watch = (lastActivity: number, idleLimitS: number | null) => ({
+    current: { lastActivity, idleLimitS },
+  });
+
+  it('a camera that opens after the idle limit holds no lease', async () => {
+    const now = Date.now();
+    const { leaseCalls, result } = setup({ noBox: true, watch: watch(now - 61_000, 60) });
+    await pass(0);
+    expect(leaseCalls()).toEqual([]);
+    expect(result.current.state).toBe('idle');
+  });
+
+  it('a camera that opens within the idle limit holds its lease until that limit', async () => {
+    const shared = watch(Date.now() - 50_000, null);
+    const { leaseCalls, result } = setup({ noBox: true, idleLimitS: 60, watch: shared });
+    await pass(0);
+    expect(leaseCalls().map((call) => call.method)).toEqual(['POST']);
+    expect(shared.current.idleLimitS).toBe(60);
+    await pass(15_000);
+    expect(result.current.state).toBe('idle');
+  });
+
+  it('the person’s return reaches a camera that went idle', async () => {
+    const shared = watch(Date.now() - 61_000, 60);
+    const { leaseCalls, result } = setup({ noBox: true, idleLimitS: 60, watch: shared });
+    await pass(0);
+    act(() => void window.dispatchEvent(new Event('pointerdown')));
+    await pass(0);
+    expect(result.current.state).not.toBe('idle');
+    expect(shared.current.lastActivity).toBe(Date.now());
+    expect(leaseCalls().map((call) => call.method)).toEqual(['POST']);
   });
 });

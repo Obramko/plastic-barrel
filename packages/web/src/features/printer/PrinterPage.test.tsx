@@ -1,6 +1,6 @@
 import { FakeClock } from '@plastic-barrel/core';
 import { createMemoryHistory } from '@tanstack/react-router';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App.tsx';
@@ -608,5 +608,141 @@ describe('printer page', () => {
       renderPrinter(serve(operator, finished));
       expect(await screen.findByRole('button', { name: 'Знято' })).toBeInTheDocument();
     });
+  });
+});
+
+describe('printer page: other printers', () => {
+  const WINDOW_RACK = '00000000-0000-4000-8000-0000000000c2';
+  const catTower = place({ rows: 2, columns: 2 });
+  const windowRack = place({ id: WINDOW_RACK, name: 'Window rack', rows: 1, columns: 2, sort: 1 });
+  const inRack = (column: number) => ({ id: WINDOW_RACK, name: 'Window rack', row: 0, column });
+  const cat = (
+    id: number,
+    name: string,
+    where: PrinterView['place'],
+    tags: string[] = [],
+  ): PrinterView =>
+    printer({ id: `00000000-0000-4000-8000-00000000003${id}`, name, place: where, tags });
+  const mittens = cat(1, 'Mittens', cell(0, 0));
+  const whiskers = cat(2, 'Whiskers', cell(0, 1), ['tall']);
+  const fluffy = cat(3, 'Fluffy', cell(1, 0));
+  const tigger = cat(4, 'Tigger', inRack(0), ['tall']);
+  const snowball = cat(5, 'Snowball', inRack(1));
+  const socks = cat(6, 'Socks', null);
+  const farm = [socks, snowball, tigger, fluffy, whiskers, mittens];
+
+  function serveFarm(printers: PrinterView[] = farm) {
+    return fakeFetch((method, path) => {
+      if (path === '/api/auth/me') return { status: 200, body: operator };
+      if (path === '/api/printers' && method === 'GET') return { status: 200, body: printers };
+      if (path === '/api/visit') return { status: 200, body: visitResponse() };
+      if (path === '/api/places') return { status: 200, body: [catTower, windowRack] };
+      return { status: 404, body: { error: 'Not found' } };
+    });
+  }
+
+  function open(path: string, printers?: PrinterView[]) {
+    const history = createMemoryHistory({ initialEntries: ['/settings', path], initialIndex: 1 });
+    render(<App fetch={serveFarm(printers)} clock={clock} history={history} />);
+    return history;
+  }
+
+  const link = (name: string) => screen.findByRole('link', { name });
+
+  beforeEach(() => {
+    vi.stubGlobal('WebSocket', SilentSocket);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('previous and next name the neighbours and open their pages', async () => {
+    const history = open(`/printers/${whiskers.id}`);
+    expect(await link('Previous printer: Mittens')).toHaveTextContent('Mittens');
+    await userEvent.setup().click(await link('Next printer: Fluffy'));
+    await waitFor(() => expect(history.location.pathname).toBe(`/printers/${fluffy.id}`));
+    expect(await screen.findByRole('heading', { name: 'Fluffy' })).toBeInTheDocument();
+  });
+
+  it('the list wraps at both ends', async () => {
+    open(`/printers/${socks.id}`);
+    expect(await link('Next printer: Mittens')).toBeInTheDocument();
+    cleanup();
+    open(`/printers/${mittens.id}`);
+    expect(await link('Previous printer: Socks')).toBeInTheDocument();
+  });
+
+  it('the tag narrows the neighbours', async () => {
+    const history = open(`/printers/${whiskers.id}?tag=tall`);
+    expect(await link('Previous printer: Tigger')).toBeInTheDocument();
+    await userEvent.setup().click(await link('Next printer: Tigger'));
+    await waitFor(() => expect(history.location.pathname).toBe(`/printers/${tigger.id}`));
+    expect(history.location.search).toBe('?tag=tall');
+  });
+
+  it('a printer outside the tag walks the whole farm', async () => {
+    open(`/printers/${mittens.id}?tag=tall`);
+    expect(await link('Previous printer: Socks')).toBeInTheDocument();
+    expect(await link('Next printer: Whiskers')).toBeInTheDocument();
+  });
+
+  it('the open tab stays open on the next printer', async () => {
+    const history = open(`/printers/${whiskers.id}?tab=system`);
+    await userEvent.setup().click(await link('Next printer: Fluffy'));
+    await waitFor(() => expect(history.location.pathname).toBe(`/printers/${fluffy.id}`));
+    expect(history.location.search).toBe('?tab=system');
+  });
+
+  it('changing the tab keeps the tag', async () => {
+    const history = open(`/printers/${whiskers.id}?tag=tall`);
+    await userEvent.setup().click(await screen.findByRole('tab', { name: 'System' }));
+    await waitFor(() => expect(history.location.search).toContain('tab=system'));
+    expect(history.location.search).toContain('tag=tall');
+  });
+
+  it('moving replaces the address', async () => {
+    const history = open(`/printers/${whiskers.id}`);
+    await userEvent.setup().click(await link('Next printer: Fluffy'));
+    await waitFor(() => expect(history.location.pathname).toBe(`/printers/${fluffy.id}`));
+    history.back();
+    await waitFor(() => expect(history.location.pathname).toBe('/settings'));
+  });
+
+  it('a farm of one printer shows no previous or next', async () => {
+    open(`/printers/${whiskers.id}`, [whiskers]);
+    await screen.findByRole('heading', { name: 'Whiskers' });
+    expect(screen.queryByRole('link', { name: /Previous printer/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Next printer/ })).toBeNull();
+  });
+
+  it('"Back to the farm" keeps the tag', async () => {
+    const history = open(`/printers/${whiskers.id}?tag=tall`);
+    await screen.findByRole('heading', { name: 'Whiskers' });
+    await userEvent.setup().click(await link('Back to the farm'));
+    await waitFor(() => expect(history.location.pathname).toBe('/'));
+    expect(history.location.search).toBe('?tag=tall');
+  });
+
+  it('shows arrows with the names as labels on a phone', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+    open(`/printers/${whiskers.id}`);
+    expect(await link('Next printer: Fluffy')).toHaveTextContent('');
+    expect(await link('Previous printer: Mittens')).toHaveTextContent('');
+  });
+
+  it('reads in Ukrainian', async () => {
+    activateLocale('uk');
+    try {
+      open(`/printers/${whiskers.id}`);
+      expect(await link('Наступний принтер: Fluffy')).toBeInTheDocument();
+    } finally {
+      activateLocale('en');
+    }
   });
 });

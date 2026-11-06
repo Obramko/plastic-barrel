@@ -57,6 +57,10 @@ describe('settings registry', () => {
       attentionGroupOrder: ['check', 'clear', 'load_filament', 'paused', 'overrun'],
       animations: 'on',
       tabBadge: 'on',
+      walkButtonsComputer: 'beside',
+      walkButtonsPhone: 'below',
+      walkIntervalS: 10,
+      walkLightAhead: 1,
       bedCheck: 'off',
       bedAutoMeasure: 'off',
       bedLimitMm: 0.5,
@@ -236,6 +240,10 @@ describe('settings registry', () => {
       'attentionGroupOrder',
       'animations',
       'tabBadge',
+      'walkButtonsComputer',
+      'walkButtonsPhone',
+      'walkIntervalS',
+      'walkLightAhead',
       'spoolChangeMinS',
       'spoolChangeMaxS',
       'lightAuto',
@@ -254,6 +262,32 @@ describe('settings registry', () => {
     expect(isValidSetting('animations', 'auto')).toBe(false);
     expect(isValidSetting('animations', true)).toBe(false);
     expect(isValidSetting('animations', null)).toBe(false);
+  });
+
+  it('the walk-through settings have a farm value and a personal one', () => {
+    for (const key of [
+      'walkButtonsComputer',
+      'walkButtonsPhone',
+      'walkIntervalS',
+      'walkLightAhead',
+    ] as const) {
+      expect(SETTINGS[key].scopes).toEqual(['farm', 'user']);
+    }
+    const positions = { kind: 'choice', values: ['beside', 'above', 'below'] };
+    expect(SETTINGS.walkButtonsComputer.type).toEqual(positions);
+    expect(SETTINGS.walkButtonsPhone.type).toEqual(positions);
+    expect(SETTINGS.walkIntervalS.type).toEqual({ kind: 'integer', minimum: 3, maximum: 120 });
+    expect(SETTINGS.walkLightAhead.type).toEqual({ kind: 'integer', minimum: 0, maximum: 2 });
+    expect(isValidSetting('walkButtonsPhone', 'above')).toBe(true);
+    expect(isValidSetting('walkButtonsPhone', 'around')).toBe(false);
+    expect(isValidSetting('walkIntervalS', 3)).toBe(true);
+    expect(isValidSetting('walkIntervalS', 120)).toBe(true);
+    expect(isValidSetting('walkIntervalS', 2)).toBe(false);
+    expect(isValidSetting('walkIntervalS', 121)).toBe(false);
+    expect(isValidSetting('walkIntervalS', 7.5)).toBe(false);
+    expect(isValidSetting('walkLightAhead', 0)).toBe(true);
+    expect(isValidSetting('walkLightAhead', 2)).toBe(true);
+    expect(isValidSetting('walkLightAhead', 3)).toBe(false);
   });
 
   it('shows a badge on the tab icon, for the farm and for each person, on by default', () => {

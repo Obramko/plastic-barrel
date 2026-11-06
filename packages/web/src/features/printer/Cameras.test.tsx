@@ -4,9 +4,10 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PrinterView } from '../../app/api.ts';
 import { activateLocale } from '../../i18n/i18n.ts';
-import { printer } from '../../test/fixtures.ts';
+import { fakeFetch, me, printer } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
-import { Cameras } from './Cameras.tsx';
+import { Cameras, CameraView } from './Cameras.tsx';
+import type { CameraLight } from './useCameraLight.ts';
 
 const clock = new FakeClock(new Date('2026-10-26T23:43:00Z'));
 
@@ -271,5 +272,93 @@ describe('cameras', () => {
         within(dialog).getByRole('button', { name: 'Вийти з повного екрана' }),
       ).toBeInTheDocument();
     });
+  });
+});
+
+describe('a camera on a slide', () => {
+  const PRINTER = '00000000-0000-4000-8000-000000000001';
+
+  function slide(fetch?: typeof globalThis.fetch, onLight?: (light: CameraLight) => void) {
+    return renderInApp(
+      <CameraView
+        camera={camera({ name: 'Frame' })}
+        printerId={PRINTER}
+        refreshMs={5000}
+        layout="slide"
+        {...(onLight === undefined ? {} : { onLight })}
+      />,
+      { clock, ...(fetch === undefined ? {} : { fetch }) },
+    );
+  }
+
+  function setVisibility(state: 'hidden' | 'visible') {
+    Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+  }
+
+  afterEach(() => {
+    Reflect.deleteProperty(document, 'visibilityState');
+  });
+
+  it('shows the picture without the light control or its own full-screen button', async () => {
+    slide();
+    expect(await screen.findByRole('img', { name: 'Frame' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Full screen/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /light/i })).toBeNull();
+    expect(screen.queryByText('Frame')).toBeNull();
+  });
+
+  it('reports the light’s state to the slide', async () => {
+    const onLight = vi.fn();
+    const fetch = fakeFetch((_, path) => {
+      if (path === '/api/auth/me') return { status: 200, body: me() };
+      if (path === `/api/printers/${PRINTER}/lights`) {
+        return {
+          status: 200,
+          body: [
+            {
+              id: 'frame',
+              name: 'Frame',
+              kind: 'klipper_led',
+              shared: false,
+              printerIds: [PRINTER],
+              cameras: [],
+              mode: 'on',
+              level: null,
+              on: true,
+              health: 'ok',
+              note: null,
+              supportsBrightness: true,
+              supportsColour: true,
+            },
+          ],
+        };
+      }
+      return { status: 404 };
+    });
+    slide(fetch, onLight);
+    await waitFor(() =>
+      expect(onLight).toHaveBeenLastCalledWith({
+        state: 'manual',
+        note: 'Light switched on by hand',
+      }),
+    );
+  });
+
+  it('closes the stream while the tab is hidden and opens it again when it shows', async () => {
+    slide();
+    const first = (await screen.findByRole('img', { name: 'Frame' })).getAttribute('src');
+    setVisibility('hidden');
+    expect(screen.queryByRole('img', { name: 'Frame' })).toBeNull();
+    setVisibility('visible');
+    const again = await screen.findByRole('img', { name: 'Frame' });
+    expect(again.getAttribute('src')).not.toBe(first);
+  });
+
+  it('tells the browser to stop loading when the picture goes away', async () => {
+    const { unmount } = slide();
+    const image = await screen.findByRole('img', { name: 'Frame' });
+    unmount();
+    expect(image.getAttribute('src')).toBeNull();
   });
 });

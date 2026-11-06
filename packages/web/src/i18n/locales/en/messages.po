@@ -316,6 +316,10 @@ msgid "{extraCount, plural, one {What happens to the # extra part} other {What h
 msgstr "{extraCount, plural, one {What happens to the # extra part} other {What happens to the # extra parts}}"
 
 #: src/features/settings/Personalisation.tsx
+msgid "{farmInterval} s"
+msgstr "{farmInterval} s"
+
+#: src/features/settings/Personalisation.tsx
 msgid "{farmStyle}, {farmPlaces}"
 msgstr "{farmStyle}, {farmPlaces}"
 
@@ -391,6 +395,10 @@ msgstr "{hours} h {rest} min"
 #: src/features/farm/NextVisit.tsx
 msgid "{idle, plural, one {Nobody is called: # printer idle, within the allowance} other {Nobody is called: # printers idle, within the allowance}}"
 msgstr "{idle, plural, one {Nobody is called: # printer idle, within the allowance} other {Nobody is called: # printers idle, within the allowance}}"
+
+#: src/features/walk/WalkScreen.tsx
+msgid "{index} of {count}"
+msgstr "{index} of {count}"
 
 #: src/features/files/VersionFiles.tsx
 msgid "{kilobytes} KB"
@@ -820,6 +828,10 @@ msgstr "1 is barely visible, 10 is a clearly different shade. The farm’s value
 msgid "1 is the highest."
 msgstr "1 is the highest."
 
+#: src/features/settings/Personalisation.tsx
+msgid "1 on each side"
+msgstr "1 on each side"
+
 #: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/printer/BedLevelPanel.tsx
 msgid "1 year"
@@ -828,6 +840,10 @@ msgstr "1 year"
 #: src/features/settings/BedLevelSettings.tsx
 msgid "2 × L ({twice})"
 msgstr "2 × L ({twice})"
+
+#: src/features/settings/Personalisation.tsx
+msgid "2 on each side"
+msgstr "2 on each side"
 
 #: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/printer/BedLevelPanel.tsx
@@ -1308,6 +1324,10 @@ msgstr "A version is kept each time the file changes. Config files may hold secr
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "A warning appears when the printer’s computer or its control board gets hotter than this."
 msgstr "A warning appears when the printer’s computer or its control board gets hotter than this."
+
+#: src/features/settings/Personalisation.tsx
+msgid "Above the camera"
+msgstr "Above the camera"
 
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Accepted colours"
@@ -1951,6 +1971,14 @@ msgstr "Bed temperature, first layer, °C"
 msgid "Before an order is forecast to miss its deadline. An order can set its own."
 msgstr "Before an order is forecast to miss its deadline. An order can set its own."
 
+#: src/features/settings/Personalisation.tsx
+msgid "Below the camera"
+msgstr "Below the camera"
+
+#: src/features/settings/Personalisation.tsx
+msgid "Beside the camera"
+msgstr "Beside the camera"
+
 #: src/ui/ColourChooser.tsx
 msgid "black"
 msgstr "black"
@@ -1993,6 +2021,7 @@ msgid "Came from"
 msgstr "Came from"
 
 #: src/features/printer/Cameras.tsx
+#: src/features/walk/Slide.tsx
 msgid "Camera"
 msgstr "Camera"
 
@@ -2240,6 +2269,7 @@ msgid "checked"
 msgstr "checked"
 
 #: src/features/printer/panels.tsx
+#: src/features/walk/SlideActions.tsx
 msgid "Checked, ready to run"
 msgstr "Checked, ready to run"
 
@@ -2316,6 +2346,7 @@ msgstr "Clear the plate"
 
 #: src/features/farm/NeedsYou.tsx
 #: src/features/printer/panels.tsx
+#: src/features/walk/SlideActions.tsx
 msgid "Cleared"
 msgstr "Cleared"
 
@@ -2376,6 +2407,7 @@ msgid "Clearing time per printer (seconds)"
 msgstr "Clearing time per printer (seconds)"
 
 #: src/features/files/UploadButton.tsx
+#: src/features/walk/WalkScreen.tsx
 #: src/ui/Modal.tsx
 msgid "Close"
 msgstr "Close"
@@ -2777,6 +2809,7 @@ msgstr "Could not load the printer’s own settings."
 #: src/features/farm/FarmOverview.tsx
 #: src/features/printer/PrinterDetail.tsx
 #: src/features/printer/PrinterSettings.tsx
+#: src/features/walk/WalkScreen.tsx
 msgid "Could not load the printers."
 msgstr "Could not load the printers."
 
@@ -2833,10 +2866,12 @@ msgstr "Could not mark the notifications as read."
 
 #: src/features/farm/NeedsYou.tsx
 #: src/features/printer/panels.tsx
+#: src/features/walk/SlideActions.tsx
 msgid "Could not mark the plate as cleared. Try again."
 msgstr "Could not mark the plate as cleared. Try again."
 
 #: src/features/printer/panels.tsx
+#: src/features/walk/SlideActions.tsx
 msgid "Could not mark the printer as checked. Try again."
 msgstr "Could not mark the printer as checked. Try again."
 
@@ -3546,6 +3581,7 @@ msgid "Existing colour"
 msgstr "Existing colour"
 
 #: src/features/printer/Cameras.tsx
+#: src/features/walk/WalkScreen.tsx
 msgid "Exit full screen"
 msgstr "Exit full screen"
 
@@ -3625,6 +3661,10 @@ msgstr "Fewer columns"
 msgid "Fewer rows"
 msgstr "Fewer rows"
 
+#: src/features/settings/Personalisation.tsx
+msgid "Fewer seconds"
+msgstr "Fewer seconds"
+
 #: src/features/models/ModelDialog.tsx
 #: src/features/printer/SpoolCard.tsx
 #: src/features/production/FilamentsView.tsx
@@ -3699,6 +3739,7 @@ msgstr "Filaments without a colour name"
 #: src/features/farm/display.ts
 #: src/features/printer/panels.tsx
 #: src/features/production/PlateDetail.tsx
+#: src/features/walk/SlideState.tsx
 msgid "File"
 msgstr "File"
 
@@ -3964,6 +4005,7 @@ msgid "From, time"
 msgstr "From, time"
 
 #: src/features/printer/Cameras.tsx
+#: src/features/walk/WalkScreen.tsx
 msgid "Full screen"
 msgstr "Full screen"
 
@@ -4282,6 +4324,10 @@ msgstr "How long the bed stays at its temperature before it is probed. 0 probes 
 #: src/features/settings/LightSettingsFields.tsx
 msgid "How long the light stays on after the last viewer left."
 msgstr "How long the light stays on after the last viewer left."
+
+#: src/features/settings/Personalisation.tsx
+msgid "How long the slideshow stays on each printer."
+msgstr "How long the slideshow stays on each printer."
 
 #: src/features/settings/LightSettingsFields.tsx
 msgid "How long to wait after the light switches on before a camera takes a picture."
@@ -4726,6 +4772,10 @@ msgstr "Light switched off by hand"
 msgid "Light switched on by hand"
 msgstr "Light switched on by hand"
 
+#: src/features/settings/Personalisation.tsx
+msgid "Light the neighbours"
+msgstr "Light the neighbours"
+
 #: src/features/printer/LightControl.tsx
 msgid "Light: {camera}"
 msgstr "Light: {camera}"
@@ -5047,6 +5097,7 @@ msgid "Loading the printer’s own settings…"
 msgstr "Loading the printer’s own settings…"
 
 #: src/features/farm/FarmOverview.tsx
+#: src/features/walk/WalkScreen.tsx
 msgid "Loading the printers…"
 msgstr "Loading the printers…"
 
@@ -5440,6 +5491,10 @@ msgstr "More columns"
 msgid "More rows"
 msgstr "More rows"
 
+#: src/features/settings/Personalisation.tsx
+msgid "More seconds"
+msgstr "More seconds"
+
 #: src/features/farm/MoveDialog.tsx
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Move"
@@ -5703,6 +5758,11 @@ msgstr "newest"
 #: src/features/spools/SpoolPicker.tsx
 msgid "Next on {0}: {1}, slot {2} uses the profile <0>{3}</0> ({4})."
 msgstr "Next on {0}: {1}, slot {2} uses the profile <0>{3}</0> ({4})."
+
+#: src/features/printer/OtherPrinters.tsx
+#: src/features/walk/WalkButtons.tsx
+msgid "Next printer: {name}"
+msgstr "Next printer: {name}"
 
 #: src/features/rounds/NextRound.tsx
 msgid "Next round"
@@ -5996,6 +6056,10 @@ msgstr "No printer stands there."
 #: src/features/archive/ArchiveList.tsx
 msgid "No printers are archived."
 msgstr "No printers are archived."
+
+#: src/features/walk/WalkScreen.tsx
+msgid "No printers to show"
+msgstr "No printers to show"
 
 #: src/features/farm/FarmOverview.tsx
 msgid "No printers yet"
@@ -6661,6 +6725,10 @@ msgstr "Open in Stock"
 msgid "Open in Telegram"
 msgstr "Open in Telegram"
 
+#: src/features/walk/SlideState.tsx
+msgid "Open printer"
+msgstr "Open printer"
+
 #: src/features/printer/Cameras.tsx
 msgid "Open stream"
 msgstr "Open stream"
@@ -6747,6 +6815,11 @@ msgstr "other material"
 #: src/features/files/describe.tsx
 msgid "other printer profile"
 msgstr "other printer profile"
+
+#: src/features/printer/OtherPrinters.tsx
+#: src/features/walk/WalkButtons.tsx
+msgid "Other printers"
+msgstr "Other printers"
 
 #: src/features/spools/SpoolPicker.tsx
 msgid "Other spools"
@@ -6863,6 +6936,15 @@ msgstr "Past estimate by {minutes} min"
 #: src/features/production/OrderDetail.tsx
 msgid "Pause"
 msgstr "Pause"
+
+#: src/features/walk/WalkScreen.tsx
+msgctxt "slideshow"
+msgid "Pause"
+msgstr "Pause"
+
+#: src/features/walk/WalkScreen.tsx
+msgid "Pause the slideshow"
+msgstr "Pause the slideshow"
 
 #: src/features/farm/groupLooks.ts
 #: src/features/farm/states.tsx
@@ -7062,6 +7144,10 @@ msgstr "Plates can be cleared again, and people are called to the farm as usual.
 msgid "Plates still use this filament profile."
 msgstr "Plates still use this filament profile."
 
+#: src/features/walk/WalkScreen.tsx
+msgid "Play"
+msgstr "Play"
+
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "Point at a day to see the hours. Click it to change them."
 msgstr "Point at a day to see the hours. Click it to change them."
@@ -7108,6 +7194,15 @@ msgstr "Presence and spools"
 #: src/features/printer/TemperatureChart.tsx
 msgid "Press a sensor below to hide or show its line."
 msgstr "Press a sensor below to hide or show its line."
+
+#: src/features/settings/Personalisation.tsx
+msgid "Previous and next"
+msgstr "Previous and next"
+
+#: src/features/printer/OtherPrinters.tsx
+#: src/features/walk/WalkButtons.tsx
+msgid "Previous printer: {name}"
+msgstr "Previous printer: {name}"
 
 #: src/features/notifications/kinds.tsx
 msgid "Print block changed"
@@ -8020,6 +8115,10 @@ msgstr "Search spools: number, name, colour"
 msgid "Search vendors and models"
 msgstr "Search vendors and models"
 
+#: src/features/settings/Personalisation.tsx
+msgid "Seconds per printer"
+msgstr "Seconds per printer"
+
 #: src/app/Shell.tsx
 #: src/features/production/FilamentsView.tsx
 msgid "Sections"
@@ -8283,6 +8382,10 @@ msgstr "Slicer address set up. No file has come yet."
 msgid "slicer unknown"
 msgstr "slicer unknown"
 
+#: src/features/settings/Personalisation.tsx
+msgid "Slideshow interval"
+msgstr "Slideshow interval"
+
 #. placeholder {0}: slot.slot
 #: src/features/production/PlateDetail.tsx
 msgid "Slot {0}"
@@ -8502,6 +8605,10 @@ msgstr "Start mesh time (minutes)"
 #: src/features/access/permissions.ts
 msgid "Start prints"
 msgstr "Start prints"
+
+#: src/features/walk/WalkScreen.tsx
+msgid "Start the slideshow"
+msgstr "Start the slideshow"
 
 #: src/features/farm/AddPrinterDialog.tsx
 msgid "Start the URL with http:// or https://."
@@ -8925,6 +9032,7 @@ msgid "The camera light lost track of this page. It starts again by itself."
 msgstr "The camera light lost track of this page. It starts again by itself."
 
 #: src/features/printer/Cameras.tsx
+#: src/features/walk/Slide.tsx
 msgid "The cameras are hidden in the printer settings."
 msgstr "The cameras are hidden in the printer settings."
 
@@ -10036,6 +10144,10 @@ msgstr "This plate has versions. Archive it instead."
 msgid "This printer has no bed mesh set up, so its bed cannot be measured."
 msgstr "This printer has no bed mesh set up, so its bed cannot be measured."
 
+#: src/features/walk/Slide.tsx
+msgid "This printer has no camera"
+msgstr "This printer has no camera"
+
 #: src/features/printer/BedLevelPanel.tsx
 msgid "This printer has no probe, so its bed cannot be measured."
 msgstr "This printer has no probe, so its bed cannot be measured."
@@ -10219,6 +10331,10 @@ msgstr "Turn off what this farm does not use. A switched-off feature leaves the 
 msgid "Turn-on delay, s"
 msgstr "Turn-on delay, s"
 
+#: src/features/settings/Personalisation.tsx
+msgid "Turns on the camera light of the printers on each side of the one on screen, so the next picture is already bright. Works only while Auto light is on."
+msgstr "Turns on the camera light of the printers on each side of the one on screen, so the next picture is already bright. Works only while Auto light is on."
+
 #: src/features/archive/DeleteArchivedDialog.tsx
 msgid "Type {name} to confirm"
 msgstr "Type {name} to confirm"
@@ -10242,6 +10358,7 @@ msgstr "Unlink {name}"
 
 #: src/features/farm/FarmEdit.tsx
 #: src/features/farm/Places.tsx
+#: src/features/walk/WalkScreen.tsx
 msgid "Unplaced"
 msgstr "Unplaced"
 
@@ -10362,6 +10479,10 @@ msgstr "Use the farm’s auto light"
 msgid "Use the farm’s badge"
 msgstr "Use the farm’s badge"
 
+#: src/features/settings/Personalisation.tsx
+msgid "Use the farm’s buttons"
+msgstr "Use the farm’s buttons"
+
 #: src/features/settings/MySettings.tsx
 msgid "Use the farm’s choice for sent messages"
 msgstr "Use the farm’s choice for sent messages"
@@ -10381,6 +10502,10 @@ msgstr "Use the farm’s idle allowance"
 #: src/features/settings/MySettings.tsx
 msgid "Use the farm’s idle limit"
 msgstr "Use the farm’s idle limit"
+
+#: src/features/settings/Personalisation.tsx
+msgid "Use the farm’s interval"
+msgstr "Use the farm’s interval"
 
 #: src/features/settings/MySettings.tsx
 msgid "Use the farm’s language"
@@ -10416,6 +10541,7 @@ msgstr "Use the farm’s time zone"
 
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
+#: src/features/settings/Personalisation.tsx
 msgid "Use the farm’s value"
 msgstr "Use the farm’s value"
 
@@ -10562,6 +10688,18 @@ msgstr "waits in Files that need attention"
 msgid "Walk down the ranked plates; each step down has to save the threshold on its own."
 msgstr "Walk down the ranked plates; each step down has to save the threshold on its own."
 
+#: src/features/settings/Personalisation.tsx
+msgctxt "settings section"
+msgid "Walk-through"
+msgstr "Walk-through"
+
+#: src/features/farm/FarmOverview.tsx
+#: src/features/printer/OtherPrinters.tsx
+#: src/features/walk/WalkScreen.tsx
+msgctxt "walk-through button"
+msgid "Walk-through"
+msgstr "Walk-through"
+
 #: src/features/settings/SwapTimeline.tsx
 msgid "Wand handles"
 msgstr "Wand handles"
@@ -10671,6 +10809,10 @@ msgstr "Where new pictures are stored"
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "where the manager puts its files"
 msgstr "where the manager puts its files"
+
+#: src/features/settings/Personalisation.tsx
+msgid "Where the previous and next buttons sit on the walk-through screen."
+msgstr "Where the previous and next buttons sit on the walk-through screen."
 
 #: src/features/settings/SettingLevels.tsx
 msgid "Where this setting can be set"

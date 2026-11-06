@@ -20112,6 +20112,20 @@ export interface paths {
                                  */
                                 tabBadge: "on" | "off";
                                 /**
+                                 * @description Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.
+                                 * @enum {string}
+                                 */
+                                walkButtonsComputer: "beside" | "above" | "below";
+                                /**
+                                 * @description The same on a phone.
+                                 * @enum {string}
+                                 */
+                                walkButtonsPhone: "beside" | "above" | "below";
+                                /** @description How long the walk-through’s slideshow stays on each printer, in seconds, 3 to 120. */
+                                walkIntervalS: number;
+                                /** @description How many printers on each side of the one on the walk-through screen hold a light lease, 0 to 2. It switches nothing while `lightAuto` is off for the person. */
+                                walkLightAhead: number;
+                                /**
                                  * @description Whether looking at a camera turns its light on by itself: `on` or `off`. A person’s own value beats the printer’s, so one person can have it on where the printer has it off, and the other way round.
                                  * @enum {string}
                                  */
@@ -20232,6 +20246,20 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 tabBadge?: "on" | "off";
+                                /**
+                                 * @description Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.
+                                 * @enum {string}
+                                 */
+                                walkButtonsComputer?: "beside" | "above" | "below";
+                                /**
+                                 * @description The same on a phone.
+                                 * @enum {string}
+                                 */
+                                walkButtonsPhone?: "beside" | "above" | "below";
+                                /** @description How long the walk-through’s slideshow stays on each printer, in seconds, 3 to 120. */
+                                walkIntervalS?: number;
+                                /** @description How many printers on each side of the one on the walk-through screen hold a light lease, 0 to 2. It switches nothing while `lightAuto` is off for the person. */
+                                walkLightAhead?: number;
                                 /**
                                  * @description Whether looking at a camera turns its light on by itself: `on` or `off`. A person’s own value beats the printer’s, so one person can have it on where the printer has it off, and the other way round.
                                  * @enum {string}
@@ -20403,6 +20431,20 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 tabBadge: "on" | "off";
+                                /**
+                                 * @description Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.
+                                 * @enum {string}
+                                 */
+                                walkButtonsComputer: "beside" | "above" | "below";
+                                /**
+                                 * @description The same on a phone.
+                                 * @enum {string}
+                                 */
+                                walkButtonsPhone: "beside" | "above" | "below";
+                                /** @description How long the walk-through’s slideshow stays on each printer, in seconds, 3 to 120. */
+                                walkIntervalS: number;
+                                /** @description How many printers on each side of the one on the walk-through screen hold a light lease, 0 to 2. It switches nothing while `lightAuto` is off for the person. */
+                                walkLightAhead: number;
                                 /**
                                  * @description Whether looking at a camera turns its light on by itself: `on` or `off`. A person’s own value beats the printer’s, so one person can have it on where the printer has it off, and the other way round.
                                  * @enum {string}
@@ -20646,6 +20688,20 @@ export interface paths {
                          */
                         tabBadge?: "on" | "off" | null;
                         /**
+                         * @description Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.
+                         * @enum {string|null}
+                         */
+                        walkButtonsComputer?: "beside" | "above" | "below" | null;
+                        /**
+                         * @description The same on a phone.
+                         * @enum {string|null}
+                         */
+                        walkButtonsPhone?: "beside" | "above" | "below" | null;
+                        /** @description How long the walk-through’s slideshow stays on each printer, in seconds, 3 to 120. */
+                        walkIntervalS?: number | null;
+                        /** @description How many printers on each side of the one on the walk-through screen hold a light lease, 0 to 2. It switches nothing while `lightAuto` is off for the person. */
+                        walkLightAhead?: number | null;
+                        /**
                          * @description Whether looking at a camera turns its light on by itself: `on` or `off`. A person’s own value beats the printer’s, so one person can have it on where the printer has it off, and the other way round.
                          * @enum {string|null}
                          */
@@ -20862,6 +20918,20 @@ export interface paths {
                                  */
                                 tabBadge: "on" | "off";
                                 /**
+                                 * @description Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.
+                                 * @enum {string}
+                                 */
+                                walkButtonsComputer: "beside" | "above" | "below";
+                                /**
+                                 * @description The same on a phone.
+                                 * @enum {string}
+                                 */
+                                walkButtonsPhone: "beside" | "above" | "below";
+                                /** @description How long the walk-through’s slideshow stays on each printer, in seconds, 3 to 120. */
+                                walkIntervalS: number;
+                                /** @description How many printers on each side of the one on the walk-through screen hold a light lease, 0 to 2. It switches nothing while `lightAuto` is off for the person. */
+                                walkLightAhead: number;
+                                /**
                                  * @description Whether looking at a camera turns its light on by itself: `on` or `off`. A person’s own value beats the printer’s, so one person can have it on where the printer has it off, and the other way round.
                                  * @enum {string}
                                  */
@@ -20982,6 +21052,20 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 tabBadge?: "on" | "off";
+                                /**
+                                 * @description Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.
+                                 * @enum {string}
+                                 */
+                                walkButtonsComputer?: "beside" | "above" | "below";
+                                /**
+                                 * @description The same on a phone.
+                                 * @enum {string}
+                                 */
+                                walkButtonsPhone?: "beside" | "above" | "below";
+                                /** @description How long the walk-through’s slideshow stays on each printer, in seconds, 3 to 120. */
+                                walkIntervalS?: number;
+                                /** @description How many printers on each side of the one on the walk-through screen hold a light lease, 0 to 2. It switches nothing while `lightAuto` is off for the person. */
+                                walkLightAhead?: number;
                                 /**
                                  * @description Whether looking at a camera turns its light on by itself: `on` or `off`. A person’s own value beats the printer’s, so one person can have it on where the printer has it off, and the other way round.
                                  * @enum {string}
@@ -21153,6 +21237,20 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 tabBadge: "on" | "off";
+                                /**
+                                 * @description Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.
+                                 * @enum {string}
+                                 */
+                                walkButtonsComputer: "beside" | "above" | "below";
+                                /**
+                                 * @description The same on a phone.
+                                 * @enum {string}
+                                 */
+                                walkButtonsPhone: "beside" | "above" | "below";
+                                /** @description How long the walk-through’s slideshow stays on each printer, in seconds, 3 to 120. */
+                                walkIntervalS: number;
+                                /** @description How many printers on each side of the one on the walk-through screen hold a light lease, 0 to 2. It switches nothing while `lightAuto` is off for the person. */
+                                walkLightAhead: number;
                                 /**
                                  * @description Whether looking at a camera turns its light on by itself: `on` or `off`. A person’s own value beats the printer’s, so one person can have it on where the printer has it off, and the other way round.
                                  * @enum {string}
@@ -21327,6 +21425,20 @@ export interface paths {
                          */
                         tabBadge?: "on" | "off" | null;
                         /**
+                         * @description Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.
+                         * @enum {string|null}
+                         */
+                        walkButtonsComputer?: "beside" | "above" | "below" | null;
+                        /**
+                         * @description The same on a phone.
+                         * @enum {string|null}
+                         */
+                        walkButtonsPhone?: "beside" | "above" | "below" | null;
+                        /** @description How long the walk-through’s slideshow stays on each printer, in seconds, 3 to 120. */
+                        walkIntervalS?: number | null;
+                        /** @description How many printers on each side of the one on the walk-through screen hold a light lease, 0 to 2. It switches nothing while `lightAuto` is off for the person. */
+                        walkLightAhead?: number | null;
+                        /**
                          * @description Whether looking at a camera turns its light on by itself: `on` or `off`. A person’s own value beats the printer’s, so one person can have it on where the printer has it off, and the other way round.
                          * @enum {string|null}
                          */
@@ -21498,6 +21610,20 @@ export interface paths {
                                  */
                                 tabBadge: "on" | "off";
                                 /**
+                                 * @description Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.
+                                 * @enum {string}
+                                 */
+                                walkButtonsComputer: "beside" | "above" | "below";
+                                /**
+                                 * @description The same on a phone.
+                                 * @enum {string}
+                                 */
+                                walkButtonsPhone: "beside" | "above" | "below";
+                                /** @description How long the walk-through’s slideshow stays on each printer, in seconds, 3 to 120. */
+                                walkIntervalS: number;
+                                /** @description How many printers on each side of the one on the walk-through screen hold a light lease, 0 to 2. It switches nothing while `lightAuto` is off for the person. */
+                                walkLightAhead: number;
+                                /**
                                  * @description Whether looking at a camera turns its light on by itself: `on` or `off`. A person’s own value beats the printer’s, so one person can have it on where the printer has it off, and the other way round.
                                  * @enum {string}
                                  */
@@ -21618,6 +21744,20 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 tabBadge?: "on" | "off";
+                                /**
+                                 * @description Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.
+                                 * @enum {string}
+                                 */
+                                walkButtonsComputer?: "beside" | "above" | "below";
+                                /**
+                                 * @description The same on a phone.
+                                 * @enum {string}
+                                 */
+                                walkButtonsPhone?: "beside" | "above" | "below";
+                                /** @description How long the walk-through’s slideshow stays on each printer, in seconds, 3 to 120. */
+                                walkIntervalS?: number;
+                                /** @description How many printers on each side of the one on the walk-through screen hold a light lease, 0 to 2. It switches nothing while `lightAuto` is off for the person. */
+                                walkLightAhead?: number;
                                 /**
                                  * @description Whether looking at a camera turns its light on by itself: `on` or `off`. A person’s own value beats the printer’s, so one person can have it on where the printer has it off, and the other way round.
                                  * @enum {string}
@@ -21789,6 +21929,20 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 tabBadge: "on" | "off";
+                                /**
+                                 * @description Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.
+                                 * @enum {string}
+                                 */
+                                walkButtonsComputer: "beside" | "above" | "below";
+                                /**
+                                 * @description The same on a phone.
+                                 * @enum {string}
+                                 */
+                                walkButtonsPhone: "beside" | "above" | "below";
+                                /** @description How long the walk-through’s slideshow stays on each printer, in seconds, 3 to 120. */
+                                walkIntervalS: number;
+                                /** @description How many printers on each side of the one on the walk-through screen hold a light lease, 0 to 2. It switches nothing while `lightAuto` is off for the person. */
+                                walkLightAhead: number;
                                 /**
                                  * @description Whether looking at a camera turns its light on by itself: `on` or `off`. A person’s own value beats the printer’s, so one person can have it on where the printer has it off, and the other way round.
                                  * @enum {string}

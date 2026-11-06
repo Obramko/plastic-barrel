@@ -2,13 +2,14 @@ import { ArrowDown, ArrowUp, Construction, Time, Tools, WarningAlt } from '@carb
 import { useLingui } from '@lingui/react/macro';
 import type { TableSort, TableSortColumn } from '@plastic-barrel/core';
 import { Link } from '@tanstack/react-router';
-import { useId } from 'react';
+import { useContext, useId } from 'react';
 import { Button } from 'react-aria-components';
 import type { PrinterView } from '../../app/api.ts';
 import { imageUrl } from '../../app/models.ts';
 import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { useColumnTexts } from './display.ts';
+import { ListSearchContext } from './farmOrder.ts';
 import { OUT_OF_SERVICE_TILE, useModeLabel } from './states.tsx';
 import { type PrinterStatus, usePrinterStatus } from './status.ts';
 import { parseSort } from './tableSort.ts';
@@ -149,6 +150,7 @@ export function PrinterTable({
   whereColumn,
   sort,
 }: PrinterTableProps) {
+  const search = useContext(ListSearchContext);
   const columns = useColumnTexts();
   const status = usePrinterStatus();
   const warningsOf = useWarningSummary();
@@ -203,6 +205,7 @@ export function PrinterTable({
                     <Link
                       to="/printers/$printerId"
                       params={{ printerId: printer.id }}
+                      search={search}
                       className={`min-w-0 truncate font-semibold no-underline outline-brass-hi after:absolute after:inset-0 after:content-[''] ${outOfService ? 'text-muted' : 'text-text'}`}
                     >
                       {printer.name}
@@ -295,6 +298,7 @@ function PrinterRow({
   warnings: WarningSummary | null;
   where: string;
 }) {
+  const search = useContext(ListSearchContext);
   const nameId = useId();
   const stateId = useId();
   const outOfService = status.key === 'out_of_service';
@@ -302,6 +306,7 @@ function PrinterRow({
     <Link
       to="/printers/$printerId"
       params={{ printerId: printer.id }}
+      search={search}
       aria-labelledby={nameId}
       aria-describedby={stateId}
       data-out-of-service={outOfService}

@@ -44,6 +44,10 @@ const DEFAULTS = {
   attentionGroupOrder: ['check', 'clear', 'load_filament', 'paused', 'overrun'],
   animations: 'on',
   tabBadge: 'on',
+  walkButtonsComputer: 'beside',
+  walkButtonsPhone: 'below',
+  walkIntervalS: 10,
+  walkLightAhead: 1,
   spoolChangeMinS: 120,
   spoolChangeMaxS: 300,
   swapThresholdMin: 120,
@@ -213,6 +217,16 @@ describe('settings API', () => {
     expect(response.json().code).toBe('invalid_setting');
   });
 
+  it('a person keeps their own walk-through values', async () => {
+    const changed = await put(viewer, 'mine', { walkButtonsPhone: 'above', walkIntervalS: 20 });
+    expect(changed.statusCode).toBe(200);
+    const { farm, mine, effective } = (await get(viewer)).json();
+    expect(mine).toMatchObject({ walkButtonsPhone: 'above', walkIntervalS: 20 });
+    expect(effective).toMatchObject({ walkButtonsPhone: 'above', walkIntervalS: 20 });
+    expect(farm).toMatchObject({ walkButtonsPhone: 'below', walkIntervalS: 10 });
+    await put(viewer, 'mine', { walkButtonsPhone: null, walkIntervalS: null });
+  });
+
   it('keeps a person’s display, table sort and group order, and clears them with null', async () => {
     const order = ['overrun', 'paused', 'load_filament', 'clear', 'check'];
     const set = await put(viewer, 'mine', {
@@ -318,6 +332,9 @@ describe('settings API', () => {
     ['an unknown display style', 'mine', { displayStyleComputer: 'mosaic' }],
     ['an animations value other than on or off', 'mine', { animations: 'auto' }],
     ['a tabBadge value other than on or off', 'mine', { tabBadge: 'auto' }],
+    ['an unknown button position', 'mine', { walkButtonsComputer: 'around' }],
+    ['an interval under 3 s', 'farm', { walkIntervalS: 2 }],
+    ['more than 2 neighbours', 'mine', { walkLightAhead: 3 }],
     ['an unknown way to open places', 'farm', { displayPlacesPhone: 'some' }],
     ['a sort by an unknown column', 'mine', { displaySortPhone: 'whiskers:asc' }],
     ['a group order missing a group', 'farm', { attentionGroupOrder: ['check', 'clear'] }],

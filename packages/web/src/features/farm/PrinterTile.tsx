@@ -1,12 +1,13 @@
 import { Construction, Time, Tools, WarningAlt } from '@carbon/icons-react';
 import { useLingui } from '@lingui/react/macro';
 import { Link } from '@tanstack/react-router';
-import { useId } from 'react';
+import { useContext, useId } from 'react';
 import type { PrinterView } from '../../app/api.ts';
 import { imageUrl } from '../../app/models.ts';
 import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { overrunS, pausedFilamentStuck, pausedWithoutFilament } from './attention.ts';
+import { ListSearchContext } from './farmOrder.ts';
 import {
   OUT_OF_SERVICE_TILE,
   useModeLabel,
@@ -24,32 +25,51 @@ export interface PrinterTileProps {
   now: Date;
 }
 
+/** What adds a third line to a tile: a reason for a pause, or warnings. */
+function useTileExtras(printer: PrinterView) {
+  const warnings = useWarningSummary()(printer);
+  const reasonable = printer.mode !== 'out_of_service' && printer.needsCheck === null;
+  const noFilament = reasonable && pausedWithoutFilament(printer);
+  const stuck = reasonable && pausedFilamentStuck(printer);
+  return { warnings, noFilament, stuck, extras: noFilament || stuck || warnings !== null };
+}
+
+/** The padding of a tile: less with a third line, which fits the same height. */
+export function useTilePadding(printer: PrinterView): string {
+  return useTileExtras(printer).extras ? 'px-4 py-3' : 'p-4';
+}
+
+export interface TileBodyProps extends PrinterTileProps {
+  /**
+   * False where the name stands above already: the state, its word included, takes the name's line.
+   */
+  named?: boolean;
+  /** Ids for the tile's link to name and describe itself with. */
+  nameId?: string | undefined;
+  stateId?: string | undefined;
+}
+
 /**
- * One printer in its cell: two lines of a fixed height, so a rack reads as a grid at a glance. The
- * first line is the name, the second the state, or the progress and end time of a print; the photo,
- * when the printer has one, sits beside them at 56 px. Words are in label size, numbers in body size,
- * to be read from a step back. A pause gets a third line with its reason when there is one to tell
- * (no filament), in the same height with less padding. A printer out of service shows only that, in
- * red, on a shaded tile. The whole tile is the link to the printer page.
+ * What a tile shows, inside its link: two lines of a fixed height, so a rack reads as a grid at a
+ * glance. The first line is the name, the second the state, or the progress and end time of a print;
+ * the photo, when the printer has one, sits beside them at 56 px. Words are in label size, numbers in
+ * body size, to be read from a step back. A pause gets a third line with its reason when there is
+ * one to tell (no filament), in the same height with less padding. A printer out of service shows
+ * only that, in red, on a shaded tile.
  */
-export function PrinterTile({ printer, now }: PrinterTileProps) {
+export function TileBody({ printer, now, named = true, nameId, stateId }: TileBodyProps) {
   const { t } = useLingui();
   const time = useTimeText();
   const look = usePrinterLook()(printer, now);
   const broken = useOutOfServiceLook();
   const mode = useModeLabel()(printer.mode);
-  const warnings = useWarningSummary()(printer);
-  const nameId = useId();
-  const stateId = useId();
+  const { warnings, noFilament, stuck, extras } = useTileExtras(printer);
   const { progress } = printer.snapshot.job;
   const over = overrunS(printer, now);
   const outOfService = printer.mode === 'out_of_service';
   const printingLine = !outOfService && printer.state === 'printing' && printer.needsCheck === null;
   const ModeIcon = printer.mode === 'manual' ? Tools : Construction;
-  const noFilament = !outOfService && printer.needsCheck === null && pausedWithoutFilament(printer);
-  const stuck = !outOfService && printer.needsCheck === null && pausedFilamentStuck(printer);
   const percent = progress === null ? null : `${Math.round(progress * 100)}%`;
-  const extras = noFilament || stuck || warnings !== null;
 
   let state = <StatusMark icon={look.icon} tone={look.tone} label={look.label} />;
   let stateText = look.label;
@@ -95,15 +115,19 @@ export function PrinterTile({ printer, now }: PrinterTileProps) {
     );
   }
 
+  const printingWord = <StatusMark icon={look.icon} tone={look.tone} label={look.label} />;
+  // Without the name a print still says what it does; any other state moves up as it is.
+  const first = named ? (
+    <span id={nameId} className="truncate font-semibold text-label">
+      {printer.name}
+    </span>
+  ) : (
+    <span className="flex min-w-0 flex-1 text-label">{printingLine ? printingWord : state}</span>
+  );
+  const twoLines = named || printingLine;
+
   return (
-    <Link
-      to="/printers/$printerId"
-      params={{ printerId: printer.id }}
-      aria-labelledby={nameId}
-      aria-describedby={stateId}
-      data-out-of-service={outOfService}
-      className={`surface flex ${TILE_HEIGHT} min-w-0 items-center gap-3 ${extras ? 'px-4 py-3' : 'p-4'} no-underline outline-brass-hi hover:bg-surface-hover ${outOfService ? `${OUT_OF_SERVICE_TILE} text-muted` : 'text-text'}`}
-    >
+    <>
       {printer.photo !== null && (
         <img
           src={imageUrl(printer.photo.id)}
@@ -112,11 +136,11 @@ export function PrinterTile({ printer, now }: PrinterTileProps) {
           className="size-14 shrink-0 rounded-control bg-ground object-contain"
         />
       )}
-      <span className="flex h-full min-w-0 flex-1 flex-col justify-between">
+      <span
+        className={`flex h-full min-w-0 flex-1 flex-col ${twoLines || extras ? 'justify-between' : 'justify-center'}`}
+      >
         <span className="flex min-w-0 items-center justify-between gap-2">
-          <span id={nameId} className="truncate font-semibold text-label">
-            {printer.name}
-          </span>
+          {first}
           {mode !== null && !outOfService && (
             <span title={mode} className="inline-flex shrink-0 items-center text-muted">
               <ModeIcon size={16} aria-hidden="true" />
@@ -124,7 +148,7 @@ export function PrinterTile({ printer, now }: PrinterTileProps) {
             </span>
           )}
         </span>
-        <span className="flex min-w-0 text-label">{state}</span>
+        {twoLines && <span className="flex min-w-0 text-label">{state}</span>}
         {extras && (
           <span data-extras="" className="flex min-w-0 items-center gap-3">
             {(noFilament || stuck) && (
@@ -142,9 +166,33 @@ export function PrinterTile({ printer, now }: PrinterTileProps) {
           </span>
         )}
       </span>
-      <span id={stateId} className="sr-only">
-        {describedWith(stateText, warnings)}
-      </span>
+      {stateId !== undefined && (
+        <span id={stateId} className="sr-only">
+          {describedWith(stateText, warnings)}
+        </span>
+      )}
+    </>
+  );
+}
+
+/** One printer in its cell: the whole tile is the link to the printer page. */
+export function PrinterTile({ printer, now }: PrinterTileProps) {
+  const search = useContext(ListSearchContext);
+  const nameId = useId();
+  const stateId = useId();
+  const padding = useTilePadding(printer);
+  const outOfService = printer.mode === 'out_of_service';
+  return (
+    <Link
+      to="/printers/$printerId"
+      params={{ printerId: printer.id }}
+      search={search}
+      aria-labelledby={nameId}
+      aria-describedby={stateId}
+      data-out-of-service={outOfService}
+      className={`surface flex ${TILE_HEIGHT} min-w-0 items-center gap-3 ${padding} no-underline outline-brass-hi hover:bg-surface-hover ${outOfService ? `${OUT_OF_SERVICE_TILE} text-muted` : 'text-text'}`}
+    >
+      <TileBody printer={printer} now={now} nameId={nameId} stateId={stateId} />
     </Link>
   );
 }

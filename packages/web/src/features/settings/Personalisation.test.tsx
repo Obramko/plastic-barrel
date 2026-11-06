@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App.tsx';
 import type { Me } from '../../app/api.ts';
+import { activateLocale } from '../../i18n/i18n.ts';
 import { fakeFetch, me, TEST_NOW } from '../../test/fixtures.ts';
 
 const clock = new FakeClock(TEST_NOW);
@@ -496,5 +497,88 @@ describe('personalisation: the logo animation', () => {
         body: { tabBadge: 'off' },
       }),
     );
+  });
+});
+
+describe('personalisation: the walk-through', () => {
+  beforeEach(() => {
+    vi.stubGlobal('WebSocket', SilentSocket);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    activateLocale('en');
+  });
+
+  async function saved(fetch: ReturnType<typeof serve>, layer: string, body: unknown) {
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({ method: 'PUT', path: `/api/settings/${layer}`, body }),
+    );
+  }
+
+  it('the farm sets where the walk-through buttons sit on each device', async () => {
+    const fetch = serve();
+    renderAt('/settings?tab=personalisation', fetch);
+    const user = userEvent.setup();
+    const panel = await screen.findByRole('tabpanel', { name: 'Personalisation' });
+    const phone = await within(panel).findByRole('group', { name: 'On a phone' });
+    await user.click(within(phone).getByRole('radio', { name: 'Above the camera' }));
+    await user.click(within(panel).getByRole('button', { name: 'Save farm settings' }));
+    await saved(fetch, 'farm', { walkButtonsPhone: 'above' });
+  });
+
+  it('a person sets the slideshow interval and goes back to the farm’s', async () => {
+    const fetch = serve();
+    renderAt('/account?tab=personalisation', fetch);
+    const user = userEvent.setup();
+    const panel = await screen.findByRole('tabpanel', { name: 'Personalisation' });
+    const field = await within(panel).findByRole('textbox', { name: 'Seconds per printer' });
+    await user.clear(field);
+    await user.type(field, '20');
+    await user.tab();
+    await user.click(within(panel).getByRole('button', { name: 'Save my settings' }));
+    await saved(fetch, 'mine', { walkIntervalS: 20 });
+    await user.click(await within(panel).findByRole('button', { name: 'Use the farm’s interval' }));
+    await user.click(within(panel).getByRole('button', { name: 'Save my settings' }));
+    await saved(fetch, 'mine', { walkIntervalS: null });
+  });
+
+  it('the interval stays within 3 and 120 seconds', async () => {
+    renderAt('/account?tab=personalisation', serve());
+    const user = userEvent.setup();
+    const field = await screen.findByRole('textbox', { name: 'Seconds per printer' });
+    await user.clear(field);
+    await user.type(field, '500');
+    await user.tab();
+    expect(field).toHaveValue('120');
+  });
+
+  it('a person chooses how many neighbours to light', async () => {
+    const fetch = serve();
+    renderAt('/account?tab=personalisation', fetch);
+    const user = userEvent.setup();
+    const panel = await screen.findByRole('tabpanel', { name: 'Personalisation' });
+    const group = await within(panel).findByRole('radiogroup', { name: 'Light the neighbours' });
+    await user.click(within(group).getByRole('radio', { name: '2 on each side' }));
+    await user.click(within(panel).getByRole('button', { name: 'Save my settings' }));
+    await saved(fetch, 'mine', { walkLightAhead: 2 });
+    await user.click(within(group).getByRole('radio', { name: 'Off' }));
+    await user.click(within(panel).getByRole('button', { name: 'Save my settings' }));
+    await saved(fetch, 'mine', { walkLightAhead: 0 });
+  });
+
+  it('the walk-through rows show only to people who see printers', async () => {
+    const user = me({ permissions: ['tokens.own'] });
+    renderAt('/account?tab=personalisation', serve({ user }));
+    await screen.findByRole('radiogroup', { name: 'Animations' });
+    expect(screen.queryByRole('heading', { name: 'Walk-through' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Slideshow interval' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Light the neighbours' })).toBeNull();
+  });
+
+  it('reads in Ukrainian', async () => {
+    renderAt('/account?tab=personalisation', serve({ farm: { language: 'uk' } }));
+    expect(await screen.findByRole('heading', { name: 'Обхід принтерів' })).toBeInTheDocument();
+    expect(screen.getAllByRole('radio', { name: 'Під камерою' }).length).toBe(2);
   });
 });

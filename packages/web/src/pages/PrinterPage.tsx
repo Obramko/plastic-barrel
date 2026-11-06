@@ -3,7 +3,7 @@ import { PrinterDetail } from '../features/printer/PrinterDetail.tsx';
 
 export function PrinterPage() {
   const { printerId } = useParams({ from: '/printers/$printerId' });
-  const { tab } = useSearch({ from: '/printers/$printerId' });
+  const { tab, ...search } = useSearch({ from: '/printers/$printerId' });
   const navigate = useNavigate({ from: '/printers/$printerId' });
   // A new key per printer, so moving between printers starts each page fresh.
   return (
@@ -11,9 +11,13 @@ export function PrinterPage() {
       key={printerId}
       printerId={printerId}
       tab={tab ?? 'overview'}
+      search={search}
       // Switching tabs replaces the address, so Back leaves the printer instead of the tab.
       onTabChange={(next) =>
-        void navigate({ search: next === 'overview' ? {} : { tab: next }, replace: true })
+        void navigate({
+          search: next === 'overview' ? search : { ...search, tab: next },
+          replace: true,
+        })
       }
     />
   );

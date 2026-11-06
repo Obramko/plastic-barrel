@@ -9,7 +9,7 @@ To look over the farm today, a person opens a printer, goes back to the dashboar
 back again. This design adds a full-screen walk-through that shows one printer after another, previous and next
 buttons on the printer page, an optional slideshow, and a setting that lights the neighbours of the printer on
 screen so the picture is already bright when the person moves on. It adds no printer commands and no new
-permission.
+permission; the slide's "Cleared" and "Checked" use the requests the app already has.
 
 Values the owner did not rule on are marked **[default]** and listed in section 12.
 
@@ -64,7 +64,12 @@ A slide is one printer: its camera big, and its state beside or under it.
 - A printer with several cameras shows one at a time, with a switch ("Frame | Toolhead") beside the camera.
   The first camera in the printer's order is shown first. Only the camera on screen is open and lit.
 - A slide does not repeat the printer page's controls. It has a link "Open printer" that goes to the printer
-  page. Actions on a slide (start, stop, pause, "Cleared", "Checked") are in the backlog.
+  page.
+- A person with `printers.operate` can confirm a check or a cleared plate on the slide, so they walk the farm
+  and clear printers without leaving the screen. "Checked, ready to run" shows while the printer needs a check
+  and "Cleared" while its plate waits, the check first when it has both. They send what the same buttons on the
+  printer page send, with the same words, the same question during a clearing hold and the same messages when
+  the server refuses. The screen stays on the printer. Start, stop, pause and a "Print" button are in the backlog.
 
 ### Controls
 
@@ -248,11 +253,22 @@ Decided while planning the build and confirmed by the owner on 2026-11-03:
 20. The countdown bar moves smoothly; with animations off (kiosk spec section 11) or a system setting for
     less motion it fills in one-second steps.
 
+Decided while building, 2026-11-06:
+
+21. The slide has the "Cleared" and "Checked" buttons, moved here from the backlog at the owner's request.
+22. A slide's tile leaves the name out, since the screen's head says it, and shows the state word on its
+    first line, also during a print.
+23. "Full screen" takes the whole page, so a dialog opened from a slide shows in it; leaving the walk-through
+    leaves full screen.
+24. The walk-through opened from a printer outside the tag walks the whole farm, as that printer's page does.
+25. The cameras of the walk-through share one record of the person's last activity, so the idle limit counts
+    from their last move and not from the moment a slideshow opened a camera.
+26. A question open on a slide holds the slideshow until it is answered.
+
 ## 13. Backlog
 
-- Actions on a slide: go to the printer page (the "Open printer" link is in), start, stop and pause, and the
-  "Cleared" and "Checked" buttons. Start, stop and pause wait for printer control, since the app sends printers
-  no print commands yet. {12.4bd} in the main design.
+- Actions on a slide beyond the check and the cleared plate: start, stop, pause and "Print". They wait for
+  printer control and the start dialog. {12.4bd} in the main design.
 - A dashboard display style of very large tiles with cameras, one or two printers per screen. Only the cameras
   inside the browser's viewport open their streams. {12.4be}.
 - Filters on the dashboard page, beyond the tag. A walk started from a filtered page inherits the filter, and a
