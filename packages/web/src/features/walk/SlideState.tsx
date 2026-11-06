@@ -36,7 +36,7 @@ export function SlideState({
         <TileBody printer={printer} now={now} named={false} />
       </div>
       {/* New for each printer, so a question does not follow the walk. */}
-      <EmergencyStop key={printer.id} printer={printer} size="lg" onAsking={onAsking} />
+      <EmergencyStop key={`stop-${printer.id}`} printer={printer} size="lg" onAsking={onAsking} />
       <KlipperShutDown printer={printer} />
       {filename !== null && (
         <dl className="m-0 flex flex-col gap-0.5">
@@ -53,7 +53,7 @@ export function SlideState({
         </p>
       )}
       {/* New for each printer, so a failed action does not follow the walk. */}
-      <SlideActions key={printer.id} printer={printer} onAsking={onAsking} />
+      <SlideActions key={`actions-${printer.id}`} printer={printer} onAsking={onAsking} />
       <Link
         to="/printers/$printerId"
         params={{ printerId: printer.id }}

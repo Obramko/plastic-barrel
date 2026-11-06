@@ -218,6 +218,17 @@ describe('the walk-through screen', () => {
     await waitFor(() => expect(history.location.pathname).toBe('/'));
   });
 
+  it('moving keeps one emergency stop on the screen', async () => {
+    open(`/walk?printer=${whiskers.id}`);
+    await shown('Whiskers');
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    await shown('Fluffy');
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    await waitFor(() =>
+      expect(screen.getAllByRole('button', { name: 'Emergency stop' })).toHaveLength(1),
+    );
+  });
+
   it('a swipe moves also when the printers arrive after the screen opened', async () => {
     stubPhone();
     open(`/walk?printer=${whiskers.id}`);
