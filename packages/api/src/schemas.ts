@@ -438,11 +438,12 @@ export const PrinterView = Type.Object({
       printDurationS: Nullable(Type.Number()),
       estimatedTotalS: Nullable(Type.Number()),
       pauseCause: Nullable(
-        Type.Union([Type.Literal('runout')], {
+        Type.Union([Type.Literal('runout'), Type.Literal('jam')], {
           description:
             "Why the job is paused, when the printer's readings show it: `runout` when a filament " +
-            'sensor that was switched on saw the filament end during this job and the print has ' +
-            'not resumed since. Null while the job is not paused or the cause is unknown.',
+            'switch sensor that was switched on saw the filament end during this job and the print ' +
+            'has not resumed since; `jam` when only a motion sensor did, so the filament stopped ' +
+            'moving. Null while the job is not paused or the cause is unknown.',
         }),
       ),
     }),
@@ -469,6 +470,11 @@ export const PrinterView = Type.Object({
     filamentSensors: Type.Array(
       Type.Object({
         name: Type.String({ description: 'The printer’s own name for the sensor.' }),
+        kind: Type.Union([Type.Literal('switch'), Type.Literal('motion')], {
+          description:
+            '`switch` feels whether filament is there; `motion` feels it move, so its ' +
+            '`filamentDetected: false` means the filament stopped.',
+        }),
         enabled: Type.Boolean({
           description:
             'Whether the sensor is switched on. Some firmwares switch it off outside prints, and ' +

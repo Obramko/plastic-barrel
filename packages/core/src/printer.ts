@@ -30,6 +30,11 @@ export interface SensorReading {
 export interface FilamentSensorReading {
   /** The printer's own name for the sensor. */
   name: string;
+  /**
+   * `switch` feels whether filament is there. `motion` feels it move, so its "no filament" means
+   * the filament stopped: stuck, or gone when no switch sensor says otherwise.
+   */
+  kind: 'switch' | 'motion';
   enabled: boolean;
   filamentDetected: boolean;
 }
@@ -73,7 +78,7 @@ export interface PrinterHealth {
 }
 
 /** Why a job is paused, as far as the printer's readings show (spec 4.5.10). */
-export type PauseCause = 'runout';
+export type PauseCause = 'runout' | 'jam';
 
 export interface JobSnapshot {
   state: JobState;

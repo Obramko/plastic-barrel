@@ -3639,6 +3639,10 @@ msgstr "Філамент {id}"
 msgid "Filament motion sensor"
 msgstr "Датчик руху філаменту"
 
+#: src/features/printer/FilamentSensors.tsx
+msgid "Filament not moving"
+msgstr "Філамент не рухається"
+
 #. placeholder {0}: printer.name
 #. placeholder {0}: props.printer.name
 #: src/features/printer/SpoolCard.tsx
@@ -3671,6 +3675,12 @@ msgstr "Датчики філаменту"
 #: src/features/production/PlateDetail.tsx
 msgid "Filament slots"
 msgstr "Слоти філаменту"
+
+#: src/features/farm/PrinterTile.tsx
+#: src/features/farm/status.ts
+msgctxt "printer tile"
+msgid "Filament stuck"
+msgstr "Філамент застряг"
 
 #: src/app/Shell.tsx
 #: src/features/production/FilamentsView.tsx
@@ -5799,8 +5809,6 @@ msgstr "Попереду винятків немає."
 msgid "No filament"
 msgstr "Немає філаменту"
 
-#: src/features/farm/PrinterCards.tsx
-#: src/features/farm/PrinterTables.tsx
 #: src/features/farm/PrinterTile.tsx
 #: src/features/farm/status.ts
 msgctxt "printer tile"
@@ -6871,6 +6879,11 @@ msgstr "На паузі"
 #: src/features/farm/NeedsYou.tsx
 msgid "Paused at {progress}%"
 msgstr "На паузі на {progress}%"
+
+#: src/features/farm/PrinterTile.tsx
+#: src/features/farm/status.ts
+msgid "Paused, filament stuck"
+msgstr "На паузі, філамент застряг"
 
 #: src/features/farm/PrinterTile.tsx
 #: src/features/farm/status.ts

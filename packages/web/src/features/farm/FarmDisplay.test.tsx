@@ -80,7 +80,9 @@ const biscuit = (() => {
         filename: 'feather-clip.gcode',
         progress: 0.64,
       },
-      filamentSensors: [{ name: 'runout', enabled: true, filamentDetected: false }],
+      filamentSensors: [
+        { name: 'runout', kind: 'switch' as const, enabled: true, filamentDetected: false },
+      ],
     },
   };
 })();

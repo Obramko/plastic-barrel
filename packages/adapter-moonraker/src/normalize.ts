@@ -14,6 +14,7 @@ import type {
   HostNetworkInterface,
   JobState,
   KlippyState,
+  PauseCause,
   PrinterFile,
   PrinterSnapshot,
   SensorReading,
@@ -70,6 +71,18 @@ function jobFile(status: ObjectState): unknown {
 /** Klipper's print time without pauses: it stands still while paused and starts at 0 for each print. */
 function printTime(status: ObjectState): number | null {
   return num(status.print_stats?.print_duration);
+}
+
+/**
+ * Why a paused job stopped, from the sensors that ran out: `jam` when only motion sensors did, as
+ * they feel the filament stop, not whether it is there; `runout` when a switch sensor did too.
+ */
+function pauseCauseOf(status: ObjectState, ranOut: ReadonlySet<string>): PauseCause | null {
+  if (ranOut.size === 0) return null;
+  const motionOnly = [...ranOut].every(
+    (name) => status[`filament_motion_sensor ${name}`] !== undefined,
+  );
+  return motionOnly ? 'jam' : 'runout';
 }
 
 /** The filament sensors in a status that report no filament, and whether each is switched on. */
@@ -309,6 +322,7 @@ export function toSnapshot(status: ObjectState, meta: SnapshotMeta): PrinterSnap
     if (name === null || typeof fields.filament_detected !== 'boolean') continue;
     filamentSensors.push({
       name,
+      kind: id.startsWith('filament_motion_sensor ') ? 'motion' : 'switch',
       enabled: fields.enabled !== false,
       filamentDetected: fields.filament_detected,
     });
@@ -324,7 +338,7 @@ export function toSnapshot(status: ObjectState, meta: SnapshotMeta): PrinterSnap
       progress,
       printDurationS: num(printStats.print_duration),
       estimatedTotalS: meta.estimatedTotalS,
-      pauseCause: rawState === 'paused' && meta.ranOut.size > 0 ? 'runout' : null,
+      pauseCause: rawState === 'paused' ? pauseCauseOf(status, meta.ranOut) : null,
     },
     heaters,
     sensors,

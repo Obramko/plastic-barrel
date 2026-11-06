@@ -345,9 +345,9 @@ describe('printer page', () => {
         snapshot: {
           ...base.snapshot,
           filamentSensors: [
-            { name: 'runout', enabled: true, filamentDetected: true },
-            { name: 'spool_box', enabled: true, filamentDetected: false },
-            { name: 'encoder', enabled: false, filamentDetected: false },
+            { name: 'runout', kind: 'switch' as const, enabled: true, filamentDetected: true },
+            { name: 'spool_box', kind: 'switch' as const, enabled: true, filamentDetected: false },
+            { name: 'encoder', kind: 'switch' as const, enabled: false, filamentDetected: false },
           ],
         },
       }),
@@ -376,7 +376,9 @@ describe('printer page', () => {
           ...base,
           snapshot: {
             ...base.snapshot,
-            filamentSensors: [{ name: 'runout', enabled: true, filamentDetected: false }],
+            filamentSensors: [
+              { name: 'runout', kind: 'switch' as const, enabled: true, filamentDetected: false },
+            ],
           },
         }),
       );

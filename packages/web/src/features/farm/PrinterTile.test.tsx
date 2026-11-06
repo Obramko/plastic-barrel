@@ -11,7 +11,7 @@ const clock = new FakeClock(TEST_NOW);
 
 /** Paused at 64 % with one filament sensor that reads as given. */
 function paused(
-  sensor: { enabled: boolean; filamentDetected: boolean },
+  sensor: { kind: 'switch' | 'motion'; enabled: boolean; filamentDetected: boolean },
   overrides: Partial<PrinterView> = {},
 ): PrinterView {
   const base = printer({ state: 'paused', ...overrides });
@@ -25,7 +25,7 @@ function paused(
   };
 }
 
-const EMPTY = { enabled: true, filamentDetected: false };
+const EMPTY = { kind: 'switch' as const, enabled: true, filamentDetected: false };
 
 async function tile(view: PrinterView, now = TEST_NOW) {
   renderInApp(<PrinterTile printer={view} now={now} />, { clock });
@@ -205,7 +205,7 @@ describe('PrinterTile', () => {
   });
 
   it('shows a runout pause as no filament when the sensor is off', async () => {
-    const view = paused({ enabled: false, filamentDetected: false });
+    const view = paused({ kind: 'switch' as const, enabled: false, filamentDetected: false });
     const link = await tile({
       ...view,
       snapshot: { ...view.snapshot, job: { ...view.snapshot.job, pauseCause: 'runout' } },
@@ -216,9 +216,9 @@ describe('PrinterTile', () => {
 
   it('keeps any other pause on two lines, as before', async () => {
     for (const view of [
-      paused({ enabled: true, filamentDetected: true }),
+      paused({ kind: 'switch' as const, enabled: true, filamentDetected: true }),
       // An off sensor's reading says nothing (spec 4.10.7).
-      paused({ enabled: false, filamentDetected: false }),
+      paused({ kind: 'switch' as const, enabled: false, filamentDetected: false }),
     ]) {
       const { unmount } = renderInApp(<PrinterTile printer={view} now={TEST_NOW} />, { clock });
       const link = await screen.findByRole('link', { name: view.name });

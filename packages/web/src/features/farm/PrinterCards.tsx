@@ -106,12 +106,10 @@ export function LargeCard({ printer, now, model }: LargeCardProps) {
         </span>
       )}
       <span className="mt-auto flex min-w-0 flex-col gap-0.5">
-        {status.noFilament && (
+        {status.filamentNote !== null && (
           <span className="inline-flex min-w-0 items-center gap-1 font-medium text-check text-meta">
             <WarningAlt size={14} aria-hidden="true" className="shrink-0" />
-            <span className="truncate">
-              {t({ context: 'printer tile', message: 'No filament' })}
-            </span>
+            <span className="truncate">{status.filamentNote}</span>
           </span>
         )}
         {status.checkReason !== null && (
@@ -155,7 +153,7 @@ export function SmallCard({ printer, now }: { printer: PrinterView; now: Date })
     >
       <Icon size={16} aria-hidden="true" className={`shrink-0 ${status.look.tone}`} />
       <span className="min-w-0 flex-1 truncate font-semibold">{printer.name}</span>
-      {status.noFilament && (
+      {status.filamentNote !== null && (
         <WarningAlt size={14} aria-hidden="true" className="shrink-0 text-check" />
       )}
       {warnings !== null && <WarningMark summary={warnings} compact />}
@@ -185,7 +183,7 @@ export function Legend({ printers, now }: { printers: PrinterView[]; now: Date }
     const { key } = status(printer, now);
     present.add(key);
     // A pause without filament is a pause too.
-    if (key === 'no_filament') present.add('paused');
+    if (key === 'no_filament' || key === 'filament_stuck') present.add('paused');
     if (printer.warnings.length > 0) present.add('warning');
   }
   return (

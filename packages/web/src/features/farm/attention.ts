@@ -94,7 +94,24 @@ export function pausedWithoutFilament(printer: PrinterView): boolean {
   return (
     printer.state === 'paused' &&
     (printer.snapshot.job.pauseCause === 'runout' ||
-      printer.snapshot.filamentSensors.some((sensor) => sensor.enabled && !sensor.filamentDetected))
+      printer.snapshot.filamentSensors.some(
+        (sensor) => sensor.kind === 'switch' && sensor.enabled && !sensor.filamentDetected,
+      ))
+  );
+}
+
+/**
+ * Whether a printer is paused because its filament stopped moving: the printer reports a jam, or an
+ * enabled motion sensor feels no movement now. Filament that is gone wins (`pausedWithoutFilament`).
+ */
+export function pausedFilamentStuck(printer: PrinterView): boolean {
+  return (
+    printer.state === 'paused' &&
+    !pausedWithoutFilament(printer) &&
+    (printer.snapshot.job.pauseCause === 'jam' ||
+      printer.snapshot.filamentSensors.some(
+        (sensor) => sensor.kind === 'motion' && sensor.enabled && !sensor.filamentDetected,
+      ))
   );
 }
 

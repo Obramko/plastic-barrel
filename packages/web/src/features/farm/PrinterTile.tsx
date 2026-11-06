@@ -6,7 +6,7 @@ import type { PrinterView } from '../../app/api.ts';
 import { imageUrl } from '../../app/models.ts';
 import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
-import { overrunS, pausedWithoutFilament } from './attention.ts';
+import { overrunS, pausedFilamentStuck, pausedWithoutFilament } from './attention.ts';
 import {
   OUT_OF_SERVICE_TILE,
   useModeLabel,
@@ -47,8 +47,9 @@ export function PrinterTile({ printer, now }: PrinterTileProps) {
   const printingLine = !outOfService && printer.state === 'printing' && printer.needsCheck === null;
   const ModeIcon = printer.mode === 'manual' ? Tools : Construction;
   const noFilament = !outOfService && printer.needsCheck === null && pausedWithoutFilament(printer);
+  const stuck = !outOfService && printer.needsCheck === null && pausedFilamentStuck(printer);
   const percent = progress === null ? null : `${Math.round(progress * 100)}%`;
-  const extras = noFilament || warnings !== null;
+  const extras = noFilament || stuck || warnings !== null;
 
   let state = <StatusMark icon={look.icon} tone={look.tone} label={look.label} />;
   let stateText = look.label;
@@ -84,8 +85,8 @@ export function PrinterTile({ printer, now }: PrinterTileProps) {
         </span>
       </span>
     );
-  } else if (noFilament) {
-    stateText = t`Paused, no filament`;
+  } else if (noFilament || stuck) {
+    stateText = noFilament ? t`Paused, no filament` : t`Paused, filament stuck`;
     state = (
       <span className="flex w-full min-w-0 items-center justify-between gap-2">
         <StatusMark icon={look.icon} tone={look.tone} label={look.label} />
@@ -126,12 +127,14 @@ export function PrinterTile({ printer, now }: PrinterTileProps) {
         <span className="flex min-w-0 text-label">{state}</span>
         {extras && (
           <span data-extras="" className="flex min-w-0 items-center gap-3">
-            {noFilament && (
+            {(noFilament || stuck) && (
               <span className="inline-flex min-w-0 shrink-0 items-center gap-1 font-medium text-body text-check">
                 <WarningAlt size={16} aria-hidden="true" className="shrink-0" />
                 {/* Its own message: the tile's words must fit the narrow edge cells of a table. */}
                 <span className="truncate">
-                  {t({ context: 'printer tile', message: 'No filament' })}
+                  {noFilament
+                    ? t({ context: 'printer tile', message: 'No filament' })
+                    : t({ context: 'printer tile', message: 'Filament stuck' })}
                 </span>
               </span>
             )}

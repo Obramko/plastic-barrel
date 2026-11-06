@@ -1752,7 +1752,7 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
-                                    pauseCause: "runout" | null;
+                                    pauseCause: ("runout" | "jam") | null;
                                 };
                                 heaters: {
                                     id: string;
@@ -1771,6 +1771,8 @@ export interface paths {
                                 filamentSensors: {
                                     /** @description The printer’s own name for the sensor. */
                                     name: string;
+                                    /** @description `switch` feels whether filament is there; `motion` feels it move, so its `filamentDetected: false` means the filament stopped. */
+                                    kind: "switch" | "motion";
                                     /** @description Whether the sensor is switched on. Some firmwares switch it off outside prints, and an off sensor’s `filamentDetected` says nothing. */
                                     enabled: boolean;
                                     filamentDetected: boolean;
@@ -1964,7 +1966,7 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
-                                    pauseCause: "runout" | null;
+                                    pauseCause: ("runout" | "jam") | null;
                                 };
                                 heaters: {
                                     id: string;
@@ -1983,6 +1985,8 @@ export interface paths {
                                 filamentSensors: {
                                     /** @description The printer’s own name for the sensor. */
                                     name: string;
+                                    /** @description `switch` feels whether filament is there; `motion` feels it move, so its `filamentDetected: false` means the filament stopped. */
+                                    kind: "switch" | "motion";
                                     /** @description Whether the sensor is switched on. Some firmwares switch it off outside prints, and an off sensor’s `filamentDetected` says nothing. */
                                     enabled: boolean;
                                     filamentDetected: boolean;
@@ -2222,7 +2226,7 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
-                                    pauseCause: "runout" | null;
+                                    pauseCause: ("runout" | "jam") | null;
                                 };
                                 heaters: {
                                     id: string;
@@ -2241,6 +2245,8 @@ export interface paths {
                                 filamentSensors: {
                                     /** @description The printer’s own name for the sensor. */
                                     name: string;
+                                    /** @description `switch` feels whether filament is there; `motion` feels it move, so its `filamentDetected: false` means the filament stopped. */
+                                    kind: "switch" | "motion";
                                     /** @description Whether the sensor is switched on. Some firmwares switch it off outside prints, and an off sensor’s `filamentDetected` says nothing. */
                                     enabled: boolean;
                                     filamentDetected: boolean;
@@ -2511,7 +2517,7 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
-                                    pauseCause: "runout" | null;
+                                    pauseCause: ("runout" | "jam") | null;
                                 };
                                 heaters: {
                                     id: string;
@@ -2530,6 +2536,8 @@ export interface paths {
                                 filamentSensors: {
                                     /** @description The printer’s own name for the sensor. */
                                     name: string;
+                                    /** @description `switch` feels whether filament is there; `motion` feels it move, so its `filamentDetected: false` means the filament stopped. */
+                                    kind: "switch" | "motion";
                                     /** @description Whether the sensor is switched on. Some firmwares switch it off outside prints, and an off sensor’s `filamentDetected` says nothing. */
                                     enabled: boolean;
                                     filamentDetected: boolean;
@@ -3249,7 +3257,7 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
-                                    pauseCause: "runout" | null;
+                                    pauseCause: ("runout" | "jam") | null;
                                 };
                                 heaters: {
                                     id: string;
@@ -3268,6 +3276,8 @@ export interface paths {
                                 filamentSensors: {
                                     /** @description The printer’s own name for the sensor. */
                                     name: string;
+                                    /** @description `switch` feels whether filament is there; `motion` feels it move, so its `filamentDetected: false` means the filament stopped. */
+                                    kind: "switch" | "motion";
                                     /** @description Whether the sensor is switched on. Some firmwares switch it off outside prints, and an off sensor’s `filamentDetected` says nothing. */
                                     enabled: boolean;
                                     filamentDetected: boolean;
@@ -3530,7 +3540,7 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
-                                    pauseCause: "runout" | null;
+                                    pauseCause: ("runout" | "jam") | null;
                                 };
                                 heaters: {
                                     id: string;
@@ -3549,6 +3559,8 @@ export interface paths {
                                 filamentSensors: {
                                     /** @description The printer’s own name for the sensor. */
                                     name: string;
+                                    /** @description `switch` feels whether filament is there; `motion` feels it move, so its `filamentDetected: false` means the filament stopped. */
+                                    kind: "switch" | "motion";
                                     /** @description Whether the sensor is switched on. Some firmwares switch it off outside prints, and an off sensor’s `filamentDetected` says nothing. */
                                     enabled: boolean;
                                     filamentDetected: boolean;
@@ -3760,7 +3772,7 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
-                                    pauseCause: "runout" | null;
+                                    pauseCause: ("runout" | "jam") | null;
                                 };
                                 heaters: {
                                     id: string;
@@ -3779,6 +3791,8 @@ export interface paths {
                                 filamentSensors: {
                                     /** @description The printer’s own name for the sensor. */
                                     name: string;
+                                    /** @description `switch` feels whether filament is there; `motion` feels it move, so its `filamentDetected: false` means the filament stopped. */
+                                    kind: "switch" | "motion";
                                     /** @description Whether the sensor is switched on. Some firmwares switch it off outside prints, and an off sensor’s `filamentDetected` says nothing. */
                                     enabled: boolean;
                                     filamentDetected: boolean;
@@ -3993,7 +4007,7 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
-                                    pauseCause: "runout" | null;
+                                    pauseCause: ("runout" | "jam") | null;
                                 };
                                 heaters: {
                                     id: string;
@@ -4012,6 +4026,8 @@ export interface paths {
                                 filamentSensors: {
                                     /** @description The printer’s own name for the sensor. */
                                     name: string;
+                                    /** @description `switch` feels whether filament is there; `motion` feels it move, so its `filamentDetected: false` means the filament stopped. */
+                                    kind: "switch" | "motion";
                                     /** @description Whether the sensor is switched on. Some firmwares switch it off outside prints, and an off sensor’s `filamentDetected` says nothing. */
                                     enabled: boolean;
                                     filamentDetected: boolean;
@@ -4226,7 +4242,7 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
-                                    pauseCause: "runout" | null;
+                                    pauseCause: ("runout" | "jam") | null;
                                 };
                                 heaters: {
                                     id: string;
@@ -4245,6 +4261,8 @@ export interface paths {
                                 filamentSensors: {
                                     /** @description The printer’s own name for the sensor. */
                                     name: string;
+                                    /** @description `switch` feels whether filament is there; `motion` feels it move, so its `filamentDetected: false` means the filament stopped. */
+                                    kind: "switch" | "motion";
                                     /** @description Whether the sensor is switched on. Some firmwares switch it off outside prints, and an off sensor’s `filamentDetected` says nothing. */
                                     enabled: boolean;
                                     filamentDetected: boolean;
@@ -4457,7 +4475,7 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
-                                    pauseCause: "runout" | null;
+                                    pauseCause: ("runout" | "jam") | null;
                                 };
                                 heaters: {
                                     id: string;
@@ -4476,6 +4494,8 @@ export interface paths {
                                 filamentSensors: {
                                     /** @description The printer’s own name for the sensor. */
                                     name: string;
+                                    /** @description `switch` feels whether filament is there; `motion` feels it move, so its `filamentDetected: false` means the filament stopped. */
+                                    kind: "switch" | "motion";
                                     /** @description Whether the sensor is switched on. Some firmwares switch it off outside prints, and an off sensor’s `filamentDetected` says nothing. */
                                     enabled: boolean;
                                     filamentDetected: boolean;
@@ -4688,7 +4708,7 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
-                                    pauseCause: "runout" | null;
+                                    pauseCause: ("runout" | "jam") | null;
                                 };
                                 heaters: {
                                     id: string;
@@ -4707,6 +4727,8 @@ export interface paths {
                                 filamentSensors: {
                                     /** @description The printer’s own name for the sensor. */
                                     name: string;
+                                    /** @description `switch` feels whether filament is there; `motion` feels it move, so its `filamentDetected: false` means the filament stopped. */
+                                    kind: "switch" | "motion";
                                     /** @description Whether the sensor is switched on. Some firmwares switch it off outside prints, and an off sensor’s `filamentDetected` says nothing. */
                                     enabled: boolean;
                                     filamentDetected: boolean;
@@ -5096,7 +5118,7 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
-                                    pauseCause: "runout" | null;
+                                    pauseCause: ("runout" | "jam") | null;
                                 };
                                 heaters: {
                                     id: string;
@@ -5115,6 +5137,8 @@ export interface paths {
                                 filamentSensors: {
                                     /** @description The printer’s own name for the sensor. */
                                     name: string;
+                                    /** @description `switch` feels whether filament is there; `motion` feels it move, so its `filamentDetected: false` means the filament stopped. */
+                                    kind: "switch" | "motion";
                                     /** @description Whether the sensor is switched on. Some firmwares switch it off outside prints, and an off sensor’s `filamentDetected` says nothing. */
                                     enabled: boolean;
                                     filamentDetected: boolean;
@@ -15832,7 +15856,7 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
-                                    pauseCause: "runout" | null;
+                                    pauseCause: ("runout" | "jam") | null;
                                 };
                                 heaters: {
                                     id: string;
@@ -15851,6 +15875,8 @@ export interface paths {
                                 filamentSensors: {
                                     /** @description The printer’s own name for the sensor. */
                                     name: string;
+                                    /** @description `switch` feels whether filament is there; `motion` feels it move, so its `filamentDetected: false` means the filament stopped. */
+                                    kind: "switch" | "motion";
                                     /** @description Whether the sensor is switched on. Some firmwares switch it off outside prints, and an off sensor’s `filamentDetected` says nothing. */
                                     enabled: boolean;
                                     filamentDetected: boolean;
@@ -16113,7 +16139,7 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
-                                    pauseCause: "runout" | null;
+                                    pauseCause: ("runout" | "jam") | null;
                                 };
                                 heaters: {
                                     id: string;
@@ -16132,6 +16158,8 @@ export interface paths {
                                 filamentSensors: {
                                     /** @description The printer’s own name for the sensor. */
                                     name: string;
+                                    /** @description `switch` feels whether filament is there; `motion` feels it move, so its `filamentDetected: false` means the filament stopped. */
+                                    kind: "switch" | "motion";
                                     /** @description Whether the sensor is switched on. Some firmwares switch it off outside prints, and an off sensor’s `filamentDetected` says nothing. */
                                     enabled: boolean;
                                     filamentDetected: boolean;

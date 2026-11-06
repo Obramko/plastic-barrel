@@ -3639,6 +3639,10 @@ msgstr "Filament {id}"
 msgid "Filament motion sensor"
 msgstr "Filament motion sensor"
 
+#: src/features/printer/FilamentSensors.tsx
+msgid "Filament not moving"
+msgstr "Filament not moving"
+
 #. placeholder {0}: printer.name
 #. placeholder {0}: props.printer.name
 #: src/features/printer/SpoolCard.tsx
@@ -3671,6 +3675,12 @@ msgstr "Filament sensors"
 #: src/features/production/PlateDetail.tsx
 msgid "Filament slots"
 msgstr "Filament slots"
+
+#: src/features/farm/PrinterTile.tsx
+#: src/features/farm/status.ts
+msgctxt "printer tile"
+msgid "Filament stuck"
+msgstr "Filament stuck"
 
 #: src/app/Shell.tsx
 #: src/features/production/FilamentsView.tsx
@@ -5799,8 +5809,6 @@ msgstr "No exceptions ahead."
 msgid "No filament"
 msgstr "No filament"
 
-#: src/features/farm/PrinterCards.tsx
-#: src/features/farm/PrinterTables.tsx
 #: src/features/farm/PrinterTile.tsx
 #: src/features/farm/status.ts
 msgctxt "printer tile"
@@ -6871,6 +6879,11 @@ msgstr "Paused"
 #: src/features/farm/NeedsYou.tsx
 msgid "Paused at {progress}%"
 msgstr "Paused at {progress}%"
+
+#: src/features/farm/PrinterTile.tsx
+#: src/features/farm/status.ts
+msgid "Paused, filament stuck"
+msgstr "Paused, filament stuck"
 
 #: src/features/farm/PrinterTile.tsx
 #: src/features/farm/status.ts

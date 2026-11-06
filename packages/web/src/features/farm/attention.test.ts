@@ -6,6 +6,7 @@ import {
   attentionGroups,
   attentionList,
   overrunS,
+  pausedFilamentStuck,
   pausedWithoutFilament,
 } from './attention.ts';
 
@@ -38,7 +39,7 @@ function overrun(overrides: Partial<PrinterView>, overMin: number): PrinterView 
 /** A paused printer whose one filament sensor reads as given. */
 function pausedWith(
   overrides: Partial<PrinterView>,
-  sensor: { enabled: boolean; filamentDetected: boolean },
+  sensor: { kind: 'switch' | 'motion'; enabled: boolean; filamentDetected: boolean },
 ): PrinterView {
   const base = printer({ state: 'paused', ...overrides });
   return {
@@ -51,11 +52,11 @@ function pausedWith(
   };
 }
 
-const EMPTY = { enabled: true, filamentDetected: false };
+const EMPTY = { kind: 'switch' as const, enabled: true, filamentDetected: false };
 /** A sensor that a PAUSE macro, or a person, has turned off. */
-const OFF_EMPTY = { enabled: false, filamentDetected: false };
+const OFF_EMPTY = { kind: 'switch' as const, enabled: false, filamentDetected: false };
 
-function withPauseCause(view: PrinterView, pauseCause: 'runout' | null): PrinterView {
+function withPauseCause(view: PrinterView, pauseCause: 'runout' | 'jam' | null): PrinterView {
   return { ...view, snapshot: { ...view.snapshot, job: { ...view.snapshot.job, pauseCause } } };
 }
 
@@ -229,12 +230,12 @@ describe('load filament', () => {
         // The filament is there: someone paused it for another reason.
         pausedWith(
           { id: 'a', name: 'Alfie', waitingSince: ago(3) },
-          { enabled: true, filamentDetected: true },
+          { kind: 'switch' as const, enabled: true, filamentDetected: true },
         ),
         // An off sensor's reading says nothing (spec 4.10.7).
         pausedWith(
           { id: 'b', name: 'Bella', waitingSince: ago(2) },
-          { enabled: false, filamentDetected: false },
+          { kind: 'switch' as const, enabled: false, filamentDetected: false },
         ),
         // No sensor at all.
         printer({ id: 'c', name: 'Cleo', state: 'paused', waitingSince: ago(1) }),
@@ -251,8 +252,8 @@ describe('load filament', () => {
       snapshot: {
         ...base.snapshot,
         filamentSensors: [
-          { name: 'motion', enabled: true, filamentDetected: true },
-          { name: 'runout', enabled: true, filamentDetected: false },
+          { name: 'motion', kind: 'switch' as const, enabled: true, filamentDetected: true },
+          { name: 'runout', kind: 'switch' as const, enabled: true, filamentDetected: false },
         ],
       },
     };
@@ -268,15 +269,35 @@ describe('load filament', () => {
   });
 });
 
+describe('pausedFilamentStuck', () => {
+  const stopped = { kind: 'motion', enabled: true, filamentDetected: false } as const;
+
+  it('a jam the printer reports is a stuck filament, not a pause without filament', () => {
+    const jam = withPauseCause(pausedWith({}, OFF_EMPTY), 'jam');
+    expect(pausedFilamentStuck(jam)).toBe(true);
+    expect(pausedWithoutFilament(jam)).toBe(false);
+  });
+
+  it('a motion sensor that feels no movement is stuck; an empty switch sensor wins', () => {
+    expect(pausedFilamentStuck(pausedWith({}, stopped))).toBe(true);
+    expect(pausedWithoutFilament(pausedWith({}, stopped))).toBe(false);
+    expect(pausedFilamentStuck(pausedWith({}, EMPTY))).toBe(false);
+  });
+});
+
 describe('pausedWithoutFilament', () => {
   it('is true only for a pause with an enabled sensor that sees no filament', () => {
     expect(pausedWithoutFilament(pausedWith({}, EMPTY))).toBe(true);
-    expect(pausedWithoutFilament(pausedWith({}, { enabled: true, filamentDetected: true }))).toBe(
-      false,
-    );
-    expect(pausedWithoutFilament(pausedWith({}, { enabled: false, filamentDetected: false }))).toBe(
-      false,
-    );
+    expect(
+      pausedWithoutFilament(
+        pausedWith({}, { kind: 'switch' as const, enabled: true, filamentDetected: true }),
+      ),
+    ).toBe(false);
+    expect(
+      pausedWithoutFilament(
+        pausedWith({}, { kind: 'switch' as const, enabled: false, filamentDetected: false }),
+      ),
+    ).toBe(false);
   });
 
   it('follows the pause cause the printer reports', () => {

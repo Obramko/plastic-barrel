@@ -584,7 +584,7 @@ describe('Moonraker adapter', () => {
     const { sim, waitFor } = await connect();
     const loaded = await waitFor((s) => online(s) && s.filamentSensors.length > 0, 'sensor');
     expect(loaded.filamentSensors).toEqual([
-      { name: 'runout', enabled: true, filamentDetected: true },
+      { name: 'runout', kind: 'switch', enabled: true, filamentDetected: true },
     ]);
     sim.setFilament(false);
     await waitFor((s) => s.filamentSensors[0]?.filamentDetected === false, 'runout');

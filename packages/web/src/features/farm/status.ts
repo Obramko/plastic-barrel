@@ -14,7 +14,7 @@ import {
 } from '@carbon/icons-react';
 import { useLingui } from '@lingui/react/macro';
 import type { PrinterView } from '../../app/api.ts';
-import { coolingEnd, overrunS, pausedWithoutFilament } from './attention.ts';
+import { coolingEnd, overrunS, pausedFilamentStuck, pausedWithoutFilament } from './attention.ts';
 import {
   type StateLook,
   useCheckReason,
@@ -35,6 +35,7 @@ export const LEGEND_KEYS = [
   'finished',
   'paused',
   'no_filament',
+  'filament_stuck',
   'check',
   'overrun',
   'error',
@@ -49,6 +50,7 @@ export function legendKey(printer: PrinterView, now: Date): LegendKey {
   if (printer.needsCheck !== null) return 'check';
   if (overrunS(printer, now) !== null) return 'overrun';
   if (pausedWithoutFilament(printer)) return 'no_filament';
+  if (pausedFilamentStuck(printer)) return 'filament_stuck';
   if (coolingEnd(printer, now) !== null) return 'cooling';
   switch (printer.state) {
     case 'printing':
@@ -82,7 +84,8 @@ export interface PrinterStatus {
   /** How the progress bar looks, or null when there is none. */
   bar: 'busy' | 'paused' | 'overrun' | null;
   /** Paused while its filament sensor sees none: the reason line "No filament". */
-  noFilament: boolean;
+  /** What is wrong with the filament of a paused printer, in words; null when nothing is. */
+  filamentNote: string | null;
   /** Why a check is needed, "Print failed". */
   checkReason: string | null;
   /** The file of the print that runs, waits or has just finished. */
@@ -125,11 +128,12 @@ export function usePrinterStatus(): (printer: PrinterView, now: Date) => Printer
       look = { label: t`Needs a check`, icon: WarningAlt, tone: 'text-check' };
     else if (key === 'overrun' && over !== null) {
       look = { label: time.pastEstimate(over), icon: Time, tone: 'text-check' };
-    } else if (key === 'no_filament') look = stateLook('paused');
+    } else if (key === 'no_filament' || key === 'filament_stuck') look = stateLook('paused');
     else look = printerLook(printer, now);
 
     let text = look.label;
     if (key === 'no_filament') text = t`Paused, no filament`;
+    else if (key === 'filament_stuck') text = t`Paused, filament stuck`;
     else if (percent !== null && ends !== null) {
       text = t`${look.label}, ${percent}, ends at ${ends}`;
     } else if (percent !== null && key !== 'overrun') text = t`${look.label}, ${percent}`;
@@ -150,7 +154,12 @@ export function usePrinterStatus(): (printer: PrinterView, now: Date) => Printer
             : paused && shown !== null
               ? 'paused'
               : null,
-      noFilament: key === 'no_filament',
+      filamentNote:
+        key === 'no_filament'
+          ? t({ context: 'printer tile', message: 'No filament' })
+          : key === 'filament_stuck'
+            ? t({ context: 'printer tile', message: 'Filament stuck' })
+            : null,
       checkReason: printer.needsCheck === null ? null : checkReason(printer.needsCheck.reason),
       file: WITH_FILE.has(key) ? filename : null,
     };

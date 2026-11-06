@@ -8297,9 +8297,15 @@
                                         "enum": [
                                           "runout"
                                         ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "jam"
+                                        ]
                                       }
                                     ],
-                                    "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament sensor that was switched on saw the filament end during this job and the print has not resumed since. Null while the job is not paused or the cause is unknown."
+                                    "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament switch sensor that was switched on saw the filament end during this job and the print has not resumed since; `jam` when only a motion sensor did, so the filament stopped moving. Null while the job is not paused or the cause is unknown."
                                   },
                                   {
                                     "type": "null"
@@ -8404,6 +8410,7 @@
                               "type": "object",
                               "required": [
                                 "name",
+                                "kind",
                                 "enabled",
                                 "filamentDetected"
                               ],
@@ -8411,6 +8418,23 @@
                                 "name": {
                                   "type": "string",
                                   "description": "The printer’s own name for the sensor."
+                                },
+                                "kind": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "switch"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "motion"
+                                      ]
+                                    }
+                                  ],
+                                  "description": "`switch` feels whether filament is there; `motion` feels it move, so its `filamentDetected: false` means the filament stopped."
                                 },
                                 "enabled": {
                                   "type": "boolean",
@@ -9544,9 +9568,15 @@
                                       "enum": [
                                         "runout"
                                       ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "jam"
+                                      ]
                                     }
                                   ],
-                                  "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament sensor that was switched on saw the filament end during this job and the print has not resumed since. Null while the job is not paused or the cause is unknown."
+                                  "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament switch sensor that was switched on saw the filament end during this job and the print has not resumed since; `jam` when only a motion sensor did, so the filament stopped moving. Null while the job is not paused or the cause is unknown."
                                 },
                                 {
                                   "type": "null"
@@ -9651,6 +9681,7 @@
                             "type": "object",
                             "required": [
                               "name",
+                              "kind",
                               "enabled",
                               "filamentDetected"
                             ],
@@ -9658,6 +9689,23 @@
                               "name": {
                                 "type": "string",
                                 "description": "The printer’s own name for the sensor."
+                              },
+                              "kind": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "switch"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "motion"
+                                    ]
+                                  }
+                                ],
+                                "description": "`switch` feels whether filament is there; `motion` feels it move, so its `filamentDetected: false` means the filament stopped."
                               },
                               "enabled": {
                                 "type": "boolean",
@@ -11208,9 +11256,15 @@
                                       "enum": [
                                         "runout"
                                       ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "jam"
+                                      ]
                                     }
                                   ],
-                                  "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament sensor that was switched on saw the filament end during this job and the print has not resumed since. Null while the job is not paused or the cause is unknown."
+                                  "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament switch sensor that was switched on saw the filament end during this job and the print has not resumed since; `jam` when only a motion sensor did, so the filament stopped moving. Null while the job is not paused or the cause is unknown."
                                 },
                                 {
                                   "type": "null"
@@ -11315,6 +11369,7 @@
                             "type": "object",
                             "required": [
                               "name",
+                              "kind",
                               "enabled",
                               "filamentDetected"
                             ],
@@ -11322,6 +11377,23 @@
                               "name": {
                                 "type": "string",
                                 "description": "The printer’s own name for the sensor."
+                              },
+                              "kind": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "switch"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "motion"
+                                    ]
+                                  }
+                                ],
+                                "description": "`switch` feels whether filament is there; `motion` feels it move, so its `filamentDetected: false` means the filament stopped."
                               },
                               "enabled": {
                                 "type": "boolean",
@@ -12629,9 +12701,15 @@
                                       "enum": [
                                         "runout"
                                       ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "jam"
+                                      ]
                                     }
                                   ],
-                                  "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament sensor that was switched on saw the filament end during this job and the print has not resumed since. Null while the job is not paused or the cause is unknown."
+                                  "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament switch sensor that was switched on saw the filament end during this job and the print has not resumed since; `jam` when only a motion sensor did, so the filament stopped moving. Null while the job is not paused or the cause is unknown."
                                 },
                                 {
                                   "type": "null"
@@ -12736,6 +12814,7 @@
                             "type": "object",
                             "required": [
                               "name",
+                              "kind",
                               "enabled",
                               "filamentDetected"
                             ],
@@ -12743,6 +12822,23 @@
                               "name": {
                                 "type": "string",
                                 "description": "The printer’s own name for the sensor."
+                              },
+                              "kind": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "switch"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "motion"
+                                    ]
+                                  }
+                                ],
+                                "description": "`switch` feels whether filament is there; `motion` feels it move, so its `filamentDetected: false` means the filament stopped."
                               },
                               "enabled": {
                                 "type": "boolean",
@@ -16968,9 +17064,15 @@
                                       "enum": [
                                         "runout"
                                       ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "jam"
+                                      ]
                                     }
                                   ],
-                                  "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament sensor that was switched on saw the filament end during this job and the print has not resumed since. Null while the job is not paused or the cause is unknown."
+                                  "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament switch sensor that was switched on saw the filament end during this job and the print has not resumed since; `jam` when only a motion sensor did, so the filament stopped moving. Null while the job is not paused or the cause is unknown."
                                 },
                                 {
                                   "type": "null"
@@ -17075,6 +17177,7 @@
                             "type": "object",
                             "required": [
                               "name",
+                              "kind",
                               "enabled",
                               "filamentDetected"
                             ],
@@ -17082,6 +17185,23 @@
                               "name": {
                                 "type": "string",
                                 "description": "The printer’s own name for the sensor."
+                              },
+                              "kind": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "switch"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "motion"
+                                    ]
+                                  }
+                                ],
+                                "description": "`switch` feels whether filament is there; `motion` feels it move, so its `filamentDetected: false` means the filament stopped."
                               },
                               "enabled": {
                                 "type": "boolean",
@@ -18969,9 +19089,15 @@
                                       "enum": [
                                         "runout"
                                       ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "jam"
+                                      ]
                                     }
                                   ],
-                                  "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament sensor that was switched on saw the filament end during this job and the print has not resumed since. Null while the job is not paused or the cause is unknown."
+                                  "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament switch sensor that was switched on saw the filament end during this job and the print has not resumed since; `jam` when only a motion sensor did, so the filament stopped moving. Null while the job is not paused or the cause is unknown."
                                 },
                                 {
                                   "type": "null"
@@ -19076,6 +19202,7 @@
                             "type": "object",
                             "required": [
                               "name",
+                              "kind",
                               "enabled",
                               "filamentDetected"
                             ],
@@ -19083,6 +19210,23 @@
                               "name": {
                                 "type": "string",
                                 "description": "The printer’s own name for the sensor."
+                              },
+                              "kind": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "switch"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "motion"
+                                    ]
+                                  }
+                                ],
+                                "description": "`switch` feels whether filament is there; `motion` feels it move, so its `filamentDetected: false` means the filament stopped."
                               },
                               "enabled": {
                                 "type": "boolean",
@@ -20332,9 +20476,15 @@
                                       "enum": [
                                         "runout"
                                       ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "jam"
+                                      ]
                                     }
                                   ],
-                                  "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament sensor that was switched on saw the filament end during this job and the print has not resumed since. Null while the job is not paused or the cause is unknown."
+                                  "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament switch sensor that was switched on saw the filament end during this job and the print has not resumed since; `jam` when only a motion sensor did, so the filament stopped moving. Null while the job is not paused or the cause is unknown."
                                 },
                                 {
                                   "type": "null"
@@ -20439,6 +20589,7 @@
                             "type": "object",
                             "required": [
                               "name",
+                              "kind",
                               "enabled",
                               "filamentDetected"
                             ],
@@ -20446,6 +20597,23 @@
                               "name": {
                                 "type": "string",
                                 "description": "The printer’s own name for the sensor."
+                              },
+                              "kind": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "switch"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "motion"
+                                    ]
+                                  }
+                                ],
+                                "description": "`switch` feels whether filament is there; `motion` feels it move, so its `filamentDetected: false` means the filament stopped."
                               },
                               "enabled": {
                                 "type": "boolean",
@@ -21684,9 +21852,15 @@
                                       "enum": [
                                         "runout"
                                       ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "jam"
+                                      ]
                                     }
                                   ],
-                                  "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament sensor that was switched on saw the filament end during this job and the print has not resumed since. Null while the job is not paused or the cause is unknown."
+                                  "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament switch sensor that was switched on saw the filament end during this job and the print has not resumed since; `jam` when only a motion sensor did, so the filament stopped moving. Null while the job is not paused or the cause is unknown."
                                 },
                                 {
                                   "type": "null"
@@ -21791,6 +21965,7 @@
                             "type": "object",
                             "required": [
                               "name",
+                              "kind",
                               "enabled",
                               "filamentDetected"
                             ],
@@ -21798,6 +21973,23 @@
                               "name": {
                                 "type": "string",
                                 "description": "The printer’s own name for the sensor."
+                              },
+                              "kind": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "switch"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "motion"
+                                    ]
+                                  }
+                                ],
+                                "description": "`switch` feels whether filament is there; `motion` feels it move, so its `filamentDetected: false` means the filament stopped."
                               },
                               "enabled": {
                                 "type": "boolean",
@@ -23036,9 +23228,15 @@
                                       "enum": [
                                         "runout"
                                       ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "jam"
+                                      ]
                                     }
                                   ],
-                                  "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament sensor that was switched on saw the filament end during this job and the print has not resumed since. Null while the job is not paused or the cause is unknown."
+                                  "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament switch sensor that was switched on saw the filament end during this job and the print has not resumed since; `jam` when only a motion sensor did, so the filament stopped moving. Null while the job is not paused or the cause is unknown."
                                 },
                                 {
                                   "type": "null"
@@ -23143,6 +23341,7 @@
                             "type": "object",
                             "required": [
                               "name",
+                              "kind",
                               "enabled",
                               "filamentDetected"
                             ],
@@ -23150,6 +23349,23 @@
                               "name": {
                                 "type": "string",
                                 "description": "The printer’s own name for the sensor."
+                              },
+                              "kind": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "switch"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "motion"
+                                    ]
+                                  }
+                                ],
+                                "description": "`switch` feels whether filament is there; `motion` feels it move, so its `filamentDetected: false` means the filament stopped."
                               },
                               "enabled": {
                                 "type": "boolean",
@@ -24377,9 +24593,15 @@
                                         "enum": [
                                           "runout"
                                         ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "jam"
+                                        ]
                                       }
                                     ],
-                                    "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament sensor that was switched on saw the filament end during this job and the print has not resumed since. Null while the job is not paused or the cause is unknown."
+                                    "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament switch sensor that was switched on saw the filament end during this job and the print has not resumed since; `jam` when only a motion sensor did, so the filament stopped moving. Null while the job is not paused or the cause is unknown."
                                   },
                                   {
                                     "type": "null"
@@ -24484,6 +24706,7 @@
                               "type": "object",
                               "required": [
                                 "name",
+                                "kind",
                                 "enabled",
                                 "filamentDetected"
                               ],
@@ -24491,6 +24714,23 @@
                                 "name": {
                                   "type": "string",
                                   "description": "The printer’s own name for the sensor."
+                                },
+                                "kind": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "switch"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "motion"
+                                      ]
+                                    }
+                                  ],
+                                  "description": "`switch` feels whether filament is there; `motion` feels it move, so its `filamentDetected: false` means the filament stopped."
                                 },
                                 "enabled": {
                                   "type": "boolean",
@@ -25720,9 +25960,15 @@
                                         "enum": [
                                           "runout"
                                         ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "jam"
+                                        ]
                                       }
                                     ],
-                                    "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament sensor that was switched on saw the filament end during this job and the print has not resumed since. Null while the job is not paused or the cause is unknown."
+                                    "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament switch sensor that was switched on saw the filament end during this job and the print has not resumed since; `jam` when only a motion sensor did, so the filament stopped moving. Null while the job is not paused or the cause is unknown."
                                   },
                                   {
                                     "type": "null"
@@ -25827,6 +26073,7 @@
                               "type": "object",
                               "required": [
                                 "name",
+                                "kind",
                                 "enabled",
                                 "filamentDetected"
                               ],
@@ -25834,6 +26081,23 @@
                                 "name": {
                                   "type": "string",
                                   "description": "The printer’s own name for the sensor."
+                                },
+                                "kind": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "switch"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "motion"
+                                      ]
+                                    }
+                                  ],
+                                  "description": "`switch` feels whether filament is there; `motion` feels it move, so its `filamentDetected: false` means the filament stopped."
                                 },
                                 "enabled": {
                                   "type": "boolean",
@@ -27931,9 +28195,15 @@
                                       "enum": [
                                         "runout"
                                       ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "jam"
+                                      ]
                                     }
                                   ],
-                                  "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament sensor that was switched on saw the filament end during this job and the print has not resumed since. Null while the job is not paused or the cause is unknown."
+                                  "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament switch sensor that was switched on saw the filament end during this job and the print has not resumed since; `jam` when only a motion sensor did, so the filament stopped moving. Null while the job is not paused or the cause is unknown."
                                 },
                                 {
                                   "type": "null"
@@ -28038,6 +28308,7 @@
                             "type": "object",
                             "required": [
                               "name",
+                              "kind",
                               "enabled",
                               "filamentDetected"
                             ],
@@ -28045,6 +28316,23 @@
                               "name": {
                                 "type": "string",
                                 "description": "The printer’s own name for the sensor."
+                              },
+                              "kind": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "switch"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "motion"
+                                    ]
+                                  }
+                                ],
+                                "description": "`switch` feels whether filament is there; `motion` feels it move, so its `filamentDetected: false` means the filament stopped."
                               },
                               "enabled": {
                                 "type": "boolean",
@@ -80225,9 +80513,15 @@
                                       "enum": [
                                         "runout"
                                       ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "jam"
+                                      ]
                                     }
                                   ],
-                                  "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament sensor that was switched on saw the filament end during this job and the print has not resumed since. Null while the job is not paused or the cause is unknown."
+                                  "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament switch sensor that was switched on saw the filament end during this job and the print has not resumed since; `jam` when only a motion sensor did, so the filament stopped moving. Null while the job is not paused or the cause is unknown."
                                 },
                                 {
                                   "type": "null"
@@ -80332,6 +80626,7 @@
                             "type": "object",
                             "required": [
                               "name",
+                              "kind",
                               "enabled",
                               "filamentDetected"
                             ],
@@ -80339,6 +80634,23 @@
                               "name": {
                                 "type": "string",
                                 "description": "The printer’s own name for the sensor."
+                              },
+                              "kind": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "switch"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "motion"
+                                    ]
+                                  }
+                                ],
+                                "description": "`switch` feels whether filament is there; `motion` feels it move, so its `filamentDetected: false` means the filament stopped."
                               },
                               "enabled": {
                                 "type": "boolean",
@@ -81993,9 +82305,15 @@
                                       "enum": [
                                         "runout"
                                       ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "jam"
+                                      ]
                                     }
                                   ],
-                                  "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament sensor that was switched on saw the filament end during this job and the print has not resumed since. Null while the job is not paused or the cause is unknown."
+                                  "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament switch sensor that was switched on saw the filament end during this job and the print has not resumed since; `jam` when only a motion sensor did, so the filament stopped moving. Null while the job is not paused or the cause is unknown."
                                 },
                                 {
                                   "type": "null"
@@ -82100,6 +82418,7 @@
                             "type": "object",
                             "required": [
                               "name",
+                              "kind",
                               "enabled",
                               "filamentDetected"
                             ],
@@ -82107,6 +82426,23 @@
                               "name": {
                                 "type": "string",
                                 "description": "The printer’s own name for the sensor."
+                              },
+                              "kind": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "switch"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "motion"
+                                    ]
+                                  }
+                                ],
+                                "description": "`switch` feels whether filament is there; `motion` feels it move, so its `filamentDetected: false` means the filament stopped."
                               },
                               "enabled": {
                                 "type": "boolean",

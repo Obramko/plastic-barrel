@@ -142,7 +142,9 @@ describe('warning marker', () => {
       snapshot: {
         ...base.snapshot,
         job: { ...base.snapshot.job, state: 'paused' as const, progress: 0.64 },
-        filamentSensors: [{ name: 'runout', enabled: true, filamentDetected: false }],
+        filamentSensors: [
+          { name: 'runout', kind: 'switch' as const, enabled: true, filamentDetected: false },
+        ],
       },
     };
     renderInApp(<PrinterTile printer={view} now={TEST_NOW} />, { clock });

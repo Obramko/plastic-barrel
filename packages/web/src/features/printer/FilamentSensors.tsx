@@ -14,7 +14,9 @@ function useSensorLook() {
         { label: t`Sensor off`, icon: CircleDash, tone: 'text-muted' }
       : sensor.filamentDetected
         ? { label: t`Filament present`, icon: CheckmarkOutline, tone: 'text-done' }
-        : { label: t`No filament`, icon: WarningAlt, tone: 'text-check' };
+        : sensor.kind === 'motion'
+          ? { label: t`Filament not moving`, icon: WarningAlt, tone: 'text-check' }
+          : { label: t`No filament`, icon: WarningAlt, tone: 'text-check' };
 }
 
 /**

@@ -117,7 +117,9 @@ const biscuit = (() => {
     snapshot: {
       ...base.snapshot,
       job: { ...base.snapshot.job, state: 'paused', progress: 0.64 },
-      filamentSensors: [{ name: 'runout', enabled: true, filamentDetected: false }],
+      filamentSensors: [
+        { name: 'runout', kind: 'switch' as const, enabled: true, filamentDetected: false },
+      ],
     },
   };
 })();
@@ -135,7 +137,9 @@ const tabby = (() => {
     snapshot: {
       ...base.snapshot,
       job: { ...base.snapshot.job, state: 'paused', progress: 0.23 },
-      filamentSensors: [{ name: 'runout', enabled: true, filamentDetected: true }],
+      filamentSensors: [
+        { name: 'runout', kind: 'switch' as const, enabled: true, filamentDetected: true },
+      ],
     },
   };
 })();

@@ -70,8 +70,8 @@ describe('recorded printer traffic', () => {
     expectSane(snapshots);
     expect(snapshots.at(-1)?.heaters.some((heater) => heater.kind === 'bed')).toBe(true);
     expect(snapshots.at(-1)?.filamentSensors).toEqual([
-      { name: 'switch_sensor', enabled: true, filamentDetected: true },
-      { name: 'encoder_sensor', enabled: true, filamentDetected: false },
+      { name: 'switch_sensor', kind: 'switch', enabled: true, filamentDetected: true },
+      { name: 'encoder_sensor', kind: 'motion', enabled: true, filamentDetected: false },
     ]);
   });
 

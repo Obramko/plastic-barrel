@@ -82,6 +82,21 @@ describe('toSnapshot', () => {
     expect(job('paused', new Set()).pauseCause).toBeNull();
   });
 
+  it('a pause from a motion sensor alone is a jam; a switch sensor that ran out makes it a runout', () => {
+    const status = {
+      print_stats: { state: 'paused', filename: 'murka-wand-handle.gcode' },
+      'filament_switch_sensor runout': { filament_detected: true, enabled: true },
+      'filament_motion_sensor encoder': { filament_detected: false, enabled: true },
+    };
+    const job = (marks: string[]) => toSnapshot(status, { ...meta, ranOut: new Set(marks) }).job;
+    expect(job(['encoder']).pauseCause).toBe('jam');
+    expect(job(['encoder', 'runout']).pauseCause).toBe('runout');
+    expect(toSnapshot(status, meta).filamentSensors).toEqual([
+      { name: 'runout', kind: 'switch', enabled: true, filamentDetected: true },
+      { name: 'encoder', kind: 'motion', enabled: true, filamentDetected: false },
+    ]);
+  });
+
   it('treats an empty filename and unknown states as idle', () => {
     const snapshot = toSnapshot({ print_stats: { state: 'purring', filename: '' } }, meta);
     expect(snapshot.job.state).toBe('standby');
@@ -295,8 +310,8 @@ describe('filament sensors', () => {
       meta,
     );
     expect(snapshot.filamentSensors).toEqual([
-      { name: 'runout', enabled: true, filamentDetected: true },
-      { name: 'encoder', enabled: false, filamentDetected: false },
+      { name: 'runout', kind: 'switch', enabled: true, filamentDetected: true },
+      { name: 'encoder', kind: 'motion', enabled: false, filamentDetected: false },
     ]);
   });
 
