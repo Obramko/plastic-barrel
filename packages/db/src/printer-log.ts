@@ -104,13 +104,33 @@ export class PrinterLogRepository {
     return row.id;
   }
 
-  /** Closes an open entry; one that is already closed keeps its time. */
+  /**
+   * Closes an open entry and its open twins, the entries of the same printer, condition and
+   * subject: one occurrence recorded twice must not stay open through its twin. One that is already
+   * closed keeps its time.
+   */
   async clear(id: string, clearedAt: Date): Promise<void> {
+    const entry = await this.#db
+      .selectFrom('printer_log')
+      .select(['printer_id', 'condition', 'subject'])
+      .where('id', '=', id)
+      .executeTakeFirst();
+    if (entry === undefined) return;
     await this.#db
       .updateTable('printer_log')
       .set({ cleared_at: clearedAt })
-      .where('id', '=', id)
       .where('cleared_at', 'is', null)
+      .where((eb) =>
+        eb.or([
+          eb('id', '=', id),
+          eb.and([
+            eb('printer_id', '=', entry.printer_id),
+            eb('condition', '=', entry.condition),
+            entry.subject === null ? eb('subject', 'is', null) : eb('subject', '=', entry.subject),
+            eb('severity', '<>', 'info'),
+          ]),
+        ]),
+      )
       .execute();
   }
 

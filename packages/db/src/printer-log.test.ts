@@ -91,6 +91,32 @@ describe('PrinterLogRepository', () => {
     expect((await log.open()).every((open) => open.clearedAt === null)).toBe(true);
   });
 
+  it('clearing a warning clears its open twins: the same printer, condition and subject', async () => {
+    // A measurement recorded twice opened the same bed warning twice; closing the one the farm
+    // tracks must not leave the other open, to come back after a restart.
+    const bed: PrinterWarning = {
+      condition: 'bed_out_of_level',
+      subject: 'quick',
+      severity: 'warning',
+      message: '1.22 mm over 1 mm',
+      value: 1.22,
+    };
+    const first = await log.add(mittens, bed, at('08:37'));
+    const twin = await log.add(mittens, bed, at('08:37'));
+    const controlled = await log.add(mittens, { ...bed, subject: 'controlled' }, at('08:40'));
+    const onSocks = await log.add(socks, bed, at('08:37'));
+    await log.clear(twin, at('11:36'));
+    const entries = await log.list(mittens, { limit: 50 });
+    expect(entries.find((entry) => entry.id === first)?.clearedAt).toEqual(at('11:36'));
+    expect(entries.find((entry) => entry.id === twin)?.clearedAt).toEqual(at('11:36'));
+    const open = (await log.open()).map((entry) => entry.id);
+    expect(open).toContain(controlled);
+    expect(open).toContain(onSocks);
+    expect(open).not.toContain(first);
+    await log.clear(controlled, at('11:40'));
+    await log.clear(onSocks, at('11:40'));
+  });
+
   it('gives an open entry another subject and leaves a closed one alone', async () => {
     const bed: PrinterWarning = {
       condition: 'bed_out_of_level',
