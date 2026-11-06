@@ -136,6 +136,8 @@ export interface TestAppOptions {
   allowPublicLightAddresses?: boolean;
   /** The driver for WLED over HTTP; by default a fake that never calls an address. */
   wledDriver?: (address: string) => LightDriver;
+  /** The printer hosts that may be written to, as `PB_PRINT_WRITE_HOSTS` does; every host by default. */
+  printWriteHosts?: string[];
 }
 
 /** A full app over a throwaway database. Printers connect through the real Moonraker adapter. */
@@ -263,6 +265,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     cookieSecure: false,
     eventsRecheckMs: options.eventsRecheckMs ?? 50,
     webDist: options.webDist ?? null,
+    printWriteHosts: options.printWriteHosts ?? null,
     ...(options.kioskCounts === undefined ? {} : { kioskCounts: options.kioskCounts }),
   });
   await app.ready();

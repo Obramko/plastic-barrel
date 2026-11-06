@@ -54,6 +54,8 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `not_archived` | 409 | The request needs a printer that is in the archive, such as deleting it, and this one is on the farm. |
 | `config_version_not_found` | 404 | The printer has no backed-up configuration version with that number. |
 | `diff_too_large` | 422 | Two configuration versions differ too much to compare in reasonable time. |
+| `already_shut_down` | 409 | An emergency stop found Klipper shut down or in error already: the printer is stopped. Nothing was sent. |
+| `emergency_stop_failed` | 502 | The printer did not take an emergency stop, or did not answer. It may still be running, so stop it at the machine. A start not yet at the printer is cancelled even so; a run on the printer stays as it was. |
 | `place_not_found` | 404 | No place with that id. |
 | `unknown_place` | 400 | A placement names a place that does not exist. |
 | `outside` | 400 | A placement's cell lies outside its place. |
@@ -150,7 +152,7 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `version_not_found` | 404 | No plate version with that id. |
 | `print_writes_off` | 409 | This server may not write to that printer (`PB_PRINT_WRITE_HOSTS`). |
 | `other_profile`, `bed_too_small`, `too_many_tools`, `several_tools`, `no_file`, `waiting_upload`, `copy_mode` | 409 | That version cannot start on that printer (M2b spec 5.3). `several_tools` goes when spools per tool arrive. |
-| `offline`, `paused`, `heating`, `out_of_service` | 409 | That printer takes no start now. A printing printer answers `printing`. |
+| `offline`, `paused`, `heating`, `out_of_service` | 409 | That printer takes no start now. A printing printer answers `printing`. An emergency stop answers `offline` too, when it cannot reach Klipper. |
 | `start_in_progress` | 409 | The printer has a start under way or an open run. |
 | `needs_check`, `not_cleared` | 409 | A person settles the printer's check or clears its plate first (M2b spec 5.4). |
 | `print_blocked` | 409 | A print block is in force and the start did not ask to go through it. |

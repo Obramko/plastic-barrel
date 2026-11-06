@@ -6,6 +6,7 @@ import {
   clearNeedsCheck,
   clearPlate,
   decidesSight,
+  emergencyStopRefusal,
   initialRuntime,
   type LostSight,
   type NeedsCheckReason,
@@ -623,5 +624,19 @@ describe('readyForCommand', () => {
     expect(readyForCommand(view({ mode: 'out_of_service' }), null)).toBe(false);
     expect(readyForCommand(view({ needsCheck: { reason: 'restart' } }), null)).toBe(false);
     expect(readyForCommand(view({ state: 'awaiting_clear' }), null)).toBe(false);
+  });
+});
+
+describe('emergencyStopRefusal', () => {
+  it.each([
+    ['online', 'ready', null],
+    ['online', 'startup', null],
+    ['online', 'shutdown', 'already_shut_down'],
+    ['online', 'error', 'already_shut_down'],
+    ['online', 'disconnected', 'offline'],
+    ['online', null, 'offline'],
+    ['connecting', 'ready', 'offline'],
+  ] as const)('%s with Klipper %s answers %s', (connection, klippy, refusal) => {
+    expect(emergencyStopRefusal({ connection, klippy })).toBe(refusal);
   });
 });

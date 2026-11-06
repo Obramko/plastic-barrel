@@ -92,6 +92,7 @@ const METHODS = new Set([
   'server.history.list',
   'printer.print.start',
   'printer.print.cancel',
+  'printer.emergency_stop',
   'server.spoolman.get_spool_id',
   'server.spoolman.proxy',
   'server.spoolman.post_spool_id',
@@ -1059,6 +1060,15 @@ export class MoonrakerSim {
         if (this.#job === null) throw new RpcError(400, 'No print to cancel');
         this.finishPrint('cancelled');
         return 'ok';
+      case 'printer.emergency_stop': {
+        const failure = this.#failures.get(method);
+        if (failure !== undefined) throw new RpcError(500, failure);
+        if (this.#klippy === 'disconnected') throw new RpcError(503, 'Klippy Disconnected');
+        this.setKlippy('shutdown', 'Shutdown due to webhooks request');
+        if (this.#job === null) this.#runLine('TURN_OFF_HEATERS');
+        else this.finishPrint('error');
+        return 'ok';
+      }
       case 'server.history.list': {
         const newest = [...this.#history].reverse();
         return {
@@ -1138,7 +1148,7 @@ export class MoonrakerSim {
     this.#lights = state;
   }
 
-  /** Makes `method` fail with `message` until it is called with null; for light commands. */
+  /** Makes `method` fail with `message` until it is called with null; for commands that act. */
   fail(method: string, message: string | null): void {
     if (message === null) this.#failures.delete(method);
     else this.#failures.set(method, message);

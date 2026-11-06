@@ -17,6 +17,8 @@ export interface ConfirmDialogProps {
   tone?: 'danger' | 'brass';
   /** Keeps the confirm button disabled, for example while the dialog still loads what it says. */
   isConfirmDisabled?: boolean;
+  /** Gives the confirm button the focus, so Enter confirms: only for what must be quick. */
+  focusConfirm?: boolean;
   /**
    * Does the work. Resolves to a message to show when it failed, or null when it is done; the dialog
    * then closes. A thrown error reads as an unreachable server.
@@ -34,6 +36,7 @@ export function ConfirmDialog({
   confirmIcon: Icon,
   tone = 'danger',
   isConfirmDisabled = false,
+  focusConfirm = false,
   onConfirm,
 }: ConfirmDialogProps) {
   const { t } = useLingui();
@@ -75,6 +78,7 @@ export function ConfirmDialog({
           variant={tone}
           isPending={pending}
           isDisabled={isConfirmDisabled}
+          autoFocus={focusConfirm}
           onPress={() => void confirm()}
         >
           {Icon !== undefined && !pending && <Icon size={16} aria-hidden="true" />}

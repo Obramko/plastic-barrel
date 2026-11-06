@@ -270,6 +270,7 @@ export const PrinterLogEntry = Type.Object({
       'archived',
       'restored',
       'start_over_budget',
+      'emergency_stop',
     ],
     description:
       'What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a ' +
@@ -281,14 +282,15 @@ export const PrinterLogEntry = Type.Object({
       '`spoolman_mismatch` is a printer whose Spoolman is not the farm’s: a spool reads ' +
       'differently through it. ' +
       '`archived` and `restored` are the moments someone moved the printer to the archive or ' +
-      'back, named in `subject`.',
+      'back, named in `subject`. `emergency_stop` is the moment someone stopped the printer ' +
+      'from the manager, named in `subject`.',
   }),
   subject: Nullable(
     Type.String({
       description:
         'What it is about when a printer can have several, such as `stepper_x` or a sensor; for ' +
         '`config_changed` the paths of the files, comma-separated; for `light_stuck_on` the name ' +
-        'of the light; for `archived` and `restored` the username of the person.',
+        'of the light; for `archived`, `restored` and `emergency_stop` the username of the person.',
     }),
   ),
   severity: Type.Union([Type.Literal('warning'), Type.Literal('critical'), Type.Literal('info')], {

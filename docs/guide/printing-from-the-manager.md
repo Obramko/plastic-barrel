@@ -62,6 +62,23 @@ Two things can hold a start back:
 - **The manager restarts during a start.** The run ends with "the manager restarted during the start".
   Start it again.
 
+## Stop a printer at once
+
+The red **Emergency stop** button is on the printer page and on the printer's slide in the walk-through,
+for anyone who may operate printers, whenever Klipper can take the stop. It works during a print and
+while heating. Press it, then press **Stop now** or Enter in the dialog that names the printer.
+
+The printer halts as it would on `M112`. What it was printing is lost: the run ends with the reason
+"emergency stop" and no parts land, and a start still under way is cancelled. The printer log records
+who pressed it.
+
+Klipper then stays shut down, and the page says so. The manager cannot restart it, so restart the
+firmware on the printer's own screen or web page. Look the printer over and press **Checked**; nothing
+starts on it before that.
+
+If the dialog says the printer did not confirm the stop, it may still be running. Switch it off at the
+machine.
+
 ## When the print is done
 
 The parts count as running for their batch from the moment the run is created. When a complete print's

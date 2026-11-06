@@ -56,7 +56,9 @@ export type PrinterLogEvent =
   | 'archived'
   | 'restored'
   /** A print began over the power budget, on a person's word (M2b spec 5.6). */
-  | 'start_over_budget';
+  | 'start_over_budget'
+  /** A person pressed the emergency stop; the subject names them. */
+  | 'emergency_stop';
 /** What an entry of the printer log is about. */
 export type PrinterLogCondition = WarningCondition | PrinterLogEvent;
 /** `info` marks an entry that is no trouble, such as a configuration change. */

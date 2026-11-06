@@ -185,6 +185,12 @@ export interface PrinterAdapter {
   setBedTargets?(targets: Array<{ heater: string; targetC: number }>): Promise<void>;
   /** Switches every heater off, through the write guard. Optional, like `gcodeDirectory`. */
   heatersOff?(): Promise<void>;
+  /**
+   * Halts the printer at once and leaves it shut down until someone restarts its firmware, through
+   * the write guard. Rejects when the printer cannot be asked or did not take it. Optional, like
+   * `gcodeDirectory`.
+   */
+  emergencyStop?(): Promise<void>;
   /** The heaters the printer listed with their `max_temp`, by the id of their readings. */
   heaterLimits?(): Array<{ id: string; maxTempC: number }>;
   /**

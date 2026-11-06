@@ -9,6 +9,8 @@ const VARIANTS = {
   quiet: 'bg-transparent text-muted hover:text-text',
   /** Confirms deleting or revoking something. */
   danger: 'border border-err/60 bg-transparent text-err hover:bg-surface-hover',
+  /** Halts a machine: the one button meant to be found at a glance, whatever else the page holds. */
+  alarm: 'bg-err text-on-err font-semibold hover:bg-err/85',
   /** Starts deleting something from a list; quiet until hovered, so a column of them stays calm. */
   quietDanger: 'bg-transparent text-muted hover:text-err',
 } as const;

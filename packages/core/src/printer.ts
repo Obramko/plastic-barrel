@@ -227,6 +227,19 @@ export function technicalState(snapshot: PrinterSnapshot, runtime: PrinterRuntim
 }
 
 /**
+ * Why an emergency stop cannot reach Klipper now, or null when it can. Klipper takes one in `ready`
+ * and in `startup`, printing or not.
+ */
+export function emergencyStopRefusal(snapshot: {
+  connection: string;
+  klippy: string | null;
+}): 'offline' | 'already_shut_down' | null {
+  if (snapshot.connection !== 'online') return 'offline';
+  if (snapshot.klippy === 'shutdown' || snapshot.klippy === 'error') return 'already_shut_down';
+  return snapshot.klippy === 'ready' || snapshot.klippy === 'startup' ? null : 'offline';
+}
+
+/**
  * Whether a print started on the printer clears a check with this reason (spec 4.1.4). Only a check
  * for a lost sight does: the printer was not seen to fail, and a start the manager did not send
  * means a person was there. Any other reason waits for a person to return the printer, since a

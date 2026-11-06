@@ -303,6 +303,18 @@ describe('the write guard for lights', () => {
   });
 });
 
+describe('the emergency stop', () => {
+  it('printer.emergency_stop passes with no parameters', () => {
+    expect(() => guard.rpc('printer.emergency_stop', {})).not.toThrow();
+  });
+
+  it('printer.emergency_stop with a parameter is refused', () => {
+    expect(() => guard.rpc('printer.emergency_stop', { script: 'SAVE_CONFIG' })).toThrow(
+      WriteRefusedError,
+    );
+  });
+});
+
 describe('starting a print', () => {
   const recorded = { ...tiger, recordedPaths: new Set(['Cat Café/Wand handles x4 v1.gcode']) };
 

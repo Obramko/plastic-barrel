@@ -12,6 +12,7 @@ export function useRunReason(): (reason: string) => string {
     'the printer stopped printing': t`the printer stopped printing`,
     'it did not start': t`it did not start`,
     cancelled: t`cancelled by a person`,
+    emergency_stop: t`emergency stop`,
     file_changed: t`the file changed on the printer`,
     print_writes_off: t`printing from the manager is off on this server`,
   };

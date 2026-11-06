@@ -25,6 +25,7 @@ const MOMENTS: ReadonlySet<string> = new Set([
   'archived',
   'restored',
   'start_over_budget',
+  'emergency_stop',
 ]);
 
 /** How many log entries the printer page shows. */
@@ -98,6 +99,8 @@ export function useWarningText(): (warning: LogItem) => string {
         return t`Light: ${subject}`;
       case 'start_over_budget':
         return t`A print started over the power budget`;
+      case 'emergency_stop':
+        return warning.subject === null ? t`Emergency stop` : t`Emergency stop by ${subject}`;
       case 'archived':
         return warning.subject === null ? t`Archived` : t`Archived by ${subject}`;
       case 'restored':

@@ -1456,6 +1456,24 @@ describe('print writes', () => {
     expect(sim.sentScripts).toEqual(['TURN_OFF_HEATERS']);
   });
 
+  it('an emergency stop is a call of its own and shuts Klipper down at once', async () => {
+    const { sim, waitFor } = await connect();
+    await waitFor((snapshot) => snapshot.klippy === 'ready', 'ready');
+    sim.files.put(PATH, new Uint8Array(1));
+    sim.startPrint(PATH);
+    await adapter?.emergencyStop?.();
+    expect(sim.received.map(({ method }) => method)).toContain('printer.emergency_stop');
+    expect(sim.sentScripts).toEqual([]);
+    await waitFor((snapshot) => snapshot.klippy === 'shutdown', 'the shutdown');
+  });
+
+  it('an emergency stop the printer refuses rejects', async () => {
+    const { sim, waitFor } = await connect();
+    await waitFor((snapshot) => snapshot.klippy === 'ready', 'ready');
+    sim.setKlippy('disconnected');
+    await expect(adapter?.emergencyStop?.()).rejects.toThrow();
+  });
+
   it('starts a recorded path exactly as it is written', async () => {
     const { sim, waitFor } = await connect();
     await waitFor((snapshot) => snapshot.klippy === 'ready', 'ready');

@@ -3582,9 +3582,19 @@ msgstr "Змінити локацію"
 msgid "Edit power source"
 msgstr "Змінити джерело живлення"
 
+#: src/features/printing/runText.ts
+msgid "emergency stop"
+msgstr "аварійна зупинка"
+
 #: src/features/farm/states.tsx
+#: src/features/printer/EmergencyStop.tsx
+#: src/features/printer/HealthPanel.tsx
 msgid "Emergency stop"
 msgstr "Аварійна зупинка"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "Emergency stop by {subject}"
+msgstr "Аварійна зупинка: {subject}"
 
 #: src/features/power/PrinterPower.tsx
 msgid "Empty follows the location. A source set here wins."
@@ -4902,6 +4912,10 @@ msgstr "Помилка Klipper"
 #: src/features/farm/states.tsx
 msgid "Klipper is not connected to Moonraker"
 msgstr "Klipper не під’єднаний до Moonraker"
+
+#: src/features/printer/EmergencyStop.tsx
+msgid "Klipper is shut down. To bring the printer back, restart its firmware on the printer’s own screen or web page; the manager cannot do this. Then look it over and mark it as checked."
+msgstr "Klipper вимкнений. Щоб повернути принтер до роботи, перезапустіть прошивку на його екрані або вебсторінці: менеджер цього не вміє. Потім огляньте принтер і позначте його перевіреним."
 
 #: src/features/farm/states.tsx
 msgid "Klipper is starting"
@@ -9206,6 +9220,15 @@ msgstr "Цей колір використовує склад, замовлен�
 msgid "Stock, orders and plate versions of this part keep working: the existing colour keeps everything it had."
 msgstr "Склад, замовлення й версії плит цієї деталі працюють як раніше: наявний колір зберігає все, що мав."
 
+#. placeholder {0}: printer.name
+#: src/features/printer/EmergencyStop.tsx
+msgid "Stop {0} now?"
+msgstr "Зупинити {0} зараз?"
+
+#: src/features/printer/EmergencyStop.tsx
+msgid "Stop now"
+msgstr "Зупинити зараз"
+
 #: src/features/settings/texts.ts
 msgid "Storage"
 msgstr "Сховище"
@@ -9824,6 +9847,10 @@ msgstr "Найдовший час у хвилинах, протягом яког
 msgid "The manager also checks every 30 seconds and corrects the light."
 msgstr "Менеджер також перевіряє світло кожні 30 секунд і виправляє його."
 
+#: src/features/printer/EmergencyStop.tsx
+msgid "The manager cannot reach the printer. Switch it off at the machine."
+msgstr "Менеджер не може звʼязатися з принтером. Вимкніть його вручну."
+
 #: src/features/printing/StartDialog.tsx
 msgid "The manager cannot tell which printer this file was sliced for."
 msgstr "Менеджер не знає, для якого принтера нарізано цей файл."
@@ -10003,6 +10030,10 @@ msgstr "У базі принтерів уже немає цього виробн
 msgid "The printer did not answer. Check that it is on and try again."
 msgstr "Принтер не відповів. Перевірте, чи він увімкнений, і спробуйте ще раз."
 
+#: src/app/api.ts
+msgid "The printer did not confirm the stop. It may still be running: switch it off at the machine."
+msgstr "Принтер не підтвердив зупинку. Можливо, він ще працює: вимкніть його вручну."
+
 #: src/features/settings/LightFields.tsx
 msgid "The printer did not report its lights. Type the name."
 msgstr "Принтер не повідомив про своє світло. Введіть назву."
@@ -10015,6 +10046,10 @@ msgstr "Принтер не прийняв файл. Спробуйте ще р�
 msgid "The printer gives no address for this camera."
 msgstr "Принтер не вказує адреси цієї камери."
 
+#: src/features/printer/EmergencyStop.tsx
+msgid "The printer halts at once and the print is lost. It stays stopped until its firmware is restarted at the printer."
+msgstr "Принтер зупиниться негайно, а друк буде втрачено. Він залишиться зупиненим, доки на ньому не перезапустять прошивку."
+
 #: src/app/api.ts
 msgid "The printer has a print that has not ended."
 msgstr "На принтері є друк, який ще не завершився."
@@ -10026,6 +10061,10 @@ msgstr "У принтера немає камер. Світло стосуват
 #: src/app/api.ts
 msgid "The printer has no known filament yet."
 msgstr "Для цього принтера ще не вказано філамент."
+
+#: src/app/api.ts
+msgid "The printer has stopped already."
+msgstr "Принтер уже зупинився."
 
 #: src/app/api.ts
 msgid "The printer has this file loaded, so it stays as it is."
@@ -10257,6 +10296,10 @@ msgstr "Сервер не прийняв запит. Перевірте поля
 #: src/app/api.ts
 msgid "The server did not accept this value. Check the field."
 msgstr "Сервер не прийняв це значення. Перевірте поле."
+
+#: src/features/printer/EmergencyStop.tsx
+msgid "The server did not answer. Switch the printer off at the machine."
+msgstr "Сервер не відповів. Вимкніть принтер вручну."
 
 #: src/features/archive/ArchiveDialog.tsx
 msgid "The server did not archive the printer."
@@ -10818,6 +10861,10 @@ msgstr "Буде видалено:"
 #: src/features/production/RulePreview.tsx
 msgid "This rule accepts"
 msgstr "Це правило приймає"
+
+#: src/features/printer/EmergencyStop.tsx
+msgid "This server may not write to this printer. Switch it off at the machine."
+msgstr "Цьому серверу не дозволено надсилати команди на цей принтер. Вимкніть його вручну."
 
 #: src/app/api.ts
 msgid "This setting is set for the whole farm only."

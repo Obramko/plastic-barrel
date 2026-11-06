@@ -236,6 +236,15 @@ While a printer is out of service, a Klipper error or shutdown and a failed or c
 is switched off, repaired and test-printed on purpose, and leaving that mode sets the latch with its own reason.
 A check set before the printer went out of service stays.
 
+An emergency stop from the manager is `POST /api/printers/:id/emergency-stop`, which needs
+`printers.operate` and goes to Moonraker's `printer.emergency_stop` through the write guard as a typed
+call. Queued `M112` G-code stays refused: it would wait behind the lines before it. The printer page
+and the walk-through slide show a red button while Klipper can take the stop; one press asks and names
+the printer, and Enter or a second press sends. A start under way is cancelled and gives its power slot
+back, a run ends in error with the reason `emergency_stop` and lands no parts, the printer latches the
+check with that reason, and the printer log names the person. Klipper stays shut down until someone
+restarts its firmware at the printer: the manager has no restart, and the page says so.
+
 {4.1.5} Mode can be changed from the UI, from bots and from printer macros. Every change is an event. A
 maintenance log can be built on these events later, as a plugin.
 

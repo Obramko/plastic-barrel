@@ -293,7 +293,7 @@ describe('printer health', () => {
     expect(item).toHaveTextContent('Noticed Oct 26, 21:00');
   });
 
-  it('shows archiving and restoring as moments with the person who did it', async () => {
+  it('shows archiving, restoring and an emergency stop as moments with the person who did it', async () => {
     const moment = (
       id: string,
       condition: PrinterLogEntry['condition'],
@@ -312,13 +312,16 @@ describe('printer health', () => {
     renderInApp(<HealthPanel printer={printer()} />, {
       clock,
       fetch: serve([
+        moment('b0', 'emergency_stop', 'mittens', '2026-10-26T23:00:00.000Z'),
         moment('b1', 'restored', 'whiskers', '2026-10-26T22:00:00.000Z'),
         moment('b2', 'archived', 'whiskers', '2026-10-25T21:00:00.000Z'),
         moment('b3', 'archived', null, '2026-10-24T21:00:00.000Z'),
       ]),
     });
     const region = await screen.findByRole('region', { name: 'Printer log' });
-    const [restored, archived, anonymous] = await within(region).findAllByRole('listitem');
+    const [stop, restored, archived, anonymous] = await within(region).findAllByRole('listitem');
+    expect(stop).toHaveTextContent('Emergency stop by mittens');
+    expect(stop).not.toHaveTextContent('still there');
     expect(restored).toHaveTextContent('Restored by whiskers');
     expect(restored).toHaveTextContent('Noticed Oct 26, 22:00');
     expect(restored).not.toHaveTextContent('still there');

@@ -5,7 +5,7 @@ import { GCODE_KIND } from '@plastic-barrel/db';
 import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { MoonrakerDispatcher } from './dispatcher.ts';
 import { PrinterFileService } from './printer-files.ts';
-import { createTestApp, type TestApp } from './test-app.ts';
+import { createTestApp, type TestApp, type TestAppOptions } from './test-app.ts';
 
 export async function until(
   what: string,
@@ -44,8 +44,8 @@ export interface PrintFarm {
   close(): Promise<void>;
 }
 
-export async function printFarm(): Promise<PrintFarm> {
-  const t = await createTestApp();
+export async function printFarm(options: TestAppOptions = {}): Promise<PrintFarm> {
+  const t = await createTestApp(options);
   const sims: MoonrakerSim[] = [];
   const bed = { polygon: rectangleBed(220, 220), exclude: [], maxHeight: 250 };
   const tower = await t.models.createModel({ vendor: 'Whisker Works', name: 'Cat Tower', bed });

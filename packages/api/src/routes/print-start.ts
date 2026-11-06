@@ -1,6 +1,7 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import {
   type Clock,
+  emergencyStopRefusal,
   type FarmRuntime,
   fileProfileNote,
   fileStartRefusals,
@@ -448,6 +449,45 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
         },
         refusals: await versionRefusals(view, version.id),
       };
+    },
+  );
+
+  api.post(
+    '/api/printers/:id/emergency-stop',
+    {
+      config: { permission: 'printers.operate' },
+      schema: {
+        tags,
+        description:
+          'Halts the printer at once, as `M112` does, whatever it is doing, and leaves Klipper shut down until someone restarts its firmware at the printer. Answers 204 once the printer took it. A start under way is cancelled and a run ends `error`, both with the reason `emergency_stop`, and no parts land; the printer needs a check, and the printer log names the person. 409 `offline` when Klipper cannot be reached, `already_shut_down` when it is shut down already, `print_writes_off` on a server that may not write to this printer; 502 `emergency_stop_failed` when the printer did not take it, so it may still run; a start not yet at the printer is cancelled even then.',
+        params: IdParams,
+        response: { 204: Type.Null(), 404: ErrorBody, 409: ErrorBody, 502: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params;
+      const view = deps.farm.view(id);
+      if (view === null) {
+        return reply.code(404).send(fail('printer_not_found', 'No such printer'));
+      }
+      if (!(await deps.writesAllowed(id))) {
+        return reply
+          .code(409)
+          .send(fail('print_writes_off', 'This server may not write to this printer'));
+      }
+      const refusal = emergencyStopRefusal(view.snapshot);
+      if (refusal !== null) {
+        return reply.code(409).send(fail(refusal, `Refused: ${refusal}`));
+      }
+      try {
+        await deps.printStarts.emergencyStop(id, request.principal?.username ?? null);
+      } catch (error) {
+        request.log.error({ err: error, printerId: id }, 'The emergency stop failed');
+        return reply
+          .code(502)
+          .send(fail('emergency_stop_failed', 'The printer did not take the emergency stop'));
+      }
+      return reply.code(204).send(null);
     },
   );
 

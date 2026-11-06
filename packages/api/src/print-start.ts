@@ -54,6 +54,9 @@ export class StartConflict extends Error {
   }
 }
 
+/** The reason of a run an emergency stop ended. */
+const EMERGENCY_STOP = 'emergency_stop';
+
 /** A person cancelled the start (spec 5.7). */
 class StartCancelled extends Error {}
 
@@ -79,6 +82,8 @@ export interface PrinterStartsDeps {
 interface OpenStart {
   runId: string | null;
   control: AbortController;
+  /** Aborted by an emergency stop, which also ends the wait for the printer to report the print. */
+  halt: AbortController;
   claim: PowerClaim | null;
   finished: Promise<void>;
 }
@@ -124,6 +129,7 @@ export class PrinterStarts {
     const open: OpenStart = {
       runId: null,
       control: new AbortController(),
+      halt: new AbortController(),
       claim: null,
       finished: Promise.resolve(),
     };
@@ -172,6 +178,47 @@ export class PrinterStarts {
     if (after?.outcome !== 'cancelled') {
       throw new StartConflict('too_late', 'The start had gone too far to cancel');
     }
+  }
+
+  /**
+   * Halts the printer, then ends what that cut off: a start under way is cancelled and gives its
+   * power slot back, a run the printer had is an error and lands no parts. Rejects only when the
+   * printer did not take it; a start not yet at the printer is cancelled even then, since a person
+   * wanted it to stop.
+   */
+  async emergencyStop(printerId: string, by: string | null): Promise<void> {
+    const adapter = this.#deps.farm.adapter(printerId);
+    if (adapter?.emergencyStop === undefined) throw new Error('This printer has no emergency stop');
+    const sent = adapter.emergencyStop();
+    const open = this.#open.get(printerId);
+    // No new start until the stop has ended what it cut off.
+    if (open === undefined)
+      return this.withLock(printerId, () => this.#afterStop(printerId, sent, by));
+    // Before the answer: the news of the shutdown may come first, and would read as a failed start.
+    const cancelled = new StartCancelled(EMERGENCY_STOP);
+    open.halt.abort(cancelled);
+    open.control.abort(cancelled);
+    await this.#afterStop(printerId, sent, by, open);
+  }
+
+  /** Once the printer took the stop it has stopped, so a failure from here on is only logged. */
+  async #afterStop(
+    printerId: string,
+    sent: Promise<void>,
+    by: string | null,
+    open?: OpenStart,
+  ): Promise<void> {
+    const { farm, printerLog, clock, dispatcher, onHookError } = this.#deps;
+    await sent;
+    const note = (failure: unknown) => onHookError(failure, 'print-start');
+    if (farm.view(printerId)?.mode !== 'out_of_service') {
+      await farm.latchNeedsCheck(printerId, 'emergency_stop').catch(note);
+    }
+    await printerLog
+      .addEvent(printerId, { condition: 'emergency_stop', subject: by }, clock.now())
+      .catch(note);
+    await open?.finished;
+    await dispatcher.endRun(printerId, 'error', EMERGENCY_STOP).catch(note);
   }
 
   /** A person's answer to an unclear start (M2b plan R11). */
@@ -292,7 +339,7 @@ export class PrinterStarts {
       await this.#lastChecks(request, path);
       signal.throwIfAborted();
       const also = new Set(target.kind === 'file' ? [path] : []);
-      await dispatcher.startPath(printerId, path, also, signal);
+      await dispatcher.startPath(printerId, path, also, signal, open.halt.signal);
       open.claim?.release();
       open.claim = null;
     } catch (error) {

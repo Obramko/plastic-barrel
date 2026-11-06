@@ -50,6 +50,10 @@ function reachable(view: PrinterView): boolean {
   return view.snapshot.connection === 'online' && view.snapshot.klippy === 'ready';
 }
 
+function shutDown(view: PrinterView): boolean {
+  return view.snapshot.klippy === 'shutdown' || view.snapshot.klippy === 'error';
+}
+
 function jobRuns(view: PrinterView): boolean {
   return view.snapshot.job.state === 'printing' || view.snapshot.job.state === 'paused';
 }
@@ -209,13 +213,16 @@ export class MoonrakerDispatcher implements Dispatcher {
 
   /**
    * Sends the print of `path`, which the manager recorded on the printer or which is in `also`, and
-   * resolves once the printer reports it printing. Rejects with `StartRefused` or `StartUnclear`.
+   * resolves once the printer reports it printing. Rejects with `StartRefused` or `StartUnclear`,
+   * or with the reason of `halted`, which stops the wait for that report as `signal` does not: after
+   * a manager's shutdown the print may well run.
    */
   async startPath(
     printerId: string,
     path: string,
     also: ReadonlySet<string>,
     signal?: AbortSignal,
+    halted?: AbortSignal,
   ): Promise<void> {
     const { runs, clock, printerFiles, schedule } = this.#deps;
     const adapter = await this.#writer(printerId);
@@ -227,17 +234,25 @@ export class MoonrakerDispatcher implements Dispatcher {
     signal?.throwIfAborted();
     const prints = (view: PrinterView) =>
       view.snapshot.job.state === 'printing' && view.snapshot.job.filename === path;
+    const klipperDown = `${path} did not start: Klipper shut down`;
     try {
       await adapter.startPrint(path, recorded);
       const patience = new AbortController();
       const stop = schedule.after(START_CONFIRM_MS, () => patience.abort());
-      await this.#until(printerId, patience.signal, prints)
+      const giveUp =
+        halted === undefined ? patience.signal : AbortSignal.any([patience.signal, halted]);
+      await this.#until(printerId, giveUp, (view) => prints(view) || shutDown(view))
         .catch(() => {
+          halted?.throwIfAborted();
           throw new StartUnclear(`${path} did not show as printing`);
         })
         .finally(stop);
+      if (shutDown(this.#view(printerId))) throw new StartRefused(klipperDown);
     } catch (error) {
       if (!(error instanceof StartUnclear)) throw error;
+      halted?.throwIfAborted();
+      // A Klipper that shut down prints nothing, so there is nothing unclear to ask a person.
+      if (shutDown(this.#view(printerId))) throw new StartRefused(klipperDown);
       if (!prints(this.#view(printerId))) {
         await runs.setState(run.id, 'unclear', clock.now());
         await this.#raise(run.id, printerId);

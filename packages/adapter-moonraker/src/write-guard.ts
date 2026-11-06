@@ -92,8 +92,9 @@ export interface WriteGuard {
    * `machine.wled.post_strip` with a `strip` the printer listed, `action` `on` or `off` and an
    * optional whole `brightness` from 1 to 255. The last two need `printer`; never `toggle`, whose
    * result is not known in advance. `printer.print.start` with a `filename` in
-   * `printer.recordedPaths` and nothing else. `printer.gcode.script` is refused here: its lines go through
-   * `gcode`.
+   * `printer.recordedPaths` and nothing else. `printer.emergency_stop` with no parameters: Klipper
+   * halts at once, where a queued `M112` would wait behind the G-code before it, which is why `gcode`
+   * refuses that line. `printer.gcode.script` is refused here: its lines go through `gcode`.
    */
   rpc(method: string, params: unknown, printer?: GuardedPrinter): void;
   /**
@@ -259,6 +260,10 @@ export function createWriteGuard(): WriteGuard {
         if (typeof filename !== 'string' || !printer?.recordedPaths?.has(filename)) {
           refuse(`The manager never recorded ${String(filename)} on this printer`);
         }
+        return;
+      }
+      if (method === 'printer.emergency_stop') {
+        if (Object.keys(values).length > 0) refuse('An emergency stop takes no parameters');
         return;
       }
       refuse(`Refusing ${method}`);

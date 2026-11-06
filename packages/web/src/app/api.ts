@@ -70,6 +70,8 @@ const ERROR_TEXTS: Record<ErrorCode, MessageDescriptor> = {
   plate_in_use: msg`A print is still on the plate. Wait until it ends.`,
   config_version_not_found: msg`That version of the file is no longer kept.`,
   diff_too_large: msg`The two versions differ too much to compare here.`,
+  already_shut_down: msg`The printer has stopped already.`,
+  emergency_stop_failed: msg`The printer did not confirm the stop. It may still be running: switch it off at the machine.`,
   place_not_found: msg`That place no longer exists.`,
   unknown_place: msg`That place or cell no longer exists. Pick another one.`,
   unknown_location: msg`That location no longer exists. Reload the page.`,

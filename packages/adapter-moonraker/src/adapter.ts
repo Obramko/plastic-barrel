@@ -594,6 +594,12 @@ class MoonrakerAdapter implements PrinterAdapter {
     await this.#runSteps([{ kind: 'heaters_off' }]);
   }
 
+  async emergencyStop(): Promise<void> {
+    this.#guard.rpc('printer.emergency_stop', {});
+    if (this.#rpc === null) throw new RpcError(-1, 'Not connected');
+    await this.#rpc.call('printer.emergency_stop');
+  }
+
   async startPrint(path: string, recordedPaths: ReadonlySet<string>): Promise<void> {
     const params = { filename: path };
     try {

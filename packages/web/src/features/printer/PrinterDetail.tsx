@@ -27,6 +27,7 @@ import type { OnceFile } from '../printing/StartDialog.tsx';
 import { BedLevelPanel } from './BedLevelPanel.tsx';
 import { Cameras } from './Cameras.tsx';
 import { ConfigFilesPanel } from './ConfigFiles.tsx';
+import { EmergencyStop, KlipperShutDown } from './EmergencyStop.tsx';
 import { FilamentSensorsPanel } from './FilamentSensors.tsx';
 import { ActiveWarnings, HealthPanel } from './HealthPanel.tsx';
 import { HostPanel } from './HostPanel.tsx';
@@ -181,6 +182,7 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
             actions={
               <div className="flex flex-col items-start gap-2 desk:items-end">
                 <div className="flex flex-wrap items-center gap-2">
+                  <EmergencyStop printer={printer} />
                   {canPrint && (
                     <Button variant="brass" onPress={() => setPrinting({})}>
                       <Play size={16} aria-hidden="true" />
@@ -211,6 +213,7 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
           />
         </div>
       </div>
+      <KlipperShutDown printer={printer} />
       {canArchive && (
         <ArchiveDialog
           printer={printer}

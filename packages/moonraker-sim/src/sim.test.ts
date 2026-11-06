@@ -71,6 +71,34 @@ describe('MoonrakerSim', () => {
     });
   });
 
+  it('printer.emergency_stop shuts Klipper down and ends the job at once', async () => {
+    const { sim, client } = await setup();
+    await client.call('server.connection.identify', { api_key: 'cat-key' });
+    await client.call('printer.objects.subscribe', {
+      objects: { webhooks: null, print_stats: ['state'] },
+    });
+    sim.files.put('wand.gcode', new Uint8Array(1));
+    sim.startPrint('wand.gcode');
+    expect((await client.call('printer.emergency_stop')).result).toBe('ok');
+    sim.tick(100_000);
+    const reply = await client.call('printer.info');
+    expect(reply.result).toMatchObject({
+      state: 'shutdown',
+      state_message: 'Shutdown due to webhooks request',
+    });
+    await client.flush();
+    expect(client.notifications.map((n) => n.params[0])).toContainEqual({
+      print_stats: { state: 'error' },
+    });
+  });
+
+  it('printer.emergency_stop is refused while Klipper is away', async () => {
+    const { sim, client } = await setup();
+    await client.call('server.connection.identify', { api_key: 'cat-key' });
+    sim.setKlippy('disconnected');
+    expect((await client.call('printer.emergency_stop')).error?.code).toBe(503);
+  });
+
   it('sends only changed fields and keeps the rest of the state', async () => {
     const { sim, client } = await setup();
     await client.call('server.connection.identify', { api_key: 'cat-key' });
