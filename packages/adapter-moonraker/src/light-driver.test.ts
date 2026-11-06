@@ -143,6 +143,27 @@ describe('the Klipper and Moonraker light driver', () => {
     ]);
   });
 
+  it('a light command waits its turn behind a long G-code, such as heating the bed, and does not time out', async () => {
+    // Klipper runs G-code one command at a time: SET_PIN sent while M190 waits for the bed is
+    // answered only when the bed is hot, long after an ordinary request would give up.
+    sim = await MoonrakerSim.start({ apiKey: 'cat-key', lights: MITTENS });
+    const started = createMoonrakerAdapter(
+      { baseUrl: sim.url, apiKey: 'cat-key' },
+      { version: '0.0.0-test', ...FAST, requestTimeoutMs: 100 },
+    );
+    adapter = started;
+    let online = false;
+    started.subscribe((event) => {
+      if (event.type === 'capabilities') online = true;
+    });
+    started.start();
+    for (let i = 0; i < 500 && !online; i++) await new Promise((r) => setTimeout(r, 10));
+    sim.delay('printer.gcode.script', 400);
+    const driver = started.lightDriver?.(light('klipper_pin', { pin: 'chamber_relay' }));
+    await expect(driver?.set({ on: false, level: null })).resolves.toBeUndefined();
+    expect(sim.sentScripts).toEqual(['SET_PIN PIN=chamber_relay VALUE=0']);
+  });
+
   it('a PWM pin at 40 % writes VALUE=0.4', async () => {
     const { adapter, sim } = await ready();
     const driver = adapter.lightDriver?.(light('klipper_pin', { pin: 'case_light' }));

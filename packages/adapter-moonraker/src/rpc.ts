@@ -67,13 +67,18 @@ export class RpcConnection {
     });
   }
 
-  call(method: string, params: Record<string, unknown> = {}): Promise<unknown> {
+  /** Sends one request; it gives up after the connection's timeout, or `options.timeoutMs`. */
+  call(
+    method: string,
+    params: Record<string, unknown> = {},
+    options: { timeoutMs?: number } = {},
+  ): Promise<unknown> {
     const id = this.#nextId++;
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         this.#pending.delete(id);
         reject(new RpcError(-1, `Timed out waiting for ${method}`));
-      }, this.#options.timeoutMs);
+      }, options.timeoutMs ?? this.#options.timeoutMs);
       this.#pending.set(id, { resolve, reject, timer });
       this.#socket.send(JSON.stringify({ jsonrpc: '2.0', id, method, params }));
     });

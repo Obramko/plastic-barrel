@@ -70,6 +70,12 @@ export interface MoonrakerOptions {
   /** How often to ask whether Klipper is ready while it is not. */
   pollMs?: number;
   requestTimeoutMs?: number;
+  /**
+   * How long G-code the manager sends (a light's SET_PIN, SET_LED or macro) may wait for its answer.
+   * Klipper runs G-code one command at a time, so a line sent while the bed heats (M190) or a mesh
+   * is probed is answered only after that; 20 minutes by default.
+   */
+  gcodeTimeoutMs?: number;
   /** How often an idle, ready printer is asked for `server.info` to prove the link is alive. */
   livenessMs?: number;
   /** Sees every raw incoming WebSocket message; used by the development recorder. */
@@ -189,6 +195,7 @@ class MoonrakerAdapter implements PrinterAdapter {
   readonly #backoffMaxMs: number;
   readonly #pollMs: number;
   readonly #requestTimeoutMs: number;
+  readonly #gcodeTimeoutMs: number;
   readonly #livenessMs: number;
   readonly #onRawMessage: ((text: string) => void) | undefined;
   readonly #listeners = new Set<(event: AdapterEvent) => void>();
@@ -254,6 +261,7 @@ class MoonrakerAdapter implements PrinterAdapter {
     this.#backoffMaxMs = options.backoffMaxMs ?? 30_000;
     this.#pollMs = options.pollMs ?? 2000;
     this.#requestTimeoutMs = options.requestTimeoutMs ?? 10_000;
+    this.#gcodeTimeoutMs = options.gcodeTimeoutMs ?? 20 * 60_000;
     this.#livenessMs = options.livenessMs ?? 15_000;
     this.#onRawMessage = options.onRawMessage;
     this.#backoffMs = this.#backoffInitialMs;
@@ -411,13 +419,18 @@ class MoonrakerAdapter implements PrinterAdapter {
 
   /**
    * The one way G-code reaches the printer: typed steps, their lines checked by the guard against
-   * the printer's lists, sent as one `printer.gcode.script`.
+   * the printer's lists, sent as one `printer.gcode.script`. It waits up to `gcodeTimeoutMs`, as
+   * the lines wait their turn behind the printer's own G-code.
    */
   async #runSteps(steps: GcodeStep[]): Promise<void> {
     const lines = steps.map(stepLine);
     this.#guard.gcode(lines, this.#guarded());
     if (this.#rpc === null) throw new RpcError(-1, 'Not connected');
-    await this.#rpc.call('printer.gcode.script', { script: lines.join('\n') });
+    await this.#rpc.call(
+      'printer.gcode.script',
+      { script: lines.join('\n') },
+      { timeoutMs: this.#gcodeTimeoutMs },
+    );
   }
 
   async #lightCall(method: LightMethod, params: Record<string, unknown>): Promise<unknown> {
