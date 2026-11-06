@@ -6,6 +6,18 @@ import { can, useMe } from '../../app/session.ts';
 import { Button } from '../../ui/Button.tsx';
 import { PrintFlow } from '../printing/PrintFlow.tsx';
 
+/** Whether a start can reach this printer: not one with a job, off line or out of service. */
+function canTakePrint(printer: PrinterView): boolean {
+  const { state } = printer.snapshot.job;
+  return (
+    state !== 'printing' &&
+    state !== 'paused' &&
+    printer.state !== 'offline' &&
+    printer.state !== 'error' &&
+    printer.mode !== 'out_of_service'
+  );
+}
+
 /** "Print" on a slide: the same start by hand as on the printer page, for the printer on screen. */
 export function SlidePrint({
   printer,
@@ -23,7 +35,7 @@ export function SlidePrint({
     return () => onAsking?.(false);
   }, [printing, onAsking]);
 
-  if (me == null || !can(me, 'prints.start')) return null;
+  if (me == null || !can(me, 'prints.start') || !canTakePrint(printer)) return null;
   return (
     <>
       <Button variant="brass" size="lg" onPress={() => setPrinting(true)}>

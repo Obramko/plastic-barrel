@@ -522,6 +522,25 @@ describe('actions on a slide', () => {
     expect(history.location.search).toBe(before);
   });
 
+  const job = (state: 'printing' | 'paused') => ({
+    ...fluffy,
+    state,
+    snapshot: { ...fluffy.snapshot, job: { ...fluffy.snapshot.job, state } },
+  });
+
+  it.each([
+    ['printing', job('printing')],
+    ['paused', job('paused')],
+    ['off line', { ...fluffy, state: 'offline' as const }],
+  ])('a printer %s shows no "Print"', async (_name, busy) => {
+    open(`/walk?printer=${fluffy.id}`, {
+      user: me({ permissions: ['printers.view', 'prints.start'] }),
+      printers: [...others, busy],
+    });
+    await shown('Fluffy');
+    expect(screen.queryByRole('button', { name: 'Print' })).toBeNull();
+  });
+
   it('a person who may not start prints gets no "Print"', async () => {
     open(`/walk?printer=${fluffy.id}`);
     await shown('Fluffy');
