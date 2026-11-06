@@ -18,12 +18,14 @@ import { Checkbox } from '../../ui/Checkbox.tsx';
 import { FilesNeedingAttention } from '../files/FilesNeedingAttention.tsx';
 import { ImportFromPrinter } from '../files/ImportFromPrinter.tsx';
 import { LinkFileDialog } from '../files/LinkFileDialog.tsx';
+import { waitingUploadsQuery } from '../files/queries.ts';
 import {
   AlreadyDialog,
   FileDropZone,
   UploadButton,
   useFileUploads,
 } from '../files/UploadButton.tsx';
+import { PrintOnPrinter } from '../printing/PrintOnPrinter.tsx';
 import { Chip, LoadState, ROW, SearchBox, TH } from './bits.tsx';
 import { type Part, type Plate, partsQuery, platesQuery } from './queries.ts';
 
@@ -57,7 +59,10 @@ export function PlatesView({ linkId = null }: { linkId?: string | null }) {
   const openLink = (id: string | null) =>
     void navigate({ to: '/plates', search: id === null ? {} : { link: id } });
   const uploads = useFileUploads((id) => openLink(id));
+  const canPrint = me?.permissions.includes('prints.start') ?? false;
+  const [printing, setPrinting] = useState<{ versionId: string; plateId: string } | null>(null);
   const plates = useQuery(platesQuery(api));
+  const waiting = useQuery({ ...waitingUploadsQuery(api), enabled: canConfirm });
   const parts = useQuery(partsQuery(api));
   const printerProfiles = useQuery(profilesQuery(api));
   const [search, setSearch] = useState('');
@@ -198,8 +203,25 @@ export function PlatesView({ linkId = null }: { linkId?: string | null }) {
         <LinkFileDialog
           uploadId={linkId}
           onDone={(done) => {
+            const wantsPrint = waiting.data?.find((upload) => upload.id === linkId)?.printRequested;
             if (done === null) openLink(null);
-            else void navigate({ to: '/plates/$plateId', params: { plateId: done.plateId } });
+            else if (wantsPrint === true && canPrint) {
+              openLink(null);
+              setPrinting(done);
+            } else void navigate({ to: '/plates/$plateId', params: { plateId: done.plateId } });
+          }}
+        />
+      )}
+      {printing !== null && (
+        <PrintOnPrinter
+          versionId={printing.versionId}
+          profileId={
+            plates.data?.find((plate) => plate.id === printing.plateId)?.printerProfileId ?? null
+          }
+          onClose={() => {
+            const { plateId } = printing;
+            setPrinting(null);
+            void navigate({ to: '/plates/$plateId', params: { plateId } });
           }}
         />
       )}

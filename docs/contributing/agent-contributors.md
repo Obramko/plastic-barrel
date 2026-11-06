@@ -92,7 +92,8 @@ Rebase on `main`, never merge it into your branch, and push the rebased branch w
 - Touch only the paths in the issue's "Scope". Anything else is a question first.
 - Add a package dependency only if the plan names it. Anything else is a question.
 - Never connect to real printers or other devices. The simulator (`pnpm dev:sim`) and the fakes in the
-  tests are enough.
+  tests are enough. A server you start yourself sets `PB_PRINT_WRITE_HOSTS=127.0.0.1`, so it can write
+  only to the simulator.
 - Name your branch `type/<issue>-short-description`, for example `feat/42-change-own-password`.
 - Commit messages follow Conventional Commits (`CONTRIBUTING.md`): a header of at most 72 characters,
   body lines of at most 100. Every commit carries a `Co-Authored-By` trailer for your tool, for example

@@ -263,7 +263,14 @@ export const PrinterLogEntry = Type.Object({
   ...WarningFields,
   condition: Type.Unsafe<PrinterLogCondition>({
     type: 'string',
-    enum: [...CONDITIONS, 'config_changed', 'light_command', 'archived', 'restored'],
+    enum: [
+      ...CONDITIONS,
+      'config_changed',
+      'light_command',
+      'archived',
+      'restored',
+      'start_over_budget',
+    ],
     description:
       'What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a ' +
       '`printer_warning` notification, since the needs-check notification covers them. ' +

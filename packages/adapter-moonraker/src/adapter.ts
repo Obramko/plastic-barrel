@@ -22,6 +22,8 @@ import {
   type SpoolIdentity,
   type SpoolmanSpool,
   type SpoolReading,
+  StartRefused,
+  StartUnclear,
 } from '@plastic-barrel/core';
 import { createLightDriver, type LightObjects, type LightPort } from './light-driver.ts';
 import {
@@ -89,6 +91,11 @@ export interface MoonrakerOptions {
    * is probed is answered only after that; 20 minutes by default.
    */
   gcodeTimeoutMs?: number;
+  /**
+   * How long a print start may go unanswered before its outcome counts as unclear. Klipper answers
+   * once it took the file, behind any G-code still running; a minute by default.
+   */
+  printStartTimeoutMs?: number;
   /** How often an idle, ready printer is asked for `server.info` to prove the link is alive. */
   livenessMs?: number;
   /** Sees every raw incoming WebSocket message; used by the development recorder. */
@@ -101,6 +108,7 @@ export interface MoonrakerOptions {
  */
 export const READ_ONLY_METHODS = [
   'server.connection.identify',
+  'server.history.list',
   'server.info',
   'printer.objects.list',
   'printer.objects.query',
@@ -237,6 +245,11 @@ function uploadForm(input: {
   };
 }
 
+/** The name `SET_HEATER_TEMPERATURE` knows a heater object by. */
+function klipperHeater(objectName: string): string {
+  return objectName.replace(/^heater_generic /, '');
+}
+
 class MoonrakerAdapter implements PrinterAdapter {
   readonly #config: MoonrakerConfig;
   readonly #userAgent: string;
@@ -246,6 +259,7 @@ class MoonrakerAdapter implements PrinterAdapter {
   readonly #requestTimeoutMs: number;
   readonly #uploadIdleMs: number;
   readonly #gcodeTimeoutMs: number;
+  readonly #printStartTimeoutMs: number;
   readonly #livenessMs: number;
   readonly #onRawMessage: ((text: string) => void) | undefined;
   readonly #listeners = new Set<(event: AdapterEvent) => void>();
@@ -313,6 +327,7 @@ class MoonrakerAdapter implements PrinterAdapter {
     this.#requestTimeoutMs = options.requestTimeoutMs ?? 10_000;
     this.#uploadIdleMs = options.uploadIdleMs ?? 120_000;
     this.#gcodeTimeoutMs = options.gcodeTimeoutMs ?? 20 * 60_000;
+    this.#printStartTimeoutMs = options.printStartTimeoutMs ?? 60_000;
     this.#livenessMs = options.livenessMs ?? 15_000;
     this.#onRawMessage = options.onRawMessage;
     this.#backoffMs = this.#backoffInitialMs;
@@ -487,8 +502,9 @@ class MoonrakerAdapter implements PrinterAdapter {
     sizeBytes: number;
     sha256: string;
     signal?: AbortSignal;
+    onProgress?: (sentBytes: number) => void;
   }): Promise<GcodeEntry> {
-    const { path } = input;
+    const { path, onProgress } = input;
     this.#guard.upload(path, 'gcodes', path);
     const slash = path.lastIndexOf('/');
     const dir = slash === -1 ? '' : path.slice(0, slash);
@@ -500,9 +516,12 @@ class MoonrakerAdapter implements PrinterAdapter {
       idle = setTimeout(() => stalled.abort(), this.#uploadIdleMs);
     };
     const body = (async function* () {
+      let bytes = 0;
       for await (const chunk of form.body) {
         sent();
         yield chunk;
+        bytes += chunk.byteLength;
+        onProgress?.(Math.min(bytes, input.sizeBytes));
       }
       sent();
     })();
@@ -557,6 +576,55 @@ class MoonrakerAdapter implements PrinterAdapter {
     return bedMeshFrom(record(mesh).probed_matrix, record(mesh));
   }
 
+  async setBedTargets(targets: Array<{ heater: string; targetC: number }>): Promise<void> {
+    await this.#runSteps(
+      targets.map(({ heater, targetC }) => ({
+        kind: 'set_heater' as const,
+        heater: klipperHeater(heater),
+        targetC,
+      })),
+    );
+  }
+
+  heaterLimits(): Array<{ id: string; maxTempC: number }> {
+    return this.#heaterLimits;
+  }
+
+  async heatersOff(): Promise<void> {
+    await this.#runSteps([{ kind: 'heaters_off' }]);
+  }
+
+  async startPrint(path: string, recordedPaths: ReadonlySet<string>): Promise<void> {
+    const params = { filename: path };
+    try {
+      this.#guard.rpc('printer.print.start', params, { ...this.#guarded(), recordedPaths });
+    } catch (error) {
+      throw new StartRefused(error instanceof Error ? error.message : String(error));
+    }
+    if (this.#rpc === null) throw new StartRefused('The printer is not connected');
+    try {
+      await this.#rpc.call('printer.print.start', params, {
+        timeoutMs: this.#printStartTimeoutMs,
+      });
+    } catch (error) {
+      if (error instanceof RpcError && error.code !== -1) throw new StartRefused(error.message);
+      throw new StartUnclear(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  async lastJob(): Promise<{ jobId: string; filename: string } | null> {
+    let answer: unknown;
+    try {
+      answer = await this.#call('server.history.list', { limit: 1 });
+    } catch {
+      return null;
+    }
+    const jobs = record(answer).jobs;
+    const job = record(Array.isArray(jobs) ? jobs[0] : undefined);
+    const { job_id: jobId, filename } = job;
+    return typeof jobId === 'string' && typeof filename === 'string' ? { jobId, filename } : null;
+  }
+
   async lightCandidates(): Promise<LightCandidates> {
     const objects = this.#lightObjects;
     const devices = this.#components.includes('power') ? await this.#readDevices() : null;
@@ -609,7 +677,7 @@ class MoonrakerAdapter implements PrinterAdapter {
   #guarded(): GuardedPrinter {
     const objects = this.#lightObjects;
     return {
-      heaters: this.#heaterLimits,
+      heaters: this.#heaterLimits.map(({ id, maxTempC }) => ({ id: klipperHeater(id), maxTempC })),
       lights: {
         pins: Object.fromEntries([...objects.pins].map(([name, pin]) => [name, { pwm: pin.pwm }])),
         leds: [...objects.leds.keys()],

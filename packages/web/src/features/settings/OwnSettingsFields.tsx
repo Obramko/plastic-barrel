@@ -2,6 +2,8 @@ import { useLingui } from '@lingui/react/macro';
 import type { OwnInherited, OwnLevel, OwnValues } from '../../app/ownSettings.ts';
 import { FieldGroup } from '../../ui/FieldGroup.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
+import { Select } from '../../ui/Select.tsx';
+import { TextField } from '../../ui/TextField.tsx';
 import { SettingLevels } from './SettingLevels.tsx';
 import { bounds, useSettingTexts } from './texts.ts';
 
@@ -15,8 +17,13 @@ type NumberKey =
   | 'mcuTemperatureLimitC'
   | 'startCost';
 
+const INHERITED = 'inherited';
+
 /** The value a model, a profile or a printer uses while its own field is empty, and where it comes from. */
-export type InheritedValues = Pick<OwnInherited, NumberKey>;
+export type InheritedValues = Pick<
+  OwnInherited,
+  NumberKey | 'printerFileNamesUtf8' | 'printerPathPrefix'
+>;
 
 export interface OwnSettingsFieldsProps {
   /** Whose values these are. */
@@ -74,6 +81,9 @@ export function OwnSettingsFields({
       description={help === undefined ? inheritance(key) : `${inheritance(key)} ${help}`}
     />
   );
+  const anyLetters = t`Any letters`;
+  const latinLetters = t`Latin letters only`;
+  const inheritedNames = inherited.printerFileNamesUtf8.value === 'off' ? latinLetters : anyLetters;
   const minute = [t`A minute more`, t`A minute less`] as const;
   const degree = [t`A degree more`, t`A degree less`] as const;
   return (
@@ -97,6 +107,32 @@ export function OwnSettingsFields({
           t`A unit less`,
           t`How much of its power source the printer takes while its bed heats; a big printer may take 2.`,
         )}
+      <Select
+        label={t`File names`}
+        value={values.printerFileNamesUtf8 ?? INHERITED}
+        onChange={(value) =>
+          onChange({
+            ...values,
+            printerFileNamesUtf8: value === INHERITED ? null : (value as 'on' | 'off'),
+          })
+        }
+        options={[
+          { id: INHERITED, label: t`Inherited: ${inheritedNames}` },
+          { id: 'on', label: anyLetters },
+          { id: 'off', label: latinLetters },
+        ]}
+        description={t`Some printer screens show only Latin letters; the manager then spells the path in them.`}
+        labelAside={<SettingLevels setting="printerFileNamesUtf8" editing={level} />}
+      />
+      <TextField
+        label={t`Path prefix`}
+        value={values.printerPathPrefix ?? ''}
+        onChange={(value) =>
+          onChange({ ...values, printerPathPrefix: value === '' ? null : value })
+        }
+        placeholder={inherited.printerPathPrefix.value}
+        description={t`Folders in front of every path; empty inherits.`}
+      />
     </>
   );
 }

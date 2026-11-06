@@ -1,0 +1,359 @@
+import {
+  type AllocationLine,
+  type Clock,
+  callSafely,
+  type Dispatcher,
+  type FarmHooks,
+  type FarmRuntime,
+  type GcodeEntry,
+  type PrinterAdapter,
+  type PrinterView,
+  type RunOpening,
+  readyForCommand,
+  type Scheduler,
+  type SchedulerPlate,
+  StartRefused,
+  StartUnclear,
+  type UploadProgress,
+} from '@plastic-barrel/core';
+import {
+  OpenRunError,
+  type PrinterFileRepository,
+  type PrintRunRepository,
+} from '@plastic-barrel/db';
+import { type PrinterFileService, PrintWritesOffError } from './printer-files.ts';
+
+const TAP = 'dispatcher';
+/** A bed counts as hot this close to its target, the margin of "warming up" (M2b plan R8). */
+const BED_TOLERANCE_C = 2;
+const UPLOAD_REPORT_MS = 1000;
+/** How long a printer that took a start may take to report it printing before it counts as unclear. */
+const START_CONFIRM_MS = 30_000;
+
+/** The printer went away or its bed stopped being the farm's during a start. */
+export class PrinterAwayError extends Error {}
+
+export interface DispatcherDeps {
+  farm: FarmRuntime;
+  hooks: FarmHooks;
+  runs: PrintRunRepository;
+  printerFiles: PrinterFileRepository;
+  files: PrinterFileService;
+  clock: Clock;
+  schedule: Scheduler;
+  /** Whether this server may write to the printer (M2b plan R1). */
+  writesAllowed: (printerId: string) => Promise<boolean>;
+  onHookError: (error: unknown, tap: string) => void;
+}
+
+function reachable(view: PrinterView): boolean {
+  return view.snapshot.connection === 'online' && view.snapshot.klippy === 'ready';
+}
+
+function jobRuns(view: PrinterView): boolean {
+  return view.snapshot.job.state === 'printing' || view.snapshot.job.state === 'paused';
+}
+
+/** Puts plates on printers and starts them, moving each printer's open run along (M2b spec 5.7). */
+export class MoonrakerDispatcher implements Dispatcher {
+  readonly #deps: DispatcherDeps;
+  /** The bed targets the farm set and has not taken back, by printer and heater. */
+  readonly #targets = new Map<string, Map<string, number>>();
+  /** Printers to switch off once they are back, if the farm's targets still stand. */
+  readonly #offWhenBack = new Set<string>();
+  readonly #watchers = new Map<string, Set<() => void>>();
+  readonly #uploads = new Map<string, UploadProgress>();
+
+  constructor(deps: DispatcherDeps) {
+    this.#deps = deps;
+    deps.hooks.printerUpdated.tapPromise(TAP, async (view) => {
+      for (const look of [...(this.#watchers.get(view.id) ?? [])]) look();
+      if (this.#offWhenBack.has(view.id) && reachable(view)) {
+        await this.#switchOff(view.id, true);
+      }
+    });
+  }
+
+  /** The bed targets the farm holds on a printer, for `readyForCommand`; null when it holds none. */
+  ourBedTargets(printerId: string): ReadonlyMap<string, number> | null {
+    return this.#targets.get(printerId) ?? null;
+  }
+
+  /** How far the run's file got, while it uploads. */
+  uploadReport(runId: string): UploadProgress | null {
+    return this.#uploads.get(runId) ?? null;
+  }
+
+  async openRun(
+    printerId: string,
+    plate: SchedulerPlate,
+    opening: RunOpening,
+  ): Promise<{ runId: string; allocation: AllocationLine[] } | null> {
+    if (opening.allocation.kind !== 'batches') {
+      throw new Error('Runs of the scheduler come with the scheduler');
+    }
+    const view = this.#view(printerId);
+    const lines = opening.allocation.lines;
+    try {
+      const run = await this.#deps.runs.create({
+        printerId,
+        printerName: view.name,
+        versionId: plate.versionId,
+        source: 'manager',
+        startedBy: opening.startedBy,
+        path: null,
+        state: 'uploading',
+        yields: plate.yields,
+        allocation: lines,
+        slots: opening.slots,
+        overrides: opening.overrides,
+        at: this.#deps.clock.now(),
+      });
+      await this.#raise(run.id, printerId);
+      return { runId: run.id, allocation: lines };
+    } catch (error) {
+      if (error instanceof OpenRunError) return null;
+      throw error;
+    }
+  }
+
+  async endRun(printerId: string, outcome: 'cancelled' | 'error', reason: string): Promise<void> {
+    const run = await this.#deps.runs.open(printerId);
+    if (run === null) return;
+    await this.#deps.runs.setState(run.id, 'ended', this.#deps.clock.now(), { outcome, reason });
+    this.#uploads.delete(run.id);
+    await this.#raise(run.id, printerId);
+  }
+
+  async uploadPlate(printerId: string, plate: SchedulerPlate, signal: AbortSignal): Promise<void> {
+    const run = await this.#openRun(printerId);
+    let reportedAt: number | null = null;
+    const report = (progress: UploadProgress) => {
+      this.#uploads.set(run.id, progress);
+      void this.#raise(run.id, printerId, progress);
+    };
+    const { path } = await this.#deps.files.ensure(
+      printerId,
+      plate.versionId,
+      signal,
+      (sentBytes, totalBytes) => {
+        const now = this.#deps.clock.now().getTime();
+        if (reportedAt !== null && now - reportedAt < UPLOAD_REPORT_MS) return;
+        reportedAt = now;
+        report({ sentBytes, totalBytes });
+      },
+    );
+    const total = this.#uploads.get(run.id)?.totalBytes;
+    if (total !== undefined) report({ sentBytes: total, totalBytes: total });
+    await this.#deps.runs.setState(run.id, 'uploading', this.#deps.clock.now(), { path });
+    await this.#raise(run.id, printerId);
+  }
+
+  async preheat(printerId: string, bedTempC: number, signal: AbortSignal): Promise<void> {
+    signal.throwIfAborted();
+    const adapter = await this.#writer(printerId);
+    const run = await this.#openRun(printerId);
+    const view = this.#view(printerId);
+    // Upload and power can take hours; the printer may have begun something of its own since.
+    if (!readyForCommand(view, null)) throw new StartRefused(`${view.name} is not ready`);
+    const limits = adapter.heaterLimits?.() ?? [];
+    const targets = view.snapshot.heaters
+      .filter((heater) => heater.kind === 'bed')
+      .map(({ id }) => {
+        const limit = limits.find((candidate) => candidate.id === id)?.maxTempC ?? bedTempC;
+        return { heater: id, targetC: Math.min(bedTempC, limit) };
+      });
+    if (targets.length === 0 || adapter.setBedTargets === undefined) {
+      throw new StartRefused('The printer has no bed to heat');
+    }
+    await this.#deps.runs.setState(run.id, 'preheating', this.#deps.clock.now());
+    await this.#raise(run.id, printerId);
+    this.#targets.set(printerId, new Map(targets.map((t) => [t.heater, t.targetC])));
+    await adapter.setBedTargets(targets);
+  }
+
+  async waitForBed(printerId: string, bedTempC: number, signal: AbortSignal): Promise<void> {
+    const ours = this.#targets.get(printerId);
+    await this.#until(printerId, signal, (view) => {
+      if (!reachable(view)) throw new PrinterAwayError(`${view.name} went away`);
+      const beds = view.snapshot.heaters.filter((heater) => heater.kind === 'bed');
+      return beds.every((bed) => {
+        const target = ours?.get(bed.id) ?? bedTempC;
+        if (bed.target !== target && ours !== undefined) {
+          // The first reading after `preheat` may be older than the command.
+          return false;
+        }
+        return Math.abs(bed.temperature - target) <= BED_TOLERANCE_C;
+      });
+    });
+  }
+
+  /** The printer's own listing of a file, asked now; null when the printer lacks it. */
+  async listed(printerId: string, path: string): Promise<GcodeEntry | null> {
+    const adapter = this.#deps.farm.adapter(printerId);
+    const slash = path.lastIndexOf('/');
+    const entries = await adapter?.gcodeDirectory?.(slash === -1 ? '' : path.slice(0, slash));
+    return entries?.find((entry) => entry.path === path) ?? null;
+  }
+
+  async cancelPreheat(printerId: string): Promise<void> {
+    await this.heatersOff(printerId);
+  }
+
+  async startPrint(printerId: string, _plate: SchedulerPlate): Promise<void> {
+    await this.#writer(printerId);
+    const run = await this.#openRun(printerId);
+    if (run.path === null) throw new StartRefused('The run has no file');
+    await this.startPath(printerId, run.path, new Set());
+  }
+
+  /**
+   * Sends the print of `path`, which the manager recorded on the printer or which is in `also`, and
+   * resolves once the printer reports it printing. Rejects with `StartRefused` or `StartUnclear`.
+   */
+  async startPath(
+    printerId: string,
+    path: string,
+    also: ReadonlySet<string>,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    const { runs, clock, printerFiles, schedule } = this.#deps;
+    const adapter = await this.#writer(printerId);
+    if (adapter.startPrint === undefined) throw new StartRefused('This printer takes no prints');
+    const run = await this.#openRun(printerId);
+    await runs.setState(run.id, 'starting', clock.now());
+    await this.#raise(run.id, printerId);
+    const recorded = new Set([...(await printerFiles.paths(printerId)), ...also]);
+    signal?.throwIfAborted();
+    const prints = (view: PrinterView) =>
+      view.snapshot.job.state === 'printing' && view.snapshot.job.filename === path;
+    try {
+      await adapter.startPrint(path, recorded);
+      const patience = new AbortController();
+      const stop = schedule.after(START_CONFIRM_MS, () => patience.abort());
+      await this.#until(printerId, patience.signal, prints)
+        .catch(() => {
+          throw new StartUnclear(`${path} did not show as printing`);
+        })
+        .finally(stop);
+    } catch (error) {
+      if (!(error instanceof StartUnclear)) throw error;
+      if (!prints(this.#view(printerId))) {
+        await runs.setState(run.id, 'unclear', clock.now());
+        await this.#raise(run.id, printerId);
+        throw error;
+      }
+    }
+    this.#targets.delete(printerId);
+    const current = await runs.get(run.id);
+    if (current?.state === 'starting') {
+      await runs.setState(run.id, 'printing', clock.now());
+      await this.#raise(run.id, printerId);
+    }
+  }
+
+  /**
+   * Switches off the beds the farm turned on; nothing while a job runs, and a bed with another target
+   * than the farm's stays as it is, like any heater a person set. A printer that is away is switched
+   * off once it is back, if the targets still stand then (M2b plan, review focus 2).
+   */
+  async heatersOff(printerId: string): Promise<void> {
+    await this.#switchOff(printerId, false);
+  }
+
+  /**
+   * `back` asks for a target that still stands. Otherwise a bed the view shows at 0 counts too: right
+   * after `preheat` the view may be older than the command.
+   */
+  async #switchOff(printerId: string, back: boolean): Promise<void> {
+    const ours = this.#targets.get(printerId);
+    const view = this.#deps.farm.view(printerId);
+    if (ours === undefined || view === null) return;
+    if (!reachable(view)) {
+      this.#offWhenBack.add(printerId);
+      return;
+    }
+    this.#offWhenBack.delete(printerId);
+    this.#targets.delete(printerId);
+    if (jobRuns(view)) return;
+    const beds = view.snapshot.heaters.filter(
+      (heater) =>
+        ours.has(heater.id) &&
+        (heater.target === ours.get(heater.id) || (!back && heater.target === 0)),
+    );
+    if (beds.length === 0) return;
+    const adapter = await this.#writer(printerId);
+    await adapter.setBedTargets?.(beds.map(({ id }) => ({ heater: id, targetC: 0 })));
+  }
+
+  runMeasurement(): Promise<void> {
+    return Promise.reject(new Error('Bed measurements run through the bed level runner'));
+  }
+
+  #view(printerId: string): PrinterView {
+    const view = this.#deps.farm.view(printerId);
+    if (view === null) throw new PrinterAwayError(`Unknown printer ${printerId}`);
+    return view;
+  }
+
+  async #openRun(printerId: string) {
+    const run = await this.#deps.runs.open(printerId);
+    if (run === null) throw new Error(`The printer ${printerId} has no open run`);
+    return run;
+  }
+
+  async #writer(printerId: string): Promise<PrinterAdapter> {
+    if (!(await this.#deps.writesAllowed(printerId))) {
+      throw new PrintWritesOffError(`Printing from the manager is off for ${printerId}`);
+    }
+    const adapter = this.#deps.farm.adapter(printerId);
+    if (adapter === null) throw new PrinterAwayError(`Unknown printer ${printerId}`);
+    return adapter;
+  }
+
+  async #raise(runId: string, printerId: string, upload?: UploadProgress): Promise<void> {
+    await callSafely(
+      this.#deps.hooks.runChanged,
+      { runId, printerId, ...(upload === undefined ? {} : { upload }) },
+      this.#deps.onHookError,
+    );
+  }
+
+  /** Resolves once `check` holds for the printer's view; a throw from `check` rejects. */
+  #until(
+    printerId: string,
+    signal: AbortSignal,
+    check: (view: PrinterView) => boolean,
+  ): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const watchers = this.#watchers.get(printerId) ?? new Set();
+      this.#watchers.set(printerId, watchers);
+      const done = () => {
+        watchers.delete(look);
+        signal.removeEventListener('abort', aborted);
+      };
+      const aborted = () => {
+        done();
+        reject(signal.reason);
+      };
+      const look = () => {
+        try {
+          if (!check(this.#view(printerId))) return;
+        } catch (error) {
+          done();
+          reject(error);
+          return;
+        }
+        done();
+        resolve();
+      };
+      if (signal.aborted) {
+        reject(signal.reason);
+        return;
+      }
+      watchers.add(look);
+      signal.addEventListener('abort', aborted);
+      look();
+    });
+  }
+}

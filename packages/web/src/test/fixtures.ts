@@ -334,6 +334,8 @@ export const TIMING_DEFAULTS = {
   hostTemperatureLimitC: 80,
   mcuTemperatureLimitC: 80,
   startCost: 1,
+  printerFileNamesUtf8: 'on',
+  printerPathPrefix: '',
 } as const;
 
 export type TimingKey = keyof typeof TIMING_DEFAULTS;

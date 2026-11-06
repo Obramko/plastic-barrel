@@ -1,0 +1,379 @@
+import type { PrinterView, SchedulerPlate } from '@plastic-barrel/core';
+import type { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import type { StartRequest } from './print-start.ts';
+import { type PrintFarm, printFarm, until } from './print-test-support.ts';
+
+const BED_OFF = 'SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=0';
+
+let farm: PrintFarm;
+let plate: SchedulerPlate;
+let whiskers: string;
+let admin: string;
+
+function request(printerId: string, change: Partial<StartRequest> = {}): StartRequest {
+  return {
+    printerId,
+    target: { kind: 'version', versionId: plate.versionId, lines: [] },
+    slots: [{ slot: 0, spoolId: null, filamentId: null, manual: null }],
+    by: whiskers,
+    overrideBlock: false,
+    power: 'wait',
+    ...change,
+  };
+}
+
+const view = (id: string): PrinterView => {
+  const found = farm.t.farm.view(id);
+  if (found === null) throw new Error('No printer');
+  return found;
+};
+
+async function runState(runId: string, state: string): Promise<void> {
+  await until(`the run to reach ${state}`, async () => {
+    const run = await farm.t.runs.get(runId);
+    return run?.state === state;
+  });
+}
+
+const reasonOf = async (runId: string) => (await farm.t.runs.get(runId))?.reason;
+
+async function heatUp(sim: MoonrakerSim, id: string): Promise<void> {
+  await until('a bed target', () => (view(id).snapshot.heaters[0]?.target ?? 0) > 0);
+  sim.tick(1000);
+}
+
+/** A source of one unit that a printer heating by hand already holds. */
+async function fullSource(name: string): Promise<{ id: string }> {
+  const location = await farm.t.locations.default();
+  const source = await farm.t.powerSources.create({ locationId: location.id, name, capacity: 1 });
+  await farm.t.farm.announcePowerChanged(source.id);
+  const heater = await farm.addPrinter(`${name} heater`, { powerSourceId: source.id });
+  heater.sim.setStatus({ heater_bed: { temperature: 30, target: 60, power: 1 } });
+  await until('the bed to heat', () => view(heater.id).state === 'heating');
+  return source;
+}
+
+async function notifications(printerId: string) {
+  return farm.t.database.db
+    .selectFrom('notifications')
+    .selectAll()
+    .where('printer_id', '=', printerId)
+    .where('kind', '=', 'print_start_failed')
+    .execute();
+}
+
+beforeAll(async () => {
+  farm = await printFarm();
+  whiskers = (await farm.t.createUser('whiskers', 'purr-purr', ['admin'])).id;
+  admin = await farm.t.login('whiskers', 'purr-purr');
+  plate = await farm.plateOf('Wand handles x4');
+});
+
+afterAll(async () => {
+  await farm?.close();
+});
+
+describe('the start sequence', () => {
+  it('a start uploads, heats, waits and prints', async () => {
+    const { id, sim } = await farm.addPrinter('Luna');
+    const runId = await farm.t.printStarts.start(request(id));
+    await runState(runId, 'preheating');
+    expect(sim.files.get('Wand handles x4.gcode')).not.toBeNull();
+    await heatUp(sim, id);
+    await runState(runId, 'printing');
+    expect(sim.printStarts).toEqual(['Wand handles x4.gcode']);
+    expect(await farm.t.runs.get(runId)).toMatchObject({
+      startedBy: whiskers,
+      path: 'Wand handles x4.gcode',
+      versionId: plate.versionId,
+    });
+  });
+
+  it('a full power source makes the run wait and it starts on the next power_freed', async () => {
+    const location = await farm.t.locations.default();
+    const source = await farm.t.powerSources.create({
+      locationId: location.id,
+      name: 'One socket',
+      capacity: 1,
+    });
+    await farm.t.farm.announcePowerChanged(source.id);
+    const first = await farm.addPrinter('Tiger', { powerSourceId: source.id });
+    const second = await farm.addPrinter('Socks', { powerSourceId: source.id });
+    const firstRun = await farm.t.printStarts.start(request(first.id));
+    await runState(firstRun, 'preheating');
+    const secondRun = await farm.t.printStarts.start(request(second.id));
+    await runState(secondRun, 'waiting_for_power');
+    await heatUp(first.sim, first.id);
+    await runState(firstRun, 'printing');
+    await runState(secondRun, 'preheating');
+    await farm.t.printStarts.cancel(secondRun, whiskers);
+  });
+
+  it('start now over the budget heats at once and is recorded on the run and in the printer log', async () => {
+    const source = await fullSource('Tight socket');
+    const { id, sim } = await farm.addPrinter('Bella', { powerSourceId: source.id });
+    const runId = await farm.t.printStarts.start(request(id, { power: 'over_budget' }));
+    await runState(runId, 'preheating');
+    expect((await farm.t.runs.get(runId))?.overrides.overBudget).toBe(true);
+    const log = await farm.t.printerLog.list(id, { limit: 10 });
+    expect(log.some((entry) => entry.condition === 'start_over_budget')).toBe(true);
+    await heatUp(sim, id);
+    await runState(runId, 'printing');
+  });
+
+  it('a bed that never reaches its temperature times out after 3 × preheatMin, switches off, releases and latches the printer', async () => {
+    const { id, sim } = await farm.addPrinter('Oscar');
+    sim.setHeatRate('heater_bed', 0);
+    const runId = await farm.t.printStarts.start(request(id));
+    await runState(runId, 'preheating');
+    await until('a bed target', () => (view(id).snapshot.heaters[0]?.target ?? 0) > 0);
+    await farm.t.lightSchedule.advance(30 * 60_000);
+    await runState(runId, 'ended');
+    expect(await farm.t.runs.get(runId)).toMatchObject({
+      outcome: 'error',
+      reason: 'the bed did not reach 60 °C in 30 min',
+    });
+    expect(sim.sentScripts.at(-1)).toBe(BED_OFF);
+    expect(view(id).needsCheck).toEqual({ reason: 'preheat_timeout' });
+    await until('the notification', async () => (await notifications(id)).length === 1);
+    expect((await notifications(id))[0]?.recipient_ids).toEqual([whiskers]);
+    expect(sim.printStarts).toEqual([]);
+  });
+
+  it('a refused start switches off and does not latch', async () => {
+    const { id, sim } = await farm.addPrinter('Pumpkin');
+    sim.failNextPrintStart('refuse');
+    const runId = await farm.t.printStarts.start(request(id));
+    await heatUp(sim, id);
+    await runState(runId, 'ended');
+    expect((await farm.t.runs.get(runId))?.outcome).toBe('error');
+    expect(sim.sentScripts.at(-1)).toBe(BED_OFF);
+    expect(view(id).needsCheck).toBeNull();
+    await until('the notification', async () => (await notifications(id)).length === 1);
+  });
+
+  it('an unclear start holds the printer and resolves itself when the printer reports the path', async () => {
+    const { id, sim } = await farm.addPrinter('Ginger', {});
+    sim.failNextPrintStart('silent');
+    const runId = await farm.t.printStarts.start(request(id));
+    await heatUp(sim, id);
+    await runState(runId, 'unclear');
+    await until('the notification', async () => (await notifications(id)).length === 1);
+    await expect(farm.t.printStarts.start(request(id))).rejects.toMatchObject({
+      code: 'start_in_progress',
+    });
+    sim.startPrint('Wand handles x4.gcode');
+    await runState(runId, 'printing');
+  });
+
+  it('an unclear start ends with "It did not start" and no parts', async () => {
+    const { id, sim } = await farm.addPrinter('Smokey', {});
+    sim.failNextPrintStart('silent');
+    const runId = await farm.t.printStarts.start(request(id));
+    await heatUp(sim, id);
+    await runState(runId, 'unclear');
+    await farm.t.printStarts.resolveUnclear(runId, false, whiskers);
+    expect(await farm.t.runs.get(runId)).toMatchObject({ state: 'ended', outcome: 'error' });
+  });
+
+  it('a cancel during pre-heat never sends the print and switches off the farm’s targets', async () => {
+    const { id, sim } = await farm.addPrinter('Shadow');
+    const runId = await farm.t.printStarts.start(request(id));
+    await until('a bed target', () => (view(id).snapshot.heaters[0]?.target ?? 0) > 0);
+    await farm.t.printStarts.cancel(runId, whiskers);
+    expect((await farm.t.runs.get(runId))?.outcome).toBe('cancelled');
+    expect(sim.sentScripts.at(-1)).toBe(BED_OFF);
+    sim.tick(1000);
+    expect(sim.printStarts).toEqual([]);
+  });
+
+  it('a cancel while waiting for power releases nothing it did not hold', async () => {
+    const source = await fullSource('Empty socket');
+    const { id, sim } = await farm.addPrinter('Misty', { powerSourceId: source.id });
+    const runId = await farm.t.printStarts.start(request(id));
+    await runState(runId, 'waiting_for_power');
+    const freed: string[] = [];
+    farm.t.hooks.powerFreed.tapPromise('start-test', async ({ sourceId }) => {
+      freed.push(sourceId);
+    });
+    await farm.t.printStarts.cancel(runId, whiskers);
+    expect((await farm.t.runs.get(runId))?.outcome).toBe('cancelled');
+    expect(freed).toEqual([]);
+    expect(sim.sentScripts).toEqual([]);
+  });
+
+  it('two starts on one printer at once: one run, the other start_in_progress', async () => {
+    const { id } = await farm.addPrinter('Twins');
+    const results = await Promise.allSettled([
+      farm.t.printStarts.start(request(id)),
+      farm.t.printStarts.start(request(id)),
+    ]);
+    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    const refused = results.find((result) => result.status === 'rejected');
+    expect(refused).toMatchObject({ reason: { code: 'start_in_progress' } });
+    const open = await farm.t.runs.open(id);
+    await farm.t.printStarts.cancel(open?.id ?? '', whiskers);
+  });
+
+  it('the printer going offline during pre-heat ends the run error and releases the claim', async () => {
+    const location = await farm.t.locations.default();
+    const source = await farm.t.powerSources.create({
+      locationId: location.id,
+      name: 'Lost socket',
+      capacity: 1,
+    });
+    await farm.t.farm.announcePowerChanged(source.id);
+    const { id, sim } = await farm.addPrinter('Felix', { powerSourceId: source.id });
+    const freed: string[] = [];
+    farm.t.hooks.powerFreed.tapPromise('offline-test', async ({ sourceId }) => {
+      freed.push(sourceId);
+    });
+    const runId = await farm.t.printStarts.start(request(id));
+    await until('a bed target', () => (view(id).snapshot.heaters[0]?.target ?? 0) > 0);
+    sim.dropConnections();
+    await runState(runId, 'ended');
+    expect((await farm.t.runs.get(runId))?.outcome).toBe('error');
+    await until('the claim to go', () => freed.includes(source.id));
+    // The bed still heats to the farm's target when the printer comes back: it is switched off.
+    await until('Felix back', () => view(id).snapshot.klippy === 'ready');
+    await until('the switch-off', () => sim.sentScripts.at(-1) === BED_OFF);
+  });
+
+  it('a printer back without the farm’s targets gets no command', async () => {
+    const { id, sim } = await farm.addPrinter('Patch');
+    const runId = await farm.t.printStarts.start(request(id));
+    await until('a bed target', () => (view(id).snapshot.heaters[0]?.target ?? 0) > 0);
+    const sent = sim.sentScripts.length;
+    sim.setStatus({ heater_bed: { target: 0 } });
+    sim.dropConnections();
+    await runState(runId, 'ended');
+    await until('Patch back', () => view(id).snapshot.klippy === 'ready');
+    await until('a look at the bed', () => view(id).snapshot.heaters[0]?.target === 0);
+    expect(sim.sentScripts).toHaveLength(sent);
+  });
+
+  it('a block starting during the wait stops the start unless it was overridden', async () => {
+    const stopped = await farm.addPrinter('Nala');
+    const through = await farm.addPrinter('Simba');
+    const stoppedRun = await farm.t.printStarts.start(request(stopped.id));
+    const throughRun = await farm.t.printStarts.start(request(through.id, { overrideBlock: true }));
+    await until('Nala’s target', () => (view(stopped.id).snapshot.heaters[0]?.target ?? 0) > 0);
+    await until('Simba’s target', () => (view(through.id).snapshot.heaters[0]?.target ?? 0) > 0);
+    const created = await farm.t.app.inject({
+      method: 'POST',
+      url: '/api/print-blocks',
+      cookies: { pb_session: admin },
+      payload: {
+        scope: { kind: 'farm' },
+        note: 'neighbours sleep',
+        timing: { kind: 'once' },
+      },
+    });
+    expect(created.statusCode).toBe(201);
+    stopped.sim.tick(1000);
+    through.sim.tick(1000);
+    await runState(stoppedRun, 'ended');
+    expect(await reasonOf(stoppedRun)).toContain('neighbours sleep');
+    expect(stopped.sim.printStarts).toEqual([]);
+    await runState(throughRun, 'printing');
+    expect((await farm.t.runs.get(throughRun))?.overrides.block?.note).toBe('neighbours sleep');
+    const lifted = await farm.t.app.inject({
+      method: 'DELETE',
+      url: `/api/print-blocks/${created.json().block.id}`,
+      cookies: { pb_session: admin },
+    });
+    expect(lifted.statusCode).toBe(204);
+  });
+
+  it('a version’s file that changed during pre-heat ends file_changed and sends no start', async () => {
+    const { id, sim } = await farm.addPrinter('Sylvester');
+    const runId = await farm.t.printStarts.start(request(id));
+    await until('a bed target', () => (view(id).snapshot.heaters[0]?.target ?? 0) > 0);
+    sim.files.put('Wand handles x4.gcode', new Uint8Array(3));
+    sim.tick(1000);
+    await runState(runId, 'ended');
+    expect(await reasonOf(runId)).toBe('file_changed');
+    expect(sim.printStarts).toEqual([]);
+  });
+
+  it('a cancel that came too late says so', async () => {
+    const { id, sim } = await farm.addPrinter('Garfield');
+    sim.delay('printer.print.start', 150);
+    const runId = await farm.t.printStarts.start(request(id));
+    await heatUp(sim, id);
+    await runState(runId, 'starting');
+    const stale = await farm.t.runs.get(runId);
+    const read = vi.spyOn(farm.t.runs, 'get');
+    read.mockResolvedValueOnce(stale && { ...stale, state: 'preheating' });
+    await expect(farm.t.printStarts.cancel(runId, whiskers)).rejects.toMatchObject({
+      code: 'too_late',
+    });
+    read.mockRestore();
+    await runState(runId, 'printing');
+  });
+
+  it('a one-off file on Luna starts without an upload and its run has no version', async () => {
+    const { id, sim } = await farm.addPrinter('Luna 2');
+    sim.files.put('calibration-cube.gcode', new Uint8Array(8), 1_793_100_500);
+    const [entry] = await (farm.t.farm.adapter(id)?.gcodeDirectory?.('') ?? Promise.resolve([]));
+    const runId = await farm.t.printStarts.start(
+      request(id, {
+        target: {
+          kind: 'file',
+          path: 'calibration-cube.gcode',
+          sizeBytes: 8,
+          modifiedAt: entry?.modifiedAt ?? new Date(0),
+          bedTempC: 60,
+        },
+      }),
+    );
+    await heatUp(sim, id);
+    await runState(runId, 'printing');
+    expect(sim.files.uploads).toEqual([]);
+    expect(await farm.t.runs.get(runId)).toMatchObject({
+      versionId: null,
+      path: 'calibration-cube.gcode',
+      yields: {},
+      allocation: [],
+    });
+  });
+
+  it('a one-off file that changed since it was listed ends file_changed and sends no start', async () => {
+    const { id, sim } = await farm.addPrinter('Luna 3');
+    sim.files.put('calibration-cube.gcode', new Uint8Array(9));
+    const runId = await farm.t.printStarts.start(
+      request(id, {
+        target: {
+          kind: 'file',
+          path: 'calibration-cube.gcode',
+          sizeBytes: 8,
+          modifiedAt: new Date(0),
+          bedTempC: null,
+        },
+      }),
+    );
+    await runState(runId, 'ended');
+    expect(await reasonOf(runId)).toBe('file_changed');
+    expect(sim.printStarts).toEqual([]);
+  });
+
+  it('a one-off file without a bed temperature skips the farm’s pre-heat', async () => {
+    const { id, sim } = await farm.addPrinter('Luna 4');
+    sim.files.put('calibration-cube.gcode', new Uint8Array(8));
+    const [entry] = await (farm.t.farm.adapter(id)?.gcodeDirectory?.('') ?? Promise.resolve([]));
+    const runId = await farm.t.printStarts.start(
+      request(id, {
+        target: {
+          kind: 'file',
+          path: 'calibration-cube.gcode',
+          sizeBytes: 8,
+          modifiedAt: entry?.modifiedAt ?? new Date(0),
+          bedTempC: null,
+        },
+      }),
+    );
+    await runState(runId, 'printing');
+    expect(sim.sentScripts).toEqual([]);
+  });
+});

@@ -1,0 +1,297 @@
+import { Play } from '@carbon/icons-react';
+import { Trans, useLingui } from '@lingui/react/macro';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { type PrinterView, useApi } from '../../app/api.ts';
+import { can, useMe } from '../../app/session.ts';
+import { Alert } from '../../ui/Alert.tsx';
+import { Button } from '../../ui/Button.tsx';
+import { Modal } from '../../ui/Modal.tsx';
+import { useDuration } from '../files/describe.tsx';
+import { Cameras } from '../printer/Cameras.tsx';
+import { SpoolPicker } from '../spools/SpoolPicker.tsx';
+import { AllocationLines } from './AllocationLines.tsx';
+import { PlatePicture } from './PlatePicker.tsx';
+import {
+  type AllocationLine,
+  type PlateChoice,
+  PRINT_RUNS_KEY,
+  PRINT_START_KEY,
+  type StartPreview,
+  startPreviewQuery,
+  startPrint,
+} from './queries.ts';
+import { useRefusalText } from './refusals.ts';
+import { SpoolWarnings } from './SpoolWarnings.tsx';
+import { StartOverrides } from './StartOverrides.tsx';
+
+/** A file on the printer, as the person saw it when they chose it. */
+export interface OnceFile {
+  path: string;
+  sizeBytes: number;
+  modifiedAt: string;
+}
+
+export type StartChoice = { kind: 'plate'; choice: PlateChoice } | { kind: 'file'; file: OnceFile };
+
+export interface StartDialogProps {
+  printer: PrinterView;
+  target: StartChoice;
+  onClose: () => void;
+}
+
+/** The one screen of a start by hand (D1): camera, plate, where the parts go, spool, power. */
+export function StartDialog({ printer, target, onClose }: StartDialogProps) {
+  const { t } = useLingui();
+  const api = useApi();
+  const client = useQueryClient();
+  const me = useMe().data;
+  const duration = useDuration();
+  const printerName = printer.name;
+  const refusalText = useRefusalText(printerName);
+  const canOverride = me != null && can(me, 'prints.override');
+  const canMap = me != null && can(me, 'filaments.map');
+  const preview = useQuery(
+    startPreviewQuery(
+      api,
+      printer.id,
+      target.kind === 'plate' ? { versionId: target.choice.versionId } : { path: target.file.path },
+    ),
+  );
+  const [lines, setLines] = useState<AllocationLine[] | null>(null);
+  const [saveLink, setSaveLink] = useState(false);
+  const [throughBlock, setThroughBlock] = useState(false);
+  const [power, setPower] = useState<'wait' | 'over_budget'>('wait');
+  const [choosingSpool, setChoosingSpool] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [refused, setRefused] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (preview.data !== undefined) setLines((was) => was ?? preview.data.allocation);
+  }, [preview.data]);
+
+  const data = preview.data;
+  const blocked = data?.block != null && !throughBlock;
+  const refusals = data?.refusals ?? [];
+  const isOnce = target.kind === 'file';
+  const name = isOnce ? target.file.path.slice(target.file.path.lastIndexOf('/') + 1) : '';
+  const plateName = isOnce ? '' : target.choice.plateName;
+  const title = isOnce
+    ? t`Print ${name} once on ${printerName}`
+    : t`Print ${plateName} on ${printerName}`;
+  const spool = data?.spool ?? null;
+
+  async function start() {
+    setPending(true);
+    setRefused(null);
+    const shared = {
+      spool: saveLink ? { save: true } : null,
+      overrideBlock: throughBlock,
+      power,
+    };
+    try {
+      const answer = await startPrint(
+        api,
+        printer.id,
+        target.kind === 'plate'
+          ? { versionId: target.choice.versionId, allocation: lines ?? [], ...shared }
+          : { ...target.file, ...shared },
+      );
+      if ('refused' in answer) {
+        setRefused(answer.refused);
+        return;
+      }
+      void client.invalidateQueries({ queryKey: PRINT_RUNS_KEY });
+      void client.invalidateQueries({ queryKey: PRINT_START_KEY });
+      onClose();
+    } catch {
+      setRefused('unknown');
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <Modal title={title} isOpen wide onOpenChange={(open) => !open && onClose()}>
+      <div className="grid min-w-0 gap-6 desk:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-3">
+          <Cameras printer={printer} compact />
+          {target.kind === 'plate' ? (
+            <PlateLine choice={target.choice} duration={duration} />
+          ) : (
+            <p className="m-0 text-muted text-sm">
+              <Trans>
+                A one-off print: no plate and no parts. It shows in {printerName}’s history and
+                nothing is copied into the manager.
+              </Trans>
+            </p>
+          )}
+        </div>
+        <div className="flex min-w-0 flex-col gap-4">
+          {preview.isError && (
+            <Alert tone="error">
+              <Trans>Could not read what this start needs.</Trans>
+            </Alert>
+          )}
+          {refusals.map((refusal) => (
+            <Alert key={refusal} tone="error">
+              {refusalText(refusal)}
+            </Alert>
+          ))}
+          {data?.file !== undefined && <FileNote printerName={printerName} note={data.file.note} />}
+          {data !== undefined && lines !== null && !isOnce && (
+            <AllocationLines
+              lines={lines}
+              preview={data}
+              onChange={(index, line) =>
+                setLines((was) => (was ?? []).map((old, at) => (at === index ? line : old)))
+              }
+            />
+          )}
+          <section className="flex min-w-0 flex-col gap-2">
+            <h3 className="m-0 text-base">
+              <Trans>Filament</Trans>
+            </h3>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              {spool === null ? (
+                <p className="m-0 text-muted">
+                  <Trans>No filament known on {printerName}.</Trans>
+                </p>
+              ) : (
+                <SpoolLine spool={spool} />
+              )}
+              {printer.capabilities.includes('spoolman') && (
+                <Button variant="plain" onPress={() => setChoosingSpool(true)}>
+                  <Trans>Other spool</Trans>
+                </Button>
+              )}
+            </div>
+          </section>
+          {data !== undefined && lines !== null && (
+            <>
+              <SpoolWarnings
+                printerName={printerName}
+                preview={data}
+                lines={lines}
+                canMap={canMap}
+                saveLink={saveLink}
+                onSaveLink={setSaveLink}
+              />
+              <StartOverrides
+                printerName={printerName}
+                preview={data}
+                canOverride={canOverride}
+                throughBlock={throughBlock}
+                onThroughBlock={setThroughBlock}
+                power={power}
+                onPower={setPower}
+              />
+            </>
+          )}
+          {refused !== null && <Alert tone="error">{refusalText(refused)}</Alert>}
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="quiet" onPress={onClose}>
+              <Trans>Cancel</Trans>
+            </Button>
+            <Button
+              variant="brass"
+              isDisabled={data === undefined || refusals.length > 0 || blocked || pending}
+              onPress={() => void start()}
+            >
+              <Play size={16} aria-hidden="true" />
+              {throughBlock ? (
+                <Trans>Start through the block</Trans>
+              ) : (
+                <Trans>Start printing</Trans>
+              )}
+            </Button>
+          </div>
+        </div>
+      </div>
+      {choosingSpool && (
+        <SpoolPicker
+          isOpen
+          onClose={() => setChoosingSpool(false)}
+          printer={{ id: printer.id, name: printerName }}
+          profileId={null}
+          mode="change"
+          onDone={() => {
+            setChoosingSpool(false);
+            void client.invalidateQueries({ queryKey: PRINT_START_KEY });
+          }}
+        />
+      )}
+    </Modal>
+  );
+}
+
+function PlateLine({
+  choice,
+  duration,
+}: {
+  choice: PlateChoice;
+  duration: (seconds: number) => string;
+}) {
+  const { t } = useLingui();
+  const { versionNumber } = choice;
+  const grams = Math.round(choice.grams);
+  const time = choice.durationS === null ? null : duration(choice.durationS);
+  return (
+    <div className="flex items-center gap-3">
+      <PlatePicture url={choice.thumbnailUrl} />
+      <span className="flex min-w-0 flex-col">
+        <span className="font-medium">{choice.plateName}</span>
+        <span className="text-muted text-sm">
+          {time === null
+            ? t`version ${versionNumber}, ${grams} g`
+            : t`version ${versionNumber}, ${time}, ${grams} g`}
+        </span>
+      </span>
+    </div>
+  );
+}
+
+function SpoolLine({ spool }: { spool: NonNullable<StartPreview['spool']> }) {
+  const { t } = useLingui();
+  const { material, id } = spool;
+  const left = spool.remainingG === null ? null : Math.round(spool.remainingG);
+  return (
+    <span className="flex min-w-0 flex-col">
+      <span className="font-medium">
+        {id === null ? material : t`${material}, Spoolman №${id}`}
+      </span>
+      {left !== null && <span className="text-muted text-sm">{t`≈ ${left} g left`}</span>}
+    </span>
+  );
+}
+
+function FileNote({
+  printerName,
+  note,
+}: {
+  printerName: string;
+  note: { fileNozzleMm: number | null; profileNozzleMm: number | null; matches: boolean | null };
+}) {
+  const nozzle = note.fileNozzleMm;
+  const own = note.profileNozzleMm;
+  return (
+    <Alert tone={note.matches === false ? 'warning' : 'info'}>
+      <Trans>The manager cannot tell which printer this file was sliced for.</Trans>{' '}
+      {nozzle === null ? (
+        <Trans>{printerName} does not say which nozzle it is for.</Trans>
+      ) : note.matches === true ? (
+        <Trans>
+          {printerName} says: nozzle {nozzle} mm, as {printerName} has.
+        </Trans>
+      ) : own === null ? (
+        <Trans>
+          {printerName} says: nozzle {nozzle} mm.
+        </Trans>
+      ) : (
+        <Trans>
+          {printerName} says: nozzle {nozzle} mm; its profile has {own} mm.
+        </Trans>
+      )}
+    </Alert>
+  );
+}

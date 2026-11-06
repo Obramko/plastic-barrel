@@ -160,6 +160,7 @@ describe('personalisation: the order of the Needs you groups', () => {
       'Scheduler',
       'Power',
       'External services',
+      'Files',
     ]);
     expect(within(tabs).getByRole('tab', { name: 'Personalisation' })).toHaveAttribute(
       'aria-selected',

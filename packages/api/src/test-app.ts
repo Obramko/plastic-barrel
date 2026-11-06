@@ -40,6 +40,7 @@ import {
   PrinterLogRepository,
   PrinterModelRepository,
   PrinterRepository,
+  PrintRunRepository,
   ProductRepository,
   ScheduleRepository,
   SettingsRepository,
@@ -59,6 +60,7 @@ import { buildApp } from './app.ts';
 import { hashPassword } from './auth/passwords.ts';
 import { filePolicy } from './file-policy.ts';
 import { createPermissionRegistry, PERMISSIONS, type PermissionRegistry } from './permissions.ts';
+import type { PrinterStarts } from './print-start.ts';
 import { createFarmStore } from './store.ts';
 
 /** A WLED controller that is always off and takes every command, so a test calls no address. */
@@ -85,6 +87,7 @@ export interface TestApp {
   uploads: PlateUploadRepository;
   plateFiles: PlateFileRepository;
   printerFiles: PrinterFileRepository;
+  runs: PrintRunRepository;
   slicerEndpoints: SlicerEndpointRepository;
   bookStore: OrderBookStore;
   orders: OrderRepository;
@@ -96,6 +99,8 @@ export interface TestApp {
   lightSchedule: FakeScheduler;
   /** The running light service, to call what has no route, such as the server's own pictures. */
   readonly lightService: LightService;
+  /** The running print starts, to start a print without going through a route. */
+  readonly printStarts: PrinterStarts;
   printBlocks: PrintBlockRepository;
   schedules: ScheduleRepository;
   models: PrinterModelRepository;
@@ -161,8 +166,9 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const uploads = new PlateUploadRepository(database.db, storage.files);
   const plateFiles = new PlateFileRepository(database.db, storage.files);
   const printerFiles = new PrinterFileRepository(database.db);
+  const runs = new PrintRunRepository(database.db);
   const slicerEndpoints = new SlicerEndpointRepository(database.db);
-  const bookStore = new OrderBookStore(database.db, { clock });
+  const bookStore = new OrderBookStore(database.db, { clock, running: runs.toRunningWork() });
   const orders = new OrderRepository(database.db, bookStore);
   const stock = new StockRepository(database.db, bookStore);
   const externalServices = new ExternalServiceRepository(database.db);
@@ -170,6 +176,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const lights = new LightRepository(database.db);
   const lightSchedule = new FakeScheduler(clock);
   let lightService: LightService | null = null;
+  let printStarts: PrinterStarts | null = null;
   const printBlocks = new PrintBlockRepository(database.db);
   const schedules = new ScheduleRepository(database.db);
   const system = new SystemStateRepository(database.db);
@@ -202,6 +209,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
           backoffMaxMs: 80,
           pollMs: 20,
           requestTimeoutMs: 1000,
+          printStartTimeoutMs: 200,
         },
       ),
   });
@@ -223,6 +231,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     uploads,
     plateFiles,
     printerFiles,
+    runs,
     slicerEndpoints,
     bookStore,
     orders,
@@ -231,6 +240,9 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     colours,
     lights,
     lightSchedule,
+    onPrintStarts: (service) => {
+      printStarts = service;
+    },
     onLights: (service) => {
       lightService = service;
     },
@@ -271,6 +283,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     uploads,
     plateFiles,
     printerFiles,
+    runs,
     slicerEndpoints,
     bookStore,
     orders,
@@ -279,6 +292,10 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     colours,
     lights,
     lightSchedule,
+    get printStarts(): PrinterStarts {
+      if (printStarts === null) throw new Error('The print starts have not started');
+      return printStarts;
+    },
     get lightService(): LightService {
       if (lightService === null) throw new Error('The light service has not started');
       return lightService;

@@ -9,6 +9,8 @@ import {
   PrinterFileError,
   type PrinterSnapshot,
   PrinterUploadError,
+  StartRefused,
+  StartUnclear,
 } from '@plastic-barrel/core';
 import { MoonrakerSim, type SimSpoolman } from '@plastic-barrel/moonraker-sim';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -21,6 +23,7 @@ const FAST = {
   requestTimeoutMs: 2000,
   uploadIdleMs: 1000,
   livenessMs: 1000,
+  printStartTimeoutMs: 100,
 };
 
 let sim: MoonrakerSim | undefined;
@@ -1391,5 +1394,115 @@ describe('the gcode files of a printer', () => {
       adapter?.moveGcode?.('wand.gcode', 'a.gcode' as CheckedUploadPath, new Set(['wand.gcode'])),
     ).rejects.toMatchObject({ code: 'in_use' });
     expect(h.sim.files.get('wand.gcode')).toEqual(WAND);
+  });
+});
+
+describe('the job history', () => {
+  it('lastJob answers the newest job with its filename', async () => {
+    const { sim, waitFor } = await connect();
+    await waitFor((snapshot) => snapshot.connection === 'online', 'online');
+    sim.files.put('wand.gcode', new Uint8Array(1));
+    sim.startPrint('wand.gcode');
+    expect(await adapter?.lastJob?.()).toEqual({ jobId: '000001', filename: 'wand.gcode' });
+  });
+
+  it('lastJob answers null without any job', async () => {
+    const { waitFor } = await connect();
+    await waitFor((snapshot) => snapshot.connection === 'online', 'online');
+    expect(await adapter?.lastJob?.()).toBeNull();
+  });
+});
+
+describe('print writes', () => {
+  const PATH = 'Laser mouse #2 "ears" 50%.gcode';
+
+  it('sets a target on every bed, by the name Klipper knows it by', async () => {
+    const { sim, waitFor } = await connect('cat-key', (printer) => {
+      printer.setObjects([
+        'webhooks',
+        'print_stats',
+        'virtual_sdcard',
+        'display_status',
+        'heater_bed',
+        'heater_generic heater_bed_2',
+        'extruder',
+        'configfile',
+      ]);
+      printer.setStatus({
+        'heater_generic heater_bed_2': { temperature: 22, target: 0, power: 0 },
+        configfile: {
+          settings: {
+            heater_bed: { max_temp: 110 },
+            'heater_generic heater_bed_2': { max_temp: 100 },
+          },
+        },
+      });
+    });
+    await waitFor((snapshot) => snapshot.klippy === 'ready', 'ready');
+    await adapter?.setBedTargets?.([
+      { heater: 'heater_bed', targetC: 60 },
+      { heater: 'heater_generic heater_bed_2', targetC: 60 },
+    ]);
+    expect(sim.sentScripts).toEqual([
+      'SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=60',
+      'SET_HEATER_TEMPERATURE HEATER=heater_bed_2 TARGET=60',
+    ]);
+  });
+
+  it('heatersOff sends TURN_OFF_HEATERS', async () => {
+    const { sim, waitFor } = await connect();
+    await waitFor((snapshot) => snapshot.klippy === 'ready', 'ready');
+    await adapter?.heatersOff?.();
+    expect(sim.sentScripts).toEqual(['TURN_OFF_HEATERS']);
+  });
+
+  it('starts a recorded path exactly as it is written', async () => {
+    const { sim, waitFor } = await connect();
+    await waitFor((snapshot) => snapshot.klippy === 'ready', 'ready');
+    sim.files.put(PATH, new Uint8Array(1));
+    await adapter?.startPrint?.(PATH, new Set([PATH]));
+    expect(sim.printStarts).toEqual([PATH]);
+    await waitFor((snapshot) => snapshot.job.filename === PATH, 'the job');
+  });
+
+  it('a path the guard does not know never reaches the printer', async () => {
+    const { sim, waitFor } = await connect();
+    await waitFor((snapshot) => snapshot.klippy === 'ready', 'ready');
+    await expect(adapter?.startPrint?.(PATH, new Set())).rejects.toBeInstanceOf(StartRefused);
+    expect(sim.printStarts).toEqual([]);
+  });
+
+  it('a refused start rejects with StartRefused', async () => {
+    const { sim, waitFor } = await connect();
+    await waitFor((snapshot) => snapshot.klippy === 'ready', 'ready');
+    await expect(adapter?.startPrint?.(PATH, new Set([PATH]))).rejects.toBeInstanceOf(StartRefused);
+    expect(sim.printStarts).toEqual([PATH]);
+  });
+
+  it('no answer rejects with StartUnclear', async () => {
+    const { sim, waitFor } = await connect();
+    await waitFor((snapshot) => snapshot.klippy === 'ready', 'ready');
+    sim.files.put(PATH, new Uint8Array(1));
+    sim.failNextPrintStart('silent');
+    await expect(adapter?.startPrint?.(PATH, new Set([PATH]))).rejects.toBeInstanceOf(StartUnclear);
+  });
+
+  it('a socket lost after the start was sent rejects with StartUnclear', async () => {
+    const { sim, waitFor } = await connect();
+    await waitFor((snapshot) => snapshot.klippy === 'ready', 'ready');
+    sim.files.put(PATH, new Uint8Array(1));
+    sim.failNextPrintStart('silent');
+    const start = adapter?.startPrint?.(PATH, new Set([PATH]));
+    const answer = expect(start).rejects.toBeInstanceOf(StartUnclear);
+    sim.dropConnections();
+    await answer;
+  });
+
+  it('a printer that is not connected refuses, as nothing was sent', async () => {
+    const { sim, waitFor } = await connect();
+    await waitFor((snapshot) => snapshot.klippy === 'ready', 'ready');
+    await sim.stop();
+    await waitFor((snapshot) => snapshot.connection !== 'online', 'gone');
+    await expect(adapter?.startPrint?.(PATH, new Set([PATH]))).rejects.toBeInstanceOf(StartRefused);
   });
 });

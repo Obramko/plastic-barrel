@@ -5,6 +5,7 @@ import { isDeepStrictEqual } from 'node:util';
 import type { KlippyState } from '@plastic-barrel/core';
 import { type WebSocket, WebSocketServer } from 'ws';
 import { SimFiles } from './files.ts';
+import { type HeaterStatus, SimHeaters } from './heaters.ts';
 
 type ObjectState = Record<string, Record<string, unknown>>;
 type Subscription = Record<string, string[] | null>;
@@ -54,6 +55,25 @@ const STORE_S = 1200;
 const UPTIME_S = 3600;
 
 /** Methods the simulator answers. Anything else gets JSON-RPC error -32601. */
+/** How long a job runs in `tick` seconds when its file has no `estimated_time`. */
+const DEFAULT_JOB_LENGTH_S = 600;
+const DEFAULT_MAX_TEMP_C = 300;
+const HISTORY_STATUS = { complete: 'completed', cancelled: 'cancelled', error: 'error' } as const;
+
+/** A job started through `printer.print.start`, as `server.history.list` reports it. */
+interface SimJob {
+  id: string;
+  filename: string;
+  status: 'in_progress' | 'completed' | 'cancelled' | 'error';
+  printedS: number;
+  lengthS: number;
+}
+
+/** The name `SET_HEATER_TEMPERATURE` knows a heater object by. */
+function heaterId(objectName: string): string {
+  return objectName.replace(/^heater_generic /, '');
+}
+
 const METHODS = new Set([
   'server.connection.identify',
   'server.info',
@@ -69,6 +89,9 @@ const METHODS = new Set([
   'server.files.list',
   'server.files.get_directory',
   'server.files.move',
+  'server.history.list',
+  'printer.print.start',
+  'printer.print.cancel',
   'server.spoolman.get_spool_id',
   'server.spoolman.proxy',
   'server.spoolman.post_spool_id',
@@ -329,8 +352,8 @@ function defaultObjects(): ObjectState {
     }),
     configfile: {
       settings: {
-        heater_bed: { max_power: 1 },
-        extruder: { max_power: 1 },
+        heater_bed: { max_power: 1, max_temp: 110 },
+        extruder: { max_power: 1, max_temp: 300 },
         'temperature_sensor mcu_temp': { sensor_type: 'temperature_mcu' },
         'tmc2209 stepper_x': { run_current: 0.8 },
         [FILAMENT_SENSOR]: { switch_pin: '^PG12', pause_on_runout: true },
@@ -397,6 +420,13 @@ export class MoonrakerSim {
   readonly sentScripts: string[] = [];
   /** Open MJPEG streams, so `stop` can end them. */
   #streams = new Set<ServerResponse>();
+  #heaters = new SimHeaters();
+  /** Every file `printer.print.start` was asked for, refused or not, in order. */
+  readonly printStarts: string[] = [];
+  /** The jobs started here, oldest first; the last one may still run. */
+  #history: SimJob[] = [];
+  #job: SimJob | null = null;
+  #nextPrintStartFails: 'refuse' | 'silent' | null = null;
 
   readonly #server: Server;
   readonly #wss: WebSocketServer;
@@ -487,6 +517,102 @@ export class MoonrakerSim {
         profiles,
       });
     }
+  }
+
+  /** Moves every heater towards its target and a running job towards its end. */
+  tick(seconds: number): void {
+    const patch: ObjectState = {};
+    for (const [name, object] of Object.entries(this.#objects)) {
+      if (name !== 'extruder' && name !== 'heater_bed' && !name.startsWith('heater_generic ')) {
+        continue;
+      }
+      const status = object as unknown as HeaterStatus;
+      const next = this.#heaters.advance(heaterId(name), status, seconds);
+      if (next.temperature !== status.temperature || next.power !== status.power) {
+        patch[name] = { ...next };
+      }
+    }
+    if (Object.keys(patch).length > 0) this.#applyStatus(patch);
+    this.#advanceJob(seconds);
+  }
+
+  /** How fast one heater moves, in °C a second; `heater` as Klipper's `HEATER=` names it. */
+  setHeatRate(heater: string, cPerS: number): void {
+    this.#heaters.setRate(heater, cPerS);
+  }
+
+  /** Ends the running job, as the printer would. */
+  finishPrint(state: 'complete' | 'cancelled' | 'error'): void {
+    const job = this.#job;
+    if (job !== null) job.status = HISTORY_STATUS[state];
+    this.#job = null;
+    this.files.inUse = null;
+    this.setStatus({ print_stats: { state }, virtual_sdcard: { is_active: false } });
+    // A print's end G-code switches its heaters off.
+    this.#runLine('TURN_OFF_HEATERS');
+  }
+
+  /**
+   * The next `printer.print.start` fails: `refuse` answers with an error, `silent` never answers and
+   * starts nothing, so the client times out and does not know what happened.
+   */
+  failNextPrintStart(kind: 'refuse' | 'silent'): void {
+    this.#nextPrintStartFails = kind;
+  }
+
+  #advanceJob(seconds: number): void {
+    const job = this.#job;
+    if (job === null || this.#objects.print_stats?.state !== 'printing') return;
+    job.printedS += seconds;
+    if (job.printedS >= job.lengthS) {
+      this.finishPrint('complete');
+      return;
+    }
+    this.#applyStatus({
+      print_stats: { print_duration: job.printedS },
+      virtual_sdcard: { progress: job.printedS / job.lengthS },
+    });
+  }
+
+  /** Starts a job as `printer.print.start` does, or as a person at the printer's screen does. */
+  startPrint(filename: string): void {
+    if (this.#klippy !== 'ready') throw new RpcError(503, 'Klippy Disconnected');
+    if (this.#nextPrintStartFails === 'refuse') {
+      this.#nextPrintStartFails = null;
+      throw new RpcError(400, 'Internal Error on the printer');
+    }
+    if (this.files.get(filename) === null) throw new RpcError(400, 'File not found');
+    const state = this.#objects.print_stats?.state;
+    if (state === 'printing' || state === 'paused') throw new RpcError(400, 'Printer is busy');
+    const estimated = this.#metadata.get(filename)?.estimated_time;
+    this.#job = {
+      id: (this.#history.length + 1).toString(16).padStart(6, '0'),
+      filename,
+      status: 'in_progress',
+      printedS: 0,
+      lengthS: typeof estimated === 'number' ? estimated : DEFAULT_JOB_LENGTH_S,
+    };
+    this.#history.push(this.#job);
+    this.files.inUse = filename;
+    this.setStatus({
+      print_stats: { state: 'printing', filename, print_duration: 0 },
+      virtual_sdcard: { progress: 0, is_active: true },
+    });
+  }
+
+  /** `SET_HEATER_TEMPERATURE`, refused as Klipper refuses it. */
+  #setHeater(heater: string, target: number): void {
+    const name =
+      heater === 'heater_bed' || heater === 'extruder' ? heater : `heater_generic ${heater}`;
+    if (this.#objects[name] === undefined) {
+      throw new RpcError(400, `Unknown heater '${heater}'`);
+    }
+    const settings = this.#objects.configfile?.settings as Record<string, { max_temp?: number }>;
+    const maxTemp = settings[name]?.max_temp ?? DEFAULT_MAX_TEMP_C;
+    if (target !== 0 && target > maxTemp) {
+      throw new RpcError(400, `Requested temperature (${target}) out of range (0:${maxTemp})`);
+    }
+    this.#applyStatus({ [name]: { target } });
   }
 
   #applyStatus(patch: ObjectState): void {
@@ -794,6 +920,14 @@ export class MoonrakerSim {
       const method = request.method ?? '';
       this.received.push({ method, params: request.params });
       if (this.#frozen || this.#ignored.has(method)) return;
+      if (method === 'printer.print.start') {
+        const { filename } = (request.params ?? {}) as { filename?: unknown };
+        this.printStarts.push(String(filename));
+        if (this.#nextPrintStartFails === 'silent') {
+          this.#nextPrintStartFails = null;
+          return;
+        }
+      }
       try {
         const result = this.#handle(
           connection,
@@ -916,6 +1050,22 @@ export class MoonrakerSim {
           item: this.files.item(dest),
           source_item: { path: source, root: 'gcodes' },
           action: 'move_file',
+        };
+      }
+      case 'printer.print.start':
+        this.startPrint(String(params.filename ?? ''));
+        return 'ok';
+      case 'printer.print.cancel':
+        if (this.#job === null) throw new RpcError(400, 'No print to cancel');
+        this.finishPrint('cancelled');
+        return 'ok';
+      case 'server.history.list': {
+        const newest = [...this.#history].reverse();
+        return {
+          count: newest.length,
+          jobs: newest
+            .slice(0, Number(params.limit ?? 50))
+            .map(({ id, filename, status }) => ({ job_id: id, filename, status })),
         };
       }
       case 'server.files.metadata': {
@@ -1091,6 +1241,18 @@ export class MoonrakerSim {
         return [key.toUpperCase(), value];
       }),
     );
+    if (command === 'SET_HEATER_TEMPERATURE') {
+      this.#setHeater(args.HEATER ?? '', Number(args.TARGET));
+      return;
+    }
+    if (command === 'TURN_OFF_HEATERS') {
+      for (const name of Object.keys(this.#objects)) {
+        if (name === 'extruder' || name === 'heater_bed' || name.startsWith('heater_generic ')) {
+          this.#applyStatus({ [name]: { target: 0 } });
+        }
+      }
+      return;
+    }
     if (command === 'SET_PIN') {
       const pin = lights?.pins.get(args.PIN ?? '');
       if (pin === undefined) throw new RpcError(400, `Pin '${args.PIN}' is not a valid pin name`);

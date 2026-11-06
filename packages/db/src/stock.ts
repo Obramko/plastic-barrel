@@ -269,7 +269,13 @@ export class StockRepository {
       ...input.lines.filter((line) => line.batchId === null),
     ];
     const { touched } = await this.#store.transaction(
-      async (start, apply) => {
+      async (start, apply, trx) => {
+        const run = await trx
+          .selectFrom('print_runs')
+          .select('id')
+          .where('id', '=', input.runId)
+          .executeTakeFirst();
+        if (run === undefined) throw new BookRuleError('not_found', 'No such run');
         let book = start;
         for (const line of ordered) {
           book = await apply(

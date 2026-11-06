@@ -243,6 +243,52 @@ export interface SlicerEndpointsTable {
   last_file_at: Date | null;
 }
 
+export interface PrintRunsTable {
+  id: Generated<string>;
+  printer_id: string | null;
+  printer_name: string;
+  version_id: string | null;
+  source: string;
+  started_by: string | null;
+  path: string | null;
+  job_id: Generated<string | null>;
+  state: string;
+  outcome: Generated<string | null>;
+  reason: Generated<string | null>;
+  yields: Json;
+  overrides: JsonWithDefault;
+  reached_at: JsonWithDefault;
+  settled_at: Generated<Date | null>;
+  created_at: Date;
+}
+
+export interface PrintRunAllocationsTable {
+  run_id: string;
+  position: number;
+  order_id: string | null;
+  batch_id: string | null;
+  part_id: string;
+  count: number;
+}
+
+export interface PrintRunSlotsTable {
+  run_id: string;
+  slot: number;
+  spool_id: string | null;
+  filament_id: string | null;
+  manual: NullableJson;
+}
+
+export interface PrintRunSpoolChangesTable {
+  run_id: string;
+  position: number;
+  slot: number;
+  at: Date;
+  spool_id: string | null;
+  filament_id: string | null;
+  manual: NullableJson;
+}
+
 export interface PrinterFilesTable {
   printer_id: string;
   path: string;
@@ -688,6 +734,10 @@ export interface Database {
   plate_version_objects: PlateVersionObjectsTable;
   slicer_endpoints: SlicerEndpointsTable;
   printer_files: PrinterFilesTable;
+  print_runs: PrintRunsTable;
+  print_run_allocations: PrintRunAllocationsTable;
+  print_run_slots: PrintRunSlotsTable;
+  print_run_spool_changes: PrintRunSpoolChangesTable;
   queues: QueuesTable;
   orders: OrdersTable;
   order_parts: OrderPartsTable;

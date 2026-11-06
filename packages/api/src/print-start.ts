@@ -1,0 +1,431 @@
+import {
+  type AllocationLine,
+  type Clock,
+  callSafely,
+  type FarmHooks,
+  type FarmRuntime,
+  type PlateVersion,
+  type PowerBudget,
+  type PowerClaim,
+  type PrintRun,
+  type RunOverrides,
+  type RunSlot,
+  readyForCommand,
+  type Scheduler,
+  type SchedulerPlate,
+  StartRefused,
+  StartUnclear,
+} from '@plastic-barrel/core';
+import {
+  OpenRunError,
+  type PlateRepository,
+  type PrinterFileRepository,
+  type PrinterLogRepository,
+  type PrintRunRepository,
+} from '@plastic-barrel/db';
+import type { MoonrakerDispatcher } from './dispatcher.ts';
+import type { PrintBlocks } from './print-blocks.ts';
+import { PrintWritesOffError } from './printer-files.ts';
+
+/** What a start prints: a plate version with its allocation, or a file already on the printer. */
+export type StartTarget =
+  | { kind: 'version'; versionId: string; lines: AllocationLine[] }
+  | { kind: 'file'; path: string; sizeBytes: number; modifiedAt: Date; bedTempC: number | null };
+
+export interface StartRequest {
+  printerId: string;
+  target: StartTarget;
+  slots: RunSlot[];
+  by: string;
+  overrideBlock: boolean;
+  power: 'wait' | 'over_budget';
+}
+
+export type StartConflictCode = 'start_in_progress' | 'too_late' | 'not_found' | 'not_unclear';
+
+/** A start or its follow-up cannot be done now; the code says why. */
+export class StartConflict extends Error {
+  readonly code: StartConflictCode;
+
+  constructor(code: StartConflictCode, message: string) {
+    super(message);
+    this.name = 'StartConflict';
+    this.code = code;
+  }
+}
+
+/** A person cancelled the start (spec 5.7). */
+class StartCancelled extends Error {}
+
+/** The bed did not reach its temperature in time; the message is the run's reason. */
+class PreheatTimedOut extends Error {}
+
+export interface PrinterStartsDeps {
+  farm: FarmRuntime;
+  hooks: FarmHooks;
+  runs: PrintRunRepository;
+  plates: PlateRepository;
+  printerFiles: PrinterFileRepository;
+  printerLog: PrinterLogRepository;
+  dispatcher: MoonrakerDispatcher;
+  power: PowerBudget;
+  blocks: PrintBlocks;
+  clock: Clock;
+  schedule: Scheduler;
+  onHookError: (error: unknown, tap: string) => void;
+}
+
+/** One start under way: what cancels it and what it holds. */
+interface OpenStart {
+  runId: string | null;
+  control: AbortController;
+  claim: PowerClaim | null;
+  finished: Promise<void>;
+}
+
+function plateFor(
+  plate: { id: string; name: string; printerProfileId: string; requiredTags: string[] },
+  version: PlateVersion,
+): SchedulerPlate {
+  return {
+    id: plate.id,
+    versionId: version.id,
+    name: plate.name,
+    profileId: plate.printerProfileId,
+    requiredTags: plate.requiredTags,
+    durationS: version.durationS ?? 0,
+    filamentG: version.slots.reduce((sum, slot) => sum + slot.grams, 0),
+    bedTempC: version.bedTempC ?? 0,
+    yields: version.yields,
+    slots: version.slots.map((slot) => ({
+      slot: slot.slot,
+      compatibleFilamentIds: null,
+      material: '',
+      filamentG: slot.grams,
+    })),
+    roles: version.roles,
+  };
+}
+
+/** Runs the start sequence of spec 5.7, one start per printer at a time (M2b plan R9). */
+export class PrinterStarts {
+  readonly #deps: PrinterStartsDeps;
+  readonly #open = new Map<string, OpenStart>();
+
+  constructor(deps: PrinterStartsDeps) {
+    this.#deps = deps;
+  }
+
+  /** Holds the printer's lock while `work` runs; a second holder is refused, not queued. */
+  async withLock<T>(printerId: string, work: () => Promise<T>): Promise<T> {
+    if (this.#open.has(printerId)) {
+      throw new StartConflict('start_in_progress', 'A start is under way on this printer');
+    }
+    const open: OpenStart = {
+      runId: null,
+      control: new AbortController(),
+      claim: null,
+      finished: Promise.resolve(),
+    };
+    this.#open.set(printerId, open);
+    const running = work();
+    open.finished = running.then(
+      () => {},
+      () => {},
+    );
+    try {
+      return await running;
+    } finally {
+      this.#open.delete(printerId);
+    }
+  }
+
+  /** Creates the run and runs the sequence in the background; resolves once the run exists. */
+  start(request: StartRequest): Promise<string> {
+    return new Promise((resolve, reject) => {
+      this.withLock(request.printerId, async () => {
+        const open = this.#open.get(request.printerId);
+        if (open === undefined) throw new Error('The lock is gone');
+        const plate = await this.#plate(request.target);
+        const run = await this.#createRun(request, plate);
+        open.runId = run.id;
+        resolve(run.id);
+        await this.#sequence(request, plate, run, open);
+      }).catch(reject);
+    });
+  }
+
+  /** Stops a start that has not reached `starting`; after it, the print is the printer's. */
+  async cancel(runId: string, _by: string): Promise<void> {
+    const run = await this.#deps.runs.get(runId);
+    if (run === null) throw new StartConflict('not_found', 'No such run');
+    const open = run.printerId === null ? undefined : this.#open.get(run.printerId);
+    const before =
+      run.state === 'waiting_for_power' || run.state === 'uploading' || run.state === 'preheating';
+    if (!before || open === undefined || open.runId !== runId) {
+      throw new StartConflict('too_late', 'The start has gone too far to cancel');
+    }
+    open.control.abort(new StartCancelled('cancelled'));
+    await open.finished;
+    // The sequence may have passed its last check while the state read above was still true.
+    const after = await this.#deps.runs.get(runId);
+    if (after?.outcome !== 'cancelled') {
+      throw new StartConflict('too_late', 'The start had gone too far to cancel');
+    }
+  }
+
+  /** A person's answer to an unclear start (M2b plan R11). */
+  async resolveUnclear(runId: string, printing: boolean, _by: string): Promise<void> {
+    const { runs, clock, dispatcher, hooks, onHookError } = this.#deps;
+    const run = await runs.get(runId);
+    if (run === null) throw new StartConflict('not_found', 'No such run');
+    if (run.state !== 'unclear' || run.printerId === null) {
+      throw new StartConflict('not_unclear', 'The run is not unclear');
+    }
+    if (printing) {
+      await runs.setState(run.id, 'printing', clock.now());
+    } else {
+      await dispatcher.heatersOff(run.printerId);
+      await runs.setState(run.id, 'ended', clock.now(), {
+        outcome: 'error',
+        reason: 'it did not start',
+      });
+    }
+    await callSafely(hooks.runChanged, { runId, printerId: run.printerId }, onHookError);
+  }
+
+  /** Cancels what is under way; a shutdown leaves the rest to the next start (M2b plan R10). */
+  async stop(): Promise<void> {
+    const open = [...this.#open.values()];
+    for (const start of open) start.control.abort(new StartCancelled('the manager stopped'));
+    await Promise.all(open.map((start) => start.finished));
+  }
+
+  async #plate(target: StartTarget): Promise<SchedulerPlate | null> {
+    if (target.kind === 'file') return null;
+    const version = await this.#deps.plates.version(target.versionId);
+    const plate = version === null ? null : await this.#deps.plates.get(version.plateId);
+    if (version === null || plate === null) {
+      throw new StartConflict('not_found', 'No such version');
+    }
+    return plateFor(plate, version);
+  }
+
+  /** Records the block a person started through, as soon as it is known. */
+  #overrides(request: StartRequest): RunOverrides {
+    return { block: this.#blockNow(request), overBudget: false };
+  }
+
+  #blockNow(request: StartRequest): RunOverrides['block'] {
+    const blocking = this.#deps.blocks.schedule.at(
+      request.printerId,
+      this.#deps.clock.now(),
+    ).blocking;
+    const block = blocking[0];
+    return block === undefined ? null : { id: block.id, note: block.note };
+  }
+
+  async #createRun(request: StartRequest, plate: SchedulerPlate | null): Promise<PrintRun> {
+    const { target, printerId, by, slots } = request;
+    const { dispatcher, farm, runs, clock } = this.#deps;
+    const overrides = this.#overrides(request);
+    if (plate !== null && target.kind === 'version') {
+      const opened = await dispatcher.openRun(printerId, plate, {
+        allocation: { kind: 'batches', lines: target.lines },
+        slots,
+        startedBy: by,
+        overrides,
+      });
+      const run = opened === null ? null : await runs.get(opened.runId);
+      if (run === null) throw new StartConflict('start_in_progress', 'The printer has an open run');
+      return run;
+    }
+    if (target.kind !== 'file') throw new Error('A version start needs its plate');
+    try {
+      const run = await runs.create({
+        printerId,
+        printerName: farm.view(printerId)?.name ?? '',
+        versionId: null,
+        source: 'manager',
+        startedBy: by,
+        path: target.path,
+        state: 'waiting_for_power',
+        yields: {},
+        allocation: [],
+        slots,
+        overrides,
+        at: clock.now(),
+      });
+      await callSafely(
+        this.#deps.hooks.runChanged,
+        { runId: run.id, printerId },
+        this.#deps.onHookError,
+      );
+      return run;
+    } catch (error) {
+      if (error instanceof OpenRunError) {
+        throw new StartConflict('start_in_progress', 'The printer has an open run');
+      }
+      throw error;
+    }
+  }
+
+  async #sequence(
+    request: StartRequest,
+    plate: SchedulerPlate | null,
+    run: PrintRun,
+    open: OpenStart,
+  ): Promise<void> {
+    const { printerId, target } = request;
+    const { dispatcher, runs } = this.#deps;
+    const { signal } = open.control;
+    try {
+      if (plate !== null) await dispatcher.uploadPlate(printerId, plate, signal);
+      const path = target.kind === 'file' ? target.path : (await runs.get(run.id))?.path;
+      if (path === null || path === undefined) throw new StartRefused('The run has no file');
+      const bedTempC = plate === null ? this.#fileBed(target) : plate.bedTempC || null;
+      await this.#claimPower(request, run, open);
+      if (bedTempC !== null) {
+        await dispatcher.preheat(printerId, bedTempC, signal);
+        await this.#waitForBed(printerId, bedTempC, signal);
+      }
+      await this.#lastChecks(request, path);
+      signal.throwIfAborted();
+      const also = new Set(target.kind === 'file' ? [path] : []);
+      await dispatcher.startPath(printerId, path, also, signal);
+      open.claim?.release();
+      open.claim = null;
+    } catch (error) {
+      await this.#stopped(request, run, open, error);
+    }
+  }
+
+  #fileBed(target: StartTarget): number | null {
+    return target.kind === 'file' ? target.bedTempC : null;
+  }
+
+  /** Step 2: a claim, a wait for one, or going over the budget (spec 5.6). */
+  async #claimPower(request: StartRequest, run: PrintRun, open: OpenStart): Promise<void> {
+    const { power, clock, runs, hooks, printerLog, onHookError } = this.#deps;
+    const { printerId } = request;
+    open.claim = power.tryClaim(printerId, 'preheat', clock.now());
+    if (open.claim !== null) return;
+    if (request.power === 'over_budget') {
+      await runs.setOverrides(run.id, { ...run.overrides, overBudget: true });
+      await printerLog.addEvent(
+        printerId,
+        { condition: 'start_over_budget', subject: null },
+        clock.now(),
+      );
+      return;
+    }
+    await runs.setState(run.id, 'waiting_for_power', clock.now());
+    await callSafely(hooks.runChanged, { runId: run.id, printerId }, onHookError);
+    open.claim = await power.acquire(printerId, 'preheat', open.control.signal);
+  }
+
+  /** Step 4: the bed within tolerance, in at most three times `preheatMin` (spec 11.1, item 4). */
+  async #waitForBed(printerId: string, bedTempC: number, signal: AbortSignal): Promise<void> {
+    const { dispatcher, schedule, farm } = this.#deps;
+    const preheatMin = farm.printerSettings(printerId)?.preheatMin.value ?? 10;
+    const limitMin = preheatMin * 3;
+    const patience = new AbortController();
+    const stop = schedule.after(limitMin * 60_000, () =>
+      patience.abort(
+        new PreheatTimedOut(`the bed did not reach ${bedTempC} °C in ${limitMin} min`),
+      ),
+    );
+    try {
+      await dispatcher.waitForBed(printerId, bedTempC, AbortSignal.any([signal, patience.signal]));
+    } finally {
+      stop();
+    }
+  }
+
+  /** Step 5: the printer is still ready, nothing blocks it and the file is the one recorded. */
+  async #lastChecks(request: StartRequest, path: string): Promise<void> {
+    const { farm, hooks, dispatcher, printerFiles } = this.#deps;
+    const { printerId, target } = request;
+    const view = farm.view(printerId);
+    if (view === null) throw new StartRefused('The printer is gone');
+    const verdict = await hooks.beforeStart.promise({ printer: view });
+    if (verdict !== undefined) throw new StartRefused(verdict.reason);
+    if (!readyForCommand(view, dispatcher.ourBedTargets(printerId))) {
+      throw new StartRefused(`${view.name} is not ready`);
+    }
+    const block = this.#blockNow(request);
+    if (block !== null && !request.overrideBlock) {
+      throw new StartRefused(`a print block: ${block.note}`);
+    }
+    if (block !== null) await this.#recordBlock(request, block);
+    const records = await printerFiles.forPrinter(printerId);
+    const expected = target.kind === 'file' ? target : records.find((file) => file.path === path);
+    const entry = await dispatcher.listed(printerId, path);
+    const same =
+      entry !== null &&
+      entry.sizeBytes === expected?.sizeBytes &&
+      entry.modifiedAt.getTime() === expected.modifiedAt.getTime();
+    if (!same) throw new StartRefused('file_changed');
+  }
+
+  async #recordBlock(request: StartRequest, block: RunOverrides['block']): Promise<void> {
+    const { runs } = this.#deps;
+    const run = await runs.open(request.printerId);
+    if (run !== null && run.overrides.block === null) {
+      await runs.setOverrides(run.id, { ...run.overrides, block });
+    }
+  }
+
+  /** Ends a start that did not reach the printer, or leaves an unclear one held (spec 5.7). */
+  async #stopped(
+    request: StartRequest,
+    run: PrintRun,
+    open: OpenStart,
+    error: unknown,
+  ): Promise<void> {
+    const { printerId, by } = request;
+    const { dispatcher, farm, onHookError } = this.#deps;
+    const { signal } = open.control;
+    const claim = open.claim;
+    open.claim = null;
+    try {
+      if (error instanceof StartUnclear) {
+        await this.#tell(printerId, run.id, 'unclear', by);
+        return;
+      }
+      await dispatcher
+        .heatersOff(printerId)
+        .catch((failure: unknown) => onHookError(failure, 'print-start'));
+      if (signal.aborted && signal.reason instanceof StartCancelled) {
+        await dispatcher.endRun(printerId, 'cancelled', signal.reason.message);
+        return;
+      }
+      const reason = this.#reasonOf(error);
+      if (error instanceof PreheatTimedOut) {
+        await farm.latchNeedsCheck(printerId, 'preheat_timeout');
+      }
+      await dispatcher.endRun(printerId, 'error', reason);
+      await this.#tell(printerId, run.id, reason, by);
+    } catch (failure) {
+      onHookError(failure, 'print-start');
+    } finally {
+      claim?.release();
+    }
+  }
+
+  #reasonOf(error: unknown): string {
+    if (error instanceof PrintWritesOffError) return 'print_writes_off';
+    return error instanceof Error ? error.message : String(error);
+  }
+
+  /** `print_start_failed` goes to the person who started the run (spec 9). */
+  async #tell(printerId: string, _runId: string, reason: string, by: string): Promise<void> {
+    const name = this.#deps.farm.view(printerId)?.name ?? '';
+    await this.#deps.farm.announce(
+      'print_start_failed',
+      reason,
+      { recipientIds: [by], toGroupChats: false },
+      { printer: { id: printerId, name } },
+    );
+  }
+}

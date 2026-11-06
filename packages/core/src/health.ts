@@ -50,7 +50,13 @@ export interface PrinterWarning {
  * command to a light, with who held it (camera light spec, section 9), and the moments a person
  * archived or restored the printer.
  */
-export type PrinterLogEvent = 'config_changed' | 'light_command' | 'archived' | 'restored';
+export type PrinterLogEvent =
+  | 'config_changed'
+  | 'light_command'
+  | 'archived'
+  | 'restored'
+  /** A print began over the power budget, on a person's word (M2b spec 5.6). */
+  | 'start_over_budget';
 /** What an entry of the printer log is about. */
 export type PrinterLogCondition = WarningCondition | PrinterLogEvent;
 /** `info` marks an entry that is no trouble, such as a configuration change. */

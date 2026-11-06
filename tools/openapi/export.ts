@@ -11,7 +11,12 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { buildApp, createPermissionRegistry, PERMISSIONS } from '@plastic-barrel/api';
-import { createFarmHooks, type FarmRuntime, systemClock } from '@plastic-barrel/core';
+import {
+  createFarmHooks,
+  type FarmRuntime,
+  NO_RUNNING_WORK,
+  systemClock,
+} from '@plastic-barrel/core';
 
 const GENERATOR = [
   '--yes',
@@ -35,6 +40,7 @@ const app = await buildApp({
     views: () => [],
     locations: () => [],
     setAudienceResolver: () => {},
+    setSnapshotObserver: () => {},
   } as unknown as FarmRuntime,
   hooks: createFarmHooks(),
   accounts: unused,
@@ -42,7 +48,7 @@ const app = await buildApp({
   printers: unused,
   places: unused,
   locations: unused,
-  powerSources: unused,
+  powerSources: { list: async () => [] } as never,
   customers: unused,
   parts: unused,
   products: unused,
@@ -50,6 +56,7 @@ const app = await buildApp({
   uploads: unused,
   plateFiles: unused,
   printerFiles: unused,
+  runs: { toRunningWork: () => NO_RUNNING_WORK, openRuns: async () => [] } as never,
   slicerEndpoints: unused,
   bookStore: { useFilaments: () => {} } as never,
   orders: unused,

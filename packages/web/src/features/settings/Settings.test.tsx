@@ -482,6 +482,7 @@ describe('settings', () => {
         'Scheduler',
         'Power',
         'External services',
+        'Files',
       ]);
       const general = await screen.findByRole('form', { name: 'Farm settings' });
       expect(within(general).queryByRole('group', { name: 'Bed level' })).toBeNull();

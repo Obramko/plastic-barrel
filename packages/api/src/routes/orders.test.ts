@@ -1,4 +1,4 @@
-import { type SeededCatalog, seedCatalog } from '@plastic-barrel/db/testing';
+import { type SeededCatalog, seedCatalog, seedRun } from '@plastic-barrel/db/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestApp, type TestApp } from '../test-app.ts';
 
@@ -226,6 +226,34 @@ describe('stock routes', () => {
     expect((await send('GET', '/api/stock', operator)).statusCode).toBe(200);
   });
 
+  it('a run counts for its batch as running', async () => {
+    const created = await send('POST', '/api/orders', admin, handleOrder({ name: 'Run wands' }));
+    const order = created.json();
+    const batchId = order.batches[0].id;
+    const printer = await t.printers.create({
+      name: 'Mittens',
+      adapter: 'moonraker',
+      baseUrl: 'http://127.0.0.1:1',
+      apiKey: null,
+    });
+    await t.runs.create({
+      printerId: printer.id,
+      printerName: 'Mittens',
+      versionId: null,
+      source: 'manager',
+      startedBy: null,
+      path: 'Wand handles x4 v1.gcode',
+      state: 'waiting_for_power',
+      yields: {},
+      allocation: [{ orderId: order.id, batchId, partId: seeded.parts.handle, count: 3 }],
+      slots: [],
+      overrides: { block: null, overBudget: false },
+      at: t.clock.now(),
+    });
+    const read = (await send('GET', `/api/orders/${order.id}`, operator)).json();
+    expect(read.batches[0].parts[0].running).toBe(3);
+  });
+
   it('turning stock on raises order_changed for an order that takes free stock', async () => {
     // Only this order wants laser mice, so it is the one that takes the free one.
     const created = await send('POST', '/api/orders', admin, {
@@ -234,6 +262,7 @@ describe('stock routes', () => {
       batchSize: 1,
     });
     const id = created.json().id;
+    await seedRun(t.database.db, '77777777-7777-4777-8777-777777777777');
     await t.stock.recordGoodParts(
       {
         runId: '77777777-7777-4777-8777-777777777777',

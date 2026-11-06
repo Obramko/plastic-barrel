@@ -178,12 +178,34 @@ export interface PrinterAdapter {
    * Streams a file to a path `placeFile` checked and answers the entry the printer then lists.
    * `open` is called once per try. Rejects with `PrinterUploadError`. Optional, like `gcodeDirectory`.
    */
+  /**
+   * Sets the target of each bed heater, through the write guard, without waiting for it. Rejects
+   * when the guard refuses a target or the printer cannot be asked. Optional, like `gcodeDirectory`.
+   */
+  setBedTargets?(targets: Array<{ heater: string; targetC: number }>): Promise<void>;
+  /** Switches every heater off, through the write guard. Optional, like `gcodeDirectory`. */
+  heatersOff?(): Promise<void>;
+  /** The heaters the printer listed with their `max_temp`, by the id of their readings. */
+  heaterLimits?(): Array<{ id: string; maxTempC: number }>;
+  /**
+   * Starts the print of a path the manager recorded on this printer. Rejects with `StartRefused` when
+   * the printer definitely did not start, `StartUnclear` when it may have. Optional, like
+   * `gcodeDirectory`.
+   */
+  startPrint?(path: string, recordedPaths: ReadonlySet<string>): Promise<void>;
+  /**
+   * The newest job in the printer's history; null without a job or a history. Asked and never
+   * changed. Optional, like `gcodeDirectory`.
+   */
+  lastJob?(): Promise<{ jobId: string; filename: string } | null>;
   uploadGcode?(input: {
     path: CheckedUploadPath;
     open: () => AsyncIterable<Uint8Array>;
     sizeBytes: number;
     sha256: string;
     signal?: AbortSignal;
+    /** Told the bytes sent so far as the body streams. */
+    onProgress?: (sentBytes: number) => void;
   }): Promise<GcodeEntry>;
 }
 

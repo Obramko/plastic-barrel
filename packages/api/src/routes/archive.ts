@@ -4,6 +4,7 @@ import {
   NameTakenError,
   type PrinterLogRepository,
   type PrinterRepository,
+  type PrintRunRepository,
 } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
@@ -42,6 +43,7 @@ export function archiveRoutes(
     farm: FarmRuntime;
     printers: PrinterRepository;
     printerLog: PrinterLogRepository;
+    runs: PrintRunRepository;
     blocks: Pick<PrintBlocks, 'changed'>;
   },
 ): void {
@@ -61,7 +63,8 @@ export function archiveRoutes(
           'stops talking to it. The answer is the archive entry, plus the names of the shared ' +
           'lights that lost the printer as their driver (`GET /api/printers/{id}/archive-check` ' +
           'tells them beforehand). 409 `printing` while the printer is printing, paused or ' +
-          'heating for a print; 404 `printer_not_found` for a printer that is not on the farm.',
+          'heating for a print, `printer_has_run` with a run that has not reached `ended` or `unclear`; ' +
+          '404 `printer_not_found` for a printer that is not on the farm.',
         params: IdParams,
         response: { 200: Archived, 404: ErrorBody, 409: Refused },
       },
@@ -70,6 +73,12 @@ export function archiveRoutes(
       const { id } = request.params;
       const printer = await deps.printers.get(id);
       if (printer === null) return reply.code(404).send(NotFound);
+      const open = await deps.runs.open(id);
+      if (open !== null && open.state !== 'unclear') {
+        return reply
+          .code(409)
+          .send(fail('printer_has_run', 'The printer has a run that has not ended'));
+      }
       const at = deps.clock.now();
       let result: Awaited<ReturnType<PrinterRepository['archive']>>;
       try {

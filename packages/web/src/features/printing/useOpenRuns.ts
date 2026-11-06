@@ -1,0 +1,78 @@
+import { TemperatureHot, Time, Upload, WarningAlt } from '@carbon/icons-react';
+import { useLingui } from '@lingui/react/macro';
+import { useQuery } from '@tanstack/react-query';
+import { type PrinterView, useApi } from '../../app/api.ts';
+import { useMe } from '../../app/session.ts';
+import type { StateLook } from '../farm/states.tsx';
+import { openRunsQuery, type PrintRun, UPLOAD_REPORTS_KEY } from './queries.ts';
+import type { UploadReport } from './uploadRate.ts';
+
+/** Every run's upload reports so far, by run; only the event stream writes them. */
+export type UploadReports = Record<string, UploadReport[]>;
+
+export function useUploadReports(): UploadReports {
+  return (
+    useQuery<UploadReports>({
+      queryKey: UPLOAD_REPORTS_KEY,
+      queryFn: () => ({}),
+      staleTime: Number.POSITIVE_INFINITY,
+    }).data ?? {}
+  );
+}
+
+/** The runs that have not ended, by printer (M2b plan R14). */
+export function useOpenRuns(): Map<string, PrintRun> {
+  const api = useApi();
+  const signedIn = useMe().data != null;
+  const runs = useQuery({ ...openRunsQuery(api), enabled: signedIn }).data ?? [];
+  return new Map(
+    runs.flatMap((run) => (run.printerId === null ? [] : [[run.printerId, run] as const])),
+  );
+}
+
+/** The bed's temperature and the target of a start, in whole degrees; null without a bed. */
+export function bedReading(printer: PrinterView): { now: number; target: number } | null {
+  const bed = printer.snapshot.heaters.find((heater) => heater.kind === 'bed');
+  if (bed === undefined) return null;
+  return { now: Math.round(bed.temperature), target: Math.round(bed.target) };
+}
+
+/** A start's step in a few words, as the tile and the table show it (screens README 10). */
+export function useRunStep(): (printer: PrinterView) => StateLook | null {
+  const { t } = useLingui();
+  const runs = useOpenRuns();
+  const reports = useUploadReports();
+  return (printer) => {
+    const run = runs.get(printer.id);
+    switch (run?.state) {
+      case 'uploading': {
+        const sent = reports[run.id]?.at(-1)?.sentBytes ?? run.upload?.sentBytes ?? null;
+        const total = run.upload?.totalBytes ?? null;
+        const percent = sent === null || total === null ? null : Math.round((sent / total) * 100);
+        return {
+          label: percent === null ? t`Sending the file` : t`Sending the file ${percent}%`,
+          icon: Upload,
+          tone: 'text-busy',
+        };
+      }
+      case 'waiting_for_power':
+        return { label: t`Waiting for power`, icon: Time, tone: 'text-busy' };
+      case 'preheating': {
+        const bed = bedReading(printer);
+        const now = bed?.now;
+        const target = bed?.target;
+        return {
+          label: bed === null ? t`Heating the bed` : t`Heating the bed ${now}/${target} °C`,
+          icon: TemperatureHot,
+          tone: 'text-busy',
+        };
+      }
+      case 'starting':
+        return { label: t`Starting`, icon: Time, tone: 'text-busy' };
+      case 'unclear':
+        return { label: t`Start unclear`, icon: WarningAlt, tone: 'text-check' };
+      default:
+        return null;
+    }
+  };
+}

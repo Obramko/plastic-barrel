@@ -42,7 +42,13 @@ type Message =
   | { type: 'light.changed'; lightId: string; printerIds: string[] }
   | { type: 'order_changed'; orderId: string }
   | { type: 'stock_changed'; partId: string }
-  | { type: 'upload_changed'; waiting: number };
+  | { type: 'upload_changed'; waiting: number }
+  | {
+      type: 'run_changed';
+      runId: string;
+      printerId: string | null;
+      upload?: { sentBytes: number; totalBytes: number };
+    };
 
 /**
  * What a client would notice in the warnings: which print runs into which block, and the minute it
@@ -357,6 +363,17 @@ export async function registerEvents(
     for (const client of clients) {
       if (!client.principal.permissions.has('files.confirm')) continue;
       send(client, { type: 'upload_changed', waiting });
+    }
+  });
+  // A run moved on or changed its spools: the printer page, the tile and the table read it again.
+  deps.hooks.runChanged.tapPromise(TAP, async ({ runId, printerId, upload }) => {
+    for (const client of clients) {
+      send(client, {
+        type: 'run_changed',
+        runId,
+        printerId,
+        ...(upload === undefined ? {} : { upload }),
+      });
     }
   });
   const stopWatchingSettings = deps.settings.onChange((change) => {

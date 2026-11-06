@@ -13,6 +13,7 @@ import {
   createTestFiles,
   type SeededCatalog,
   seedCatalog,
+  seedRun,
   type TestDatabase,
   type TestFiles,
 } from './test-db.ts';
@@ -34,6 +35,13 @@ beforeAll(async () => {
   orders = new OrderRepository(test.db, store);
   settings = new SettingsRepository(test.db);
   seeded = await seedCatalog(test.db, storage.files);
+  for (const digit of [1, 2, 3, 4, 5, 6]) {
+    await seedRun(
+      test.db,
+      `${digit}`.repeat(8) +
+        `-${digit}${digit}${digit}${digit}-4${digit}${digit}${digit}-8${digit}${digit}${digit}-${`${digit}`.repeat(12)}`,
+    );
+  }
 });
 
 afterAll(async () => {
@@ -70,6 +78,18 @@ async function setStock(value: 'on' | 'off') {
 }
 
 describe('stock in the database', () => {
+  it('good parts of a run that does not exist are refused', async () => {
+    const work = stock.recordGoodParts(
+      {
+        runId: '99999999-9999-4999-8999-999999999999',
+        lines: [{ orderId: null, batchId: null, partId: seeded.parts.handle, count: 1 }],
+        filaments: {},
+      },
+      actor,
+    );
+    expect(await codeOf(work)).toBe('not_found');
+  });
+
   it('every lot’s count equals the sum of its movements', async () => {
     const created = await orders.create(
       {

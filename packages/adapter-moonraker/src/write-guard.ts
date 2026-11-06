@@ -70,6 +70,8 @@ export interface GuardedPrinter {
   heaters: Array<{ id: string; maxTempC: number }>;
   /** Without them every light command is refused. */
   lights?: PrinterLightNames;
+  /** The paths the manager recorded on the printer; without them every print start is refused. */
+  recordedPaths?: ReadonlySet<string>;
 }
 
 /**
@@ -89,7 +91,8 @@ export interface WriteGuard {
    * `machine.device_power.post_device` with a `device` the printer listed and `action` `on` or `off`;
    * `machine.wled.post_strip` with a `strip` the printer listed, `action` `on` or `off` and an
    * optional whole `brightness` from 1 to 255. The last two need `printer`; never `toggle`, whose
-   * result is not known in advance. `printer.gcode.script` is refused here: its lines go through
+   * result is not known in advance. `printer.print.start` with a `filename` in
+   * `printer.recordedPaths` and nothing else. `printer.gcode.script` is refused here: its lines go through
    * `gcode`.
    */
   rpc(method: string, params: unknown, printer?: GuardedPrinter): void;
@@ -247,6 +250,14 @@ export function createWriteGuard(): WriteGuard {
             brightness <= 255);
         if (!SWITCH_ACTIONS.has(action) || !brightnessOk || Object.keys(rest).length > 0) {
           refuse('A WLED strip takes only action on or off and a brightness from 1 to 255');
+        }
+        return;
+      }
+      if (method === 'printer.print.start') {
+        const { filename, ...rest } = values;
+        if (Object.keys(rest).length > 0) refuse('A print start takes only a filename');
+        if (typeof filename !== 'string' || !printer?.recordedPaths?.has(filename)) {
+          refuse(`The manager never recorded ${String(filename)} on this printer`);
         }
         return;
       }

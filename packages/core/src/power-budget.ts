@@ -148,6 +148,21 @@ export class PowerBudget implements PowerGate {
     return load;
   }
 
+  /** Whether the printer's cost fits now; claims nothing. */
+  fits(printerId: string, now: Date): boolean {
+    this.#expire(now.getTime());
+    return this.#claims.has(printerId) || this.#room(printerId);
+  }
+
+  #room(printerId: string): boolean {
+    const power = this.#printer(printerId)?.power ?? null;
+    if (power === null) return true;
+    const source = this.#deps.sources().find((candidate) => candidate.id === power.sourceId);
+    // A bed of this printer already heating outside the scheduler holds its units already.
+    const own = this.#outside.get(printerId)?.cost ?? 0;
+    return source !== undefined && this.#load(power.sourceId) - own + power.cost <= source.capacity;
+  }
+
   /**
    * Claims the printer's cost now, or null when the live holds leave no room. A printer without a
    * source always gets a claim, which holds nothing; a printer that holds a claim gets it back.
@@ -158,16 +173,8 @@ export class PowerBudget implements PowerGate {
     if (held !== undefined) return held;
     const printer = this.#printer(printerId);
     const power = printer?.power ?? null;
-    if (power !== null) {
-      const source = this.#deps.sources().find((candidate) => candidate.id === power.sourceId);
-      const outside = this.#outside.get(printerId);
-      // A bed of this printer already heating outside the scheduler holds its units already.
-      const own = outside === undefined ? 0 : outside.cost;
-      if (source === undefined || this.#load(power.sourceId) - own + power.cost > source.capacity) {
-        return null;
-      }
-      this.#outside.delete(printerId);
-    }
+    if (!this.#room(printerId)) return null;
+    if (power !== null) this.#outside.delete(printerId);
     const claim: PowerClaim = {
       printerId,
       purpose,

@@ -1,0 +1,185 @@
+import { FakeClock } from '@plastic-barrel/core';
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { fakeFetch, me, printer, TEST_NOW } from '../../test/fixtures.ts';
+import { renderInApp } from '../../test/render.tsx';
+import { PrinterTable } from '../farm/PrinterTables.tsx';
+import type { PrintRun } from './queries.ts';
+import { RunHistory } from './RunHistory.tsx';
+import { RunCard, RunStatus } from './RunStatus.tsx';
+
+const LUNA = '00000000-0000-4000-8000-00000000aaaa';
+const STAFF = ['printers.view', 'prints.start'];
+
+function run(change: Partial<PrintRun> = {}): PrintRun {
+  return {
+    id: 'run-1',
+    printerId: LUNA,
+    printerName: 'Luna',
+    versionId: 'v',
+    plate: { id: 'p', name: 'Wand handles x4', versionNumber: 3 },
+    source: 'manager',
+    startedBy: 'u',
+    startedByName: 'Tabby',
+    path: 'Cat Café/Wand handles x4 v3.gcode',
+    jobId: null,
+    state: 'preheating',
+    outcome: null,
+    reason: null,
+    yields: {},
+    allocation: [
+      {
+        orderId: 'o',
+        orderName: 'Cat wands',
+        batchId: 'b',
+        batchNumber: 2,
+        partId: 'h',
+        partName: 'Wand handle',
+        count: 4,
+      },
+    ],
+    slots: [],
+    overrides: { block: null, overBudget: false },
+    reachedAt: { uploading: '2026-10-26T23:40:00.000Z' },
+    settledAt: null,
+    createdAt: '2026-10-26T23:40:00.000Z',
+    upload: null,
+    ...change,
+  };
+}
+
+const heating = printer({
+  id: LUNA,
+  name: 'Luna',
+  state: 'heating',
+  snapshot: {
+    ...printer().snapshot,
+    heaters: [
+      { id: 'heater_bed', kind: 'bed', temperature: 48, target: 60, power: 1, maxPower: 1 },
+    ],
+  },
+});
+
+function serve(runs: PrintRun[], history: PrintRun[] = runs) {
+  return fakeFetch((_method, path, _body, query) => {
+    if (path === '/api/auth/me') return { status: 200, body: me({ permissions: STAFF }) };
+    if (path === '/api/print-runs') {
+      return { status: 200, body: query.get('open') === 'true' ? runs : history };
+    }
+    return { status: 204 };
+  });
+}
+
+const clock = () => new FakeClock(TEST_NOW);
+
+describe('a run on the printer’s page', () => {
+  it('uploading shows 5.0 of 12.4 MB, the speed and the time left', async () => {
+    renderInApp(
+      <RunCard
+        printer={printer({ id: LUNA, name: 'Luna' })}
+        run={run({ state: 'uploading', upload: { sentBytes: 5_000_000, totalBytes: 12_400_000 } })}
+        reports={[
+          { sentBytes: 3_900_000, at: 0 },
+          { sentBytes: 5_000_000, at: 1000 },
+        ]}
+      />,
+      { fetch: serve([]), clock: clock() },
+    );
+    expect(await screen.findByText('5.0 / 12.4 MB')).toBeInTheDocument();
+    expect(screen.getByText('1.1 MB/s, about 7 s left')).toBeInTheDocument();
+  });
+
+  it('waiting for power shows Cancel', async () => {
+    renderInApp(
+      <RunCard printer={heating} run={run({ state: 'waiting_for_power' })} reports={[]} />,
+      { fetch: serve([]), clock: clock() },
+    );
+    expect(await screen.findByRole('button', { name: 'Cancel the start' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Waiting for power' })).toBeInTheDocument();
+  });
+
+  it('pre-heating shows 48 of 60 °C', async () => {
+    renderInApp(<RunCard printer={heating} run={run()} reports={[]} />, {
+      fetch: serve([]),
+      clock: clock(),
+    });
+    expect(await screen.findByText('48 / 60 °C')).toBeInTheDocument();
+    expect(screen.getByText('4 × Wand handle: batch 2 of Cat wands')).toBeInTheDocument();
+    expect(screen.getByText(/started by Tabby/)).toBeInTheDocument();
+  });
+
+  it('a start that was sent cannot be cancelled', async () => {
+    renderInApp(<RunCard printer={heating} run={run({ state: 'starting' })} reports={[]} />, {
+      fetch: serve([]),
+      clock: clock(),
+    });
+    await screen.findByRole('heading', { name: 'Starting the print' });
+    expect(screen.queryByRole('button', { name: 'Cancel the start' })).toBeNull();
+  });
+
+  it('an unclear run offers the two answers', async () => {
+    const user = userEvent.setup();
+    const fetch = serve([]);
+    renderInApp(<RunCard printer={heating} run={run({ state: 'unclear' })} reports={[]} />, {
+      fetch,
+      clock: clock(),
+    });
+    expect(await screen.findByText('We do not know whether Luna started')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'It is printing' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'It did not start' }));
+    expect(fetch.calls.find((call) => call.path.endsWith('/resolve'))?.body).toEqual({
+      printing: false,
+    });
+  });
+
+  it('a run that timed out shows the reason', async () => {
+    const failed = run({
+      state: 'ended',
+      outcome: 'error',
+      reason: 'the bed did not reach 60 °C in 30 min',
+      reachedAt: { ended: '2026-10-26T23:42:00.000Z' },
+    });
+    renderInApp(<RunStatus printer={heating} />, { fetch: serve([], [failed]), clock: clock() });
+    expect(await screen.findByText('The print did not start')).toBeInTheDocument();
+    expect(screen.getByText(/the bed did not reach 60 °C in 30 min/)).toBeInTheDocument();
+  });
+
+  it('the history lists the last runs', async () => {
+    const finished = run({ state: 'ended', outcome: 'complete' });
+    renderInApp(<RunHistory printerId={LUNA} />, {
+      fetch: serve([], [finished]),
+      clock: clock(),
+    });
+    expect(await screen.findByText(/Wand handles x4, version 3/)).toBeInTheDocument();
+    expect(screen.getByText('Finished')).toBeInTheDocument();
+    expect(screen.getByText('4 × Wand handle: batch 2 of Cat wands')).toBeInTheDocument();
+  });
+
+  it('a one-off print in the history says no plate', async () => {
+    const once = run({
+      versionId: null,
+      plate: null,
+      allocation: [],
+      path: 'calibration-cube.gcode',
+      state: 'ended',
+      outcome: 'complete',
+    });
+    renderInApp(<RunHistory printerId={LUNA} />, { fetch: serve([], [once]), clock: clock() });
+    expect(await screen.findByText('calibration-cube.gcode, no plate')).toBeInTheDocument();
+  });
+
+  it('the table shows Heating the bed 48/60 °C as the tile does', async () => {
+    renderInApp(
+      <PrinterTable
+        label="Printers"
+        printers={[heating]}
+        now={TEST_NOW}
+        where={() => ''}
+        whereColumn="place"
+      />,
+      { fetch: serve([run()]), clock: clock() },
+    );
+    expect(await screen.findByText('Heating the bed 48/60 °C')).toBeInTheDocument();
+  });
+});

@@ -426,6 +426,8 @@ export interface CamerasProps {
   printer: PrinterView;
   /** How often a snapshot is loaded again, in milliseconds; for tests. */
   refreshMs?: number | undefined;
+  /** One camera without a heading, as beside a dialog's choices. */
+  compact?: boolean;
 }
 
 /**
@@ -434,7 +436,11 @@ export interface CamerasProps {
  * Each camera can go full screen. Disabled cameras and those hidden in the printer settings are
  * left out.
  */
-export function Cameras({ printer, refreshMs = SNAPSHOT_REFRESH_MS }: CamerasProps) {
+export function Cameras({
+  printer,
+  refreshMs = SNAPSHOT_REFRESH_MS,
+  compact = false,
+}: CamerasProps) {
   const { t } = useLingui();
   const { listed, shown } = shownCameras(printer);
   if (shown.length === 0) {
@@ -448,6 +454,10 @@ export function Cameras({ printer, refreshMs = SNAPSHOT_REFRESH_MS }: CamerasPro
         )}
       </p>
     );
+  }
+  const [first] = shown;
+  if (compact && first !== undefined) {
+    return <CameraView camera={first} printerId={printer.id} refreshMs={refreshMs} />;
   }
   return (
     <Section title={shown.length === 1 ? t`Camera` : t`Cameras`}>

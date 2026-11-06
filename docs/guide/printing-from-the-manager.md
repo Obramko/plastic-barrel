@@ -1,0 +1,71 @@
+# Printing from the manager
+
+This page takes a sliced file from your slicer to a print on a printer, and to the parts that land in
+their batch when you clear the plate.
+
+## Get a file in
+
+[Set up a slicer address](slicer-upload.md) for the printer profile, then send the file from your slicer.
+You can also upload a file on the **Plates** screen, or import one from a printer.
+
+The file waits in **Files that need attention** until a person links it to a plate. Press **Link…**,
+check the proposed plate, parts and filament, and confirm. That makes a plate version. A later re-slice
+of the same plate with the same objects and slots becomes the next version by itself, unless the farm
+setting **Make a new version by itself** is off.
+
+## Start a print
+
+You need the `prints.start` permission (operators and admins have it).
+
+1. Open the printer's page and press **Print**. The picker lists the plates this printer can print now.
+2. Pick a plate. If the printer needs a check or its plate is not cleared, the check window opens first:
+   look at the camera, press **Checked** and **Cleared**, then **Go on to print**.
+3. In the start dialog, check **Where the parts go**. Each part goes to the batch the manager proposes;
+   you can give it to another open batch, or to free stock with **No order**.
+4. Press **Start printing**.
+
+The Overview shows four steps while the start runs: **Send the file**, **Power**, **Heat the bed** and
+**Start**. You can cancel with **Cancel the start** until the start command is sent. After that the print
+belongs to the printer, and you stop it on the printer.
+
+To print a file that is already on the printer and belongs to no plate, such as a calibration cube, open
+**Files on Luna** in the picker or the **Files** tab and press **Print once**. It goes through the same
+start, without a plate and without parts.
+
+## What the dialog warns about
+
+No spool warning stops a start.
+
+- **Not linked to the file's profile.** The spool's filament is not linked to the slot's filament profile.
+  Choose **This time only**, or **Save the link** if you have `filaments.map`.
+- **Will not count for this batch.** The batch's colour rule does not take this filament. The parts land
+  in stock instead of the batch, unless you pick another batch or **No order**.
+- **A spool change during the print.** Spoolman says less is left than the plate needs. Spoolman tends to
+  count high, and the filament sensor pauses the printer if the filament runs out.
+
+Two things can hold a start back:
+
+- **A print block.** Nothing new starts until the block ends. An admin can tick **Start anyway, during the
+  block**; the override is recorded on the print.
+- **A full power source.** **Start when power is free** lets the printer wait and start by itself. An admin
+  can choose **Start now, over the limit**, which is recorded on the print and in the printer's log.
+
+## When a start goes wrong
+
+- **The bed does not heat in time.** After three times the printer's pre-heat time the heaters go off, the
+  run ends with the reason, and the printer needs a check before anything heats it again.
+- **The printer refuses the start.** The heaters go off and the run ends with the reason. The printer does
+  not need a check.
+- **The manager does not know whether it started.** The page shows "We do not know whether Luna started".
+  Look at the camera. If the printer reports the print, the message clears by itself; otherwise answer
+  **It is printing** or **It did not start**.
+- **The manager restarts during a start.** The run ends with "the manager restarted during the start".
+  Start it again.
+
+## When the print is done
+
+The parts count as running for their batch from the moment the run is created. When a complete print's
+plate is cleared, every part lands as good in its batch. A cancelled or failed print delivers nothing,
+and so does a print started with **Print once**.
+
+Each printer's page lists its last runs under **Prints from the manager**.

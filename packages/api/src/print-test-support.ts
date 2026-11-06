@@ -1,0 +1,139 @@
+import { readFileSync } from 'node:fs';
+import { Readable } from 'node:stream';
+import { rectangleBed, type SchedulerPlate } from '@plastic-barrel/core';
+import { GCODE_KIND } from '@plastic-barrel/db';
+import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
+import { MoonrakerDispatcher } from './dispatcher.ts';
+import { PrinterFileService } from './printer-files.ts';
+import { createTestApp, type TestApp } from './test-app.ts';
+
+export async function until(
+  what: string,
+  check: () => boolean | Promise<boolean>,
+  tries = 400,
+): Promise<void> {
+  for (let i = 0; i < tries; i++) {
+    if (await check()) return;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  throw new Error(`Timed out waiting for ${what}`);
+}
+
+export function fixture(name: string): Buffer {
+  return readFileSync(new URL(`../../core/src/printing/fixtures/${name}`, import.meta.url));
+}
+
+/** A test server with one printer profile, ready for simulated printers and plates. */
+export interface PrintFarm {
+  t: TestApp;
+  catTower: string;
+  handle: string;
+  pla: string;
+  sims: MoonrakerSim[];
+  /** Adds a printer on a simulator of its own; resolves once Klipper is ready. */
+  addPrinter(
+    name: string,
+    change?: Record<string, unknown>,
+  ): Promise<{ id: string; sim: MoonrakerSim }>;
+  /** A plate with one version whose marked file holds `bytes`. */
+  plateOf(name: string, bytes?: Buffer, bedTempC?: number): Promise<SchedulerPlate>;
+  services(writesAllowed?: (printerId: string) => Promise<boolean>): {
+    files: PrinterFileService;
+    dispatcher: MoonrakerDispatcher;
+  };
+  close(): Promise<void>;
+}
+
+export async function printFarm(): Promise<PrintFarm> {
+  const t = await createTestApp();
+  const sims: MoonrakerSim[] = [];
+  const bed = { polygon: rectangleBed(220, 220), exclude: [], maxHeight: 250 };
+  const tower = await t.models.createModel({ vendor: 'Whisker Works', name: 'Cat Tower', bed });
+  const { id: catTower } = await t.models.createProfile({
+    modelId: tower.id,
+    name: 'Cat Tower 0.4',
+    variant: '0.4',
+    nozzleDiameters: [0.4],
+  });
+  const { id: handle } = await t.parts.create('Wand handle');
+  const { id: pla } = await t.colours.createProfile({
+    name: 'Cat PLA Black',
+    printerProfileId: catTower,
+    material: 'PLA',
+  });
+  await t.settings.setFarm({ printerPathTemplate: '{plate}' }, t.clock.now());
+  return {
+    t,
+    catTower,
+    handle,
+    pla,
+    sims,
+    async addPrinter(name, change = {}) {
+      const sim = await MoonrakerSim.start({ apiKey: 'cat-key' });
+      sims.push(sim);
+      const { id } = await t.printers.create({
+        name,
+        adapter: 'moonraker',
+        baseUrl: sim.url,
+        apiKey: 'cat-key',
+        profileId: catTower,
+        ...change,
+      });
+      await t.farm.reload(id);
+      await until(`${name} ready`, () => t.farm.view(id)?.snapshot.klippy === 'ready');
+      await t.farm.clearNeedsCheck([id]);
+      return { id, sim };
+    },
+    async plateOf(name, bytes = fixture('orca-wand-handles-one-slot.gcode'), bedTempC = 60) {
+      const stored = await t.files.put(Readable.from([bytes]), GCODE_KIND);
+      const plate = await t.plates.create({
+        name,
+        printerProfileId: catTower,
+        requiredTags: [],
+      });
+      const version = await t.plates.addVersion(plate.id, {
+        yields: { [handle]: 4 },
+        slots: [{ slot: 0, filamentProfileId: pla, grams: 41.3 }],
+        bedTempC,
+        durationS: 3600,
+      });
+      await t.bookStore.database.transaction().execute(async (trx) => {
+        await t.plateFiles.attach(trx, version.id, 'marked', stored.sha256);
+      });
+      return {
+        id: plate.id,
+        versionId: version.id,
+        name,
+        profileId: catTower,
+        requiredTags: [],
+        durationS: 3600,
+        filamentG: 41.3,
+        bedTempC,
+        yields: { [handle]: 4 },
+        slots: [{ slot: 0, compatibleFilamentIds: null, material: 'PLA', filamentG: 41.3 }],
+        roles: [],
+      };
+    },
+    services(writesAllowed = async () => true) {
+      const files = new PrinterFileService({
+        ...t,
+        adapters: (id) => t.farm.adapter(id),
+        writesAllowed,
+      });
+      const dispatcher = new MoonrakerDispatcher({
+        ...t,
+        files,
+        writesAllowed,
+        schedule: t.lightSchedule,
+        onHookError: (error) => {
+          throw error;
+        },
+      });
+      return { files, dispatcher };
+    },
+    async close() {
+      await t.close();
+      await Promise.all(sims.map((sim) => sim.stop()));
+    },
+  };
+}

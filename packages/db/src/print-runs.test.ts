@@ -1,0 +1,279 @@
+import { randomBytes } from 'node:crypto';
+import { FakeClock } from '@plastic-barrel/core';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { OrderBookStore } from './order-book-store.ts';
+import { OrderRepository } from './orders.ts';
+import { type NewRun, OpenRunError, PrintRunRepository } from './print-runs.ts';
+import { PrinterRepository } from './printers.ts';
+import {
+  createTestDatabase,
+  createTestFiles,
+  type SeededCatalog,
+  seedCatalog,
+  type TestDatabase,
+  type TestFiles,
+} from './test-db.ts';
+
+let test: TestDatabase;
+let storage: TestFiles;
+let runs: PrintRunRepository;
+let printers: PrinterRepository;
+let orders: OrderRepository;
+let seeded: SeededCatalog;
+let versionId: string;
+const clock = new FakeClock(new Date('2026-11-06T10:00:00Z'));
+const actor = { userId: null };
+
+async function printer(name: string): Promise<string> {
+  const created = await printers.create({
+    name,
+    adapter: 'moonraker',
+    baseUrl: 'http://127.0.0.1:1',
+    apiKey: null,
+  });
+  return created.id;
+}
+
+async function batch(name: string, partId: string): Promise<{ orderId: string; batchId: string }> {
+  const created = await orders.create(
+    {
+      name,
+      priority: 1,
+      deadline: null,
+      target: { kind: 'part', partId, count: 4 },
+      batchSize: 4,
+      parts: [],
+    },
+    actor,
+  );
+  return { orderId: created.order.id, batchId: created.order.batches[0]?.id ?? '' };
+}
+
+function newRun(printerId: string, change: Partial<NewRun> = {}): NewRun {
+  return {
+    printerId,
+    printerName: 'Luna',
+    versionId,
+    source: 'manager',
+    startedBy: null,
+    path: 'Cat Café/Wand handles x4 v1.gcode',
+    state: 'uploading',
+    yields: { [seeded.parts.handle]: 4 },
+    allocation: [],
+    slots: [],
+    overrides: { block: null, overBudget: false },
+    at: clock.now(),
+    ...change,
+  };
+}
+
+beforeAll(async () => {
+  test = await createTestDatabase();
+  storage = await createTestFiles(test.db);
+  const store = new OrderBookStore(test.db, { clock });
+  orders = new OrderRepository(test.db, store);
+  runs = new PrintRunRepository(test.db);
+  printers = new PrinterRepository(test.db, randomBytes(32), storage.files);
+  seeded = await seedCatalog(test.db, storage.files);
+  const version = await test.db
+    .selectFrom('plate_versions')
+    .select('id')
+    .where('plate_id', '=', seeded.plates.handles)
+    .executeTakeFirstOrThrow();
+  versionId = version.id;
+});
+
+afterAll(async () => {
+  await storage?.remove();
+  await test?.drop();
+});
+
+describe('PrintRunRepository', () => {
+  it('a run is stored with its allocation, slots and yields', async () => {
+    const luna = await printer('Luna 1');
+    const { orderId, batchId } = await batch('Stored wands', seeded.parts.handle);
+    const created = await runs.create(
+      newRun(luna, {
+        allocation: [{ orderId, batchId, partId: seeded.parts.handle, count: 4 }],
+        slots: [
+          { slot: 0, spoolId: '7', filamentId: '12', manual: null },
+          {
+            slot: 1,
+            spoolId: null,
+            filamentId: null,
+            manual: { material: 'PLA', colour: 'pink', remainingG: null, initialG: null },
+          },
+        ],
+        overrides: { block: { id: 'b', note: 'cat nap' }, overBudget: true },
+      }),
+    );
+    expect(await runs.get(created.id)).toMatchObject({
+      printerId: luna,
+      printerName: 'Luna',
+      versionId,
+      source: 'manager',
+      state: 'uploading',
+      outcome: null,
+      yields: { [seeded.parts.handle]: 4 },
+      allocation: [{ orderId, batchId, partId: seeded.parts.handle, count: 4 }],
+      slots: [
+        { slot: 0, spoolId: '7', filamentId: '12', manual: null },
+        { slot: 1, spoolId: null, filamentId: null, manual: { colour: 'pink' } },
+      ],
+      overrides: { block: { id: 'b', note: 'cat nap' }, overBudget: true },
+      reachedAt: { uploading: clock.now() },
+      settledAt: null,
+    });
+  });
+
+  it('a one-off run is stored with its path and no version, yields or allocation', async () => {
+    const luna = await printer('Luna 2');
+    const created = await runs.create(
+      newRun(luna, { versionId: null, yields: {}, path: 'calibration-cube.gcode' }),
+    );
+    expect(await runs.get(created.id)).toMatchObject({
+      versionId: null,
+      path: 'calibration-cube.gcode',
+      yields: {},
+      allocation: [],
+    });
+  });
+
+  it('a second open run on one printer is refused', async () => {
+    const luna = await printer('Luna 3');
+    const first = await runs.create(newRun(luna));
+    await expect(runs.create(newRun(luna))).rejects.toBeInstanceOf(OpenRunError);
+    await runs.setState(first.id, 'unclear', clock.now());
+    await expect(runs.create(newRun(luna))).rejects.toBeInstanceOf(OpenRunError);
+    await runs.setState(first.id, 'ended', clock.now(), { outcome: 'error', reason: 'cat' });
+    expect((await runs.create(newRun(luna))).state).toBe('uploading');
+  });
+
+  it('a state records its time, and an ended run does not move again', async () => {
+    const luna = await printer('Luna 4');
+    const run = await runs.create(newRun(luna));
+    const later = new Date('2026-11-06T10:05:00Z');
+    const printing = await runs.setState(run.id, 'printing', later);
+    expect(printing?.reachedAt).toEqual({ uploading: clock.now(), printing: later });
+    await runs.setState(run.id, 'ended', later, { outcome: 'cancelled' });
+    expect(await runs.setState(run.id, 'printing', later)).toBeNull();
+    expect((await runs.get(run.id))?.state).toBe('ended');
+  });
+
+  it('open finds the printer’s open run, an unclear one too', async () => {
+    const luna = await printer('Luna 5');
+    expect(await runs.open(luna)).toBeNull();
+    const run = await runs.create(newRun(luna));
+    await runs.setState(run.id, 'unclear', clock.now());
+    expect((await runs.open(luna))?.id).toBe(run.id);
+    expect((await runs.openRuns()).map((open) => open.id)).toContain(run.id);
+  });
+
+  it('deleting an archived printer keeps its runs with the name', async () => {
+    const luna = await printer('Luna 6');
+    const run = await runs.create(newRun(luna, { printerName: 'Luna 6' }));
+    await runs.setState(run.id, 'ended', clock.now(), { outcome: 'complete' });
+    await printers.archive(luna, { at: clock.now() });
+    await printers.deleteArchived(luna, clock.now());
+    expect(await runs.get(run.id)).toMatchObject({ printerId: null, printerName: 'Luna 6' });
+  });
+
+  it('a run waiting for power counts for its batch', async () => {
+    const luna = await printer('Luna 7');
+    const { orderId, batchId } = await batch('Waiting wands', seeded.parts.handle);
+    await runs.create(
+      newRun(luna, {
+        state: 'waiting_for_power',
+        allocation: [{ orderId, batchId, partId: seeded.parts.handle, count: 4 }],
+      }),
+    );
+    expect(await runs.forBatches([batchId])).toEqual(
+      new Map([[batchId, { [seeded.parts.handle]: 4 }]]),
+    );
+  });
+
+  it('a cancelled run stops counting', async () => {
+    const luna = await printer('Luna 8');
+    const { orderId, batchId } = await batch('Cancelled wands', seeded.parts.handle);
+    const run = await runs.create(
+      newRun(luna, { allocation: [{ orderId, batchId, partId: seeded.parts.handle, count: 4 }] }),
+    );
+    await runs.setState(run.id, 'ended', clock.now(), { outcome: 'cancelled' });
+    expect(await runs.forBatches([batchId])).toEqual(new Map());
+  });
+
+  it('a settled run stops counting', async () => {
+    const luna = await printer('Luna 9');
+    const { orderId, batchId } = await batch('Settled wands', seeded.parts.handle);
+    const run = await runs.create(
+      newRun(luna, { allocation: [{ orderId, batchId, partId: seeded.parts.handle, count: 4 }] }),
+    );
+    await runs.setState(run.id, 'ended', clock.now(), { outcome: 'complete' });
+    expect((await runs.forBatches([batchId])).get(batchId)).toEqual({
+      [seeded.parts.handle]: 4,
+    });
+    expect((await runs.unsettled(luna)).map((found) => found.id)).toEqual([run.id]);
+    await runs.markSettled(run.id, clock.now());
+    expect(await runs.forBatches([batchId])).toEqual(new Map());
+    expect(await runs.unsettled(luna)).toEqual([]);
+  });
+
+  it('a "handle + post base" run counts for two orders’ batches', async () => {
+    const luna = await printer('Luna 10');
+    const wands = await batch('Two orders: wands', seeded.parts.handle);
+    const clips = await batch('Two orders: clips', seeded.parts.clipA);
+    await runs.create(
+      newRun(luna, {
+        allocation: [
+          { ...wands, partId: seeded.parts.handle, count: 1 },
+          { ...clips, partId: seeded.parts.clipA, count: 1 },
+          { orderId: null, batchId: null, partId: seeded.parts.handle, count: 2 },
+        ],
+      }),
+    );
+    const running = await runs.toRunningWork().forBatches([wands.batchId, clips.batchId]);
+    expect(running).toEqual(
+      new Map([
+        [wands.batchId, { [seeded.parts.handle]: 1 }],
+        [clips.batchId, { [seeded.parts.clipA]: 1 }],
+      ]),
+    );
+  });
+
+  it('a spool change is kept in order with its time', async () => {
+    const luna = await printer('Luna 11');
+    const run = await runs.create(newRun(luna));
+    const at = new Date('2026-11-06T11:00:00Z');
+    await runs.recordSpoolChange(run.id, {
+      slot: 0,
+      at,
+      spoolId: '9',
+      filamentId: '3',
+      manual: null,
+    });
+    await runs.recordSpoolChange(run.id, {
+      slot: 0,
+      at,
+      spoolId: '10',
+      filamentId: '4',
+      manual: null,
+    });
+    expect((await runs.get(run.id))?.spoolChanges.map((change) => change.spoolId)).toEqual([
+      '9',
+      '10',
+    ]);
+  });
+
+  it('list filters by printer and takes the newest first', async () => {
+    const luna = await printer('Luna 12');
+    const first = await runs.create(newRun(luna));
+    await runs.setState(first.id, 'ended', clock.now(), { outcome: 'error' });
+    clock.advance(1000);
+    const second = await runs.create(newRun(luna));
+    expect((await runs.list({ printerId: luna, limit: 10 })).map((run) => run.id)).toEqual([
+      second.id,
+      first.id,
+    ]);
+    expect(await runs.list({ printerId: luna, limit: 1 })).toHaveLength(1);
+  });
+});

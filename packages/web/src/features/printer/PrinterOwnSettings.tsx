@@ -23,6 +23,7 @@ import { followsOf } from '../settings/lightDraft.ts';
 import { MaintenanceGroup } from '../settings/MaintenanceGroup.tsx';
 import { OwnSettingsFields } from '../settings/OwnSettingsFields.tsx';
 import { runSave, type SaveState, SettingsForm } from '../settings/SettingsForm.tsx';
+import { PrinterPathLine } from './PrinterPathLine.tsx';
 
 function OwnSettingsForm({
   printerId,
@@ -172,6 +173,7 @@ export function PrinterOwnSettings({
       ) : (
         <>
           <OwnSettingsForm printerId={printerId} levels={levels.data} availability={availability} />
+          <PrinterPathLine printerId={printerId} profileId={profileId} />
           {me != null && can(me, 'lights.manage') && (
             <PrinterLights
               printerId={printerId}

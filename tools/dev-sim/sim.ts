@@ -1,7 +1,7 @@
 /**
  * Starts simulated Moonraker printers for local development: `pnpm dev:sim`.
- * Ports 17101-17104, API key `dev-key`. One prints, one heats, one idles with its filament sensor
- * switched off and one prints into hardware trouble every few minutes: a hot host, an overheating
+ * Ports 17101-17104, API key `dev-key`. One prints, one heats and then stays too slow to reach a
+ * print's temperature, one idles with its filament sensor switched off, ready for a print, and one prints into hardware trouble every few minutes: a hot host, an overheating
  * stepper driver, low voltage, and a filament runout that pauses the print until a new spool goes in.
  * Its PAUSE macro turns the runout sensor off, as some printers' macros do, and RESUME turns it on.
  * Each lists a camera that the simulator serves at `/webcam/`: a live MJPEG stream, a snapshot of a
@@ -55,6 +55,7 @@ printing.setStatus({
   virtual_sdcard: { progress: 0 },
 });
 heating.setStatus({ heater_bed: { temperature: 25, target: 60, power: 1 } });
+heating.setHeatRate('heater_bed', 1);
 // Some firmwares switch their filament sensors off outside prints (spec 4.10.7).
 idle.setFilamentSensorEnabled(false);
 troubled.setFileMetadata('laser-mouse.gcode', { estimated_time: 14_400 });
@@ -71,8 +72,12 @@ setInterval(() => {
     print_stats: { print_duration: tick * 10 },
     virtual_sdcard: { progress: Math.min(1, tick / 360) },
   });
-  const bed = Math.min(60, 25 + tick);
-  heating.setStatus({ heater_bed: { temperature: bed, power: bed >= 60 ? 0.3 : 1 } });
+  // Once the first warm-up is over this printer is free, and heats too slowly to reach a print's
+  // bed temperature: a start on it shows the pre-heat timeout.
+  if (tick === 40) {
+    heating.setStatus({ heater_bed: { target: 0 } });
+    heating.setHeatRate('heater_bed', 0.01);
+  }
 
   // A ten-minute cycle: the host heats up, then a driver overheats, then the voltage drops.
   const phase = tick % 600;
@@ -97,7 +102,10 @@ setInterval(() => {
       virtual_sdcard: { progress: Math.min(1, troubledPrintedS / 14_400) },
     });
   }
-  for (const sim of [printing, heating, idle, troubled]) sim.sampleTemperatures();
+  for (const sim of [printing, heating, idle, troubled]) {
+    sim.tick(1);
+    sim.sampleTemperatures();
+  }
 }, 1000);
 
 console.log(

@@ -302,3 +302,37 @@ describe('the write guard for lights', () => {
     );
   });
 });
+
+describe('starting a print', () => {
+  const recorded = { ...tiger, recordedPaths: new Set(['Cat Café/Wand handles x4 v1.gcode']) };
+
+  it('passes a path the manager recorded on the printer', () => {
+    expect(() =>
+      guard.rpc('printer.print.start', { filename: 'Cat Café/Wand handles x4 v1.gcode' }, recorded),
+    ).not.toThrow();
+  });
+
+  it('a start for a path the manager did not record on the printer is refused', () => {
+    expect(() => guard.rpc('printer.print.start', { filename: 'other.gcode' }, recorded)).toThrow(
+      WriteRefusedError,
+    );
+    expect(() => guard.rpc('printer.print.start', { filename: 'other.gcode' }, tiger)).toThrow(
+      WriteRefusedError,
+    );
+  });
+
+  it('printer.print.start with extra parameters is refused', () => {
+    expect(() =>
+      guard.rpc(
+        'printer.print.start',
+        { filename: 'Cat Café/Wand handles x4 v1.gcode', delay: 1 },
+        recorded,
+      ),
+    ).toThrow(WriteRefusedError);
+  });
+
+  it('a bed target is clamped by the caller and refused above max_temp by the guard', () => {
+    const line = stepLine({ kind: 'set_heater', heater: 'heater_bed', targetC: 121 });
+    expect(() => guard.gcode([line], tiger)).toThrow(WriteRefusedError);
+  });
+});

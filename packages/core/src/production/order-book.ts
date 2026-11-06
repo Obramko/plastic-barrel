@@ -250,6 +250,17 @@ function accepts(
   );
 }
 
+/** Whether an order's rules take a part printed with these filaments, role by role. */
+export function orderAccepts(
+  book: OrderBook,
+  orderId: string,
+  partId: string,
+  filaments: Record<string, LotFilament>,
+): boolean {
+  const order = orderOf(book, orderId);
+  return order !== undefined && accepts(book, order, partId, filaments, Object.keys(filaments));
+}
+
 /** The free-stock order of spec 3.3: queue priority, order priority, the older order, batch number. */
 function claimOrder(book: OrderBook): (a: Batch, b: Batch) => number {
   return (a, b) => {

@@ -1,4 +1,5 @@
 /** Klipper's own state as Moonraker reports it. */
+import type { PrinterView } from './hooks.ts';
 export type KlippyState = 'ready' | 'startup' | 'shutdown' | 'error' | 'disconnected';
 
 /** Whether the manager can talk to the printer's API at all. */
@@ -403,6 +404,23 @@ export function plateInUse(snapshot: PrinterSnapshot): boolean {
     snapshot.klippy === 'ready' &&
     (snapshot.job.state === 'printing' || snapshot.job.state === 'paused')
   );
+}
+
+/**
+ * Whether a print may start on this printer now, in any mode but `out_of_service`: it is idle, or it
+ * heats only the beds the farm set, to exactly the farm's targets, during the farm's own pre-heat (M2b
+ * plan R15). `ourBedTargets` are those targets by heater id; null when the farm set none.
+ */
+export function readyForCommand(
+  view: PrinterView,
+  ourBedTargets: ReadonlyMap<string, number> | null,
+): boolean {
+  if (view.mode === 'out_of_service' || view.needsCheck !== null) return false;
+  if (view.state === 'idle') return true;
+  const { job, heaters } = view.snapshot;
+  if (view.state !== 'heating' || ourBedTargets === null) return false;
+  if (job.state === 'printing' || job.state === 'paused') return false;
+  return heaters.every((heater) => heater.target === (ourBedTargets.get(heater.id) ?? 0));
 }
 
 /** Whether the scheduler may start something on this printer now (spec 4.1.3). */

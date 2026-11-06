@@ -19,6 +19,7 @@ import { PowerSourcesPanel } from '../power/PowerSourcesPanel.tsx';
 import { BedLevelSettings } from './BedLevelSettings.tsx';
 import { ExternalServices } from './ExternalServices.tsx';
 import { FarmFeaturesForm, FEATURE_KEYS } from './FeaturesForm.tsx';
+import { FILES_TAB_KEYS, FilesSettings } from './FilesSettings.tsx';
 import { GitHubTokenForm } from './GitHubTokenForm.tsx';
 import { LightsTab } from './LightsTab.tsx';
 import { FarmPersonalisation, PERSONALISATION_KEYS } from './Personalisation.tsx';
@@ -41,6 +42,7 @@ const ELSEWHERE: ReadonlySet<string> = new Set([
   ...PERSONALISATION_KEYS,
   ...BED_SETTING_KEYS,
   ...LIGHT_SETTING_KEYS,
+  ...FILES_TAB_KEYS,
 ]);
 const BED_KEYS: ReadonlySet<string> = new Set(BED_SETTING_KEYS);
 
@@ -430,6 +432,9 @@ export function FarmSettingsView({ tab, onTabChange }: FarmSettingsViewProps) {
             <Tab id="external-services" className={PAGE_TAB_CLASS}>
               <Trans>External services</Trans>
             </Tab>
+            <Tab id="files" className={PAGE_TAB_CLASS}>
+              <Trans>Files</Trans>
+            </Tab>
           </TabList>
           <TabPanel id="general" className={PAGE_TAB_PANEL_CLASS}>
             <FarmSettingsForm farm={settings.data.farm} />
@@ -458,6 +463,9 @@ export function FarmSettingsView({ tab, onTabChange }: FarmSettingsViewProps) {
           </TabPanel>
           <TabPanel id="external-services" className={PAGE_TAB_PANEL_CLASS}>
             <ExternalServices />
+          </TabPanel>
+          <TabPanel id="files" className={PAGE_TAB_PANEL_CLASS}>
+            <FilesSettings farm={settings.data.farm} />
           </TabPanel>
         </Tabs>
       )}

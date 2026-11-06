@@ -4,6 +4,9 @@
  * the input from its entities; the types it must provide are marked "From M2".
  */
 
+import type { RunOverrides, RunSlot } from '../printing/run.ts';
+import type { AllocationLine } from '../production/order-book.ts';
+
 /** How the idle-versus-priority rule walks the options (scheduler spec 6.3, 12.1). */
 export type SwapStrategy = 'step_by_step' | 'cheapest_saving' | 'priority_only';
 
@@ -126,8 +129,34 @@ export interface RunningPrint {
   filamentRemainingG: number | null;
 }
 
+/** Which batches a new run's parts go to. */
+export type RunAllocation =
+  /** A start by hand: the lines the person confirmed. */
+  | { kind: 'batches'; lines: AllocationLine[] }
+  /** The scheduler's reservation, turned into batches when the run is created (M2b spec 11.1). */
+  | { kind: 'orders'; allocation: Allocation; leadOrderId: string };
+
+/** What a run begins with (M2b spec 4.1). */
+export interface RunOpening {
+  allocation: RunAllocation;
+  slots: RunSlot[];
+  startedBy: string | null;
+  overrides: RunOverrides;
+}
+
 /** What a dispatch job asks a printer to do (spec 4.2.1 to 4.2.3). From M2b, except the last two. */
 export interface Dispatcher {
+  /**
+   * Creates the printer's run with its allocation, before anything is sent; null while the printer
+   * has an open run. The other methods act on the printer's open run (M2b spec 11.1).
+   */
+  openRun(
+    printerId: string,
+    plate: SchedulerPlate,
+    opening: RunOpening,
+  ): Promise<{ runId: string; allocation: AllocationLine[] } | null>;
+  /** Ends the printer's open run before its print started. */
+  endRun(printerId: string, outcome: 'cancelled' | 'error', reason: string): Promise<void>;
   /** Puts the plate's file on the printer when a file of its unique name is not there; resolves when it is. */
   uploadPlate(printerId: string, plate: SchedulerPlate, signal: AbortSignal): Promise<void>;
   /** Heats every bed zone to `bedTempC` (clamped to each heater's max_temp) with non-blocking commands; resolves on the acknowledgement. */

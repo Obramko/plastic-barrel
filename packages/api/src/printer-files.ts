@@ -194,9 +194,10 @@ export class PrinterFileService {
     printerId: string,
     versionId: string,
     signal: AbortSignal,
+    onProgress?: (sentBytes: number, totalBytes: number) => void,
   ): Promise<{ path: string; uploaded: boolean }> {
     await this.#checkWrites(printerId);
-    return this.#put(printerId, versionId, signal, () => true);
+    return this.#put(printerId, versionId, signal, () => true, onProgress);
   }
 
   /** Records a file imported from the printer as the version's, while it is still that file (R16). */
@@ -332,6 +333,7 @@ export class PrinterFileService {
     versionId: string,
     signal: AbortSignal,
     counts: (record: PrinterFileRecord) => boolean,
+    onProgress?: (sentBytes: number, totalBytes: number) => void,
   ): Promise<{ path: string; uploaded: boolean }> {
     const { version, plate } = await this.#version(versionId);
     const { marked } = await this.#deps.plateFiles.files(versionId);
@@ -360,6 +362,9 @@ export class PrinterFileService {
           sizeBytes: stored.sizeBytes,
           sha256: marked,
           signal,
+          ...(onProgress === undefined
+            ? {}
+            : { onProgress: (sent: number) => onProgress(sent, stored.sizeBytes) }),
         }) ?? Promise.reject(new PrinterUploadError('unavailable', 'This printer takes no files'));
       // A damaged transfer is tried once more (M2b spec 3.3).
       const entry = await send().catch((error: unknown) => {

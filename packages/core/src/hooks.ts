@@ -201,6 +201,12 @@ export interface BedNotice {
   limitMm: number;
 }
 
+/** How far a file got on its way to a printer. */
+export interface UploadProgress {
+  sentBytes: number;
+  totalBytes: number;
+}
+
 /** What a notification about an uploaded file says (M2b spec 9). */
 export interface UploadNotice {
   /** The upload that waits for a person; null for a version that was made by itself. */
@@ -323,8 +329,13 @@ export interface FarmHooks {
    * account that did it, null when it is not known. Runs that ended settle on it (M2b R13).
    */
   plateCleared: AsyncParallelHook<[{ printerIds: string[]; by: string | null }]>;
-  /** A print run changed its state or its spools (M2b spec 10); carries its id and printer. */
-  runChanged: AsyncParallelHook<[{ runId: string; printerId: string | null }]>;
+  /**
+   * A print run changed its state or its spools (M2b spec 10); carries its id and printer, and how far
+   * its file got while it uploads.
+   */
+  runChanged: AsyncParallelHook<
+    [{ runId: string; printerId: string | null; upload?: UploadProgress }]
+  >;
   /** The number of uploads that wait for a person changed (M2b spec 10). */
   uploadChanged: AsyncParallelHook<[{ waiting: number }]>;
 }

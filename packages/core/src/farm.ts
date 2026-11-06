@@ -531,6 +531,7 @@ function sameStored(a: PrinterRuntime, b: PrinterRuntime): boolean {
  */
 export class FarmRuntime {
   readonly #deps: FarmDeps;
+  #observeSnapshot: FarmDeps['observeSnapshot'];
   readonly #entries = new Map<string, Entry>();
   /** Spools "spool replaced" is making active right now, so no second printer gets them. */
   readonly #spoolsBeingHanded = new Set<string>();
@@ -565,6 +566,7 @@ export class FarmRuntime {
 
   constructor(deps: FarmDeps) {
     this.#deps = deps;
+    this.#observeSnapshot = deps.observeSnapshot;
     this.#onHookError = deps.onHookError;
   }
 
@@ -651,6 +653,17 @@ export class FarmRuntime {
   /** The printer's adapter, or null for an unknown printer. */
   adapter(id: string): PrinterAdapter | null {
     return this.#entries.get(id)?.adapter ?? null;
+  }
+
+  /** The settings in force for this printer, or null for an unknown printer. */
+  printerSettings(id: string): ResolvedPrinterSettings | null {
+    const entry = this.#entries.get(id);
+    return entry === undefined ? null : this.#settings(entry);
+  }
+
+  /** Who hears every snapshot from now on, in the place of `FarmDeps.observeSnapshot`. */
+  setSnapshotObserver(observer: (printerId: string, snapshot: PrinterSnapshot) => void): void {
+    this.#observeSnapshot = observer;
   }
 
   /** What the printer's host has reported about itself, or null for an unknown printer. */
@@ -884,6 +897,11 @@ export class FarmRuntime {
         await this.#publish(entry);
       });
     });
+  }
+
+  /** Marks the printer as needing a check, as when the farm saw it fail to heat (M2b spec 5.7). */
+  async latchNeedsCheck(id: string, reason: NeedsCheckReason): Promise<PrinterView> {
+    return this.#update(id, (runtime) => latchNeedsCheck(runtime, reason));
   }
 
   async setMode(id: string, mode: PrinterMode): Promise<PrinterView> {
@@ -1581,7 +1599,7 @@ export class FarmRuntime {
       this.#enqueue(entry, async () => {
         if (entry.retired) return;
         if (event.type === 'snapshot') {
-          this.#deps.observeSnapshot?.(entry.printer.id, event.snapshot);
+          this.#observeSnapshot?.(entry.printer.id, event.snapshot);
           await this.#onSnapshot(entry, event.snapshot);
         } else if (event.type === 'capabilities') {
           const hadSpoolman = entry.capabilities.includes('spoolman');
@@ -2130,12 +2148,12 @@ export class FarmRuntime {
       recipientIds: null,
       toGroupChats: true,
     },
-    about: { upload?: UploadNotice } = {},
+    about: { upload?: UploadNotice; printer?: { id: string; name: string } } = {},
   ): Promise<FarmNotification> {
     const notification = await this.#deps.store.addNotification({
       kind,
-      printerId: null,
-      printerName: '',
+      printerId: about.printer?.id ?? null,
+      printerName: about.printer?.name ?? '',
       reason,
       hold: null,
       bed: null,

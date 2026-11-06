@@ -404,6 +404,48 @@ erDiagram
     timestamptz lifted_at
     text lifted_by
   }
+  print_run_allocations {
+    uuid run_id PK,FK
+    integer position PK
+    uuid order_id
+    uuid batch_id FK
+    uuid part_id FK
+    integer count
+  }
+  print_run_slots {
+    uuid run_id PK,FK
+    integer slot PK
+    text spool_id
+    text filament_id
+    jsonb manual
+  }
+  print_run_spool_changes {
+    uuid run_id PK,FK
+    integer position PK
+    integer slot
+    timestamptz at
+    text spool_id
+    text filament_id
+    jsonb manual
+  }
+  print_runs {
+    uuid id PK
+    uuid printer_id FK
+    text printer_name
+    uuid version_id FK
+    text source
+    uuid started_by FK
+    text path
+    text job_id
+    text state
+    text outcome
+    text reason
+    jsonb yields
+    jsonb overrides
+    jsonb reached_at
+    timestamptz settled_at
+    timestamptz created_at
+  }
   printer_files {
     uuid printer_id PK,FK
     text path PK
@@ -567,7 +609,7 @@ erDiagram
     integer delta
     text reason
     uuid batch_id FK
-    uuid run_id
+    uuid run_id FK
     uuid user_id FK
     text note
     bigint seq
@@ -674,6 +716,14 @@ erDiagram
   users |o--o{ presence_changes : "said_by_id"
   users |o--o{ presence_changes : "user_id"
   users |o--o{ print_blocks : "set_by_id"
+  batches |o--o{ print_run_allocations : "batch_id"
+  parts ||--o{ print_run_allocations : "part_id"
+  print_runs ||--o{ print_run_allocations : "run_id"
+  print_runs ||--o{ print_run_slots : "run_id"
+  print_runs ||--o{ print_run_spool_changes : "run_id"
+  printers |o--o{ print_runs : "printer_id"
+  users |o--o{ print_runs : "started_by"
+  plate_versions |o--o{ print_runs : "version_id"
   printers ||--o{ printer_files : "printer_id"
   plate_versions |o--o{ printer_files : "version_id"
   printers ||--o{ printer_log : "printer_id"
@@ -696,6 +746,7 @@ erDiagram
   parts ||--o{ stock_lots : "part_id"
   batches |o--o{ stock_movements : "batch_id"
   stock_lots ||--o{ stock_movements : "lot_id"
+  print_runs |o--o{ stock_movements : "run_id"
   users |o--o{ stock_movements : "user_id"
   stored_files ||--o{ stored_file_bytes : "sha256"
   roles ||--o{ user_roles : "role"
@@ -760,7 +811,7 @@ A batch of an order (M2a spec 2.7): open while it asks for prints, complete at i
 - `order_id` → [`orders`](#orders)`.id` (on delete no action)
 - Check: `CHECK ((quantity > 0))`
 - Check: `CHECK ((state = ANY (ARRAY['open'::text, 'complete'::text, 'closed'::text])))`
-- Referenced by: [`batch_parts`](#batch_parts)`.batch_id`, [`stock_lots`](#stock_lots)`.batch_id`, [`stock_movements`](#stock_movements)`.batch_id`
+- Referenced by: [`batch_parts`](#batch_parts)`.batch_id`, [`print_run_allocations`](#print_run_allocations)`.batch_id`, [`stock_lots`](#stock_lots)`.batch_id`, [`stock_movements`](#stock_movements)`.batch_id`
 
 ## bed_measurements
 
@@ -1292,7 +1343,7 @@ A printable piece, such as the handle of a cat wand toy (M2a spec 2.1). Its pict
 
 - Primary key: `id`
 - `image_id` → [`stored_files`](#stored_files)`.sha256` (on delete restrict)
-- Referenced by: [`batch_parts`](#batch_parts)`.part_id`, [`bom_lines`](#bom_lines)`.part_id`, [`order_colour_rules`](#order_colour_rules)`.part_id`, [`order_parts`](#order_parts)`.part_id`, [`orders`](#orders)`.part_id`, [`part_roles`](#part_roles)`.part_id`, [`plate_version_objects`](#plate_version_objects)`.part_id`, [`plate_version_parts`](#plate_version_parts)`.part_id`, [`plate_version_roles`](#plate_version_roles)`.part_id`, [`stock_lots`](#stock_lots)`.part_id`
+- Referenced by: [`batch_parts`](#batch_parts)`.part_id`, [`bom_lines`](#bom_lines)`.part_id`, [`order_colour_rules`](#order_colour_rules)`.part_id`, [`order_parts`](#order_parts)`.part_id`, [`orders`](#orders)`.part_id`, [`part_roles`](#part_roles)`.part_id`, [`plate_version_objects`](#plate_version_objects)`.part_id`, [`plate_version_parts`](#plate_version_parts)`.part_id`, [`plate_version_roles`](#plate_version_roles)`.part_id`, [`print_run_allocations`](#print_run_allocations)`.part_id`, [`stock_lots`](#stock_lots)`.part_id`
 
 ## person_schedules
 
@@ -1468,7 +1519,7 @@ An immutable version of a plate (M2a spec 2.5). Its files are in plate_version_f
 - Unique: `plate_id`, `number`
 - `plate_id` → [`plates`](#plates)`.id` (on delete no action)
 - Check: `CHECK ((duration_s >= 0))`
-- Referenced by: [`plate_uploads`](#plate_uploads)`.version_id`, [`plate_version_files`](#plate_version_files)`.version_id`, [`plate_version_objects`](#plate_version_objects)`.version_id`, [`plate_version_parts`](#plate_version_parts)`.version_id`, [`plate_version_slots`](#plate_version_slots)`.version_id`, [`printer_files`](#printer_files)`.version_id`
+- Referenced by: [`plate_uploads`](#plate_uploads)`.version_id`, [`plate_version_files`](#plate_version_files)`.version_id`, [`plate_version_objects`](#plate_version_objects)`.version_id`, [`plate_version_parts`](#plate_version_parts)`.version_id`, [`plate_version_slots`](#plate_version_slots)`.version_id`, [`print_runs`](#print_runs)`.version_id`, [`printer_files`](#printer_files)`.version_id`
 
 ## plates
 
@@ -1561,6 +1612,88 @@ A window in which no new print starts, set on the farm, a location, a place or o
 - Check: `CHECK (((scope_kind = 'farm'::text) = (scope_id IS NULL)))`
 - Check: `CHECK ((timing_kind = ANY (ARRAY['once'::text, 'weekly'::text])))`
 - Check: `CHECK ((((timing_kind = 'weekly'::text) = (weekly IS NOT NULL)) AND ((timing_kind = 'once'::text) OR ((once_from IS NULL) AND (once_until IS NULL)))))`
+
+## print_run_allocations
+
+One line of a run’s allocation: how many of a part go to which batch, or to none (M2b spec 4.1).
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `run_id` | `uuid` | no |  | The run. |
+| `position` | `integer` | no |  | The line’s place in the allocation; parts land in this order. |
+| `order_id` | `uuid` | yes |  | The order of the batch; null for parts no batch takes. |
+| `batch_id` | `uuid` | yes |  | The batch that gets the parts; null for free stock. |
+| `part_id` | `uuid` | no |  | The part. |
+| `count` | `integer` | no |  | How many of the part. |
+
+- Primary key: `run_id`, `position`
+- `batch_id` → [`batches`](#batches)`.id` (on delete set null)
+- `part_id` → [`parts`](#parts)`.id` (on delete no action)
+- `run_id` → [`print_runs`](#print_runs)`.id` (on delete cascade)
+
+## print_run_slots
+
+What a run began with in each slot of its version (M2b spec 4.2); all empty when unknown.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `run_id` | `uuid` | no |  | The run. |
+| `slot` | `integer` | no |  | The slot of the version. |
+| `spool_id` | `text` | yes |  | The Spoolman spool the slot began with. |
+| `filament_id` | `text` | yes |  | The Spoolman filament of that spool. |
+| `manual` | `jsonb` | yes |  | A filament entered by hand, when there is no spool. |
+
+- Primary key: `run_id`, `slot`
+- `run_id` → [`print_runs`](#print_runs)`.id` (on delete cascade)
+
+## print_run_spool_changes
+
+A slot’s spool changing during a print (M2b spec 4.2), oldest first.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `run_id` | `uuid` | no |  | The run. |
+| `position` | `integer` | no |  | The change’s place among the run’s changes. |
+| `slot` | `integer` | no |  | The slot that changed. |
+| `at` | `timestamp with time zone` | no |  | When the change was seen. |
+| `spool_id` | `text` | yes |  | The new Spoolman spool. |
+| `filament_id` | `text` | yes |  | The new Spoolman filament. |
+| `manual` | `jsonb` | yes |  | A filament entered by hand, when there is no spool. |
+
+- Primary key: `run_id`, `position`
+- `run_id` → [`print_runs`](#print_runs)`.id` (on delete cascade)
+
+## print_runs
+
+One print on one printer (M2b spec 4.1). The partial unique index keeps one open run per printer; a one-off print has a path and no version.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Identifies the run. |
+| `printer_id` | `uuid` | yes |  | The printer; null once an archived printer was deleted. |
+| `printer_name` | `text` | no |  | The printer’s name when the run began, kept for when the printer is gone. |
+| `version_id` | `uuid` | yes |  | The plate version printed; null for a one-off print of a file on the printer. |
+| `source` | `text` | no |  | manager when started from the manager, printer for a known file started elsewhere, external for an unknown file. |
+| `started_by` | `uuid` | yes |  | The person who started the run, when one did. |
+| `path` | `text` | yes |  | The path under the printer’s gcodes root. |
+| `job_id` | `text` | yes |  | Moonraker’s job id, read once the run prints; null without its history. |
+| `state` | `text` | no |  | Where the run stands (M2b spec 4.1). |
+| `outcome` | `text` | yes |  | How an ended run ended: complete, cancelled or error. |
+| `reason` | `text` | yes |  | Why the run ended as it did, in the words the printer page shows. |
+| `yields` | `jsonb` | no |  | What the version yields, part id to count, copied when the run began. |
+| `overrides` | `jsonb` | no | `'{"block": null, "overBudget": false}'::jsonb` | A print block the person started through and whether the start went over budget. |
+| `reached_at` | `jsonb` | no | `'{}'::jsonb` | The time each state was reached, state to timestamp. |
+| `settled_at` | `timestamp with time zone` | yes |  | When the run’s parts landed or it was closed on a plate clear. |
+| `created_at` | `timestamp with time zone` | no |  | When the run was created. |
+
+- Primary key: `id`
+- `printer_id` → [`printers`](#printers)`.id` (on delete set null)
+- `started_by` → [`users`](#users)`.id` (on delete set null)
+- `version_id` → [`plate_versions`](#plate_versions)`.id` (on delete restrict)
+- Check: `CHECK ((outcome = ANY (ARRAY['complete'::text, 'cancelled'::text, 'error'::text])))`
+- Check: `CHECK ((source = ANY (ARRAY['manager'::text, 'printer'::text, 'external'::text])))`
+- Check: `CHECK ((state = ANY (ARRAY['waiting_for_power'::text, 'uploading'::text, 'preheating'::text, 'starting'::text, 'printing'::text, 'paused'::text, 'ended'::text, 'unclear'::text])))`
+- Referenced by: [`print_run_allocations`](#print_run_allocations)`.run_id`, [`print_run_slots`](#print_run_slots)`.run_id`, [`print_run_spool_changes`](#print_run_spool_changes)`.run_id`, [`stock_movements`](#stock_movements)`.run_id`
 
 ## printer_files
 
@@ -1704,7 +1837,7 @@ A printer the farm manages, reached through one adapter.
 - Check: `CHECK ((place_column >= 0))`
 - Check: `CHECK ((place_row >= 0))`
 - Check: `CHECK ((((place_row IS NULL) = (place_column IS NULL)) AND ((place_id IS NULL) OR (place_row IS NOT NULL))))`
-- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`
+- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`
 
 ## products
 
@@ -1897,6 +2030,7 @@ Every change of a lot with its reason (M2a spec 2.8); counters are sums of these
 - Primary key: `id`
 - `batch_id` → [`batches`](#batches)`.id` (on delete set null)
 - `lot_id` → [`stock_lots`](#stock_lots)`.id` (on delete no action)
+- `run_id` → [`print_runs`](#print_runs)`.id` (on delete restrict)
 - `user_id` → [`users`](#users)`.id` (on delete set null)
 - Check: `CHECK ((reason = ANY (ARRAY['printed'::text, 'reserved'::text, 'released'::text, 'boxed'::text, 'corrected'::text, 'cancelled'::text, 'untracked'::text])))`
 
@@ -1980,4 +2114,4 @@ A person who can sign in.
 
 - Primary key: `id`
 - Unique: `username`
-- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`batches`](#batches)`.closed_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`sessions`](#sessions)`.user_id`, [`stock_movements`](#stock_movements)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`
+- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`batches`](#batches)`.closed_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`sessions`](#sessions)`.user_id`, [`stock_movements`](#stock_movements)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`

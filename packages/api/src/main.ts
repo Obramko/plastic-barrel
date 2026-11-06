@@ -40,6 +40,7 @@ import {
   PrinterLogRepository,
   PrinterModelRepository,
   PrinterRepository,
+  PrintRunRepository,
   ProductRepository,
   refillFromOldPictures,
   ScheduleRepository,
@@ -136,7 +137,8 @@ const farm = new FarmRuntime({
   adapters: (printer, secret) =>
     createMoonrakerAdapter({ baseUrl: printer.baseUrl, apiKey: secret }, { version: VERSION }),
 });
-const bookStore = new OrderBookStore(db, { clock: systemClock });
+const runs = new PrintRunRepository(db);
+const bookStore = new OrderBookStore(db, { clock: systemClock, running: runs.toRunningWork() });
 const app = await buildApp({
   permissions,
   farm,
@@ -156,6 +158,7 @@ const app = await buildApp({
   uploads: new PlateUploadRepository(db, files),
   plateFiles: new PlateFileRepository(db, files),
   printerFiles: new PrinterFileRepository(db),
+  runs,
   printWriteHosts: config.printWriteHosts,
   slicerEndpoints: new SlicerEndpointRepository(db),
   bookStore,

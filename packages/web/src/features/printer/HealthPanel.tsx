@@ -24,6 +24,7 @@ const MOMENTS: ReadonlySet<string> = new Set([
   'light_command',
   'archived',
   'restored',
+  'start_over_budget',
 ]);
 
 /** How many log entries the printer page shows. */
@@ -95,6 +96,8 @@ export function useWarningText(): (warning: LogItem) => string {
         return t`The printer uses another Spoolman than the farm`;
       case 'light_command':
         return t`Light: ${subject}`;
+      case 'start_over_budget':
+        return t`A print started over the power budget`;
       case 'archived':
         return warning.subject === null ? t`Archived` : t`Archived by ${subject}`;
       case 'restored':

@@ -1,0 +1,544 @@
+import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
+import {
+  type Clock,
+  type FarmRuntime,
+  fileProfileNote,
+  fileStartRefusals,
+  type LotFilament,
+  orderAccepts,
+  type PowerBudget,
+  PrinterFileError,
+  type PrinterView,
+  printableVersion,
+  proposeAllocation,
+  type RunSlot,
+  remaining,
+  type SpoolWarning,
+  type StartHurdle,
+  type StartRefusal,
+  spoolWarnings,
+  startHurdles,
+  startRefusals,
+} from '@plastic-barrel/core';
+import type {
+  ColourRepository,
+  OrderBookStore,
+  PartRepository,
+  PlateFileRepository,
+  PlateRepository,
+  PlateUploadRepository,
+  PrinterFileRepository,
+  PrinterModelRepository,
+  PrintRunRepository,
+} from '@plastic-barrel/db';
+import type { FastifyInstance } from 'fastify';
+import Type from 'typebox';
+import { ErrorBody, type ErrorCode, fail } from '../errors.ts';
+import type { PrintBlocks } from '../print-blocks.ts';
+import { type PrinterStarts, StartConflict } from '../print-start.ts';
+import type { PrinterFileService } from '../printer-files.ts';
+
+interface PrintStartDeps {
+  farm: FarmRuntime;
+  parts: PartRepository;
+  plates: PlateRepository;
+  plateFiles: PlateFileRepository;
+  uploads: PlateUploadRepository;
+  models: PrinterModelRepository;
+  colours: ColourRepository;
+  printerFiles: PrinterFileRepository;
+  printerFileService: PrinterFileService;
+  printStarts: PrinterStarts;
+  power: PowerBudget;
+  blocks: PrintBlocks;
+  bookStore: OrderBookStore;
+  runs: PrintRunRepository;
+  clock: Clock;
+  writesAllowed: (printerId: string) => Promise<boolean>;
+}
+
+const tags = ['print runs'];
+const Nullable = <T extends Parameters<typeof Type.Union>[0][number]>(schema: T) =>
+  Type.Union([schema, Type.Null()]);
+const IdParams = Type.Object({ id: Type.String({ format: 'uuid' }) });
+const Refusals = Type.Array(Type.String(), {
+  description:
+    'Why a start is refused now (M2b spec 5.3): `other_profile`, `bed_too_small`, `too_many_tools`, `several_tools`, `no_file`, `waiting_upload`, `copy_mode`, `offline`, `printing`, `paused`, `heating`, `out_of_service`, `start_in_progress`, `print_writes_off`.',
+});
+const Hurdles = Type.Array(Type.String(), {
+  description:
+    'What a person settles in the check window first (M2b spec 5.4): `needs_check`, `not_cleared`.',
+});
+
+const PlateChoice = Type.Object({
+  plateId: Type.String({ format: 'uuid' }),
+  plateName: Type.String(),
+  versionId: Type.String({ format: 'uuid' }),
+  versionNumber: Type.Integer(),
+  thumbnailUrl: Nullable(Type.String()),
+  durationS: Nullable(Type.Number()),
+  grams: Type.Number(),
+  onPrinter: Type.Boolean({ description: 'Whether the printer holds this version’s file.' }),
+});
+
+const Line = Type.Object({
+  orderId: Nullable(Type.String({ format: 'uuid' })),
+  batchId: Nullable(Type.String({ format: 'uuid' })),
+  partId: Type.String({ format: 'uuid' }),
+  count: Type.Integer({ minimum: 1 }),
+});
+
+const SpoolView = Nullable(
+  Type.Object({
+    id: Nullable(Type.String()),
+    filamentId: Nullable(Type.String()),
+    material: Type.String(),
+    colour: Type.String(),
+    remainingG: Nullable(Type.Number()),
+    source: Type.String(),
+  }),
+);
+
+const Warning = Type.Object(
+  {
+    kind: Type.String(),
+    slot: Type.Integer(),
+    filamentId: Type.Optional(Type.String()),
+    profileId: Type.Optional(Type.String()),
+    orderId: Type.Optional(Type.String()),
+    batchId: Type.Optional(Type.String()),
+    partId: Type.Optional(Type.String()),
+    roleId: Type.Optional(Type.String()),
+    remainingG: Type.Optional(Type.Number()),
+    neededG: Type.Optional(Type.Number()),
+  },
+  { description: 'What to say about the spool (M2b spec 5.5); it never refuses a start.' },
+);
+
+const Preview = Type.Object({
+  allocation: Type.Array(Line),
+  spool: SpoolView,
+  warnings: Type.Array(Warning),
+  block: Nullable(
+    Type.Object({
+      id: Type.String(),
+      note: Type.String(),
+      endsAt: Nullable(Type.String({ format: 'date-time' })),
+    }),
+  ),
+  power: Nullable(Type.Object({ free: Type.Boolean(), source: Type.String() })),
+  hurdles: Hurdles,
+  refusals: Refusals,
+  batches: Type.Array(
+    Type.Object({
+      orderId: Type.String(),
+      orderName: Type.String(),
+      batchId: Type.String(),
+      batchNumber: Type.Integer(),
+      partId: Type.String(),
+      remaining: Type.Integer(),
+      accepted: Type.Boolean({ description: 'Whether its rules take the loaded filament.' }),
+    }),
+    { description: 'The open batches a person may give each part to instead.' },
+  ),
+  names: Type.Object({
+    parts: Type.Record(Type.String(), Type.String()),
+    profiles: Type.Record(Type.String(), Type.String()),
+  }),
+  file: Type.Optional(
+    Type.Object({
+      sizeBytes: Type.Integer(),
+      modifiedAt: Type.String({ format: 'date-time' }),
+      bedTempC: Nullable(Type.Number()),
+      note: Type.Object({
+        fileNozzleMm: Nullable(Type.Number()),
+        profileNozzleMm: Nullable(Type.Number()),
+        matches: Nullable(Type.Boolean()),
+      }),
+    }),
+  ),
+});
+
+const Common = {
+  spool: Nullable(Type.Object({ save: Type.Boolean() })),
+  overrideBlock: Type.Boolean(),
+  power: Type.Union([Type.Literal('wait'), Type.Literal('over_budget')]),
+};
+const StartBody = Type.Union([
+  Type.Object({
+    versionId: Type.String({ format: 'uuid' }),
+    allocation: Type.Array(Line, { maxItems: 500 }),
+    ...Common,
+  }),
+  Type.Object({
+    path: Type.String({ minLength: 1 }),
+    sizeBytes: Type.Integer({ minimum: 0 }),
+    modifiedAt: Type.String({ format: 'date-time' }),
+    ...Common,
+  }),
+]);
+
+/** What a start needs of a stored printer profile; null without a profile. */
+async function profileOf(deps: PrintStartDeps, view: PrinterView) {
+  if (view.profileId === null) return null;
+  const profile = await deps.models.getProfile(view.profileId);
+  if (profile === null) return null;
+  const model = await deps.models.getModel(profile.modelId);
+  const bed = profile.bed ?? model?.bed;
+  if (bed === undefined || bed === null) return null;
+  return {
+    id: profile.id,
+    extruders: Math.max(1, profile.nozzleDiameters.length),
+    bed,
+    nozzleMm: profile.nozzleDiameters[0] ?? null,
+  };
+}
+
+/** The filament loaded, as a run records it for its first slot; later slots are unknown (Part 1). */
+function slotsOf(view: PrinterView, count: number): RunSlot[] {
+  const { spool } = view;
+  const unknown = { spoolId: null, filamentId: null, manual: null };
+  return Array.from({ length: Math.max(1, count) }, (_, slot) => {
+    if (slot > 0 || spool === null) return { slot, ...unknown };
+    if (spool.source === 'manual') {
+      const { material, colour, remainingG, initialG } = spool;
+      return { slot, ...unknown, manual: { material, colour, remainingG, initialG } };
+    }
+    return { slot, spoolId: spool.id, filamentId: spool.filamentId, manual: null };
+  });
+}
+
+/** Starting a print by hand from a printer's page (M2b spec 5). */
+export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): void {
+  const api = app.withTypeProvider<TypeBoxTypeProvider>();
+  const signedIn = { permission: 'authenticated' } as const;
+
+  /** The refusals of a version on a printer; the printer's own state is `printerRefusals`. */
+  async function versionRefusals(view: PrinterView, versionId: string): Promise<StartRefusal[]> {
+    const version = await deps.plates.version(versionId);
+    const plate = version === null ? null : await deps.plates.get(version.plateId);
+    if (version === null || plate === null) return ['no_file'];
+    const [objects, upload, profile, open, writesAllowed] = await Promise.all([
+      deps.plateFiles.objects(versionId),
+      deps.uploads.byVersion(versionId),
+      profileOf(deps, view),
+      deps.runs.open(view.id),
+      deps.writesAllowed(view.id),
+    ]);
+    return startRefusals({
+      view,
+      profile,
+      version: {
+        plateProfileId: plate.printerProfileId,
+        hasFile: version.hasFile,
+        slots: version.slots,
+        objects,
+        idexMode: upload?.analysis.idexMode ?? null,
+      },
+      openRun: open !== null,
+      writesAllowed,
+    });
+  }
+
+  async function printerRefusals(view: PrinterView): Promise<StartRefusal[]> {
+    const [open, writesAllowed] = await Promise.all([
+      deps.runs.open(view.id),
+      deps.writesAllowed(view.id),
+    ]);
+    return fileStartRefusals({ view, openRun: open !== null, writesAllowed });
+  }
+
+  function blockOf(view: PrinterView) {
+    const block = deps.blocks.schedule.at(view.id, deps.clock.now()).blocking[0];
+    if (block === undefined) return null;
+    return { id: block.id, note: block.note, endsAt: block.endsAt?.toISOString() ?? null };
+  }
+
+  function powerOf(view: PrinterView) {
+    if (view.power === null) return null;
+    return {
+      free: deps.power.fits(view.id, deps.clock.now()),
+      source: view.power.sourceName,
+    };
+  }
+
+  /** The file as the printer lists it now; null when it does not. */
+  async function listedFile(printerId: string, path: string) {
+    const slash = path.lastIndexOf('/');
+    const folder = await deps.printerFileService.folder(
+      printerId,
+      slash === -1 ? '' : path.slice(0, slash),
+    );
+    return folder.files.find((file) => file.path === path) ?? null;
+  }
+
+  api.get(
+    '/api/printers/:id/plates',
+    {
+      config: signedIn,
+      schema: {
+        tags,
+        description:
+          'The plates this printer can print, each with its newest printable version (M2b spec 5.1). Plates it cannot print are not listed. `refusals` say why the printer itself takes no start now, `hurdles` what a person settles first. 404 `printer_not_found`.',
+        params: IdParams,
+        response: {
+          200: Type.Object({
+            printable: Type.Array(PlateChoice),
+            hurdles: Hurdles,
+            refusals: Refusals,
+          }),
+          404: ErrorBody,
+        },
+      },
+    },
+    async (request, reply) => {
+      const view = deps.farm.view(request.params.id);
+      if (view === null) {
+        return reply.code(404).send(fail('printer_not_found', 'No such printer'));
+      }
+      const refusals = await printerRefusals(view);
+      const held = await deps.printerFiles.forPrinter(view.id);
+      const printable = [];
+      for (const plate of await deps.plates.list()) {
+        if (plate.printerProfileId !== view.profileId) continue;
+        const version = printableVersion(plate.versions);
+        if (version === null) continue;
+        const own = await versionRefusals(view, version.id);
+        if (own.some((refusal) => !refusals.includes(refusal))) continue;
+        const { thumbnail } = await deps.plateFiles.files(version.id);
+        printable.push({
+          plateId: plate.id,
+          plateName: plate.name,
+          versionId: version.id,
+          versionNumber: version.number,
+          thumbnailUrl:
+            thumbnail === null ? null : `/api/plate-versions/${version.id}/files/thumbnail`,
+          durationS: version.durationS,
+          grams: version.slots.reduce((sum, slot) => sum + slot.grams, 0),
+          onPrinter: held.some((file) => file.versionId === version.id),
+        });
+      }
+      return { printable, hurdles: startHurdles(view), refusals };
+    },
+  );
+
+  api.get(
+    '/api/printers/:id/start-preview',
+    {
+      config: signedIn,
+      schema: {
+        tags,
+        description:
+          'What the start dialog shows for a version (`versionId`, with `orderId` to put that order first) or for a file on the printer (`path`): the proposed allocation, the loaded spool and its warnings, a block in force, whether power is free, hurdles and refusals. Changes nothing. 404 `printer_not_found`, `version_not_found` or `not_found` for a path the printer does not list.',
+        params: IdParams,
+        querystring: Type.Object({
+          versionId: Type.Optional(Type.String({ format: 'uuid' })),
+          orderId: Type.Optional(Type.String({ format: 'uuid' })),
+          path: Type.Optional(Type.String({ minLength: 1 })),
+        }),
+        response: { 200: Preview, 400: ErrorBody, 404: ErrorBody, 409: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const view = deps.farm.view(request.params.id);
+      if (view === null) {
+        return reply.code(404).send(fail('printer_not_found', 'No such printer'));
+      }
+      const { versionId, orderId, path } = request.query;
+      const shared = {
+        spool: view.spool,
+        block: blockOf(view),
+        power: powerOf(view),
+        hurdles: startHurdles(view) as StartHurdle[],
+      };
+      if (path !== undefined) {
+        let file: Awaited<ReturnType<typeof listedFile>>;
+        try {
+          file = await listedFile(view.id, path);
+        } catch (error) {
+          if (error instanceof PrinterFileError) {
+            return reply.code(409).send(fail('printer_unreachable', error.message));
+          }
+          throw error;
+        }
+        if (file === null) return reply.code(404).send(fail('not_found', 'No such file'));
+        const profile = await profileOf(deps, view);
+        return {
+          ...shared,
+          allocation: [],
+          warnings: [],
+          batches: [],
+          names: { parts: {}, profiles: {} },
+          refusals: await printerRefusals(view),
+          file: {
+            sizeBytes: file.sizeBytes,
+            modifiedAt: file.modifiedAt,
+            bedTempC: file.bedTempC,
+            note: fileProfileNote(file.nozzleMm, profile?.nozzleMm ?? null),
+          },
+        };
+      }
+      if (versionId === undefined) {
+        return reply.code(400).send(fail('invalid_request', 'Name a version or a path'));
+      }
+      const version = await deps.plates.version(versionId);
+      if (version === null) {
+        return reply.code(404).send(fail('version_not_found', 'No such plate version'));
+      }
+      const book = await deps.bookStore.read();
+      const open = book.batches.filter((batch) => batch.state === 'open').map((batch) => batch.id);
+      const running = await deps.runs.forBatches(open);
+      const filamentId = view.spool?.filamentId ?? null;
+      const filaments: Record<string, Record<string, LotFilament>> = {};
+      for (const { partId, roleId, slot } of version.roles) {
+        const part = filaments[partId] ?? {};
+        part[roleId] =
+          slot === 0 && filamentId !== null
+            ? { kind: 'filaments', filamentIds: [filamentId] }
+            : { kind: 'unknown' };
+        filaments[partId] = part;
+      }
+      const allocation = proposeAllocation(
+        book,
+        running,
+        { yields: version.yields, filaments },
+        orderId ?? null,
+      );
+      const profiles = await Promise.all(
+        version.slots.map((slot) => deps.colours.getProfile(slot.filamentProfileId)),
+      );
+      const warnings: SpoolWarning[] = spoolWarnings({
+        slots: version.slots,
+        spool: view.spool,
+        profiles: profiles.filter((profile) => profile !== null),
+        lines: allocation,
+        book,
+        roles: version.roles,
+      });
+      const batches = book.batches.flatMap((batch) => {
+        const order = book.orders.find((candidate) => candidate.id === batch.orderId);
+        if (batch.state !== 'open' || order?.state !== 'active') return [];
+        return Object.keys(version.yields).flatMap((partId) => {
+          const left = remaining(book, running, batch.id, partId);
+          if (left <= 0) return [];
+          return [
+            {
+              orderId: order.id,
+              orderName: order.name,
+              batchId: batch.id,
+              batchNumber: batch.number,
+              partId,
+              remaining: left,
+              accepted: orderAccepts(book, order.id, partId, filaments[partId] ?? {}),
+            },
+          ];
+        });
+      });
+      const parts = await deps.parts.list();
+      return {
+        ...shared,
+        allocation,
+        warnings,
+        batches,
+        names: {
+          parts: Object.fromEntries(parts.map((part) => [part.id, part.name])),
+          profiles: Object.fromEntries(
+            profiles.flatMap((profile) => (profile === null ? [] : [[profile.id, profile.name]])),
+          ),
+        },
+        refusals: await versionRefusals(view, version.id),
+      };
+    },
+  );
+
+  api.post(
+    '/api/printers/:id/print',
+    {
+      config: { permission: 'prints.start' },
+      schema: {
+        tags,
+        description:
+          'Starts a print by hand (M2b spec 5): a version with its allocation, or a file on the printer once. Creates the run and answers 202 while the start sequence runs. 409 with a refusal code, `needs_check`, `not_cleared` or `print_blocked`; 403 `override_needed` when `overrideBlock`, `power: over_budget` or `spool.save` need a permission the caller lacks (`prints.override`, `filaments.map`); 404 `not_found` for a path the printer does not list.',
+        params: IdParams,
+        body: StartBody,
+        response: {
+          202: Type.Object({ runId: Type.String({ format: 'uuid' }) }),
+          400: ErrorBody,
+          403: ErrorBody,
+          404: ErrorBody,
+          409: ErrorBody,
+        },
+      },
+    },
+    async (request, reply) => {
+      const view = deps.farm.view(request.params.id);
+      if (view === null) {
+        return reply.code(404).send(fail('printer_not_found', 'No such printer'));
+      }
+      const { body, principal } = request;
+      const allowed = (permission: string) => principal?.permissions.has(permission) === true;
+      const { overrideBlock, power, spool } = body;
+      if ((overrideBlock || power === 'over_budget') && !allowed('prints.override')) {
+        return reply.code(403).send(fail('override_needed', 'This needs prints.override'));
+      }
+      if (spool?.save === true && !allowed('filaments.map')) {
+        return reply.code(403).send(fail('override_needed', 'This needs filaments.map'));
+      }
+      const version = 'versionId' in body ? await deps.plates.version(body.versionId) : null;
+      if ('versionId' in body && version === null) {
+        return reply.code(404).send(fail('version_not_found', 'No such plate version'));
+      }
+      const hurdle = startHurdles(view)[0];
+      if (hurdle !== undefined) {
+        return reply.code(409).send(fail(hurdle, `The printer waits for a person: ${hurdle}`));
+      }
+      const refusals =
+        version === null ? await printerRefusals(view) : await versionRefusals(view, version.id);
+      const refusal = refusals[0];
+      if (refusal !== undefined) {
+        return reply.code(409).send(fail(refusal as ErrorCode, `Refused: ${refusal}`));
+      }
+      if (blockOf(view) !== null && !overrideBlock) {
+        return reply.code(409).send(fail('print_blocked', 'A print block is in force'));
+      }
+      let bedTempC: number | null = null;
+      if ('path' in body) {
+        const file = await listedFile(view.id, body.path);
+        if (file === null) return reply.code(404).send(fail('not_found', 'No such file'));
+        bedTempC = file.bedTempC;
+      }
+      if (spool?.save === true && version !== null) {
+        const slot = version.slots[0];
+        const filamentId = view.spool?.filamentId ?? null;
+        if (slot !== undefined && filamentId !== null) {
+          await deps.colours.linkProfile(slot.filamentProfileId, [filamentId]);
+        }
+      }
+      try {
+        const runId = await deps.printStarts.start({
+          printerId: view.id,
+          target:
+            'path' in body
+              ? {
+                  kind: 'file',
+                  path: body.path,
+                  sizeBytes: body.sizeBytes,
+                  modifiedAt: new Date(body.modifiedAt),
+                  bedTempC,
+                }
+              : { kind: 'version', versionId: body.versionId, lines: body.allocation },
+          slots: slotsOf(view, version?.slots.length ?? 1),
+          by: principal?.userId ?? '',
+          overrideBlock,
+          power,
+        });
+        return reply.code(202).send({ runId });
+      } catch (error) {
+        if (error instanceof StartConflict) {
+          return reply.code(409).send(fail(error.code, error.message));
+        }
+        throw error;
+      }
+    },
+  );
+}

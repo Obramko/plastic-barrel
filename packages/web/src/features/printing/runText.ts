@@ -1,0 +1,35 @@
+import { useLingui } from '@lingui/react/macro';
+import type { PrintRun } from './queries.ts';
+
+const BED_TIMEOUT = /^the bed did not reach (\d+) °C in (\d+) min$/;
+
+/** Why a run ended, in the person's language; a printer's own words stay as they came. */
+export function useRunReason(): (reason: string) => string {
+  const { t } = useLingui();
+  const known: Record<string, string> = {
+    'the manager restarted': t`the manager restarted during the start`,
+    'another print replaced it': t`another print replaced it`,
+    'the printer stopped printing': t`the printer stopped printing`,
+    'it did not start': t`it did not start`,
+    cancelled: t`cancelled by a person`,
+    file_changed: t`the file changed on the printer`,
+    print_writes_off: t`printing from the manager is off on this server`,
+  };
+  return (reason) => {
+    const timeout = BED_TIMEOUT.exec(reason);
+    if (timeout !== null) {
+      const [, temperature, minutes] = timeout;
+      return t`the bed did not reach ${temperature} °C in ${minutes} min`;
+    }
+    return known[reason] ?? reason;
+  };
+}
+
+/** "4 × Wand handle: batch 2 of Cat wands", or to free stock. */
+export function useLineText(): (line: PrintRun['allocation'][number]) => string {
+  const { t } = useLingui();
+  return ({ count, partName, orderName, batchNumber }) =>
+    orderName === null || batchNumber === null
+      ? t`${count} × ${partName}: free stock`
+      : t`${count} × ${partName}: batch ${batchNumber} of ${orderName}`;
+}

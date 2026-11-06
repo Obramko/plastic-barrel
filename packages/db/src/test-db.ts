@@ -118,3 +118,22 @@ export async function createTestFiles(
 }
 
 export { type SeededCatalog, seedCatalog, seedDevelopment } from './test-fixtures/catalog.ts';
+
+/** A finished run with nothing on it, for stock movements that need one to point at. */
+export async function seedRun(db: Kysely<Database>, id: string): Promise<void> {
+  await db
+    .insertInto('print_runs')
+    .values({
+      id,
+      printer_id: null,
+      printer_name: 'Luna',
+      version_id: null,
+      source: 'manager',
+      started_by: null,
+      path: null,
+      state: 'ended',
+      yields: '{}',
+      created_at: new Date(0),
+    })
+    .execute();
+}

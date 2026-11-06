@@ -6,6 +6,7 @@ import type { PrinterView } from '../../app/api.ts';
 import { imageUrl } from '../../app/models.ts';
 import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
+import { useRunStep } from '../printing/useOpenRuns.ts';
 import { overrunS, pausedFilamentStuck, pausedWithoutFilament } from './attention.ts';
 import { ListSearchContext } from './farmOrder.ts';
 import {
@@ -60,7 +61,9 @@ export interface TileBodyProps extends PrinterTileProps {
 export function TileBody({ printer, now, named = true, nameId, stateId }: TileBodyProps) {
   const { t } = useLingui();
   const time = useTimeText();
-  const look = usePrinterLook()(printer, now);
+  const step = useRunStep()(printer);
+  const printerLook = usePrinterLook()(printer, now);
+  const look = step ?? printerLook;
   const broken = useOutOfServiceLook();
   const mode = useModeLabel()(printer.mode);
   const { warnings, noFilament, stuck, extras } = useTileExtras(printer);

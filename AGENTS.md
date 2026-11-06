@@ -37,7 +37,7 @@ repository.
 | `pnpm api:generate` | regenerate `packages/sdk/openapi.json` and the typed client types; `--check` fails when they are stale |
 | `pnpm dev:sim` | four simulated Moonraker printers on ports 17101-17104 (API key `dev-key`); the fourth runs into hardware trouble |
 | `pnpm dev:seed` | fill the development database with the cat wand and laser mouse catalog (parts, products, colours, plates); refuses a database that has plates |
-| `pnpm dev:server` | the server with `.local-data/server.env` (see `CONTRIBUTING.md`) |
+| `pnpm dev:server` | the server with `.local-data/server.env` (see `CONTRIBUTING.md`); a server an agent runs for itself sets `PB_PRINT_WRITE_HOSTS=127.0.0.1`, so it can write only to the simulator |
 | `pnpm dev:web` | the web app on port 5173 with hot reload; `/api` goes to the server on 18080 |
 | `pnpm build:web` | build the web app into `packages/web/dist`, which the server then serves at `/` |
 | `pnpm i18n:extract` | update the message catalogs in `packages/web/src/i18n/locales` from the source |

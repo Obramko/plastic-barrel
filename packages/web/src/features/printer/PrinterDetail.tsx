@@ -1,4 +1,4 @@
-import { Archive, ArrowLeft, Settings } from '@carbon/icons-react';
+import { Archive, ArrowLeft, Play, Settings } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -20,6 +20,10 @@ import { NoPrinterAccess } from '../farm/NoPrinterAccess.tsx';
 import { placeLine } from '../farm/position.ts';
 import { useOfflineReason, useOutOfServiceLook, usePrinterLook } from '../farm/states.tsx';
 import { PrinterFileBrowser } from '../files/PrinterFileBrowser.tsx';
+import { PrintFlow } from '../printing/PrintFlow.tsx';
+import { RunHistory } from '../printing/RunHistory.tsx';
+import { RunStatus } from '../printing/RunStatus.tsx';
+import type { OnceFile } from '../printing/StartDialog.tsx';
 import { BedLevelPanel } from './BedLevelPanel.tsx';
 import { Cameras } from './Cameras.tsx';
 import { ConfigFilesPanel } from './ConfigFiles.tsx';
@@ -101,7 +105,9 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
   const canOperate = me != null && can(me, 'printers.operate');
   const canManage = me != null && can(me, 'printers.manage');
   const canArchive = me != null && can(me, 'printers.archive');
+  const canPrint = me != null && can(me, 'prints.start');
   const [archiving, setArchiving] = useState(false);
+  const [printing, setPrinting] = useState<{ startWithFile?: OnceFile } | null>(null);
   const canSeeEvents = me != null && can(me, 'notifications.view');
   const canView = me != null && can(me, 'printers.view');
   const printers = useQuery({ ...printersQuery(api), enabled: canView });
@@ -174,7 +180,15 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
             summary={<StateLine printer={printer} places={places} />}
             actions={
               <div className="flex flex-col items-start gap-2 desk:items-end">
-                <ModeSwitch printer={printer} canOperate={canOperate} />
+                <div className="flex flex-wrap items-center gap-2">
+                  {canPrint && (
+                    <Button variant="brass" onPress={() => setPrinting({})}>
+                      <Play size={16} aria-hidden="true" />
+                      <Trans>Print</Trans>
+                    </Button>
+                  )}
+                  <ModeSwitch printer={printer} canOperate={canOperate} />
+                </div>
                 {canManage && (
                   <Link
                     to="/printers/$printerId/settings"
@@ -205,6 +219,9 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
           onClose={() => setArchiving(false)}
         />
       )}
+      {canPrint && printing !== null && (
+        <PrintFlow printerId={printer.id} onClose={() => setPrinting(null)} {...printing} />
+      )}
       <Tabs
         selectedKey={currentTab}
         onSelectionChange={(key) =>
@@ -225,6 +242,7 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
         </TabList>
         <LastKnown>
           <TabPanel id="overview" className={PAGE_TAB_PANEL_CLASS}>
+            <RunStatus printer={printer} />
             <ActiveWarnings printer={printer} />
             <NeedsCheckPanel printer={printer} canOperate={canOperate} />
             <PlateClearPanel printer={printer} canOperate={canOperate} />
@@ -238,11 +256,19 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
               </div>
               {canSeeEvents && <RecentEvents printerId={printer.id} now={now} />}
             </div>
+            <RunHistory printerId={printer.id} />
             <TemperaturePanel printer={printer} canOperate={canOperate} />
             <BedLevelPanel printer={printer} />
           </TabPanel>
           <TabPanel id="files" className={PAGE_TAB_PANEL_CLASS}>
-            <PrinterFileBrowser printerId={printer.id} printerName={printer.name} mode="manage" />
+            <PrinterFileBrowser
+              printerId={printer.id}
+              printerName={printer.name}
+              mode="manage"
+              {...(canPrint
+                ? { onPrintOnce: (file: OnceFile) => setPrinting({ startWithFile: file }) }
+                : {})}
+            />
           </TabPanel>
           {/* What the printer's software and host say about themselves, seldom needed. */}
           <TabPanel id="system" className={PAGE_TAB_PANEL_CLASS}>

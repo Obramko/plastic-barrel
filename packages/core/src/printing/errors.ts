@@ -11,3 +11,19 @@ export class PrinterUploadError extends Error {
     this.code = code;
   }
 }
+
+/** The printer definitely did not take a start: nothing runs. */
+export class StartRefused extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'StartRefused';
+  }
+}
+
+/** A start was sent and its outcome is not known: the printer may be printing (spec 5.7). */
+export class StartUnclear extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'StartUnclear';
+  }
+}

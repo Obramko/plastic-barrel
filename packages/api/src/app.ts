@@ -10,7 +10,6 @@ import {
   type FarmRuntime,
   type LightDriver,
   type LightService,
-  NO_RUNNING_WORK,
   PRINTER_SETTING_KEYS,
   type Scheduler,
   timerScheduler,
@@ -43,6 +42,7 @@ import {
   type PrinterLogRepository,
   type PrinterModelRepository,
   type PrinterRepository,
+  type PrintRunRepository,
   type ProductRepository,
   type ScheduleRepository,
   type SettingsRepository,
@@ -55,6 +55,7 @@ import { AccountChanges } from './account-changes.ts';
 import { registerAuth } from './auth/plugin.ts';
 import { CatalogService } from './catalog.ts';
 import { CatalogInputSource, catalogInputRoutes } from './catalog-input.ts';
+import { MoonrakerDispatcher } from './dispatcher.ts';
 import { registerErrorHandler } from './errors.ts';
 import { registerEvents } from './events.ts';
 import { registerUploadParsers } from './files.ts';
@@ -62,7 +63,9 @@ import { startLights } from './lights.ts';
 import { NotificationChanges } from './notification-changes.ts';
 import { announceTouched } from './order-events.ts';
 import type { PermissionRegistry } from './permissions.ts';
+import { createFarmPower } from './power.ts';
 import { PrintBlocks } from './print-blocks.ts';
+import { PrinterStarts } from './print-start.ts';
 import { PrinterFileService } from './printer-files.ts';
 import { holdAudience } from './recipients.ts';
 import { archiveRoutes } from './routes/archive.ts';
@@ -90,6 +93,8 @@ import { plateRoutes } from './routes/plates.ts';
 import { powerSourceRoutes } from './routes/power-sources.ts';
 import { presenceRoutes } from './routes/presence.ts';
 import { printBlockRoutes } from './routes/print-blocks.ts';
+import { printRunRoutes } from './routes/print-runs.ts';
+import { printStartRoutes } from './routes/print-start.ts';
 import { printerGcodeFileRoutes } from './routes/printer-gcode-files.ts';
 import { printerModelRoutes } from './routes/printer-models.ts';
 import { printerPathRoutes } from './routes/printer-path.ts';
@@ -111,6 +116,7 @@ import { tokenRoutes } from './routes/tokens.ts';
 import { GCODE_MEDIA_TYPES, uploadRoutes } from './routes/uploads.ts';
 import { userRoutes } from './routes/users.ts';
 import { visitRoutes } from './routes/visit.ts';
+import { RunTracker } from './run-tracker.ts';
 import { SchedulerInputs } from './scheduler-input.ts';
 import { registerSecurityHeaders } from './security-headers.ts';
 import { SettingsService } from './settings.ts';
@@ -147,6 +153,8 @@ export interface AppDeps {
   /** The files and objects of plate versions (M2b spec 2.5). */
   plateFiles: PlateFileRepository;
   printerFiles: PrinterFileRepository;
+  /** Print runs with their allocations and filaments (M2b spec 4). */
+  runs: PrintRunRepository;
   /** The printer hosts that may receive a file or a print command; null or left out means all (R1). */
   printWriteHosts?: string[] | null;
   /** The slicer endpoints of printer profiles (M2b spec 2.6). */
@@ -182,8 +190,10 @@ export interface AppDeps {
   configBackupCheckMs?: number;
   /** Lights on models, profiles and printers, shared lights and manual modes (camera light spec). */
   lights: LightRepository;
-  /** The timers lights run on; the real ones by default, a fake one in tests. */
+  /** The timers lights and print starts run on; the real ones by default, a fake one in tests. */
   lightSchedule?: Scheduler;
+  /** Called with the print starts once they run, for tests that start prints directly. */
+  onPrintStarts?: (starts: PrinterStarts) => void;
   /**
    * Lifts the private-network limit of WLED over HTTP (`PB_ALLOW_PUBLIC_LIGHT_ADDRESSES`); off by
    * default, and the web interface cannot change it.
@@ -336,14 +346,15 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   registerUploadParsers(app, IMAGE_MEDIA_TYPES);
   registerUploadParsers(app, GCODE_MEDIA_TYPES, { multipart: false });
   const printWriteHosts = deps.printWriteHosts ?? null;
+  const writesAllowed = async (id: string) => {
+    if (printWriteHosts === null) return true;
+    const printer = await deps.printers.get(id);
+    return printer !== null && printWriteHosts.includes(new URL(printer.baseUrl).hostname);
+  };
   const printerFileService = new PrinterFileService({
     ...deps,
     adapters: (id) => deps.farm.adapter(id),
-    writesAllowed: async (id) => {
-      if (printWriteHosts === null) return true;
-      const printer = await deps.printers.get(id);
-      return printer !== null && printWriteHosts.includes(new URL(printer.baseUrl).hostname);
-    },
+    writesAllowed,
   });
   const uploadService = new UploadService({
     ...deps,
@@ -431,7 +442,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     orders: deps.orders,
     settingsRepository: deps.settings,
     hooks: deps.hooks,
-    running: NO_RUNNING_WORK,
+    running: deps.runs.toRunningWork(),
     bookStore: deps.bookStore,
     clock: deps.clock,
     onHookError,
@@ -440,7 +451,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     stock: deps.stock,
     plates: deps.plates,
     hooks: deps.hooks,
-    running: NO_RUNNING_WORK,
+    running: deps.runs.toRunningWork(),
     bookStore: deps.bookStore,
     onHookError,
   });
@@ -449,7 +460,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       repository: new CatalogInputRepository(deps.bookStore.database, deps.files),
       spoolman,
       farm: deps.farm,
-      running: NO_RUNNING_WORK,
+      running: deps.runs.toRunningWork(),
     }),
   });
   // Turning stock on lets open batches take free stock at once (plan R33).
@@ -491,6 +502,39 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   settingOverrideRoutes(app, { ...deps, settings });
   visitRoutes(app, { ...deps, settings, blocks, rounds });
   roundRoutes(app, { rounds, farm: deps.farm });
+  const tracker = new RunTracker({ ...deps, onHookError });
+  await tracker.start();
+  const printSchedule = deps.lightSchedule ?? timerScheduler;
+  const dispatcher = new MoonrakerDispatcher({
+    ...deps,
+    files: printerFileService,
+    schedule: printSchedule,
+    writesAllowed,
+    onHookError,
+  });
+  const power = await createFarmPower({ ...deps, sources: deps.powerSources, onHookError });
+  const printStarts = new PrinterStarts({
+    ...deps,
+    dispatcher,
+    power,
+    blocks,
+    schedule: printSchedule,
+    onHookError,
+  });
+  deps.onPrintStarts?.(printStarts);
+  printStartRoutes(app, {
+    ...deps,
+    printerFileService,
+    printStarts,
+    power,
+    blocks,
+    writesAllowed,
+  });
+  printRunRoutes(app, { ...deps, dispatcher, printStarts });
+  app.addHook('onClose', async () => {
+    await printStarts.stop();
+    await tracker.stop();
+  });
   await registerEvents(app, {
     ...deps,
     settings,

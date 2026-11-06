@@ -149,6 +149,15 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `lot_not_found` | 404 | No stock lot with that id. |
 | `version_not_found` | 404 | No plate version with that id. |
 | `print_writes_off` | 409 | This server may not write to that printer (`PB_PRINT_WRITE_HOSTS`). |
+| `other_profile`, `bed_too_small`, `too_many_tools`, `several_tools`, `no_file`, `waiting_upload`, `copy_mode` | 409 | That version cannot start on that printer (M2b spec 5.3). `several_tools` goes when spools per tool arrive. |
+| `offline`, `paused`, `heating`, `out_of_service` | 409 | That printer takes no start now. A printing printer answers `printing`. |
+| `start_in_progress` | 409 | The printer has a start under way or an open run. |
+| `needs_check`, `not_cleared` | 409 | A person settles the printer's check or clears its plate first (M2b spec 5.4). |
+| `print_blocked` | 409 | A print block is in force and the start did not ask to go through it. |
+| `override_needed` | 403 | The start asks for something that needs `prints.override` or `filaments.map`. |
+| `too_late` | 409 | The start reached `starting`; the print is the printer's now. |
+| `not_unclear` | 409 | The run is not an unclear start. |
+| `printer_has_run` | 409 | The printer has a run that has not reached `ended` or `unclear`, so it cannot be archived. |
 | `version_without_file` | 409 | The version has no marked file to put on a printer. |
 | `printer_file_in_use` | 409 | The printer has that file loaded and refused to replace it. |
 | `file_printing` | 409 | The printer prints that file now, so it is neither moved nor copied. |

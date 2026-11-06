@@ -1,0 +1,267 @@
+import type { NewRun } from '@plastic-barrel/db';
+import { type SeededCatalog, seedCatalog } from '@plastic-barrel/db/testing';
+import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { RunTracker } from './run-tracker.ts';
+import { createTestApp, type TestApp } from './test-app.ts';
+
+let t: TestApp;
+let sim: MoonrakerSim;
+let seeded: SeededCatalog;
+let luna: string;
+let versionId: string;
+
+const PATH = 'Cat Café/Wand handles x4 v1.gcode';
+
+async function until(what: string, check: () => boolean | Promise<boolean>): Promise<void> {
+  for (let i = 0; i < 300; i++) {
+    if (await check()) return;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  throw new Error(`Timed out waiting for ${what}`);
+}
+
+const stateOf = async (id: string) => (await t.runs.get(id))?.state;
+
+function newRun(change: Partial<NewRun> = {}): NewRun {
+  return {
+    printerId: luna,
+    printerName: 'Luna',
+    versionId,
+    source: 'manager',
+    startedBy: null,
+    path: PATH,
+    state: 'starting',
+    yields: { [seeded.parts.handle]: 4 },
+    allocation: [],
+    slots: [{ slot: 0, spoolId: '1', filamentId: '11', manual: null }],
+    overrides: { block: null, overBudget: false },
+    at: t.clock.now(),
+    ...change,
+  };
+}
+
+/** A job the printer runs, and a run already at its start. */
+async function runPrinting(change: Partial<NewRun> = {}): Promise<string> {
+  const run = await t.runs.create(newRun(change));
+  await t.hooks.runChanged.promise({ runId: run.id, printerId: luna });
+  sim.startPrint(change.path ?? PATH);
+  await until('the run to print', async () => (await stateOf(run.id)) === 'printing');
+  return run.id;
+}
+
+async function batchOf(name: string): Promise<{ orderId: string; batchId: string }> {
+  const created = await t.orders.create(
+    {
+      name,
+      priority: 1,
+      deadline: null,
+      target: { kind: 'part', partId: seeded.parts.handle, count: 4 },
+      batchSize: 4,
+      parts: [],
+    },
+    { userId: null },
+  );
+  return { orderId: created.order.id, batchId: created.order.batches[0]?.id ?? '' };
+}
+
+async function goodIn(batchId: string): Promise<number> {
+  const lots = await t.stock.lots({ batchId });
+  return lots.reduce((sum, lot) => sum + lot.count, 0);
+}
+
+beforeAll(async () => {
+  t = await createTestApp();
+  seeded = await seedCatalog(t.database.db, t.files);
+  const version = await t.database.db
+    .selectFrom('plate_versions')
+    .select('id')
+    .where('plate_id', '=', seeded.plates.handles)
+    .executeTakeFirstOrThrow();
+  versionId = version.id;
+  sim = await MoonrakerSim.start({
+    apiKey: 'cat-key',
+    spoolman: {
+      spools: [
+        {
+          id: 1,
+          filamentId: 11,
+          material: 'PLA',
+          colourHex: '000000',
+          remainingG: 900,
+          initialG: 1000,
+        },
+        {
+          id: 2,
+          filamentId: 12,
+          material: 'PLA',
+          colourHex: 'ff00ff',
+          remainingG: 500,
+          initialG: 1000,
+        },
+      ],
+      activeId: 1,
+    },
+  });
+  sim.files.put(PATH, new Uint8Array(4));
+  sim.files.put('calibration-cube.gcode', new Uint8Array(4));
+  const printer = await t.printers.create({
+    name: 'Luna',
+    adapter: 'moonraker',
+    baseUrl: sim.url,
+    apiKey: 'cat-key',
+  });
+  luna = printer.id;
+  await t.farm.reload(luna);
+  await until('Luna online', () => t.farm.view(luna)?.snapshot.klippy === 'ready');
+});
+
+afterEach(async () => {
+  // Every test leaves the printer free: its job over, its plate cleared, its run closed.
+  const open = await t.runs.open(luna);
+  if (open !== null) {
+    await t.runs.setState(open.id, 'ended', t.clock.now(), { outcome: 'error' });
+  }
+  sim.setKlippy('ready');
+  if (t.farm.view(luna)?.snapshot.job.state === 'printing') sim.finishPrint('cancelled');
+  await until('Luna done', () => t.farm.view(luna)?.snapshot.job.state !== 'printing');
+  await t.farm.clearPlates([luna]);
+});
+
+afterAll(async () => {
+  await t?.close();
+  await sim?.stop();
+});
+
+describe('the run tracker', () => {
+  it('a run follows its print to complete', async () => {
+    const id = await runPrinting();
+    sim.finishPrint('complete');
+    await until('the end', async () => (await stateOf(id)) === 'ended');
+    expect(await t.runs.get(id)).toMatchObject({ outcome: 'complete', reason: null });
+  });
+
+  it('raises run_changed as a run moves', async () => {
+    const heard: string[] = [];
+    t.hooks.runChanged.tapPromise('tracker-test', async ({ runId }) => {
+      heard.push(runId);
+    });
+    const id = await runPrinting();
+    expect(heard).toContain(id);
+  });
+
+  it('a cancel on the printer ends the run cancelled', async () => {
+    const id = await runPrinting();
+    sim.finishPrint('cancelled');
+    await until('the end', async () => (await stateOf(id)) === 'ended');
+    expect((await t.runs.get(id))?.outcome).toBe('cancelled');
+  });
+
+  it('klippy restarting says nothing until it is ready, then ends the run', async () => {
+    const id = await runPrinting();
+    sim.setKlippy('disconnected');
+    await until('Klipper away', () => t.farm.view(luna)?.snapshot.klippy !== 'ready');
+    expect(await stateOf(id)).toBe('printing');
+    sim.setStatus({ print_stats: { state: 'standby', filename: '' } });
+    sim.setKlippy('ready');
+    await until('the end', async () => (await stateOf(id)) === 'ended');
+    expect(await t.runs.get(id)).toMatchObject({
+      outcome: 'error',
+      reason: 'the printer stopped printing',
+    });
+  });
+
+  it('clearing the plate lands every part as good in its batch', async () => {
+    const { orderId, batchId } = await batchOf('Landing wands');
+    const id = await runPrinting({
+      allocation: [{ orderId, batchId, partId: seeded.parts.handle, count: 4 }],
+    });
+    sim.finishPrint('complete');
+    await until('the end', async () => (await stateOf(id)) === 'ended');
+    expect(await goodIn(batchId)).toBe(0);
+    await until('the plate waits', () => t.farm.view(luna)?.state === 'awaiting_clear');
+    await t.farm.clearPlates([luna]);
+    await until('the parts', async () => (await goodIn(batchId)) === 4);
+    expect((await t.runs.get(id))?.settledAt).not.toBeNull();
+    const lots = await t.stock.lots({ batchId });
+    expect(lots[0]?.filaments).toEqual({
+      [seeded.roles.handle]: { kind: 'filaments', filamentIds: ['11'] },
+    });
+  });
+
+  it('a second clear lands nothing more', async () => {
+    const { orderId, batchId } = await batchOf('Twice cleared wands');
+    const id = await runPrinting({
+      allocation: [{ orderId, batchId, partId: seeded.parts.handle, count: 4 }],
+    });
+    sim.finishPrint('complete');
+    await until('the end', async () => (await stateOf(id)) === 'ended');
+    await until('the plate waits', () => t.farm.view(luna)?.state === 'awaiting_clear');
+    await t.farm.clearPlates([luna]);
+    await until('the parts', async () => (await goodIn(batchId)) === 4);
+    await t.hooks.plateCleared.promise({ printerIds: [luna], by: null });
+    expect(await goodIn(batchId)).toBe(4);
+  });
+
+  it('a cancelled run lands nothing', async () => {
+    const { orderId, batchId } = await batchOf('Cancelled wands');
+    const id = await runPrinting({
+      allocation: [{ orderId, batchId, partId: seeded.parts.handle, count: 4 }],
+    });
+    sim.finishPrint('cancelled');
+    await until('the end', async () => (await stateOf(id)) === 'ended');
+    await t.hooks.plateCleared.promise({ printerIds: [luna], by: null });
+    expect(await goodIn(batchId)).toBe(0);
+    expect((await t.runs.get(id))?.settledAt).toBeNull();
+  });
+
+  it('clearing after a complete one-off run lands nothing and settles it', async () => {
+    const id = await runPrinting({
+      versionId: null,
+      yields: {},
+      path: 'calibration-cube.gcode',
+    });
+    sim.finishPrint('complete');
+    await until('the end', async () => (await stateOf(id)) === 'ended');
+    await t.hooks.plateCleared.promise({ printerIds: [luna], by: null });
+    expect((await t.runs.get(id))?.settledAt).not.toBeNull();
+  });
+
+  it('a spool change during the print is recorded with its time', async () => {
+    const id = await runPrinting();
+    t.clock.advance(60_000);
+    sim.setActiveSpool(2);
+    await until('the change', async () => ((await t.runs.get(id))?.spoolChanges.length ?? 0) > 0);
+    expect((await t.runs.get(id))?.spoolChanges).toEqual([
+      expect.objectContaining({ slot: 0, spoolId: '2', at: t.clock.now() }),
+    ]);
+    sim.setActiveSpool(1);
+    await until('the way back', async () => (await t.runs.get(id))?.spoolChanges.length === 2);
+  });
+
+  it('a restart ends a run that was pre-heating with "the manager restarted"', async () => {
+    const preheating = await t.runs.create(newRun({ state: 'preheating' }));
+    const restarted = new RunTracker({ ...t, onHookError: () => {} });
+    await restarted.start();
+    expect(await t.runs.get(preheating.id)).toMatchObject({
+      state: 'ended',
+      outcome: 'error',
+      reason: 'the manager restarted',
+    });
+    await restarted.stop();
+  });
+
+  it('a restart keeps following a printing run', async () => {
+    const id = await runPrinting();
+    const restarted = new RunTracker({ ...t, onHookError: () => {} });
+    await restarted.start();
+    expect(await stateOf(id)).toBe('printing');
+    await restarted.stop();
+  });
+
+  it('the job id is read once the run prints', async () => {
+    const id = await runPrinting();
+    await until('the job id', async () => (await t.runs.get(id))?.jobId !== null);
+    expect((await t.runs.get(id))?.jobId).toMatch(/^0+[0-9a-f]+$/);
+  });
+});

@@ -169,6 +169,10 @@ msgstr "{bed} °C"
 msgid "{bedMeasurements, plural, one {# bed measurement} other {# bed measurements}}"
 msgstr "{bedMeasurements, plural, one {# bed measurement} other {# bed measurements}}"
 
+#: src/features/printing/RunStatus.tsx
+msgid "{bedNow} / {bedTarget} °C"
+msgstr "{bedNow} / {bedTarget} °C"
+
 #: src/features/production/OrdersView.tsx
 msgid "{closed} of {total}"
 msgstr "{closed} of {total}"
@@ -290,6 +294,18 @@ msgstr "{count, plural, one {Not deleted: # printer uses this source. Give it an
 #: src/features/models/PrinterModelsView.tsx
 msgid "{count, plural, one {Used by # printer} other {Used by # printers}}"
 msgstr "{count, plural, one {Used by # printer} other {Used by # printers}}"
+
+#: src/features/printing/AllocationLines.tsx
+msgid "{count} × {name}"
+msgstr "{count} × {name}"
+
+#: src/features/printing/runText.ts
+msgid "{count} × {partName}: batch {batchNumber} of {orderName}"
+msgstr "{count} × {partName}: batch {batchNumber} of {orderName}"
+
+#: src/features/printing/runText.ts
+msgid "{count} × {partName}: free stock"
+msgstr "{count} × {partName}: free stock"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "{count} objects with the same name"
@@ -436,6 +452,10 @@ msgstr "{log, plural, one {# log entry} other {# log entries}}"
 msgid "{lotCount, plural, one {# stock lot} other {# stock lots}}"
 msgstr "{lotCount, plural, one {# stock lot} other {# stock lots}}"
 
+#: src/features/printing/StartDialog.tsx
+msgid "{material}, Spoolman №{id}"
+msgstr "{material}, Spoolman №{id}"
+
 #: src/app/ConnectionBanner.tsx
 msgid "{minutes, plural, one {# min ago} other {# min ago}}"
 msgstr "{minutes, plural, one {# min ago} other {# min ago}}"
@@ -493,6 +513,10 @@ msgstr "{name} leaves the farm. Its history stays, and you can restore it from t
 msgid "{name} settings"
 msgstr "{name} settings"
 
+#: src/features/printing/SpoolWarnings.tsx
+msgid "{name} will not count for {label}: the parts land in stock, not in it. Pick another batch above, or no order."
+msgstr "{name} will not count for {label}: the parts land in stock, not in it. Pick another batch above, or no order."
+
 #: src/features/blocks/BlockBanner.tsx
 msgid "{name} will not end before {note}."
 msgstr "{name} will not end before {note}."
@@ -500,6 +524,10 @@ msgstr "{name} will not end before {note}."
 #: src/features/blocks/BlockDialog.tsx
 msgid "{name} will not end in time: it ends at {ends}."
 msgstr "{name} will not end in time: it ends at {ends}."
+
+#: src/features/printing/RunHistory.tsx
+msgid "{name}, no plate"
+msgstr "{name}, no plate"
 
 #: src/features/files/UploadButton.tsx
 msgid "{name}: {why}"
@@ -600,6 +628,11 @@ msgstr "{plateName}, v{versionNumber}, imported"
 msgid "{plateName}, version {number}"
 msgstr "{plateName}, version {number}"
 
+#: src/features/printing/RunHistory.tsx
+#: src/features/printing/RunStatus.tsx
+msgid "{plateName}, version {versionNumber}"
+msgstr "{plateName}, version {versionNumber}"
+
 #: src/features/production/FilamentsView.tsx
 msgid "{plateVersions, plural, one {This profile is used by # plate version, on: {names}. Remove it from the plate first.} other {This profile is used by # plate versions, on: {names}. Remove it from the plates first.}}"
 msgstr "{plateVersions, plural, one {This profile is used by # plate version, on: {names}. Remove it from the plate first.} other {This profile is used by # plate versions, on: {names}. Remove it from the plates first.}}"
@@ -616,9 +649,65 @@ msgstr "{printerName} cannot be asked for its files right now."
 msgid "{printerName} did not send {name}."
 msgstr "{printerName} did not send {name}."
 
+#: src/features/printing/StartDialog.tsx
+msgid "{printerName} does not say which nozzle it is for."
+msgstr "{printerName} does not say which nozzle it is for."
+
+#: src/features/printing/refusals.ts
+msgid "{printerName} is heating for something else."
+msgstr "{printerName} is heating for something else."
+
+#: src/features/printing/CheckWindow.tsx
+msgid "{printerName} is not ready for a new print yet. Look at the bed on the camera, then confirm both."
+msgstr "{printerName} is not ready for a new print yet. Look at the bed on the camera, then confirm both."
+
+#: src/features/printing/refusals.ts
+msgid "{printerName} is offline."
+msgstr "{printerName} is offline."
+
+#: src/features/printing/refusals.ts
+msgid "{printerName} is out of service."
+msgstr "{printerName} is out of service."
+
+#: src/features/printing/refusals.ts
+msgid "{printerName} is paused."
+msgstr "{printerName} is paused."
+
+#: src/features/printing/refusals.ts
+msgid "{printerName} is printing."
+msgstr "{printerName} is printing."
+
+#: src/features/printing/refusals.ts
+msgid "{printerName} needs a check."
+msgstr "{printerName} needs a check."
+
+#: src/features/printing/refusals.ts
+msgid "{printerName} refused the start."
+msgstr "{printerName} refused the start."
+
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "{printerName} renames the file. Prints started from {printerName}’s screen with the old name will not find it. “Copy there” keeps the old file and puts a copy at the new path instead."
 msgstr "{printerName} renames the file. Prints started from {printerName}’s screen with the old name will not find it. “Copy there” keeps the old file and puts a copy at the new path instead."
+
+#: src/features/printing/StartDialog.tsx
+msgid "{printerName} says: nozzle {nozzle} mm, as {printerName} has."
+msgstr "{printerName} says: nozzle {nozzle} mm, as {printerName} has."
+
+#: src/features/printing/StartDialog.tsx
+msgid "{printerName} says: nozzle {nozzle} mm; its profile has {own} mm."
+msgstr "{printerName} says: nozzle {nozzle} mm; its profile has {own} mm."
+
+#: src/features/printing/StartDialog.tsx
+msgid "{printerName} says: nozzle {nozzle} mm."
+msgstr "{printerName} says: nozzle {nozzle} mm."
+
+#: src/features/printing/RunStatus.tsx
+msgid "{printerName} starts by itself when power is free."
+msgstr "{printerName} starts by itself when power is free."
+
+#: src/features/printing/StartOverrides.tsx
+msgid "{printerName} waits and starts by itself. You can cancel while it waits."
+msgstr "{printerName} waits and starts by itself. You can cancel while it waits."
 
 #: src/features/locations/LocationsPanel.tsx
 msgid "{printers, plural, one {# printer} other {# printers}}"
@@ -685,6 +774,14 @@ msgstr "{slicer}, through the {0} address, {when}"
 #: src/features/files/VersionFiles.tsx
 msgid "{slicer}, uploaded {when}"
 msgstr "{slicer}, uploaded {when}"
+
+#: src/features/printing/RunStatus.tsx
+msgid "{speed} MB/s, about {left} s left"
+msgstr "{speed} MB/s, about {left} s left"
+
+#: src/features/printing/SpoolWarnings.tsx
+msgid "{spoolName} is not linked to {profile}, the file’s profile."
+msgstr "{spoolName} is not linked to {profile}, the file’s profile."
 
 #: src/features/production/RulePreview.tsx
 #: src/features/settings/ExternalServices.tsx
@@ -773,6 +870,10 @@ msgstr "{versionCount, plural, one {# plate version} other {# plate versions}}"
 msgid "{waiting, plural, one {# needs you} other {# need you}}"
 msgstr "{waiting, plural, one {# needs you} other {# need you}}"
 
+#: src/features/printing/RunHistory.tsx
+msgid "{when}, {who}"
+msgstr "{when}, {who}"
+
 #: src/features/blocks/BlockBanner.tsx
 msgid "{where}, set by {by}. Nothing new starts."
 msgstr "{where}, set by {by}. Nothing new starts."
@@ -811,6 +912,10 @@ msgstr "<0>{0} is printing from spool #{1}.</0> It cannot be taken off until the
 #: src/features/spools/SpoolPicker.tsx
 msgid "<0>Spool #{0} is on {1} now.</0> To put it on {2} it has to come off {3}, which is left without a known filament. {4} is idle."
 msgstr "<0>Spool #{0} is on {1} now.</0> To put it on {2} it has to come off {3}, which is left without a known filament. {4} is idle."
+
+#: src/features/printing/StartDialog.tsx
+msgid "≈ {left} g left"
+msgstr "≈ {left} g left"
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "0: no pre-heat inside the block."
@@ -867,6 +972,10 @@ msgstr "A batch"
 msgid "A block stops new prints from starting. Running prints are never stopped."
 msgstr "A block stops new prints from starting. Running prints are never stopped."
 
+#: src/features/settings/FilesSettings.tsx
+msgid "A change applies to files sent from now on. Files already on printers keep their paths, and the manager still knows them."
+msgstr "A change applies to files sent from now on. Files already on printers keep their paths, and the manager still knows them."
+
 #: src/app/api.ts
 msgid "A colour of a part has no slot in this version."
 msgstr "A colour of a part has no slot in this version."
@@ -910,6 +1019,14 @@ msgstr "A drop-in lasts, min"
 #: src/features/production/FilamentsView.tsx
 msgid "A filament profile is a slicer preset as the sliced file names it, and it belongs to one printer profile: what is sliced for one printer does not suit another. The farm links each profile to the Spoolman filaments that may be loaded for it; the spool picker can extend the links."
 msgstr "A filament profile is a slicer preset as the sliced file names it, and it belongs to one printer profile: what is sliced for one printer does not suit another. The farm links each profile to the Spoolman filaments that may be loaded for it; the spool picker can extend the links."
+
+#: src/features/settings/FilesSettings.tsx
+msgid "A file less"
+msgstr "A file less"
+
+#: src/features/settings/FilesSettings.tsx
+msgid "A file more"
+msgstr "A file more"
 
 #. placeholder {0}: proposal.mismatch.sentThrough
 #: src/features/files/LinkFileDialog.tsx
@@ -984,6 +1101,14 @@ msgstr "A margin is extra parts printed against rejects: a percentage of the bat
 #: src/features/settings/BedLevelSettings.tsx
 msgid "A measurement goes ahead of the next plate once the last one is older than this, even if that delays the plate. It still needs every safety condition."
 msgstr "A measurement goes ahead of the next plate once the last one is older than this, even if that delays the plate. It still needs every safety condition."
+
+#: src/features/settings/FilesSettings.tsx
+msgid "A mebibyte less"
+msgstr "A mebibyte less"
+
+#: src/features/settings/FilesSettings.tsx
+msgid "A mebibyte more"
+msgstr "A mebibyte more"
 
 #: src/features/models/ModelDialog.tsx
 msgid "A millimetre deeper"
@@ -1073,6 +1198,10 @@ msgstr "A new version is kept only when a file changes. Older ones are deleted a
 msgid "A notification stops being current when, for example, the plate is cleared. Choose whether a channel leaves the messages it already sent or marks that line as closed. Telegram supports both."
 msgstr "A notification stops being current when, for example, the plate is cleared. Choose whether a channel leaves the messages it already sent or marks that line as closed. Telegram supports both."
 
+#: src/features/printing/StartDialog.tsx
+msgid "A one-off print: no plate and no parts. It shows in {printerName}’s history and nothing is copied into the manager."
+msgstr "A one-off print: no plate and no parts. It shows in {printerName}’s history and nothing is copied into the manager."
+
 #: src/features/production/BomEditor.tsx
 msgid "A part appears once in a product."
 msgstr "A part appears once in a product."
@@ -1132,6 +1261,18 @@ msgstr "A plate that runs out with nobody there is a last resort."
 msgid "A plate that uses this profile starts only after a person confirms the spool. Link filaments to let the scheduler decide."
 msgstr "A plate that uses this profile starts only after a person confirms the spool. Link filaments to let the scheduler decide."
 
+#: src/features/settings/FilesSettings.tsx
+msgid "A prefix is folders under gcodes, without a leading slash."
+msgstr "A prefix is folders under gcodes, without a leading slash."
+
+#: src/features/printing/refusals.ts
+msgid "A print block is in force on {printerName}."
+msgstr "A print block is in force on {printerName}."
+
+#: src/app/api.ts
+msgid "A print block is in force on this printer."
+msgstr "A print block is in force on this printer."
+
 #: src/app/api.ts
 msgid "A print block is set on this place. Lift it first."
 msgstr "A print block is set on this place. Lift it first."
@@ -1159,6 +1300,10 @@ msgstr "A print may continue on any filament when a spool runs out."
 #: src/features/blocks/BlockDialog.tsx
 msgid "A print may still run after it begins for, min"
 msgstr "A print may still run after it begins for, min"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "A print started over the power budget"
+msgstr "A print started over the power budget"
 
 #: src/features/settings/SettingLevels.tsx
 msgctxt "set for"
@@ -1252,6 +1397,10 @@ msgstr "A second less"
 msgid "A second more"
 msgstr "A second more"
 
+#: src/features/settings/FilesSettings.tsx
+msgid "A slash makes a folder. The manager adds .gcode."
+msgstr "A slash makes a folder. The manager adds .gcode."
+
 #: src/features/notifications/kinds.tsx
 msgid "a slicer the manager does not read"
 msgstr "a slicer the manager does not read"
@@ -1271,6 +1420,14 @@ msgstr "A source stays in its location; only printers there can use it."
 #: src/features/settings/SchedulerSettings.tsx
 msgid "A spool that will run out mid-print"
 msgstr "A spool that will run out mid-print"
+
+#: src/features/printing/refusals.ts
+msgid "A start is under way on {printerName}."
+msgstr "A start is under way on {printerName}."
+
+#: src/app/api.ts
+msgid "A start is under way on this printer."
+msgstr "A start is under way on this printer."
 
 #: src/features/notifications/kinds.tsx
 msgid "A stepper driver is overheating"
@@ -1324,6 +1481,10 @@ msgstr "A version is kept each time the file changes. Config files may hold secr
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "A warning appears when the printer’s computer or its control board gets hotter than this."
 msgstr "A warning appears when the printer’s computer or its control board gets hotter than this."
+
+#: src/features/printing/SpoolWarnings.tsx
+msgid "About {left} g left, the plate needs {needed} g: a spool change during the print."
+msgstr "About {left} g left, the plate needs {needed} g: a spool change during the print."
 
 #: src/features/settings/Personalisation.tsx
 msgid "Above the camera"
@@ -1571,6 +1732,10 @@ msgstr "Admins"
 msgid "Admins only"
 msgstr "Admins only"
 
+#: src/features/printing/StartOverrides.tsx
+msgid "Admins only; recorded on the print and in {printerName}’s log."
+msgstr "Admins only; recorded on the print and in {printerName}’s log."
+
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
 #: src/features/spools/SpoolFilters.tsx
@@ -1668,6 +1833,10 @@ msgstr "Another light already has this name."
 msgid "Another light here already has this name."
 msgstr "Another light here already has this name."
 
+#: src/features/printing/runText.ts
+msgid "another print replaced it"
+msgstr "another print replaced it"
+
 #: src/features/archive/RestoreDialog.tsx
 msgid "Another printer on the farm is called {refused}. Choose a new name."
 msgstr "Another printer on the farm is called {refused}. Choose a new name."
@@ -1687,6 +1856,10 @@ msgstr "Any colour"
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Any filament"
 msgstr "Any filament"
+
+#: src/features/settings/OwnSettingsFields.tsx
+msgid "Any letters"
+msgstr "Any letters"
 
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Any material"
@@ -1900,6 +2073,10 @@ msgstr "Badge on the tab icon"
 msgid "Basic colours"
 msgstr "Basic colours"
 
+#: src/features/printing/AllocationLines.tsx
+msgid "batch {batchNumber} of {orderName}"
+msgstr "batch {batchNumber} of {orderName}"
+
 #: src/features/production/OrderDetail.tsx
 msgid "Batch {number}"
 msgstr "Batch {number}"
@@ -1963,6 +2140,10 @@ msgstr "Bed measurements may run inside it"
 msgid "Bed pre-heat time (minutes)"
 msgstr "Bed pre-heat time (minutes)"
 
+#: src/features/printing/RunStatus.tsx
+msgid "Bed temperature"
+msgstr "Bed temperature"
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "Bed temperature, first layer, °C"
 msgstr "Bed temperature, first layer, °C"
@@ -1970,6 +2151,10 @@ msgstr "Bed temperature, first layer, °C"
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Before an order is forecast to miss its deadline. An order can set its own."
 msgstr "Before an order is forecast to miss its deadline. An order can set its own."
+
+#: src/features/printing/CheckWindow.tsx
+msgid "Before printing on {printerName}"
+msgstr "Before printing on {printerName}"
 
 #: src/features/settings/Personalisation.tsx
 msgid "Below the camera"
@@ -1994,6 +2179,10 @@ msgstr "blue"
 #: src/features/printer/lightColours.ts
 msgid "Blue"
 msgstr "Blue"
+
+#: src/features/printing/CheckWindow.tsx
+msgid "Both need permission to operate printers. The print goes on once both are done."
+msgstr "Both need permission to operate printers. The print goes on once both are done."
 
 #: src/features/production/StockHistory.tsx
 msgid "Boxed"
@@ -2061,6 +2250,10 @@ msgstr "Can go"
 #: src/features/models/ProfileDialog.tsx
 #: src/features/power/PowerSourcesPanel.tsx
 #: src/features/printer/SpoolCard.tsx
+#: src/features/printing/CheckWindow.tsx
+#: src/features/printing/PlatePicker.tsx
+#: src/features/printing/PrintOnPrinter.tsx
+#: src/features/printing/StartDialog.tsx
 #: src/features/production/AddKitsDialog.tsx
 #: src/features/production/CloseBatchDialog.tsx
 #: src/features/production/FilamentsView.tsx
@@ -2084,11 +2277,16 @@ msgstr "Cancel"
 msgid "Cancel order"
 msgstr "Cancel order"
 
+#: src/features/printing/RunStatus.tsx
+msgid "Cancel the start"
+msgstr "Cancel the start"
+
 #: src/features/production/OrderDetail.tsx
 msgid "Cancel this order?"
 msgstr "Cancel this order?"
 
 #: src/features/printer/panels.tsx
+#: src/features/printing/RunHistory.tsx
 msgid "Cancelled"
 msgstr "Cancelled"
 
@@ -2097,6 +2295,10 @@ msgstr "Cancelled"
 msgctxt "order state"
 msgid "Cancelled"
 msgstr "Cancelled"
+
+#: src/features/printing/runText.ts
+msgid "cancelled by a person"
+msgstr "cancelled by a person"
 
 #: src/features/production/PartDetail.tsx
 msgid "Cannot be deleted: used by {usedBy}. Archive it instead: it stays in the history and cannot be put into new products or orders."
@@ -2268,6 +2470,10 @@ msgstr "Check"
 msgid "checked"
 msgstr "checked"
 
+#: src/features/printing/CheckWindow.tsx
+msgid "Checked"
+msgstr "Checked"
+
 #: src/features/printer/panels.tsx
 #: src/features/walk/SlideActions.tsx
 msgid "Checked, ready to run"
@@ -2346,6 +2552,7 @@ msgstr "Clear the plate"
 
 #: src/features/farm/NeedsYou.tsx
 #: src/features/printer/panels.tsx
+#: src/features/printing/CheckWindow.tsx
 #: src/features/walk/SlideActions.tsx
 msgid "Cleared"
 msgstr "Cleared"
@@ -2407,6 +2614,7 @@ msgid "Clearing time per printer (seconds)"
 msgstr "Clearing time per printer (seconds)"
 
 #: src/features/files/UploadButton.tsx
+#: src/features/printing/PrintFlow.tsx
 #: src/features/walk/WalkScreen.tsx
 #: src/ui/Modal.tsx
 msgid "Close"
@@ -2940,6 +3148,10 @@ msgstr "Could not reach the server. Try again in a moment."
 msgid "Could not reach the server. Try again."
 msgstr "Could not reach the server. Try again."
 
+#: src/features/printing/PlatePicker.tsx
+msgid "Could not read the plates."
+msgstr "Could not read the plates."
+
 #: src/features/files/SlicerEndpoint.tsx
 msgid "Could not read the slicer address."
 msgstr "Could not read the slicer address."
@@ -2947,6 +3159,10 @@ msgstr "Could not read the slicer address."
 #: src/features/models/OrcaPicker.tsx
 msgid "Could not read what the import would do."
 msgstr "Could not read what the import would do."
+
+#: src/features/printing/StartDialog.tsx
+msgid "Could not read what this start needs."
+msgstr "Could not read what this start needs."
 
 #: src/features/files/SlicerEndpoint.tsx
 msgid "Could not replace the key."
@@ -3221,6 +3437,10 @@ msgstr "Deviation, mm"
 #: src/features/models/ModelDialog.tsx
 msgid "Diameter, mm"
 msgstr "Diameter, mm"
+
+#: src/features/printing/RunHistory.tsx
+msgid "Did not start"
+msgstr "Did not start"
 
 #: src/features/files/FilesNeedingAttention.tsx
 #: src/ui/unsavedChanges.tsx
@@ -3608,6 +3828,7 @@ msgid "Extra parts are not counted: {0}."
 msgstr "Extra parts are not counted: {0}."
 
 #: src/features/printer/panels.tsx
+#: src/features/printing/RunHistory.tsx
 msgid "Failed"
 msgstr "Failed"
 
@@ -3667,6 +3888,7 @@ msgstr "Fewer seconds"
 
 #: src/features/models/ModelDialog.tsx
 #: src/features/printer/SpoolCard.tsx
+#: src/features/printing/StartDialog.tsx
 #: src/features/production/FilamentsView.tsx
 msgid "Filament"
 msgstr "Filament"
@@ -3747,18 +3969,36 @@ msgstr "File"
 msgid "File attached"
 msgstr "File attached"
 
+#: src/features/settings/OwnSettingsFields.tsx
+msgid "File names"
+msgstr "File names"
+
+#: src/features/printing/RunStatus.tsx
+msgid "File sent"
+msgstr "File sent"
+
+#: src/features/settings/FilesSettings.tsx
+msgid "File settings"
+msgstr "File settings"
+
 #: src/features/production/PlateDetail.tsx
 msgid "File:"
 msgstr "File:"
 
 #: src/features/notifications/kinds.tsx
 #: src/features/printer/PrinterDetail.tsx
+#: src/features/settings/FarmSettingsView.tsx
 msgid "Files"
 msgstr "Files"
 
 #: src/features/files/PrinterFileBrowser.tsx
+#: src/features/printing/PlatePicker.tsx
 msgid "Files on {printerName}"
 msgstr "Files on {printerName}"
+
+#: src/features/settings/FilesSettings.tsx
+msgid "Files sent to printers at the same time"
+msgstr "Files sent to printers at the same time"
 
 #: src/features/files/FilesNeedingAttention.tsx
 msgid "Files that need attention"
@@ -3769,6 +4009,7 @@ msgid "Finish ahead of the deadline by, %"
 msgstr "Finish ahead of the deadline by, %"
 
 #: src/features/printer/panels.tsx
+#: src/features/printing/RunHistory.tsx
 msgid "Finished"
 msgstr "Finished"
 
@@ -3807,6 +4048,14 @@ msgstr "Floor"
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Folder"
 msgstr "Folder"
+
+#: src/features/settings/OwnSettingsFields.tsx
+msgid "Folders in front of every path; empty inherits."
+msgstr "Folders in front of every path; empty inherits."
+
+#: src/features/settings/FilesSettings.tsx
+msgid "Folders in front of every path. A model, profile or printer can set its own."
+msgstr "Folders in front of every path. A model, profile or printer can set its own."
 
 #: src/features/locations/LocationDialog.tsx
 msgid "Follow the farm’s time zone ({farmZone})"
@@ -4139,6 +4388,10 @@ msgstr "Give the token a name."
 msgid "Go now"
 msgstr "Go now"
 
+#: src/features/printing/CheckWindow.tsx
+msgid "Go on to print"
+msgstr "Go on to print"
+
 #: src/features/blocks/scope.ts
 msgid "Gone"
 msgstr "Gone"
@@ -4180,6 +4433,10 @@ msgstr "Hardened steel"
 msgid "Have"
 msgstr "Have"
 
+#: src/features/printing/RunStatus.tsx
+msgid "Heat the bed"
+msgstr "Heat the bed"
+
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Heated"
 msgstr "Heated"
@@ -4199,6 +4456,15 @@ msgstr "Heating"
 #: src/features/power/PowerSourcesPanel.tsx
 msgid "Heating now"
 msgstr "Heating now"
+
+#: src/features/printing/RunStatus.tsx
+#: src/features/printing/useOpenRuns.ts
+msgid "Heating the bed"
+msgstr "Heating the bed"
+
+#: src/features/printing/useOpenRuns.ts
+msgid "Heating the bed {now}/{target} °C"
+msgstr "Heating the bed {now}/{target} °C"
 
 #: src/features/models/ModelDialog.tsx
 msgid "Height, mm"
@@ -4292,6 +4558,10 @@ msgstr "How far a filament’s colour may be from a hex value in a colour rule o
 #: src/features/files/LinkFileDialog.tsx
 msgid "How it is fed"
 msgstr "How it is fed"
+
+#: src/features/settings/FilesSettings.tsx
+msgid "How it looks on a real plate"
+msgstr "How it looks on a real plate"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "How long a measurement stays current before the next controlled one is due."
@@ -4536,14 +4806,30 @@ msgstr "In your time zone."
 msgid "Inherit"
 msgstr "Inherit"
 
+#: src/features/settings/OwnSettingsFields.tsx
+msgid "Inherited: {inheritedNames}"
+msgstr "Inherited: {inheritedNames}"
+
 #: src/features/printer/BedLevelPanel.tsx
 msgctxt "bed measurement run"
 msgid "Interrupted"
 msgstr "Interrupted"
 
+#: src/features/printing/runText.ts
+msgid "it did not start"
+msgstr "it did not start"
+
+#: src/features/printing/RunStatus.tsx
+msgid "It did not start"
+msgstr "It did not start"
+
 #: src/features/blocks/BlockBanner.tsx
 msgid "It ends at {ends}; it must end by {limit}."
 msgstr "It ends at {ends}; it must end by {limit}."
+
+#: src/features/printing/RunStatus.tsx
+msgid "It is printing"
+msgstr "It is printing"
 
 #: src/features/access/RolesPanel.tsx
 msgid "It replaces its permissions with the defaults and clears its labels."
@@ -4650,6 +4936,10 @@ msgstr "Language"
 msgid "Large cards"
 msgstr "Large cards"
 
+#: src/features/settings/FilesSettings.tsx
+msgid "Largest file (MiB)"
+msgstr "Largest file (MiB)"
+
 #: src/features/settings/SwapTimeline.tsx
 msgid "Laser mice"
 msgstr "Laser mice"
@@ -4673,6 +4963,10 @@ msgstr "Last print"
 #: src/features/locations/LocationsPanel.tsx
 msgid "Last visit"
 msgstr "Last visit"
+
+#: src/features/settings/OwnSettingsFields.tsx
+msgid "Latin letters only"
+msgstr "Latin letters only"
 
 #: src/features/settings/texts.ts
 msgid "Leave as sent"
@@ -5248,6 +5542,10 @@ msgstr "Maintenance"
 msgid "Maintenance settings"
 msgstr "Maintenance settings"
 
+#: src/features/settings/FilesSettings.tsx
+msgid "Make a new version by itself when a re-sliced file matches its plate"
+msgstr "Make a new version by itself when a re-sliced file matches its plate"
+
 #: src/features/production/LinkFilamentsDialog.tsx
 #: src/features/spools/SpoolFilters.tsx
 msgid "Maker"
@@ -5630,6 +5928,10 @@ msgstr "Narrow screens: phones."
 msgid "Nearly empty: have a new spool ready."
 msgstr "Nearly empty: have a new spool ready."
 
+#: src/features/printing/AllocationLines.tsx
+msgid "Needs {left} more."
+msgstr "Needs {left} more."
+
 #: src/features/farm/PrinterTile.tsx
 #: src/features/farm/status.ts
 #: src/features/notifications/kinds.tsx
@@ -5652,6 +5954,10 @@ msgstr "Needs a check after a Klipper error"
 #: src/features/notifications/kinds.tsx
 msgid "Needs a check after an emergency stop"
 msgstr "Needs a check after an emergency stop"
+
+#: src/features/printing/CheckWindow.tsx
+msgid "Needs a check: {reason}"
+msgstr "Needs a check: {reason}"
 
 #: src/features/notifications/kinds.tsx
 msgid "Needs a check: back after a lost connection"
@@ -5715,6 +6021,10 @@ msgstr "New API key"
 #: src/features/production/PartColoursEditor.tsx
 msgid "New colour"
 msgstr "New colour"
+
+#: src/features/settings/FilesSettings.tsx
+msgid "New files"
+msgstr "New files"
 
 #: src/features/archive/RestoreDialog.tsx
 msgid "New name"
@@ -5875,6 +6185,10 @@ msgctxt "printer tile"
 msgid "No filament"
 msgstr "No filament"
 
+#: src/features/printing/StartDialog.tsx
+msgid "No filament known on {printerName}."
+msgstr "No filament known on {printerName}."
+
 #: src/features/production/LinkFilamentsDialog.tsx
 msgid "No filament matches the filters."
 msgstr "No filament matches the filters."
@@ -5947,6 +6261,10 @@ msgstr "No notifications about {name}."
 msgid "No notifications yet."
 msgstr "No notifications yet."
 
+#: src/features/printing/AllocationLines.tsx
+msgid "No order: to free stock"
+msgstr "No order: to free stock"
+
 #: src/features/production/ProductDetail.tsx
 msgid "No orders for this product yet."
 msgstr "No orders for this product yet."
@@ -5976,6 +6294,10 @@ msgstr "No part is archived."
 msgid "No part matches the search."
 msgstr "No part matches the search."
 
+#: src/features/printing/RunHistory.tsx
+msgid "no parts"
+msgstr "no parts"
+
 #: src/features/production/PartDetail.tsx
 msgid "No parts in stock."
 msgstr "No parts in stock."
@@ -5997,6 +6319,10 @@ msgstr "No parts yet."
 msgid "No parts yet. Add the first one: a part is one printed piece, like a wand handle."
 msgstr "No parts yet. Add the first one: a part is one printed piece, like a wand handle."
 
+#: src/features/settings/FilesSettings.tsx
+msgid "No path: the template cannot be saved."
+msgstr "No path: the template cannot be saved."
+
 #: src/features/printer/PrinterPhotoSection.tsx
 msgid "No photo yet. Upload one, or give the printer a profile whose model has a picture."
 msgstr "No photo yet. Upload one, or give the printer a profile whose model has a picture."
@@ -6008,6 +6334,10 @@ msgstr "No place"
 #: src/features/farm/FarmEdit.tsx
 msgid "No places yet. Add the racks, tables and floor spots of the farm."
 msgstr "No places yet. Add the racks, tables and floor spots of the farm."
+
+#: src/features/printing/PlatePicker.tsx
+msgid "No plate can print on {printerName} now."
+msgstr "No plate can print on {printerName} now."
 
 #: src/features/production/PlatesView.tsx
 msgid "No plate is archived."
@@ -6036,6 +6366,10 @@ msgstr "no pre-heat inside it"
 #: src/features/printer/panels.tsx
 msgid "No print since the printer connected."
 msgstr "No print since the printer connected."
+
+#: src/features/printing/PrintOnPrinter.tsx
+msgid "No printer has this plate’s profile."
+msgstr "No printer has this plate’s profile."
 
 #: src/features/rounds/NextRound.tsx
 msgid "No printer is ready for it yet"
@@ -6320,6 +6654,10 @@ msgstr "Nothing logged yet: no problems reported and no configuration changes."
 msgid "Nothing more is printed for it. Parts its open batches hold go back to free stock."
 msgstr "Nothing more is printed for it. Parts its open batches hold go back to free stock."
 
+#: src/features/printing/StartOverrides.tsx
+msgid "Nothing new starts there until then."
+msgstr "Nothing new starts there until then."
+
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Nothing on {printerName} changes. Each file then opens “Link the file” in turn."
 msgstr "Nothing on {printerName} changes. Each file then opens “Link the file” in turn."
@@ -6521,6 +6859,10 @@ msgstr "On"
 msgid "on {0}"
 msgstr "on {0}"
 
+#: src/features/printing/PlatePicker.tsx
+msgid "on {printerName} already"
+msgstr "on {printerName} already"
+
 #: src/features/settings/Personalisation.tsx
 msgid "On a computer"
 msgstr "On a computer"
@@ -6540,6 +6882,10 @@ msgstr "On printers as"
 #: src/features/settings/texts.ts
 msgid "On the disk"
 msgstr "On the disk"
+
+#: src/features/printing/RunStatus.tsx
+msgid "on the printer"
+msgstr "on the printer"
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "Once"
@@ -6671,6 +7017,10 @@ msgstr "Only a pin that can dim has brightness."
 #: src/features/settings/LightFields.tsx
 msgid "Only addresses in private networks: 10.x, 172.16-31.x, 192.168.x."
 msgstr "Only addresses in private networks: 10.x, 172.16-31.x, 192.168.x."
+
+#: src/features/printing/StartOverrides.tsx
+msgid "Only an admin can start through a print block. Ask one, or start later."
+msgstr "Only an admin can start through a print block. Ask one, or start later."
 
 #: src/app/api.ts
 msgid "Only an archived printer can be deleted. Archive it first."
@@ -6821,6 +7171,10 @@ msgstr "other printer profile"
 msgid "Other printers"
 msgstr "Other printers"
 
+#: src/features/printing/StartDialog.tsx
+msgid "Other spool"
+msgstr "Other spool"
+
 #: src/features/spools/SpoolPicker.tsx
 msgid "Other spools"
 msgstr "Other spools"
@@ -6906,6 +7260,10 @@ msgstr "Parts"
 msgid "Parts in one kit"
 msgstr "Parts in one kit"
 
+#: src/features/settings/FilesSettings.tsx
+msgid "Parts of the file settings"
+msgstr "Parts of the file settings"
+
 #: src/features/production/ProductsView.tsx
 msgid "Parts per kit"
 msgstr "Parts per kit"
@@ -6932,6 +7290,19 @@ msgstr "Past estimate by {hours} h {padded} min"
 #: src/features/farm/time.ts
 msgid "Past estimate by {minutes} min"
 msgstr "Past estimate by {minutes} min"
+
+#: src/features/settings/FilesSettings.tsx
+#: src/features/settings/OwnSettingsFields.tsx
+msgid "Path prefix"
+msgstr "Path prefix"
+
+#: src/features/settings/FilesSettings.tsx
+msgid "Path template"
+msgstr "Path template"
+
+#: src/features/settings/FilesSettings.tsx
+msgid "Paths on printers"
+msgstr "Paths on printers"
 
 #: src/features/production/OrderDetail.tsx
 msgid "Pause"
@@ -7131,6 +7502,7 @@ msgid "Plate: {name} ×{count}"
 msgstr "Plate: {name} ×{count}"
 
 #: src/app/Shell.tsx
+#: src/features/printing/PlatePicker.tsx
 #: src/features/production/PlateDetail.tsx
 #: src/features/production/PlatesView.tsx
 msgid "Plates"
@@ -7153,6 +7525,7 @@ msgid "Point at a day to see the hours. Click it to change them."
 msgstr "Point at a day to see the hours. Click it to change them."
 
 #: src/features/power/PrinterPower.tsx
+#: src/features/printing/RunStatus.tsx
 #: src/features/settings/FarmSettingsView.tsx
 msgid "Power"
 msgstr "Power"
@@ -7174,6 +7547,10 @@ msgstr "Power outage"
 #: src/features/power/PrinterPower.tsx
 msgid "Power source"
 msgstr "Power source"
+
+#: src/features/printing/StartOverrides.tsx
+msgid "Power: the {source} source has a free slot."
+msgstr "Power: the {source} source has a free slot."
 
 #: src/features/blocks/BlocksPage.tsx
 msgid "pre-heat {preheat} min before the end"
@@ -7203,6 +7580,26 @@ msgstr "Previous and next"
 #: src/features/walk/WalkButtons.tsx
 msgid "Previous printer: {name}"
 msgstr "Previous printer: {name}"
+
+#: src/features/printer/PrinterDetail.tsx
+msgid "Print"
+msgstr "Print"
+
+#: src/features/printing/StartDialog.tsx
+msgid "Print {name} once on {printerName}"
+msgstr "Print {name} once on {printerName}"
+
+#: src/features/printing/StartDialog.tsx
+msgid "Print {plateName} on {printerName}"
+msgstr "Print {plateName} on {printerName}"
+
+#: src/features/printing/StartOverrides.tsx
+msgid "Print block “{note}” is in force until {until}."
+msgstr "Print block “{note}” is in force until {until}."
+
+#: src/features/printing/StartOverrides.tsx
+msgid "Print block “{note}” is in force until someone lifts it."
+msgstr "Print block “{note}” is in force until someone lifts it."
 
 #: src/features/notifications/kinds.tsx
 msgid "Print block changed"
@@ -7252,6 +7649,15 @@ msgstr "Print in several colours"
 #: src/features/production/PartColoursEditor.tsx
 msgid "Print in several colours: {partName}"
 msgstr "Print in several colours: {partName}"
+
+#: src/features/printing/PlatePicker.tsx
+#: src/features/printing/PrintFlow.tsx
+msgid "Print on {printerName}"
+msgstr "Print on {printerName}"
+
+#: src/features/printing/PrintOnPrinter.tsx
+msgid "Print on which printer?"
+msgstr "Print on which printer?"
 
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Print once"
@@ -7385,9 +7791,17 @@ msgstr "Printers would stand outside the new size. Move them first."
 msgid "Printing"
 msgstr "Printing"
 
+#: src/features/printing/refusals.ts
+msgid "Printing from the manager is off for {printerName} on this server."
+msgstr "Printing from the manager is off for {printerName} on this server."
+
 #: src/app/api.ts
 msgid "Printing from the manager is off for this printer on this server."
 msgstr "Printing from the manager is off for this printer on this server."
+
+#: src/features/printing/runText.ts
+msgid "printing from the manager is off on this server"
+msgstr "printing from the manager is off on this server"
 
 #: src/features/schedule/ExceptionsList.tsx
 msgid "Prints avoid running out this day"
@@ -7400,6 +7814,10 @@ msgstr "Prints for the example batch"
 #: src/features/models/ModelDialog.tsx
 msgid "Prints from"
 msgstr "Prints from"
+
+#: src/features/printing/RunHistory.tsx
+msgid "Prints from the manager"
+msgstr "Prints from the manager"
 
 #: src/features/blocks/BlocksPage.tsx
 msgid "prints may run {overrun} min into it"
@@ -7618,6 +8036,10 @@ msgstr "Recent events"
 #: src/app/LiveIndicator.tsx
 msgid "reconnecting…"
 msgstr "reconnecting…"
+
+#: src/features/printing/StartOverrides.tsx
+msgid "Recorded on the print and in {printerName}’s log."
+msgstr "Recorded on the print and in {printerName}’s log."
 
 #: src/features/models/ModelDialog.tsx
 msgid "Rectangular"
@@ -7953,6 +8375,7 @@ msgstr "Same"
 #: src/features/schedule/PeopleSchedulesPage.tsx
 #: src/features/settings/ExternalServices.tsx
 #: src/features/settings/FeaturesForm.tsx
+#: src/features/settings/FilesSettings.tsx
 #: src/features/settings/SchedulerSettings.tsx
 #: src/ui/unsavedChanges.tsx
 msgid "Save"
@@ -8001,6 +8424,7 @@ msgstr "Save own settings"
 msgid "Save product"
 msgstr "Save product"
 
+#: src/features/printing/SpoolWarnings.tsx
 #: src/features/spools/SpoolPicker.tsx
 msgid "Save the link"
 msgstr "Save the link"
@@ -8098,6 +8522,10 @@ msgstr "Search parts"
 msgid "Search plates"
 msgstr "Search plates"
 
+#: src/features/printing/PlatePicker.tsx
+msgid "Search plates and files"
+msgstr "Search plates and files"
+
 #: src/features/production/FilamentsView.tsx
 msgid "Search profiles"
 msgstr "Search profiles"
@@ -8136,6 +8564,26 @@ msgstr "See the printer models"
 msgid "Send <0>{command}</0> to the farm’s bot by <1>{until}</1>."
 msgstr "Send <0>{command}</0> to the farm’s bot by <1>{until}</1>."
 
+#: src/features/printing/RunStatus.tsx
+msgid "Send the file"
+msgstr "Send the file"
+
+#: src/features/printing/useOpenRuns.ts
+msgid "Sending the file"
+msgstr "Sending the file"
+
+#: src/features/printing/useOpenRuns.ts
+msgid "Sending the file {percent}%"
+msgstr "Sending the file {percent}%"
+
+#: src/features/printing/RunStatus.tsx
+msgid "Sending the file to {printerName}"
+msgstr "Sending the file to {printerName}"
+
+#: src/features/settings/FilesSettings.tsx
+msgid "Sending to printers"
+msgstr "Sending to printers"
+
 #: src/features/printer/TemperatureChart.tsx
 msgid "Sensor"
 msgstr "Sensor"
@@ -8143,6 +8591,10 @@ msgstr "Sensor"
 #: src/features/printer/FilamentSensors.tsx
 msgid "Sensor off"
 msgstr "Sensor off"
+
+#: src/features/printing/RunStatus.tsx
+msgid "sent at {sentTime}"
+msgstr "sent at {sentTime}"
 
 #: src/features/files/describe.tsx
 msgid "Sent through the API by {who}, {when}"
@@ -8227,6 +8679,11 @@ msgstr "Setup"
 msgid "several colours"
 msgstr "several colours"
 
+#: src/app/api.ts
+#: src/features/printing/refusals.ts
+msgid "Several tools: from the next update."
+msgstr "Several tools: from the next update."
+
 #: src/ui/ColourChooser.tsx
 msgid "Shade"
 msgstr "Shade"
@@ -8234,6 +8691,10 @@ msgstr "Shade"
 #: src/features/blocks/BlocksPage.tsx
 msgid "Share of the plate’s duration, %"
 msgstr "Share of the plate’s duration, %"
+
+#: src/features/settings/FilesSettings.tsx
+msgid "Shared folder"
+msgstr "Shared folder"
 
 #: src/features/settings/LightsTab.tsx
 msgid "Shared lights"
@@ -8440,6 +8901,10 @@ msgstr "Some colour rules are not finished. Each one says what it misses."
 msgid "Some parts are over the required count:"
 msgstr "Some parts are over the required count:"
 
+#: src/features/settings/OwnSettingsFields.tsx
+msgid "Some printer screens show only Latin letters; the manager then spells the path in them."
+msgstr "Some printer screens show only Latin letters; the manager then spells the path in them."
+
 #: src/features/settings/LightSettingsFields.tsx
 msgid "Some printers switch their own light. Say who is in charge."
 msgstr "Some printers switch their own light. Say who is in charge."
@@ -8562,6 +9027,10 @@ msgstr "Spoolman refused the login or password, so the farm has read nothing fro
 msgid "Spoolman refused the login or password. The farm keeps working with the last list it got at {at}: {filamentCount} and {spoolCount}."
 msgstr "Spoolman refused the login or password. The farm keeps working with the last list it got at {at}: {filamentCount} and {spoolCount}."
 
+#: src/features/printing/SpoolWarnings.tsx
+msgid "Spoolman tends to count high; the filament sensor pauses {printerName} if it runs out."
+msgstr "Spoolman tends to count high; the filament sensor pauses {printerName} if it runs out."
+
 #: src/features/settings/ExternalServices.tsx
 msgid "Spoolman's http or https address. The farm only reads from it."
 msgstr "Spoolman's http or https address. The farm only reads from it."
@@ -8584,9 +9053,17 @@ msgstr "Staffed hours: {name}"
 msgid "Stainless steel"
 msgstr "Stainless steel"
 
+#: src/features/printing/RunStatus.tsx
+msgid "Start"
+msgstr "Start"
+
 #: src/features/access/permissions.ts
 msgid "start a print from the manager, with its batches and spool"
 msgstr "start a print from the manager, with its batches and spool"
+
+#: src/features/printing/StartOverrides.tsx
+msgid "Start anyway, during the block"
+msgstr "Start anyway, during the block"
 
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/OwnSettingsFields.tsx
@@ -8601,6 +9078,14 @@ msgstr "Start from"
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "Start mesh time (minutes)"
 msgstr "Start mesh time (minutes)"
+
+#: src/features/printing/StartOverrides.tsx
+msgid "Start now, over the limit"
+msgstr "Start now, over the limit"
+
+#: src/features/printing/StartDialog.tsx
+msgid "Start printing"
+msgstr "Start printing"
 
 #: src/features/access/permissions.ts
 msgid "Start prints"
@@ -8618,6 +9103,18 @@ msgstr "Start the URL with http:// or https://."
 msgid "start through a print block or over the power budget"
 msgstr "start through a print block or over the power budget"
 
+#: src/features/printing/StartDialog.tsx
+msgid "Start through the block"
+msgstr "Start through the block"
+
+#: src/features/printing/useOpenRuns.ts
+msgid "Start unclear"
+msgstr "Start unclear"
+
+#: src/features/printing/StartOverrides.tsx
+msgid "Start when power is free"
+msgstr "Start when power is free"
+
 #: src/features/access/RoleDialog.tsx
 msgid "Start with a letter; use a-z, 0-9 and _, up to 32 characters."
 msgstr "Start with a letter; use a-z, 0-9 and _, up to 32 characters."
@@ -8631,13 +9128,25 @@ msgstr "started"
 msgid "Started"
 msgstr "Started"
 
+#: src/features/printing/RunStatus.tsx
+msgid "started by {who}, {startedAt}"
+msgstr "started by {who}, {startedAt}"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "starting"
 msgstr "starting"
 
+#: src/features/printing/useOpenRuns.ts
+msgid "Starting"
+msgstr "Starting"
+
 #: src/features/schedule/QuickChange.tsx
 msgid "Starting at"
 msgstr "Starting at"
+
+#: src/features/printing/RunStatus.tsx
+msgid "Starting the print"
+msgstr "Starting the print"
 
 #: src/features/blocks/BlocksPage.tsx
 msgid "starts by itself after"
@@ -8995,6 +9504,10 @@ msgstr "That user no longer exists."
 msgid "That version of the file is no longer kept."
 msgstr "That version of the file is no longer kept."
 
+#: src/features/printing/StartOverrides.tsx
+msgid "The {source} source is full."
+msgstr "The {source} source is full."
+
 #: src/app/api.ts
 msgid "The admin role cannot be deleted, and its permissions cannot be changed."
 msgstr "The admin role cannot be deleted, and its permissions cannot be changed."
@@ -9006,6 +9519,10 @@ msgstr "The batch was not closed."
 #: src/features/farm/states.tsx
 msgid "The bed did not heat in time"
 msgstr "The bed did not heat in time"
+
+#: src/features/printing/runText.ts
+msgid "the bed did not reach {temperature} °C in {minutes} min"
+msgstr "the bed did not reach {temperature} °C in {minutes} min"
 
 #: src/features/models/ModelDialog.tsx
 msgid "The bed has a shaped outline from its source. Changing its size here makes it a plain rectangle or circle."
@@ -9156,6 +9673,10 @@ msgstr "The farm’s value: {value}"
 msgid "the filaments changed"
 msgstr "the filaments changed"
 
+#: src/features/printing/runText.ts
+msgid "the file changed on the printer"
+msgstr "the file changed on the printer"
+
 #: src/features/files/describe.tsx
 msgid "The file does not say which slicer made it."
 msgstr "The file does not say which slicer made it."
@@ -9208,6 +9729,10 @@ msgstr "The file’s thumbnail"
 msgid "The first print ends at <0>{clock}</0>"
 msgstr "The first print ends at <0>{clock}</0>"
 
+#: src/features/printing/RunStatus.tsx
+msgid "The heaters are off and the power slot is free again. No parts count for the batch. Print again once {printerName} is ready."
+msgstr "The heaters are off and the power slot is free again. No parts count for the batch. Print again once {printerName} is ready."
+
 #: src/features/settings/BedLevelSettings.tsx
 msgid "The height the head waits at over the centre of the bed while it soaks. A probe in the head warms as it does when printing."
 msgstr "The height the head waits at over the centre of the bed while it soaks. A probe in the head warms as it does when printing."
@@ -9255,6 +9780,10 @@ msgstr "The largest deviation of the bed that a controlled measurement allows. W
 msgid "The last batch takes what is left."
 msgstr "The last batch takes what is left."
 
+#: src/features/printing/CheckWindow.tsx
+msgid "The last print is still on the bed until someone clears it."
+msgstr "The last print is still on the bed until someone clears it."
+
 #: src/features/printer/LightControl.tsx
 msgid "The light did not change. Try again."
 msgstr "The light did not change. Try again."
@@ -9295,9 +9824,25 @@ msgstr "The longest time, in minutes, a printer may stand idle after a spool run
 msgid "The manager also checks every 30 seconds and corrects the light."
 msgstr "The manager also checks every 30 seconds and corrects the light."
 
+#: src/features/printing/StartDialog.tsx
+msgid "The manager cannot tell which printer this file was sliced for."
+msgstr "The manager cannot tell which printer this file was sliced for."
+
+#: src/features/printing/RunStatus.tsx
+msgid "The manager could not do that. Reload the page and try again."
+msgstr "The manager could not do that. Reload the page and try again."
+
+#: src/features/printing/CheckWindow.tsx
+msgid "The manager could not record that. Try again."
+msgstr "The manager could not record that. Try again."
+
 #: src/features/settings/lightTexts.ts
 msgid "The manager owns the light, so it is off when nobody looks."
 msgstr "The manager owns the light, so it is off when nobody looks."
+
+#: src/features/printing/runText.ts
+msgid "the manager restarted during the start"
+msgstr "the manager restarted during the start"
 
 #: src/features/settings/lightTexts.ts
 msgid "The manager turns on a light it finds off and off again afterwards, and leaves one the printer turned on."
@@ -9336,6 +9881,14 @@ msgstr "the objects changed"
 #: src/app/api.ts
 msgid "The objects do not match the file. Reload the file and try again."
 msgstr "The objects do not match the file. Reload the file and try again."
+
+#: src/features/printing/refusals.ts
+msgid "The objects of this file do not fit the bed of {printerName}."
+msgstr "The objects of this file do not fit the bed of {printerName}."
+
+#: src/app/api.ts
+msgid "The objects of this file do not fit this printer's bed."
+msgstr "The objects of this file do not fit this printer's bed."
 
 #: src/features/files/SlicerEndpoint.tsx
 msgid "The old key for {name} stops working at once. A slicer that still uses it gets refused until you paste the new one."
@@ -9405,6 +9958,10 @@ msgstr "The picture was not saved."
 msgid "The place’s printers follow this location’s clock and people."
 msgstr "The place’s printers follow this location’s clock and people."
 
+#: src/features/printing/refusals.ts
+msgid "The plate of {printerName} is not cleared."
+msgstr "The plate of {printerName} is not cleared."
+
 #: src/features/settings/SwapTimeline.tsx
 msgid "the plate that gets printed"
 msgstr "the plate that gets printed"
@@ -9420,6 +9977,10 @@ msgstr "The preview cannot say which filaments this rule accepts. Check the logi
 #: src/features/production/RulePreview.tsx
 msgid "The preview cannot say which filaments this rule accepts. You can still save the rule; the scheduler will not use it until Spoolman answers."
 msgstr "The preview cannot say which filaments this rule accepts. You can still save the rule; the scheduler will not use it until Spoolman answers."
+
+#: src/features/printing/RunStatus.tsx
+msgid "The print did not start"
+msgstr "The print did not start"
 
 #: src/features/printer/panels.tsx
 msgid "The print is done. Nothing starts here until the plate is cleared."
@@ -9454,6 +10015,10 @@ msgstr "The printer did not take the file. Try again in a moment."
 msgid "The printer gives no address for this camera."
 msgstr "The printer gives no address for this camera."
 
+#: src/app/api.ts
+msgid "The printer has a print that has not ended."
+msgstr "The printer has a print that has not ended."
+
 #: src/features/settings/LightFields.tsx
 msgid "The printer has no cameras. The light follows every camera it gets."
 msgstr "The printer has no cameras. The light follows every camera it gets."
@@ -9465,6 +10030,22 @@ msgstr "The printer has no known filament yet."
 #: src/app/api.ts
 msgid "The printer has this file loaded, so it stays as it is."
 msgstr "The printer has this file loaded, so it stays as it is."
+
+#: src/app/api.ts
+msgid "The printer is heating for something else."
+msgstr "The printer is heating for something else."
+
+#: src/app/api.ts
+msgid "The printer is offline."
+msgstr "The printer is offline."
+
+#: src/app/api.ts
+msgid "The printer is out of service."
+msgstr "The printer is out of service."
+
+#: src/app/api.ts
+msgid "The printer is paused."
+msgstr "The printer is paused."
 
 #: src/app/api.ts
 msgid "The printer is printing this file. Try again after the print."
@@ -9488,6 +10069,10 @@ msgid "The printer lists no configuration files."
 msgstr "The printer lists no configuration files."
 
 #: src/app/api.ts
+msgid "The printer needs a check first."
+msgstr "The printer needs a check first."
+
+#: src/app/api.ts
 msgid "The printer no longer has this camera. Reload the page."
 msgstr "The printer no longer has this camera. Reload the page."
 
@@ -9503,6 +10088,10 @@ msgstr "The printer reports what it can do once it is online."
 #: src/features/printer/HealthPanel.tsx
 msgid "The printer software warns about something"
 msgstr "The printer software warns about something"
+
+#: src/features/printing/runText.ts
+msgid "the printer stopped printing"
+msgstr "the printer stopped printing"
 
 #: src/features/notifications/kinds.tsx
 #: src/features/printer/HealthPanel.tsx
@@ -9524,6 +10113,10 @@ msgstr "the printer was removed"
 #: src/features/power/PrinterPower.tsx
 msgid "The printer’s location has no power sources, so the printer has no limit. Add them in Farm settings, on the Power tab."
 msgstr "The printer’s location has no power sources, so the printer has no limit. Add them in Farm settings, on the Power tab."
+
+#: src/app/api.ts
+msgid "The printer's plate is not cleared yet."
+msgstr "The printer's plate is not cleared yet."
 
 #: src/features/models/LightsBlock.tsx
 msgid "The printers that get this light from here will no longer have it."
@@ -9854,6 +10447,10 @@ msgstr "The server restarted"
 msgid "The server stopped unexpectedly"
 msgstr "The server stopped unexpectedly"
 
+#: src/features/printing/PlatePicker.tsx
+msgid "The server’s PB_PRINT_WRITE_HOSTS does not list it. Uploads, heating and starts are refused; everything else works."
+msgstr "The server’s PB_PRINT_WRITE_HOSTS does not list it. Uploads, heating and starts are refused; everything else works."
+
 #: src/features/settings/texts.ts
 msgid "The share of a plate’s duration, in percent, that must end before a print block starts, plus its overrun. The larger of this and the minimum margin applies."
 msgstr "The share of a plate’s duration, in percent, that must end before a print block starts, plus its overrun. The larger of this and the minimum margin applies."
@@ -9897,6 +10494,14 @@ msgstr "The spool was not taken."
 #: src/features/schedule/ExceptionsList.tsx
 msgid "The staffed hours do not count that day."
 msgstr "The staffed hours do not count that day."
+
+#: src/app/api.ts
+msgid "The start has gone too far to cancel."
+msgstr "The start has gone too far to cancel."
+
+#: src/features/printing/RunStatus.tsx
+msgid "The start was sent, then {printerName} stopped answering. Look at the camera: is it printing? If {printerName} reports the print, this clears by itself."
+msgstr "The start was sent, then {printerName} stopped answering. Look at the camera: is it printing? If {printerName} reports the print, this clears by itself."
 
 #: src/features/printer/HealthPanel.tsx
 msgid "The stepper driver of {subject} is overheating"
@@ -10044,6 +10649,32 @@ msgstr "This file is not waiting any more. Reload the page."
 msgid "This file is version {versionNumber} of “{plateName}” already."
 msgstr "This file is version {versionNumber} of “{plateName}” already."
 
+#: src/features/printing/refusals.ts
+msgid "This file needs more tools than {printerName} has."
+msgstr "This file needs more tools than {printerName} has."
+
+#: src/app/api.ts
+msgid "This file needs more tools than this printer has."
+msgstr "This file needs more tools than this printer has."
+
+#: src/app/api.ts
+#: src/features/printing/refusals.ts
+msgid "This file sets copy or mirror mode, which the manager does not start."
+msgstr "This file sets copy or mirror mode, which the manager does not start."
+
+#: src/app/api.ts
+#: src/features/printing/refusals.ts
+msgid "This file still waits for someone to link it."
+msgstr "This file still waits for someone to link it."
+
+#: src/features/printing/refusals.ts
+msgid "This file was sliced for another printer profile than {printerName}'s."
+msgstr "This file was sliced for another printer profile than {printerName}'s."
+
+#: src/app/api.ts
+msgid "This file was sliced for another printer profile."
+msgstr "This file was sliced for another printer profile."
+
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "This folder is empty."
 msgstr "This folder is empty."
@@ -10079,6 +10710,10 @@ msgstr "This form sets the profile’s value."
 #: src/features/settings/SettingLevels.tsx
 msgid "This form sets your own value."
 msgstr "This form sets your own value."
+
+#: src/features/settings/FilesSettings.tsx
+msgid "This gives no file name. Add {plateToken} or another token after the last slash."
+msgstr "This gives no file name. Add {plateToken} or another token after the last slash."
 
 #: src/app/api.ts
 msgid "This is a 3MF project. Slice it and upload the gcode."
@@ -10136,6 +10771,10 @@ msgstr "This part is archived. Restore it before you add it to a product."
 msgid "This permission no longer exists"
 msgstr "This permission no longer exists"
 
+#: src/features/printing/PrintFlow.tsx
+msgid "This plate cannot print on {printerName} now."
+msgstr "This plate cannot print on {printerName} now."
+
 #: src/app/api.ts
 msgid "This plate has versions. Archive it instead."
 msgstr "This plate has versions. Archive it instead."
@@ -10168,6 +10807,10 @@ msgstr "This printer profile has a slicer endpoint already. Replace its key inst
 msgid "This printer’s own lights, besides those of its model and its profile."
 msgstr "This printer’s own lights, besides those of its model and its profile."
 
+#: src/features/printer/PrinterPathLine.tsx
+msgid "This printer’s path for the newest plate"
+msgstr "This printer’s path for the newest plate"
+
 #: src/features/archive/DeleteArchivedDialog.tsx
 msgid "This removes:"
 msgstr "This removes:"
@@ -10189,8 +10832,21 @@ msgid "This spool is on another printer."
 msgstr "This spool is on another printer."
 
 #: src/app/api.ts
+msgid "This start is no longer unclear. Reload the page."
+msgstr "This start is no longer unclear. Reload the page."
+
+#: src/features/printing/SpoolWarnings.tsx
+msgid "This time only"
+msgstr "This time only"
+
+#: src/app/api.ts
 msgid "This version has no file for printers."
 msgstr "This version has no file for printers."
+
+#: src/app/api.ts
+#: src/features/printing/refusals.ts
+msgid "This version has no file to print."
+msgstr "This version has no file to print."
 
 #: src/app/api.ts
 msgid "This version has no such file."
@@ -10338,6 +10994,10 @@ msgstr "Turns on the camera light of the printers on each side of the one on scr
 #: src/features/archive/DeleteArchivedDialog.tsx
 msgid "Type {name} to confirm"
 msgstr "Type {name} to confirm"
+
+#: src/features/printing/RunHistory.tsx
+msgid "Under way"
+msgstr "Under way"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "unknown"
@@ -10638,6 +11298,16 @@ msgstr "Version {number}"
 msgid "Version {version} had {0} of them. This file has {count}."
 msgstr "Version {version} had {0} of them. This file has {count}."
 
+#: src/features/printing/PlatePicker.tsx
+#: src/features/printing/StartDialog.tsx
+msgid "version {versionNumber}, {grams} g"
+msgstr "version {versionNumber}, {grams} g"
+
+#: src/features/printing/PlatePicker.tsx
+#: src/features/printing/StartDialog.tsx
+msgid "version {versionNumber}, {time}, {grams} g"
+msgstr "version {versionNumber}, {time}, {grams} g"
+
 #: src/features/printer/ConfigHistory.tsx
 #: src/features/production/PlateDetail.tsx
 #: src/features/production/PlatesView.tsx
@@ -10675,6 +11345,15 @@ msgstr "waiting {hours} h {padded} min"
 #: src/features/farm/time.ts
 msgid "waiting {minutes} min"
 msgstr "waiting {minutes} min"
+
+#: src/features/printing/RunStatus.tsx
+msgid "Waiting for {printerName} to report the print. From here the print is {printerName}’s; stop it on the printer if you must."
+msgstr "Waiting for {printerName} to report the print. From here the print is {printerName}’s; stop it on the printer if you must."
+
+#: src/features/printing/RunStatus.tsx
+#: src/features/printing/useOpenRuns.ts
+msgid "Waiting for power"
+msgstr "Waiting for power"
 
 #: src/features/blocks/BlocksPage.tsx
 msgid "waits for your start after"
@@ -10716,6 +11395,10 @@ msgstr "Warn the owner ahead by, h"
 msgid "Was in {place}, {location}"
 msgstr "Was in {place}, {location}"
 
+#: src/features/printing/RunStatus.tsx
+msgid "We do not know whether {printerName} started"
+msgstr "We do not know whether {printerName} started"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "Webcam"
 msgstr "Webcam"
@@ -10727,6 +11410,10 @@ msgstr "Weekly"
 #: src/features/notifications/kinds.tsx
 msgid "Went offline"
 msgstr "Went offline"
+
+#: src/features/settings/FilesSettings.tsx
+msgid "What {customerToken} and {productToken} become when a plate belongs to several or none."
+msgstr "What {customerToken} and {productToken} become when a plate belongs to several or none."
 
 #: src/features/settings/texts.ts
 msgid "What comes first when a spool runs out. Product first counts the wait for a spool change as idle time like any other. Spool timing first puts a plate that would run out with nobody there to change the spool last."
@@ -10748,6 +11435,10 @@ msgstr "What it can do"
 #: src/features/production/CloseBatchDialog.tsx
 msgid "What it has goes into the box: {0}."
 msgstr "What it has goes into the box: {0}."
+
+#: src/features/printing/SpoolWarnings.tsx
+msgid "What to do with the link"
+msgstr "What to do with the link"
 
 #: src/features/production/OrderForm.tsx
 msgid "What to make"
@@ -10790,9 +11481,17 @@ msgstr "When the scheduler expects the plates to be cleared. Your visit, on the 
 msgid "When the top plate is not the cheapest"
 msgstr "When the top plate is not the cheapest"
 
+#: src/features/printing/StartOverrides.tsx
+msgid "When to start"
+msgstr "When to start"
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "Where"
 msgstr "Where"
+
+#: src/features/printing/AllocationLines.tsx
+msgid "Where {name} goes"
+msgstr "Where {name} goes"
 
 #: src/features/production/PartDetail.tsx
 msgid "Where it is used"
@@ -10806,9 +11505,17 @@ msgstr "Where new configuration backups are stored"
 msgid "Where new pictures are stored"
 msgstr "Where new pictures are stored"
 
+#: src/features/settings/FilesSettings.tsx
+msgid "Where sliced files are kept"
+msgstr "Where sliced files are kept"
+
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "where the manager puts its files"
 msgstr "where the manager puts its files"
+
+#: src/features/printing/AllocationLines.tsx
+msgid "Where the parts go"
+msgstr "Where the parts go"
 
 #: src/features/settings/Personalisation.tsx
 msgid "Where the previous and next buttons sit on the walk-through screen."
@@ -11010,6 +11717,11 @@ msgstr "You’re on your way"
 #: src/features/account/AccountView.tsx
 msgid "Your account"
 msgstr "Your account"
+
+#: src/app/api.ts
+#: src/features/printing/refusals.ts
+msgid "Your account may not do this."
+msgstr "Your account may not do this."
 
 #: src/app/api.ts
 msgid "Your session has ended. Sign in again."

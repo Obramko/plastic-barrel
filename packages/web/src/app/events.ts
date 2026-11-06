@@ -2,6 +2,12 @@ import { type Clock, systemClock } from '@plastic-barrel/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { UPLOADS_KEY } from '../features/files/queries.ts';
+import {
+  PRINT_RUNS_KEY,
+  PRINT_START_KEY,
+  UPLOAD_REPORTS_KEY,
+} from '../features/printing/queries.ts';
+import type { UploadReports } from '../features/printing/useOpenRuns.ts';
 import { ORDERS_KEY, PLATES_KEY, STOCK_KEY } from '../features/production/queries.ts';
 import type {
   ClearingHold,
@@ -66,6 +72,12 @@ export type EventMessage =
   | { type: 'order_changed'; orderId: string }
   | { type: 'stock_changed'; partId: string }
   | { type: 'upload_changed'; waiting: number }
+  | {
+      type: 'run_changed';
+      runId: string;
+      printerId: string | null;
+      upload?: { sentBytes: number; totalBytes: number };
+    }
   | { type: 'rounds'; forecast: RoundForecast }
   | { type: 'blocks'; blockId: string }
   | { type: 'block_warnings'; warnings: BlockWarning[] };
@@ -84,6 +96,7 @@ const TYPES = new Set<unknown>([
   'order_changed',
   'stock_changed',
   'upload_changed',
+  'run_changed',
   'rounds',
   'blocks',
   'block_warnings',
@@ -254,6 +267,20 @@ export function useEvents(options: UseEventsOptions = {}): LiveState {
           // A file came in, was linked or discarded: the list and the badge read again.
           void queryClient.invalidateQueries({ queryKey: UPLOADS_KEY });
           void queryClient.invalidateQueries({ queryKey: PLATES_KEY });
+        } else if (message.type === 'run_changed') {
+          const { upload, runId } = message;
+          if (upload === undefined) {
+            void queryClient.invalidateQueries({ queryKey: PRINT_RUNS_KEY });
+            void queryClient.invalidateQueries({ queryKey: PRINT_START_KEY });
+          } else {
+            queryClient.setQueryData<UploadReports>(UPLOAD_REPORTS_KEY, (reports) => ({
+              ...reports,
+              [runId]: [
+                ...(reports?.[runId] ?? []),
+                { sentBytes: upload.sentBytes, at: performance.now() },
+              ],
+            }));
+          }
         } else if (message.type === 'order_changed') {
           void queryClient.invalidateQueries({ queryKey: ORDERS_KEY });
         } else if (message.type === 'rounds') {

@@ -14,6 +14,7 @@ import {
 } from '@carbon/icons-react';
 import { useLingui } from '@lingui/react/macro';
 import type { PrinterView } from '../../app/api.ts';
+import { useRunStep } from '../printing/useOpenRuns.ts';
 import { coolingEnd, overrunS, pausedFilamentStuck, pausedWithoutFilament } from './attention.ts';
 import {
   type StateLook,
@@ -109,6 +110,7 @@ export function usePrinterStatus(): (printer: PrinterView, now: Date) => Printer
   const stateLook = useStateLook();
   const broken = useOutOfServiceLook();
   const checkReason = useCheckReason();
+  const runStep = useRunStep();
   return (printer, now) => {
     const key = legendKey(printer, now);
     const { progress, filename } = printer.snapshot.job;
@@ -129,7 +131,7 @@ export function usePrinterStatus(): (printer: PrinterView, now: Date) => Printer
     else if (key === 'overrun' && over !== null) {
       look = { label: time.pastEstimate(over), icon: Time, tone: 'text-check' };
     } else if (key === 'no_filament' || key === 'filament_stuck') look = stateLook('paused');
-    else look = printerLook(printer, now);
+    else look = runStep(printer) ?? printerLook(printer, now);
 
     let text = look.label;
     if (key === 'no_filament') text = t`Paused, no filament`;

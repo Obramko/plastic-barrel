@@ -28,6 +28,7 @@ import {
   createTestFiles,
   type SeededCatalog,
   seedCatalog,
+  seedRun,
   type TestDatabase,
   type TestFiles,
 } from './test-db.ts';
@@ -359,6 +360,7 @@ describe('the scheduler’s catalog input', () => {
   it('with stock off the demand counts no free stock', async () => {
     const settings = new SettingsRepository(test.db);
     await settings.setFarm({ stockFeature: 'off' }, clock.now());
+    await seedRun(test.db, '88888888-8888-4888-8888-888888888888');
     await stock.recordGoodParts(
       {
         runId: '88888888-8888-4888-8888-888888888888',

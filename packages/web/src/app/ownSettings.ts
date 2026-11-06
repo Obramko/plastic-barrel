@@ -39,6 +39,8 @@ export type OwnSettingKey =
   | 'hostTemperatureLimitC'
   | 'mcuTemperatureLimitC'
   | 'startCost'
+  | 'printerFileNamesUtf8'
+  | 'printerPathPrefix'
   | BedSettingKey
   | LightSettingKey;
 /** A model's, a profile's or a printer's own values; null inherits. */
@@ -58,6 +60,8 @@ export const OWN_SETTING_KEYS: readonly OwnSettingKey[] = [
   'hostTemperatureLimitC',
   'mcuTemperatureLimitC',
   'startCost',
+  'printerFileNamesUtf8',
+  'printerPathPrefix',
   ...BED_SETTING_KEYS,
   ...LIGHT_SETTING_KEYS,
 ];

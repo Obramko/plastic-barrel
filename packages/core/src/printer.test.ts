@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { PrinterView } from './hooks.ts';
 import {
   applySnapshot,
   canDispatch,
@@ -11,6 +12,7 @@ import {
   type PrinterRuntime,
   type PrinterSnapshot,
   plateInUse,
+  readyForCommand,
   type SightRegained,
   setMode,
   technicalState,
@@ -552,5 +554,74 @@ describe('canDispatch', () => {
       ],
     });
     expect(canDispatch(warm, connected)).toBe(false);
+  });
+});
+
+describe('readyForCommand', () => {
+  const bed = (target: number) => ({
+    id: 'heater_bed',
+    kind: 'bed' as const,
+    temperature: 40,
+    target,
+    power: 1,
+    maxPower: 1,
+  });
+  const view = (change: Partial<PrinterView>, snapshotChange: Partial<PrinterSnapshot> = {}) =>
+    ({
+      mode: 'manual',
+      needsCheck: null,
+      state: 'idle',
+      snapshot: snapshot(snapshotChange),
+      ...change,
+    }) as PrinterView;
+  const ours = new Map([['heater_bed', 60]]);
+
+  it('accepts an idle printer, in manual mode too', () => {
+    expect(readyForCommand(view({}), null)).toBe(true);
+    expect(readyForCommand(view({ mode: 'auto' }), null)).toBe(true);
+  });
+
+  it('accepts a printer heating to the farm’s own targets', () => {
+    expect(readyForCommand(view({ state: 'heating' }, { heaters: [bed(60)] }), ours)).toBe(true);
+  });
+
+  it('refuses one heating to another target', () => {
+    expect(readyForCommand(view({ state: 'heating' }, { heaters: [bed(70)] }), ours)).toBe(false);
+  });
+
+  it('refuses a printer heating when the farm set no target', () => {
+    expect(readyForCommand(view({ state: 'heating' }, { heaters: [bed(60)] }), null)).toBe(false);
+  });
+
+  it('refuses a printer that heats something else too', () => {
+    const extruder = {
+      id: 'extruder',
+      kind: 'extruder' as const,
+      temperature: 40,
+      target: 200,
+      power: 1,
+      maxPower: 1,
+    };
+    const heating = view({ state: 'heating' }, { heaters: [bed(60), extruder] });
+    expect(readyForCommand(heating, ours)).toBe(false);
+  });
+
+  it('refuses a print that is heating up', () => {
+    const job = {
+      state: 'printing' as const,
+      filename: 'a.gcode',
+      progress: 0,
+      printDurationS: 0,
+      estimatedTotalS: null,
+      pauseCause: null,
+    };
+    const printing = view({ state: 'heating' }, { heaters: [bed(60)], job });
+    expect(readyForCommand(printing, ours)).toBe(false);
+  });
+
+  it('refuses a printer out of service, needing a check or waiting for its plate', () => {
+    expect(readyForCommand(view({ mode: 'out_of_service' }), null)).toBe(false);
+    expect(readyForCommand(view({ needsCheck: { reason: 'restart' } }), null)).toBe(false);
+    expect(readyForCommand(view({ state: 'awaiting_clear' }), null)).toBe(false);
   });
 });
