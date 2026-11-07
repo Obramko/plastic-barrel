@@ -4,6 +4,7 @@ import type { FileStore, SettingsRepository, SlicerEndpointRepository } from '@p
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
+import { readRestOfUpload } from '../files.ts';
 import { ErrorBody } from '../schemas.ts';
 import type { UploadService } from '../uploads.ts';
 import { receiveGcode, sendGcodeError } from './uploads.ts';
@@ -44,8 +45,7 @@ export function slicerRoutes(
   }
 
   function refuse(reply: FastifyReply): FastifyReply {
-    // A refused upload may still be arriving: the connection is not kept for another request.
-    reply.header('Connection', 'close');
+    readRestOfUpload(reply);
     return reply
       .code(403)
       .send(fail('invalid_slicer_key', 'Wrong address or key for a slicer endpoint'));

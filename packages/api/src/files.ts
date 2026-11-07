@@ -207,12 +207,29 @@ export function receiveNamedUpload(
   });
 }
 
+/** How long the rest of a refused upload may take to arrive before the connection is dropped. */
+export const REFUSED_UPLOAD_READ_MS = 30_000;
+
 /**
- * Answers a failure of the file storage with its status and an error body. The upload may still be
- * arriving, so the connection is not kept for the next request.
+ * Call before answering a refused upload whose body may still be arriving. Its bytes are read and
+ * dropped, and the connection stays open for them. A proxy that passes the body on as it arrives
+ * (`proxy_request_buffering off`) answers 502 when a write fails before it has read the refusal, so
+ * the connection must not close under it, even though such a proxy asks for that with
+ * `Connection: close`: only `keep-alive` in the answer stops Node closing after it.
  */
+export function readRestOfUpload(reply: FastifyReply): void {
+  const { raw } = reply.request;
+  if (raw.complete) return;
+  reply.header('Connection', 'keep-alive');
+  const giveUp = setTimeout(() => raw.socket.destroy(), REFUSED_UPLOAD_READ_MS);
+  giveUp.unref();
+  raw.once('close', () => clearTimeout(giveUp));
+  raw.resume();
+}
+
+/** Answers a failure of the file storage with its status and an error body. */
 export function sendFileError(reply: FastifyReply, error: FileStorageError): FastifyReply {
-  if (error.code !== 'file_missing') reply.header('Connection', 'close');
+  if (error.code !== 'file_missing') readRestOfUpload(reply);
   return reply.code(STATUS[error.code]).send(fail(error.code, error.message));
 }
 
