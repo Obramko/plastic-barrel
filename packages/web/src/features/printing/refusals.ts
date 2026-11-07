@@ -10,7 +10,6 @@ export function useRefusalText(
     other_profile: t`This file was sliced for another printer profile than ${printerName}'s.`,
     bed_too_small: t`The objects of this file do not fit the bed of ${printerName}.`,
     too_many_tools: t`This file needs more tools than ${printerName} has.`,
-    several_tools: t`Several tools: from the next update.`,
     no_file: t`This version has no file to print.`,
     not_printable: t`This version has no file, print time or bed temperature.`,
     waiting_upload: t`This file still waits for someone to link it.`,

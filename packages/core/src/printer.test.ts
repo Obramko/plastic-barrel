@@ -42,6 +42,7 @@ function snapshot(overrides: Partial<PrinterSnapshot> = {}): PrinterSnapshot {
     filamentSensors: [],
     steppersEnabled: null,
     axisLimits: null,
+    activeTool: null,
     health: { host: null, drivers: [], softwareWarnings: [] },
     ...overrides,
   };

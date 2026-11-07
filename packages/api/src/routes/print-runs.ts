@@ -1,15 +1,28 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
+import {
+  type Clock,
+  callSafely,
+  type FarmHooks,
+  type FarmRuntime,
+  nextChangeSlot,
+} from '@plastic-barrel/core';
 import type { LabelledRun, PrintRunRepository } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import type { MoonrakerDispatcher } from '../dispatcher.ts';
 import { ErrorBody, fail } from '../errors.ts';
+import { type PauseChangeDeps, pauseChangeDetails } from '../pause-change.ts';
 import { type PrinterStarts, StartConflict } from '../print-start.ts';
+import { SpoolId, SpoolRefused, sendSpoolPut } from './spools.ts';
 
-interface PrintRunDeps {
+interface PrintRunDeps extends PauseChangeDeps {
   runs: PrintRunRepository;
   dispatcher: MoonrakerDispatcher;
   printStarts: PrinterStarts;
+  farm: FarmRuntime;
+  hooks: FarmHooks;
+  clock: Clock;
+  onHookError: (error: unknown, tap: string) => void;
 }
 
 const tags = ['print runs'];
@@ -70,6 +83,16 @@ const RunSchema = Type.Object({
       manual: Manual,
     }),
   ),
+  spoolChanges: Type.Array(
+    Type.Object({
+      slot: Type.Integer(),
+      at: DateTime,
+      spoolId: Nullable(Type.String()),
+      filamentId: Nullable(Type.String()),
+      manual: Manual,
+    }),
+    { description: 'The spools its slots changed to during the print, in order.' },
+  ),
   overrides: Type.Object({
     block: Nullable(Type.Object({ id: Type.String(), note: Type.String() })),
     overBudget: Type.Boolean(),
@@ -84,12 +107,39 @@ const RunSchema = Type.Object({
       { description: 'How far the file got, while the run is `uploading`.' },
     ),
   ),
+  changesPassed: Type.Integer({ description: 'Filament changes at a pause the print went past.' }),
+  pauseChange: Nullable(
+    Type.Object(
+      {
+        index: Type.Integer({ description: 'Which change, from 0.' }),
+        total: Type.Integer(),
+        toSlot: Type.Integer(),
+        profile: Nullable(
+          Type.Object({
+            id: Type.String({ format: 'uuid' }),
+            name: Type.String(),
+            material: Type.String(),
+          }),
+        ),
+        roles: Type.Array(Type.String(), { description: 'The colours of the parts it prints.' }),
+        grams: Nullable(Type.Number()),
+      },
+      {
+        description:
+          'The filament change the print waits at, with what to load (M2b spec 6.1); null at any other time, a runout included.',
+      },
+    ),
+  ),
 });
 
-function runOut(deps: PrintRunDeps, run: LabelledRun) {
+async function runOut(deps: PrintRunDeps, run: LabelledRun) {
   return {
     ...run,
-    spoolChanges: undefined,
+    pauseChange: await pauseChangeDetails(deps, run),
+    spoolChanges: run.spoolChanges.map((change) => ({
+      ...change,
+      at: change.at.toISOString(),
+    })),
     reachedAt: Object.fromEntries(
       Object.entries(run.reachedAt).map(([state, at]) => [state, at.toISOString()]),
     ),
@@ -112,9 +162,13 @@ export function printRunRoutes(app: FastifyInstance, deps: PrintRunDeps): void {
       schema: {
         tags,
         description:
-          'Print runs, newest first: those of a printer with `printerId`, or the runs not yet ended with `open=true`.',
+          'Print runs, newest first, narrowed by `printerId`, `versionId`, `plateId`, `orderId` and `batchId`; a run counts for an order or a batch when a line of its allocation does. `open=true` gives the runs not yet ended instead.',
         querystring: Type.Object({
           printerId: Type.Optional(Type.String({ format: 'uuid' })),
+          versionId: Type.Optional(Type.String({ format: 'uuid' })),
+          plateId: Type.Optional(Type.String({ format: 'uuid' })),
+          orderId: Type.Optional(Type.String({ format: 'uuid' })),
+          batchId: Type.Optional(Type.String({ format: 'uuid' })),
           open: Type.Optional(Type.Boolean()),
           limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 200 })),
         }),
@@ -122,16 +176,13 @@ export function printRunRoutes(app: FastifyInstance, deps: PrintRunDeps): void {
       },
     },
     async (request) => {
-      const { printerId, open, limit } = request.query;
+      const { open, limit, ...filter } = request.query;
       const runs =
         open === true
           ? await deps.runs.openRuns()
-          : await deps.runs.list({
-              limit: limit ?? 50,
-              ...(printerId === undefined ? {} : { printerId }),
-            });
+          : await deps.runs.list({ limit: limit ?? 50, ...filter });
       const labelled = await deps.runs.labelled(runs);
-      return labelled.map((run) => runOut(deps, run));
+      return Promise.all(labelled.map((run) => runOut(deps, run)));
     },
   );
 
@@ -152,6 +203,108 @@ export function printRunRoutes(app: FastifyInstance, deps: PrintRunDeps): void {
       const [labelled] = await deps.runs.labelled([run]);
       if (labelled === undefined) return reply.code(404).send(fail('not_found', 'No such run'));
       return runOut(deps, labelled);
+    },
+  );
+
+  api.post(
+    '/api/print-runs/:id/next-spool',
+    {
+      config: start,
+      schema: {
+        tags,
+        description:
+          'The spool for the slot a filament change leads to (M2b spec 6.1): it goes on the printer and into the run as a change of that slot. A second answer during the same pause replaces the first. `manual` records a filament entered by hand. 409 `not_at_change` when the print waits for no change; as `PUT /api/printers/{id}/filament` for a spool on another printer; 503 `spoolman_unreachable` when Spoolman cannot be asked.',
+        params: IdParams,
+        body: Type.Union([
+          Type.Object({
+            spoolId: SpoolId,
+            takeFromPrinterId: Type.Optional(Type.String({ format: 'uuid' })),
+          }),
+          Type.Object({
+            manual: Type.Object({
+              material: Type.String({ minLength: 1, maxLength: 40 }),
+              colour: Type.String({ minLength: 1, maxLength: 40 }),
+              remainingG: Nullable(Type.Number({ minimum: 0 })),
+              initialG: Type.Optional(Nullable(Type.Number({ minimum: 0 }))),
+            }),
+          }),
+        ]),
+        response: { 204: Type.Null(), 404: ErrorBody, 409: SpoolRefused, 503: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const { farm, runs, plates, clock } = deps;
+      const run = await runs.get(request.params.id);
+      if (run === null) return reply.code(404).send(fail('not_found', 'No such run'));
+      const version = run.versionId === null ? null : await plates.version(run.versionId);
+      if (!run.atChange || run.state !== 'paused' || run.printerId === null || version === null) {
+        return reply
+          .code(409)
+          .send(fail('not_at_change', 'The print waits for no filament change'));
+      }
+      const { body } = request;
+      const now = clock.now();
+      const slot = nextChangeSlot(run, version);
+      if ('manual' in body) {
+        const manual = {
+          material: body.manual.material,
+          colour: body.manual.colour,
+          remainingG: body.manual.remainingG,
+          initialG: body.manual.initialG ?? null,
+        };
+        const view = await farm.changeFilament(run.printerId, manual);
+        if (view === null) return reply.code(404).send(fail('not_found', 'No such printer'));
+        const change = { slot, at: now, spoolId: null, filamentId: null, manual };
+        await runs.pickForChange(run.id, change, run.reachedAt.paused ?? now);
+      } else {
+        const put = await farm.setSpool(run.printerId, body.spoolId, body.takeFromPrinterId);
+        if (put === null) return reply.code(404).send(fail('not_found', 'No such printer'));
+        if (!put.ok) return sendSpoolPut(reply, put);
+        const change = {
+          slot,
+          at: now,
+          spoolId: body.spoolId,
+          filamentId: put.view.spool?.id === body.spoolId ? put.view.spool.filamentId : null,
+          manual: null,
+        };
+        await runs.pickForChange(run.id, change, run.reachedAt.paused ?? now);
+      }
+      await callSafely(
+        deps.hooks.runChanged,
+        { runId: run.id, printerId: run.printerId },
+        deps.onHookError,
+      );
+      return reply.code(204).send(null);
+    },
+  );
+
+  api.post(
+    '/api/print-runs/:id/not-a-change',
+    {
+      config: start,
+      schema: {
+        tags,
+        description:
+          'A person says the print’s pause is no filament change (M2b spec 6.1), such as a pause to look at it: the run stops asking for filament and the change stays ahead. 409 `not_at_change` when it waits for no change.',
+        params: IdParams,
+        response: { 204: Type.Null(), 404: ErrorBody, 409: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const run = await deps.runs.get(request.params.id);
+      if (run === null) return reply.code(404).send(fail('not_found', 'No such run'));
+      if (!run.atChange || run.state !== 'paused') {
+        return reply
+          .code(409)
+          .send(fail('not_at_change', 'The print waits for no filament change'));
+      }
+      await deps.runs.declineChange(run.id);
+      await callSafely(
+        deps.hooks.runChanged,
+        { runId: run.id, printerId: run.printerId },
+        deps.onHookError,
+      );
+      return reply.code(204).send(null);
     },
   );
 

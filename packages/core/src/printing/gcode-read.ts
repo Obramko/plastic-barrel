@@ -20,8 +20,11 @@ export interface GcodeAnalysis {
     firstLayerBedC: number | null;
     feed: SlotFeed;
   }>;
-  /** One entry per change at a pause, in file order; `share` from the last M73 before it (R3). */
-  pauseChanges: Array<{ toSlot: number | null; share: number | null }>;
+  /**
+   * One entry per change at a pause, in file order: `share` from the last M73 before it (R3),
+   * `position` the share of the file before it, as Klipper counts `virtual_sdcard.progress`.
+   */
+  pauseChanges: Array<{ toSlot: number | null; share: number | null; position: number | null }>;
   objects: Array<{ name: string; outline: Array<[number, number]> | null }>;
   idexMode: 'copy' | 'mirror' | null;
   /** The largest PNG or JPG thumbnail. */
@@ -49,6 +52,8 @@ interface Change {
   order: number;
   share: number | null;
   toSlot: number | null;
+  /** How much of the file came before and with its line, in characters. */
+  read: number;
 }
 
 /** Splits a list value on `,` or `;`, keeping quoted items whole. */
@@ -158,6 +163,8 @@ export function createGcodeReader(): { line(text: string): void; finish(): Gcode
   /** Commands since the last `T<n>`: the next tool change tells which slot a change went to. */
   let awaiting: Change[] = [];
   let order = 0;
+  /** Characters read so far; a file is ASCII but for a few comments, so bytes are near enough. */
+  let read = 0;
   let thumb: {
     width: number;
     height: number;
@@ -262,7 +269,7 @@ export function createGcodeReader(): { line(text: string): void; finish(): Gcode
       commands.set(first, seen);
     }
     if (seen.length < MAX_COMMAND_LINES) {
-      const change: Change = { order: order++, share, toSlot: null };
+      const change: Change = { order: order++, share, toSlot: null, read };
       seen.push(change);
       awaiting.push(change);
       if (awaiting.length > MAX_AWAITING) awaiting.shift();
@@ -271,6 +278,7 @@ export function createGcodeReader(): { line(text: string): void; finish(): Gcode
 
   return {
     line(text) {
+      read += text.length + 1;
       const line = text.trimStart();
       const first = line[0];
       // Moves are most of a file and say nothing the reader keeps.
@@ -290,7 +298,11 @@ export function createGcodeReader(): { line(text: string): void; finish(): Gcode
       ]
         .flatMap((name) => commands.get(name) ?? [])
         .sort((a, b) => a.order - b.order)
-        .map(({ toSlot, share }) => ({ toSlot, share }));
+        .map(({ toSlot, share, read: before }) => ({
+          toSlot,
+          share,
+          position: read === 0 ? null : before / read,
+        }));
       const base: GcodeAnalysis = {
         slicer: { family, name: slicerName, version: slicerVersion },
         printTimeS: null,

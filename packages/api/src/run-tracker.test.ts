@@ -264,4 +264,125 @@ describe('the run tracker', () => {
     await until('the job id', async () => (await t.runs.get(id))?.jobId !== null);
     expect((await t.runs.get(id))?.jobId).toMatch(/^0+[0-9a-f]+$/);
   });
+
+  describe('a print the manager did not start', () => {
+    const ownRun = () => t.runs.open(luna);
+    const OTHER_PATH = 'Wand handles x4 renamed.gcode';
+    let sha256: string;
+
+    /** The record of `PATH` as the printer lists the file now. */
+    async function recordPath(version = versionId): Promise<void> {
+      const entries = await t.farm.adapter(luna)?.gcodeDirectory?.('Cat Café');
+      const entry = entries?.find((candidate) => candidate.path === PATH);
+      if (entry === undefined) throw new Error('The file is not listed');
+      await t.printerFiles.record(
+        luna,
+        {
+          path: PATH,
+          versionId: version,
+          plateId: seeded.plates.handles,
+          sha256,
+          sizeBytes: entry.sizeBytes,
+          modifiedAt: entry.modifiedAt,
+          origin: 'uploaded',
+        },
+        t.clock.now(),
+      );
+    }
+
+    beforeAll(async () => {
+      sha256 = (await t.plateFiles.files(versionId)).marked ?? 'a'.repeat(64);
+      sim.files.put(OTHER_PATH, new Uint8Array(4));
+    });
+
+    it('a recorded file started on the printer’s screen is a printer run', async () => {
+      await recordPath();
+      sim.startPrint(PATH);
+      await until('the run', async () => (await ownRun()) !== null);
+      expect(await ownRun()).toMatchObject({
+        source: 'printer',
+        versionId,
+        path: PATH,
+        startedBy: null,
+        state: 'printing',
+        allocation: [],
+        yields: { [seeded.parts.handle]: 4 },
+      });
+    });
+
+    it('its parts go to free stock when the plate is cleared', async () => {
+      await recordPath();
+      sim.startPrint(PATH);
+      await until('the run', async () => (await ownRun()) !== null);
+      const id = (await ownRun())?.id ?? '';
+      sim.finishPrint('complete');
+      await until('the end', async () => (await stateOf(id)) === 'ended');
+      const before = await t.database.db
+        .selectFrom('stock_movements')
+        .select('run_id')
+        .where('run_id', '=', id)
+        .execute();
+      expect(before).toEqual([]);
+      await t.hooks.plateCleared.promise({ printerIds: [luna], by: null });
+      await until('the parts', async () => (await t.runs.get(id))?.settledAt !== null);
+      const moved = await t.database.db
+        .selectFrom('stock_movements')
+        .selectAll()
+        .where('run_id', '=', id)
+        .execute();
+      expect(moved.length).toBeGreaterThan(0);
+    });
+
+    it('a recorded path whose file changed is not that version', async () => {
+      await recordPath();
+      sim.files.put(PATH, new Uint8Array(9));
+      sim.startPrint(PATH);
+      await until('the run', async () => (await ownRun()) !== null);
+      expect(await ownRun()).toMatchObject({ source: 'external', versionId: null });
+    });
+
+    it('a person’s own file is external', async () => {
+      sim.startPrint('calibration-cube.gcode');
+      await until('the run', async () => (await ownRun()) !== null);
+      expect(await ownRun()).toMatchObject({
+        source: 'external',
+        versionId: null,
+        yields: {},
+        path: 'calibration-cube.gcode',
+      });
+    });
+
+    it('a renamed copy of two slots gets a row for each', async () => {
+      const plate = await t.plates.get(seeded.plates.mice);
+      const twoSlots = plate?.versions.find((version) => version.slots.length === 2);
+      sim.startPrint(OTHER_PATH);
+      await until('the run', async () => (await ownRun()) !== null);
+      sim.emitConsole(`// action:plastic_barrel_version ${twoSlots?.id}`);
+      await until('the version', async () => (await ownRun())?.versionId === twoSlots?.id);
+      expect((await ownRun())?.slots.map((slot) => slot.slot)).toEqual([0, 1]);
+    });
+
+    it('the marker identifies a renamed copy', async () => {
+      sim.startPrint(OTHER_PATH);
+      await until('the run', async () => (await ownRun()) !== null);
+      sim.emitConsole(`// action:plastic_barrel_version ${versionId}`);
+      await until('the version', async () => (await ownRun())?.versionId === versionId);
+      expect(await ownRun()).toMatchObject({
+        source: 'printer',
+        yields: { [seeded.parts.handle]: 4 },
+      });
+    });
+
+    it('a print found with a version of two slots records the second as unknown', async () => {
+      const plate = await t.plates.get(seeded.plates.mice);
+      const twoSlots = plate?.versions.find((version) => version.slots.length === 2);
+      await recordPath(twoSlots?.id);
+      sim.startPrint(PATH);
+      await until('the run', async () => (await ownRun()) !== null);
+      expect((await ownRun())?.slots).toEqual([
+        { slot: 0, spoolId: '1', filamentId: expect.anything(), manual: null },
+        { slot: 1, spoolId: null, filamentId: null, manual: null },
+      ]);
+    });
+  });
 });

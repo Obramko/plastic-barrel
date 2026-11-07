@@ -26,6 +26,25 @@ export function useRunReason(): (reason: string) => string {
   };
 }
 
+/** What to load at a filament change: "Load Cat PLA Pink for ears". */
+export function useLoadText(): (change: NonNullable<PrintRun['pauseChange']>) => string {
+  const { t } = useLingui();
+  return ({ profile, roles, toSlot }) => {
+    const what = profile?.name ?? t`filament ${toSlot + 1}`;
+    const colours = roles.join(', ');
+    return roles.length === 0 ? t`Load ${what}` : t`Load ${what} for ${colours}`;
+  };
+}
+
+/** The same in few words, for a tile: "Cat PLA Pink: ears". */
+export function useLoadShort(): (change: NonNullable<PrintRun['pauseChange']>) => string {
+  const { t } = useLingui();
+  return ({ profile, roles, toSlot }) => {
+    const what = profile?.name ?? t`filament ${toSlot + 1}`;
+    return roles.length === 0 ? what : `${what}: ${roles.join(', ')}`;
+  };
+}
+
 /** "4 × Wand handle: batch 2 of Cat wands", or to free stock. */
 export function useLineText(): (line: PrintRun['allocation'][number]) => string {
   const { t } = useLingui();

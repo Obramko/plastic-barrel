@@ -80,6 +80,12 @@ msgstr "{0, plural, one {Версія {mappingList} це вказує.} few {В�
 msgid "{0, plural, other {Show # more}}"
 msgstr "{0, plural, one {Показати ще #} few {Показати ще #} many {Показати ще #} other {Показати ще #}}"
 
+#. placeholder {0}: manual?.material
+#. placeholder {1}: manual?.colour
+#: src/features/printing/PauseChange.tsx
+msgid "{0} {1} is recorded for this colour."
+msgstr "{0} {1} записано для цього кольору."
+
 #. placeholder {0}: profile.name
 #. placeholder {1}: selected.filament.name
 #: src/features/spools/SpoolPicker.tsx
@@ -155,6 +161,11 @@ msgstr "{0}, по ядрах {1}"
 #: src/features/farm/PrinterCards.tsx
 msgid "{0}: {1}"
 msgstr "{0}: {1}"
+
+#. placeholder {0}: plate.name
+#: src/features/printing/PrintForBatch.tsx
+msgid "{0}: gives {gives} of what the batch lacks"
+msgstr "{0}: дає {gives} з потрібного партії"
 
 #: src/features/production/PartsView.tsx
 msgid "{active, plural, one {# part} other {# parts}}"
@@ -254,6 +265,10 @@ msgstr "{count, plural, one {# нове} few {# нові} many {# нових} ot
 #: src/features/printing/PlatePicker.tsx
 msgid "{count, plural, one {# plate} other {# plates}}"
 msgstr "{count, plural, one {# плита} few {# плити} many {# плит} other {# плити}}"
+
+#: src/features/printing/RunHistory.tsx
+msgid "{count, plural, one {# print for this batch} other {# prints for this batch}}"
+msgstr "{count, plural, one {# друк для цієї партії} few {# друки для цієї партії} many {# друків для цієї партії} other {# друку для цієї партії}}"
 
 #: src/app/PrintersBadge.tsx
 msgid "{count, plural, one {# printer needs attention} other {# printers need attention}}"
@@ -554,6 +569,10 @@ msgstr "{lotCount, plural, one {# пачці на складі} few {# пачк�
 msgid "{material}, Spoolman №{id}"
 msgstr "{material}, Spoolman №{id}"
 
+#: src/features/printing/ToolSpools.tsx
+msgid "{material}, Spoolman №{spoolId}"
+msgstr "{material}, Spoolman №{spoolId}"
+
 #: src/app/ConnectionBanner.tsx
 msgid "{minutes, plural, one {# min ago} other {# min ago}}"
 msgstr "{minutes, plural, one {# хв тому} few {# хв тому} many {# хв тому} other {# хв тому}}"
@@ -638,6 +657,10 @@ msgstr "{name} не закінчить до «{note}»."
 #: src/features/blocks/BlockDialog.tsx
 msgid "{name} will not end in time: it ends at {ends}."
 msgstr "{name} не встигне: закінчує о {ends}."
+
+#: src/features/printing/ToolSpools.tsx
+msgid "{name}, colour of the part: {colours}"
+msgstr "{name}, колір деталі: {colours}"
 
 #: src/features/printing/RunHistory.tsx
 msgid "{name}, no plate"
@@ -1092,6 +1115,10 @@ msgstr "<0>Котушка №{0} зараз на {1}.</0> Щоб постави�
 msgid "≈ {left} g left"
 msgstr "≈ {left} г залишилось"
 
+#: src/features/printing/ToolSpools.tsx
+msgid "≈ {left} g left, needs {grams} g"
+msgstr "≈ {left} г, потрібно {grams} г"
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "0: no pre-heat inside the block."
 msgstr "0: без нагріву всередині блокування."
@@ -1508,6 +1535,10 @@ msgstr "Друк запущено попри ввімкнені нагрівач
 msgid "A print started over the power budget"
 msgstr "Друк запущено понад ліміт живлення"
 
+#: src/app/api.ts
+msgid "A print uses this version. Wait until it ends."
+msgstr "Цю версію використовує друк. Дочекайтеся його завершення."
+
 #: src/features/settings/SettingLevels.tsx
 msgctxt "set for"
 msgid "a printer"
@@ -1633,6 +1664,10 @@ msgstr "Джерело обмежує, скільки принтерів грі�
 #: src/features/power/PowerSourcesPanel.tsx
 msgid "A source stays in its location; only printers there can use it."
 msgstr "Джерело лишається в своїй локації; ним можуть користуватися лише принтери звідти."
+
+#: src/features/printing/ToolSpools.tsx
+msgid "A spool for each tool"
+msgstr "Котушка на кожен інструмент"
 
 #: src/features/settings/SchedulerSettings.tsx
 msgid "A spool that will run out mid-print"
@@ -1968,6 +2003,10 @@ msgstr "Лише адміністраторів"
 #: src/features/printing/StartOverrides.tsx
 msgid "Admins only; recorded on the print and in {printerName}’s log."
 msgstr "Лише для адміністраторів; записується в друк і в журнал {printerName}."
+
+#: src/features/printing/PrintForBatch.tsx
+msgid "After a look at the printer"
+msgstr "Після огляду принтера"
 
 #: src/features/printer/KlipperRestart.tsx
 msgid "After a restart, look the printer over and mark it as checked."
@@ -2528,6 +2567,10 @@ msgstr "Камери, затримка, пауза, хто керує, ріве�
 msgid "Can go"
 msgstr "Можна йти"
 
+#: src/features/printing/PrintForBatch.tsx
+msgid "Can print now"
+msgstr "Можуть друкувати зараз"
+
 #: src/features/access/RoleDialog.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/TokensPanel.tsx
@@ -2551,6 +2594,7 @@ msgstr "Можна йти"
 #: src/features/printer/SpoolCard.tsx
 #: src/features/printing/CheckWindow.tsx
 #: src/features/printing/PlatePicker.tsx
+#: src/features/printing/PrintForBatch.tsx
 #: src/features/printing/PrintOnPrinter.tsx
 #: src/features/printing/StartDialog.tsx
 #: src/features/production/AddKitsDialog.tsx
@@ -2621,6 +2665,10 @@ msgstr "Недоступний"
 msgid "Cannot delete {name} yet"
 msgstr "Поки що не можна видалити {name}"
 
+#: src/features/printing/PrintForBatch.tsx
+msgid "Cannot print it now"
+msgstr "Зараз не можуть"
+
 #: src/features/power/PowerSourcesPanel.tsx
 msgid "Capacity, start-cost units"
 msgstr "Потужність, одиниці вартості запуску"
@@ -2667,6 +2715,14 @@ msgstr "Змінити тиждень: {name}"
 #: src/features/blocks/BlocksPage.tsx
 msgid "Change {note}"
 msgstr "Змінити «{note}»"
+
+#: src/features/printing/PauseChange.tsx
+msgid "Change {number} of {total}"
+msgstr "Зміна {number} з {total}"
+
+#: src/features/printing/PauseChange.tsx
+msgid "Change {number} of {total}, needs {grams} g"
+msgstr "Зміна {number} з {total}, потрібно {grams} г"
 
 #: src/features/settings/LightsTab.tsx
 msgid "Change a light"
@@ -3489,6 +3545,7 @@ msgid "Could not reach the server. Try again."
 msgstr "Не вдалося зв’язатися із сервером. Спробуйте ще раз."
 
 #: src/features/printing/PlatePicker.tsx
+#: src/features/printing/PrintForBatch.tsx
 msgid "Could not read the plates."
 msgstr "Не вдалося прочитати плити."
 
@@ -3736,6 +3793,10 @@ msgstr "Видаляти архівні принтери назавжди"
 msgid "Delete colour"
 msgstr "Видалити колір"
 
+#: src/features/production/PlateDetail.tsx
+msgid "Delete file"
+msgstr "Видалити файл"
+
 #: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/archive/DeleteArchivedDialog.tsx
 msgid "Delete for good"
@@ -3770,6 +3831,14 @@ msgstr "Видалити роль"
 #: src/features/access/RolesPanel.tsx
 msgid "Delete role {label}?"
 msgstr "Видалити роль {label}?"
+
+#: src/features/production/PlateDetail.tsx
+msgid "Delete the file of version {number}"
+msgstr "Видалити файл версії {number}"
+
+#: src/features/production/PlateDetail.tsx
+msgid "Delete the file of version {number}?"
+msgstr "Видалити файл версії {number}?"
 
 #: src/features/access/UsersPanel.tsx
 msgid "Delete user"
@@ -4082,6 +4151,10 @@ msgstr "Введіть ім’я користувача."
 msgid "Enter at least one command."
 msgstr "Введіть щонайменше одну команду."
 
+#: src/features/printing/PauseChange.tsx
+msgid "Enter by hand"
+msgstr "Ввести вручну"
+
 #: src/features/printer/SpoolCard.tsx
 msgid "Enter how much is left, or tick that you do not know."
 msgstr "Введіть, скільки лишилось, або позначте, що не знаєте."
@@ -4296,6 +4369,11 @@ msgstr "Менше секунд"
 msgid "Filament"
 msgstr "Філамент"
 
+#. placeholder {0}: toSlot + 1
+#: src/features/printing/runText.ts
+msgid "filament {0}"
+msgstr "філамент {0}"
+
 #: src/features/production/FilamentsView.tsx
 msgid "Filament {id}"
 msgstr "Філамент {id}"
@@ -4311,6 +4389,7 @@ msgstr "Філамент не рухається"
 #. placeholder {0}: printer.name
 #. placeholder {0}: props.printer.name
 #: src/features/printer/SpoolCard.tsx
+#: src/features/printing/PauseChange.tsx
 #: src/features/spools/SpoolPicker.tsx
 msgid "Filament on {0}"
 msgstr "Філамент на {0}"
@@ -4381,6 +4460,10 @@ msgstr "Файл"
 #: src/features/production/PlateDetail.tsx
 msgid "File attached"
 msgstr "Файл є"
+
+#: src/features/production/PlateDetail.tsx
+msgid "File deleted"
+msgstr "Файл видалено"
 
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "File names"
@@ -4682,6 +4765,10 @@ msgstr "З файлу. {0} його не прийме."
 msgid "From the model"
 msgstr "З моделі"
 
+#: src/features/printing/ToolSpools.tsx
+msgid "From the printer: macro {name}."
+msgstr "З принтера: макрос {name}."
+
 #: src/features/models/LightsBlock.tsx
 msgid "From the profile"
 msgstr "З профілю"
@@ -4744,6 +4831,10 @@ msgstr "Отримайте одноразовий код і надішліть �
 #: src/features/settings/SwapTimeline.tsx
 msgid "gets printed"
 msgstr "друкуватиметься"
+
+#: src/features/printing/PrintForBatch.tsx
+msgid "Gets the file at the start"
+msgstr "Отримає файл на старті"
 
 #: src/features/farm/PrinterTables.tsx
 #: src/features/farm/PrinterTile.tsx
@@ -4845,6 +4936,10 @@ msgstr "Дайте токену назву."
 #: src/features/farm/NextVisit.tsx
 msgid "Go now"
 msgstr "Йти зараз"
+
+#: src/features/printing/PrintForBatch.tsx
+msgid "Go on"
+msgstr "Далі"
 
 #: src/features/printing/CheckWindow.tsx
 msgid "Go on to print"
@@ -5792,9 +5887,26 @@ msgstr "наживо"
 msgid "Live status"
 msgstr "Стан наживо"
 
+#: src/features/notifications/kinds.tsx
+msgid "Load {reason}"
+msgstr "Вставте {reason}"
+
+#: src/features/printing/runText.ts
+msgid "Load {what}"
+msgstr "Вставте {what}"
+
+#: src/features/printing/runText.ts
+msgid "Load {what} for {colours}"
+msgstr "Вставте {what} для: {colours}"
+
 #: src/features/farm/groupLooks.ts
+#: src/features/farm/PrinterTile.tsx
 msgid "Load filament"
 msgstr "Заправити філамент"
+
+#: src/features/notifications/kinds.tsx
+msgid "Load the next filament"
+msgstr "Вставте наступний філамент"
 
 #: src/features/archive/ArchivedPrinterPage.tsx
 msgid "Loading all entries…"
@@ -6532,6 +6644,10 @@ msgstr "Треба зараз"
 msgid "Needed now {0}"
 msgstr "Треба зараз {0}"
 
+#: src/features/printing/ToolSpools.tsx
+msgid "Needs {grams} g"
+msgstr "Потрібно {grams} г"
+
 #: src/features/printing/AllocationLines.tsx
 msgid "Needs {left} more."
 msgstr "Потрібно ще {left}."
@@ -6540,6 +6656,7 @@ msgstr "Потрібно ще {left}."
 #: src/features/farm/status.ts
 #: src/features/notifications/kinds.tsx
 #: src/features/printer/panels.tsx
+#: src/features/printing/PrintForBatch.tsx
 msgid "Needs a check"
 msgstr "Потрібна перевірка"
 
@@ -6984,6 +7101,10 @@ msgstr "Зараз жодна плита не може друкуватися н
 #: src/features/printing/PlatePicker.tsx
 msgid "No plate fits these filters"
 msgstr "Під ці фільтри плит немає"
+
+#: src/features/printing/PrintForBatch.tsx
+msgid "No plate gives what this batch lacks."
+msgstr "Жодна плита не дає того, чого бракує цій партії."
 
 #: src/features/production/PlatesView.tsx
 msgid "No plate is archived."
@@ -7587,6 +7708,10 @@ msgstr "На диску"
 msgid "on the printer"
 msgstr "на принтері"
 
+#: src/features/printing/PrintForBatch.tsx
+msgid "On to {pickedName}"
+msgstr "Далі на {pickedName}"
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "Once"
 msgstr "Один раз"
@@ -7901,6 +8026,10 @@ msgstr "Інші принтери беруть файли з цього, тож 
 msgid "Other spool"
 msgstr "Інша котушка"
 
+#: src/features/printing/ToolSpools.tsx
+msgid "Other spool for {name}"
+msgstr "Інша котушка для {name}"
+
 #: src/features/spools/SpoolPicker.tsx
 msgid "Other spools"
 msgstr "Інші котушки"
@@ -8074,6 +8203,10 @@ msgstr "На паузі"
 msgid "Paused at {progress}%"
 msgstr "На паузі на {progress}%"
 
+#: src/features/printing/PauseChange.tsx
+msgid "Paused it yourself, to look at the print?"
+msgstr "Поставили паузу самі, щоб глянути на друк?"
+
 #: src/features/farm/PrinterTile.tsx
 #: src/features/farm/status.ts
 msgid "Paused, filament stuck"
@@ -8153,6 +8286,10 @@ msgstr "Фото {name}"
 msgid "Pick a PNG, JPEG or WebP picture."
 msgstr "Виберіть зображення PNG, JPEG чи WebP."
 
+#: src/features/printing/PauseChange.tsx
+msgid "Pick another spool"
+msgstr "Вибрати іншу котушку"
+
 #: src/features/settings/LightsTab.tsx
 msgid "Pick at least one printer."
 msgstr "Оберіть хоча б один принтер."
@@ -8164,6 +8301,14 @@ msgstr "Виберіть дату."
 #: src/features/farm/HoldDialog.tsx
 msgid "Pick the day the hold ends."
 msgstr "Виберіть день, коли закінчиться заборона зняття."
+
+#: src/features/printing/PauseChange.tsx
+msgid "Pick the spool"
+msgstr "Вибрати котушку"
+
+#: src/features/printing/ToolSpools.tsx
+msgid "Pick the spool for {name}"
+msgstr "Вибрати котушку для {name}"
 
 #: src/features/printer/SpoolCard.tsx
 msgid "Pick the spool that is on it first, then “Spool replaced” will know which one to look for."
@@ -8234,6 +8379,7 @@ msgid "Planning uses the low end of the estimate."
 msgstr "Планування бере нижню межу оцінки."
 
 #: src/features/files/LinkFileDialog.tsx
+#: src/features/printing/PrintForBatch.tsx
 #: src/features/production/PlatesView.tsx
 msgid "Plate"
 msgstr "Плита"
@@ -8407,6 +8553,18 @@ msgstr "Друк не вдався"
 msgid "Print finished, clear the plate"
 msgstr "Друк завершено, зніміть його"
 
+#: src/features/production/OrderDetail.tsx
+msgid "Print for batch {number}"
+msgstr "Друкувати для партії {number}"
+
+#: src/features/printing/PrintForBatch.tsx
+msgid "Print for batch {number} of {orderName}"
+msgstr "Друкувати для партії {number} замовлення «{orderName}»"
+
+#: src/features/production/OrderDetail.tsx
+msgid "Print for this batch"
+msgstr "Друкувати для цієї партії"
+
 #: src/features/production/PartColoursEditor.tsx
 msgid "Print in several colours"
 msgstr "Друк у кількох кольорах"
@@ -8440,6 +8598,14 @@ msgstr "Друк на паузі: філамент застряг"
 msgid "Print paused: out of filament"
 msgstr "Друк на паузі: закінчився філамент"
 
+#: src/features/printer/HealthPanel.tsx
+msgid "Print resumed"
+msgstr "Друк продовжено"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "Print resumed by {subject}"
+msgstr "{subject} продовжує друк"
+
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Print start"
 msgstr "Початок друку"
@@ -8466,6 +8632,7 @@ msgstr "Надруковані деталі, що чекають на замов
 #: src/features/files/ImportFromPrinter.tsx
 #: src/features/files/PrintersWithFiles.tsx
 #: src/features/printer/PrinterDetail.tsx
+#: src/features/printing/PrintForBatch.tsx
 #: src/features/settings/ExternalServices.tsx
 msgid "Printer"
 msgstr "Принтер"
@@ -8618,6 +8785,10 @@ msgstr "Друкує, має версію {older}"
 msgid "Printing, no file of this plate"
 msgstr "Друкує, файлу цієї плити нема"
 
+#: src/features/printing/RunHistory.tsx
+msgid "Prints"
+msgstr "Друки"
+
 #: src/features/schedule/ExceptionsList.tsx
 msgid "Prints avoid running out this day"
 msgstr "У цей день друк уникає закінчення філаменту"
@@ -8625,6 +8796,10 @@ msgstr "У цей день друк уникає закінчення філам
 #: src/features/production/BomEditor.tsx
 msgid "Prints for the example batch"
 msgstr "Друкується на приклад партії"
+
+#: src/features/printing/RunHistory.tsx
+msgid "Prints for this batch"
+msgstr "Друки для цієї партії"
 
 #: src/features/models/ModelDialog.tsx
 msgid "Prints from"
@@ -9183,9 +9358,18 @@ msgstr "Обмежені дозволи такі ж сильні, як роль 
 msgid "Result"
 msgstr "Результат"
 
+#: src/features/printing/PauseChange.tsx
 #: src/features/production/OrderDetail.tsx
 msgid "Resume"
 msgstr "Продовжити"
+
+#: src/features/printing/PauseChange.tsx
+msgid "Resume the print"
+msgstr "Продовжити друк"
+
+#: src/features/printing/PauseChange.tsx
+msgid "Resume the print on {name}?"
+msgstr "Продовжити друк на {name}?"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "Review the import"
@@ -9578,11 +9762,6 @@ msgstr "Керування"
 msgid "several colours"
 msgstr "кілька кольорів"
 
-#: src/app/api.ts
-#: src/features/printing/refusals.ts
-msgid "Several tools: from the next update."
-msgstr "Кілька інструментів: із наступного оновлення."
-
 #: src/ui/ColourChooser.tsx
 msgid "Shade"
 msgstr "Насиченість і яскравість"
@@ -9873,6 +10052,20 @@ msgstr "Запас на брак"
 msgid "Spool"
 msgstr "Котушка"
 
+#. placeholder {0}: selected.id
+#. placeholder {1}: takeFrom.name
+#: src/features/spools/SpoolPicker.tsx
+msgid "Spool #{0} is on {1}. Pick another spool."
+msgstr "Котушка №{0} стоїть на {1}. Виберіть іншу котушку."
+
+#: src/features/printing/PauseChange.tsx
+msgid "Spool №{spoolId} is recorded for this colour."
+msgstr "Котушку №{spoolId} записано для цього кольору."
+
+#: src/features/printing/ToolSpools.tsx
+msgid "Spool not known"
+msgstr "Котушка невідома"
+
 #: src/features/printer/SpoolCard.tsx
 msgid "Spool replaced"
 msgstr "Котушку замінено"
@@ -10042,6 +10235,10 @@ msgstr "Запустити, коли буде живлення"
 #: src/features/access/RoleDialog.tsx
 msgid "Start with a letter; use a-z, 0-9 and _, up to 32 characters."
 msgstr "Почніть із літери; використовуйте a-z, 0-9 і _, не більше 32 символів."
+
+#: src/features/printing/StartDialog.tsx
+msgid "Start without a spool for {unknownNames}?"
+msgstr "Почати без котушки для {unknownNames}?"
 
 #: src/features/spools/SpoolPicker.tsx
 msgctxt "spool"
@@ -10474,6 +10671,10 @@ msgstr "Джерело {source} заповнене."
 msgid "The admin role cannot be deleted, and its permissions cannot be changed."
 msgstr "Роль адміністратора не можна видалити, а її дозволи не можна змінити."
 
+#: src/features/printing/PauseChange.tsx
+msgid "The answer was not taken. Try again."
+msgstr "Відповідь не прийнято. Спробуйте ще раз."
+
 #: src/features/production/CloseBatchDialog.tsx
 msgid "The batch was not closed."
 msgstr "Партію не закрито."
@@ -10639,6 +10840,10 @@ msgstr "Значення ферми: {farmValue}"
 msgid "The farm’s value: {value}"
 msgstr "Значення ферми: {value}"
 
+#: src/features/printing/PauseChange.tsx
+msgid "The filament must be in the nozzle: the print goes on at once."
+msgstr "Філамент має бути в соплі: друк піде одразу."
+
 #: src/features/notifications/kinds.tsx
 msgid "the filaments changed"
 msgstr "змінилися філаменти"
@@ -10685,6 +10890,10 @@ msgstr "Файл більший, ніж сервер тут приймає."
 msgid "The file is not a PNG, JPEG or WebP picture."
 msgstr "Файл не є зображенням PNG, JPEG чи WebP."
 
+#: src/features/printing/PrintForBatch.tsx
+msgid "The file is on the printer"
+msgstr "Файл уже на принтері"
+
 #: src/features/printer/ConfigFiles.tsx
 msgid "The file is too large to show here."
 msgstr "Файл завеликий, щоб показати його тут."
@@ -10704,6 +10913,10 @@ msgstr "Файлу треба {needed}"
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "The file was not copied."
 msgstr "Файл не скопійовано."
+
+#: src/features/production/PlateDetail.tsx
+msgid "The file was not deleted."
+msgstr "Файл не видалено."
 
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "The file was not moved."
@@ -10882,6 +11095,14 @@ msgstr "Нова деталь з іншого рядка."
 msgid "The newest version has no file for printers."
 msgstr "Найновіша версія не має файлу для принтерів."
 
+#: src/app/api.ts
+msgid "The newest version keeps its file."
+msgstr "Найновіша версія зберігає свій файл."
+
+#: src/features/printing/PrintForBatch.tsx
+msgid "The next step is the start dialog, with this order first."
+msgstr "Далі буде діалог старту, це замовлення в ньому перше."
+
 #: src/features/notifications/kinds.tsx
 msgid "the objects changed"
 msgstr "змінилися об’єкти"
@@ -10978,6 +11199,10 @@ msgstr "Зображення не збережено."
 msgid "The place’s printers follow this location’s clock and people."
 msgstr "Принтери цього місця живуть за часом і людьми цієї локації."
 
+#: src/features/printing/PrintForBatch.tsx
+msgid "The plate is not cleared"
+msgstr "Друк не знято"
+
 #: src/features/printing/refusals.ts
 msgid "The plate of {printerName} is not cleared."
 msgstr "Плиту {printerName} не знято."
@@ -10998,6 +11223,10 @@ msgstr "Попередній перегляд не може сказати, як
 msgid "The preview cannot say which filaments this rule accepts. You can still save the rule; the scheduler will not use it until Spoolman answers."
 msgstr "Попередній перегляд не може сказати, які філаменти підходять під це правило. Правило можна зберегти; планувальник не користуватиметься ним, доки Spoolman не відповість."
 
+#: src/features/printing/PauseChange.tsx
+msgid "The print did not resume."
+msgstr "Друк не продовжився."
+
 #: src/features/printing/RunStatus.tsx
 msgid "The print did not start"
 msgstr "Друк не почався"
@@ -11009,6 +11238,14 @@ msgstr "друк закінчився"
 #: src/features/printer/panels.tsx
 msgid "The print is done. Nothing starts here until the plate is cleared."
 msgstr "Друк завершено. Поки його не знято, тут нічого не запуститься."
+
+#: src/app/api.ts
+msgid "The print is not paused any more. Reload the page."
+msgstr "Друк уже не на паузі. Оновіть сторінку."
+
+#: src/app/api.ts
+msgid "The print no longer waits for this filament change. Reload the page."
+msgstr "Друк уже не чекає на цю зміну філаменту. Оновіть сторінку."
 
 #: src/features/notifications/kinds.tsx
 msgid "the print resumed"
@@ -11046,6 +11283,10 @@ msgstr "Принтер не повідомив про своє світло. В�
 #: src/features/printer/HealthPanel.tsx
 msgid "The printer did not send these configuration files: {subject}"
 msgstr "Принтер не надіслав ці файли конфігурації: {subject}"
+
+#: src/app/api.ts
+msgid "The printer did not take it. Press Resume on the printer."
+msgstr "Принтер цього не прийняв. Натисніть «Продовжити» на принтері."
 
 #: src/app/api.ts
 msgid "The printer did not take the command. Its heaters may still be on."
@@ -11178,6 +11419,10 @@ msgstr "принтер в архіві"
 msgid "the printer was removed"
 msgstr "принтер вилучено"
 
+#: src/features/printing/ToolSpools.tsx
+msgid "The printer’s active spool."
+msgstr "Активна котушка принтера."
+
 #: src/features/printer/KlipperRestart.tsx
 msgid "The printer’s boards are stopped, so only a firmware restart brings it back."
 msgstr "Плати керування принтера зупинені, тож повернути його може лише «Перезапустити прошивку»."
@@ -11252,6 +11497,14 @@ msgstr "Найшвидше, за скільки знімають друк з о�
 #: src/features/settings/MySettings.tsx
 msgid "The quickest you change a spool."
 msgstr "Найшвидше, як ви міняєте котушку."
+
+#: src/features/printing/StartDialog.tsx
+msgid "The run will not know the filament of {unknownColours}. A colour rule of an order cannot check it."
+msgstr "У записі друку не буде філаменту для: {unknownColours}. Правило кольору замовлення не зможе його перевірити."
+
+#: src/features/printing/StartDialog.tsx
+msgid "The run will not know what {unknownNames} printed with."
+msgstr "Запис друку не знатиме, чим друкував {unknownNames}."
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "The scheduler never reads it."
@@ -11617,6 +11870,10 @@ msgstr "Ці дві версії однакові."
 msgid "The two versions differ too much to compare here."
 msgstr "Ці дві версії надто різні, щоб порівняти їх тут."
 
+#: src/features/production/PlateDetail.tsx
+msgid "The version stays in the list, and it cannot be printed any more. Copies on printers stay where they are. This cannot be undone."
+msgstr "Версія лишиться в списку, але друкувати її більше не можна. Копії на принтерах лишаться на місці. Цю дію не скасувати."
+
 #: src/app/api.ts
 msgid "The version yields no part."
 msgstr "Версія не дає жодної деталі."
@@ -11819,6 +12076,10 @@ msgstr "Це ілюстрація, а не ваша черга. Коли пла�
 #: src/app/api.ts
 msgid "This is binary gcode (.bgcode), which Klipper does not read. Export plain gcode from the slicer."
 msgstr "Це двійковий gcode (.bgcode), якого Klipper не читає. Експортуйте зі слайсера звичайний gcode."
+
+#: src/features/printing/PauseChange.tsx
+msgid "This is not a change"
+msgstr "Це не зміна"
 
 #: src/app/api.ts
 msgid "This is not a gcode file."

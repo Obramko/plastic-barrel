@@ -7,6 +7,13 @@ export function markerLine(versionId: string): string {
   return `RESPOND TYPE=command MSG="action:plastic_barrel_version ${versionId}"`;
 }
 
+const ANNOUNCED = /action:plastic_barrel_version ([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})/;
+
+/** The version a console line announces through the marker (R4); null for any other line. */
+export function announcedVersion(line: string): string | null {
+  return ANNOUNCED.exec(line)?.[1] ?? null;
+}
+
 /** Puts the marker into a byte stream: each call returns the bytes to pass on, possibly none. */
 export interface GcodeMarker {
   push(chunk: Uint8Array): Uint8Array[];

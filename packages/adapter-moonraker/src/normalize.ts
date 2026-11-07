@@ -280,6 +280,14 @@ function normalisedPower(raw: number | null, maxPower: number | null): number | 
   return maxPower !== null && maxPower > 0 ? raw / maxPower : raw;
 }
 
+/** The tool `toolhead.extruder` names: `extruder` is 0, `extruder1` is 1; null when it says none. */
+function activeToolFrom(toolhead: Record<string, unknown> | undefined): number | null {
+  const name = toolhead?.extruder;
+  if (typeof name !== 'string') return null;
+  const number = /^extruder(\d*)$/.exec(name)?.[1];
+  return number === undefined ? null : Number(number || 0);
+}
+
 /** X and Y of `toolhead.axis_minimum` and `axis_maximum`, coordinates that start x, y, z. */
 function axisLimitsFrom(toolhead: Record<string, unknown> | undefined): AxisLimits | null {
   const lowest = numbers(toolhead?.axis_minimum);
@@ -373,6 +381,7 @@ export function toSnapshot(status: ObjectState, meta: SnapshotMeta): PrinterSnap
       meta.connection === 'online' && meta.klippy === 'ready'
         ? axisLimitsFrom(status.toolhead)
         : null,
+    activeTool: activeToolFrom(status.toolhead),
     health: { host: meta.host, drivers, softwareWarnings: meta.softwareWarnings },
   };
 }

@@ -47,6 +47,10 @@ export interface SpoolPickerProps {
   mode: 'change' | 'replaced';
   /** The filament loaded now, for `replaced`. */
   loadedFilamentId?: string;
+  /** The run whose next slot the spool is for: it goes on the printer and into the run (spec 6.1). */
+  runId?: string;
+  /** Answers with the spool instead of putting it on the printer, for a choice made elsewhere. */
+  onChoose?: (spoolId: string) => void;
   /** Called once the farm took the spool. */
   onDone: () => void;
 }
@@ -84,6 +88,8 @@ function PickerBody({
   next,
   mode,
   loadedFilamentId,
+  runId,
+  onChoose,
   onDone,
 }: SpoolPickerProps) {
   const { t } = useLingui();
@@ -164,20 +170,25 @@ function PickerBody({
       });
       if (refused !== undefined) return errorMessage(refused) ?? t`The link was not saved.`;
     }
+    if (onChoose !== undefined) {
+      onChoose(row.id);
+      return null;
+    }
     const path = { params: { path: { id: printer.id } } };
+    const chosen =
+      takeFrom === null ? { spoolId: row.id } : { spoolId: row.id, takeFromPrinterId: takeFrom.id };
     const { error: refused } =
-      mode === 'replaced' && takeFrom === null
-        ? await api.POST('/api/printers/{id}/spool-replaced', {
-            ...path,
-            body: { spoolId: row.id },
+      runId !== undefined
+        ? await api.POST('/api/print-runs/{id}/next-spool', {
+            params: { path: { id: runId } },
+            body: chosen,
           })
-        : await api.PUT('/api/printers/{id}/filament', {
-            ...path,
-            body:
-              takeFrom === null
-                ? { spoolId: row.id }
-                : { spoolId: row.id, takeFromPrinterId: takeFrom.id },
-          });
+        : mode === 'replaced' && takeFrom === null
+          ? await api.POST('/api/printers/{id}/spool-replaced', {
+              ...path,
+              body: { spoolId: row.id },
+            })
+          : await api.PUT('/api/printers/{id}/filament', { ...path, body: chosen });
     return refused === undefined ? null : (errorMessage(refused) ?? t`The spool was not taken.`);
   }
 
@@ -321,8 +332,12 @@ function PickerBody({
         </RadioGroup>
       )}
       {takeFrom !== null && selected !== null && (
-        <Alert tone={takeFrom.printing ? 'error' : 'warning'}>
-          {takeFrom.printing ? (
+        <Alert tone={takeFrom.printing || onChoose !== undefined ? 'error' : 'warning'}>
+          {onChoose !== undefined ? (
+            <Trans>
+              Spool #{selected.id} is on {takeFrom.name}. Pick another spool.
+            </Trans>
+          ) : takeFrom.printing ? (
             <Trans>
               <strong>
                 {takeFrom.name} is printing from spool #{selected.id}.
@@ -348,10 +363,14 @@ function PickerBody({
         <Button
           variant="brass"
           isPending={pending}
-          isDisabled={selected === null || takeFrom?.printing === true}
+          isDisabled={
+            selected === null ||
+            takeFrom?.printing === true ||
+            (onChoose !== undefined && takeFrom !== null)
+          }
           onPress={() => void use()}
         >
-          {takeFrom !== null && !takeFrom.printing
+          {takeFrom !== null && !takeFrom.printing && onChoose === undefined
             ? t`Take it off ${takeFrom.name} and use it`
             : t`Use this spool`}
         </Button>

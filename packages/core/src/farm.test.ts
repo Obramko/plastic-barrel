@@ -877,6 +877,30 @@ describe('FarmRuntime', () => {
       ]);
     });
 
+    it('keeps why a job paused across a restart', async () => {
+      const since = new Date('2026-10-26T03:00:00Z');
+      const { farm } = await setup([
+        printer('a', { ...awaitingCheck, pause: { since, cause: 'runout' } }),
+      ]);
+      expect(farm.pauseCause('a')).toBe('runout');
+      expect(farm.pauseCause('nobody')).toBeNull();
+    });
+
+    it('says a filament change instead of a pause when the run waits for one', async () => {
+      const { store, adapters, farm, hooks } = await setup([printer('a', awaitingCheck)]);
+      hooks.pauseChange.tapPromise('test', async () => ({ load: 'Cat PLA Pink (ears)' }));
+      const adapter = fakeAdapter(adapters, 'a');
+      adapter.push(online('printing'));
+      adapter.push(paused());
+      await farm.whenIdle();
+      expect(pausedKinds(store)).toEqual([]);
+      const change = store.notifications.find(({ kind }) => kind === 'filament_change_needed');
+      expect(change).toMatchObject({ reason: 'Cat PLA Pink (ears)', toPrivateChats: false });
+      adapter.push(online('printing'));
+      await farm.whenIdle();
+      expect(change?.closedReason ?? store.notifications[0]?.closedReason).toBe('resumed');
+    });
+
     it('closes it as ended when the print is cancelled while paused', async () => {
       const { store, adapters, farm } = await setup([printer('a', awaitingCheck)]);
       const adapter = fakeAdapter(adapters, 'a');

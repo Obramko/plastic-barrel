@@ -61,8 +61,9 @@ const ANY_RULE: Omit<RoleRule, 'roleId'> = { materials: null, accepts: null, mix
  * Whether the printer's spool suits every colour of `partId` as `order` wants it on this plate:
  * first the materials of the slot and the spool (`no`), then the filament. A manual filament (no
  * filament id) suits only colours that accept any filament on a slot without links, and then only
- * with a person. A slot without links or a plate with several slots needs a person (R24). Without
- * mixing, a colour-bound part whose spool cannot finish the plate needs a spare of the same group
+ * with a person. A slot without links or a plate with a change at a pause needs a person (R24).
+ * The spool loaded prints the first slot of such a plate; the others are loaded at the pause, so
+ * only their material is judged now. Without mixing, a colour-bound part whose spool cannot finish the plate needs a spare of the same group
  * that the slot is linked to; with mixing, any group of the rule (R4).
  */
 export function partFit(
@@ -89,27 +90,28 @@ export function partFit(
     slot: NonNullable<(typeof entries)[number]['slot']>;
     rule: RoleRule;
   }>;
-  const materialsFit = bound.every(
-    ({ slot, rule }) =>
-      materialAccepted(rule.materials, slot.material) &&
-      materialAccepted(rule.materials, spool.material),
-  );
+  const atPause = hasPauseChange(plate);
+  const first = plate.slots[0]?.slot;
+  const loaded = atPause ? bound.filter(({ slot }) => slot.slot === first) : bound;
+  const materialsFit =
+    bound.every(({ slot, rule }) => materialAccepted(rule.materials, slot.material)) &&
+    loaded.every(({ rule }) => materialAccepted(rule.materials, spool.material));
   if (!materialsFit) return 'no';
   const filamentId = spool.filamentId;
   if (filamentId === null) {
-    const unknownAllowed = bound.every(
+    const unknownAllowed = loaded.every(
       ({ slot, rule }) => rule.accepts === null && slot.compatibleFilamentIds === null,
     );
     return unknownAllowed ? 'needs_person' : 'no';
   }
   const inGroup = (rule: RoleRule, id: string) =>
     rule.accepts === null || rule.accepts.some((group) => group.includes(id));
-  if (!bound.every(({ rule }) => inGroup(rule, filamentId))) return 'no';
-  if (plate.slots.length > 1) return 'needs_person';
-  if (bound.some(({ slot }) => slot.compatibleFilamentIds === null)) return 'needs_person';
-  if (!bound.every(({ slot }) => slot.compatibleFilamentIds?.includes(filamentId) === true)) {
+  if (!loaded.every(({ rule }) => inGroup(rule, filamentId))) return 'no';
+  if (loaded.some(({ slot }) => slot.compatibleFilamentIds === null)) return 'needs_person';
+  if (!loaded.every(({ slot }) => slot.compatibleFilamentIds?.includes(filamentId) === true)) {
     return 'no';
   }
+  if (atPause) return 'needs_person';
   const colourBound = bound.some(({ rule }) => rule.accepts !== null);
   const short = spool.remainingG !== null && spool.remainingG < plate.filamentG;
   if (!colourBound || !short) return 'fits';
@@ -143,8 +145,23 @@ export function colourFit(
 
 /** Why a plate needs a person when its fit is `needs_person` (R24). */
 function reasonsFor(plate: SchedulerPlate): ConfirmationReason[] {
-  if (plate.slots.length > 1) return ['several_slots'];
-  return ['filament_unmapped'];
+  if (!hasPauseChange(plate)) return ['filament_unmapped'];
+  const unlinked = plate.slots[0]?.compatibleFilamentIds === null;
+  return unlinked ? ['pause_change', 'filament_unmapped'] : ['pause_change'];
+}
+
+/**
+ * Whether the scheduler leaves a plate to a person (M2b spec 6.2, 11.1 item 6): one printer has one
+ * spool to plan with, so several tools or a multi-material unit start by hand only.
+ */
+export function startsByHandOnly(plate: Pick<SchedulerPlate, 'slots'>): boolean {
+  const tools = plate.slots.filter((slot) => slot.feed === 'tool').length;
+  return tools > 1 || plate.slots.some((slot) => slot.feed === 'unit');
+}
+
+/** Whether a plate stops for a filament change at a pause. */
+function hasPauseChange(plate: Pick<SchedulerPlate, 'slots'>): boolean {
+  return plate.slots.some((slot) => slot.feed === 'pause');
 }
 
 /** The queues a printer serves that exist in the input. */
@@ -237,7 +254,7 @@ export function candidatesFor(
   const served = servedQueueIds(printer, input);
   const result: Candidate[] = [];
   for (const plate of input.plates) {
-    if (!fits(printer, plate)) continue;
+    if (!fits(printer, plate) || startsByHandOnly(plate)) continue;
     if (options.allowed !== undefined && !options.allowed(printer.id, plate.id)) continue;
     const allocation = allocate(printer, plate, input, demand, atRisk);
     const order = input.orders.find((o) => o.id === allocation[0]?.orderId);
@@ -271,8 +288,9 @@ export function candidatesFor(
 
 /**
  * Why a printer has no candidate, checked in this order: it serves no existing queue, it has no
- * spool, no order of its queues has parts left, a plate passes profile, tags and demand but no
- * loaded filament matches the orders' colours, else no plate fits it.
+ * spool, no order of its queues has parts left, the plates that would serve start by hand only, a
+ * plate passes profile, tags and demand but no loaded filament matches the orders' colours, else no
+ * plate fits it.
  */
 export function waitReasonFor(
   printer: SchedulerPrinter,
@@ -297,6 +315,7 @@ export function waitReasonFor(
         .map(([part]) => ({ order, part })),
     );
   const near = input.plates.filter((plate) => fits(printer, plate) && wanted(plate).length > 0);
+  if (near.length > 0 && near.every(startsByHandOnly)) return 'starts_by_hand_only';
   const blockedByColour =
     near.length > 0 &&
     near.every((plate) =>

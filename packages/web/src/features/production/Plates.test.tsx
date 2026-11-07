@@ -74,6 +74,7 @@ function version(
     slots: options.slots.map(([slot, grams]) => ({ slot, filamentProfileId: BASIC, grams })),
     roles: options.roles.map(([partId, roleId, slot]) => ({ partId, roleId, slot })),
     hasFile: options.hasFile,
+    filesDeletedAt: null,
     unmapped: (options.unmapped ?? []).map(([partId, roleId]) => ({ partId, roleId })),
   };
 }

@@ -7,7 +7,8 @@ import { imageUrl } from '../../app/models.ts';
 import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { useReceiving } from '../files/distribution.ts';
-import { useRunStep } from '../printing/useOpenRuns.ts';
+import { useLoadShort } from '../printing/runText.ts';
+import { useOpenRuns, useRunStep } from '../printing/useOpenRuns.ts';
 import { overrunS, pausedFilamentStuck, pausedWithoutFilament } from './attention.ts';
 import { ListSearchContext } from './farmOrder.ts';
 import {
@@ -40,9 +41,12 @@ export interface PrinterTileProps {
 function useTileExtras(printer: PrinterView) {
   const warnings = useWarningSummary()(printer);
   const reasonable = printer.mode !== 'out_of_service' && printer.needsCheck === null;
-  const noFilament = reasonable && pausedWithoutFilament(printer);
-  const stuck = reasonable && pausedFilamentStuck(printer);
-  return { warnings, noFilament, stuck, extras: noFilament || stuck || warnings !== null };
+  const change = useOpenRuns().get(printer.id)?.pauseChange ?? null;
+  const atChange = reasonable && change !== null;
+  const noFilament = reasonable && change === null && pausedWithoutFilament(printer);
+  const stuck = reasonable && change === null && pausedFilamentStuck(printer);
+  const extras = atChange || noFilament || stuck || warnings !== null;
+  return { warnings, noFilament, stuck, change: atChange ? change : null, extras };
 }
 
 /** The padding of a tile: less with a third line, which fits the same height. */
@@ -73,10 +77,15 @@ export function TileBody({ printer, now, named = true, nameId, stateId }: TileBo
   const time = useTimeText();
   const step = useRunStep()(printer);
   const printerLook = usePrinterLook()(printer, now);
-  const look = step ?? printerLook;
+  const loadShort = useLoadShort();
   const broken = useOutOfServiceLook();
   const mode = useModeLabel()(printer.mode);
-  const { warnings, noFilament, stuck, extras } = useTileExtras(printer);
+  const { warnings, noFilament, stuck, change, extras } = useTileExtras(printer);
+  // What to load is too long for the state's line, so it takes the third.
+  const look =
+    change === null
+      ? (step ?? printerLook)
+      : { label: t`Load filament`, icon: WarningAlt, tone: 'text-check' as const };
   const { progress } = printer.snapshot.job;
   const over = overrunS(printer, now);
   const outOfService = printer.mode === 'out_of_service';
@@ -86,7 +95,7 @@ export function TileBody({ printer, now, named = true, nameId, stateId }: TileBo
   const getting = receivingPercent(useReceiving()[printer.id]);
 
   let state = <StatusMark icon={look.icon} tone={look.tone} label={look.label} />;
-  let stateText = look.label;
+  let stateText = change === null ? look.label : (step?.label ?? look.label);
   if (outOfService) {
     stateText = broken.label;
     state = <StatusMark icon={broken.icon} tone={broken.tone} label={broken.label} />;
@@ -172,6 +181,9 @@ export function TileBody({ printer, now, named = true, nameId, stateId }: TileBo
         {twoLines && <span className="flex min-w-0 text-label">{state}</span>}
         {extras && (
           <span data-extras="" className="flex min-w-0 items-center gap-3">
+            {change !== null && (
+              <span className="truncate font-medium text-body text-check">{loadShort(change)}</span>
+            )}
             {(noFilament || stuck) && (
               <span className="inline-flex min-w-0 shrink-0 items-center gap-1 font-medium text-body text-check">
                 <WarningAlt size={16} aria-hidden="true" className="shrink-0" />

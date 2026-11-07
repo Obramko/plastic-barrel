@@ -1448,6 +1448,9 @@ the cases below. Tasks 5.2 to 5.4 run in parallel after 5.1; 5.5 needs them; 5.6
 upload path, the recorded-path start and their two tests below (the ones that name M2b 3.2) are built
 by the M2b plan (M2b 11.1, item 5), not here.
 
+*Done in M2b (November 2026).* `CheckedUploadPath` lives in `packages/core/src/printing/placement.ts`
+(M2b plan R5) and the guard takes `printer.print.start` only for a path in `printer_files`.
+
 **Files:**
 - Create or extend: `packages/adapter-moonraker/src/write-guard.ts`, tests (the bed plan's A16 creates it if it lands first); `packages/moonraker-sim/src/spoolman.ts`
 - Modify: `adapter.ts` (reads the active spool on connect and on `notify_active_spool_set`; `setSpool` through the guard), `normalize.ts`, `packages/core/src/adapter.ts` (`AdapterEvent 'spool'`, `PrinterAdapter.setSpool(spoolId)`), `printer.ts` (`PrinterSnapshot.spool`)
@@ -1517,6 +1520,11 @@ pause-change plate and a two-tool plate.
 
 ### Task 7.1: The input builder
 
+*Amended by M2b (November 2026).* `RunningPrint` has the run fields of M2b spec 11, `PlateSlot.feed`
+comes from `plate_version_slots` through `buildCatalogInput`, and `estimateEndsAt` in
+`packages/core/src/printing/run.ts` gives `endsAt` before `printing`. This task still builds
+`RunningPrint` from runs.
+
 **Files:** Modify `packages/api/src/scheduler-input.ts` to produce the whole `SchedulerInput`: plates and orders from M2a's `CatalogInputSource` (M2a plan Task 15), spare spools from M2a's Spoolman directory (`spareSpoolsOf`), each printer's spool with its `filamentId` (6.3, M2a plan Task 6), queues (M2c), running prints (from M2b's runs: `RunningPrint` with its `runId`, `versionId`, `allocation`, `yields` and `slot`; a `printing` run of an external file has `plateId: null`; a printer with a run before `printing`, or `unclear`, is busy and never ready, with `endsAt` estimated as M2b 11.1 item 2 says: now, plus what is left of `preheatS`, plus `startMeshS`, plus the plate's `durationS`, an invalid `Date` when that is unknown; a printer whose dispatch job has opened its run is busy with that run, not `reserved`, so its parts count once, through `RunningWork` (I17)), spools (6.3), power holds (6.2), blocks (4.1), presence expanded to the replay horizon (2.3), people with `printers.operate` only (I13), values (1.1), measurements from `bedLevel` (`measuring` when `bedLevel.running` is set), `allowed` from the `filterCandidates` hook.
 
 **Delegate:** strong. Every "never heat this printer" rule is decided where this task maps views to states (I2).
@@ -1583,6 +1591,11 @@ A reservation has an order and no batch; the run gets its batch when the job ope
 - [ ] Steps 2 to 5; commit `feat(core): the scheduler loop`.
 
 ### Task 7.4: Dispatch jobs around the dispatcher
+
+*Amended by M2b (November 2026).* `MoonrakerDispatcher` is built, `readyForCommand` too (with the
+farm's targets, not a reservation, as its argument), and `openRun` takes `{ kind: 'orders' }`: it turns
+the reservation into batches and answers null when the lead order gets nothing. `PrinterStarts.withLock`
+is the lock this job takes (M2b plan R9). Left to this task: `DispatchJob` itself.
 
 **Files:** Create `packages/core/src/scheduler/dispatch.ts`, tests; `packages/core/src/printer.ts` (`readyForCommand`). M2b builds `packages/api/src/dispatcher.ts` (`uploadPlate`, `preheat`, `waitForBed`, `cancelPreheat`, `startPrint`, `heatersOff`) and the simulator's upload, print start, heater curve and print end (M2b 5.7, section 11); this task uses them and does not create them. The job's tests run against that dispatcher on `moonraker-sim`.
 

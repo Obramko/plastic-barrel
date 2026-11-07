@@ -52,7 +52,7 @@ export function printerPlatesQuery(api: Api, printerId: string) {
 export function startPreviewQuery(
   api: Api,
   printerId: string,
-  target: { versionId: string; orderId?: string } | { path: string },
+  target: { versionId: string; orderId?: string; spools?: string } | { path: string },
 ) {
   return queryOptions({
     queryKey: [...PRINT_START_KEY, printerId, 'preview', target],
@@ -67,6 +67,21 @@ export function startPreviewQuery(
 }
 
 /** Answers the new run's id, or the code the server refused with. */
+export type PlatePrinter =
+  paths['/api/plates/{id}/printers']['get']['responses'][200]['content']['application/json']['printers'][number];
+
+/** Every printer for a plate, those that can print it first. */
+export function platePrintersQuery(api: Api, plateId: string) {
+  return queryOptions({
+    queryKey: [...PRINT_START_KEY, 'plate', plateId],
+    queryFn: () =>
+      read(
+        'GET /api/plates/{id}/printers',
+        api.GET('/api/plates/{id}/printers', { params: { path: { id: plateId } } }),
+      ),
+  });
+}
+
 export async function startPrint(
   api: Api,
   printerId: string,
@@ -87,6 +102,18 @@ export function openRunsQuery(api: Api) {
       read(
         'GET /api/print-runs',
         api.GET('/api/print-runs', { params: { query: { open: true } } }),
+      ),
+  });
+}
+
+/** Runs of a batch or a plate, newest first; a run's own events bring them up to date. */
+export function runsQuery(api: Api, filter: { batchId: string } | { plateId: string }) {
+  return queryOptions({
+    queryKey: [...PRINT_RUNS_KEY, filter],
+    queryFn: () =>
+      read(
+        'GET /api/print-runs',
+        api.GET('/api/print-runs', { params: { query: { ...filter, limit: 50 } } }),
       ),
   });
 }

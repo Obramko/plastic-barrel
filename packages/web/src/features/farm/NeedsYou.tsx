@@ -15,6 +15,8 @@ import { Button } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
+import { useLoadText } from '../printing/runText.ts';
+import { useOpenRuns } from '../printing/useOpenRuns.ts';
 import {
   type AttentionGroup,
   type AttentionItem,
@@ -141,6 +143,8 @@ function AttentionRow({
   const checkReason = useCheckReason();
   const coolingLook = useCoolingLook();
   const { printer } = item;
+  const change = useOpenRuns().get(printer.id)?.pauseChange;
+  const loadText = useLoadText();
   const name = printer.name;
   const where = placeText(printer.place, places);
   const done = printer.snapshot.job.progress;
@@ -167,6 +171,7 @@ function AttentionRow({
       return <StatusMark icon={look.icon} tone={look.tone} label={look.label} truncate={false} />;
     },
     runout: () => muted(progress === null ? null : t`Paused at ${progress}%`),
+    filament_change: () => muted(change == null ? null : loadText(change)),
     paused: () => muted(progress === null ? null : `${progress}%`),
     overrun: () => muted(time.pastEstimate(item.overrunS ?? 0)),
   };

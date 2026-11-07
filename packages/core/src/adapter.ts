@@ -137,6 +137,12 @@ export interface PrinterAdapter {
    */
   sameFilamentSpools?(spoolId: string): Promise<SpoolmanSpool[]>;
   /**
+   * The spool of each tool as the printer keeps it, by tool number: the `spool_id` of its `T<n>` macro
+   * or the value saved for it (M2b spec 6.2); null for a tool that has none. Empty on a printer
+   * without such macros. A tool's spool is a convention of the printer's interfaces, not Moonraker's.
+   */
+  toolSpools?(): Promise<Record<number, string | null>>;
+  /**
    * One spool as the printer's Spoolman knows it, asked and never changed; null when it has no such
    * spool. Rejects when Spoolman cannot be asked. Optional, like `setSpool`.
    */
@@ -188,6 +194,8 @@ export interface PrinterAdapter {
   setBedTargets?(targets: Array<{ heater: string; targetC: number }>): Promise<void>;
   /** Switches every heater off, through the write guard. Optional, like `gcodeDirectory`. */
   heatersOff?(): Promise<void>;
+  /** Takes a paused job on, as Resume on the printer's screen does. */
+  resumePrint?(): Promise<void>;
   /**
    * Halts the printer at once and leaves it shut down until someone restarts its firmware, through
    * the write guard. Rejects when the printer cannot be asked or did not take it. Optional, like
@@ -244,6 +252,7 @@ export function emptySnapshot(connection: ConnectionState = 'connecting'): Print
     filamentSensors: [],
     steppersEnabled: null,
     axisLimits: null,
+    activeTool: null,
     health: { host: null, drivers: [], softwareWarnings: [] },
   };
 }

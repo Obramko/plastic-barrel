@@ -35,7 +35,7 @@ export function AllocationLines({ lines, preview, onChange }: AllocationLinesPro
           return (
             <li
               key={`${line.partId}-${line.batchId ?? index}`}
-              className="grid items-center gap-x-4 gap-y-1 border-rule border-t py-2 desk:grid-cols-[1fr_minmax(0,20rem)]"
+              className="grid grid-cols-[minmax(0,1fr)] items-center gap-x-4 gap-y-1 border-rule border-t py-2 desk:grid-cols-[1fr_minmax(0,20rem)]"
             >
               <span>{t`${count} × ${name}`}</span>
               <Select

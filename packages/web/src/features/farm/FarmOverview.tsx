@@ -24,6 +24,7 @@ import { Select } from '../../ui/Select.tsx';
 import { ArchiveLink } from '../archive/ArchiveLink.tsx';
 import { archivePrintersQuery } from '../archive/queries.ts';
 import { OverrunWarnings } from '../blocks/BlockBanner.tsx';
+import { useOpenRuns } from '../printing/useOpenRuns.ts';
 import { attentionList } from './attention.ts';
 import { useFarmDisplay, useSaveMyDisplay } from './display.ts';
 import { ListSearchContext } from './farmOrder.ts';
@@ -128,6 +129,10 @@ export function FarmOverview({ tag = ALL, onTagChange }: FarmOverviewProps) {
   // A list that cannot be read is the same as an empty one here: there is no link to show.
   const archived = useQuery({ ...archivePrintersQuery(api), enabled: canView }).data?.length ?? 0;
   const now = useNow();
+  const openRuns = useOpenRuns();
+  const atChange = new Set(
+    [...openRuns].flatMap(([id, run]) => (run.pauseChange === null ? [] : [id])),
+  );
   const settings = useSettings().data?.effective;
   const display = useFarmDisplay();
   const saveDisplay = useSaveMyDisplay();
@@ -149,7 +154,7 @@ export function FarmOverview({ tag = ALL, onTagChange }: FarmOverviewProps) {
   }
 
   // The tag narrows the places only: what needs you is never hidden behind a filter.
-  const attention = attentionList(all, now);
+  const attention = attentionList(all, now, atChange);
   const placeList = places.data ?? [];
 
   return (

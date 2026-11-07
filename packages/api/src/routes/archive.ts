@@ -75,7 +75,10 @@ export function archiveRoutes(
       const printer = await deps.printers.get(id);
       if (printer === null) return reply.code(404).send(NotFound);
       const open = await deps.runs.open(id);
-      if (open !== null && open.state !== 'unclear') {
+      // A printer at work says so itself below, with what it is doing.
+      const state = deps.farm.view(id)?.state;
+      const working = state === 'heating' || state === 'printing' || state === 'paused';
+      if (open !== null && open.state !== 'unclear' && !working) {
         return reply
           .code(409)
           .send(fail('printer_has_run', 'The printer has a run that has not ended'));

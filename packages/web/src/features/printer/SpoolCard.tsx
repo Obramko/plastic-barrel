@@ -408,13 +408,16 @@ function nameOfHex(hex: string, named: NamedColour[]): string {
 }
 
 /** What is loaded, typed in for a farm without Spoolman (I18; frames `spool-dialog-manual`). */
-function ManualFilamentForm({
+export function ManualFilamentForm({
   printer,
   named,
+  runId,
   onDone,
 }: {
   printer: PrinterView;
   named: NamedColour[];
+  /** The run whose next slot this filament is for, when it is not the printer's own (spec 6.1). */
+  runId?: string;
   onDone: () => void;
 }) {
   const { t } = useLingui();
@@ -461,17 +464,34 @@ function ManualFilamentForm({
     if (materialError !== null || colourError !== null || leftError !== null) return;
     setPending(true);
     setError(null);
+    const filament = {
+      material: material.trim(),
+      colour: joined,
+      remainingG: unknown ? null : left,
+      initialG: full,
+    };
+    if (runId !== undefined) {
+      const answer = await api
+        .POST('/api/print-runs/{id}/next-spool', {
+          params: { path: { id: runId } },
+          body: { manual: filament },
+        })
+        .catch(() => null);
+      setPending(false);
+      if (answer?.response.ok !== true) {
+        setError(
+          (answer === null ? null : errorMessage(answer.error)) ??
+            t`Could not reach the server. Try again in a moment.`,
+        );
+        return;
+      }
+      onDone();
+      return;
+    }
     const answer = await api
       .PUT('/api/printers/{id}/filament', {
         params: { path: { id: printer.id } },
-        body: {
-          filament: {
-            material: material.trim(),
-            colour: joined,
-            remainingG: unknown ? null : left,
-            initialG: full,
-          },
-        },
+        body: { filament },
       })
       .catch(() => null);
     setPending(false);

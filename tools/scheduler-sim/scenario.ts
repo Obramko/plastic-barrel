@@ -106,7 +106,9 @@ function plate(
     filamentG,
     bedTempC: 60,
     yields,
-    slots: [{ slot: 0, compatibleFilamentIds: ['orange-pla'], material: 'PLA', filamentG }],
+    slots: [
+      { slot: 0, compatibleFilamentIds: ['orange-pla'], material: 'PLA', filamentG, feed: 'tool' },
+    ],
     roles: Object.keys(yields).map((partId) => ({ partId, roleId: `${partId}:colour`, slot: 0 })),
   };
 }

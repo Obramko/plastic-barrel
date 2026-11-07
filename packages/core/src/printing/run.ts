@@ -3,6 +3,8 @@ import type { ConnectionState, JobSnapshot } from '../printer.ts';
 import type { LotFilament } from '../production/colour-rules.ts';
 import type { AllocationLine } from '../production/order-book.ts';
 import type { RoleSlot } from '../production/plates.ts';
+import type { Spool } from '../scheduler/model.ts';
+import type { SlotFeed } from './gcode-read.ts';
 
 export type RunState =
   | 'waiting_for_power'
@@ -42,6 +44,11 @@ export interface RunOverrides {
   overBudget: boolean;
   /** A person started over heat with nothing behind it; absent on runs from before it existed. */
   strayHeat?: boolean;
+  /**
+   * Spools the printer's tool macros named that a person replaced at the start. A macro still sets
+   * them active at a tool change, and that is no change of spool.
+   */
+  replacedSpools?: string[];
 }
 
 /** One print on one printer (spec 4.1). A one-off print has a path, no version and no allocation. */
@@ -61,6 +68,10 @@ export interface PrintRun {
   allocation: AllocationLine[];
   slots: RunSlot[];
   spoolChanges: RunSpoolChange[];
+  /** How many filament changes at a pause the print went past (spec 6.1). */
+  changesPassed: number;
+  /** Whether the print waits at the next of those changes; a pause for another cause does not. */
+  atChange: boolean;
   overrides: RunOverrides;
   reachedAt: Partial<Record<RunState, Date>>;
   settledAt: Date | null;
@@ -105,6 +116,190 @@ export function followJob(
     return { state: 'ended', outcome: 'error', reason: job.message };
   }
   return { state: 'ended', outcome: job.state };
+}
+
+/** What a version says about its filament changes at a pause (spec 2.2). */
+export interface PauseChangePlan {
+  slots: Array<{ slot: number; feed?: SlotFeed }>;
+  pauseChanges: Array<{
+    toSlot: number | null;
+    share: number | null;
+    /** Where the change stands in the file, from 0 to 1; missing on files read before it was kept. */
+    position?: number | null;
+  }>;
+}
+
+/**
+ * How far from its place a pause still counts as the change, without the change's place in the file:
+ * the job's time against the slicer's estimate, which is off by a share of the job and by more the
+ * later the change is.
+ */
+const TIME_MARGIN = 0.1;
+const TIME_LAG = 0.25;
+/** How far from the change's place in the file a pause still counts as it. */
+const FILE_MARGIN = 0.005;
+
+/** The slot a change leads to: the one the file names, else the next one. */
+function changeSlot(plan: PauseChangePlan, index: number): number {
+  const named = plan.pauseChanges[index]?.toSlot ?? null;
+  return named ?? Math.min(index + 1, Math.max(0, plan.slots.length - 1));
+}
+
+/**
+ * How far a job is, as the share of its time the file's `M73` lines count in (M2b plan R3); by the
+ * file position, which runs ahead or behind the time, when the job's time is not known.
+ */
+function jobShare(job: JobSnapshot): number | null {
+  const { printDurationS, estimatedTotalS, progress } = job;
+  if (printDurationS !== null && estimatedTotalS !== null && estimatedTotalS > 0) {
+    return Math.min(1, printDurationS / estimatedTotalS);
+  }
+  return progress;
+}
+
+/** The change a job stands at by its place in the file; undefined when the file says no place. */
+function changeInFile(plan: PauseChangePlan, progress: number): number | null | undefined {
+  const known = plan.pauseChanges.some((change) => (change.position ?? null) !== null);
+  if (!known) return undefined;
+  const index = plan.pauseChanges.findIndex(
+    ({ position }) =>
+      position !== null && position !== undefined && Math.abs(progress - position) <= FILE_MARGIN,
+  );
+  return index === -1 ? null : index;
+}
+
+/** Whether a job's time lies around a change's, from the slicer's estimate (M2b plan R3). */
+function nearInTime(share: number, changeShare: number): boolean {
+  const reach = Math.max(TIME_MARGIN, changeShare * TIME_LAG);
+  return Math.abs(share - changeShare) <= reach;
+}
+
+/**
+ * The filament change a paused job has reached, or null for any other pause (spec 6.1): a runout or
+ * a jam stays what it is. Klipper stops at the change's line, so a file that says where its changes
+ * are decides by the job's place in it, whatever the run counted. Otherwise the next change the run
+ * has not passed counts while the job's time lies around it, and without timing any pause does.
+ */
+export function pauseChangeAt(
+  run: Pick<PrintRun, 'changesPassed'>,
+  plan: PauseChangePlan,
+  job: JobSnapshot,
+): { index: number; toSlot: number } | null {
+  if (job.state !== 'paused' || job.pauseCause !== null) return null;
+  if (job.progress !== null) {
+    const inFile = changeInFile(plan, job.progress);
+    if (inFile === null) return null;
+    if (inFile !== undefined) return { index: inFile, toSlot: changeSlot(plan, inFile) };
+  }
+  const index = run.changesPassed;
+  const change = plan.pauseChanges[index];
+  if (change === undefined) return null;
+  const share = jobShare(job);
+  if (change.share !== null && share !== null && !nearInTime(share, change.share)) return null;
+  return { index, toSlot: changeSlot(plan, index) };
+}
+
+/** The slot the run's next filament change leads to. */
+export function nextChangeSlot(
+  run: Pick<PrintRun, 'changesPassed'>,
+  plan: PauseChangePlan,
+): number {
+  return changeSlot(plan, run.changesPassed);
+}
+
+/**
+ * The slot printing now (spec 4.2): on several tools the one the toolhead has, otherwise the one the
+ * filament changes passed lead to.
+ */
+export function printingSlot(
+  run: Pick<PrintRun, 'changesPassed'>,
+  plan: PauseChangePlan,
+  activeTool: number | null = null,
+): number {
+  if (plan.slots.filter((slot) => slot.feed === 'tool').length > 1) return activeTool ?? 0;
+  return run.changesPassed === 0 ? 0 : changeSlot(plan, run.changesPassed - 1);
+}
+
+/** The spool each slot has by now: the last it changed to, else the one it began with. */
+export function currentSpools(run: Pick<PrintRun, 'slots' | 'spoolChanges'>): string[] {
+  const spools = run.slots.flatMap(({ slot, spoolId }) => {
+    const last = run.spoolChanges.filter((change) => change.slot === slot).at(-1);
+    const current = last === undefined ? spoolId : last.spoolId;
+    return current === null ? [] : [current];
+  });
+  return [...new Set(spools)];
+}
+
+/**
+ * The spools a run keeps on its printer beside the active one: those of its tools. A run of one tool
+ * or with changes at a pause holds none: at a change the old spool comes off the printer.
+ */
+export function heldSpools(
+  run: Pick<PrintRun, 'slots' | 'spoolChanges'>,
+  plan: Pick<PauseChangePlan, 'slots'>,
+): string[] {
+  const tools = plan.slots.filter((slot) => slot.feed === 'tool').length;
+  return tools > 1 ? currentSpools(run) : [];
+}
+
+/**
+ * What a run records for its slots from the filament loaded: the first slot prints it, the others
+ * are unknown until a person says.
+ */
+export function loadedSlots(spool: Spool | null, count: number): RunSlot[] {
+  const unknown = { spoolId: null, filamentId: null, manual: null };
+  return Array.from({ length: Math.max(1, count) }, (_, slot) => {
+    if (slot > 0 || spool === null) return { slot, ...unknown };
+    if (spool.source === 'manual') {
+      const { material, colour, remainingG, initialG } = spool;
+      return { slot, ...unknown, manual: { material, colour, remainingG, initialG } };
+    }
+    return { slot, spoolId: spool.id, filamentId: spool.filamentId, manual: null };
+  });
+}
+
+/** Every part a print yields, with no order: they land in free stock (M2a 9.2). */
+export function freeStockLines(yields: Record<string, number>): AllocationLine[] {
+  return Object.entries(yields).map(([partId, count]) => ({
+    orderId: null,
+    batchId: null,
+    partId,
+    count,
+  }));
+}
+
+/** What a run's end estimate counts on top of the print itself, in seconds. */
+export interface StartTimes {
+  preheatS: number;
+  startMeshS: number;
+}
+
+/**
+ * When a run that is not printing yet should end (spec 11.1, item 2): now, what is left of the
+ * heat-up, the start mesh and the print. Waiting for power and uploading count the whole heat-up,
+ * pre-heating what is left of it, from `starting` on none. A version without a print time gives an
+ * invalid `Date`, which the rounds and the forecast read as "end unknown".
+ */
+export function estimateEndsAt(
+  run: Pick<PrintRun, 'state' | 'reachedAt'>,
+  version: { durationS: number | null },
+  times: StartTimes,
+  now: Date,
+): Date {
+  if (version.durationS === null) return new Date(Number.NaN);
+  const heatS = heatLeftS(run, times.preheatS, now);
+  return new Date(now.getTime() + (heatS + times.startMeshS + version.durationS) * 1000);
+}
+
+function heatLeftS(
+  run: Pick<PrintRun, 'state' | 'reachedAt'>,
+  preheatS: number,
+  now: Date,
+): number {
+  if (run.state === 'waiting_for_power' || run.state === 'uploading') return preheatS;
+  if (run.state !== 'preheating') return 0;
+  const since = run.reachedAt.preheating ?? now;
+  return Math.max(0, preheatS - (now.getTime() - since.getTime()) / 1000);
 }
 
 /** Whether a run's lines count as parts on their way (spec 4.3). */

@@ -119,6 +119,8 @@ export interface PrinterSnapshot {
   steppersEnabled: boolean | null;
   /** What the printer reports it can reach; null while it is offline or reports nothing. */
   axisLimits: AxisLimits | null;
+  /** The tool the toolhead has now, from 0 (`toolhead.extruder`); null when the printer does not say. */
+  activeTool: number | null;
   health: PrinterHealth;
 }
 
@@ -470,6 +472,12 @@ interface HeatView {
     job: { state: string };
     heaters: Array<{ target: number }>;
   };
+}
+
+/** Why a print cannot be resumed from the manager now, or null when it can. */
+export function resumeRefusal(snapshot: PrinterSnapshot): 'offline' | 'not_paused' | null {
+  if (!decidesSight(snapshot)) return 'offline';
+  return snapshot.job.state === 'paused' ? null : 'not_paused';
 }
 
 /**

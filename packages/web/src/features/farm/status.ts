@@ -130,8 +130,9 @@ export function usePrinterStatus(): (printer: PrinterView, now: Date) => Printer
       look = { label: t`Needs a check`, icon: WarningAlt, tone: 'text-check' };
     else if (key === 'overrun' && over !== null) {
       look = { label: time.pastEstimate(over), icon: Time, tone: 'text-check' };
-    } else if (key === 'no_filament' || key === 'filament_stuck') look = stateLook('paused');
-    else look = runStep(printer) ?? printerLook(printer, now);
+    } else if (key === 'no_filament' || key === 'filament_stuck') {
+      look = runStep(printer) ?? stateLook('paused');
+    } else look = runStep(printer) ?? printerLook(printer, now);
 
     let text = look.label;
     if (key === 'no_filament') text = t`Paused, no filament`;

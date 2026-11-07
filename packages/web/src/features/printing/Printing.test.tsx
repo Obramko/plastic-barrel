@@ -73,6 +73,7 @@ function preview(change: Record<string, unknown> = {}) {
       initialG: 1000,
       source: 'spoolman',
     },
+    tools: [],
     warnings: [],
     block: null,
     power: { free: true, source: 'Cat room socket' },
@@ -241,6 +242,36 @@ function leftHeating() {
 }
 
 const refusedForHeat = { refusals: ['heating'], strayHeat: true };
+
+describe('a tool with a filament entered by hand', () => {
+  it('stays out of the spools sent, so the server keeps it', async () => {
+    const user = userEvent.setup();
+    const manual = {
+      id: null,
+      filamentId: null,
+      material: 'PLA',
+      colour: 'pink',
+      remainingG: null,
+      initialG: null,
+      source: 'manual',
+    };
+    const tools = [
+      { slot: 0, profileId: HANDLE, grams: 5, roles: [], from: 'active', spool: manual },
+      {
+        slot: 1,
+        profileId: BASE,
+        grams: 5,
+        roles: [],
+        from: 'macro',
+        spool: { ...manual, id: '57', filamentId: '8', source: 'spoolman' },
+      },
+    ];
+    const { fetch } = open({ preview: { tools } });
+    await user.click(await screen.findByRole('button', { name: /^Handle and base/ }));
+    await user.click(await screen.findByRole('button', { name: 'Start printing' }));
+    await waitFor(() => expect(printBody(fetch)?.spools).toEqual([{ slot: 1, spoolId: '57' }]));
+  });
+});
 
 describe('a printer left heating after a failed job', () => {
   const startOnLuna = { startWithVersion: WANDS };
@@ -757,5 +788,86 @@ describe('the print dialog', () => {
     });
     await user.type(await screen.findByRole('searchbox'), 'tunnel');
     expect(await screen.findByText(/Kitten Mini 0.6 has 1 plate with this name/)).toBeVisible();
+  });
+
+  describe('several tools', () => {
+    const tools = [
+      {
+        slot: 0,
+        profileId: HANDLE,
+        grams: 30,
+        roles: ['body'],
+        from: 'macro',
+        spool: {
+          id: '42',
+          filamentId: '7',
+          material: 'PLA',
+          colour: '888888',
+          remainingG: 20,
+          initialG: 1000,
+          source: 'spoolman',
+        },
+      },
+      {
+        slot: 1,
+        profileId: BASE,
+        grams: 12,
+        roles: ['ears'],
+        from: 'macro',
+        spool: {
+          id: '57',
+          filamentId: '8',
+          material: 'PETG',
+          colour: 'FF88AA',
+          remainingG: 500,
+          initialG: 1000,
+          source: 'spoolman',
+        },
+      },
+    ];
+    const short = { kind: 'may_run_short', slot: 0, remainingG: 20, neededG: 30 };
+    const unknown = tools.map((tool) =>
+      tool.slot === 1 ? { ...tool, spool: null, from: null } : tool,
+    );
+
+    async function toStart(previewChange: Record<string, unknown>) {
+      const user = userEvent.setup();
+      const { fetch } = open({ preview: previewChange });
+      await user.click(await screen.findByRole('button', { name: /^Handle and base/ }));
+      return { user, fetch };
+    }
+
+    it('Twins shows two spools filled from the printer', async () => {
+      await toStart({ tools });
+      expect(await screen.findByText('A spool for each tool')).toBeInTheDocument();
+      expect(screen.getByText('PLA, Spoolman №42')).toBeInTheDocument();
+      expect(screen.getByText('PETG, Spoolman №57')).toBeInTheDocument();
+      expect(screen.getByText('From the printer: macro T1.')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Other spool for T1' })).toBeInTheDocument();
+    });
+
+    it('a warning names its tool', async () => {
+      await toStart({ tools, warnings: [short] });
+      expect(await screen.findByText(/T0: About 20 g left/)).toBeInTheDocument();
+    });
+
+    it('a tool without a spool asks first, and the start records it as unknown', async () => {
+      const { user, fetch } = await toStart({ tools: unknown });
+      await screen.findByText('Spool not known');
+      await user.click(screen.getByRole('button', { name: 'Start printing' }));
+      expect(await screen.findByText('Start without a spool for T1?')).toBeInTheDocument();
+      const printed = () => fetch.calls.filter((call) => call.path.endsWith('/print'));
+      expect(printed()).toEqual([]);
+      const confirm = screen.getAllByRole('button', { name: 'Start printing' }).at(-1);
+      if (confirm === undefined) throw new Error('No confirmation');
+      await user.click(confirm);
+      await waitFor(() => expect(printed()).toHaveLength(1));
+      expect(printed()[0]?.body).toMatchObject({
+        spools: [
+          { slot: 0, spoolId: '42' },
+          { slot: 1, spoolId: null },
+        ],
+      });
+    });
   });
 });

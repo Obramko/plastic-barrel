@@ -4,6 +4,7 @@
  * the input from its entities; the types it must provide are marked "From M2".
  */
 
+import type { SlotFeed } from '../printing/gcode-read.ts';
 import type { RunOverrides, RunSlot } from '../printing/run.ts';
 import type { AllocationLine } from '../production/order-book.ts';
 import type { VisitValues } from '../visit.ts';
@@ -24,6 +25,8 @@ export interface PlateSlot {
   /** The material of the slot's filament profile, as the file states it. */
   material: string;
   filamentG: number;
+  /** How the slot is fed: its own tool, a manual change at a pause, or a multi-material unit. */
+  feed: SlotFeed;
 }
 
 /** Which slot prints which colour role (in the UI, colour of the part) of a part the plate yields. */
@@ -123,11 +126,32 @@ export interface SchedulerQueue {
 /** What a busy printer prints, for visits and same-part visits (spec 4.2.4). From M2b. */
 export interface RunningPrint {
   printerId: string;
+  runId: string;
+  /** Null for an external print with no known version. */
   plateId: string | null;
+  versionId: string | null;
+  /** Where the parts go (M2a 3.8): one line per batch and part; empty when no batch takes them. */
+  allocation: Array<{ orderId: string; batchId: string; partId: string; count: number }>;
+  /** Parts the print will deliver, by part id; empty for an external print. */
+  yields: Record<string, number>;
+  /** Kept for the rounds' same-part rule: the keys of `yields`. */
   parts: string[];
+  /**
+   * When the print ends. Before `printing` it is an estimate (M2b spec 11.1, item 2); an invalid
+   * `Date` when the version has no print time.
+   */
   endsAt: Date;
   /** Grams the running print still needs, from gcode metadata and progress; null when unknown. */
   filamentRemainingG: number | null;
+  /**
+   * The slot printing now, the filament on it and, for every order in the allocation, that order's
+   * rules for the roles the slot prints.
+   */
+  slot: {
+    slot: number;
+    filamentId: string | null;
+    roles: Array<{ orderId: string; partId: string; rule: RoleRule }>;
+  } | null;
 }
 
 /** Which batches a new run's parts go to. */
@@ -629,6 +653,8 @@ export type WaitReason =
   | 'no_matching_plate'
   /** A plate passes profile, tags and demand, but no loaded filament matches the orders' colours. */
   | 'no_matching_colour'
+  /** The plates that would serve are fed by several tools or a unit: a person starts them. */
+  | 'starts_by_hand_only'
   | 'no_demand'
   | 'over_power_capacity'
   | 'print_block'
@@ -638,10 +664,10 @@ export type WaitReason =
 
 /**
  * Why a start needs a person: a print block that does not start by itself, a slot whose filament
- * profile has no links yet, or a plate with several slots (M2a plan R24; M2b replaces the last with
- * `pause_change`).
+ * profile has no links yet, or a plate with a filament change at a pause, where someone has to be
+ * there (M2b spec 6.1).
  */
-export type ConfirmationReason = 'block' | 'filament_unmapped' | 'several_slots';
+export type ConfirmationReason = 'block' | 'filament_unmapped' | 'pause_change';
 
 /** A ready printer waits, for one reason. */
 export interface WaitDecision {

@@ -3,8 +3,8 @@
 Decided with the owner on 2026-11-05, one question at a time (twelve questions and one the owner raised,
 screenshots for each). These are the screens of Part 1 of the M2b plan
 (`docs/superpowers/plans/2026-11-05-m2b-files-printing.md`, section "Mockups", screens M1 to M10 and M17).
-Of Part 2's screens only M15 is here, in its own section below; M11 to M14 and M16 are not. No app code was
-written.
+Part 2's screens are here too, in their own sections below: M15, and M11 to M14 with M16. No app code was
+written for Part 1's frames.
 
 Each screen state has an id, listed under "Frames". `<id>.1440.png` is its English screenshot at a computer
 width and `<id>.375.png` at a phone width; the layout is responsive, so both show the same page.
@@ -369,6 +369,42 @@ by hand, with search and the plates holding this file's parts first. Frames `lf-
 
 **13. Renaming a plate offers the same names**, built from its newest version. When a plate's profile changes and
 its name holds the old one, the dialog offers to update the name. An own name stays. Frame `lf-rename`.
+
+## M11 to M14 and M16: Part 2's other screens
+
+Decided with the owner on 2026-11-07, one screen at a time. The design MCP was out of its limit, so the review
+was by hand against the 1440 and 375 shots, with the screens also rendered from the app on a simulator.
+
+**1. A filament change on the printer's page (M11).** A card at the top says what to load, which change it is
+and how many grams the slot needs. "Pick the spool" opens the shared spool picker, as M2a decision 19 asks, and
+"Enter by hand" takes a filament without Spoolman. The first drawing listed the spools on the card; that frame
+stays as `pause-load-list`. On a tile the state's line says "Load filament" and the third line names the
+filament and the colour, which would truncate on one line. Frames `pause-load`, `pause-load-list`.
+
+**2. Resume from the manager.** The owner wants the button on that card, beside the printer's own. It asks
+first, because a print resumed without filament goes on empty, and the printer log names the person. It needs
+`prints.start`.
+
+**3. A spool per tool in the start dialog (M12).** Each tool shows the colours it prints, its spool and where
+the spool came from. A warning names its tool. When a tool's spool is not known, "Start printing" asks first; the
+start still goes on, since a spool never refuses a start, and the run records that tool as unknown. Frame
+`start-tools`.
+
+**4. Print for this batch (M13).** The dialog picks a plate that gives what the batch lacks and lists the printers
+in three groups: can print now, after a look at the printer, cannot print it now. The camera of the picked
+printer stays, above the list on a phone. Frame `order-print`.
+
+**5. Prints on an order (M14).** Each batch lists its own prints, folded into one line once it needs nothing more.
+The owner chose this over one list for the whole order (`runs-order-list`), because a batch's prints explain what
+it still lacks. A plate's page lists all its prints in one list. Frames `runs-order`, `runs-order-list`.
+
+**6. Deleting an old version's file (M16).** An old version has "Delete file", which asks first; the newest has no
+such button. The version stays with "File deleted". Frames `version-delete`, `version-delete-ask`.
+
+**7. "This is not a change".** A person who paused a print to look at it says so on the card of the change, with
+its own button. The card goes, the printer shows as paused and the change stays ahead. The owner chose this over
+a second choice inside "Resume the print" (`pause-not-change-b`), which is easy to pass by, and which a resume from
+the printer's screen never reaches. Frames `pause-not-change-a`, `pause-not-change-b`.
 
 ## Strings
 

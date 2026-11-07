@@ -45,6 +45,9 @@ export const VersionSchema = Type.Object({
     description:
       'Whether it has its file for printers (the marked copy); one without never prints.',
   }),
+  filesDeletedAt: Type.Union([Type.String({ format: 'date-time' }), Type.Null()], {
+    description: 'When a person deleted its files; null while it has them.',
+  }),
   pauseChanges: Type.Array(
     Type.Object({
       toSlot: Type.Union([Type.Integer(), Type.Null()]),
@@ -52,6 +55,12 @@ export const VersionSchema = Type.Object({
         description:
           'The share of the print time before the change, from 0 to 1; null when unknown.',
       }),
+      position: Type.Optional(
+        Type.Union([Type.Number(), Type.Null()], {
+          description:
+            'The share of the file before the change, from 0 to 1; missing on a file read before it was kept.',
+        }),
+      ),
     }),
     { description: 'The filament changes at a pause, in file order.' },
   ),
@@ -90,6 +99,7 @@ export function versionOut(version: StoredPlateVersion) {
     hasFile: version.hasFile,
     unmapped: version.unmapped,
     pauseChanges: version.pauseChanges,
+    filesDeletedAt: version.filesDeletedAt?.toISOString() ?? null,
   };
 }
 

@@ -236,9 +236,11 @@ function accepts(
   partId: string,
   filaments: Record<string, LotFilament>,
   roleIds: string[],
+  undecided: readonly string[] = [],
 ): boolean {
   const rules = order.parts.find((part) => part.partId === partId)?.rules ?? [];
   const roles = new Set([...roleIds, ...Object.keys(filaments), ...rules.map((r) => r.roleId)]);
+  for (const roleId of undecided) roles.delete(roleId);
   const world = book.world(order.id);
   return [...roles].every((roleId) =>
     lotMatches(
@@ -256,9 +258,14 @@ export function orderAccepts(
   orderId: string,
   partId: string,
   filaments: Record<string, LotFilament>,
+  /** Colours whose filament is not chosen yet, as those loaded at a pause: no rule judges them. */
+  undecided: readonly string[] = [],
 ): boolean {
   const order = orderOf(book, orderId);
-  return order !== undefined && accepts(book, order, partId, filaments, Object.keys(filaments));
+  return (
+    order !== undefined &&
+    accepts(book, order, partId, filaments, Object.keys(filaments), undecided)
+  );
 }
 
 /** The free-stock order of spec 3.3: queue priority, order priority, the older order, batch number. */
@@ -510,6 +517,8 @@ export function allocateRun(
     yields: Record<string, number>;
     /** The filament of each role of each part, part id → role id → filament. */
     filaments: Record<string, Record<string, LotFilament>>;
+    /** The roles of each part whose filament is chosen later, at a pause; no rule judges them. */
+    undecided?: Record<string, string[]>;
   },
   orders: Array<{ orderId: string; parts: Record<string, number> | null }> | null,
 ): AllocationLine[] {
@@ -525,7 +534,8 @@ export function allocateRun(
       const order = orderOf(book, wanted.orderId);
       if (order === undefined || order.state !== 'active') continue;
       let cap = wanted.parts === null ? Number.POSITIVE_INFINITY : (wanted.parts[partId] ?? 0);
-      if (!accepts(book, order, partId, filaments, Object.keys(filaments))) continue;
+      const undecided = plate.undecided?.[partId] ?? [];
+      if (!accepts(book, order, partId, filaments, Object.keys(filaments), undecided)) continue;
       const batches = book.batches
         .filter((b) => b.orderId === order.id && b.state === 'open')
         .sort((a, b) => a.number - b.number);

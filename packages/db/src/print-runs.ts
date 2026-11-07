@@ -191,6 +191,7 @@ export class PrintRunRepository {
   async list(filter: {
     printerId?: string;
     versionId?: string;
+    plateId?: string;
     orderId?: string;
     batchId?: string;
     limit: number;
@@ -198,6 +199,13 @@ export class PrintRunRepository {
     let query = this.#db.selectFrom('print_runs').selectAll('print_runs');
     if (filter.printerId !== undefined) query = query.where('printer_id', '=', filter.printerId);
     if (filter.versionId !== undefined) query = query.where('version_id', '=', filter.versionId);
+    if (filter.plateId !== undefined) {
+      const versions = this.#db
+        .selectFrom('plate_versions')
+        .select('id')
+        .where('plate_id', '=', filter.plateId);
+      query = query.where('version_id', 'in', versions);
+    }
     const { orderId, batchId } = filter;
     if (orderId !== undefined || batchId !== undefined) {
       query = query.where((eb) =>
@@ -236,7 +244,7 @@ export class PrintRunRepository {
       .insertInto('print_run_spool_changes')
       .values({
         run_id: id,
-        position: sql<number>`(select count(*) from print_run_spool_changes where run_id = ${id})`,
+        position: sql<number>`(select coalesce(max("position"), -1) + 1 from print_run_spool_changes where run_id = ${id})`,
         slot: change.slot,
         at: change.at,
         spool_id: change.spoolId,
@@ -244,6 +252,51 @@ export class PrintRunRepository {
         manual: change.manual === null ? null : JSON.stringify(change.manual),
       })
       .execute();
+  }
+
+  /** The print waits at this filament change (M2b spec 6.1); `index` counts those before it. */
+  async markAtChange(id: string, index: number): Promise<PrintRun> {
+    await this.#db
+      .updateTable('print_runs')
+      .set({ at_change: true, changes_passed: index })
+      .where('id', '=', id)
+      .execute();
+    return this.#readOrThrow(id);
+  }
+
+  /** A person said this pause is no change: the print goes on with the change still ahead. */
+  async declineChange(id: string): Promise<PrintRun> {
+    await this.#db
+      .updateTable('print_runs')
+      .set({ at_change: false })
+      .where('id', '=', id)
+      .execute();
+    return this.#readOrThrow(id);
+  }
+
+  /** The print went on from a filament change. */
+  async passChange(id: string): Promise<PrintRun> {
+    await this.#db
+      .updateTable('print_runs')
+      .set({ at_change: false, changes_passed: sql<number>`changes_passed + 1` })
+      .where('id', '=', id)
+      .where('at_change', '=', true)
+      .execute();
+    return this.#readOrThrow(id);
+  }
+
+  /**
+   * The spool for the slot a pause change leads to, in place of one picked since `since`: a person
+   * who corrects a pick leaves one filament on the run, not two.
+   */
+  async pickForChange(id: string, change: RunSpoolChange, since: Date): Promise<void> {
+    await this.#db
+      .deleteFrom('print_run_spool_changes')
+      .where('run_id', '=', id)
+      .where('slot', '=', change.slot)
+      .where('at', '>=', since)
+      .execute();
+    await this.recordSpoolChange(id, change);
   }
 
   async markSettled(id: string, at: Date): Promise<void> {
@@ -371,6 +424,33 @@ export class PrintRunRepository {
     return run;
   }
 
+  /** Names the version of a run that began as a file unknown, with a row for each of its slots. */
+  async identify(
+    id: string,
+    version: { id: string; yields: Record<string, number>; slots: Array<{ slot: number }> },
+  ): Promise<void> {
+    await this.#db.transaction().execute(async (trx) => {
+      await trx
+        .updateTable('print_runs')
+        .set({ version_id: version.id, source: 'printer', yields: JSON.stringify(version.yields) })
+        .where('id', '=', id)
+        .execute();
+      await trx
+        .insertInto('print_run_slots')
+        .values(
+          version.slots.map(({ slot }) => ({
+            run_id: id,
+            slot,
+            spool_id: null,
+            filament_id: null,
+            manual: null,
+          })),
+        )
+        .onConflict((oc) => oc.columns(['run_id', 'slot']).doNothing())
+        .execute();
+    });
+  }
+
   /** Reads the lines of many runs in three queries. */
   async #withLines(rows: Selectable<PrintRunsTable>[]): Promise<PrintRun[]> {
     if (rows.length === 0) return [];
@@ -433,6 +513,8 @@ export class PrintRunRepository {
           filamentId: change.filament_id,
           manual: change.manual as ManualFilament | null,
         })),
+      changesPassed: row.changes_passed,
+      atChange: row.at_change,
       overrides: row.overrides as RunOverrides,
       reachedAt: Object.fromEntries(
         Object.entries(row.reached_at as Record<string, string>).map(([state, at]) => [

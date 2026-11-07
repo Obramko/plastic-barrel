@@ -10,6 +10,7 @@ import { Button } from '../../ui/Button.tsx';
 import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { useTimeText } from '../farm/time.ts';
+import { PauseChangeCard } from './PauseChange.tsx';
 import {
   cancelRun,
   PRINT_RUNS_KEY,
@@ -280,6 +281,9 @@ export function RunStatus({ printer }: { printer: PrinterView }) {
   const open = useOpenRuns().get(printer.id);
   const reports = useUploadReports();
   const last = useQuery(printerRunsQuery(api, printer.id, 1)).data?.[0];
+  if (open !== undefined && open.pauseChange !== null) {
+    return <PauseChangeCard printer={printer} run={open} change={open.pauseChange} />;
+  }
   if (open !== undefined && BEFORE_PRINTING.has(open.state)) {
     return <RunCard printer={printer} run={open} reports={reports[open.id] ?? []} />;
   }

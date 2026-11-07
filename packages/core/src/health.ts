@@ -72,6 +72,8 @@ export type PrinterLogEvent =
   | 'firmware_restart'
   /** A person switched every heater off (M2b spec 5.3); the subject names them. */
   | 'heaters_off'
+  /** A person resumed a paused print from the manager (M2b spec 6.1); the subject names them. */
+  | 'print_resumed'
   /** A pause of the job, from when the farm saw it begin to its end (spec 4.8.7); the subject is its cause. */
   | 'paused';
 /** What an entry of the printer log is about. */

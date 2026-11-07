@@ -52,6 +52,7 @@ function plateFor(
         compatibleFilamentIds: links.length === 0 ? null : links,
         material: profile?.material ?? '',
         filamentG: slot.grams,
+        feed: slot.feed,
       };
     }),
     roles: version.roles.map((entry) => ({ ...entry })),

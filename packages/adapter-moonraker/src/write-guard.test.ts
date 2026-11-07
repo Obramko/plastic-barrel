@@ -304,6 +304,13 @@ describe('the write guard for lights', () => {
 });
 
 describe('the emergency stop', () => {
+  it('printer.print.resume passes with no parameters, and with one is refused', () => {
+    expect(() => guard.rpc('printer.print.resume', {})).not.toThrow();
+    expect(() => guard.rpc('printer.print.resume', { script: 'SAVE_CONFIG' })).toThrow(
+      WriteRefusedError,
+    );
+  });
+
   it('printer.emergency_stop passes with no parameters', () => {
     expect(() => guard.rpc('printer.emergency_stop', {})).not.toThrow();
   });

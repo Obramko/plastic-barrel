@@ -25,6 +25,7 @@ import { RunHistory } from '../printing/RunHistory.tsx';
 import { RunStatus } from '../printing/RunStatus.tsx';
 import type { OnceFile } from '../printing/StartDialog.tsx';
 import { StrayHeatPanel } from '../printing/StrayHeat.tsx';
+import { useOpenRuns, useRunStep } from '../printing/useOpenRuns.ts';
 import { BedLevelPanel } from './BedLevelPanel.tsx';
 import { Cameras } from './Cameras.tsx';
 import { ConfigFilesPanel } from './ConfigFiles.tsx';
@@ -50,7 +51,10 @@ import { TemperaturePanel } from './TemperatureChart.tsx';
 function StateLine({ printer, places }: { printer: PrinterView; places: Place[] }) {
   const stale = useIsStale();
   const now = useNow();
-  const look = usePrinterLook()(printer, now);
+  const printerLook = usePrinterLook()(printer, now);
+  const step = useRunStep()(printer);
+  const atChange = useOpenRuns().get(printer.id)?.pauseChange != null;
+  const look = atChange && step !== null ? step : printerLook;
   const broken = useOutOfServiceLook();
   const offlineReason = useOfflineReason()(printer);
   const detail =

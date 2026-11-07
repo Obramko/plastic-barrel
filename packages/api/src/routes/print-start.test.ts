@@ -601,3 +601,67 @@ describe('what the print dialog shows', () => {
     });
   });
 });
+
+describe('printers that can print a plate', () => {
+  it('printers of the plate’s profile come first, each other with its reason', async () => {
+    const other = await farm.t.models.createProfile({
+      modelId: (await farm.t.models.getProfile(farm.catTower))?.modelId ?? '',
+      name: 'Kitten Mini 0.6',
+      variant: '0.6',
+      nozzleDiameters: [0.6],
+    });
+    const socks = await farm.addPrinter('Aardvark Socks', { profileId: other.id });
+    const tiger = await farm.addPrinter('Tiger');
+    const body = (await send('GET', `/api/plates/${plate.id}/printers`, operator)).json();
+    expect(body.versionId).toBe(plate.versionId);
+    const names = body.printers.map((printer: { name: string }) => printer.name);
+    expect(names.indexOf('Tiger')).toBeLessThan(names.indexOf('Aardvark Socks'));
+    const away = body.printers.find((printer: { id: string }) => printer.id === socks.id);
+    expect(away.refusals).toEqual(['other_profile']);
+    const free = body.printers.find((printer: { id: string }) => printer.id === tiger.id);
+    expect(free).toMatchObject({ refusals: [], hurdles: [], onPrinter: false });
+  });
+
+  it('a printer that needs a check is listed with the check, after those ready now', async () => {
+    const needy = await farm.addPrinter('Aaron');
+    await farm.t.farm.latchNeedsCheck(needy.id, 'preheat_timeout');
+    await until('the check', () => farm.t.farm.view(needy.id)?.needsCheck !== null);
+    const body = (await send('GET', `/api/plates/${plate.id}/printers`, operator)).json();
+    const listed = body.printers.find((printer: { id: string }) => printer.id === needy.id);
+    expect(listed).toMatchObject({ refusals: [], hurdles: ['needs_check'] });
+    const ready = body.printers.findIndex(
+      (printer: { hurdles: string[]; refusals: string[] }) =>
+        printer.hurdles.length === 0 && printer.refusals.length === 0,
+    );
+    expect(ready).toBeLessThan(body.printers.indexOf(listed));
+    await farm.t.farm.clearNeedsCheck([needy.id]);
+  });
+
+  it('the start preview from an order puts that order first', async () => {
+    const order = (name: string) =>
+      farm.t.orders.create(
+        {
+          name,
+          priority: 1,
+          deadline: null,
+          target: { kind: 'part', partId: farm.handle, count: 4 },
+          batchSize: 4,
+          parts: [],
+        },
+        { userId: null },
+      );
+    await order('Older cat wands');
+    const later = await order('Later cat wands');
+    const { id } = await farm.addPrinter('Whiskers');
+    const url = `/api/printers/${id}/start-preview?versionId=${plate.versionId}`;
+    const first = (await send('GET', `${url}&orderId=${later.order.id}`, operator)).json();
+    expect(first.allocation[0].orderId).toBe(later.order.id);
+    const plain = (await send('GET', url, operator)).json();
+    expect(plain.allocation[0].orderId).not.toBe(later.order.id);
+  });
+
+  it('an unknown plate is a 404', async () => {
+    const missing = '00000000-0000-4000-8000-000000000000';
+    expect((await send('GET', `/api/plates/${missing}/printers`, operator)).statusCode).toBe(404);
+  });
+});

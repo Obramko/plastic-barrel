@@ -32,6 +32,7 @@ const HOLD_KINDS: ReadonlySet<NotificationKind> = new Set([
 export const CLOSING_KINDS: readonly NotificationKind[] = [
   ...PRINT_KINDS,
   'print_paused',
+  'filament_change_needed',
   'needs_check',
   'printer_offline',
   'printer_warning',
@@ -114,6 +115,7 @@ function ended(
       if (printer.printing || superseded) return 'print_started';
       return printer.plateCleared ? 'plate_cleared' : null;
     case 'print_paused':
+    case 'filament_change_needed':
       if (printer.paused) return null;
       return printer.printing ? 'resumed' : 'print_ended';
     case 'needs_check':

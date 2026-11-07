@@ -36,6 +36,11 @@ export function useKindLook(): (kind: string) => KindLook {
     print_failed: { text: t`Print failed`, icon: MisuseOutline, tone: 'text-err' },
     print_cancelled: { text: t`Print cancelled`, icon: WarningAlt, tone: 'text-check' },
     print_paused: { text: t`Print paused`, icon: PauseOutline, tone: 'text-check' },
+    filament_change_needed: {
+      text: t`Load the next filament`,
+      icon: PauseOutline,
+      tone: 'text-check',
+    },
     needs_check: { text: t`Needs a check`, icon: WarningAlt, tone: 'text-check' },
     printer_offline: { text: t`Went offline`, icon: ConnectionSignalOff, tone: 'text-off' },
     printer_online: { text: t`Back online`, icon: ConnectionSignal, tone: 'text-done' },
@@ -261,7 +266,9 @@ export function useNotificationText(): (
             ? limits[reason]
             : kind === 'print_paused'
               ? pauses[reason]
-              : undefined) ??
+              : kind === 'filament_change_needed'
+                ? t`Load ${reason}`
+                : undefined) ??
     holdText({ kind, hold: hold ?? null }) ??
     look(kind).text;
 }

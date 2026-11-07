@@ -23,9 +23,9 @@ const WAND = readFileSync(
   new URL('../../core/src/printing/fixtures/orca-wand-handles-one-slot.gcode', import.meta.url),
 );
 
-async function until(what: string, check: () => boolean): Promise<void> {
+async function until(what: string, check: () => boolean | Promise<boolean>): Promise<void> {
   for (let i = 0; i < 300; i++) {
-    if (check()) return;
+    if (await check()) return;
     await new Promise((resolve) => setTimeout(resolve, 10));
   }
   throw new Error(`Timed out waiting for ${what}`);
@@ -69,6 +69,7 @@ async function printOnWhiskers(path: string): Promise<void> {
 async function stopOnWhiskers(): Promise<void> {
   whiskersSim.setStatus({ print_stats: { state: 'standby', filename: '' } });
   await until('idle', () => t.farm.view(whiskers)?.state !== 'printing');
+  await until('its run to end', async () => (await t.runs.open(whiskers)) === null);
 }
 
 beforeAll(async () => {

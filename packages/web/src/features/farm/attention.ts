@@ -5,7 +5,8 @@ export type { AttentionGroup };
 
 /**
  * Why a printer is on the "Needs you" list. `runout` is a pause without filament (see
- * `pausedWithoutFilament`); `paused` is any other pause.
+ * `pausedWithoutFilament`), `filament_change` a pause at a change the file asks for, and `paused`
+ * any other pause.
  */
 export type AttentionReason =
   | 'check'
@@ -13,6 +14,7 @@ export type AttentionReason =
   | 'finished'
   | 'cooling'
   | 'runout'
+  | 'filament_change'
   | 'paused'
   | 'overrun';
 
@@ -25,6 +27,7 @@ const GROUP_OF: Record<AttentionReason, AttentionGroup> = {
   finished: 'clear',
   cooling: 'clear',
   runout: 'load_filament',
+  filament_change: 'load_filament',
   paused: 'paused',
   overrun: 'overrun',
 };
@@ -36,8 +39,9 @@ const RANK: Record<AttentionReason, number> = {
   finished: 2,
   cooling: 3,
   runout: 4,
-  paused: 5,
-  overrun: 6,
+  filament_change: 5,
+  paused: 6,
+  overrun: 7,
 };
 
 export interface AttentionItem {
@@ -115,7 +119,11 @@ export function pausedFilamentStuck(printer: PrinterView): boolean {
   );
 }
 
-function reasonOf(printer: PrinterView, now: Date): AttentionReason | null {
+function reasonOf(
+  printer: PrinterView,
+  now: Date,
+  atChange: ReadonlySet<string>,
+): AttentionReason | null {
   // Out of service calls nobody; leaving it latches a check (spec 4.1), and then it is listed again.
   if (printer.mode === 'out_of_service') return null;
   // Waiting is only what the server says (`waitingSince`); the app never guesses it.
@@ -125,7 +133,11 @@ function reasonOf(printer: PrinterView, now: Date): AttentionReason | null {
     if (printer.state === 'awaiting_clear') {
       return coolingEnd(printer, now) === null ? 'finished' : 'cooling';
     }
-    if (printer.state === 'paused') return pausedWithoutFilament(printer) ? 'runout' : 'paused';
+    if (printer.state === 'paused') {
+      // The sensor reads empty while a person swaps the filament: that is the change, not a runout.
+      if (atChange.has(printer.id)) return 'filament_change';
+      return pausedWithoutFilament(printer) ? 'runout' : 'paused';
+    }
   }
   if (printer.state === 'error') return 'error';
   return overrunS(printer, now) === null ? null : 'overrun';
@@ -134,14 +146,19 @@ function reasonOf(printer: PrinterView, now: Date): AttentionReason | null {
 /**
  * The printers that need a person, in the default group order (`ATTENTION_GROUP_ORDER`), leaving out
  * those out of service: a check or a Klipper error, a plate to clear (ready plates, then plates that
- * still cool), a pause without filament, any other pause, then prints past their estimate. Within a
+ * still cool), a pause without filament or at a filament change (`atChange` holds those printers),
+ * any other pause, then prints past their estimate. Within a
  * reason whoever has waited longest comes first, a cooling plate that is ready sooner comes first,
  * and a print further past its estimate comes before one that is only just over.
  */
-export function attentionList(printers: PrinterView[], now: Date): AttentionItem[] {
+export function attentionList(
+  printers: PrinterView[],
+  now: Date,
+  atChange: ReadonlySet<string> = new Set(),
+): AttentionItem[] {
   const items: AttentionItem[] = [];
   for (const printer of printers) {
-    const reason = reasonOf(printer, now);
+    const reason = reasonOf(printer, now, atChange);
     if (reason === null) continue;
     items.push({
       printer,

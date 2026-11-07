@@ -44,6 +44,7 @@ const WAIT_TEXT: Record<Exclude<WaitDecision['reason'], 'print_block'>, string> 
   no_filament: 'no filament loaded',
   no_matching_plate: 'no plate matches its tags, loaded filament and queues',
   no_matching_colour: "no loaded filament matches the order's colours",
+  starts_by_hand_only: 'the plates that would serve start by hand only',
   no_demand: 'no open order needs a plate',
   over_power_capacity: 'its start cost is more than its power source can take',
   guard_vetoed: 'a guard vetoed every plate',
@@ -148,8 +149,8 @@ export function explain(
     lines.push('waits for a start confirmation after the print block');
   if (decision.confirmationReasons.includes('filament_unmapped'))
     lines.push('filament profile has no compatible filaments yet');
-  if (decision.confirmationReasons.includes('several_slots'))
-    lines.push('the plate needs several filaments; a person confirms the start');
+  if (decision.confirmationReasons.includes('pause_change'))
+    lines.push('the plate has a filament change at a pause; a person confirms the start');
   if (decision.stretch !== null && decision.skipped.length > 0) {
     lines.push(`left out for ${stretchText(decision.stretch)}: ${skippedText(decision.skipped)}`);
   }

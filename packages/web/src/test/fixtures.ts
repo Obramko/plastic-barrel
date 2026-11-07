@@ -74,6 +74,7 @@ export function printer(overrides: Partial<PrinterView> = {}): PrinterView {
       filamentSensors: [],
       steppersEnabled: null,
       axisLimits: null,
+      activeTool: null,
       health: { host: null, drivers: [], softwareWarnings: [] },
     },
     capabilities: [],

@@ -176,7 +176,11 @@ const AnalysisSchema = Type.Object(
       }),
     ),
     pauseChanges: Type.Array(
-      Type.Object({ toSlot: Nullable(Type.Integer()), share: Nullable(Type.Number()) }),
+      Type.Object({
+        toSlot: Nullable(Type.Integer()),
+        share: Nullable(Type.Number()),
+        position: Type.Optional(Nullable(Type.Number())),
+      }),
     ),
     objects: Type.Array(
       Type.Object({

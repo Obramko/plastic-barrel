@@ -19,18 +19,18 @@ const REFUSALS: Record<SpoolRefusal, ReturnType<typeof fail>> = {
 };
 
 const Grams = Type.Union([Type.Number({ minimum: 0, maximum: 100_000 }), Type.Null()]);
-const SpoolId = Type.String({
+export const SpoolId = Type.String({
   pattern: '^[1-9][0-9]{0,15}$',
   description: "A spool's number in the farm's Spoolman.",
 });
 /** A refusal that names the printer the spool is on. */
-const SpoolRefused = Type.Object({
+export const SpoolRefused = Type.Object({
   ...ErrorBody.properties,
   printer: Type.Optional(Type.Object({ id: Type.String({ format: 'uuid' }), name: Type.String() })),
 });
 
 /** Answers a refused spool change; null when the spool was put on. */
-function sendSpoolPut(reply: FastifyReply, result: Exclude<SpoolPut, { ok: true }>) {
+export function sendSpoolPut(reply: FastifyReply, result: Exclude<SpoolPut, { ok: true }>) {
   if (result.reason === 'spoolman_unreachable') {
     return reply.code(503).send(REFUSALS.spoolman_unreachable);
   }

@@ -84,6 +84,14 @@ describe('notificationLine', () => {
     );
   });
 
+  it('says what to load at a filament change, in both languages', () => {
+    const line = (language: 'en' | 'uk', load: string | null) =>
+      notificationLine(language, 'filament_change_needed', 'Luna', load);
+    expect(line('en', 'Cat PLA Pink (ears)')).toBe('Luna: load Cat PLA Pink (ears)');
+    expect(line('uk', 'Cat PLA Pink (вушка)')).toBe('Luna: вставте Cat PLA Pink (вушка)');
+    expect(line('en', null)).toBe('Luna: load the next filament');
+  });
+
   it('names a paused print and its cause, in both languages', () => {
     const line = (language: 'en' | 'uk', cause: string | null) =>
       notificationLine(language, 'print_paused', 'Mittens', cause);

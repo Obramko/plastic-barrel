@@ -602,7 +602,14 @@ from the file how many changes there are and roughly when (2.2).
 
 When the printer pauses at a change, it shows in the overview's "Load filament" group ({4.1.9}), not
 in "Paused", with what to load: "Luna: load pink for the ears". The Telegram message says the same.
-The printer's page offers the spool picker for the next slot. The change goes into the run (4.2).
+The printer's page offers the spool picker for the next slot. The change goes into the run (4.2). A
+person resumes the print on the printer or from that page, which asks first, since a print resumed
+without filament goes on empty. (Decided by the owner on 2026-11-07.)
+
+A pause is the change when the job stands at the change's place in the file: Klipper stops at that line,
+and `virtual_sdcard.progress` says how far into the file the job is. A file read before the manager kept
+that place goes by the job's time around the change. Any other pause, a runout and a jam included, stays
+what it is. A person can say a pause is no change, and the change stays ahead.
 
 The M3 scheduler starts a version with pause changes only after a person confirms the start, since
 someone has to be there for the change. The printer's console and the Telegram bot can confirm it too (11.1,
@@ -618,8 +625,9 @@ Moonraker tracks one active spool per printer and nothing per tool. Fluidd and M
 per tool by convention, in a `spool_id` variable of each tool's macro (`gcode_macro T0`,
 `gcode_macro T1`), saved with `SAVE_VARIABLE` where the printer has `[save_variables]`. The start dialog
 asks for a spool per tool and fills it in from those variables, or from Moonraker's active spool for
-the active tool when a variable is missing. The person confirms; the run records it (4.2). The
-manager writes nothing into the macros. Research: `docs/research/moonraker-multi-tool-spools.md`.
+the active tool when a variable is missing. The person confirms; the run records it (4.2). A tool whose
+spool stays unknown asks for one more confirmation before the start, and the run records it as unknown.
+(Decided by the owner on 2026-11-07.) The manager writes nothing into the macros. Research: `docs/research/moonraker-multi-tool-spools.md`.
 
 A spool chosen for any tool counts as held by that printer, so it is not offered to another printer
 ({4.5.5}).

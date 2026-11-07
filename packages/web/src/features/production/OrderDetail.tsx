@@ -14,6 +14,8 @@ import { Button, buttonClass } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { Section } from '../../ui/Section.tsx';
+import { PrintForBatch } from '../printing/PrintForBatch.tsx';
+import { BatchRuns } from '../printing/RunHistory.tsx';
 import { BackLink, Chip, LoadState, ROW, TH } from './bits.tsx';
 import { CloseBatchDialog } from './CloseBatchDialog.tsx';
 import { closedQuantity, orderQuantity } from './OrdersView.tsx';
@@ -56,12 +58,14 @@ function OrderView({ order }: { order: Order }) {
   const me = useMe().data;
   const manage = me != null && can(me, 'orders.manage');
   const closer = me != null && can(me, 'batches.close');
+  const starter = me != null && can(me, 'prints.start');
   const stockOn = useStockFeature();
   const parts = useQuery(partsQuery(api));
   const customers = useQuery(customersQuery(api));
   const queues = useQuery(queuesQuery(api));
   const named = useQuery(namedColoursQuery(api));
   const [closing, setClosing] = useState<Batch | null>(null);
+  const [printing, setPrinting] = useState<Batch | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -223,9 +227,18 @@ function OrderView({ order }: { order: Order }) {
               kits={kits}
               partName={partName}
               onClose={closer && live ? () => setClosing(batch) : undefined}
+              onPrint={starter && order.state === 'active' ? () => setPrinting(batch) : undefined}
             />
           ))}
       </Section>
+      {printing !== null && (
+        <PrintForBatch
+          orderId={order.id}
+          orderName={order.name}
+          batch={printing}
+          onClose={() => setPrinting(null)}
+        />
+      )}
       {closing !== null && (
         <CloseBatchDialog
           order={order}
@@ -286,11 +299,13 @@ function BatchCard({
   kits,
   partName,
   onClose,
+  onPrint,
 }: {
   batch: Batch;
   kits: boolean;
   partName: (partId: string) => string;
   onClose: (() => void) | undefined;
+  onPrint: (() => void) | undefined;
 }) {
   const { t } = useLingui();
   const number = batch.number;
@@ -310,6 +325,11 @@ function BatchCard({
           <Trans>Batch {number}</Trans>
           <Chip tone={batch.state === 'closed' ? 'plain' : 'brass'}>{state}</Chip>
         </h3>
+        {onPrint !== undefined && batch.state === 'open' && (
+          <Button variant="brass" aria-label={t`Print for batch ${number}`} onPress={onPrint}>
+            <Trans>Print for this batch</Trans>
+          </Button>
+        )}
         {onClose !== undefined && batch.state === 'complete' && (
           <Button variant="brass" aria-label={t`Close batch ${number}`} onPress={onClose}>
             <Trans>Close batch</Trans>
@@ -391,6 +411,7 @@ function BatchCard({
           </div>
         </>
       )}
+      <BatchRuns batchId={batch.id} folded={batch.state !== 'open'} />
     </article>
   );
 }

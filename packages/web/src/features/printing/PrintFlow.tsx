@@ -19,6 +19,8 @@ export interface PrintFlowProps {
   startWithFile?: OnceFile;
   /** Goes straight to this version's start dialog, as after linking a file. */
   startWithVersion?: string;
+  /** Puts this order first in the start dialog, for a start from an order's page. */
+  orderId?: string;
 }
 
 /** Why the plate a person asked for does not print here; the plate picker lists none of these. */
@@ -61,7 +63,13 @@ function PlateRefused({
  * A start by hand from one printer: the plate picker, the check window when the printer waits for a
  * person, then the start dialog (M2b spec 5.1 and 5.4).
  */
-export function PrintFlow({ printerId, onClose, startWithFile, startWithVersion }: PrintFlowProps) {
+export function PrintFlow({
+  printerId,
+  onClose,
+  startWithFile,
+  startWithVersion,
+  orderId,
+}: PrintFlowProps) {
   const api = useApi();
   const client = useQueryClient();
   const printer = useQuery(printersQuery(api)).data?.find((view) => view.id === printerId);
@@ -106,9 +114,9 @@ export function PrintFlow({ printerId, onClose, startWithFile, startWithVersion 
   // A plate named by a file, or a version just linked, is chosen once the list holds it.
   useEffect(() => {
     if (choice === undefined) return;
-    setTarget({ kind: 'plate', choice });
+    setTarget({ kind: 'plate', choice, ...(orderId === undefined ? {} : { orderId }) });
     setWanted(null);
-  }, [choice]);
+  }, [choice, orderId]);
 
   if (printer === undefined) return null;
   const printerName = printer.name;

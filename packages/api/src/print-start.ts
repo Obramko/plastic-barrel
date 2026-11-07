@@ -42,6 +42,8 @@ export interface StartRequest {
   power: 'wait' | 'over_budget';
   /** The person who chose to start over stray heat (spec 5.6), by name for the printer log. */
   overHeat?: { by: string | null };
+  /** Spools the printer's tool macros name that a person replaced in the dialog. */
+  replacedSpools?: string[];
 }
 
 export type StartConflictCode = 'start_in_progress' | 'too_late' | 'not_found' | 'not_unclear';
@@ -110,6 +112,7 @@ function plateFor(
       compatibleFilamentIds: null,
       material: '',
       filamentG: slot.grams,
+      feed: slot.feed,
     })),
     roles: version.roles,
   };
@@ -254,6 +257,17 @@ export class PrinterStarts {
     });
   }
 
+  /** A paused print goes on, on a person's word; the printer log names them (spec 6.1). */
+  async resume(printerId: string, by: string | null): Promise<void> {
+    const { farm, printerLog, clock, onHookError } = this.#deps;
+    const adapter = farm.adapter(printerId);
+    if (adapter?.resumePrint === undefined) throw new Error('This printer cannot resume a print');
+    await adapter.resumePrint();
+    await printerLog
+      .addEvent(printerId, { condition: 'print_resumed', subject: by }, clock.now())
+      .catch((failure: unknown) => onHookError(failure, 'print-start'));
+  }
+
   /** A person's answer to an unclear start (M2b plan R11). */
   async resolveUnclear(runId: string, printing: boolean, _by: string): Promise<void> {
     const { runs, clock, dispatcher, hooks, onHookError } = this.#deps;
@@ -297,6 +311,7 @@ export class PrinterStarts {
       block: this.#blockNow(request),
       overBudget: false,
       ...(request.overHeat === undefined ? {} : { strayHeat: true }),
+      ...(request.replacedSpools === undefined ? {} : { replacedSpools: request.replacedSpools }),
     };
   }
 

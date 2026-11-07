@@ -1,9 +1,13 @@
+import { ChevronRight } from '@carbon/icons-react';
+import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useApi } from '../../app/api.ts';
 import { useDates } from '../../app/dates.ts';
+import { Button } from '../../ui/Button.tsx';
 import { Section } from '../../ui/Section.tsx';
-import { type PrintRun, printerRunsQuery } from './queries.ts';
+import { type PrintRun, printerRunsQuery, runsQuery } from './queries.ts';
 import { useLineText, useRunReason } from './runText.ts';
 
 const SHOWN = 10;
@@ -20,66 +24,143 @@ function useResult(): (run: PrintRun) => string {
   };
 }
 
-/** "Prints from the manager": the printer's last runs (decision 9). */
-export function RunHistory({ printerId }: { printerId: string }) {
+/** One run in a list. `batchId` keeps to what the run gives that batch; `printer` names the printer. */
+function RunRow({
+  run,
+  batchId,
+  showPrinter,
+}: {
+  run: PrintRun;
+  batchId?: string;
+  showPrinter: boolean;
+}) {
   const { t } = useLingui();
   const dates = useDates();
-  const api = useApi();
-  const runs = useQuery(printerRunsQuery(api, printerId, SHOWN)).data ?? [];
   const reasonText = useRunReason();
   const lineText = useLineText();
   const result = useResult();
+  const name = run.path?.slice(run.path.lastIndexOf('/') + 1) ?? '';
+  const plateName = run.plate?.name ?? '';
+  const versionNumber = run.plate?.versionNumber ?? 0;
+  const when = dates.format(new Date(run.createdAt), {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  });
+  const who = run.startedByName;
+  const lines = run.allocation.filter((line) => batchId === undefined || line.batchId === batchId);
+  const what =
+    run.plate === null ? t`${name}, no plate` : t`${plateName}, version ${versionNumber}`;
+  return (
+    <li className="grid gap-x-4 gap-y-0.5 border-rule border-t py-2 first:border-t-0 desk:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,2fr)]">
+      <span className="flex min-w-0 flex-col">
+        <span className="[overflow-wrap:anywhere] font-medium">
+          {showPrinter ? run.printerName : what}
+        </span>
+        {showPrinter && <span className="[overflow-wrap:anywhere] text-sm">{what}</span>}
+        <span className="text-muted text-sm">{who === null ? when : t`${when}, ${who}`}</span>
+      </span>
+      <span className="flex min-w-0 flex-col">
+        <span>{result(run)}</span>
+        {run.reason !== null && run.outcome !== 'complete' && (
+          <span className="text-muted text-sm">{reasonText(run.reason)}</span>
+        )}
+      </span>
+      <span className="flex min-w-0 flex-col text-muted text-sm">
+        {lines.map((line) => (
+          <span key={`${line.partId}-${line.batchId}`}>{lineText(line)}</span>
+        ))}
+        {run.allocation.length === 0 && run.plate === null && (
+          <span>
+            <Trans>no parts</Trans>
+          </span>
+        )}
+      </span>
+    </li>
+  );
+}
+
+function RunRows({
+  runs,
+  batchId,
+  showPrinter = false,
+}: {
+  runs: PrintRun[];
+  batchId?: string;
+  showPrinter?: boolean;
+}) {
+  return (
+    <ul className="m-0 flex list-none flex-col p-0">
+      {runs.map((run) => (
+        <RunRow
+          key={run.id}
+          run={run}
+          showPrinter={showPrinter}
+          {...(batchId === undefined ? {} : { batchId })}
+        />
+      ))}
+    </ul>
+  );
+}
+
+/** "Prints from the manager": the printer's last runs (decision 9). */
+export function RunHistory({ printerId }: { printerId: string }) {
+  const { t } = useLingui();
+  const api = useApi();
+  const runs = useQuery(printerRunsQuery(api, printerId, SHOWN)).data ?? [];
   if (runs.length === 0) return null;
   return (
     <Section title={t`Prints from the manager`}>
-      <ul className="m-0 flex list-none flex-col p-0">
-        {runs.map((run) => {
-          const name = run.path?.slice(run.path.lastIndexOf('/') + 1) ?? '';
-          const plateName = run.plate?.name ?? '';
-          const versionNumber = run.plate?.versionNumber ?? 0;
-          const when = dates.format(new Date(run.createdAt), {
-            day: 'numeric',
-            month: 'short',
-            hour: '2-digit',
-            minute: '2-digit',
-            hourCycle: 'h23',
-          });
-          const who = run.startedByName;
-          return (
-            <li
-              key={run.id}
-              className="grid gap-x-4 gap-y-0.5 border-rule border-t py-2 first:border-t-0 desk:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,2fr)]"
-            >
-              <span className="flex min-w-0 flex-col">
-                <span className="[overflow-wrap:anywhere] font-medium">
-                  {run.plate === null
-                    ? t`${name}, no plate`
-                    : t`${plateName}, version ${versionNumber}`}
-                </span>
-                <span className="text-muted text-sm">
-                  {who === null ? when : t`${when}, ${who}`}
-                </span>
-              </span>
-              <span className="flex min-w-0 flex-col">
-                <span>{result(run)}</span>
-                {run.reason !== null && run.outcome !== 'complete' && (
-                  <span className="text-muted text-sm">{reasonText(run.reason)}</span>
-                )}
-              </span>
-              <span className="flex min-w-0 flex-col text-muted text-sm">
-                {run.allocation.map((line) => (
-                  <span key={`${line.partId}-${line.batchId}`}>{lineText(line)}</span>
-                ))}
-                {run.allocation.length === 0 && run.plate === null && (
-                  <span>
-                    <Trans>no parts</Trans>
-                  </span>
-                )}
-              </span>
-            </li>
-          );
+      <RunRows runs={runs} />
+    </Section>
+  );
+}
+
+/**
+ * The prints of a batch on an order's page (screen M14): open while the batch still needs parts,
+ * folded into one line once it does not.
+ */
+export function BatchRuns({ batchId, folded }: { batchId: string; folded: boolean }) {
+  const { t } = useLingui();
+  const api = useApi();
+  const runs = useQuery(runsQuery(api, { batchId })).data ?? [];
+  const [open, setOpen] = useState(!folded);
+  if (runs.length === 0) return null;
+  const count = runs.length;
+  if (!open) {
+    return (
+      <Button variant="quiet" className="self-start" onPress={() => setOpen(true)}>
+        <ChevronRight size={16} aria-hidden="true" />
+        {t({
+          message: plural(count, {
+            one: '# print for this batch',
+            other: '# prints for this batch',
+          }),
         })}
-      </ul>
+      </Button>
+    );
+  }
+  return (
+    <div className="flex min-w-0 flex-col gap-1">
+      <h4 className="m-0 font-semibold text-body">
+        <Trans>Prints for this batch</Trans>
+      </h4>
+      <RunRows runs={runs} batchId={batchId} showPrinter />
+    </div>
+  );
+}
+
+/** Where a plate printed, its versions together (screen M14). */
+export function PlateRuns({ plateId }: { plateId: string }) {
+  const { t } = useLingui();
+  const api = useApi();
+  const runs = useQuery(runsQuery(api, { plateId })).data ?? [];
+  if (runs.length === 0) return null;
+  return (
+    <Section title={t`Prints`}>
+      <RunRows runs={runs} showPrinter />
     </Section>
   );
 }

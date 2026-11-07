@@ -276,6 +276,7 @@ export const PrinterLogEntry = Type.Object({
       'klipper_restart',
       'firmware_restart',
       'heaters_off',
+      'print_resumed',
       'paused',
     ],
     description:
@@ -535,6 +536,11 @@ export const PrinterView = Type.Object({
           'when the printer has none.',
       },
     ),
+    activeTool: Nullable(
+      Type.Integer({
+        description: 'The tool the toolhead has now, from 0, on a printer that says.',
+      }),
+    ),
     axisLimits: Nullable(
       Type.Object(
         {
@@ -665,7 +671,8 @@ export const Notification = Type.Object({
         'Why: for `needs_check` the reason for the check, such as `first_connection`; for ' +
         '`printer_warning` the condition, such as `driver_overheated`; `token` or `anonymous` ' +
         'for `catalog_rate_limited`; for `print_paused` the cause of the pause, `runout` or ' +
-        '`jam`, when known; null for other kinds.',
+        '`jam`, when known; for `filament_change_needed` what to load, as `Cat PLA Pink (ears)`; ' +
+        'null for other kinds.',
     }),
   ),
   hold: Nullable(

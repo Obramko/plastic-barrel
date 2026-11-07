@@ -201,10 +201,15 @@ describe('the scheduler model', () => {
     } satisfies PowerHold;
     const running = {
       printerId: 'mittens',
+      runId: 'run-mittens',
       plateId: null,
+      versionId: null,
+      allocation: [],
+      yields: {},
       parts: [],
       endsAt: at('2026-10-30T21:40:00Z'),
       filamentRemainingG: null,
+      slot: null,
     } satisfies RunningPrint;
     const advice = { advice: 'none', idleS: 0, runoutAt: null } satisfies RunoutAdvice;
     const skipped = {

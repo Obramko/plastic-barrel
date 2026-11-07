@@ -506,7 +506,7 @@ describe('UploadService', () => {
     );
     const shell = (await t.parts.list()).find((p) => p.name === 'Mouse shell');
     expect(version.roles).toEqual([{ partId: shell?.id, roleId: shell?.roles[0]?.id, slot: 1 }]);
-    expect(version.pauseChanges).toEqual([
+    expect(version.pauseChanges).toMatchObject([
       { toSlot: 1, share: 0.42 },
       { toSlot: 0, share: 0.77 },
     ]);

@@ -53,6 +53,69 @@ afterAll(async () => {
   await farm?.close();
 });
 
+describe('a run the scheduler opens', () => {
+  async function order(name: string, count = 4) {
+    const created = await farm.t.orders.create(
+      {
+        name,
+        priority: 1,
+        deadline: null,
+        target: { kind: 'part', partId: farm.handle, count },
+        batchSize: count,
+        parts: [],
+      },
+      { userId: null },
+    );
+    return { id: created.order.id, batchId: created.order.batches[0]?.id ?? '' };
+  }
+  const reservation = (
+    allocation: Array<{ orderId: string; parts: Record<string, number> }>,
+    leadOrderId: string,
+  ) => ({ ...opening(), allocation: { kind: 'orders' as const, allocation, leadOrderId } });
+
+  it('a reservation for two orders opens a run with a batch of each', async () => {
+    const first = await order('Cat wands', 2);
+    const second = await order('Café wands', 2);
+    const opened = await dispatcher.openRun(
+      luna,
+      plate,
+      reservation(
+        [
+          { orderId: first.id, parts: { [farm.handle]: 2 } },
+          { orderId: second.id, parts: { [farm.handle]: 2 } },
+        ],
+        first.id,
+      ),
+    );
+    expect(opened?.allocation).toEqual([
+      { orderId: first.id, batchId: first.batchId, partId: farm.handle, count: 2 },
+      { orderId: second.id, batchId: second.batchId, partId: farm.handle, count: 2 },
+    ]);
+    const run = await farm.t.runs.open(luna);
+    expect(run?.allocation).toEqual(opened?.allocation);
+  });
+
+  it('a lead order that needs nothing opens no run', async () => {
+    const met = await order('Met wands', 1);
+    await farm.t.orders.cancel(met.id, { userId: null });
+    const other = await order('Other wands', 4);
+    const opened = await dispatcher.openRun(
+      luna,
+      plate,
+      reservation(
+        [
+          { orderId: met.id, parts: { [farm.handle]: 1 } },
+          { orderId: other.id, parts: { [farm.handle]: 3 } },
+        ],
+        met.id,
+      ),
+    );
+    expect(opened).toBeNull();
+    expect(await farm.t.runs.open(luna)).toBeNull();
+    await farm.t.orders.cancel(other.id, { userId: null });
+  });
+});
+
 describe('MoonrakerDispatcher', () => {
   it('uploadPlate puts the marked file on the printer and records it', async () => {
     await dispatcher.openRun(luna, plate, opening());

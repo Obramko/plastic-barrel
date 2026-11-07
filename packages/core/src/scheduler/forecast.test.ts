@@ -262,10 +262,15 @@ describe('runout advice in the visit forecast', () => {
       running: [
         {
           printerId: 'tiger',
+          runId: 'run-tiger',
           plateId: 'handles',
+          versionId: 'handles-v1',
+          allocation: [],
+          yields: { handle: 4 },
           parts: ['handle'],
           endsAt: exampleTime('01:30', 1),
           filamentRemainingG: 100,
+          slot: null,
         },
       ],
       runoutIdleMaxS: 2 * 3600,

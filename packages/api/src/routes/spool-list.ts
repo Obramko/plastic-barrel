@@ -136,6 +136,12 @@ export function spoolListRoutes(
         const printing = ['heating', 'printing', 'paused'].includes(view.state);
         onPrinter.set(view.spool.id, { id: view.id, name: view.name, printing });
       }
+      for (const view of deps.farm.views()) {
+        const printing = ['heating', 'printing', 'paused'].includes(view.state);
+        for (const spoolId of deps.farm.heldSpools(view.id)) {
+          onPrinter.set(spoolId, { id: view.id, name: view.name, printing });
+        }
+      }
       const linkOf = (filamentId: string, material: string): SpoolLink => {
         if (profile === null) return 'unknown';
         const known = compatibility(profile.filamentIds, filamentId);

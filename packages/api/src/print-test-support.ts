@@ -37,6 +37,8 @@ export interface PrintFarm {
     files?: SimFiles,
     /** Shapes the simulator before the manager first connects to it. */
     prepare?: (sim: MoonrakerSim) => void,
+    /** What the simulator starts with, such as its Spoolman. */
+    simOptions?: Parameters<typeof MoonrakerSim.start>[0],
   ): Promise<{ id: string; sim: MoonrakerSim }>;
   /** A plate with one version whose marked file holds `bytes`. */
   plateOf(name: string, bytes?: Buffer, bedTempC?: number): Promise<SchedulerPlate>;
@@ -73,9 +75,10 @@ export async function printFarm(options: TestAppOptions = {}): Promise<PrintFarm
     handle,
     pla,
     sims,
-    async addPrinter(name, change = {}, files = undefined, prepare = () => {}) {
+    async addPrinter(name, change = {}, files = undefined, prepare = () => {}, simOptions = {}) {
       const sim = await MoonrakerSim.start({
         apiKey: 'cat-key',
+        ...simOptions,
         ...(files === undefined ? {} : { files }),
       });
       sims.push(sim);
@@ -119,7 +122,9 @@ export async function printFarm(options: TestAppOptions = {}): Promise<PrintFarm
         filamentG: 41.3,
         bedTempC,
         yields: { [handle]: 4 },
-        slots: [{ slot: 0, compatibleFilamentIds: null, material: 'PLA', filamentG: 41.3 }],
+        slots: [
+          { slot: 0, compatibleFilamentIds: null, material: 'PLA', filamentG: 41.3, feed: 'tool' },
+        ],
         roles: [],
       };
     },

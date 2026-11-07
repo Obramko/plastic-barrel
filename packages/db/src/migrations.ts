@@ -69,6 +69,8 @@ import * as m0063 from './migrations/0063-distributions.ts';
 import * as m0064 from './migrations/0064-private-chats.ts';
 import * as m0065 from './migrations/0065-pause.ts';
 import * as m0066 from './migrations/0066-file-compression.ts';
+import * as m0067 from './migrations/0067-run-filament-changes.ts';
+import * as m0068 from './migrations/0068-version-files-deleted.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -148,6 +150,8 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0064-private-chats': m0064,
   '0065-pause': m0065,
   '0066-file-compression': m0066,
+  '0067-run-filament-changes': m0067,
+  '0068-version-files-deleted': m0068,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

@@ -10,10 +10,12 @@ import { PageHeader } from '../../app/PageHeader.tsx';
 import { can, useMe } from '../../app/session.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
+import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { printersWithFilesQuery } from '../files/distribution.ts';
 import { PlateOnPrinters } from '../files/PrintersWithFiles.tsx';
 import { VersionFilesCell } from '../files/VersionFiles.tsx';
+import { PlateRuns } from '../printing/RunHistory.tsx';
 import { BackLink, Chip, LoadState, ROW, TH } from './bits.tsx';
 import { ChangePrinterProfileDialog } from './ChangePrinterProfileDialog.tsx';
 import { ArchiveButton } from './PartDetail.tsx';
@@ -147,6 +149,7 @@ export function PlateDetail({ plateId }: { plateId: string }) {
         <UnmappedWarning plate={plate} parts={parts.data} />
         {newest !== undefined && <PlateOnPrinters plate={plate} newest={newest} />}
         <VersionTable plate={plate} parts={parts.data} />
+        <PlateRuns plateId={plate.id} />
       </div>
       <ChangePrinterProfileDialog
         plate={plate}
@@ -418,6 +421,7 @@ function VersionTable({ plate, parts }: { plate: Plate; parts: readonly Part[] |
                     versionId={version.id}
                     fallback={<FileState version={version} />}
                   />
+                  {index > 0 && version.hasFile && <DeleteVersionFile version={version} />}
                 </td>
               </tr>
             ))}
@@ -438,7 +442,58 @@ function Duration({ seconds }: { seconds: number | null }) {
   return <>{hours === 0 ? t`${rest} min` : t`${hours} h ${String(rest).padStart(2, '0')}`}</>;
 }
 
+/** Deletes the file of an old version, after a word (M2b spec 2.5, screen M16). */
+function DeleteVersionFile({ version }: { version: Version }) {
+  const { t } = useLingui();
+  const api = useApi();
+  const client = useQueryClient();
+  const me = useMe().data;
+  const [asking, setAsking] = useState(false);
+  const number = version.number;
+  if (me == null || !can(me, 'files.confirm')) return null;
+
+  async function remove(): Promise<string | null> {
+    const { response, error } = await api.DELETE('/api/plate-versions/{id}/files', {
+      params: { path: { id: version.id } },
+    });
+    if (!response.ok) return errorMessage(error) ?? t`The file was not deleted.`;
+    await client.invalidateQueries({ queryKey: PLATES_KEY });
+    return null;
+  }
+
+  return (
+    <>
+      <Button
+        variant="quietDanger"
+        aria-label={t`Delete the file of version ${number}`}
+        onPress={() => setAsking(true)}
+      >
+        <Trans>Delete file</Trans>
+      </Button>
+      <ConfirmDialog
+        title={t`Delete the file of version ${number}?`}
+        isOpen={asking}
+        onClose={() => setAsking(false)}
+        confirmLabel={t`Delete file`}
+        onConfirm={remove}
+      >
+        <Trans>
+          The version stays in the list, and it cannot be printed any more. Copies on printers stay
+          where they are. This cannot be undone.
+        </Trans>
+      </ConfirmDialog>
+    </>
+  );
+}
+
 function FileState({ version }: { version: Version }) {
+  if (version.filesDeletedAt !== null) {
+    return (
+      <span className="inline-flex min-h-6 items-center rounded-full border border-rule px-2.5 text-meta text-muted">
+        <Trans>File deleted</Trans>
+      </span>
+    );
+  }
   return version.hasFile ? (
     <span className="inline-flex min-h-6 items-center rounded-full border border-done/40 px-2.5 text-done text-meta">
       <Trans>File attached</Trans>

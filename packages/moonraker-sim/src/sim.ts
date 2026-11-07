@@ -71,6 +71,29 @@ interface SimJob {
   status: 'in_progress' | 'completed' | 'cancelled' | 'error';
   printedS: number;
   lengthS: number;
+  /** Where the file changes filament, in order; see `pauseStops`. */
+  pauses: Array<{ time: number; file: number }>;
+}
+
+/**
+ * Where a file stops for a filament change: at each `M600`, its share of the job's time, from the
+ * last `M73 P` or else the line, and its share of the file, which `virtual_sdcard.progress` counts.
+ */
+function pauseStops(bytes: Uint8Array | null): Array<{ time: number; file: number }> {
+  if (bytes === null) return [];
+  const lines = Buffer.from(bytes).toString('latin1').split('\n');
+  const stops: Array<{ time: number; file: number }> = [];
+  let told: number | null = null;
+  let read = 0;
+  lines.forEach((line, index) => {
+    read += line.length + 1;
+    const percent = /^M73\s.*P(\d+)/.exec(line);
+    if (percent?.[1] !== undefined) told = Number(percent[1]) / 100;
+    if (/^M600\b/.test(line)) {
+      stops.push({ time: told ?? index / lines.length, file: read / bytes.length });
+    }
+  });
+  return stops;
 }
 
 /** The name `SET_HEATER_TEMPERATURE` knows a heater object by. */
@@ -96,6 +119,7 @@ const METHODS = new Set([
   'server.history.list',
   'printer.print.start',
   'printer.print.cancel',
+  'printer.print.resume',
   'printer.emergency_stop',
   'printer.restart',
   'printer.firmware_restart',
@@ -624,6 +648,17 @@ export class MoonrakerSim {
     const job = this.#job;
     if (job === null || this.#objects.print_stats?.state !== 'printing') return;
     job.printedS += seconds;
+    const stop = job.pauses[0];
+    if (stop !== undefined && job.printedS >= stop.time * job.lengthS) {
+      job.pauses.shift();
+      job.printedS = stop.time * job.lengthS;
+      this.#applyStatus({
+        print_stats: { print_duration: job.printedS },
+        virtual_sdcard: { progress: stop.file },
+      });
+      this.setStatus({ print_stats: { state: 'paused' } });
+      return;
+    }
     if (job.printedS >= job.lengthS) {
       this.finishPrint('complete');
       return;
@@ -674,6 +709,7 @@ export class MoonrakerSim {
       status: 'in_progress',
       printedS: 0,
       lengthS: typeof estimated === 'number' ? estimated : DEFAULT_JOB_LENGTH_S,
+      pauses: pauseStops(this.files.get(filename)),
     };
     this.#history.push(this.#job);
     this.files.inUse = filename;
@@ -681,6 +717,14 @@ export class MoonrakerSim {
       print_stats: { state: 'printing', filename, print_duration: 0, message: '' },
       virtual_sdcard: { progress: 0, is_active: true },
     });
+  }
+
+  /** A paused job goes on, as Resume on the printer's screen does. */
+  resumePrint(): void {
+    if (this.#job === null || this.#objects.print_stats?.state !== 'paused') {
+      throw new RpcError(400, 'Print is not paused');
+    }
+    this.setStatus({ print_stats: { state: 'printing' } });
   }
 
   /** `SET_HEATER_TEMPERATURE`, refused as Klipper refuses it. */
@@ -1183,6 +1227,9 @@ export class MoonrakerSim {
       }
       case 'printer.print.start':
         this.startPrint(String(params.filename ?? ''));
+        return 'ok';
+      case 'printer.print.resume':
+        this.resumePrint();
         return 'ok';
       case 'printer.print.cancel':
         if (this.#job === null) throw new RpcError(400, 'No print to cancel');

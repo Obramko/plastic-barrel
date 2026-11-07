@@ -6,7 +6,7 @@ import { fakeFetch, me, printer, TEST_NOW } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
 import { PrinterTable } from '../farm/PrinterTables.tsx';
 import type { PrintRun } from './queries.ts';
-import { RunHistory } from './RunHistory.tsx';
+import { BatchRuns, RunHistory } from './RunHistory.tsx';
 import { RunCard, RunStatus } from './RunStatus.tsx';
 
 const LUNA = '00000000-0000-4000-8000-00000000aaaa';
@@ -42,6 +42,9 @@ function run(change: Partial<PrintRun> = {}): PrintRun {
     slots: [],
     overrides: { block: null, overBudget: false },
     reachedAt: { uploading: '2026-10-26T23:40:00.000Z' },
+    changesPassed: 0,
+    spoolChanges: [],
+    pauseChange: null,
     settledAt: null,
     createdAt: '2026-10-26T23:40:00.000Z',
     upload: null,
@@ -181,5 +184,55 @@ describe('a run on the printer’s page', () => {
       { fetch: serve([run()]), clock: clock() },
     );
     expect(await screen.findByText('Heating the bed 48/60 °C')).toBeInTheDocument();
+  });
+});
+
+describe('the prints of a batch', () => {
+  const BATCH = '00000000-0000-4000-8000-000000000b02';
+  const printed = run({
+    printerName: 'Luna',
+    state: 'ended',
+    outcome: 'complete',
+    allocation: [
+      {
+        orderId: 'order',
+        orderName: 'Cat wands',
+        batchId: BATCH,
+        batchNumber: 2,
+        partId: 'handle',
+        partName: 'Wand handle',
+        count: 4,
+      },
+      {
+        orderId: 'order',
+        orderName: 'Cat wands',
+        batchId: 'other',
+        batchNumber: 3,
+        partId: 'clip',
+        partName: 'Feather clip',
+        count: 2,
+      },
+    ],
+  });
+
+  it('a batch lists the runs that print for it, with what it gets from each', async () => {
+    renderInApp(<BatchRuns batchId={BATCH} folded={false} />, {
+      fetch: serve([], [printed]),
+      clock: clock(),
+    });
+    expect(await screen.findByText('Prints for this batch')).toBeInTheDocument();
+    expect(screen.getByText('Luna')).toBeInTheDocument();
+    expect(screen.getByText('4 × Wand handle: batch 2 of Cat wands')).toBeInTheDocument();
+    expect(screen.queryByText(/Feather clip/)).toBeNull();
+  });
+
+  it('a batch that needs nothing more folds them into one line', async () => {
+    const user = userEvent.setup();
+    renderInApp(<BatchRuns batchId={BATCH} folded />, {
+      fetch: serve([], [printed]),
+      clock: clock(),
+    });
+    await user.click(await screen.findByRole('button', { name: '1 print for this batch' }));
+    expect(await screen.findByText('Luna')).toBeInTheDocument();
   });
 });

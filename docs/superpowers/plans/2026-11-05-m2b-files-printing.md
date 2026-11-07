@@ -1623,10 +1623,8 @@ tests.
 ## Mockups
 
 The owner reviewed Part 1's screens (M1 to M10 and M17) on 5 November 2026. The frames and the
-decisions are in `docs/design/m2b/`, and each Part 1 screen task names its frames. The owner reviewed M15 on 7
-November 2026, in the same folder. The rest of Part 2's screens (M11 to M14 and M16) are not drawn yet; every
-other Part 2 task marked **[mockups]** waits for their review. The screens, in the
-order of the build:
+decisions are in `docs/design/m2b/`, and each Part 1 screen task names its frames. The owner reviewed M15, M11
+to M14 and M16 on 7 November 2026, in the same folder. The screens, in the order of the build:
 
 | # | Screen | Part | Task |
 |---|---|---|---|

@@ -61,6 +61,23 @@ export class PlateFileRepository {
     });
   }
 
+  /**
+   * Deletes a version's files and marks it (M2b spec 2.5); the version stays. The storage layer drops
+   * the bytes once nothing else uses them.
+   */
+  async deleteFiles(versionId: string, at: Date): Promise<void> {
+    const released = await this.#db.transaction().execute(async (trx) => {
+      const held = await this.release(trx, versionId);
+      await trx
+        .updateTable('plate_versions')
+        .set({ files_deleted_at: at })
+        .where('id', '=', versionId)
+        .execute();
+      return held;
+    });
+    await this.#files.purge(released);
+  }
+
   /** The hash of each of a version's files, null for a role it does not have. */
   async files(versionId: string): Promise<Record<VersionFileRole, string | null>> {
     const rows = await this.#db

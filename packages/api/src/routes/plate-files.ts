@@ -1,4 +1,5 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
+import type { Clock } from '@plastic-barrel/core';
 import type {
   AccountRepository,
   ColourRepository,
@@ -8,6 +9,7 @@ import type {
   PlateRepository,
   PlateUploadRepository,
   PrinterModelRepository,
+  PrintRunRepository,
   ProductRepository,
   SettingsRepository,
   VersionFileRole,
@@ -44,6 +46,8 @@ interface PlateFileDeps {
   colours: ColourRepository;
   uploads: PlateUploadRepository;
   accounts: AccountRepository;
+  runs: PrintRunRepository;
+  clock: Clock;
 }
 
 /** The download name of a version's file: "Wand handles x4 v3.gcode", or `.png` for the picture. */
@@ -153,6 +157,36 @@ export function plateFileRoutes(app: FastifyInstance, deps: PlateFileDeps): void
                 linkedBy: users?.username ?? null,
               },
       };
+    },
+  );
+
+  api.delete(
+    '/api/plate-versions/:id/files',
+    {
+      config: { permission: 'files.confirm' },
+      schema: {
+        tags,
+        description:
+          'Deletes the files of an old version (M2b spec 2.5). The version stays with `filesDeletedAt`, cannot be printed any more, and the storage drops the bytes once nothing else uses them. Files on printers stay. 409 `newest_version` for the plate’s newest version, `version_in_use` while a run that has not ended uses it. 404 `version_not_found`.',
+        params: IdParams,
+        response: { 204: Type.Null(), 404: ErrorBody, 409: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const version = await deps.plates.version(request.params.id);
+      if (version === null) {
+        return reply.code(404).send(fail('version_not_found', 'No such plate version'));
+      }
+      const plate = await deps.plates.get(version.plateId);
+      if (plate?.versions.at(-1)?.id === version.id) {
+        return reply.code(409).send(fail('newest_version', 'This is the plate’s newest version'));
+      }
+      const open = await deps.runs.openRuns();
+      if (open.some((run) => run.versionId === version.id)) {
+        return reply.code(409).send(fail('version_in_use', 'A print uses this version'));
+      }
+      await deps.plateFiles.deleteFiles(version.id, deps.clock.now());
+      return reply.code(204).send(null);
     },
   );
 

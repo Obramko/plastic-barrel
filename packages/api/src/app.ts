@@ -566,9 +566,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     power,
     blocks,
     writesAllowed,
+    spoolman,
     forecast: () => currentForecast({ schedulerInputs, farm: deps.farm, blocks, settings }),
   });
-  printRunRoutes(app, { ...deps, dispatcher, printStarts });
+  printRunRoutes(app, { ...deps, dispatcher, printStarts, onHookError });
   await distributions.start();
   distributionRoutes(app, { service: distributions });
   deps.onDistributions?.(distributions, printerFileService);

@@ -13,10 +13,12 @@ import {
   heldBefore,
   printerBed,
   proposeAllocation,
+  reservationLines,
   spoolFits,
   spoolWarnings,
   startHurdles,
   startRefusals,
+  type WarnedSpool,
 } from './start-options.ts';
 
 const BED = { polygon: rectangleBed(220, 220), exclude: [], maxHeight: 250 };
@@ -181,9 +183,9 @@ describe('startRefusals', () => {
     expect(refusals({ slots: [{ feed: 'tool' }, { feed: 'tool' }] })).toContain('too_many_tools');
   });
 
-  it('a two-tool file is refused on Twins in Part 1 with several_tools', () => {
+  it('a two-tool file starts on Twins', () => {
     const answer = refusals({ slots: [{ feed: 'tool' }, { feed: 'tool' }] }, { profile: TWINS });
-    expect(answer).toEqual(['several_tools']);
+    expect(answer).toEqual([]);
   });
 
   it('a pause change is one tool', () => {
@@ -441,10 +443,44 @@ describe('spoolWarnings', () => {
     [order('cafe', [{ partId: 'ears', rules: [blackOnly] }] as Order['parts'])],
     [batch('b2', 'cafe', 'ears')],
   );
+  const spoolOn = (spool: WarnedSpool | null) => new Map(spool === null ? [] : [[0, spool]]);
   const warnings = (
     spool: { filamentId: string | null; remainingG: number | null } | null,
     lines = [],
-  ) => spoolWarnings({ slots, spool, profiles, lines, book, roles });
+  ) => spoolWarnings({ slots, spools: spoolOn(spool), profiles, lines, book, roles });
+
+  it('a colour rule on a slot loaded at a pause does not stop a reservation', () => {
+    const plate = {
+      yields: { ears: 1 },
+      roles: [{ partId: 'ears', roleId: 'ears-colour', slot: 1 }],
+      slots: [
+        { slot: 0, feed: 'pause' as const },
+        { slot: 1, feed: 'pause' as const },
+      ],
+    };
+    const lines = reservationLines(
+      book,
+      new Map(),
+      plate,
+      { allocation: [{ orderId: 'cafe', parts: { ears: 1 } }], leadOrderId: 'cafe' },
+      [{ slot: 0, filamentId: 'f-grey' }],
+    );
+    expect(lines).toEqual([{ orderId: 'cafe', batchId: 'b2', partId: 'ears', count: 1 }]);
+  });
+
+  it('a warning names the tool it is about', () => {
+    const twoTools = [
+      { slot: 0, filamentProfileId: 'pla', grams: 10, feed: 'tool' as const },
+      { slot: 1, filamentProfileId: 'pla', grams: 80, feed: 'tool' as const },
+    ];
+    const spools = new Map([
+      [0, { filamentId: 'f-black', remainingG: 500 }],
+      [1, { filamentId: 'f-black', remainingG: 30 }],
+    ]);
+    const answer = spoolWarnings({ slots: twoTools, spools, profiles, lines: [], book, roles: [] });
+    expect(answer).toContainEqual({ kind: 'may_run_short', slot: 1, remainingG: 30, neededG: 80 });
+    expect(answer.filter((warning) => warning.slot === 0)).toEqual([]);
+  });
 
   it('a linked spool with enough left gives no warning', () => {
     expect(warnings({ filamentId: 'f-black', remainingG: 500 })).toEqual([]);
@@ -464,7 +500,7 @@ describe('spoolWarnings', () => {
     const lines = [{ orderId: 'cafe', batchId: 'b2', partId: 'ears', count: 1 }];
     const answer = spoolWarnings({
       slots,
-      spool: { filamentId: 'f-pink', remainingG: 500 },
+      spools: spoolOn({ filamentId: 'f-pink', remainingG: 500 }),
       profiles: [{ ...(profiles[0] as FilamentProfile), filamentIds: ['f-pink'] }],
       lines,
       book,

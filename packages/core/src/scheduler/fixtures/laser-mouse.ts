@@ -42,6 +42,7 @@ export function bodyPlate(
         compatibleFilamentIds: [F.black, F.black2, F.grey, F.blue],
         material: 'PLA',
         filamentG: 60,
+        feed: 'tool',
         ...slot,
       },
     ],
@@ -58,8 +59,14 @@ export const WHOLE_MICE: SchedulerPlate = {
   name: 'Laser mice x4',
   yields: { mouse: 4 },
   slots: [
-    { slot: 0, compatibleFilamentIds: [F.black, F.grey], material: 'PLA', filamentG: 50 },
-    { slot: 1, compatibleFilamentIds: [F.pink], material: 'PLA', filamentG: 10 },
+    {
+      slot: 0,
+      compatibleFilamentIds: [F.black, F.grey],
+      material: 'PLA',
+      filamentG: 50,
+      feed: 'pause',
+    },
+    { slot: 1, compatibleFilamentIds: [F.pink], material: 'PLA', filamentG: 10, feed: 'pause' },
   ],
   roles: [
     { partId: 'mouse', roleId: 'mouse-body', slot: 0 },

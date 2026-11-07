@@ -17,8 +17,6 @@ export type StartRefusal =
   | 'other_profile'
   | 'bed_too_small'
   | 'too_many_tools'
-  /** Part 1 starts one spool only; gone in Task 6.4. */
-  | 'several_tools'
   | 'no_file'
   /** The version lacks a file, a print time or a bed temperature. */
   | 'not_printable'
@@ -181,7 +179,6 @@ export function startRefusals(
     if (!bedFits(objectOutlines(version.objects), bed)) refusals.push('bed_too_small');
     const tools = version.slots.filter((slot) => slot.feed === 'tool').length;
     if (tools > profile.extruders) refusals.push('too_many_tools');
-    else if (tools > 1) refusals.push('several_tools');
   }
   if (!version.hasFile) refusals.push('no_file');
   if (version.waitingUpload === true) refusals.push('waiting_upload');
@@ -197,6 +194,24 @@ export function startHurdles(view: PrinterView): StartHurdle[] {
   return hurdles;
 }
 
+/**
+ * The roles of each part printed by a slot loaded at a pause, by part: their filament is chosen at
+ * the change (spec 6.1), so nothing is known of them at the start.
+ */
+export function rolesAtPause(
+  slots: Array<{ slot: number; feed: SlotFeed }>,
+  roles: RoleSlot[],
+): Record<string, string[]> {
+  const first = slots[0]?.slot;
+  const later = slots.filter(({ slot, feed }) => feed === 'pause' && slot !== first);
+  const undecided: Record<string, string[]> = {};
+  for (const { partId, roleId, slot } of roles) {
+    if (!later.some((candidate) => candidate.slot === slot)) continue;
+    undecided[partId] = [...(undecided[partId] ?? []), roleId];
+  }
+  return undecided;
+}
+
 /** A plate's parts over open batches (spec 5.2), the given order first. */
 export function proposeAllocation(
   book: OrderBook,
@@ -204,6 +219,7 @@ export function proposeAllocation(
   plate: {
     yields: Record<string, number>;
     filaments: Record<string, Record<string, LotFilament>>;
+    undecided?: Record<string, string[]>;
   },
   firstOrderId: string | null,
 ): AllocationLine[] {
@@ -216,6 +232,42 @@ export function proposeAllocation(
     plate,
     preference.map((order) => ({ orderId: order.id, parts: null })),
   );
+}
+
+/**
+ * The scheduler's reservation as batches (spec 11.1, item 1): within each order its oldest open
+ * batches that need the part and accept the filaments of the slots. Parts an order no longer needs
+ * go to none. Null when the order that set the plate's rank gets nothing: the scheduler decides again.
+ */
+export function reservationLines(
+  book: OrderBook,
+  running: Map<string, Record<string, number>>,
+  plate: {
+    yields: Record<string, number>;
+    roles: RoleSlot[];
+    slots: Array<{ slot: number; feed: SlotFeed }>;
+  },
+  reservation: {
+    allocation: Array<{ orderId: string; parts: Record<string, number> }>;
+    leadOrderId: string;
+  },
+  slots: Array<{ slot: number; filamentId: string | null }>,
+): AllocationLine[] | null {
+  const filaments: Record<string, Record<string, LotFilament>> = {};
+  for (const { partId, roleId, slot } of plate.roles) {
+    const filamentId = slots.find((candidate) => candidate.slot === slot)?.filamentId ?? null;
+    const part = filaments[partId] ?? {};
+    part[roleId] =
+      filamentId === null ? { kind: 'unknown' } : { kind: 'filaments', filamentIds: [filamentId] };
+    filaments[partId] = part;
+  }
+  const lines = allocateRun(
+    book,
+    running,
+    { yields: plate.yields, filaments, undecided: rolesAtPause(plate.slots, plate.roles) },
+    reservation.allocation,
+  );
+  return lines.some((line) => line.orderId === reservation.leadOrderId) ? lines : null;
 }
 
 /** The newest version before `number` that a printer holds; null when it holds none. */
@@ -243,21 +295,24 @@ export function spoolFits(
   return spool.material.trim().toLowerCase() === profile.material.trim().toLowerCase();
 }
 
-/**
- * What to say about a loaded spool (spec 5.5), which never stops a start. Part 1 knows one spool: the
- * one the first slot prints with.
- */
-export function spoolWarnings(input: {
-  slots: VersionSlot[];
-  spool: { filamentId: string | null; remainingG: number | null } | null;
-  profiles: FilamentProfile[];
-  lines: AllocationLine[];
-  book: OrderBook;
-  roles: RoleSlot[];
-}): SpoolWarning[] {
-  const { spool, profiles, lines, book, roles } = input;
-  const slot = input.slots[0];
-  if (spool === null || slot === undefined) return [];
+/** What a warning needs of a spool. */
+export interface WarnedSpool {
+  filamentId: string | null;
+  remainingG: number | null;
+}
+
+/** What to say about the spool of one slot (spec 5.5). */
+function slotWarnings(
+  slot: VersionSlot,
+  spool: WarnedSpool,
+  input: {
+    profiles: FilamentProfile[];
+    lines: AllocationLine[];
+    book: OrderBook;
+    roles: RoleSlot[];
+  },
+): SpoolWarning[] {
+  const { profiles, lines, book, roles } = input;
   const warnings: SpoolWarning[] = [];
   const { filamentId, remainingG } = spool;
   if (filamentId !== null) {
@@ -286,6 +341,24 @@ export function spoolWarnings(input: {
     warnings.push({ kind: 'may_run_short', slot: slot.slot, remainingG, neededG: slot.grams });
   }
   return warnings;
+}
+
+/**
+ * What to say about the spools a start would use (spec 5.5), which never stops a start. `spools`
+ * holds what is known by slot: every tool's on several tools, else the first slot's alone.
+ */
+export function spoolWarnings(input: {
+  slots: VersionSlot[];
+  spools: ReadonlyMap<number, WarnedSpool>;
+  profiles: FilamentProfile[];
+  lines: AllocationLine[];
+  book: OrderBook;
+  roles: RoleSlot[];
+}): SpoolWarning[] {
+  return input.slots.flatMap((slot) => {
+    const spool = input.spools.get(slot.slot);
+    return spool === undefined ? [] : slotWarnings(slot, spool, input);
+  });
 }
 
 /** A one-off print of a file on the printer (spec 5.1): only the printer's refusals apply. */

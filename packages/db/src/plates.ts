@@ -23,7 +23,9 @@ type Db = Kysely<Database> | Transaction<Database>;
  */
 export interface StoredPlateVersion extends PlateVersion {
   unmapped: Array<{ partId: string; roleId: string }>;
-  pauseChanges: Array<{ toSlot: number | null; share: number | null }>;
+  pauseChanges: Array<{ toSlot: number | null; share: number | null; position?: number | null }>;
+  /** When a person deleted its files (M2b spec 2.5); null while it has them. */
+  filesDeletedAt: Date | null;
 }
 
 export interface PlateWithVersions extends Plate {
@@ -467,6 +469,7 @@ export class PlateRepository {
           ...stored,
           unmapped: unmappedRoles(stored, parts),
           pauseChanges: version.pause_changes as StoredPlateVersion['pauseChanges'],
+          filesDeletedAt: version.files_deleted_at,
         },
       ];
     });

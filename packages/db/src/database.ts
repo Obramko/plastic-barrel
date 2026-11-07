@@ -198,6 +198,7 @@ export interface PlateVersionsTable {
   bed_temp_c: number | null;
   created_at: Generated<Date>;
   pause_changes: JsonWithDefault;
+  files_deleted_at: Generated<Date | null>;
 }
 
 export interface PlateVersionPartsTable {
@@ -263,6 +264,8 @@ export interface PrintRunsTable {
   reached_at: JsonWithDefault;
   settled_at: Generated<Date | null>;
   created_at: Date;
+  changes_passed: Generated<number>;
+  at_change: Generated<boolean>;
 }
 
 export interface PrintRunAllocationsTable {

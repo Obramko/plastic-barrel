@@ -6,6 +6,7 @@ import { type PrinterView, useApi } from '../../app/api.ts';
 import { useMe } from '../../app/session.ts';
 import type { StateLook } from '../farm/states.tsx';
 import { openRunsQuery, type PrintRun, UPLOAD_REPORTS_KEY } from './queries.ts';
+import { useLoadText } from './runText.ts';
 import type { UploadReport } from './uploadRate.ts';
 
 /** Every run's upload reports so far, by run; only the event stream writes them. */
@@ -56,8 +57,12 @@ export function useRunStep(): (printer: PrinterView) => StateLook | null {
   const { t } = useLingui();
   const runs = useOpenRuns();
   const reports = useUploadReports();
+  const loadText = useLoadText();
   return (printer) => {
     const run = runs.get(printer.id);
+    if (run?.pauseChange != null) {
+      return { label: loadText(run.pauseChange), icon: WarningAlt, tone: 'text-check' };
+    }
     switch (run?.state) {
       case 'uploading': {
         const sent = reports[run.id]?.at(-1)?.sentBytes ?? run.upload?.sentBytes ?? null;

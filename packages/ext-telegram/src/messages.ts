@@ -237,6 +237,7 @@ const NOTIFICATIONS: Record<Language, Record<string, (printer: string) => string
     print_failed: (printer) => `${printer}: print failed`,
     print_cancelled: (printer) => `${printer}: print cancelled`,
     print_paused: (printer) => `${printer}: print paused`,
+    filament_change_needed: (printer) => `${printer}: load the next filament`,
     needs_check: (printer) => `${printer}: needs a check`,
     printer_offline: (printer) => `${printer}: went offline`,
     printer_online: (printer) => `${printer}: back online`,
@@ -246,6 +247,7 @@ const NOTIFICATIONS: Record<Language, Record<string, (printer: string) => string
     print_failed: (printer) => `${printer}: друк не вдався`,
     print_cancelled: (printer) => `${printer}: друк скасовано`,
     print_paused: (printer) => `${printer}: друк на паузі`,
+    filament_change_needed: (printer) => `${printer}: вставте наступний філамент`,
     needs_check: (printer) => `${printer}: потрібна перевірка`,
     printer_offline: (printer) => `${printer}: зник зі зв'язку`,
     printer_online: (printer) => `${printer}: знову на зв'язку`,
@@ -257,6 +259,12 @@ const NOTIFICATIONS: Record<Language, Record<string, (printer: string) => string
 const PAUSES: Record<Language, Record<string, string>> = {
   en: { runout: 'out of filament', jam: 'filament stuck' },
   uk: { runout: 'закінчився філамент', jam: 'філамент застряг' },
+};
+
+/** What to load at a filament change at a pause (M2b spec 6.1). */
+const LOAD_FILAMENT: Record<Language, (printer: string, load: string) => string> = {
+  en: (printer, load) => `${printer}: load ${load}`,
+  uk: (printer, load) => `${printer}: вставте ${load}`,
 };
 
 const WARNINGS: Record<Language, Record<string, string>> = {
@@ -419,6 +427,9 @@ export function notificationLine(
   }
   const farm = FARM_NOTIFICATIONS[language][kind];
   if (farm !== undefined) return farm(reason);
+  if (kind === 'filament_change_needed' && reason !== null) {
+    return LOAD_FILAMENT[language](printer, reason);
+  }
   const pause = kind === 'print_paused' && reason !== null ? PAUSES[language][reason] : undefined;
   if (pause !== undefined) return `${NOTIFICATIONS[language].print_paused?.(printer)}, ${pause}`;
   return NOTIFICATIONS[language][kind]?.(printer) ?? `${printer}: ${kind}`;

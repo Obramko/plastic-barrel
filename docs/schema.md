@@ -373,6 +373,7 @@ erDiagram
     integer bed_temp_c
     timestamptz created_at
     jsonb pause_changes
+    timestamptz files_deleted_at
   }
   plates {
     uuid id PK
@@ -463,6 +464,8 @@ erDiagram
     jsonb reached_at
     timestamptz settled_at
     timestamptz created_at
+    integer changes_passed
+    boolean at_change
   }
   printer_files {
     uuid printer_id PK,FK
@@ -1582,6 +1585,7 @@ An immutable version of a plate (M2a spec 2.5). Its files are in plate_version_f
 | `bed_temp_c` | `integer` | yes |  | The first-layer bed temperature, in °C; null when unknown. |
 | `created_at` | `timestamp with time zone` | no | `now()` | When the version was made. |
 | `pause_changes` | `jsonb` | no | `'[]'::jsonb` | The filament changes at a pause, in file order, as JSON: the slot each changes to and the share of the print time before it (M2b spec 2.2). |
+| `files_deleted_at` | `timestamp with time zone` | yes |  | When a person deleted the files of this version; null while it has them. |
 
 - Primary key: `id`
 - Unique: `plate_id`, `number`
@@ -1753,6 +1757,8 @@ One print on one printer (M2b spec 4.1). The partial unique index keeps one open
 | `reached_at` | `jsonb` | no | `'{}'::jsonb` | The time each state was reached, state to timestamp. |
 | `settled_at` | `timestamp with time zone` | yes |  | When the run’s parts landed or it was closed on a plate clear. |
 | `created_at` | `timestamp with time zone` | no |  | When the run was created. |
+| `changes_passed` | `integer` | no | `0` | How many filament changes at a pause the print went past. |
+| `at_change` | `boolean` | no | `false` | Whether the print is paused at the next filament change, not for another cause. |
 
 - Primary key: `id`
 - `printer_id` → [`printers`](#printers)`.id` (on delete set null)

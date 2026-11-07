@@ -31,6 +31,7 @@ const MOMENTS: ReadonlySet<string> = new Set([
   'klipper_restart',
   'firmware_restart',
   'heaters_off',
+  'print_resumed',
 ]);
 
 /** How many log entries the printer page shows. */
@@ -116,6 +117,8 @@ export function useWarningText(): (warning: LogItem) => string {
         return warning.subject === null
           ? t`Heaters turned off`
           : t`Heaters turned off by ${subject}`;
+      case 'print_resumed':
+        return warning.subject === null ? t`Print resumed` : t`Print resumed by ${subject}`;
       case 'emergency_stop':
         return warning.subject === null ? t`Emergency stop` : t`Emergency stop by ${subject}`;
       case 'klipper_restart':

@@ -166,6 +166,11 @@ export type NotificationKind =
   | 'print_cancelled'
   /** A print paused (spec 4.8.7); `reason` is its cause, such as `runout`, when known. */
   | 'print_paused'
+  /**
+   * A print paused at a filament change (M2b spec 6.1); it replaces `print_paused`, and `reason` says
+   * what to load, as "Cat PLA Pink (ears)".
+   */
+  | 'filament_change_needed'
   | 'needs_check'
   | 'printer_offline'
   | 'printer_online'
@@ -248,7 +253,8 @@ export interface FarmNotification {
    * Why: for `needs_check` the reason for the check, for `printer_warning` the condition; for
    * `catalog_rate_limited`, `token` when the refused requests carried a token and `anonymous` when
    * not; for the `print_block_*` kinds the block's note; for `print_paused` the cause of the pause,
-   * such as `runout`, when known; null for every other kind.
+   * such as `runout`, when known; for `filament_change_needed` what to load; null for every other
+   * kind.
    */
   reason: string | null;
   /** The hold, for the `clearing_hold_*` kinds; null for every other kind. */
@@ -293,6 +299,11 @@ export interface GuardContext {
 
 export type GuardVerdict = { allow: false; reason: string };
 
+/** A pause that waits for a filament change, and what to load, as a notification says it. */
+export interface PauseChangeNotice {
+  load: string;
+}
+
 /** Extension points of the core (spec 5.1.4). Events are parallel; guards run in order and the first veto wins. */
 export interface FarmHooks {
   printerUpdated: AsyncParallelHook<[PrinterView]>;
@@ -322,6 +333,8 @@ export interface FarmHooks {
    */
   presenceChanged: AsyncParallelHook<[PresenceChanged]>;
   beforeStart: AsyncSeriesBailHook<[GuardContext], GuardVerdict | undefined>;
+  /** Asked when a print goes into pause: an answer says it waits for a filament change (M2b 6.1). */
+  pauseChange: AsyncSeriesBailHook<[GuardContext], PauseChangeNotice | undefined>;
   /**
    * A light's mode, its known state or its health changed (camera light spec, section 10). Carries
    * the light and the printers it serves; clients read the light again.
@@ -352,6 +365,8 @@ export interface FarmHooks {
   runChanged: AsyncParallelHook<
     [{ runId: string; printerId: string | null; upload?: UploadProgress }]
   >;
+  /** A print said on the printer's console which plate version it is (M2b spec 4.4). */
+  printAnnounced: AsyncParallelHook<[{ printerId: string; versionId: string }]>;
   /** The number of uploads that wait for a person changed (M2b spec 10). */
   uploadChanged: AsyncParallelHook<[{ waiting: number }]>;
   /** An import from a printer got further or ended; clients read the list again. */
@@ -412,12 +427,14 @@ export function createFarmHooks(): FarmHooks {
     spoolReplaced: new AsyncParallelHook(['change']),
     presenceChanged: new AsyncParallelHook(['change']),
     beforeStart: new AsyncSeriesBailHook(['context']),
+    pauseChange: new AsyncSeriesBailHook(['context']),
     lightChanged: new AsyncParallelHook(['change']),
     spoolmanChanged: new AsyncParallelHook(['change']),
     orderChanged: new AsyncParallelHook(['change']),
     stockChanged: new AsyncParallelHook(['change']),
     plateCleared: new AsyncParallelHook(['change']),
     runChanged: new AsyncParallelHook(['change']),
+    printAnnounced: new AsyncParallelHook(['announcement']),
     uploadChanged: new AsyncParallelHook(['change']),
     distributionChanged: new AsyncParallelHook(['change']),
     importChanged: new AsyncParallelHook(['change']),

@@ -167,6 +167,9 @@ describe('axis limits', () => {
 
   it('is null without a toolhead, with odd limits, or an empty range', () => {
     expect(toSnapshot({}, meta).axisLimits).toBeNull();
+    expect(toSnapshot({ toolhead: { extruder: 'extruder' } }, meta).activeTool).toBe(0);
+    expect(toSnapshot({ toolhead: { extruder: 'extruder1' } }, meta).activeTool).toBe(1);
+    expect(toSnapshot({ toolhead: { extruder: '' } }, meta).activeTool).toBeNull();
     expect(toSnapshot({ toolhead: { axis_minimum: 'x' } }, meta).axisLimits).toBeNull();
     const flat = { axis_minimum: [0, 0, 0], axis_maximum: [0, 220, 250] };
     expect(toSnapshot({ toolhead: flat }, meta).axisLimits).toBeNull();

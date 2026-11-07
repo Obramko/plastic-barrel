@@ -5,6 +5,7 @@ import {
   colourFit,
   demandOf,
   partFit,
+  startsByHandOnly,
   waitReasonFor,
 } from './candidates.ts';
 import { decide } from './decide.ts';
@@ -157,9 +158,9 @@ describe('colour in the engine', () => {
       (decision): decision is StartDecision =>
         decision.kind === 'start' && decision.printerId === 'luna',
     );
-    expect(several?.confirmationReasons).toEqual(['several_slots']);
+    expect(several?.confirmationReasons).toEqual(['pause_change']);
     expect(explain(several as StartDecision, twoSlots, (at) => at.toISOString())).toContain(
-      'the plate needs several filaments; a person confirms the start',
+      'the plate has a filament change at a pause; a person confirms the start',
     );
     const waiting = decide(input).find((decision) => decision.printerId === 'tiger');
     expect(waiting).toMatchObject({ kind: 'wait', reason: 'no_matching_colour' });
@@ -170,5 +171,77 @@ describe('colour in the engine', () => {
 
   it('a part fits only through the roles the plate maps', () => {
     expect(partFit(luna, bodyPlate(), mouseOrder('o'), 'mouse-body', [])).toBe('fits');
+  });
+});
+
+describe('how each slot is fed', () => {
+  const whole = (feed: 'tool' | 'pause' | 'unit') => ({
+    ...WHOLE_MICE,
+    slots: WHOLE_MICE.slots.map((slot) => ({ ...slot, feed })),
+  });
+  const inputWith = (plate: typeof WHOLE_MICE) => ({
+    ...input,
+    plates: [plate],
+    orders: [{ ...mouseOrder('whole'), demand: [{ partId: 'mouse', count: 4, roles: [] }] }],
+  });
+  const startOf = (decisions: ReturnType<typeof decide>) =>
+    decisions.find(
+      (decision): decision is StartDecision =>
+        decision.kind === 'start' && decision.printerId === 'luna',
+    );
+
+  it('a pause plate awaits a confirmation with pause_change', () => {
+    const start = startOf(decide(inputWith(whole('pause'))));
+    expect(start?.awaitsConfirmation).toBe(true);
+    expect(start?.confirmationReasons).toEqual(['pause_change']);
+  });
+
+  it('a pause plate judges only the first slot by the spool loaded', () => {
+    const pinkEars = {
+      ...mouseOrder('pink'),
+      demand: [
+        {
+          partId: 'mouse',
+          count: 4,
+          roles: [
+            { roleId: 'mouse-body', materials: ['PLA'], accepts: null, mixing: true },
+            { roleId: 'mouse-ears', materials: ['PLA'], accepts: [[F.pink]], mixing: false },
+          ],
+        },
+      ],
+    };
+    const grey = withSpool(F.grey);
+    expect(partFit(grey, whole('pause'), pinkEars, 'mouse', [])).toBe('needs_person');
+  });
+
+  it('a pause plate whose first slot does not link the spool is refused, not sent to a person', () => {
+    const other = withSpool(F.pink);
+    const whole2 = {
+      ...mouseOrder('whole'),
+      demand: [{ partId: 'mouse', count: 4, roles: [] }],
+    };
+    expect(partFit(other, whole('pause'), whole2, 'mouse', [])).toBe('no');
+  });
+
+  it('a two-tool plate is never a candidate and explain says starts by hand only', () => {
+    const twoTools = inputWith(whole('tool'));
+    expect(startsByHandOnly(whole('tool'))).toBe(true);
+    expect(candidatesFor(luna, twoTools, demandOf(twoTools.orders))).toEqual([]);
+    const waiting = decide(twoTools).find((decision) => decision.printerId === 'luna');
+    expect(waiting).toMatchObject({ kind: 'wait', reason: 'starts_by_hand_only' });
+    expect(explain(waiting as never, twoTools, (at) => at.toISOString()).join(' ')).toContain(
+      'start by hand only',
+    );
+  });
+
+  it('a plate on a multi-material unit is never a candidate', () => {
+    const unit = inputWith(whole('unit'));
+    expect(candidatesFor(luna, unit, demandOf(unit.orders))).toEqual([]);
+  });
+
+  it('a one-slot plate needs no confirmation', () => {
+    expect(startsByHandOnly(bodyPlate())).toBe(false);
+    const start = startOf(decide(input));
+    expect(start?.confirmationReasons).toEqual([]);
   });
 });

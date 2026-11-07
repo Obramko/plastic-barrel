@@ -1,11 +1,12 @@
 import { Play } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { type PrinterView, useApi } from '../../app/api.ts';
 import { can, useMe } from '../../app/session.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
+import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { useDuration } from '../files/describe.tsx';
 import { Cameras } from '../printer/Cameras.tsx';
@@ -26,6 +27,7 @@ import { useRefusalText } from './refusals.ts';
 import { SpoolWarnings } from './SpoolWarnings.tsx';
 import { StartOverrides } from './StartOverrides.tsx';
 import { HeatingRefusal } from './StrayHeat.tsx';
+import { ToolSpools } from './ToolSpools.tsx';
 
 /** A file on the printer, as the person saw it when they chose it. */
 export interface OnceFile {
@@ -55,24 +57,33 @@ export function StartDialog({ printer, target, onClose }: StartDialogProps) {
   const refusalText = useRefusalText(printerName);
   const canOverride = me != null && can(me, 'prints.override');
   const canMap = me != null && can(me, 'filaments.map');
-  const preview = useQuery(
-    startPreviewQuery(
+  /** The spools a person picked for tools, by tool. */
+  const [picked, setPicked] = useState<Record<number, string>>({});
+  const spoolsPicked = Object.entries(picked)
+    .map(([slot, spoolId]) => `${slot}:${spoolId}`)
+    .join(',');
+  const preview = useQuery({
+    ...startPreviewQuery(
       api,
       printer.id,
       target.kind === 'plate'
         ? {
             versionId: target.choice.versionId,
             ...(target.orderId === undefined ? {} : { orderId: target.orderId }),
+            ...(spoolsPicked === '' ? {} : { spools: spoolsPicked }),
           }
         : { path: target.file.path },
     ),
-  );
+    placeholderData: keepPreviousData,
+  });
   const [lines, setLines] = useState<AllocationLine[] | null>(null);
-  const [saveLink, setSaveLink] = useState(false);
+  const [saved, setSaved] = useState<number[]>([]);
   const [throughBlock, setThroughBlock] = useState(false);
   const [ignoringHeat, setIgnoringHeat] = useState(false);
   const [power, setPower] = useState<'wait' | 'over_budget'>('wait');
   const [choosingSpool, setChoosingSpool] = useState(false);
+  const [choosingFor, setChoosingFor] = useState<StartPreview['tools'][number] | null>(null);
+  const [askingUnknown, setAskingUnknown] = useState(false);
   const [pending, setPending] = useState(false);
   const [answer, setAnswer] = useState<string | null>(null);
 
@@ -101,12 +112,16 @@ export function StartDialog({ printer, target, onClose }: StartDialogProps) {
     ? t`Print ${name} once on ${printerName}`
     : t`Print ${plateName} on ${printerName}`;
   const spool = data?.spool ?? null;
+  const tools = data?.tools ?? [];
+  const unknownTools = tools.filter((tool) => tool.spool === null);
+  const unknownNames = unknownTools.map((tool) => `T${tool.slot}`).join(', ');
+  const unknownColours = unknownTools.flatMap((tool) => tool.roles).join(', ');
 
   async function start() {
     setPending(true);
     setAnswer(null);
     const shared = {
-      spool: saveLink ? { save: true } : null,
+      spool: saved.length > 0 ? { save: true, slots: saved } : null,
       overrideBlock: throughBlock,
       power,
       ...(overHeat ? { overrideHeat: true } : {}),
@@ -116,7 +131,19 @@ export function StartDialog({ printer, target, onClose }: StartDialogProps) {
         api,
         printer.id,
         target.kind === 'plate'
-          ? { versionId: target.choice.versionId, allocation: lines ?? [], ...shared }
+          ? {
+              versionId: target.choice.versionId,
+              allocation: lines ?? [],
+              ...(tools.length === 0
+                ? {}
+                : {
+                    // A filament entered by hand has no spool to name; left out, the server keeps it.
+                    spools: tools.flatMap(({ slot, spool: chosen }) =>
+                      chosen?.source === 'manual' ? [] : [{ slot, spoolId: chosen?.id ?? null }],
+                    ),
+                  }),
+              ...shared,
+            }
           : { ...target.file, ...shared },
       );
       if ('refused' in started) {
@@ -182,25 +209,29 @@ export function StartDialog({ printer, target, onClose }: StartDialogProps) {
               }
             />
           )}
-          <section className="flex min-w-0 flex-col gap-2">
-            <h3 className="m-0 text-base">
-              <Trans>Filament</Trans>
-            </h3>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              {spool === null ? (
-                <p className="m-0 text-muted">
-                  <Trans>No filament known on {printerName}.</Trans>
-                </p>
-              ) : (
-                <SpoolLine spool={spool} />
-              )}
-              {printer.capabilities.includes('spoolman') && (
-                <Button variant="plain" onPress={() => setChoosingSpool(true)}>
-                  <Trans>Other spool</Trans>
-                </Button>
-              )}
-            </div>
-          </section>
+          {tools.length > 0 ? (
+            <ToolSpools tools={tools} onPick={setChoosingFor} />
+          ) : (
+            <section className="flex min-w-0 flex-col gap-2">
+              <h3 className="m-0 text-base">
+                <Trans>Filament</Trans>
+              </h3>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                {spool === null ? (
+                  <p className="m-0 text-muted">
+                    <Trans>No filament known on {printerName}.</Trans>
+                  </p>
+                ) : (
+                  <SpoolLine spool={spool} />
+                )}
+                {printer.capabilities.includes('spoolman') && (
+                  <Button variant="plain" onPress={() => setChoosingSpool(true)}>
+                    <Trans>Other spool</Trans>
+                  </Button>
+                )}
+              </div>
+            </section>
+          )}
           {data !== undefined && lines !== null && (
             <>
               <SpoolWarnings
@@ -208,8 +239,10 @@ export function StartDialog({ printer, target, onClose }: StartDialogProps) {
                 preview={data}
                 lines={lines}
                 canMap={canMap}
-                saveLink={saveLink}
-                onSaveLink={setSaveLink}
+                saved={saved}
+                onSaveLink={(slot, save) =>
+                  setSaved((was) => [...was.filter((one) => one !== slot), ...(save ? [slot] : [])])
+                }
               />
               <StartOverrides
                 printerName={printerName}
@@ -229,8 +262,17 @@ export function StartDialog({ printer, target, onClose }: StartDialogProps) {
             </Button>
             <Button
               variant="brass"
-              isDisabled={data === undefined || refused.length > 0 || blocked || pending}
-              onPress={() => void start()}
+              isDisabled={
+                data === undefined ||
+                preview.isPlaceholderData ||
+                refused.length > 0 ||
+                blocked ||
+                pending
+              }
+              onPress={() => {
+                if (unknownTools.length > 0) setAskingUnknown(true);
+                else void start();
+              }}
             >
               <Play size={16} aria-hidden="true" />
               {throughBlock ? (
@@ -242,6 +284,37 @@ export function StartDialog({ printer, target, onClose }: StartDialogProps) {
           </div>
         </div>
       </div>
+      <ConfirmDialog
+        title={t`Start without a spool for ${unknownNames}?`}
+        isOpen={askingUnknown}
+        onClose={() => setAskingUnknown(false)}
+        confirmLabel={t`Start printing`}
+        tone="brass"
+        onConfirm={async () => {
+          void start();
+          return null;
+        }}
+      >
+        {unknownColours === '' ? (
+          <Trans>The run will not know what {unknownNames} printed with.</Trans>
+        ) : (
+          <Trans>
+            The run will not know the filament of {unknownColours}. A colour rule of an order cannot
+            check it.
+          </Trans>
+        )}
+      </ConfirmDialog>
+      {choosingFor !== null && (
+        <SpoolPicker
+          isOpen
+          onClose={() => setChoosingFor(null)}
+          printer={{ id: printer.id, name: printerName }}
+          profileId={choosingFor.profileId}
+          mode="change"
+          onChoose={(spoolId) => setPicked((was) => ({ ...was, [choosingFor.slot]: spoolId }))}
+          onDone={() => {}}
+        />
+      )}
       {choosingSpool && (
         <SpoolPicker
           isOpen

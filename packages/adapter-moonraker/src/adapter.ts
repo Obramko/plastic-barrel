@@ -259,6 +259,14 @@ function klipperHeater(objectName: string): string {
   return objectName.replace(/^heater_generic /, '');
 }
 
+/** A tool's macro, as Fluidd and Mainsail name it (research: moonraker-multi-tool-spools). */
+const TOOL_MACRO = /^gcode_macro T(\d+)$/i;
+
+/** A spool id as a macro or a saved variable holds it; null for `None`, nothing or a non-number. */
+function spoolIdFrom(value: unknown): string | null {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0 ? String(value) : null;
+}
+
 class MoonrakerAdapter implements PrinterAdapter {
   readonly #config: MoonrakerConfig;
   readonly #userAgent: string;
@@ -591,6 +599,28 @@ class MoonrakerAdapter implements PrinterAdapter {
     return bedMeshFrom(record(mesh).probed_matrix, record(mesh));
   }
 
+  async toolSpools(): Promise<Record<number, string | null>> {
+    const listed = record(await this.#call('printer.objects.list')).objects;
+    const names = Array.isArray(listed) ? listed.filter((name) => typeof name === 'string') : [];
+    const macros = names.flatMap((name) => {
+      const tool = TOOL_MACRO.exec(name)?.[1];
+      return tool === undefined ? [] : [{ name, tool: Number(tool) }];
+    });
+    if (macros.length === 0) return {};
+    const objects: Record<string, string[]> = Object.fromEntries(
+      macros.map(({ name }) => [name, ['spool_id']]),
+    );
+    if (names.includes('save_variables')) objects.save_variables = ['variables'];
+    const status = record(record(await this.#call('printer.objects.query', { objects })).status);
+    const saved = record(record(status.save_variables).variables);
+    return Object.fromEntries(
+      macros.map(({ name, tool }) => [
+        tool,
+        spoolIdFrom(record(status[name]).spool_id) ?? spoolIdFrom(saved[`t${tool}__spool_id`]),
+      ]),
+    );
+  }
+
   async setBedTargets(targets: Array<{ heater: string; targetC: number }>): Promise<void> {
     await this.#runSteps(
       targets.map(({ heater, targetC }) => ({
@@ -607,6 +637,13 @@ class MoonrakerAdapter implements PrinterAdapter {
 
   async heatersOff(): Promise<void> {
     await this.#runSteps([{ kind: 'heaters_off' }]);
+  }
+
+  async resumePrint(): Promise<void> {
+    this.#guard.rpc('printer.print.resume', {});
+    if (this.#rpc === null) throw new RpcError(-1, 'Not connected');
+    // A RESUME macro may heat the nozzle again first, and Moonraker answers once it is done.
+    await this.#rpc.call('printer.print.resume', {}, { timeoutMs: this.#printStartTimeoutMs });
   }
 
   async emergencyStop(): Promise<void> {
@@ -1107,7 +1144,7 @@ class MoonrakerAdapter implements PrinterAdapter {
         print_stats: null,
         virtual_sdcard: ['progress', 'is_active'],
         display_status: ['progress', 'message'],
-        toolhead: ['axis_minimum', 'axis_maximum'],
+        toolhead: ['axis_minimum', 'axis_maximum', 'extruder'],
       };
       for (const name of objects) {
         if (heaterKind(name) !== null) subscription[name] = ['temperature', 'target', 'power'];

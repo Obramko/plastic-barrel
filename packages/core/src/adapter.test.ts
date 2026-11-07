@@ -22,6 +22,7 @@ describe('emptySnapshot', () => {
       filamentSensors: [],
       steppersEnabled: null,
       axisLimits: null,
+      activeTool: null,
       health: { host: null, drivers: [], softwareWarnings: [] },
     });
   });

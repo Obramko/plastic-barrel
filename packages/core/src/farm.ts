@@ -27,7 +27,6 @@ import {
   type PrinterLogEvent,
   type PrinterWarning,
   WARNING_CONDITIONS,
-  type WarningCondition,
   WarningTracker,
 } from './health.ts';
 import {
@@ -47,6 +46,7 @@ import {
   type FarmHooks,
   type FarmNotification,
   type NotificationKind,
+  type PauseChangeNotice,
   type PrinterLocation,
   type PrinterPhoto,
   type PrinterPlace,
@@ -80,6 +80,7 @@ import {
   type KlippyState,
   latchNeedsCheck,
   type NeedsCheckReason,
+  type PauseCause,
   type PrinterMode,
   type PrinterRuntime,
   type PrinterSnapshot,
@@ -89,6 +90,7 @@ import {
   type TechnicalState,
   technicalState,
 } from './printer.ts';
+import { announcedVersion } from './printing/gcode-mark.ts';
 import type { SpoolmanDirectory, SpoolmanStockSpool } from './production/spoolman.ts';
 import { announcesNothing, type RecipientContext, recipientsOf } from './recipients.ts';
 import type { PrinterChain } from './scheduler/blocks.ts';
@@ -379,6 +381,8 @@ interface Entry {
   spoolmanCheck: SpoolmanCheck | null;
   /** The check started when the printer said it has Spoolman; `whenIdle` waits for it. */
   spoolmanChecking: Promise<unknown>;
+  /** The spools it keeps beside the active one; see `holdSpools`. */
+  heldSpools: ReadonlySet<string>;
   queue: Promise<void>;
   /** Set once the printer is archived; work still queued for it then does nothing. */
   retired: boolean;
@@ -1121,6 +1125,7 @@ export class FarmRuntime {
       if (other === entry) continue;
       if (other.spoolman !== null) taken.add(other.spoolman.id);
       if (other.printer.spoolmanSpoolId !== null) taken.add(other.printer.spoolmanSpoolId);
+      for (const held of other.heldSpools) taken.add(held);
     }
     const chosen = spools
       .filter((spool) => spool.unused && spool.id !== current.id && !taken.has(spool.id))
@@ -1160,7 +1165,9 @@ export class FarmRuntime {
           (other) =>
             other !== entry &&
             !other.retired &&
-            (other.spoolman?.id === spoolId || other.printer.spoolmanSpoolId === spoolId),
+            (other.spoolman?.id === spoolId ||
+              other.printer.spoolmanSpoolId === spoolId ||
+              other.heldSpools.has(spoolId)),
         );
         if (holder !== undefined) {
           const named = { id: holder.printer.id, name: holder.printer.name };
@@ -1232,6 +1239,25 @@ export class FarmRuntime {
       remainingG: spool.remainingG,
       initialG: spool.remainingG === null ? null : spool.remainingG + spool.usedG,
     };
+  }
+
+  /** Why the printer's job is paused, as the farm keeps it across a restart; null when not known. */
+  pauseCause(printerId: string): PauseCause | null {
+    return this.#entries.get(printerId)?.runtime.pause?.cause ?? null;
+  }
+
+  /**
+   * The spools a printer keeps beside its active one, such as those of its other tools (M2b spec 6.2).
+   * Another printer is not given them.
+   */
+  holdSpools(printerId: string, spoolIds: string[]): void {
+    const entry = this.#entries.get(printerId);
+    if (entry !== undefined) entry.heldSpools = new Set(spoolIds);
+  }
+
+  /** The spools `holdSpools` said a printer keeps. */
+  heldSpools(printerId: string): ReadonlySet<string> {
+    return this.#entries.get(printerId)?.heldSpools ?? new Set();
   }
 
   /** Keeps the Spoolman spool active on the printer across restarts, when it changed. */
@@ -1719,6 +1745,7 @@ export class FarmRuntime {
       spoolman: null,
       spoolmanCheck: null,
       spoolmanChecking: Promise.resolve(),
+      heldSpools: new Set(),
       queue: Promise.resolve(),
       retired: false,
     };
@@ -1755,6 +1782,13 @@ export class FarmRuntime {
           entry.temperatures.backfill(this.#deps.clock.now(), event.intervalS, event.series);
         } else if (event.type === 'bed_mesh') {
           await this.#onBedMesh(entry, event.reading);
+        } else if (event.type === 'console') {
+          const versionId = announcedVersion(event.line);
+          if (versionId === null) return;
+          const announcement = { printerId: entry.printer.id, versionId };
+          await callSafely(this.#deps.hooks.printAnnounced, announcement, (error, tap) =>
+            this.#hookError(error, tap),
+          );
         } else if (event.type === 'spool') {
           const before = entry.spoolman?.id ?? null;
           entry.spoolman = event.spool;
@@ -1861,9 +1895,7 @@ export class FarmRuntime {
         this.#hookError(error, 'printer-log');
       }
     }
-    if (pause.began) {
-      await this.#notify(entry, 'print_paused', null, null, { toPrivateChats: false });
-    }
+    if (pause.began) await this.#notifyPause(entry);
     if (previousConnection === 'online' && snapshot.connection === 'unreachable') {
       entry.unreachableSince = this.#deps.clock.now();
     } else if (snapshot.connection === 'online') {
@@ -2264,10 +2296,23 @@ export class FarmRuntime {
     }
   }
 
+  /** A filament change is said as one, to whoever hears of a pause; any other pause as a pause. */
+  async #notifyPause(entry: Entry): Promise<void> {
+    const quiet = { toPrivateChats: false };
+    let change: PauseChangeNotice | undefined;
+    try {
+      change = await this.#deps.hooks.pauseChange.promise({ printer: this.#view(entry) });
+    } catch (error) {
+      this.#hookError(error, 'pause-change');
+    }
+    if (change === undefined) await this.#notify(entry, 'print_paused', null, null, quiet);
+    else await this.#notify(entry, 'filament_change_needed', change.load, null, quiet);
+  }
+
   async #notify(
     entry: Entry,
     kind: NotificationKind,
-    condition: WarningCondition | null = null,
+    condition: string | null = null,
     bed: BedNotice | null = null,
     audience: { toPrivateChats: boolean } = { toPrivateChats: true },
   ): Promise<void> {
@@ -2297,7 +2342,7 @@ export class FarmRuntime {
   #notificationReason(
     entry: Entry,
     kind: NotificationKind,
-    condition: WarningCondition | null,
+    condition: string | null,
   ): string | null {
     if (kind === 'needs_check') return entry.runtime.needsCheck?.reason ?? null;
     if (kind === 'print_paused') return entry.runtime.pause?.cause ?? null;
