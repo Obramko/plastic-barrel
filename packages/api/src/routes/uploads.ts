@@ -25,7 +25,6 @@ import Type from 'typebox';
 import { fail } from '../errors.ts';
 import { type ReceivedFile, receiveNamedUpload, sendFileError, sendStored } from '../files.ts';
 import { ErrorBody, IdParams } from '../schemas.ts';
-import { readRestOfUpload } from '../upload-refusal.ts';
 import {
   type ReceiveResult,
   UploadInputError,
@@ -116,7 +115,6 @@ export function sendGcodeError(
 ): FastifyReply {
   if (error.code === 'file_type_not_allowed') {
     const code = refusal ?? 'not_gcode';
-    readRestOfUpload(reply);
     return reply.code(415).send(fail(code, REFUSALS[code]));
   }
   return sendFileError(reply, error);

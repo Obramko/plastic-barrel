@@ -55,6 +55,7 @@ import { hashPassword } from './auth/passwords.ts';
 import { loadConfig, replacedVariableWarnings } from './config.ts';
 import { filePolicy } from './file-policy.ts';
 import { createPermissionRegistry, PERMISSIONS } from './permissions.ts';
+import { closeApp } from './stop.ts';
 import { createFarmStore } from './store.ts';
 
 const VERSION = '0.0.0';
@@ -204,7 +205,7 @@ async function shutdown(signal: string): Promise<void> {
   stopping = true;
   app.log.info({ signal }, 'shutting down');
   stopFileCleanup();
-  await app.close();
+  await closeApp(app);
   await farm.stop();
   await db.destroy();
   process.exit(0);

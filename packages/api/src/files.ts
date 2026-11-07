@@ -10,7 +10,7 @@ import {
 } from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { fail } from './errors.ts';
-import { readRestOfUpload, UploadRejected } from './upload-refusal.ts';
+import { UploadRejected } from './upload-refusal.ts';
 
 /** What the bytes of a stored file allow: they never change, so a browser keeps them for a year. */
 const CACHE_CONTROL = 'private, max-age=31536000, immutable';
@@ -202,7 +202,6 @@ export function receiveNamedUpload(
 
 /** Answers a failure of the file storage with its status and an error body. */
 export function sendFileError(reply: FastifyReply, error: FileStorageError): FastifyReply {
-  if (error.code !== 'file_missing' && error.code !== 'file_damaged') readRestOfUpload(reply);
   return reply.code(STATUS[error.code]).send(fail(error.code, error.message));
 }
 

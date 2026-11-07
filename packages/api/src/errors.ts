@@ -1,6 +1,6 @@
 import type { FastifyError, FastifyInstance } from 'fastify';
 import Type from 'typebox';
-import { readRestOfUpload, UploadRejected } from './upload-refusal.ts';
+import { readRestOfUpload } from './upload-refusal.ts';
 
 /**
  * Every `code` an error body can carry (docs/api/errors.md). Clients act on and translate these; the
@@ -255,7 +255,6 @@ export function registerErrorHandler(app: FastifyInstance): void {
       request.log.error({ err: error }, 'Request failed');
       return reply.code(status).send({ error: INTERNAL_ERROR });
     }
-    if (error instanceof UploadRejected) readRestOfUpload(reply);
     const refusedByFastify = error.validation !== undefined || error.code?.startsWith('FST_');
     if (refusedByFastify) return reply.code(status).send(fail('invalid_request', error.message));
     return reply.code(status).send({ error: error.message });
@@ -263,4 +262,7 @@ export function registerErrorHandler(app: FastifyInstance): void {
   app.setNotFoundHandler((request, reply) =>
     reply.code(404).send(fail('not_found', `Route ${request.method}:${request.url} not found`)),
   );
+  app.addHook('onSend', async (_request, reply) => {
+    if (reply.statusCode >= 400) readRestOfUpload(reply);
+  });
 }

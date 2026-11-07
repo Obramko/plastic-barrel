@@ -5,7 +5,6 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
 import { ErrorBody } from '../schemas.ts';
-import { readRestOfUpload } from '../upload-refusal.ts';
 import type { UploadService } from '../uploads.ts';
 import { receiveGcode, sendGcodeError } from './uploads.ts';
 
@@ -45,7 +44,6 @@ export function slicerRoutes(
   }
 
   function refuse(reply: FastifyReply): FastifyReply {
-    readRestOfUpload(reply);
     return reply
       .code(403)
       .send(fail('invalid_slicer_key', 'Wrong address or key for a slicer endpoint'));

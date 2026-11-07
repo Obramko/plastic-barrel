@@ -1,8 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { connect, type Socket } from 'node:net';
 import { PassThrough } from 'node:stream';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { FastifyReply } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { STOP_REQUESTS_MS } from './stop.ts';
 import { createTestApp, type TestApp } from './test-app.ts';
 import { REFUSED_UPLOAD_READ_MS, readRestOfUpload } from './upload-refusal.ts';
 
@@ -14,6 +16,7 @@ const SETTLE_MS = 100;
 let t: TestApp;
 let session: string;
 let viewerSession: string;
+let adminSession: string;
 let port: number;
 
 beforeAll(async () => {
@@ -22,6 +25,8 @@ beforeAll(async () => {
   session = await t.login('mittens', 'mew-mew-mew');
   await t.createUser('socks', 'mew-mew-mew', ['viewer']);
   viewerSession = await t.login('socks', 'mew-mew-mew');
+  await t.createUser('whiskers', 'purr-purr', ['admin']);
+  adminSession = await t.login('whiskers', 'purr-purr');
   const address = await t.app.listen({ port: 0, host: '127.0.0.1' });
   port = Number(new URL(address).port);
 });
@@ -191,6 +196,55 @@ describe('a refused upload', () => {
     );
     expect(upload.answer()).toMatch(/^HTTP\/1\.1 400 /);
     await expectOpenUntilTheBodyIsIn(upload);
+  });
+
+  it('answers 400 for a bad id in the address and keeps reading', async () => {
+    const upload = await startUpload(
+      [
+        'PUT /api/printers/not-an-id/photo HTTP/1.1',
+        `Cookie: pb_session=${adminSession}`,
+        'Content-Type: image/png',
+        `Content-Length: ${length}`,
+      ].join('\r\n'),
+      CHUNK,
+    );
+    expect(upload.answer()).toMatch(/^HTTP\/1\.1 400 /);
+    await expectOpenUntilTheBodyIsIn(upload);
+  });
+
+  it('answers 404 for the picture of an unknown part and keeps reading', async () => {
+    const upload = await startUpload(
+      [
+        'PUT /api/parts/00000000-0000-4000-8000-000000000000/picture HTTP/1.1',
+        `Cookie: pb_session=${adminSession}`,
+        'Content-Type: image/png',
+        `Content-Length: ${length}`,
+      ].join('\r\n'),
+      CHUNK,
+    );
+    expect(upload.answer()).toMatch(/^HTTP\/1\.1 404 /);
+    await expectOpenUntilTheBodyIsIn(upload);
+  });
+
+  it('answers 415 for a content type no route takes and keeps reading', async () => {
+    const upload = await startUpload(
+      [
+        'POST /api/uploads?name=cat.gcode HTTP/1.1',
+        cookie(),
+        'Content-Type: application/x-cat-toy',
+        `Content-Length: ${length}`,
+      ].join('\r\n'),
+      CHUNK,
+    );
+    expect(upload.answer()).toMatch(/^HTTP\/1\.1 415 /);
+    await expectOpenUntilTheBodyIsIn(upload);
+  });
+
+  it('stops reading before a stop drops the connections, well inside the stop grace', () => {
+    const compose = readFileSync(new URL('../../../docker-compose.yml', import.meta.url), 'utf8');
+    const grace = /stop_grace_period: (\d+)s/.exec(compose)?.[1];
+    expect(REFUSED_UPLOAD_READ_MS).toBeLessThan(STOP_REQUESTS_MS);
+    expect(STOP_REQUESTS_MS).toBeLessThan(Number(grace) * 1000);
   });
 
   describe('of a request that has arrived whole', () => {

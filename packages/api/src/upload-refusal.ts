@@ -9,17 +9,20 @@ export class UploadRejected extends Error {
   readonly code = 'FST_UPLOAD_REJECTED';
 }
 
-/** How long the rest of a refused upload may take to arrive before the connection is dropped. */
-export const REFUSED_UPLOAD_READ_MS = 30_000;
+/**
+ * How long the rest of a refused upload may take to arrive before the connection is dropped. A proxy
+ * has the refusal long before this, and a stop waits for the reading to end (`STOP_REQUESTS_MS`).
+ */
+export const REFUSED_UPLOAD_READ_MS = 10_000;
 
 /**
- * Call before answering a refused upload whose body may still be arriving. Its bytes are read and
- * dropped, and the connection stays open for them. A proxy that passes the body on as it arrives
- * (`proxy_request_buffering off`) answers 502 when a write fails before it has read the refusal, so
- * the connection must not close under it, even though such a proxy asks for that with
- * `Connection: close`: only `keep-alive` in the answer stops Node closing after it. A request with
- * no body, or one that has arrived whole, is left alone, as is an injected one: it has no `complete`
- * and no socket to drop.
+ * Runs before every error answer, since any of them can come while a body is still arriving. Its
+ * bytes are read and dropped, and the connection stays open for them. A proxy that passes the body
+ * on as it arrives (`proxy_request_buffering off`) answers 502 when a write fails before it has read
+ * the refusal, so the connection must not close under it, even though such a proxy asks for that
+ * with `Connection: close`: only `keep-alive` in the answer stops Node closing after it. A request
+ * with no body, or one that has arrived whole, is left alone, as is an injected one: it has no
+ * `complete` and no socket to drop.
  */
 export function readRestOfUpload(reply: FastifyReply): void {
   const { raw } = reply.request;

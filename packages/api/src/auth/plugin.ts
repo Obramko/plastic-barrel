@@ -3,7 +3,6 @@ import type { AccountRepository } from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { fail } from '../errors.ts';
 import type { Permission } from '../permissions.ts';
-import { readRestOfUpload } from '../upload-refusal.ts';
 import { hashToken } from './tokens.ts';
 
 export const SESSION_COOKIE = 'pb_session';
@@ -144,14 +143,12 @@ export function registerAuth(
       // preValidation hook: replying from onRequest leaves the upgrade socket open and blocks
       // shutdown (@fastify/websocket). Every other request is refused here.
       if (request.routeOptions.config?.websocket === true && isWebSocketUpgrade(request)) return;
-      readRestOfUpload(reply);
       return reply.code(401).send(fail('authentication_required', 'Authentication required'));
     }
     if (permission === 'authenticated') return;
     const anyOf: readonly Permission[] = typeof permission === 'string' ? [permission] : permission;
     const principal = request.principal;
     if (!anyOf.some((p) => principal.permissions.has(p))) {
-      readRestOfUpload(reply);
       return reply
         .code(403)
         .send(fail('missing_permission', `Missing permission ${anyOf.join(' or ')}`));
