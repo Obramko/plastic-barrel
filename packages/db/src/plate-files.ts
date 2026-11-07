@@ -130,14 +130,22 @@ export class PlateFileRepository {
   }
 
   /** The version whose original is these bytes, newest first; null when no version has them. */
-  async versionOfOriginal(
-    sha256: string,
-  ): Promise<{ plateId: string; plateName: string; versionNumber: number } | null> {
+  async versionOfOriginal(sha256: string): Promise<{
+    versionId: string;
+    plateId: string;
+    plateName: string;
+    versionNumber: number;
+  } | null> {
     const row = await this.#db
       .selectFrom('plate_version_files')
       .innerJoin('plate_versions', 'plate_versions.id', 'plate_version_files.version_id')
       .innerJoin('plates', 'plates.id', 'plate_versions.plate_id')
-      .select(['plates.id as plateId', 'plates.name as plateName', 'plate_versions.number'])
+      .select([
+        'plate_versions.id as versionId',
+        'plates.id as plateId',
+        'plates.name as plateName',
+        'plate_versions.number',
+      ])
       .where('plate_version_files.role', '=', 'original')
       .where('plate_version_files.sha256', '=', sha256)
       .orderBy('plate_versions.created_at', 'desc')
@@ -145,7 +153,12 @@ export class PlateFileRepository {
       .executeTakeFirst();
     return row === undefined
       ? null
-      : { plateId: row.plateId, plateName: row.plateName, versionNumber: row.number };
+      : {
+          versionId: row.versionId,
+          plateId: row.plateId,
+          plateName: row.plateName,
+          versionNumber: row.number,
+        };
   }
 
   /** The original of the plate's highest version that has one; null when none has. */

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { Readable } from 'node:stream';
 import { setFlagsFromString } from 'node:v8';
 import { runInNewContext } from 'node:vm';
@@ -353,6 +353,63 @@ describe('UploadService', () => {
       endpoint: null,
     });
     expect(again).toEqual({ kind: 'already', plateName: 'Named wand x4', versionNumber: 1 });
+  });
+
+  describe('a version’s file sent again repairs its marked copy', () => {
+    async function marked(plateName: string, bytes: Buffer) {
+      const first = await uploads.receive(await store(bytes), {
+        name: `${plateName}.gcode`,
+        source: 'browser',
+        by: mittens,
+        endpoint: null,
+      });
+      if (first.kind !== 'waiting') throw new Error(`answered ${first.kind}`);
+      const version = await uploads.confirm(first.upload.id, await confirmWand(plateName), mittens);
+      const { marked: sha256 } = await t.plateFiles.files(version.id);
+      if (sha256 === null) throw new Error('The version has no marked file');
+      return { sha256, plain: await plainOf(sha256) };
+    }
+
+    async function plainOf(sha256: string): Promise<Buffer> {
+      const file = await t.files.stat(sha256);
+      if (file === null) throw new Error(`No stored file ${sha256}`);
+      return Buffer.concat(await (await t.files.open(file)).toArray());
+    }
+
+    async function sendAgain(plateName: string, bytes: Buffer) {
+      return uploads.receive(await store(bytes), {
+        name: `${plateName}.gcode`,
+        source: 'browser',
+        by: mittens,
+        endpoint: null,
+      });
+    }
+
+    it('when its bytes went bad', async () => {
+      const bytes = resliced(WAND, 'chewed copy');
+      const { sha256, plain } = await marked('Chewed copy', bytes);
+      const path = t.disk.blobPath(sha256);
+      const onDisk = readFileSync(path);
+      onDisk[onDisk.length >> 1] = (onDisk[onDisk.length >> 1] ?? 0) ^ 0xff;
+      writeFileSync(path, onDisk);
+      await expect(plainOf(sha256)).rejects.toMatchObject({ code: 'file_damaged' });
+
+      const again = await sendAgain('Chewed copy', bytes);
+
+      expect(again.kind).toBe('already');
+      expect((await plainOf(sha256)).equals(plain)).toBe(true);
+    });
+
+    it('when its bytes went missing', async () => {
+      const bytes = resliced(WAND, 'lost copy');
+      const { sha256, plain } = await marked('Lost copy', bytes);
+      rmSync(t.disk.blobPath(sha256));
+
+      const again = await sendAgain('Lost copy', bytes);
+
+      expect(again.kind).toBe('already');
+      expect((await plainOf(sha256)).equals(plain)).toBe(true);
+    });
   });
 
   it('plateAutoVersion off makes it wait', async () => {

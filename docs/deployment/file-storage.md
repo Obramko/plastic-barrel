@@ -159,7 +159,7 @@ progress and the time left on the same page. Starting and cancelling it needs `s
 
 A flipped byte spoils the rest of a compressed file, and zstd's checksum notices when the file is read. The
 read fails with `file_damaged` (410), or a download breaks off when the damage lies further in, and an upload
-to a printer stops. Uploading the same file again repairs it.
+to a printer stops. Uploading the same file again repairs it, and the marked copy that printers receive.
 
 ### Going back to an older version
 

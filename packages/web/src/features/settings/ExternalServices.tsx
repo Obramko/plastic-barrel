@@ -697,7 +697,10 @@ export function ExternalServices({
       ]}
     >
       {section === 'spoolman' && <SpoolmanSection />}
-      {section === 'github' && <GitHubTokenForm />}
+      {/* Stays mounted: a token typed here must survive a look at another section. */}
+      <div hidden={section !== 'github'}>
+        <GitHubTokenForm />
+      </div>
       {section === 'telegram' && <TelegramBot />}
     </SectionList>
   );

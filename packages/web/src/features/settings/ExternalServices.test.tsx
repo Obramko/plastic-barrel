@@ -67,6 +67,19 @@ describe('external services', () => {
     ).toEqual(['Same', 'Uses another Spoolman', 'No Spoolman']);
   });
 
+  it('a typed GitHub token survives a look at another section', async () => {
+    const user = userEvent.setup();
+    renderInApp(<ExternalServices initialSection="github" />, {
+      clock,
+      fetch: serve({ services: [], spoolman: { status: 'unconfigured' }, printers: [] }),
+    });
+    await user.type(await screen.findByLabelText(/Token/), 'ghp_whiskers');
+    await user.click(screen.getByRole('button', { name: 'Spoolman' }));
+    expect(await screen.findByRole('form', { name: 'Add Spoolman' })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'GitHub' }));
+    expect(screen.getByLabelText(/Token/)).toHaveValue('ghp_whiskers');
+  });
+
   it('with Spoolman down the tab says when the farm last read it', async () => {
     renderInApp(<ExternalServices />, {
       clock,

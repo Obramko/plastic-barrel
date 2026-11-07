@@ -167,6 +167,9 @@ export class UploadService {
     // The same bytes as a version's file are that version, whatever the file is called now.
     const known = await plateFiles.versionOfOriginal(file.sha256);
     if (known !== null) {
+      // People send a file again to repair it. Storing it mended the original, and the marker gives
+      // the same bytes each time, so writing the marked copy over mends what the printers get.
+      await this.#mark(file, known.versionId);
       return { kind: 'already', plateName: known.plateName, versionNumber: known.versionNumber };
     }
     const analysis = await this.#analyse(file);
