@@ -258,6 +258,13 @@ async function startConfigBackups(
           at,
         );
       },
+      logUnread: async (printerId, paths, at) => {
+        await deps.printerLog.addEvent(
+          printerId,
+          { condition: 'config_unread', subject: paths.join(', ') },
+          at,
+        );
+      },
     },
     hooks: deps.hooks,
     clock: deps.clock,

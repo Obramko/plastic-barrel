@@ -95,7 +95,7 @@ function toRecord(row: VersionRow): ConfigVersionRecord {
  * the file store once per hash for the whole farm. A version's content goes when the last version
  * that holds it is pruned or its printer is deleted.
  */
-export class ConfigBackupRepository implements Omit<ConfigBackupStore, 'logChange'> {
+export class ConfigBackupRepository implements Omit<ConfigBackupStore, 'logChange' | 'logUnread'> {
   readonly #db: Kysely<Database>;
   readonly #files: FileStore;
 

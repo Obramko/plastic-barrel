@@ -46,12 +46,14 @@ const ConfigBackupRun = Type.Object(
           Type.Literal('binary'),
           Type.Literal('too_large'),
           Type.Literal('unreadable'),
+          Type.Literal('no_answer'),
         ]),
       }),
       {
         description:
           'Files the backup did not copy: archives, pictures and compiled files, files over 1 MiB, ' +
-          'and files that changed while they were read.',
+          'files that changed while they were read, and `no_answer` for files a connected printer ' +
+          'did not send in time. These keep their last copy and do not count as removed.',
       },
     ),
   },

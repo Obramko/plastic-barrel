@@ -423,6 +423,9 @@ export class MoonrakerSim {
   #disk = { total: 31_000_000_000, used: 6_200_000_000, free: 24_800_000_000 };
   #host: SimHost = { cpuTemp: 45.2, cpuUsage: 12.5, throttledBits: 0, bootedAtS: 1_793_070_000 };
   #configFiles = new Map<string, string>([['printer.cfg', '[printer]\nkinematics: corexy\n']]);
+  #failingConfigFiles = new Set<string>();
+  #stallingConfigFiles = new Set<string>();
+  #grownConfigFiles = new Map<string, string>();
   /** The files of the `gcodes` root. */
   readonly files: SimFiles;
   /** Every HTTP request, as `METHOD /path`. */
@@ -857,6 +860,23 @@ export class MoonrakerSim {
   /** Replaces the configuration files: path relative to the config folder → content. */
   setConfigFiles(files: Record<string, string>): void {
     this.#configFiles = new Map(Object.entries(files));
+  }
+
+  /** Keeps listing the file as it was but sends `content`, as a file that grew after the listing. */
+  setConfigFileGrown(path: string, content: string): void {
+    this.#grownConfigFiles.set(path, content);
+  }
+
+  /** Answers a download of the file with its headers and first byte, and never sends the rest. */
+  setConfigFileStalling(path: string, stalling: boolean): void {
+    if (stalling) this.#stallingConfigFiles.add(path);
+    else this.#stallingConfigFiles.delete(path);
+  }
+
+  /** Lists the file as usual but answers a download of it with a 503, as a busy Moonraker may. */
+  setConfigFileFailing(path: string, failing: boolean): void {
+    if (failing) this.#failingConfigFiles.add(path);
+    else this.#failingConfigFiles.delete(path);
   }
 
   /** What `server.info` lists as Moonraker's own warnings. */
@@ -1511,12 +1531,19 @@ export class MoonrakerSim {
       res.writeHead(401).end();
       return;
     }
-    const content = this.#configFiles.get(decodeURIComponent(url.pathname.slice(prefix.length)));
+    const path = decodeURIComponent(url.pathname.slice(prefix.length));
+    if (this.#failingConfigFiles.has(path)) {
+      res.writeHead(503).end();
+      return;
+    }
+    const content = this.#grownConfigFiles.get(path) ?? this.#configFiles.get(path);
     if (content === undefined) {
       res.writeHead(404).end();
       return;
     }
-    res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' }).end(content);
+    res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
+    if (this.#stallingConfigFiles.has(path)) res.write(content.slice(0, 1));
+    else res.end(content);
   }
 
   /** A snapshot is one frame; the stream sends the frames in a loop until the client leaves. */

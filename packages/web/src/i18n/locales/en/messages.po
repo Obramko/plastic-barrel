@@ -6863,6 +6863,10 @@ msgstr "Not coming tomorrow"
 msgid "not connected"
 msgstr "not connected"
 
+#: src/features/printer/ConfigHistory.tsx
+msgid "Not copied this time: {unread}. The last copies stay."
+msgstr "Not copied this time: {unread}. The last copies stay."
+
 #: src/features/production/StockHistory.tsx
 msgid "Not counted"
 msgstr "Not counted"
@@ -10526,6 +10530,10 @@ msgstr "The printer did not confirm the stop. It may still be running: switch it
 #: src/features/settings/LightFields.tsx
 msgid "The printer did not report its lights. Type the name."
 msgstr "The printer did not report its lights. Type the name."
+
+#: src/features/printer/HealthPanel.tsx
+msgid "The printer did not send these configuration files: {subject}"
+msgstr "The printer did not send these configuration files: {subject}"
 
 #: src/app/api.ts
 msgid "The printer did not take the command. Its heaters may still be on."

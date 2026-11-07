@@ -92,6 +92,10 @@ export function BackUpNow({ printerId }: { printerId: string }) {
   }
 
   const time = lastRun === null ? null : when(lastRun.takenAt);
+  const unread = (lastRun?.skipped ?? [])
+    .filter((file) => file.reason === 'no_answer')
+    .map((file) => file.path)
+    .join(', ');
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
       {failed ? (
@@ -104,6 +108,11 @@ export function BackUpNow({ printerId }: { printerId: string }) {
             <Trans>Last backup {time}</Trans>
           </span>
         )
+      )}
+      {unread !== '' && (
+        <span className="min-w-0 break-words text-check text-meta">
+          <Trans>Not copied this time: {unread}. The last copies stay.</Trans>
+        </span>
       )}
       <Button variant="plain" isPending={pending} onPress={() => void backUp()}>
         <Trans>Back up now</Trans>

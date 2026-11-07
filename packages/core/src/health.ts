@@ -55,6 +55,8 @@ export interface PrinterWarning {
  */
 export type PrinterLogEvent =
   | 'config_changed'
+  /** A backup found the printer connected, but it did not send these files; the subject names them. */
+  | 'config_unread'
   | 'light_command'
   | 'archived'
   | 'restored'

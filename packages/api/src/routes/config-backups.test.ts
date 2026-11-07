@@ -251,4 +251,31 @@ describe('configuration backups', () => {
       return versionsOf(await history(), 'printer.cfg').length === 1;
     });
   });
+
+  it('keeps the other files when the printer does not send one, and names it', async () => {
+    sim.setConfigFiles({ 'printer.cfg': '[printer]\n', 'mouse.cfg': '[laser_mouse]\n' });
+    t.clock.advance(60_000);
+    await backUp(admin);
+    sim.setConfigFiles({
+      'printer.cfg': '[printer]\nmax_z: 200\n',
+      'mouse.cfg': '[laser_mouse]\n',
+    });
+    sim.setConfigFileFailing('mouse.cfg', true);
+    t.clock.advance(60_000);
+    const partial = await backUp(admin);
+    sim.setConfigFileFailing('mouse.cfg', false);
+    expect(partial.statusCode).toBe(200);
+    expect(partial.json()).toMatchObject({
+      changes: [{ path: 'printer.cfg', change: 'changed' }],
+      skipped: [{ path: 'mouse.cfg', reason: 'no_answer' }],
+    });
+    expect(versionsOf(await history(), 'mouse.cfg')[0]?.removed).toBe(false);
+    expect((await get(viewer, `/api/printers/${id}/log`)).json()).toContainEqual(
+      expect.objectContaining({
+        condition: 'config_unread',
+        subject: 'mouse.cfg',
+        severity: 'info',
+      }),
+    );
+  });
 });

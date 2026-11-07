@@ -980,6 +980,24 @@ describe('Moonraker adapter host details and config files', () => {
     expect(READ_ONLY_HTTP_PATHS).toEqual(['/server/files/config/', '/server/files/gcodes/']);
   });
 
+  it('says a file is unavailable when its body stops arriving after the headers', async () => {
+    const { sim, waitFor } = await connect();
+    await waitFor(online, 'online');
+    sim.setConfigFileStalling('printer.cfg', true);
+    const read = adapter?.readConfigFile('printer.cfg', 1024) ?? Promise.resolve();
+    await expect(read).rejects.toBeInstanceOf(PrinterFileError);
+    expect(await problemOf(read)).toBe('unavailable');
+  });
+
+  it('says a file is too large when it grew past the limit after the listing', async () => {
+    const { sim, waitFor } = await connect();
+    await waitFor(online, 'online');
+    sim.setConfigFileGrown('printer.cfg', 'x'.repeat(2048));
+    expect(await problemOf(adapter?.readConfigFile('printer.cfg', 1024) ?? Promise.resolve())).toBe(
+      'too_large',
+    );
+  });
+
   it('says the files are unavailable while the printer cannot be asked', async () => {
     const { waitFor } = await connect();
     await waitFor(online, 'online');

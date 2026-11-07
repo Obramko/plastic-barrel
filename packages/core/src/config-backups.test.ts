@@ -20,6 +20,8 @@ class FakePrinters implements ConfigFileSource {
   files = new Map<string, Map<string, string>>();
   reachable = true;
   reads: string[] = [];
+  /** Files that time out: the printer stays connected but does not send them. */
+  slow = new Set<string>();
   /** Resolves a pending listing when set; lets a test hold a run open. */
   gate: Promise<void> | null = null;
 
@@ -41,6 +43,7 @@ class FakePrinters implements ConfigFileSource {
 
   async readConfigFile(printerId: string, path: string, maxBytes: number) {
     this.reads.push(path);
+    if (this.slow.has(path)) throw new PrinterFileError('unavailable', `Timed out on ${path}`);
     const content = this.files.get(printerId)?.get(path);
     if (content === undefined) throw new PrinterFileError('not_found', path);
     if (new TextEncoder().encode(content).length > maxBytes) {
@@ -60,6 +63,7 @@ interface Saved {
 class FakeStore implements ConfigBackupStore {
   saved: Saved[] = [];
   logged: Array<{ printerId: string; paths: string[]; at: Date }> = [];
+  unread: Array<{ printerId: string; paths: string[]; at: Date }> = [];
 
   async latest(printerId: string) {
     const latest = new Map<string, string | null>();
@@ -75,6 +79,10 @@ class FakeStore implements ConfigBackupStore {
 
   async logChange(printerId: string, paths: string[], at: Date) {
     this.logged.push({ printerId, paths, at });
+  }
+
+  async logUnread(printerId: string, paths: string[], at: Date) {
+    this.unread.push({ printerId, paths, at });
   }
 
   /** Versions stored by the latest save, by path. */
@@ -207,6 +215,80 @@ describe('ConfigBackups', () => {
     expect(run?.changes).toEqual([]);
     expect(run?.skipped).toEqual([{ path: 'printer.cfg', reason: 'too_large' }]);
     expect(store.logged).toEqual([]);
+  });
+
+  describe('a file the printer does not send', () => {
+    const ONLINE = view(MITTENS, 'online');
+
+    it('keeps the other files and names the slow one', async () => {
+      const { printers, store, hooks, backups, clock } = setup();
+      printers.set(MITTENS, { 'printer.cfg': 'a\n', 'macros.cfg': 'b\n', 'purr.cfg': 'c\n' });
+      printers.slow.add('macros.cfg');
+      await hooks.printerUpdated.promise(ONLINE);
+      await backups.whenIdle();
+      const run = backups.lastRun(MITTENS);
+      expect(run?.skipped).toEqual([{ path: 'macros.cfg', reason: 'no_answer' }]);
+      expect(run?.changes.map((change) => change.path)).toEqual(['printer.cfg', 'purr.cfg']);
+      expect(store.saved.at(-1)?.versions.map((version) => version.path)).toEqual([
+        'printer.cfg',
+        'purr.cfg',
+      ]);
+      expect(store.unread).toEqual([
+        { printerId: MITTENS, paths: ['macros.cfg'], at: clock.now() },
+      ]);
+    });
+
+    it('does not make it look removed: its last copy stays the newest', async () => {
+      const { printers, store, hooks, backups } = setup();
+      printers.set(MITTENS, { 'printer.cfg': 'a\n', 'macros.cfg': 'b\n', 'old.cfg': 'c\n' });
+      await hooks.printerUpdated.promise(ONLINE);
+      await backups.whenIdle();
+      printers.set(MITTENS, { 'printer.cfg': 'a2\n', 'macros.cfg': 'b\n' });
+      printers.slow.add('macros.cfg');
+      const run = await backups.run(MITTENS);
+      expect(run?.changes).toEqual([
+        { path: 'printer.cfg', change: 'changed' },
+        { path: 'old.cfg', change: 'removed' },
+      ]);
+      expect(store.saved.at(-1)?.versions.map((version) => version.path)).toEqual([
+        'printer.cfg',
+        'old.cfg',
+      ]);
+      expect(store.logged.at(-1)?.paths).toEqual(['printer.cfg', 'old.cfg']);
+    });
+
+    it('copies it again once the printer sends it, with no change when it stayed the same', async () => {
+      const { printers, store, hooks, backups } = setup();
+      printers.set(MITTENS, { 'printer.cfg': 'a\n', 'macros.cfg': 'b\n' });
+      await hooks.printerUpdated.promise(ONLINE);
+      await backups.whenIdle();
+      printers.slow.add('macros.cfg');
+      await backups.run(MITTENS);
+      printers.slow.clear();
+      const run = await backups.run(MITTENS);
+      expect(run).toMatchObject({ changes: [], skipped: [] });
+      expect(store.unread).toHaveLength(1);
+    });
+
+    it('writes nothing to the log for a file it skips on purpose', async () => {
+      const { printers, store, hooks, backups } = setup();
+      printers.set(MITTENS, { 'printer.cfg': 'x'.repeat(CONFIG_FILE_MAX_BYTES + 1) });
+      await hooks.printerUpdated.promise(ONLINE);
+      await backups.whenIdle();
+      expect(store.unread).toEqual([]);
+    });
+
+    it('fails the run when the printer went away, storing nothing', async () => {
+      const { printers, store, hooks, backups } = setup();
+      printers.set(MITTENS, { 'printer.cfg': 'a\n', 'macros.cfg': 'b\n' });
+      await hooks.printerUpdated.promise(ONLINE);
+      await backups.whenIdle();
+      await hooks.printerUpdated.promise(view(MITTENS, 'unreachable'));
+      printers.slow.add('macros.cfg');
+      await expect(backups.run(MITTENS)).rejects.toBeInstanceOf(PrinterFileError);
+      expect(store.saved).toHaveLength(1);
+      expect(store.unread).toEqual([]);
+    });
   });
 
   it('stores nothing and keeps the last copies when the printer cannot be asked', async () => {

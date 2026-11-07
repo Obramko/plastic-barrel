@@ -5,13 +5,14 @@ import {
   isBinaryConfigFile,
   type PrinterFile,
   PrinterFileError,
+  type PrinterFileProblem,
 } from './host.ts';
 
 /** How a file differs from its last copy. */
 export type ConfigFileChange = 'added' | 'changed' | 'removed';
 
 /** Why a run copied no version of a file the printer lists. */
-export type ConfigFileSkip = 'binary' | 'too_large' | 'unreadable';
+export type ConfigFileSkip = 'binary' | 'too_large' | 'unreadable' | 'no_answer';
 
 /** What one backup of a printer's configuration files found (spec 4.15). */
 export interface ConfigBackupRun {
@@ -44,6 +45,8 @@ export interface ConfigBackupStore {
   ): Promise<void>;
   /** Writes one entry to the printer's log saying these files changed. */
   logChange(printerId: string, paths: string[], at: Date): Promise<void>;
+  /** Writes one entry to the printer's log saying the printer did not send these files. */
+  logUnread(printerId: string, paths: string[], at: Date): Promise<void>;
 }
 
 /** Where the files are read; `FarmRuntime` is one. Null answers mean an unknown printer. */
@@ -73,6 +76,12 @@ export interface ConfigBackupDeps {
 export const DEFAULT_CONFIG_BACKUP_SCHEDULE: ConfigBackupSchedule = {
   intervalH: 24,
   keepVersions: 50,
+};
+
+const SKIP_REASON: Record<PrinterFileProblem, ConfigFileSkip> = {
+  not_found: 'unreadable',
+  too_large: 'too_large',
+  unavailable: 'no_answer',
 };
 
 const DEFAULT_CHECK_MS = 60_000;
@@ -212,10 +221,12 @@ export class ConfigBackups {
       try {
         content = await files.readConfigFile(printerId, file.path, CONFIG_FILE_MAX_BYTES);
       } catch (error) {
-        // A printer that went away mid-run fails the run; a file that changed meanwhile waits.
-        if (!(error instanceof PrinterFileError) || error.problem === 'unavailable') throw error;
-        const reason = error.problem === 'too_large' ? 'too_large' : 'unreadable';
-        run.skipped.push({ path: file.path, reason });
+        if (!(error instanceof PrinterFileError)) throw error;
+        // A printer that went away mid-run fails the run. One that stays connected was only slow
+        // with this file: the others are kept, and the file stays listed, so it never counts as
+        // removed. A file that changed meanwhile waits.
+        if (error.problem === 'unavailable' && !this.#online.has(printerId)) throw error;
+        run.skipped.push({ path: file.path, reason: SKIP_REASON[error.problem] });
         continue;
       }
       if (content === null) return null;
@@ -245,6 +256,14 @@ export class ConfigBackups {
       await store.logChange(
         printerId,
         run.changes.map((change) => change.path),
+        takenAt,
+      );
+    }
+    const unread = run.skipped.filter((file) => file.reason === 'no_answer');
+    if (unread.length > 0) {
+      await store.logUnread(
+        printerId,
+        unread.map((file) => file.path),
         takenAt,
       );
     }

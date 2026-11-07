@@ -3140,10 +3140,10 @@ export interface paths {
                              */
                             id: string;
                             /**
-                             * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them. `config_changed` is no trouble: a backup found changed, new or removed configuration files, named in `subject`. `light_command` is no trouble either: a command sent to a light, described in `subject` (the light, on or off, who held it and how it ended); `light_stuck_on` is a light the manager could not switch off for three minutes. `spoolman_mismatch` is a printer whose Spoolman is not the farm’s: a spool reads differently through it. `left_on` is a printer with no print that kept a heater or its motors on for `leftOnWarnMin` minutes. `archived` and `restored` are the moments someone moved the printer to the archive or back, named in `subject`. `emergency_stop` is the moment someone stopped the printer from the manager, `klipper_restart` and `firmware_restart` the moment someone restarted it from there, each named in `subject`. `paused` is no trouble either: a pause of the job, from when the manager saw it begin to when the print resumed or ended.
+                             * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them. `config_changed` is no trouble: a backup found changed, new or removed configuration files, named in `subject`. `config_unread` is a backup that kept the other files of a printer that did not send those named in `subject`. `light_command` is no trouble either: a command sent to a light, described in `subject` (the light, on or off, who held it and how it ended); `light_stuck_on` is a light the manager could not switch off for three minutes. `spoolman_mismatch` is a printer whose Spoolman is not the farm’s: a spool reads differently through it. `left_on` is a printer with no print that kept a heater or its motors on for `leftOnWarnMin` minutes. `archived` and `restored` are the moments someone moved the printer to the archive or back, named in `subject`. `emergency_stop` is the moment someone stopped the printer from the manager, `klipper_restart` and `firmware_restart` the moment someone restarted it from there, each named in `subject`. `paused` is no trouble either: a pause of the job, from when the manager saw it begin to when the print resumed or ended.
                              * @enum {string}
                              */
-                            condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "config_changed" | "light_command" | "archived" | "restored" | "start_over_budget" | "start_over_heat" | "emergency_stop" | "klipper_restart" | "firmware_restart" | "heaters_off" | "paused";
+                            condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "config_changed" | "config_unread" | "light_command" | "archived" | "restored" | "start_over_budget" | "start_over_heat" | "emergency_stop" | "klipper_restart" | "firmware_restart" | "heaters_off" | "paused";
                             subject: string | null;
                             /** @description `info` for an entry that is no trouble, such as `config_changed`. */
                             severity: "warning" | "critical" | "info";
@@ -5980,10 +5980,10 @@ export interface paths {
                                     path: string;
                                     change: "added" | "changed" | "removed";
                                 }[];
-                                /** @description Files the backup did not copy: archives, pictures and compiled files, files over 1 MiB, and files that changed while they were read. */
+                                /** @description Files the backup did not copy: archives, pictures and compiled files, files over 1 MiB, files that changed while they were read, and `no_answer` for files a connected printer did not send in time. These keep their last copy and do not count as removed. */
                                 skipped: {
                                     path: string;
-                                    reason: "binary" | "too_large" | "unreadable";
+                                    reason: "binary" | "too_large" | "unreadable" | "no_answer";
                                 }[];
                             } | null;
                             files: {
@@ -6049,10 +6049,10 @@ export interface paths {
                                 path: string;
                                 change: "added" | "changed" | "removed";
                             }[];
-                            /** @description Files the backup did not copy: archives, pictures and compiled files, files over 1 MiB, and files that changed while they were read. */
+                            /** @description Files the backup did not copy: archives, pictures and compiled files, files over 1 MiB, files that changed while they were read, and `no_answer` for files a connected printer did not send in time. These keep their last copy and do not count as removed. */
                             skipped: {
                                 path: string;
-                                reason: "binary" | "too_large" | "unreadable";
+                                reason: "binary" | "too_large" | "unreadable" | "no_answer";
                             }[];
                         };
                     };

@@ -6863,6 +6863,10 @@ msgstr "Завтра не буду"
 msgid "not connected"
 msgstr "не під’єднаний"
 
+#: src/features/printer/ConfigHistory.tsx
+msgid "Not copied this time: {unread}. The last copies stay."
+msgstr "Цього разу не скопійовано: {unread}. Останні копії лишаються."
+
 #: src/features/production/StockHistory.tsx
 msgid "Not counted"
 msgstr "Не враховано"
@@ -10526,6 +10530,10 @@ msgstr "Принтер не підтвердив зупинку. Можливо,
 #: src/features/settings/LightFields.tsx
 msgid "The printer did not report its lights. Type the name."
 msgstr "Принтер не повідомив про своє світло. Введіть назву."
+
+#: src/features/printer/HealthPanel.tsx
+msgid "The printer did not send these configuration files: {subject}"
+msgstr "Принтер не надіслав ці файли конфігурації: {subject}"
 
 #: src/app/api.ts
 msgid "The printer did not take the command. Its heaters may still be on."

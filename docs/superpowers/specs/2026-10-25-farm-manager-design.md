@@ -986,8 +986,9 @@ a time; asking during a run waits for it.
 {4.15.2} A backup copies every file the printer lists except archives, pictures and compiled files and
 files over 1 MiB. It stores a new version of a file only when the file's SHA-256 differs from the last
 copy, and marks a file the printer no longer lists as removed. A file it could not copy this time,
-because it grew past the limit or changed during the read, is skipped and never counts as removed. A
-printer that cannot be asked fails the backup, and nothing is stored.
+because it grew past the limit, changed during the read or did not arrive in time from a printer that
+stays connected, is skipped and never counts as removed; the others are stored as usual. A printer
+that cannot be asked, or that goes away during the backup, fails the backup, and nothing is stored.
 
 {4.15.3} Content is stored once per printer and hash. The farm keeps the newest
 `configBackupKeepVersions` versions of each file (farm setting, 1 to 1000, 50 by default) and deletes
@@ -1000,7 +1001,10 @@ release the files explicitly.
 as "Configuration files changed: printer.cfg", as an `info` entry that is no trouble. A printer's first
 backup writes none. A change raises no notification: the person who edits a printer's configuration
 almost always does it on purpose and knows, and telling every chat about it would be noise. The log
-and the history are there for whoever wonders later what changed.
+and the history are there for whoever wonders later what changed. A file a connected printer did not
+send gets its own `info` entry, "The printer did not send these configuration files: macros.cfg", and
+the printer page names it next to the last backup. This raises no notification either: the next backup
+tries again.
 
 {4.15.5} The printer page shows each text file's history: its versions with times and sizes, and the
 difference between any two, the last two by default. The server computes the difference as a unified

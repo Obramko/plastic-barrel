@@ -266,6 +266,7 @@ export const PrinterLogEntry = Type.Object({
     enum: [
       ...CONDITIONS,
       'config_changed',
+      'config_unread',
       'light_command',
       'archived',
       'restored',
@@ -281,8 +282,10 @@ export const PrinterLogEntry = Type.Object({
       'What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a ' +
       '`printer_warning` notification, since the needs-check notification covers them. ' +
       '`config_changed` is no trouble: a backup found changed, new or removed configuration ' +
-      'files, named in `subject`. `light_command` is no trouble either: a command sent to a ' +
-      'light, described in `subject` (the light, on or off, who held it and how it ended); ' +
+      'files, named in `subject`. `config_unread` is a backup that kept the other files of a ' +
+      'printer that did not send those named in `subject`. `light_command` is no trouble ' +
+      'either: a command sent to a light, described in `subject` (the light, on or off, who ' +
+      'held it and how it ended); ' +
       '`light_stuck_on` is a light the manager could not switch off for three minutes. ' +
       '`spoolman_mismatch` is a printer whose Spoolman is not the farm’s: a spool reads ' +
       'differently through it. ' +
@@ -298,7 +301,8 @@ export const PrinterLogEntry = Type.Object({
     Type.String({
       description:
         'What it is about when a printer can have several, such as `stepper_x` or a sensor; for ' +
-        '`config_changed` the paths of the files, comma-separated; for `light_stuck_on` the name ' +
+        '`config_changed` and `config_unread` the paths of the files, comma-separated; for ' +
+        '`light_stuck_on` the name ' +
         'of the light; for `archived`, `restored`, `emergency_stop`, `klipper_restart` and ' +
         '`firmware_restart` the username of the person; for `paused` its cause, `runout` or ' +
         '`jam`, when known.',

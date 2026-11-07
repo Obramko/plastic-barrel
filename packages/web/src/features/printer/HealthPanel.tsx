@@ -21,6 +21,7 @@ type LogItem = Omit<Warning, 'id' | 'raisedAt' | 'condition' | 'severity'> &
 const MOMENTS: ReadonlySet<string> = new Set([
   'host_under_voltage_since_boot',
   'config_changed',
+  'config_unread',
   'light_command',
   'archived',
   'restored',
@@ -95,6 +96,8 @@ export function useWarningText(): (warning: LogItem) => string {
         return t`The bed is out of level`;
       case 'config_changed':
         return t`Configuration files changed: ${subject}`;
+      case 'config_unread':
+        return t`The printer did not send these configuration files: ${subject}`;
       case 'light_stuck_on':
         return t`Could not switch the light off: ${subject}`;
       case 'spoolman_mismatch':

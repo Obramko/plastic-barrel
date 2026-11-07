@@ -341,6 +341,30 @@ describe('printer health', () => {
     expect(unknown).toHaveTextContent(/^PausedFrom/);
   });
 
+  it('names the configuration files a printer did not send, as a moment', async () => {
+    renderInApp(<HealthPanel printer={mittens} />, {
+      clock,
+      fetch: serve([
+        {
+          ...shutdown,
+          id: '00000000-0000-4000-8000-0000000000a6',
+          condition: 'config_unread',
+          subject: 'macros/purr.cfg',
+          severity: 'info',
+          message: null,
+          raisedAt: '2026-10-26T21:00:00.000Z',
+          clearedAt: '2026-10-26T21:00:00.000Z',
+        },
+      ]),
+    });
+    const region = await screen.findByRole('region', { name: 'Printer log' });
+    const [item] = await within(region).findAllByRole('listitem');
+    expect(item).toHaveTextContent(
+      'The printer did not send these configuration files: macros/purr.cfg',
+    );
+    expect(item).toHaveTextContent('Noticed Oct 26, 21:00');
+  });
+
   it('shows archiving, restoring and an emergency stop as moments with the person who did it', async () => {
     const moment = (
       id: string,

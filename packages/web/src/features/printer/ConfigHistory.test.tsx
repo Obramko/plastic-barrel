@@ -152,6 +152,28 @@ describe('configuration history', () => {
     await waitFor(() => expect(listed()).toBeGreaterThan(before));
   });
 
+  it('names the files the last backup could not copy, and only those', async () => {
+    renderInApp(<ConfigFilesPanel printerId={MITTENS} canManage />, {
+      clock,
+      fetch: serve({
+        ...history,
+        lastRun: {
+          ...history.lastRun,
+          skipped: [
+            { path: 'macros/purr.cfg', reason: 'no_answer' },
+            { path: 'tabby.png', reason: 'binary' },
+          ],
+        },
+      }),
+    });
+    const region = await screen.findByRole('region', { name: 'Configuration files' });
+    expect(
+      await within(region).findByText(
+        'Not copied this time: macros/purr.cfg. The last copies stay.',
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('offers neither history nor backups to someone who does not manage printers', async () => {
     const fetch = serve();
     renderInApp(<ConfigFilesPanel printerId={MITTENS} canManage={false} />, { clock, fetch });

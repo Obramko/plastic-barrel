@@ -408,10 +408,16 @@ class MoonrakerAdapter implements PrinterAdapter {
     // The file may have grown since it was listed, so the limit holds while it is read too.
     const chunks: Uint8Array[] = [];
     let size = 0;
-    for await (const chunk of response.body) {
-      size += chunk.byteLength;
-      if (size > maxBytes) throw new PrinterFileError('too_large', `${path} grew past the limit`);
-      chunks.push(chunk);
+    try {
+      for await (const chunk of response.body) {
+        size += chunk.byteLength;
+        if (size > maxBytes) throw new PrinterFileError('too_large', `${path} grew past the limit`);
+        chunks.push(chunk);
+      }
+    } catch (error) {
+      // The request's timeout runs on while the body arrives, so a body that stalls ends up here.
+      if (error instanceof PrinterFileError) throw error;
+      throw new PrinterFileError('unavailable', `The printer did not send ${path}: ${error}`);
     }
     return Buffer.concat(chunks).toString('utf8');
   }
