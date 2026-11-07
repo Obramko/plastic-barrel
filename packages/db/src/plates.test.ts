@@ -1,5 +1,6 @@
 import { Readable } from 'node:stream';
 import { rectangleBed } from '@plastic-barrel/core';
+import type { KyselyPlugin } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CatalogRuleError } from './catalog-errors.ts';
 import { ColourRepository } from './colours.ts';
@@ -209,6 +210,38 @@ describe('PlateRepository', () => {
     expect(read?.versions[0]?.unmapped).toEqual([
       { partId: ball.id, roleId: withBell.roles[1]?.id },
     ]);
+  });
+
+  it('lists plates in the same number of queries however many there are', async () => {
+    const seen = { queries: 0 };
+    const counting: KyselyPlugin = {
+      transformQuery: ({ node }) => {
+        seen.queries += 1;
+        return node;
+      },
+      transformResult: async ({ result }) => result,
+    };
+    const counted = new PlateRepository(test.db.withPlugin(counting));
+    const addPlate = async (name: string) => {
+      const part = await parts.create(`${name} part`);
+      const plate = await plates.create({ name, printerProfileId: luna, requiredTags: [] });
+      await plates.addVersion(plate.id, {
+        yields: { [part.id]: 2 },
+        slots: [{ slot: 0, filamentProfileId: basic, grams: 10 }],
+        durationS: 600,
+        bedTempC: 60,
+      });
+    };
+    await addPlate('Scratching post A');
+    await counted.list();
+    const before = seen.queries;
+    seen.queries = 0;
+    for (const name of ['Scratching post B', 'Scratching post C', 'Scratching post D']) {
+      await addPlate(name);
+    }
+    const listed = await counted.list();
+    expect(seen.queries).toBe(before);
+    expect(listed).toEqual(await Promise.all(listed.map(async (p) => plates.get(p.id))));
   });
 
   it('renames, tags, archives, lists and deletes a plate without versions', async () => {

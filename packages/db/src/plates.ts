@@ -108,16 +108,11 @@ export class PlateRepository {
   }
 
   async list(options: { archived?: boolean } = {}): Promise<PlateWithVersions[]> {
-    let query = this.#db.selectFrom('plates').select('id');
+    let query = this.#db.selectFrom('plates').selectAll();
     if (options.archived === true) query = query.where('archived_at', 'is not', null);
     if (options.archived === false) query = query.where('archived_at', 'is', null);
     const rows = await query.orderBy(sql`lower(name)`).orderBy('id').execute();
-    const plates: PlateWithVersions[] = [];
-    for (const row of rows) {
-      const plate = await this.#read(this.#db, row.id);
-      if (plate !== null) plates.push(plate);
-    }
-    return plates;
+    return this.#withVersions(this.#db, rows);
   }
 
   async get(id: string): Promise<PlateWithVersions | null> {
@@ -393,10 +388,21 @@ export class PlateRepository {
   async #read(db: Db, id: string): Promise<PlateWithVersions | null> {
     const row = await db.selectFrom('plates').selectAll().where('id', '=', id).executeTakeFirst();
     if (row === undefined) return null;
+    const [plate] = await this.#withVersions(db, [row]);
+    return plate ?? null;
+  }
+
+  /** The plates with their versions, in as many queries for many plates as for one. */
+  async #withVersions(db: Db, plates: Selectable<PlatesTable>[]): Promise<PlateWithVersions[]> {
+    if (plates.length === 0) return [];
     const versionRows = await db
       .selectFrom('plate_versions')
       .selectAll()
-      .where('plate_id', '=', id)
+      .where(
+        'plate_id',
+        'in',
+        plates.map((plate) => plate.id),
+      )
       .orderBy('number')
       .execute();
     const ids = versionRows.map((version) => version.id);
@@ -429,7 +435,10 @@ export class PlateRepository {
           ]);
     const parts = await partsById(db, [...new Set(yields.map((entry) => entry.part_id))]);
     const withFile = new Set(files.map((file) => file.ref_id));
-    const versions = versionRows.map((version): StoredPlateVersion => {
+    const yieldsOf = Map.groupBy(yields, (entry) => entry.version_id);
+    const slotsOf = Map.groupBy(slots, (slot) => slot.version_id);
+    const rolesOf = Map.groupBy(roles, (entry) => entry.version_id);
+    const versions = versionRows.map((version): [string, StoredPlateVersion] => {
       const stored: PlateVersion = {
         id: version.id,
         number: version.number,
@@ -437,29 +446,34 @@ export class PlateRepository {
         durationS: version.duration_s,
         bedTempC: version.bed_temp_c,
         yields: Object.fromEntries(
-          yields
-            .filter((entry) => entry.version_id === version.id)
-            .map((entry) => [entry.part_id, entry.count]),
+          (yieldsOf.get(version.id) ?? []).map((entry) => [entry.part_id, entry.count]),
         ),
-        slots: slots
-          .filter((slot) => slot.version_id === version.id)
-          .map((slot) => ({
-            slot: slot.slot,
-            filamentProfileId: slot.filament_profile_id,
-            grams: Number(slot.grams),
-            feed: slot.feed as SlotFeed,
-          })),
-        roles: roles
-          .filter((entry) => entry.version_id === version.id)
-          .map((entry) => ({ partId: entry.part_id, roleId: entry.role_id, slot: entry.slot })),
+        slots: (slotsOf.get(version.id) ?? []).map((slot) => ({
+          slot: slot.slot,
+          filamentProfileId: slot.filament_profile_id,
+          grams: Number(slot.grams),
+          feed: slot.feed as SlotFeed,
+        })),
+        roles: (rolesOf.get(version.id) ?? []).map((entry) => ({
+          partId: entry.part_id,
+          roleId: entry.role_id,
+          slot: entry.slot,
+        })),
         hasFile: withFile.has(version.id),
       };
-      return {
-        ...stored,
-        unmapped: unmappedRoles(stored, parts),
-        pauseChanges: version.pause_changes as StoredPlateVersion['pauseChanges'],
-      };
+      return [
+        version.plate_id,
+        {
+          ...stored,
+          unmapped: unmappedRoles(stored, parts),
+          pauseChanges: version.pause_changes as StoredPlateVersion['pauseChanges'],
+        },
+      ];
     });
-    return { ...toPlate(row), versions };
+    const versionsOf = Map.groupBy(versions, ([plateId]) => plateId);
+    return plates.map((plate) => ({
+      ...toPlate(plate),
+      versions: (versionsOf.get(plate.id) ?? []).map(([, version]) => version),
+    }));
   }
 }

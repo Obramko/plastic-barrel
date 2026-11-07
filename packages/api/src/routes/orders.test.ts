@@ -1,5 +1,6 @@
+import { OrderBookStore } from '@plastic-barrel/db';
 import { type SeededCatalog, seedCatalog, seedRun } from '@plastic-barrel/db/testing';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { createTestApp, type TestApp } from '../test-app.ts';
 
 let t: TestApp;
@@ -299,6 +300,17 @@ describe('stock routes', () => {
     expect(kits.map((m: { partId: string }) => m.partId).sort()).toEqual(
       [seeded.parts.handle, seeded.parts.clipA, seeded.parts.clipB].sort(),
     );
+  });
+
+  it('reads the order book once for a list of orders', async () => {
+    await send('POST', '/api/orders', admin, handleOrder({ name: 'One read A' }));
+    await send('POST', '/api/orders', admin, handleOrder({ name: 'One read B' }));
+    const read = vi.spyOn(OrderBookStore.prototype, 'read');
+    onTestFinished(() => read.mockRestore());
+    const list = await send('GET', '/api/orders', operator);
+    expect(list.statusCode).toBe(200);
+    expect(list.json().length).toBeGreaterThanOrEqual(2);
+    expect(read).toHaveBeenCalledTimes(1);
   });
 
   it('an allocation proposal puts the named orders first', async () => {

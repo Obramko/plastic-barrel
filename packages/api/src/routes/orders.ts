@@ -4,6 +4,7 @@ import {
   type Clock,
   type FarmHooks,
   have,
+  type OrderBook,
   type OrderPart,
   type RunningWork,
   remaining,
@@ -213,6 +214,14 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
   async function view(order: OrderWithBatches) {
     const book = await deps.bookStore.read();
     const running = await deps.running.forBatches(order.batches.map((b) => b.id));
+    return orderOut(order, book, running);
+  }
+
+  function orderOut(
+    order: OrderWithBatches,
+    book: OrderBook,
+    running: Map<string, Record<string, number>>,
+  ) {
     const demand: Record<string, number> = {};
     const batches = order.batches.map((batch) => ({
       id: batch.id,
@@ -298,7 +307,11 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
       const orders = await deps.orders.list(
         request.query.state === undefined ? {} : { state: request.query.state },
       );
-      return Promise.all(orders.map(view));
+      const book = await deps.bookStore.read();
+      const running = await deps.running.forBatches(
+        orders.flatMap((order) => order.batches.map((b) => b.id)),
+      );
+      return orders.map((order) => orderOut(order, book, running));
     },
   );
 

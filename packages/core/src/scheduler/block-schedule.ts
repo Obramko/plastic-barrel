@@ -2,6 +2,7 @@ import type { Clock } from '../clock.ts';
 import {
   blockAllowsMeasurement,
   blockedStretches,
+  blocksOn,
   boundaries,
   type PrinterChain,
   preheatAllowedAt,
@@ -73,8 +74,16 @@ export class BlockSchedule {
     const blocks = this.#deps.blocks();
     if (blocks.length === 0) return byPrinter;
     const zones = this.#deps.zones();
+    // Printers under the same blocks in the same zone share their stretches, and expanding a weekly
+    // block is the costly part.
+    const shared = new Map<string, BlockedStretch[]>();
     for (const chain of this.#deps.chains()) {
-      const stretches = this.#stretchesOf(chain, blocks, zones, from, to);
+      const zone = zones.byLocation[chain.locationId] ?? zones.farm;
+      const key = `${zone} ${blocksOn(chain, blocks)
+        .map((block) => block.id)
+        .join()}`;
+      const stretches = shared.get(key) ?? this.#stretchesOf(chain, blocks, zones, from, to);
+      shared.set(key, stretches);
       if (stretches.length > 0) byPrinter.set(chain.printerId, stretches);
     }
     return byPrinter;

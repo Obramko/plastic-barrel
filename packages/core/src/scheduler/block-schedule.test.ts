@@ -82,6 +82,25 @@ describe('BlockSchedule', () => {
       expect(stretches.get('tiger')).toEqual(schedule.stretches('tiger', from, to));
     });
 
+    it('works the stretches out once for printers under the same blocks in the same zone', () => {
+      const weekly = night({
+        id: 'weekly',
+        scope: { kind: 'farm' },
+        timing: { kind: 'weekly', stretches: [{ day: 5, from: '22:00', to: '07:00' }] },
+      });
+      const { schedule } = counted([weekly, night()]);
+      const stretches = schedule.stretchesByPrinter(from, to);
+      const luna = schedule.stretches('luna', from, to);
+      expect(luna).not.toEqual([]);
+      expect(stretches.get('luna')).toEqual(luna);
+      expect(stretches.get('tiger')).toEqual(schedule.stretches('tiger', from, to));
+      expect(stretches.get('tiger')).not.toEqual(luna);
+
+      const { schedule: farmWide } = counted([weekly]);
+      const shared = farmWide.stretchesByPrinter(from, to);
+      expect(shared.get('tiger')).toBe(shared.get('luna'));
+    });
+
     it('does not look at the printers while no block is open', () => {
       const { schedule, chainsRead } = counted([]);
       expect(schedule.stretchesByPrinter(from, to)).toEqual(new Map());
